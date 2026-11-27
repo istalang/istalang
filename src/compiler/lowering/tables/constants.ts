@@ -99,8 +99,8 @@ function unionConstant(
 ): Value {
   const { concrete } = tables.declared;
   // A union is an enum with a variant per member, a member of one value its tag
-  // (type-table.ts), a recursive one what it unfolds to; one its differences stripped into one
-  // type is that type's value.
+  // (type-table/index.ts), a recursive one what it unfolds to; one its differences stripped into
+  // one type is that type's value.
   const union = unfolded(concrete(form.union));
   if (union.kind !== 'union') {
     return constantValue(tables, form.value);

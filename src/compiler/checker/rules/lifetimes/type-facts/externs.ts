@@ -1,7 +1,7 @@
 /**
  * What the std's externs hold and keep (§5.5), which no code shows: `lifetimes`' `@Holds` on an
  * extern struct and `@Keeps` on an extern function, read here for every reader, what a value holds
- * (rules/disposal/must-use.ts) among them. Where either may stand is rules/annotations/'s.
+ * (types/properties/value-walk.ts) among them. Where either may stand is rules/annotations/'s.
  *
  * - `@Holds<X>` lists what a value holds as a tuple lists its elements: `X`'s elements, `()` none,
  *   or `X` alone where it is no tuple. Without it, a value holds its type arguments. Like a field's
@@ -107,7 +107,9 @@ export function checkKeeps(checker: Reader, declaration: FunctionDeclaration): v
   }
 }
 
-/** Whether `declaration`'s callers read what it does off its declaration: a native, or `@Keeps`'s. */
+/**
+ * Whether `declaration`'s callers read what it does off its declaration: a native, or `@Keeps`'s.
+ */
 export function summarizedByDeclaration(
   checker: Reader,
   declaration: FunctionDeclaration,

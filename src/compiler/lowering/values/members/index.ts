@@ -1,8 +1,8 @@
 /**
  * Members of union and `any` values in lowered code (§4.2): the one module that reads, builds and
  * tests them, which conversions, `none`, the optional operators, patterns and trait objects all go
- * through. A union's value is an enum with a variant per member (tables/type-table.ts); where a
- * type sits in another, and reading or building it there, is holdings.ts', testing which member a
+ * through. A union's value is an enum with a variant per member (tables/type-table/index.ts); where
+ * a type sits in another, and reading or building it there, is holdings.ts', testing which member a
  * value holds tests.ts', and converting into and out of a union this module's.
  *
  * - Into a union, a value of a member becomes that member's variant; a union becomes the wider
@@ -17,10 +17,10 @@
  *   union of literals is a tag, whose literal is written variant by variant.
  * - Into a narrower union, an `any` member goes into the `any` member of the target holding some of
  *   its values, which a test made sure it is (`any(A) | C` taken as `any(A & B) | C`).
- * - An instantiation may let an `any` member take a member whole (§4.2, §8.1): `T | any(Stringable)`
- *   with `T = Int` is `any(Stringable)`. A value of the member then sits inside the `any` type's
- *   variant, which goes into the union's variant of that `any` member, and a test of it is the
- *   union's test, then the `any` type's.
+ * - An instantiation may let an `any` member take a member whole (§4.2, §8.1): `T |
+ *   any(Stringable)` with `T = Int` is `any(Stringable)`. A value of the member then sits inside
+ *   the `any` type's variant, which goes into the union's variant of that `any` member, and a test
+ *   of it is the union's test, then the `any` type's.
  */
 
 import type { Register } from '../../../../definition/operands.ts';
@@ -226,8 +226,9 @@ function remapped(
 }
 
 /**
- * The `any` member of `to` holding some of the values of `member`, an `any` type whose values a test
- * made sure it holds: `any(A & B)` of `any(A) | C` taken as `any(A & B) | C` by an `any(B)` pattern.
+ * The `any` member of `to` holding some of the values of `member`, an `any` type whose values a
+ * test made sure it holds: `any(A & B)` of `any(A) | C` taken as `any(A & B) | C` by an `any(B)`
+ * pattern.
  */
 function narrowedInto(context: CodeContext, member: Type, to: UnionType): AnyType | undefined {
   return member.kind === 'any'

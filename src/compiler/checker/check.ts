@@ -188,11 +188,11 @@ export interface Checker {
     typeArguments?: readonly Type[],
   ) => NominalType | undefined;
   /**
-   * How types cross as JSON (§17.4; rules/boundary/json-forms.ts): their codecs, and derived codecs'
-   * forms.
+   * How types cross as JSON (§17.4; rules/boundary/json-forms.ts): their codecs, and derived
+   * codecs' forms.
    */
   readonly json: JsonFormQueries;
-  /** Annotations, each checked once where its item stands (§5.5; rules/annotations.ts). */
+  /** Annotations, each checked once where its item stands (§5.5; rules/annotations/). */
   readonly annotations: AnnotationQueries;
   /**
    * How a value of type `found` fits where `expected` is, by implicit conversions (§4.1); undefined
@@ -329,7 +329,9 @@ export interface MemberConversion<Shape> {
 
 /** A parameter of a declared function, with its resolved type. */
 export interface SignatureParameter<Node extends Parameter | BlockParameter = Parameter> {
-  /** The parameter written, or for a nested function's, one a block takes no text declares (§6.5). */
+  /**
+   * The parameter written, or for a nested function's, one a block takes no text declares (§6.5).
+   */
   readonly node: Node;
   readonly type: Type;
   readonly reference: boolean;

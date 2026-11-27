@@ -68,8 +68,8 @@ export function holdingOf(context: CodeContext, given: Type, member: Type): Hold
 /**
  * The variants of the `any` type `from` holding values of `member`: a type's own, its base's for a
  * literal; for an `any` type, every one so far whose type it may hold, so code naming them is
- * written again once the enum gains one (type-table.ts). A test and a conversion of an `any(X)`
- * pattern's value both read it, so they pick out the same variants.
+ * written again once the enum gains one (tables/type-table/index.ts). A test and a conversion of an
+ * `any(X)` pattern's value both read it, so they pick out the same variants.
  */
 export function heldVariants(context: CodeContext, from: AnyType, member: Type): readonly number[] {
   const { tables, checker } = context;
