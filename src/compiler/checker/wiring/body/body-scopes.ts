@@ -278,8 +278,9 @@ export class BodyScopes implements Scopes {
 
   /**
    * `check`'s type where `expected` is what it is checked against, the scope it opened told so
-   * before it settles, which only advises (types/inference/bounds.ts), as a call's expected type
-   * does its result: a literal it holds open settles as what it goes into keeps it (§4.3).
+   * before it settles, which only advises (types/inference/system/bounding/bounds.ts), as a call's
+   * expected type does its result: a literal it holds open settles as what it goes into keeps it
+   * (§4.3).
    */
   #advised(check: (expected: Type | undefined) => Type, expected: Type | undefined): Type {
     const type = check(expected);

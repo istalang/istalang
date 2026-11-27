@@ -6,11 +6,11 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { decodeJson } from '../../../../definition/formats/codec.ts';
-import { startToEnd, testRuntime } from '../../../../runtime/runtime.test-kit.ts';
-import { compiledEncoded } from '../../../compile.test-kit.ts';
-import { reported } from '../../check.test-kit.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { decodeJson } from '../../../../../../definition/formats/codec.ts';
+import { startToEnd, testRuntime } from '../../../../../../runtime/runtime.test-kit.ts';
+import { compiledEncoded } from '../../../../../compile.test-kit.ts';
+import { reported } from '../../../../check.test-kit.ts';
+import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 
 const declarations = [
   'trait View<S>:',

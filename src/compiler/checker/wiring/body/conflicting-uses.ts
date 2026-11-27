@@ -4,7 +4,7 @@
  * and the earlier is the first of those it can't share one with alone. What a choice made now
  * settled is a use at the choice's node (role `chosen`), named as the choice; a bound no use wrote
  * counts toward both, though neither names it; advice, which an expected type gives and which only
- * advises (types/inference/bounds.ts), counts toward neither.
+ * advises (types/inference/system/bounding/bounds.ts), counts toward neither.
  *
  * - Uses have one type where the system takes their bounds together and settles the local on
  *   them (types/inference/system/uses.ts): one definition, the one settling the local uses.
@@ -14,7 +14,7 @@
 
 import type { Fitting } from '../../types/fitting/fit/index.ts';
 import { Inference } from '../../types/inference/infer.ts';
-import type { Settling } from '../../types/inference/settle.ts';
+import type { Settling } from '../../types/inference/settling/settle.ts';
 import type { BoundUse } from '../../types/inference/variable-bounds.ts';
 import type { OpenKey } from '../../types/type/index.ts';
 import { budgetHolding } from '../../types/type/type-rules.ts';

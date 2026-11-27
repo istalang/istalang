@@ -4,12 +4,12 @@
  * them as their bases (fillings.ts); and with what the parameters related to it settled to.
  */
 
-import { noSubstitution, type Substitution, substitute } from '../parts/substitution.ts';
-import { type OpenKey, standingParameter } from '../type/index.ts';
-import type { TypeRules } from '../type/type-rules.ts';
+import { noSubstitution, type Substitution, substitute } from '../../parts/substitution.ts';
+import { type OpenKey, standingParameter } from '../../type/index.ts';
+import type { TypeRules } from '../../type/type-rules.ts';
+import type { Bound, Related, VariableBounds } from '../variable-bounds.ts';
+import type { CallVariables } from '../variables.ts';
 import { writtenJoinOf } from './fillings.ts';
-import type { Bound, Related, VariableBounds } from './variable-bounds.ts';
-import type { CallVariables } from './variables.ts';
 
 /** What reading a parameter's bounds asks of the inference settling it. */
 interface BoundsReading {

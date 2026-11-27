@@ -3,6 +3,8 @@
  * Once an argument exposes the rest of its shape, ordinary expected-type inference can guide
  * its producers through a generic call while stored fields retain their own representation.
  */
+import { type Fitting, fitOf } from '../fitting/fit/index.ts';
+import { declaresDefault } from '../type/field-defaults.ts';
 import type { FieldExpectations, OpenKey, Type } from '../type/index.ts';
 import { shapeType } from '../type/index.ts';
 import type { SystemReading } from './system-reading.ts';
@@ -46,4 +48,25 @@ export function shapeExpected(
     projected.push({ ...bound, type: shapeType(shape.origin, parts) });
   }
   return projected.length === 0 ? undefined : reading.join(key, projected, []);
+}
+
+/**
+ * Whether `target` takes a struct literal of shape `shape` (§5.2): a struct, not a shape, whose
+ * fields as a shape the literal's fit, those it leaves out having defaults.
+ */
+export function takesShape(target: Type, shape: Type, fitting: Fitting): boolean {
+  const fields = shapeTaking(target, shape, fitting);
+  return fields !== undefined && fitOf(shape, fields, fitting) !== undefined;
+}
+
+/**
+ * The fields of `target`, a struct, a literal of `shape` must give, as a shape: those it gives, and
+ * those without a default (§5.2); undefined for a target that is no struct.
+ */
+export function shapeTaking(target: Type, shape: Type, fitting: Fitting): Type | undefined {
+  if (shape.kind !== 'anonymous' || target.kind !== 'nominal') {
+    return undefined;
+  }
+  const given = new Set(shape.fields.map(({ name }) => name));
+  return fitting.shapeOf(target, (field) => given.has(field.name) || !declaresDefault(field));
 }

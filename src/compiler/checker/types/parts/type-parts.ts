@@ -188,15 +188,6 @@ export function awaitsInstantiation(type: Type): boolean {
 }
 
 /**
- * Whether `type` waits on what inference is finding (Rule 2): it reduces once known
- * (`reducesOnceKnown`) and holds a parameter `isFinding` says is being found. One over the
- * enclosing body's parameters alone, as `S[K]` there, reduces no further while a call infers.
- */
-export function waitsOnFinding(type: Type, isFinding: (parameter: OpenKey) => boolean): boolean {
-  return reducesOnceKnown(type) && openKeysIn(type).some(isFinding);
-}
-
-/**
  * Whether every instantiation lays `type` out as its differences dropped say: not where a meet, a
  * difference or a computed type holds a type not known yet, which an instantiation reduces to a
  * type laid out its own way, so `T - None` is laid out as `Int` at `T = Int?`, not as `T` is, and

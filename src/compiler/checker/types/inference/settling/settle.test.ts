@@ -7,16 +7,16 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { mainGives } from '../../../../stdlib/prelude/prelude.test-kit.ts';
-import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { checkedAfterStd, compiledDefinition, diagnosedAt } from '../../../compile.test-kit.ts';
-import { idOf } from '../../../program/program.test-kit.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { Call } from '../../../syntax/expressions/calls/index.ts';
-import { nodesUnder } from '../../../syntax/tree/traversal.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { checkedMain } from '../../lookup/lookup.test-kit.ts';
-import { typeText } from '../text/type-text.ts';
+import { mainGives } from '../../../../../stdlib/prelude/prelude.test-kit.ts';
+import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
+import { checkedAfterStd, compiledDefinition, diagnosedAt } from '../../../../compile.test-kit.ts';
+import { idOf } from '../../../../program/program.test-kit.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import type { Call } from '../../../../syntax/expressions/calls/index.ts';
+import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { checkedMain } from '../../../lookup/lookup.test-kit.ts';
+import { typeText } from '../../text/type-text.ts';
 
 /** The codes of the errors `main` reports. */
 function reportedErrors(main: string): readonly number[] {

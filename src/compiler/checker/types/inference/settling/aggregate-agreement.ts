@@ -4,15 +4,15 @@
  * stored aggregate supplies its concrete parts and has no construction variable to guide.
  */
 
-import { memo } from '../../../../foundation/structures/memo/index.ts';
-import { pairedParts } from '../fitting/fit/paired-parts.ts';
-import { numericEvidence } from '../fitting/producer.ts';
-import { heldBesideNone } from '../fitting/unwrapped.ts';
-import type { OpenKey, Type, Variable } from '../type/index.ts';
-import { baseOf } from '../type/primitives.ts';
-import { typeChildren } from '../type/type-children.ts';
+import { memo } from '../../../../../foundation/structures/memo/index.ts';
+import { pairedParts } from '../../fitting/fit/paired-parts.ts';
+import { numericEvidence } from '../../fitting/producer.ts';
+import { heldBesideNone } from '../../fitting/unwrapped.ts';
+import type { OpenKey, Type, Variable } from '../../type/index.ts';
+import { baseOf } from '../../type/primitives.ts';
+import { typeChildren } from '../../type/type-children.ts';
+import type { LowerBound } from '../variable-bounds.ts';
 import type { SettlingView } from './settle.ts';
-import type { LowerBound } from './variable-bounds.ts';
 
 /** Joint numeric destinations for the fresh parts of aggregates and branches under the same join. */
 export function aggregateGuides(

@@ -2,8 +2,8 @@
  * The variables a system holds (index.ts), beside their bounds: each one's call, the types given
  * some outright, those atop their own construct's result, and those a body's locals hold open for
  * their uses (proposal 21, Rule 3); and how one system's table takes on another's or hands back to
- * the one it began as a copy of. Its revision only grows, so beside the bounds' (../bounds.ts) it
- * names the system's state.
+ * the one it began as a copy of. Its revision only grows, so beside the bounds'
+ * (bounding/bounds.ts) it names the system's state.
  */
 
 import type { OpenKey, Type } from '../../type/index.ts';

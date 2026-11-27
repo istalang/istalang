@@ -23,9 +23,10 @@
  *   settles to `Never` where its type stays in the body; where it flows out (an inferred result),
  *   nothing that could decide it is left, so it is error 5300 at its literal, as it was without uses,
  *   or the call's type arguments can't be inferred (5100).
- * - Uses no one type allows are an error at the latest, in the code's order, naming the first. A use
- *   whose bound disagrees with the earlier ones is noted rather than refused (`notingConflictingUses`,
- *   types/inference/binding.ts), so the variable settles to nothing and the use is the one named.
+ * - Uses no one type allows are an error at the latest, in the code's order, naming the first. A
+ *   use whose bound disagrees with the earlier ones is noted rather than refused
+ *   (`notingConflictingUses`, types/inference/system/bounding/binding.ts), so the variable settles
+ *   to nothing and the use is the one named.
  * - What it settled to is written into the body's records once (body-checker/index.ts), so no fact keeps
  *   one of its variables.
  */
@@ -39,7 +40,11 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { Fitting } from '../../types/fitting/fit/index.ts';
 import { Inference } from '../../types/inference/infer.ts';
-import { type Settling, type SettlingOf, settlesFreely } from '../../types/inference/settle.ts';
+import {
+  type Settling,
+  type SettlingOf,
+  settlesFreely,
+} from '../../types/inference/settling/settle.ts';
 import type { BoundUse } from '../../types/inference/variable-bounds.ts';
 import type { Substitution } from '../../types/parts/substitution.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';

@@ -34,7 +34,7 @@ import {
   variableOf,
   variableType,
 } from '../type/index.ts';
-import type { Settling } from './settle.ts';
+import type { Settling } from './settling/settle.ts';
 
 /** Each parameter's variables, by the node of the site they stand at. */
 const variablesAt = new WeakMap<NodeOf<string>, Map<ParameterKey, Variable>>();

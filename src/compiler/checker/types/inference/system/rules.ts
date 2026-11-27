@@ -14,12 +14,13 @@ import type { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
 import type { Answer } from '../../type/answers.ts';
 import type { LiteralType, OpenKey, Type } from '../../type/index.ts';
 import { baseOf } from '../../type/primitives.ts';
-import type { VariableBinding } from '../binding.ts';
-import type { BoundRules } from '../bounds.ts';
-import { equalTypes } from '../equal.ts';
-import { expectedMatch, type Matching, relatingMatch } from '../matching.ts';
-import { convertsIntoAny, orderedAsIs, type Relating, relatedAsIs } from '../relate.ts';
-import { shapeTaking, takesShape } from '../system-reading.ts';
+import { expectedMatch, type Matching } from '../matching.ts';
+import { shapeTaking, takesShape } from '../shape-expectations.ts';
+import type { BoundRole } from '../variable-bounds.ts';
+import type { VariableBinding } from './bounding/binding.ts';
+import type { BoundRules } from './bounding/bounds.ts';
+import { equalTypes } from './relating/equal.ts';
+import { convertsIntoAny, orderedAsIs, type Relating, relatedAsIs } from './relating/relate.ts';
 
 /** What a system's rules run through: its own operations. */
 export interface SystemOperations {
@@ -119,4 +120,13 @@ export function boundRulesOf(ops: SystemOperations): BoundRules {
         return fields !== undefined && atomic(() => ops.constrain(shape, fields));
       }),
   };
+}
+
+/**
+ * The match relating two of a variable's bounds makes, as their `role` says
+ * (system/bounding/bounds.ts `relatingOf`): the expected type's where either advises, else one made
+ * by the construct whose match made the bound above.
+ */
+function relatingMatch({ advice, by }: BoundRole): Matching {
+  return advice ? expectedMatch : { kind: 'argument', by, written: undefined };
 }

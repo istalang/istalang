@@ -28,7 +28,7 @@ import { type Agreeing, agreedDefault } from '../../../rules/open-agreement.ts';
 import { holdsEach, joinOf } from '../../../types/fitting/join.ts';
 import { completeInference, settlingOf } from '../../../types/inference/complete.ts';
 import { Inference } from '../../../types/inference/infer.ts';
-import type { Settling } from '../../../types/inference/settle.ts';
+import type { Settling } from '../../../types/inference/settling/settle.ts';
 import type { LiteralType, OpenKey, Type } from '../../../types/type/index.ts';
 import { parameterType } from '../../../types/type/index.ts';
 import { neverType } from '../../../types/type/primitives.ts';

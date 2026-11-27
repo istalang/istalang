@@ -6,7 +6,7 @@ import { matchConversion } from '../fitting/fit/index.ts';
 import { numericEvidence } from '../fitting/producer.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import type { OpenKey, Type } from '../type/index.ts';
-import { constructionVariable } from './aggregate-agreement.ts';
+import { constructionVariable } from './settling/aggregate-agreement.ts';
 import { expectationOf, type SystemReading, tentativeIn } from './system-reading.ts';
 import type { LowerBound } from './variable-bounds.ts';
 

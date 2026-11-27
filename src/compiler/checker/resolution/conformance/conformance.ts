@@ -2,9 +2,9 @@
  * Instantiating a chosen function and meeting its constraints (§8.1, §8.2).
  *
  * - A chosen generic function's type parameters are settled from what inference found
- *   (types/inference/settle.ts), the call's expected type among it once the caller has given it
- *   (`Inference.expect`); one still open can't be inferred. Settling asks which types a parameter
- *   admits (`admitsAt`).
+ *   (types/inference/settling/settle.ts), the call's expected type among it once the caller has
+ *   given it (`Inference.expect`); one still open can't be inferred. Settling asks which types a
+ *   parameter admits (`admitsAt`).
  * - Every type argument must meet its parameter's bounds, judged as parameter-bounds.ts judges
  *   them wherever an argument is given. A type meets a trait with the same
  *   functions wherever it is met: those the trait requires must be declared beside the types they
@@ -56,7 +56,7 @@ import type { RequiredField } from '../../surface/checked-field.ts';
 import type { ResolvedCall, Witnesses } from '../../surface/resolved-call.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { type Completion, completeInference, settlingOf } from '../../types/inference/complete.ts';
-import type { Settling } from '../../types/inference/settle.ts';
+import type { Settling } from '../../types/inference/settling/settle.ts';
 import { type Substitution, substitute, traitAsAny } from '../../types/parts/substitution.ts';
 import { awaitsInstantiation, mentionsError } from '../../types/parts/type-parts.ts';
 import {
@@ -181,10 +181,10 @@ function witnessesOf(
 }
 
 /**
- * How `signature`'s type parameters settle at `site`, within `search` (types/inference/settle.ts):
- * a type is admitted where it meets their constraints, asked as a probe reporting nothing. A
- * placeholder a candidate probes asks it before the call is instantiated
- * (constructs/expressions/postponed.ts).
+ * How `signature`'s type parameters settle at `site`, within `search`
+ * (types/inference/settling/settle.ts): a type is admitted where it meets their constraints, asked
+ * as a probe reporting nothing. A placeholder a candidate probes asks it before the call is
+ * instantiated (constructs/expressions/postponed.ts).
  */
 export function settlingAt(
   site: UseSite,

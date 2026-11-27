@@ -10,10 +10,10 @@
  * noted once it has failed (`made`), so a way it didn't end up taking gives no reason.
  */
 
-import { type Answer, type BudgetReading, isPending, mayHold } from '../type/answers.ts';
-import type { OpenKey, Type } from '../type/index.ts';
-import { errorType, neverType } from '../type/primitives.ts';
-import type { BoundUse } from './variable-bounds.ts';
+import { type Answer, type BudgetReading, isPending, mayHold } from '../../../type/answers.ts';
+import type { OpenKey, Type } from '../../../type/index.ts';
+import { errorType, neverType } from '../../../type/primitives.ts';
+import type { BoundUse } from '../../variable-bounds.ts';
 
 /** Records how to undo a change, on the log the bounds are undone by. */
 export type UndoLog = (undo: () => void) => void;

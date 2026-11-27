@@ -1,30 +1,30 @@
 /**
  * What a type given a type parameter bounds it by (§8.1): a pack takes only a tuple, `Unit` or a
- * pack; a member parameter (`T in U`) only a type of one member of `U`, a literal of a member's base
- * as that base, a value of several members being for the caller to narrow. And what its lower
- * bounds give it to join (../fitting/join.ts): a fresh literal its base. A placeholder, a value's
- * own type, keeps it where an upper bound holds a literal of that base (§4.3), so a difference
- * tests the literal; a type argument takes the base, an upper bound refusing it chosen instead
- * (settle.ts rule 4), so no literal reaches an invariant position or a result (§8.1). For a member
- * parameter, the one member they all are.
+ * pack; a member parameter (`T in U`) only a type of one member of `U`, a literal of a member's
+ * base as that base, a value of several members being for the caller to narrow. And what its lower
+ * bounds give it to join (../../fitting/join.ts): a fresh literal its base. A placeholder, a
+ * value's own type, keeps it where an upper bound holds a literal of that base (§4.3), so a
+ * difference tests the literal; a type argument takes the base, an upper bound refusing it chosen
+ * instead (settle.ts rule 4), so no literal reaches an invariant position or a result (§8.1). For a
+ * member parameter, the one member they all are.
  */
 
-import type { Fitting } from '../fitting/fit/index.ts';
-import type { Joining } from '../fitting/join.ts';
-import { isOneMember } from '../fitting/member-arguments.ts';
-import type { TypedProducer } from '../fitting/producer.ts';
-import { numericEvidence } from '../fitting/producer.ts';
-import { sameNormalForm } from '../identity/identity.ts';
-import { literalOrBase } from '../parts/literal-types.ts';
-import { type Substitution, substitute } from '../parts/substitution.ts';
-import { openKeysIn } from '../parts/type-parts.ts';
-import { widened } from '../parts/widening.ts';
-import { fillsPack, isPack } from '../type/function-types.ts';
-import type { OpenKey, Type } from '../type/index.ts';
-import { membersOf, openKeyType, standingParameter } from '../type/index.ts';
-import { baseOf, isPrimitive } from '../type/primitives.ts';
-import type { TypeRules } from '../type/type-rules.ts';
-import type { Bound, LowerBound, VariableBounds } from './variable-bounds.ts';
+import type { Fitting } from '../../fitting/fit/index.ts';
+import type { Joining } from '../../fitting/join.ts';
+import { isOneMember } from '../../fitting/member-arguments.ts';
+import type { TypedProducer } from '../../fitting/producer.ts';
+import { numericEvidence } from '../../fitting/producer.ts';
+import { sameNormalForm } from '../../identity/identity.ts';
+import { literalOrBase } from '../../parts/literal-types.ts';
+import { type Substitution, substitute } from '../../parts/substitution.ts';
+import { openKeysIn } from '../../parts/type-parts.ts';
+import { widened } from '../../parts/widening.ts';
+import { fillsPack, isPack } from '../../type/function-types.ts';
+import type { OpenKey, Type } from '../../type/index.ts';
+import { membersOf, openKeyType, standingParameter } from '../../type/index.ts';
+import { baseOf, isPrimitive } from '../../type/primitives.ts';
+import type { TypeRules } from '../../type/type-rules.ts';
+import type { Bound, LowerBound, VariableBounds } from '../variable-bounds.ts';
 
 /** What `given` fills a parameter with: a type, nothing, or nothing for holding several members. */
 type Filling =

@@ -16,7 +16,7 @@
  */
 
 import type { UseSite } from '../../contexts/use-site.ts';
-import type { Settling } from '../../types/inference/settle.ts';
+import type { Settling } from '../../types/inference/settling/settle.ts';
 import type { OpenKey, Type } from '../../types/type/index.ts';
 import { markOrder, simpleMark } from '../../types/type/mark-orders.ts';
 import type { Signature } from '../choosing/choice.ts';

@@ -4,7 +4,8 @@
  * conversions around it stay fitting's own and compose as they do for any value.
  *
  * - A variable expected is bounded below by what is found, one found is bounded above by what is
- *   expected, and two related hand each other their bounds (infer.ts, bounds.ts).
+ *   expected, and two related hand each other their bounds (../../infer.ts,
+ *   system/bounding/bounds.ts).
  * - A union found holding variables puts each member where the expected type is: into a union,
  *   what its members without variables don't take (`fromUnionHolding`), so `T?` expected to be an
  *   `Int?` bounds `T` by `Int`. Into a union holding variables, what its other
@@ -30,19 +31,19 @@
  *   its left side (Rule 6), so `v: U & (Int, Int)` given for a `(T, Int)` bounds `T` by `Int`.
  */
 
-import { unionOf } from '../algebra/index.ts';
-import { fitsAsIs } from '../fitting/as-is.ts';
-import { entersAny } from '../fitting/fit/any-entry.ts';
-import type { Fitting } from '../fitting/fit/index.ts';
-import { type Advise, adviseTupleLiterals } from '../fitting/fit/literal-advice.ts';
-import { pairedConstraint } from '../fitting/fit/paired-parts.ts';
-import { fitsByParts, type PartsRelation, pairsFit } from '../fitting/fit/parts.ts';
-import type { ProposedInstantiation } from '../fitting/met-instantiation.ts';
-import { sameNormalForm } from '../identity/identity.ts';
-import type { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
-import { constraintOn } from '../parts/substitution.ts';
-import { openKeysIn, reducesOnceKnown, waitsOnFinding } from '../parts/type-parts.ts';
-import { partitionMembers, remainingMembers } from '../parts/union-partition.ts';
+import { unionOf } from '../../../algebra/index.ts';
+import { fitsAsIs } from '../../../fitting/as-is.ts';
+import { entersAny } from '../../../fitting/fit/any-entry.ts';
+import type { Fitting } from '../../../fitting/fit/index.ts';
+import { type Advise, adviseTupleLiterals } from '../../../fitting/fit/literal-advice.ts';
+import { pairedConstraint } from '../../../fitting/fit/paired-parts.ts';
+import { fitsByParts, type PartsRelation, pairsFit } from '../../../fitting/fit/parts.ts';
+import type { ProposedInstantiation } from '../../../fitting/met-instantiation.ts';
+import { sameNormalForm } from '../../../identity/identity.ts';
+import type { UnfoldingPairs } from '../../../identity/unfolding-pairs.ts';
+import { constraintOn } from '../../../parts/substitution.ts';
+import { openKeysIn, reducesOnceKnown } from '../../../parts/type-parts.ts';
+import { partitionMembers, remainingMembers } from '../../../parts/union-partition.ts';
 import {
   type Answer,
   answerFor,
@@ -52,13 +53,20 @@ import {
   noAnswer,
   pendingAnswer,
   yesAnswer,
-} from '../type/answers.ts';
-import { argumentVariance } from '../type/form-variance.ts';
-import type { AnyType, DifferenceType, MeetType, OpenKey, Type, UnionType } from '../type/index.ts';
-import type { QualifierOrder } from '../type/mark-orders.ts';
-import { isPrimitive } from '../type/primitives.ts';
+} from '../../../type/answers.ts';
+import { argumentVariance } from '../../../type/form-variance.ts';
+import type {
+  AnyType,
+  DifferenceType,
+  MeetType,
+  OpenKey,
+  Type,
+  UnionType,
+} from '../../../type/index.ts';
+import type { QualifierOrder } from '../../../type/mark-orders.ts';
+import { isPrimitive } from '../../../type/primitives.ts';
 import { givesNothing } from './equal.ts';
-import { relatedThroughParts } from './through-parts.ts';
+import { relatedThroughParts, waitsOnFinding } from './through-parts.ts';
 
 /** What relating types asks of the inference it serves. */
 export interface Relating {
@@ -67,7 +75,10 @@ export interface Relating {
   readonly isUnknown: (parameter: OpenKey) => boolean;
   readonly bindLower: (parameter: OpenKey, type: Type) => boolean;
   readonly bindUpper: (parameter: OpenKey, type: Type) => boolean;
-  /** Bounds `lower` by `upper`, both variables: each takes the other's bounds (bounds.ts). */
+  /**
+   * Bounds `lower` by `upper`, both variables: each takes the other's bounds
+   * (system/bounding/bounds.ts).
+   */
   readonly bindBetween: (lower: OpenKey, upper: OpenKey) => boolean;
   /** Whether `declared` and `given` are the very same type, bounding variables equal. */
   readonly equal: (declared: Type, given: Type) => boolean;
@@ -145,9 +156,9 @@ function boundVariables(expected: Type, found: Type, relating: Relating): boolea
  * Whether `lower` is at or below `upper` by `order` (types/type/mark-orders.ts), a function's mark
  * or sendability, as `relatedAsIs` relates: the variable either is bounded by the other, directed
  * as the order is, so `"simple"` given where `M` is expected bounds it below; its bounds agree by
- * its order (bounds.ts). The bottom given where a variable stands that can't be it bounds nothing,
- * being below whatever it stands for: a sync function where an async one of `K` is expected. Such a
- * variable given where the bottom is expected fits nothing it may stand for.
+ * its order (system/bounding/bounds.ts). The bottom given where a variable stands that can't be it
+ * bounds nothing, being below whatever it stands for: a sync function where an async one of `K` is
+ * expected. Such a variable given where the bottom is expected fits nothing it may stand for.
  */
 export function orderedAsIs(
   order: QualifierOrder,

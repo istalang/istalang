@@ -5,11 +5,11 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { sameNormalForm } from '../identity/identity.ts';
-import type { Type } from '../type/index.ts';
-import { intType, stringType } from '../type/primitives.ts';
+import { sameNormalForm } from '../../../identity/identity.ts';
+import type { Type } from '../../../type/index.ts';
+import { intType, stringType } from '../../../type/primitives.ts';
+import type { BoundUse } from '../../variable-bounds.ts';
 import { store, variable } from './bounds.test-kit.ts';
-import type { BoundUse } from './variable-bounds.ts';
 
 const argument = (type: Type) => ({ type, advice: false, by: undefined }) as const;
 

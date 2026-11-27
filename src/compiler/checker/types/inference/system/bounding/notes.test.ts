@@ -7,10 +7,10 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { reported } from '../../check.test-kit.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import type { OpenKey, Type } from '../type/index.ts';
-import { intType, stringType } from '../type/primitives.ts';
+import { reported } from '../../../../check.test-kit.ts';
+import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
+import type { OpenKey, Type } from '../../../type/index.ts';
+import { intType, stringType } from '../../../type/primitives.ts';
 import { store, variable } from './bounds.test-kit.ts';
 import type { BoundStore } from './bounds.ts';
 import { MatchNotes } from './notes.ts';

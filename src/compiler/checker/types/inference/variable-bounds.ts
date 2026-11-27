@@ -1,8 +1,8 @@
 /**
  * What one variable of an inference is bounded by (design.md §4), as the bound store holds it
- * (bounds.ts): the bounds and the role each plays, and what reading them tells — which only
- * advise, which come from a consumer, which parameters they mention. Inference and settling read
- * these without the store.
+ * (system/bounding/bounds.ts): the bounds and the role each plays, and what reading them tells —
+ * which only advise, which come from a consumer, which parameters they mention. Inference and
+ * settling read these without the store.
  */
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
@@ -49,7 +49,8 @@ export interface LowerBound extends Bound {
   readonly isApart?: boolean | undefined;
   /**
    * What a type argument's join takes of it, read with what is settled: the literals written open
-   * in it as their bases, so they reach the type argument widened (§8.1, settled-bounds.ts).
+   * in it as their bases, so they reach the type argument widened (§8.1,
+   * settling/settled-bounds.ts).
    */
   readonly joined?: Type | undefined;
 }
