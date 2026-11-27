@@ -7,7 +7,7 @@ import { type DocumentSymbol as LspSymbol, SymbolKind } from 'vscode-languageser
 import type { SourceText } from '../../../../foundation/text/source-text.ts';
 import type { SymbolKind as Kind } from '../../../language-service/outline/symbols.ts';
 import { type DocumentSymbol, symbolsOf } from '../../../language-service/outline/symbols.ts';
-import { moduleIdOfUri, rangeOf } from '../../locations.ts';
+import { rangeOf } from '../../locations.ts';
 import type { Provider } from '../provider.ts';
 
 const kinds = {
@@ -27,9 +27,9 @@ const kinds = {
 
 export const documentSymbols: Provider = {
   capabilities: { documentSymbolProvider: true },
-  register: (connection, workspace) => {
+  register: (connection, { workspace, documents }) => {
     connection.onDocumentSymbol(({ textDocument }) => {
-      const tree = workspace.treeOf(moduleIdOfUri(textDocument.uri));
+      const tree = workspace.treeOf(documents.moduleOf(textDocument.uri));
       return tree && symbolsOf(tree).map((symbol) => lspSymbol(tree.source, symbol));
     });
   },

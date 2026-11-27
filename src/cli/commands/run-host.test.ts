@@ -16,11 +16,11 @@ import { tempProject as project } from '../../project/project.test-kit.ts';
 import { ista } from '../cli.test-kit.ts';
 
 const wrongResult =
-  /^panic: The host gave what doesn't fit: main\.charge\.value: expected a string, found an integer\n/u;
+  /^panic: The host gave what doesn't fit: \/pkg\/main\.charge\.value: expected a string, found an integer\n/u;
 const unfitPromise =
-  /^panic: The host gave what doesn't fit: main\.receive\.amount: expected an integer, found a string\n/u;
-const laterRejected = /^panic: The host's main\.later rejected: no\n/u;
-const requestsFailed = /^panic: The host's main\.receive rejected: no more requests\n/u;
+  /^panic: The host gave what doesn't fit: \/pkg\/main\.receive\.amount: expected an integer, found a string\n/u;
+const laterRejected = /^panic: The host's \/pkg\/main\.later rejected: no\n/u;
+const requestsFailed = /^panic: The host's \/pkg\/main\.receive rejected: no more requests\n/u;
 
 /** A program receiving an order from a host queue and charging it through the host. */
 const program = [
@@ -49,10 +49,10 @@ const program = [
 function host(order: string, charge: string): string {
   return [
     'export default {',
-    "  'main.orders()': () => 'orders',",
-    `  'main.receive(main.Queue<T>)': (queue) => new Promise((resolve) => setTimeout(() => resolve(${order}), 5)),`,
-    `  'main.charge(String, Int)': (id, amount) => ${charge},`,
-    "  'main.limit': () => 100,",
+    "  '/pkg/main.orders()': () => 'orders',",
+    `  '/pkg/main.receive(/pkg/main.Queue<T>)': (queue) => new Promise((resolve) => setTimeout(() => resolve(${order}), 5)),`,
+    `  '/pkg/main.charge(String, Int)': (id, amount) => ${charge},`,
+    "  '/pkg/main.limit': () => 100,",
     '};',
     '',
   ].join('\n');
@@ -76,7 +76,7 @@ const specHost = [
   "  appendFileSync(new URL('./queue.log', import.meta.url), line + '\\n');",
   '  return null;',
   '};',
-  "const sendRevertible = 'main._sendRevertible(main.Queue<T>, T)';",
+  "const sendRevertible = '/pkg/main._sendRevertible(/pkg/main.Queue<T>, T)';",
   "const verdicts = [{ role: 'legal', ok: true, comment: '' }, { role: 'finance', ok: true, comment: '' }];",
   "const requests = [{ id: 'p1', item: 'laptop', amount: 900 }];",
   'let verdictsGiven;',
@@ -103,21 +103,21 @@ const specHost = [
   "    : allVerdictsGiven.then(() => new Promise((resolve) => setTimeout(() => resolve({ reason: 'late' }))));",
   '};',
   'export default {',
-  "  'main.purchaseRequests': () => 'requests',",
-  "  'main.announcements(String)': (user) => user,",
-  "  'main.reviewQueue(String)': (role) => role,",
-  "  'main.notifications(String)': (role) => role,",
-  "  'main.verdicts(String)': (id) => 'verdicts ' + id,",
-  "  'main.cancels(String)': (id) => 'cancels ' + id,",
-  "  'main.send(main.Queue<T>, T)': (queue) => log('durable ' + queue),",
+  "  '/pkg/main.purchaseRequests': () => 'requests',",
+  "  '/pkg/main.announcements(String)': (user) => user,",
+  "  '/pkg/main.reviewQueue(String)': (role) => role,",
+  "  '/pkg/main.notifications(String)': (role) => role,",
+  "  '/pkg/main.verdicts(String)': (id) => 'verdicts ' + id,",
+  "  '/pkg/main.cancels(String)': (id) => 'cancels ' + id,",
+  "  '/pkg/main.send(/pkg/main.Queue<T>, T)': (queue) => log('durable ' + queue),",
   '  [sendRevertible]: (queue, message) => {',
   "    const token = queue + ':' + (message.text ?? message.purchaseId);",
   "    log('send ' + token);",
   '    return token;',
   '  },',
-  "  'main.dispose(main.Sent)': (token) => log('retract ' + token),",
-  "  'main.receive(main.Queue<T>)': next,",
-  "  'main.chargeCard(String, Int)': (id, amount) => {",
+  "  '/pkg/main.dispose(/pkg/main.Sent)': (token) => log('retract ' + token),",
+  "  '/pkg/main.receive(/pkg/main.Queue<T>)': next,",
+  "  '/pkg/main.chargeCard(String, Int)': (id, amount) => {",
   "    log('charge ' + id + ' ' + amount);",
   "    return { _type: 'Ok', value: 'r-' + id + '-' + amount };",
   '  },',
@@ -160,8 +160,8 @@ const unfitHostModules: readonly (readonly [string, string | undefined, RegExp])
   ['has no default export', 'export const limit = 1;\n', /host\.mjs has no default export/u],
   [
     'exports what is no function',
-    "export default { 'main.limit': 1 };\n",
-    /host\.mjs exports 'main\.limit', which isn't a function/u,
+    "export default { '/pkg/main.limit': 1 };\n",
+    /host\.mjs exports '\/pkg\/main\.limit', which isn't a function/u,
   ],
   ['is no JavaScript', 'export default {,};\n', /host\.mjs failed to load: /u],
   ['throws as it loads', "throw new Error('boom');\n", /host\.mjs failed to load: Error: boom/u],
@@ -201,11 +201,11 @@ describe('ista run --host', () => {
   it('refuses to run when the host leaves an extern unimplemented, naming its key', async () => {
     const root = project({
       'main.ista': program,
-      'host.mjs': "export default { 'main.limit': () => 1 };\n",
+      'host.mjs': "export default { '/pkg/main.limit': () => 1 };\n",
     });
     const run = await ista(root, 'run', 'main.ista', '--host', 'host.mjs');
     expect(run.code).toBe(1);
-    expect(run.err).toContain('main.charge(String, Int)');
+    expect(run.err).toContain('/pkg/main.charge(String, Int)');
   });
 
   it.each(unfitHostModules)(
@@ -240,7 +240,7 @@ describe('ista run --host', () => {
         '  limits.floor + limits.ceiling + band.low + limits.band.low',
         '',
       ].join('\n'),
-      'host.mjs': "export default { 'limits.ceiling': () => 3 };\n",
+      'host.mjs': "export default { '/pkg/limits.ceiling': () => 3 };\n",
     });
     expect(await ista(root, 'run', 'main.ista', '--host', 'host.mjs')).toEqual({
       code: 0,
@@ -264,9 +264,9 @@ describe('ista run --host', () => {
       ].join('\n'),
       'host.mjs': [
         'export default {',
-        "  'main.note(String)': () => {},",
-        "  'main.lookup()': () => undefined,",
-        "  'main.found()': () => ({ name: undefined }),",
+        "  '/pkg/main.note(String)': () => {},",
+        "  '/pkg/main.lookup()': () => undefined,",
+        "  '/pkg/main.found()': () => ({ name: undefined }),",
         '};',
         '',
       ].join('\n'),
@@ -289,7 +289,7 @@ describe('ista run --host', () => {
       ].join('\n'),
       'host.mjs': [
         'export default {',
-        "  'main.later(String)': (name) =>",
+        "  '/pkg/main.later(String)': (name) =>",
         "    name === 'fail'",
         "      ? Promise.reject(new Error('no'))",
         "      : new Promise((resolve) => setTimeout(() => resolve('fine'), 30)),",

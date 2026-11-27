@@ -3,10 +3,11 @@ import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
 import { nameAt } from '../../../language-service/navigation/declarations.ts';
 import {
   corpusDocuments,
+  corpusDocumentsOf,
   corpusProgram,
   sharedCorpusClient,
 } from '../../corpus-client.test-kit.ts';
-import { locationOf, moduleIdOfUri } from '../../locations.ts';
+import { locationOf } from '../../locations.ts';
 import { definitionsAt, namesOf, placeOf, positionOf } from './navigation.test-kit.ts';
 
 const client = sharedCorpusClient();
@@ -15,7 +16,7 @@ describe('going to a definition', () => {
   it.each(corpusDocuments)(
     'lands on the name declaring what each name denotes: $uri',
     async ({ uri, tree }) => {
-      const module = moduleIdOfUri(uri);
+      const module = corpusDocumentsOf.moduleOf(uri);
       const names = namesOf(tree);
       const landed = await Promise.all(
         names.map((name) =>
@@ -24,7 +25,8 @@ describe('going to a definition', () => {
       );
       const denoted = names.map((name) =>
         (nameAt(corpusProgram, module, spanIn(tree, name.span).start)?.declarations ?? []).map(
-          ({ at }) => placeOf(locationOf(corpusProgram, at.module, at.name.span)),
+          ({ at }) =>
+            placeOf(locationOf(corpusDocumentsOf, corpusProgram, at.module, at.name.span)),
         ),
       );
       expect(landed.map((locations) => locations.map(placeOf))).toEqual(denoted);

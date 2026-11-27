@@ -67,7 +67,7 @@ export interface HostResolver {
 /** An extern a host implements, against JSON. */
 type HostExtern = (arguments_: readonly unknown[], call: HostCall) => unknown;
 
-/** A host's externs, by key: `purchase.chargeCard(String, Int)`, `purchase.approvalDeadline`. */
+/** A host's externs, by key: `/pkg/purchase.chargeCard(String, Int)`, `/pkg/purchase.approvalDeadline`. */
 export type HostExterns = Readonly<Record<string, HostExtern>>;
 
 type HostContext = NativeContext & WithFutures;
@@ -79,7 +79,7 @@ const dropped = new FinalizationRegistry<() => void>((fail) => {
 
 /**
  * `natives`, the runtime's own, with the externs `host` implements beside them, which every runtime
- * binds a program's externs to; a Refusal for a key `natives` has, such as `time.now()`, which the
+ * binds a program's externs to; a Refusal for a key `natives` has, such as `/std/time.now()`, which the
  * host would replace.
  */
 export function withHost(natives: Natives, host: HostExterns): Natives {

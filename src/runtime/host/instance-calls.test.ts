@@ -38,7 +38,7 @@ describe("a host's calls on one instance", () => {
     let inner: Promise<unknown> | undefined;
     const test: TestRuntime = testRuntime({
       externs: {
-        'main.ping()': () => {
+        '/pkg/main.ping()': () => {
           events.push('ping');
           inner ??= test.runtime
             .wake('x/1')

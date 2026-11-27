@@ -25,6 +25,6 @@ function call(key: string, ...argumentValues: Value[]): Value {
 
 describe('prelude natives', () => {
   it('panic with the message panic was given', () => {
-    expect(() => call('prelude.panic(String)', 'bug')).toThrow(new Panic('bug'));
+    expect(() => call('/std/prelude.panic(String)', 'bug')).toThrow(new Panic('bug'));
   });
 });

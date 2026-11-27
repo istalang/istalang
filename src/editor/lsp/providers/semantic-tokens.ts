@@ -11,7 +11,6 @@ import { type LineMap, lineMapOf } from '../../../foundation/text/line-map.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 import { semanticTokensOf } from '../../language-service/semantic-tokens/semantic-tokens.ts';
 import { semanticTypes } from '../../language-service/semantic-tokens/semantic-types.ts';
-import { moduleIdOfUri } from '../locations.ts';
 import type { Provider } from './provider.ts';
 
 const typeIndex = new Map(semanticTypes.map((type, index) => [type, index]));
@@ -23,10 +22,10 @@ export const semanticTokens: Provider = {
       full: true,
     },
   },
-  register: (connection, workspace) => {
+  register: (connection, { workspace, documents }) => {
     connection.languages.semanticTokens.on(({ textDocument }) => {
       const builder = new SemanticTokensBuilder();
-      const module = moduleIdOfUri(textDocument.uri);
+      const module = documents.moduleOf(textDocument.uri);
       const tree = workspace.treeOf(module);
       if (tree !== undefined) {
         const lines = lineMapOf(tree.source);

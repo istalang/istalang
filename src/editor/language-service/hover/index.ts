@@ -294,7 +294,7 @@ function denotationLines(
     case 'type':
       return typeLines(checker, name, declared, type);
     case 'namespace':
-      return [`(module) ${importedModule(checker, declared.entity)?.name ?? name}`];
+      return [`(module) ${importedModule(checker, declared.entity)?.id ?? name}`];
     case 'variant': {
       const constructs = fieldsFunctionOf(declared.entity.enum, declared.entity.variant);
       const signature = constructs && signatureCode(checker, constructs);

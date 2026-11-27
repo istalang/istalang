@@ -35,7 +35,7 @@ export function hostCallLine(key: string, argumentValues: readonly unknown[]): s
 }
 
 /** A trace's frame in a std module, whose sources the rewrite replaces. */
-const stdFrame = /\(std:[^)]*\)$/u;
+const stdFrame = /\(\/std\/[^)]*\)$/u;
 
 /**
  * The innermost frame of `trace`, innermost first, in the program's own modules: a std frame's place

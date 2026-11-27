@@ -29,12 +29,12 @@ describe('the call rule over the purpose', () => {
     const encoded = encodeDefinition(compiled.definition);
     expect(() => readDefinition(encoded.bytes)).not.toThrow();
     const changed = withModeChanged(encoded, {
-      name: 'main.test.ista.suite',
+      name: '/pkg/main.test.ista.suite',
       from: 'simple',
       to: 'live',
     });
     expect(() => readDefinition(changed.bytes)).toThrow(
-      'suite s: ista code may not call main.test.ista.suite.',
+      'suite s: ista code may not call /pkg/main.test.ista.suite.',
     );
   });
 });

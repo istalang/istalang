@@ -1,28 +1,59 @@
 /**
- * A module's identity: the URL of its source, under any scheme a loader chooses. It is branded and
- * made only from a parsed URL, so a file path can't stand in for one, and two paths naming one
- * module yield one id, which is how loading follows cycles once (program.ts).
+ * A module's identity, and its one name: its canonical path (§13.1), `/std/<name>` for a std module
+ * and `/pkg/<path from the package root>` for a project's. Compiled names, extern keys, traces and
+ * every table key spell it, so a compiled program depends neither on where a module's file lives
+ * nor on where the toolchain runs. Where a module's text comes from is the loader's to know.
+ *
+ * - The id is branded and made only here, so a file path or an import path can't stand in for one.
+ *   Two import paths naming one module yield one id, which is how loading follows cycles once
+ *   (program.ts).
+ * - A module no path names, as an editor's unsaved buffer, is identified by its editor URI
+ *   (`untitled:Untitled-1`), which no canonical path can equal, as each of those starts with `/`.
  */
 
-import { stdScheme } from '../../foundation/language/well-known/index.ts';
+import { packageRoot, stdRoot } from '../../foundation/language/names/path-segments.ts';
+import { stdModulePath } from '../../foundation/language/well-known/std-paths.ts';
 
-declare const isModuleUrl: unique symbol;
+declare const isModulePath: unique symbol;
 
-/** A module's identity: the URL of its source, such as `file:///app/purchase/approve.ista`. */
-export type ModuleId = string & { readonly [isModuleUrl]: true };
+/** A module's identity: its canonical path, such as `/pkg/purchase/approve` or `/std/time`. */
+export type ModuleId = string & { readonly [isModulePath]: true };
 
-/** The id of the module whose source is at `url`. */
-export function moduleIdOf(url: URL): ModuleId {
-  return url.href as ModuleId;
+/** What every std module's id starts with. */
+const stdPrefix = `${stdRoot}/`;
+
+/** What every project module's id starts with. */
+const projectPrefix = `${packageRoot}/`;
+
+/** The id of the std module `name` (§19.2), `/std/<name>`. */
+export function stdModuleId(name: string): ModuleId {
+  return stdModulePath(name) as ModuleId;
 }
 
-/** The id of the std module `name` (§19.2), `std:<name>`. */
-export function stdModuleIdOf(name: string): ModuleId {
-  return moduleIdOf(new URL(`${stdScheme}:${name}`));
+/**
+ * The id of the project module at `path`, its file's path from the project root in `/`-separated
+ * names without the `.ista` it implies: `purchase/approve` is `/pkg/purchase/approve`.
+ */
+export function projectModuleId(path: string): ModuleId {
+  return `${projectPrefix}${path}` as ModuleId;
 }
 
-/** The name carried by a shipped module's id, or undefined for any other module. */
+/** The id of a module no path names, by the editor URI that stands for it. */
+export function unnamedModuleId(uri: string): ModuleId {
+  return uri as ModuleId;
+}
+
+/** Whether the toolchain ships module `id` (§19.2): its externs are the runtime's, not a host's. */
+export function isStdModuleId(id: ModuleId): boolean {
+  return id.startsWith(stdPrefix);
+}
+
+/** The std name of a shipped module's id, `time` for `/std/time`; undefined for any other module. */
 export function stdNameOf(id: ModuleId): string | undefined {
-  const prefix = `${stdScheme}:`;
-  return id.startsWith(prefix) ? id.slice(prefix.length) : undefined;
+  return isStdModuleId(id) ? id.slice(stdPrefix.length) : undefined;
+}
+
+/** The path from the project root of a project module's id; undefined for any other module. */
+export function projectPathOf(id: ModuleId): string | undefined {
+  return id.startsWith(projectPrefix) ? id.slice(projectPrefix.length) : undefined;
 }

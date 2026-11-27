@@ -5,8 +5,11 @@
  * Definition, the runtime and the std modules alike: beside this module, the functions constructs
  * call (implicit-calls.ts) and the waiting ones (waits.ts), the marks functions and values carry
  * (marks.ts), the variants the toolchain builds and takes apart (variants.ts), the json module's
- * codecs (codecs.ts) and the testing module's names (testing.ts).
+ * codecs (codecs.ts), the testing module's names (testing.ts) and the std modules' paths
+ * (std-paths.ts).
  */
+
+import { stdModulePath } from './std-paths.ts';
 
 /**
  * The std modules a program is handed by role: the prelude every module sees without importing it,
@@ -37,117 +40,118 @@ export type LanguageModule = keyof typeof languageModules;
  */
 export const runtimeModule = 'runtime';
 
-/**
- * The scheme of a std module's id, `std:<name>`. No file can have it, so a std module is never
- * confused with a project file; an editor shows one by asking the language server for its text.
- */
-export const stdScheme = 'std';
-
-/** A declaration of a language module the toolchain treats specially. */
+/** A declaration of a language module the toolchain treats specially, by the role of its module. */
 export interface WellKnownDeclaration {
-  readonly module: LanguageModule;
+  readonly role: LanguageModule;
   readonly name: string;
 }
 
 export const wellKnown = {
-  decimal: { module: 'decimal', name: 'Decimal' },
+  decimal: { role: 'decimal', name: 'Decimal' },
   /** What an async call returns and `await` waits on (§6.1, §15.2). */
-  future: { module: 'prelude', name: 'Future' },
+  future: { role: 'prelude', name: 'Future' },
   /**
    * One wait's one-shot resolver: the type of what an awaitable's `onAwait` is given, which says
    * what the wait gives and its kind (proposal 8, Rule 5).
    */
-  resolver: { module: 'prelude', name: 'Resolver' },
+  resolver: { role: 'prelude', name: 'Resolver' },
   /** The one function type, every function type's spelling its sugar (§6.4). */
-  fn: { module: 'prelude', name: 'Fn' },
+  fn: { role: 'prelude', name: 'Fn' },
   /** What `spawn` gives: a handle to the new instance, whose end `result()` waits for (§17.1). */
-  instance: { module: 'prelude', name: 'Instance' },
+  instance: { role: 'prelude', name: 'Instance' },
   /** What `T?` stands for (§4.2). */
-  optional: { module: 'prelude', name: 'Optional' },
+  optional: { role: 'prelude', name: 'Optional' },
   /** The runtime's one primitive for sharing values between executions, run by natives (§15.1). */
-  slot: { module: 'prelude', name: 'Slot' },
+  slot: { role: 'prelude', name: 'Slot' },
   /** The cell a captured or referenced variable lives in (§7.3, §6.4). */
-  cell: { module: 'prelude', name: '_Cell' },
+  cell: { role: 'prelude', name: '_Cell' },
   /** One value shared by every copy of its handle (§19.1, §5.4). */
-  shared: { module: 'prelude', name: 'Shared' },
+  shared: { role: 'prelude', name: 'Shared' },
   /** One `await`'s or `select`'s wait, which its cases' resolvers decide (proposal 8, Rule 5). */
-  wait: { module: 'prelude', name: '_Wait' },
+  wait: { role: 'prelude', name: '_Wait' },
+  /** What a panic and a failed result carry, which the runtime raises from (§12). */
+  error: { role: 'prelude', name: 'Error' },
   /** What a function that can fail returns, and what `?` takes apart (§12). */
-  result: { module: 'prelude', name: 'Result' },
+  result: { role: 'prelude', name: 'Result' },
   /** What a cursor gives each call: the next item, or the end (§8.4). */
-  step: { module: 'prelude', name: 'Step' },
+  step: { role: 'prelude', name: 'Step' },
   /** What a duration literal is (§3.1). */
-  duration: { module: 'time', name: 'Duration' },
-  regex: { module: 'regex', name: 'Regex' },
+  duration: { role: 'time', name: 'Duration' },
+  regex: { role: 'regex', name: 'Regex' },
   /** A point in time, which the host boundary writes as ISO 8601 (§17.4). */
-  time: { module: 'time', name: 'Time' },
+  time: { role: 'time', name: 'Time' },
   /** The marker trait of values that may leave an instance, derived rather than declared (§7.4). */
-  sendable: { module: 'prelude', name: 'Sendable' },
+  sendable: { role: 'prelude', name: 'Sendable' },
   /**
    * The marker trait of values reaching no disposable at any depth, derived like Sendable (§7.4).
    */
-  inert: { module: 'prelude', name: 'Inert' },
+  inert: { role: 'prelude', name: 'Inert' },
   /** The derived trait of types whose kind is one of its argument's marks (proposal 8, Rule 3). */
-  dataKind: { module: 'prelude', name: 'DataKind' },
+  dataKind: { role: 'prelude', name: 'DataKind' },
   /** What an array literal or a comprehension builds (§3.1, §8.4). */
-  array: { module: 'prelude', name: 'Array' },
+  array: { role: 'prelude', name: 'Array' },
   /** What a map literal builds when no other type is expected (§3.3). */
-  map: { module: 'prelude', name: 'Map' },
+  map: { role: 'prelude', name: 'Map' },
   /** What `a..b` builds (§19.3). */
-  range: { module: 'prelude', name: 'Range' },
+  range: { role: 'prelude', name: 'Range' },
   /** A weak reference to a disposable (§16). */
-  weakRef: { module: 'prelude', name: 'WeakRef' },
+  weakRef: { role: 'prelude', name: 'WeakRef' },
   /**
    * The handle of an async call that `worker.disposing()` watches, private to the prelude (§16).
    */
-  call: { module: 'prelude', name: '_Call' },
+  call: { role: 'prelude', name: '_Call' },
   /** The future a call's disposal resolves, whose `select` case is the call's cleanup (§16). */
-  disposing: { module: 'prelude', name: 'disposing' },
+  disposing: { role: 'prelude', name: 'disposing' },
   /**
    * A type with a value to start from (§8.4): a map literal's, and a skipped JSON field's (§17.4).
    */
-  default: { module: 'prelude', name: 'Default' },
+  default: { role: 'prelude', name: 'Default' },
   /** How a type is written as text, and read back (§8.4): map keys in JSON (§17.4). */
-  stringable: { module: 'prelude', name: 'Stringable' },
-  parsable: { module: 'prelude', name: 'Parsable' },
+  stringable: { role: 'prelude', name: 'Stringable' },
+  parsable: { role: 'prelude', name: 'Parsable' },
   /** Names an `await` or `select` statement's suspension point (§18). */
-  waypoint: { module: 'prelude', name: 'Waypoint' },
-  aliasFor: { module: 'prelude', name: 'AliasFor' },
-  warn: { module: 'prelude', name: 'Warn' },
+  waypoint: { role: 'prelude', name: 'Waypoint' },
+  aliasFor: { role: 'prelude', name: 'AliasFor' },
+  warn: { role: 'prelude', name: 'Warn' },
   /** JSON as a value: what the codecs turn typed values into and back from (§17.4). */
-  json: { module: 'json', name: 'Json' },
+  json: { role: 'json', name: 'Json' },
   /**
    * The traits of types that cross as JSON, written and read (§8.4, §17.4), each implying Sendable.
    */
-  encodable: { module: 'json', name: 'Encodable' },
-  decodable: { module: 'json', name: 'Decodable' },
+  encodable: { role: 'json', name: 'Encodable' },
+  decodable: { role: 'json', name: 'Decodable' },
   /** Annotations the boundary mapping reads on fields (§5.5, §17.4). */
-  jsonName: { module: 'json', name: 'JsonName' },
-  jsonSkip: { module: 'json', name: 'JsonSkip' },
-  jsonBigInt: { module: 'json', name: 'JsonBigInt' },
+  jsonName: { role: 'json', name: 'JsonName' },
+  jsonSkip: { role: 'json', name: 'JsonSkip' },
+  jsonBigInt: { role: 'json', name: 'JsonBigInt' },
   /**
    * What a value of a std extern struct holds, and what a std extern function's parameters come to
    * keep (§5.5): what the analysis of lifetimes can't read off code.
    */
-  holds: { module: 'lifetimes', name: 'Holds' },
-  keeps: { module: 'lifetimes', name: 'Keeps' },
+  holds: { role: 'lifetimes', name: 'Holds' },
+  keeps: { role: 'lifetimes', name: 'Keeps' },
   /**
    * The stand-ins a shared instance takes for a type parameter its code uses only opaquely, one per
    * representation a primitive isn't (§8.1), and the annotation on a std extern whose native reads
    * no type argument.
    */
-  handleStandIn: { module: 'prelude', name: '_Handle' },
-  tagStandIn: { module: 'prelude', name: '_Tag' },
-  heapStandIn: { module: 'prelude', name: '_Heap' },
-  countedStandIn: { module: 'prelude', name: '_Counted' },
-  parametric: { module: 'prelude', name: '_Parametric' },
+  handleStandIn: { role: 'prelude', name: '_Handle' },
+  tagStandIn: { role: 'prelude', name: '_Tag' },
+  heapStandIn: { role: 'prelude', name: '_Heap' },
+  countedStandIn: { role: 'prelude', name: '_Counted' },
+  parametric: { role: 'prelude', name: '_Parametric' },
   /** The annotation of a function returning a suite's tests (§18). */
-  suite: { module: 'testing', name: 'Suite' },
+  suite: { role: 'testing', name: 'Suite' },
   /** What a suite function returns a list of (§18). */
-  test: { module: 'testing', name: 'Test' },
+  test: { role: 'testing', name: 'Test' },
 } as const satisfies Record<string, WellKnownDeclaration>;
 
-/** A declaration's module-qualified name, as a Definition spells it: `prelude.Future`. */
+/** A well-known declaration's module-qualified name: `/std/prelude.Future`. */
+export function wellKnownName({ role, name }: WellKnownDeclaration): string {
+  return qualifiedName({ module: stdModulePath(role), name });
+}
+
+/** A declaration's module-qualified name, as a Definition spells it: `/std/prelude.Future`. */
 export function qualifiedName({
   module,
   name,

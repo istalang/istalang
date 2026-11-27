@@ -292,7 +292,7 @@ describe('extern keys, hover, completion, and formatter (notes 8, 10, 11)', () =
       '  poll("x") ?? 0',
     );
     const externs = def.functions.flatMap((fn) => (fn.kind === 'extern' ? [fn.key] : []));
-    expect(externs).toContain('main.poll(prelude.Optional<String>)');
+    expect(externs).toContain('/pkg/main.poll(/std/prelude.Optional<String>)');
   });
 
   it('shows union, literal, and None types in hover, offers union completions, and round-trips formatting', () => {

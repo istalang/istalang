@@ -1,17 +1,17 @@
 /** A quick fix applies the formatter’s name and label replacements, or explains why the call must be edited explicitly. */
 import { CodeActionKind } from 'vscode-languageserver/node';
 import { aliasFixesIn } from '../../../language-service/alias-spellings.ts';
-import { moduleIdOfUri, rangeOf, spanOf } from '../../locations.ts';
+import { rangeOf, spanOf } from '../../locations.ts';
 import type { Provider } from '../provider.ts';
 
 export const aliasFixes: Provider = {
   capabilities: { codeActionProvider: { codeActionKinds: [CodeActionKind.QuickFix] } },
-  register: (connection, workspace) => {
+  register: (connection, { workspace, documents }) => {
     connection.onCodeAction(({ textDocument, range, context }) => {
       if (context.only !== undefined && !context.only.includes(CodeActionKind.QuickFix)) {
         return [];
       }
-      const module = moduleIdOfUri(textDocument.uri);
+      const module = documents.moduleOf(textDocument.uri);
       const source = workspace.treeOf(module)?.source;
       if (source === undefined) {
         return [];

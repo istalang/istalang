@@ -16,7 +16,7 @@
 
 import { checkerDiagnostics } from '../../../../src/compiler/checker/diagnostics/index.ts';
 import { diagnoseModule } from '../../../../src/compiler/compile.ts';
-import { moduleIdOf } from '../../../../src/compiler/program/module-ids.ts';
+import { projectModuleId } from '../../../../src/compiler/program/module-ids.ts';
 import {
   buildProgram,
   type LocatedModule,
@@ -126,7 +126,7 @@ function askedKind(diagnostic: Diagnostic<Span, string>): string | undefined {
   return kind !== undefined && markKinds.has(kind) ? kind : undefined;
 }
 
-const mainModule = { id: moduleIdOf(new URL('memory:main')), name: 'main', label: 'main' };
+const mainModule = { id: projectModuleId('main'), label: 'main' };
 
 function programOf(text: string, path: string): Program {
   const root: LocatedModule = { ...mainModule, isTest: isTestModulePath(path), read: () => text };

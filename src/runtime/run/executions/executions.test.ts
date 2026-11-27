@@ -19,7 +19,7 @@ describe('an execution started', () => {
     await expect(
       startToEnd(
         testRuntime(),
-        withModeChanged(text, { name: 'main.helper', from: 'live', to: 'ista' }),
+        withModeChanged(text, { name: '/pkg/main.helper', from: 'live', to: 'ista' }),
       ),
     ).rejects.toThrow('A live instance starts ista code, which the call rule refuses.');
   });

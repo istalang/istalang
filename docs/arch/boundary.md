@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-17
-last_updated: 2026-11-24
+last_updated: 2026-11-28
 tags: [boundary, json, externs, host, runtime, lowering]
 ---
 
@@ -106,7 +106,7 @@ its instance is numbered by, so its native sees only JSON:
 
 - The wrapper encodes each argument, calls the native entry, and reads the result
   (`synthesized/boundary/inbound.ts`): a result that doesn't decode panics the instance (`_hostResult`).
-- The native entry keeps the declared key (`purchase.chargeCard(String, Int)`), so a host binds by
+- The native entry keeps the declared key (`/pkg/purchase.chargeCard(String, Int)`), so a host binds by
   the signature it was written against, and carries its `declaredType` (the result), which the
   runtime holds the host to across deploys (`runtime/host/boundary/extern-signatures.ts`).
 - A host's extern is unmarked or live (the checker refuses one marked `ista` or generic over its
@@ -130,7 +130,7 @@ its instance is numbered by, so its native sees only JSON:
   host gives back is read as `JSON.stringify` would write it, `undefined` as `null` or a field
   left out (definition/values/json-values.ts). The
   runtime's API takes them as `(arguments, call)`. A host key the runtime's natives already have,
-  such as `time.now()`, is refused at `createRuntime`, so no host replaces the clock. `ista run
+  such as `/std/time.now()`, is refused at `createRuntime`, so no host replaces the clock. `ista run
   --host` loads a module of plain functions instead (`cli/host-module.ts`), each taking the
   arguments spread, a returned promise resolving its live future as below.
 - To a live run (spec §14), which waits in memory, an extern returning a live

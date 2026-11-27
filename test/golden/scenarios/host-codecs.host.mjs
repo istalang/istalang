@@ -1,10 +1,10 @@
 /** The host of host-codecs.ista: greets a name, keeps what is sent, and describes its leases. */
 export default {
-  'host-codecs.greet(host-codecs.Name)': (name) => `hello ${String(name)}`,
-  'codec-queue.send(T)': () => null,
-  'host-codecs.openAll()': () => [{ id: 'a' }, { id: 'b' }],
-  'host-codecs.find()': () => ({ id: 'c' }),
-  'host-codecs.describeAll(prelude.Array<host-codecs.Lease>, prelude.Optional<host-codecs.Lease>)':
+  '/pkg/host-codecs.greet(/pkg/host-codecs.Name)': (name) => `hello ${String(name)}`,
+  '/pkg/codec-queue.send(T)': () => null,
+  '/pkg/host-codecs.openAll()': () => [{ id: 'a' }, { id: 'b' }],
+  '/pkg/host-codecs.find()': () => ({ id: 'c' }),
+  '/pkg/host-codecs.describeAll(/std/prelude.Array</pkg/host-codecs.Lease>, /std/prelude.Optional</pkg/host-codecs.Lease>)':
     (leases, found) => JSON.stringify([leases, found]),
-  'host-codecs.release(host-codecs.Lease)': () => null,
+  '/pkg/host-codecs.release(/pkg/host-codecs.Lease)': () => null,
 };

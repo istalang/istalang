@@ -2,9 +2,9 @@
 let made = 0;
 
 export default {
-  'callback-holdings.makeLease()': () => {
+  '/pkg/callback-holdings.makeLease()': () => {
     made += 1;
     return `lease-${made}`;
   },
-  'callback-holdings.dispose(callback-holdings.Lease)': () => null,
+  '/pkg/callback-holdings.dispose(/pkg/callback-holdings.Lease)': () => null,
 };

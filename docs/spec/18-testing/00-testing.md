@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-25
+last_updated: 2026-11-28
 tags: [language, spec]
 ---
 
@@ -72,7 +72,7 @@ For the test, `pending(key)` gives the messages waiting in a key's queue, oldest
 | --- | --- |
 | `idle() -> Future<Unit, "ista">` | resolves once every execution of the instance is waiting, or it has finished, so everything so far has committed |
 | `reaches(label: String) -> Future<Unit, "ista">` | resolves once an execution of the instance is suspended at that waypoint |
-| `waitingAt() -> Array<String>` | the waypoint of every `await` or `select` the instance is suspended at, or its source location (`module:line:column`) where it has none |
+| `waitingAt() -> Array<String>` | the waypoint of every `await` or `select` the instance is suspended at, or its source location (`module:line:column`, by its module's path, §17.3) where it has none |
 | `state() -> InstanceState` | `Running`, `Waiting`, `Panicked`, `Finished` or `Terminated`, as its last commit says |
 
 `testing.spawnCrashingEveryAwait(f)` spawns `f`, a sendable function taking nothing such as `fn(): purchase(req)`, and returns its `Instance`, but the instance discards and re-runs every segment once before committing it, which catches extern calls that aren't idempotent and anything that differs between two runs of the same segment.

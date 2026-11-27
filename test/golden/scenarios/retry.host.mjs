@@ -2,7 +2,7 @@
 let calls = 0;
 
 export default {
-  'retry.ready()': () => {
+  '/pkg/retry.ready()': () => {
     calls += 1;
     return calls > 1;
   },

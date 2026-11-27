@@ -104,7 +104,7 @@ export function preludeName(
   span: AnchoredSpan,
 ): Identifier {
   return (
-    stdName(context, origin, { module: languageModules.prelude, name }, span) ??
+    stdName(context, origin, { role: languageModules.prelude, name }, span) ??
     unreachable(`The prelude declares '${name}'.`)
   );
 }

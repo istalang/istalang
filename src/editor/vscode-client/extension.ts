@@ -16,7 +16,7 @@
 
 import { commands, type ExtensionContext, Range, Uri, window, workspace } from 'vscode';
 import { LanguageClient } from 'vscode-languageclient/node';
-import { stdScheme } from '../../foundation/language/well-known/index.ts';
+import { stdScheme } from '../../foundation/language/well-known/std-paths.ts';
 import {
   type OpenLocationArguments,
   openLocationCommand,

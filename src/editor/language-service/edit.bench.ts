@@ -34,13 +34,13 @@ const { Workspace } = await built<typeof import('./workspace.ts')>(
 const { buildProgram } = await built<typeof import('../../compiler/program/program.ts')>(
   'compiler/program/program.js',
 );
-const { moduleIdOf } = await built<typeof import('../../compiler/program/module-ids.ts')>(
+const { projectModuleId } = await built<typeof import('../../compiler/program/module-ids.ts')>(
   'compiler/program/module-ids.js',
 );
 const { stdEnvironment } =
   await built<typeof import('../../stdlib/stdlib-loader.ts')>('stdlib/stdlib-loader.js');
 
-const module = moduleIdOf(new URL('file:///project/main.test.ista'));
+const module = projectModuleId('main.test');
 
 /** A workspace of one project test module, `main.test.ista`, over the shipped std. */
 function workspace() {
@@ -50,7 +50,6 @@ function workspace() {
         roots: [
           {
             id: module,
-            name: 'main.test',
             label: 'main.test.ista',
             isTest: true,
             read: () => open.get(module) ?? '',

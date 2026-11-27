@@ -1,7 +1,7 @@
 /**
  * A value given to a host again, unchanged, is the same JavaScript object, at every depth, and
  * everything a host gets is frozen (§17.3; runtime/run/holders/written-json.ts, json-values.ts
- * `plainOfJson`): on programs the real compiler builds, seen by the host extern `main.show`.
+ * `plainOfJson`): on programs the real compiler builds, seen by the host extern `/pkg/main.show`.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -57,7 +57,7 @@ const trees: Showing = {
     'struct Tree { total: Int, items: Array<Item>, fixed: Array<Int> }',
     'extern fn show(tree: Tree)',
   ],
-  key: 'main.show(main.Tree)',
+  key: '/pkg/main.show(/pkg/main.Tree)',
 };
 
 describe('a value given to a host again', () => {
@@ -130,7 +130,7 @@ describe('a value given to a host again', () => {
         'struct Root { branch: Branch, side: Array<Int> }',
         'extern fn show(root: Root)',
       ],
-      key: 'main.show(main.Root)',
+      key: '/pkg/main.show(/pkg/main.Root)',
     };
     const [first, second] = await shown(roots, [
       'let root = Root{branch: Branch{leaf: Leaf{n: 1}, other: Leaf{n: 2}}, side: [1]}',
@@ -148,7 +148,7 @@ describe('a value given to a host again', () => {
   it('is new for a map changed in place by setting or deleting an entry', async () => {
     const maps: Showing = {
       declarations: ['extern fn show(map: Map<String, Array<Int>>)'],
-      key: 'main.show(prelude.Map<String, prelude.Array<Int>>)',
+      key: '/pkg/main.show(/std/prelude.Map<String, /std/prelude.Array<Int>>)',
     };
     const [first, second, third] = await shown(maps, [
       'let map = ["a": [1], "b": [2]]',
@@ -168,7 +168,7 @@ describe('a value given to a host again', () => {
   it('is unchanged when code changes the JSON it was written as', async () => {
     const items: Showing = {
       declarations: ['struct Item { name: String }', 'extern fn show(item: Item)'],
-      key: 'main.show(main.Item)',
+      key: '/pkg/main.show(/pkg/main.Item)',
     };
     const [first, second] = await shown(items, [
       'const item = Item{name: "a"}',
@@ -187,7 +187,7 @@ describe('a value given to a host again', () => {
   it('is the same object for a kept array or map of Json given as Json', async () => {
     const jsons: Showing = {
       declarations: ['extern fn show(json: Json)'],
-      key: 'main.show(json.Json)',
+      key: '/pkg/main.show(/std/json.Json)',
     };
     const [firstArray, secondArray, firstMap, secondMap] = await shown(jsons, [
       'const items: Array<Json> = [1, "two", [3]]',
@@ -222,11 +222,11 @@ describe('a value given to a host again', () => {
     const seen: unknown[] = [];
     let encodedItems = 0;
     const host: HostExterns = {
-      'main.note()': () => {
+      '/pkg/main.note()': () => {
         encodedItems += 1;
         return null;
       },
-      'main.show(main.Tree)': ([value]) => {
+      '/pkg/main.show(/pkg/main.Tree)': ([value]) => {
         seen.push(value);
         return null;
       },
@@ -268,12 +268,13 @@ describe('a value given to a host again', () => {
     const seen: unknown[] = [];
     const released: unknown[] = [];
     const host: HostExterns = {
-      'main.open()': () => ({ id: 'a', parts: [1, 2] }),
-      'main.show(prelude.Array<main.Lease>, prelude.Optional<main.Lease>)': ([leases, found]) => {
-        seen.push([leases, found]);
-        return null;
-      },
-      'main.release(main.Lease)': ([lease]) => {
+      '/pkg/main.open()': () => ({ id: 'a', parts: [1, 2] }),
+      '/pkg/main.show(/std/prelude.Array</pkg/main.Lease>, /std/prelude.Optional</pkg/main.Lease>)':
+        ([leases, found]) => {
+          seen.push([leases, found]);
+          return null;
+        },
+      '/pkg/main.release(/pkg/main.Lease)': ([lease]) => {
         released.push(lease);
         return null;
       },
@@ -304,7 +305,7 @@ describe('one object given as two types', () => {
         'fn toJson(self: Box<String>) -> Json: "as a string"',
         'extern fn show(boxes: (Box<"a">, Box<String>))',
       ],
-      key: 'main.show((main.Box<"a">, main.Box<String>))',
+      key: '/pkg/main.show((/pkg/main.Box<"a">, /pkg/main.Box<String>))',
     };
     const seen = await shown(boxes, [
       'const box: Box<"a"> = Box{value: "a"}',
@@ -325,7 +326,7 @@ describe('one object given as two types', () => {
         'fn toJson(self: Box<String>) -> Json: "as a string"',
         'extern fn show(pairs: ((Box<"a">, Int), (Box<String>, Int)))',
       ],
-      key: 'main.show(((main.Box<"a">, Int), (main.Box<String>, Int)))',
+      key: '/pkg/main.show(((/pkg/main.Box<"a">, Int), (/pkg/main.Box<String>, Int)))',
     };
     const seen = await shown(pairs, [
       'const pair: (Box<"a">, Int) = (Box{value: "a"}, 1)',
@@ -358,7 +359,7 @@ describe('a value two instances give a host', () => {
     );
     const seen: unknown[] = [];
     const host: HostExterns = {
-      'main.show(main.Item)': ([value]) => {
+      '/pkg/main.show(/pkg/main.Item)': ([value]) => {
         seen.push(value);
         return null;
       },

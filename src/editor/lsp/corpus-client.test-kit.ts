@@ -8,12 +8,12 @@ import { pathToFileURL } from 'node:url';
 import { corpusDirectory, corpusFiles } from '../../../test/corpus/programs.ts';
 import { slowTestTimeout } from '../../../test/timeouts.ts';
 import { parse, scan } from '../../compiler/parser/parse.ts';
-import { type ModuleId, stdModuleIdOf } from '../../compiler/program/module-ids.ts';
+import { type ModuleId, stdModuleId } from '../../compiler/program/module-ids.ts';
 import type { Program } from '../../compiler/program/program.ts';
 import type { SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { createSourceText } from '../../foundation/text/source-text.ts';
 import { stdModuleSources } from '../../stdlib/std-sources.ts';
-import { moduleIdOfUri, uriOf } from './locations.ts';
+import { projectDocuments } from './locations.ts';
 import { projectProgramLoader } from './project-loader.ts';
 import { connectedClient, sharedClient, type TestClient } from './server.test-kit.ts';
 
@@ -24,13 +24,16 @@ export interface OpenDocument {
   readonly tree: SyntaxTree;
 }
 
+/** The corpus project's documents, by which its client's URIs and modules read into each other. */
+export const corpusDocumentsOf = projectDocuments(corpusDirectory);
+
 /** Every corpus module, by its file's URI, then every std module, by its document's (`uriOf`). */
 export const corpusDocuments: readonly OpenDocument[] = [
   ...corpusFiles.map(({ name, text }) =>
     openDocument(pathToFileURL(`${corpusDirectory}${name}`).href, text),
   ),
   ...Object.entries(stdModuleSources).map(([name, text]) =>
-    openDocument(uriOf(stdModuleIdOf(name)), text),
+    openDocument(corpusDocumentsOf.uriOf(stdModuleId(name)), text),
   ),
 ];
 
@@ -71,7 +74,7 @@ export interface ProgramDocument {
  * Every document of `corpusDocuments` that `corpusProgram` holds: what a test states answers from.
  */
 export const programDocuments: readonly ProgramDocument[] = corpusDocuments.flatMap(({ uri }) => {
-  const module = moduleIdOfUri(uri);
+  const module = corpusDocumentsOf.moduleOf(uri);
   const tree = corpusProgram.modules.get(module)?.tree;
   return tree === undefined ? [] : [{ uri, module, tree }];
 });

@@ -6,13 +6,14 @@
 
 import type { Checker } from '../compiler/checker/check.ts';
 import { keyOf } from '../compiler/lowering/tables/keys/extern-keys.ts';
+import { stdNameOf } from '../compiler/program/module-ids.ts';
 import {
   declaredFunctions,
   type FunctionDeclaration,
 } from '../compiler/syntax/declarations/functions.ts';
 import { everyStdModule } from './std-modules.test-kit.ts';
 
-/** A std extern function: its key, its module's name, and its declaration. */
+/** A std extern function: its key, its module's std name, and its declaration. */
 interface StdExtern {
   readonly key: string;
   readonly module: string;
@@ -33,7 +34,7 @@ export function stdExterns(): StdExterns {
         ? [
             {
               key: keyOf(checker, declaration, checker.parametersOf(declaration)),
-              module: module.name,
+              module: stdNameOf(module.id) ?? module.id,
               declaration,
             },
           ]

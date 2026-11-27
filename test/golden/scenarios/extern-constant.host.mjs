@@ -2,7 +2,7 @@
 let reads = 0;
 
 export default {
-  'extern-constant.seed': () => {
+  '/pkg/extern-constant.seed': () => {
     reads += 1;
     return BigInt(reads);
   },

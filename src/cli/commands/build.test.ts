@@ -67,8 +67,10 @@ describe('ista build', () => {
     });
     const out = output();
     expect((await ista(root, 'build', 'main.ista', '--out', out)).code).toBe(0);
-    expect(started(out, "{ externs: { 'main.ask()': () => Promise.resolve(25n) } }")).toBe('4');
-    expect(started(out, "{ externs: { 'main.ask()': () => Promise.resolve(0n) } }")).toMatch(
+    expect(started(out, "{ externs: { '/pkg/main.ask()': () => Promise.resolve(25n) } }")).toBe(
+      '4',
+    );
+    expect(started(out, "{ externs: { '/pkg/main.ask()': () => Promise.resolve(0n) } }")).toMatch(
       panicked,
     );
   });

@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_updated: 2026-11-28
 tags: [language, spec]
 ---
 
@@ -19,7 +19,7 @@ tags: [language, spec]
 - **Learn of spawned instances:** advancing an instance tells the host which instances it spawned, so the host runs them too.
 - **Receive logs:** advancing an instance also gives the log records its committed segments wrote, in order (§19.2). They aren't kept in the snapshot, so a host that crashes before taking them loses them.
 
-A host names what it starts, and each extern it implements, by its key: the module's name, the function's or constant's name and its parameter types, as in `purchase.chargeCard(String, Int)`, `purchase.dispose(purchase.Sent)` or `purchase.approvalDeadline`, a `T | None` spelled through its alias, `prelude.Optional<T>`, and a function type with its kind, `ista fn() -> prelude.Future<R, "ista">`. Overloads therefore have distinct keys, and every instantiation of a generic extern shares one. A host written in JavaScript works with JSON as `JSON.parse` gives it, except that every integer is a `bigint`, so an `Int` keeps every digit and reads apart from a `Float`; it may give back a `bigint` or a whole number for one. What it gives back is read as `JSON.stringify` would write it, so `undefined` is `null`, or a missing field inside an object: a function returning nothing gives `Unit` or `none`.
+A host names what it starts, and each extern it implements, by its key: the module's path, the function's or constant's name and its parameter types, as in `/pkg/purchase.chargeCard(String, Int)`, `/pkg/purchase.dispose(/pkg/purchase.Sent)` or `/pkg/purchase.approvalDeadline`, a `T | None` spelled through its alias, `/std/prelude.Optional<T>`, and a function type with its kind, `ista fn() -> /std/prelude.Future<R, "ista">`. A module's path is its file's path from the project root without `.ista`, under `/pkg`, or its name under `/std` for a std module, so a key never depends on where the project lies. Overloads therefore have distinct keys, and every instantiation of a generic extern shares one. A host written in JavaScript works with JSON as `JSON.parse` gives it, except that every integer is a `bigint`, so an `Int` keeps every digit and reads apart from a `Float`; it may give back a `bigint` or a whole number for one. What it gives back is read as `JSON.stringify` would write it, so `undefined` is `null`, or a missing field inside an object: a function returning nothing gives `Unit` or `none`.
 
 Communication across this boundary takes only three forms: the program calls an `extern fn`, the host resolves a live future its extern gave, or the host starts live code. The host never calls program functions directly. Asynchronous host work hands live code something to wait on instead of taking a callback, for example `extern live async fn fetch(req: Request) -> Response`, whose future the host resolves when it can (§17.2); ista code waits on it through a job, `await runtime.delegate fetch(req)` (§14). An extern's result, a value an extern constant gives, or JSON a host's future resolves with, that doesn't fit its declared type panics the code that called it, as a promise that rejects does; an instance started with JSON that doesn't fit fails the host's call instead.
 

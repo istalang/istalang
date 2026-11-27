@@ -78,7 +78,7 @@ export type Field = z.output<typeof field>;
 
 /** What every entry states: its label, and its reach facts. */
 const common = {
-  /** A declared type's module-qualified name, `time.Duration`; any other's table key. */
+  /** A declared type's module-qualified name, `/std/time.Duration`; any other's table key. */
   name: z.string(),
   arguments: z.array(typeReference),
   disposable: z.boolean(),

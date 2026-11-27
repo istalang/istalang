@@ -47,7 +47,7 @@ export interface NativeContext {
   readonly resultType: TypeId | undefined;
   /**
    * The extern's signature as its instance has it: what each parameter and its result are, so a
-   * native of a generic extern knows which instance it runs for (`json._written<T>`).
+   * native of a generic extern knows which instance it runs for (`/std/json._written<T>`).
    */
   readonly signature: {
     readonly parameters: readonly TypeReference[];

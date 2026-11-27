@@ -21,21 +21,27 @@ import {
   renameEdits,
   renamingAt,
 } from '../../../language-service/navigation/rename.ts';
-import type { Workspace } from '../../../language-service/workspace.ts';
-import { documentOffset, locationOf, rangeOf, uriOf } from '../../locations.ts';
+import {
+  type Documents,
+  documentOffset,
+  locationOf,
+  rangeOf,
+  type ServedProject,
+} from '../../locations.ts';
 import type { Provider } from '../provider.ts';
 
 export const rename: Provider = {
   capabilities: { renameProvider: { prepareProvider: true } },
-  register: (connection, workspace) => {
-    answerPreparing(connection, workspace);
-    answerRenaming(connection, workspace);
+  register: (connection, project) => {
+    answerPreparing(connection, project);
+    answerRenaming(connection, project);
   },
 };
 
-function answerPreparing(connection: Connection, workspace: Workspace): void {
+function answerPreparing(connection: Connection, project: ServedProject): void {
+  const { workspace, documents } = project;
   connection.onPrepareRename((params) => {
-    const at = documentOffset(workspace, params);
+    const at = documentOffset(project, params);
     if (at === undefined) {
       return null;
     }
@@ -49,21 +55,24 @@ function answerPreparing(connection: Connection, workspace: Workspace): void {
     }
     const { name } = renaming;
     return {
-      range: locationOf(program, at.module, name.span).range,
+      range: locationOf(documents, program, at.module, name.span).range,
       placeholder: spelledName(name),
     };
   });
 }
 
-function answerRenaming(connection: Connection, workspace: Workspace): void {
+function answerRenaming(connection: Connection, project: ServedProject): void {
+  const { workspace, documents } = project;
   connection.onRenameRequest((params) => {
-    const at = documentOffset(workspace, params);
+    const at = documentOffset(project, params);
     const { program } = workspace;
     const renamed = at && renameEdits(program, at.module, at.offset, params.newName);
     if (renamed === undefined) {
       return null;
     }
-    return renamed.kind === 'refused' ? failed(renamed) : workspaceEdit(program, renamed.edits);
+    return renamed.kind === 'refused'
+      ? failed(renamed)
+      : workspaceEdit(documents, program, renamed.edits);
   });
 }
 
@@ -71,11 +80,15 @@ function failed({ reason }: Refusal): ResponseError {
   return new ResponseError(LSPErrorCodes.RequestFailed, reason);
 }
 
-function workspaceEdit(program: Program, edits: readonly NameEdit[]): WorkspaceEdit {
+function workspaceEdit(
+  documents: Documents,
+  program: Program,
+  edits: readonly NameEdit[],
+): WorkspaceEdit {
   const changes = new Map<string, TextEdit[]>();
   for (const { module, span, text } of edits) {
     const range = rangeOf(programModule(program, module).tree.source, span);
-    addToGroup(changes, uriOf(module), { range, newText: text });
+    addToGroup(changes, documents.uriOf(module), { range, newText: text });
   }
   return { changes: Object.fromEntries(changes) };
 }

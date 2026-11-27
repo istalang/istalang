@@ -74,10 +74,7 @@ export function checkTestImports(program: Program, id: ModuleId, links: ModuleLi
   }
   for (const [declaration, imported] of module.directiveTargets) {
     if (imported === program.roles.testing || isTestModule(program, imported)) {
-      const target = program.modules.get(imported);
-      links.diagnostics.push(
-        binderDiagnostics.testImport(declaration.path.span, target?.name ?? imported),
-      );
+      links.diagnostics.push(binderDiagnostics.testImport(declaration.path.span, imported));
     }
   }
 }

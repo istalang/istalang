@@ -22,6 +22,8 @@ describe('the diagnostics an open document gets', () => {
     const published = Promise.all(files.map(({ file }) => client.nextDiagnostics(fileUriOf(file))));
     await Promise.all(files.map(({ file, text }) => client.open(fileUriOf(file), text)));
     const program = projectProgram(corpusDirectory);
-    expect(await published).toEqual(files.map(({ file }) => checked(program, file)));
+    expect(await published).toEqual(
+      files.map(({ file }) => checked(program, file, corpusDirectory)),
+    );
   });
 });

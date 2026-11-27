@@ -50,9 +50,9 @@ const numberLine = /^at \S*Job \(\S+:3:25\)$/u;
 
 /** The std's frames building a parse error, innermost first, which `Int.parse` returns (§8.4). */
 const parseLines = [
-  /^at prelude\.Error\.unparsed \(std:prelude:\d+:\d+\)$/u,
-  /^at math\._parsed<Int> \(std:math:\d+:\d+\)$/u,
-  /^at math\.Int\.parse \(std:math:\d+:\d+\)$/u,
+  /^at \/std\/prelude\.Error\.unparsed \(\/std\/prelude:\d+:\d+\)$/u,
+  /^at \/std\/math\._parsed<Int> \(\/std\/math:\d+:\d+\)$/u,
+  /^at \/std\/math\.Int\.parse \(\/std\/math:\d+:\d+\)$/u,
 ];
 
 /** `made`'s frame, at the literal leaving the defaults out. */

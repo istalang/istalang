@@ -5,14 +5,14 @@
  * file, and a bare `any` is respelled as the program groups it, as `ista fmt` respells it.
  */
 
-import { moduleIdOfUri, rangeOf } from '../../locations.ts';
+import { rangeOf } from '../../locations.ts';
 import type { Provider } from '../provider.ts';
 
 export const formatting: Provider = {
   capabilities: { documentFormattingProvider: true },
-  register: (connection, workspace) => {
+  register: (connection, { workspace, documents }) => {
     connection.onDocumentFormatting(({ textDocument }) => {
-      const module = moduleIdOfUri(textDocument.uri);
+      const module = documents.moduleOf(textDocument.uri);
       const tree = workspace.treeOf(module);
       const formatted = workspace.formattedText(module);
       if (tree === undefined || formatted === undefined || formatted === tree.source.text) {

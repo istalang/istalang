@@ -7,8 +7,8 @@
  * opened together) are published once, when they pause.
  * A closed document's diagnostics are cleared, since the client shows only what it was last sent.
  *
- * A diagnostic's related locations go out as its `relatedInformation`, each at its own module's URI,
- * which a module's id already is (locations.ts).
+ * A diagnostic's related locations go out as its `relatedInformation`, each at its own module's URI
+ * (locations.ts).
  *
  * A compiler bug while diagnosing one module is logged to the client, and the others are still
  * published: one broken module must not leave every document's diagnostics stale.
@@ -22,8 +22,7 @@ import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { SourceText } from '../../foundation/text/source-text.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import { aliasSpellings } from '../language-service/alias-spellings.ts';
-import type { Workspace } from '../language-service/workspace.ts';
-import { rangeOf, uriOf } from './locations.ts';
+import { rangeOf, type ServedProject } from './locations.ts';
 
 /** How long changes must pause before a pass runs. */
 const quietMilliseconds = 50;
@@ -45,7 +44,7 @@ interface DiagnosticsPublisher {
 
 export function diagnosticsPublisher(
   connection: Connection,
-  workspace: Workspace,
+  { workspace, documents }: ServedProject,
 ): DiagnosticsPublisher {
   let pending: NodeJS.Timeout | undefined;
   const publish = () => {
@@ -53,13 +52,13 @@ export function diagnosticsPublisher(
       try {
         const diagnosed = workspace.diagnosticsOf(module);
         connection.sendDiagnostics({
-          uri: uriOf(module),
+          uri: documents.uriOf(module),
           diagnostics:
             diagnosed === undefined
               ? []
               : [
                   ...diagnosed.diagnostics.map((diagnostic) =>
-                    lspDiagnostic(workspace, diagnosed.source, diagnostic),
+                    lspDiagnostic({ workspace, documents }, diagnosed.source, diagnostic),
                   ),
                   ...aliasSpellings(workspace.program, module).map((use) => ({
                     range: rangeOf(diagnosed.source, use.span),
@@ -82,7 +81,7 @@ export function diagnosticsPublisher(
       pending = setTimeout(publish, quietMilliseconds);
     },
     clear: (module) => {
-      connection.sendDiagnostics({ uri: uriOf(module), diagnostics: [] });
+      connection.sendDiagnostics({ uri: documents.uriOf(module), diagnostics: [] });
     },
     stop: () => {
       clearTimeout(pending);
@@ -92,7 +91,7 @@ export function diagnosticsPublisher(
 
 /** `diagnostic` of a document whose text is `source`, its related locations in their modules' text. */
 function lspDiagnostic(
-  workspace: Workspace,
+  { workspace, documents }: ServedProject,
   source: SourceText,
   diagnostic: Diagnostic<Span, ModuleId>,
 ): LspDiagnostic {
@@ -106,7 +105,10 @@ function lspDiagnostic(
       const tree =
         workspace.treeOf(module) ??
         unreachable(`A related location stands in ${module}, which the workspace doesn't hold.`);
-      return { location: { uri: uriOf(module), range: rangeOf(tree.source, span) }, message };
+      return {
+        location: { uri: documents.uriOf(module), range: rangeOf(tree.source, span) },
+        message,
+      };
     }),
   };
 }

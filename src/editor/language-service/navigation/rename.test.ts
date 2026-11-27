@@ -273,7 +273,7 @@ describe('renaming', () => {
 
   it('refuses what std declares', () => {
     const { program, named } = navigable({ main: 'fn f() -> Result<Int>: Ok(1)\n' });
-    expect(refusalOf(program, named('main', 'Ok'))).toContain('std:prelude');
+    expect(refusalOf(program, named('main', 'Ok'))).toContain('/std/prelude');
   });
 
   it('refuses a name a type may meet a trait by, or the language calls', () => {

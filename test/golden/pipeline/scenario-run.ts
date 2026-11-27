@@ -13,9 +13,9 @@ import type { Advanced, Inspection, InstanceState } from '../../../src/runtime/i
 import { Refusal } from '../../../src/runtime/refusal.ts';
 import { type InstanceStore, memoryStore } from '../../../src/runtime/store.ts';
 import { stdNatives } from '../../../src/stdlib/natives.ts';
-import { logLine, withoutEmpty } from '../observation.ts';
+import { innermostOwnFrame, logLine, withoutEmpty } from '../observation.ts';
 import type { Scenario } from '../scenarios.ts';
-import { compiledAt, frameIn, hostOf, recording, relativeLocation } from './index.ts';
+import { compiledAt, hostOf, recording } from './index.ts';
 
 /** What each step of `scenario` showed, in order (scenarios.ts). */
 export async function observeScenario(scenario: Scenario): Promise<readonly unknown[]> {
@@ -27,7 +27,7 @@ export async function observeScenario(scenario: Scenario): Promise<readonly unkn
   }
   const definition = encodeDefinition(compiled.definition);
   const host = recording(await hostOf({ ...scenario, path, text }));
-  const heard = hearing(directory);
+  const heard = hearing();
   const store = memoryStore();
   const clock = new ManualClock();
   const runtimeOver = (): Runtime =>
@@ -47,7 +47,7 @@ export async function observeScenario(scenario: Scenario): Promise<readonly unkn
       runtime = runtimeOver();
     }
     // biome-ignore lint/performance/noAwaitInLoops: steps run in order, each on what the last left.
-    const taken = await stepOrRefusal({ runtime, store, clock, directory, definition }, step);
+    const taken = await stepOrRefusal({ runtime, store, clock, definition }, step);
     const calls = host.calls.slice(callsShown);
     callsShown = host.calls.length;
     shown.push(withoutEmpty({ ...taken, ...heard.since(), hostCalls: calls }));
@@ -60,7 +60,6 @@ interface ScenarioWorld {
   readonly runtime: Runtime;
   readonly store: InstanceStore;
   readonly clock: ManualClock;
-  readonly directory: string;
   readonly definition: EncodedDefinition;
 }
 
@@ -125,9 +124,7 @@ function inspectionShown(
 ): Record<string, unknown> {
   return {
     ...stateShown(world, instance, state),
-    waitingAt: waitingAt.map(({ waypoint, location }) =>
-      withoutEmpty({ waypoint, location: relativeLocation(world.directory, location) }),
-    ),
+    waitingAt: waitingAt.map(({ waypoint, location }) => withoutEmpty({ waypoint, location })),
   };
 }
 
@@ -142,7 +139,7 @@ function stateShown(
       return { finished: outcomeTextOf(world, instance, state) };
     case 'panicked':
     case 'terminated':
-      return { [state.kind]: state.message, frame: frameIn(world.directory, state.trace) };
+      return { [state.kind]: state.message, frame: innermostOwnFrame(state.trace) };
     case 'waiting':
       return {
         waiting: withoutEmpty({
@@ -175,7 +172,7 @@ function outcomeTextOf(
 }
 
 /** What a host hears of instances it didn't advance: log lines and unheard panics. */
-function hearing(directory: string) {
+function hearing() {
   let logs: string[] = [];
   let unheard: unknown[] = [];
   const reports: HostReports = {
@@ -183,7 +180,7 @@ function hearing(directory: string) {
       logs.push(...records.map(logLine));
     },
     panicked: (instance, { message, trace }) => {
-      unheard.push({ instance, panicked: message, frame: frameIn(directory, trace) });
+      unheard.push({ instance, panicked: message, frame: innermostOwnFrame(trace) });
     },
   };
   return {

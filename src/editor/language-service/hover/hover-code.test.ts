@@ -5,6 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { isStdModuleId } from '../../../compiler/program/module-ids.ts';
 import { programAt } from '../language-service.test-kit.ts';
 import { hoverAt } from './index.ts';
 
@@ -107,7 +108,7 @@ describe('hover links', () => {
       'fn move(order: Order, by: Point) -> Array<Point>: [by]',
       'fn main() -> Int: mo‸ve',
     );
-    expect(shown?.links.map(({ text, module }) => [text, module.startsWith('std:')])).toEqual([
+    expect(shown?.links.map(({ text, module }) => [text, isStdModuleId(module)])).toEqual([
       ['Order', false],
       ['Point', false],
       ['Array', true],

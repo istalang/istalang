@@ -63,16 +63,16 @@ function leasingHost() {
   const released: unknown[] = [];
   const releasedAtDescribe: unknown[][] = [];
   const host: HostExterns = {
-    'main.open(String)': ([name]) => ({ id: name }),
-    'main.describe(main.Lease)': ([lease]) => {
+    '/pkg/main.open(String)': ([name]) => ({ id: name }),
+    '/pkg/main.describe(/pkg/main.Lease)': ([lease]) => {
       releasedAtDescribe.push([...released]);
       return (lease as { id: string }).id;
     },
-    'main.release(main.Lease)': ([lease]) => {
+    '/pkg/main.release(/pkg/main.Lease)': ([lease]) => {
       released.push(lease);
       return null;
     },
-    'main.ready()': () => false,
+    '/pkg/main.ready()': () => false,
   };
   return { host, released, releasedAtDescribe };
 }
@@ -101,7 +101,7 @@ describe('a disposable host type', () => {
     const { host, released } = leasingHost();
     const refusing: HostExterns = {
       ...host,
-      'main.release(main.Lease)': ([lease]) => {
+      '/pkg/main.release(/pkg/main.Lease)': ([lease]) => {
         released.push(lease);
         return (lease as { id: string }).id === 'refusing' ? 'not unit' : null;
       },
@@ -120,8 +120,8 @@ describe('a disposable host type', () => {
   it("is disposed by its host when the host implements its 'dispose'", async () => {
     const disposed: unknown[] = [];
     const host: HostExterns = {
-      'main.open(String)': ([name]) => ({ id: name }),
-      'main.dispose(main.Lease)': ([lease]) => {
+      '/pkg/main.open(String)': ([name]) => ({ id: name }),
+      '/pkg/main.dispose(/pkg/main.Lease)': ([lease]) => {
         disposed.push(lease);
         return null;
       },
@@ -148,12 +148,12 @@ describe('a disposable host type', () => {
   it('is retracted by its host once the Revertible holding it is released', async () => {
     const calls: unknown[][] = [];
     const host: HostExterns = {
-      'main.announcements(String)': ([user]) => ({ queue: user }),
-      'main._sendRevertible(main.Queue<T>, T)': (given) => {
+      '/pkg/main.announcements(String)': ([user]) => ({ queue: user }),
+      '/pkg/main._sendRevertible(/pkg/main.Queue<T>, T)': (given) => {
         calls.push(['send', ...given]);
         return { message: 7n };
       },
-      'main.dispose(main.Sent)': (given) => {
+      '/pkg/main.dispose(/pkg/main.Sent)': (given) => {
         calls.push(['retract', ...given]);
         return null;
       },

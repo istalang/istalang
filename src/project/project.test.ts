@@ -7,12 +7,13 @@
 
 import { globSync, mkdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { compileProgram } from '../compiler/compile.ts';
 import { programDiagnostics } from '../compiler/program/diagnostics.ts';
-import { moduleIdOf } from '../compiler/program/module-ids.ts';
+import { type ModuleId, projectModuleId, stdModuleId } from '../compiler/program/module-ids.ts';
 import type { Program } from '../compiler/program/program.ts';
+import { encodeDefinition } from '../definition/definition.ts';
 import { tempProject } from './project.test-kit.ts';
 import { findProjectSources, loadProject } from './project.ts';
 import { overlaidFiles } from './project-files.ts';
@@ -44,8 +45,8 @@ describe('loadProject', () => {
       'std:strings',
       'std:decimal',
     ]);
-    expect(textOf(program, 'time')).toBe('fn now(): 1');
-    expect(textOf(program, 'prelude')).not.toBe('');
+    expect(textOf(program, stdModuleId('time'))).toBe('fn now(): 1');
+    expect(textOf(program, stdModuleId('prelude'))).not.toBe('');
   });
 
   it('serves open documents in place of their files, and before they are saved', () => {
@@ -60,40 +61,39 @@ describe('loadProject', () => {
     const files = overlaidFiles(open);
     const { program, unreadable } = loadProject(root, ['main.ista', 'draft.ista'], { files });
     expect(unreadable).toEqual([]);
-    expect(textOf(program, 'lib')).toBe('fn a(): 2');
-    expect(textOf(program, 'draft')).toBe('fn d(): 3');
-    const lib = moduleIdOf(pathToFileURL(join(root, 'lib.ista')));
-    expect(program.modules.get(lib)?.name).toBe('lib');
+    expect(textOf(program, projectModuleId('lib'))).toBe('fn a(): 2');
+    expect(textOf(program, projectModuleId('draft'))).toBe('fn d(): 3');
+    expect(program.modules.has(projectModuleId('lib'))).toBe(true);
   });
 
   it('loads every language role and its dependencies', () => {
     const root = tempProject({ 'main.ista': '' });
     const { program } = loadProject(root, ['main.ista']);
     expect(program.roles).toEqual({
-      prelude: 'std:prelude',
-      time: 'std:time',
-      regex: 'std:regex',
-      json: 'std:json',
-      lifetimes: 'std:lifetimes',
-      testing: 'std:testing',
-      math: 'std:math',
-      strings: 'std:strings',
-      decimal: 'std:decimal',
+      prelude: '/std/prelude',
+      time: '/std/time',
+      regex: '/std/regex',
+      json: '/std/json',
+      lifetimes: '/std/lifetimes',
+      testing: '/std/testing',
+      math: '/std/math',
+      strings: '/std/strings',
+      decimal: '/std/decimal',
     });
-    const shipped = [...program.modules.values()].map((module) => [module.name, module.isStd]);
+    const shipped = [...program.modules.values()].map((module) => [module.id, module.isStd]);
     expect(shipped).toEqual([
-      ['main', false],
-      ['prelude', true],
-      ['time', true],
-      ['regex', true],
-      ['json', true],
-      ['lifetimes', true],
-      ['testing', true],
-      ['math', true],
-      ['strings', true],
-      ['decimal', true],
-      ['endings', true],
-      ['inbox', true],
+      ['/pkg/main', false],
+      ['/std/prelude', true],
+      ['/std/time', true],
+      ['/std/regex', true],
+      ['/std/json', true],
+      ['/std/lifetimes', true],
+      ['/std/testing', true],
+      ['/std/math', true],
+      ['/std/strings', true],
+      ['/std/decimal', true],
+      ['/std/endings', true],
+      ['/std/inbox', true],
     ]);
   });
 
@@ -107,8 +107,8 @@ describe('loadProject', () => {
   });
 });
 
-function textOf(program: Program, name: string): string | undefined {
-  return [...program.modules.values()].find((module) => module.name === name)?.tree.source.text;
+function textOf(program: Program, module: ModuleId): string | undefined {
+  return program.modules.get(module)?.tree.source.text;
 }
 
 /** The project's sources as a walk of its tree afresh finds them. */
@@ -202,7 +202,7 @@ it('keeps standard module dependencies inside std when a project also defines ma
   });
   const { modules } = loadProject(root, ['main.ista']).program;
   expect([...modules.values()].flatMap((m) => m.diagnostics)).toEqual([]);
-  expect([...modules.values()].filter((m) => !m.isStd).map((m) => m.name)).toEqual(['main']);
+  expect([...modules.values()].filter((m) => !m.isStd).map((m) => m.id)).toEqual(['/pkg/main']);
   const bare = overlaidFiles(
     new Map([[join(root, 'main.ista'), "import projectOnly from 'math'"]]),
   );
@@ -216,7 +216,7 @@ it('keeps standard module dependencies inside std when a project also defines ma
   );
   expect(
     [...loadProject(root, ['main.ista'], { files }).program.modules.values()].some(
-      (m) => !m.isStd && m.name === 'math',
+      (m) => m.id === projectModuleId('math'),
     ),
   ).toBe(true);
 });
@@ -229,4 +229,25 @@ it('reports a missing standard dependency even when the project can supply that 
   expect(time && program.modules.get(time)?.diagnostics.map((d) => d.code)).toEqual([
     programDiagnostics.unresolvedImport.code,
   ]);
+});
+
+it('compiles one project to one program wherever it lies, naming none of its paths', () => {
+  const files = {
+    'main.ista': "import double from './lib/double'\nlive async fn main() -> Int: double(4)\n",
+    'lib/double.ista': 'fn double(n: Int) -> Int: n + n\n',
+  };
+  const roots = [tempProject(files), tempProject(files)];
+  const [first, second] = roots.map((root) => {
+    const { program } = loadProject(root, ['main.ista']);
+    const compiled = compileProgram(program, projectModuleId('main'));
+    if (compiled.kind !== 'compiled') {
+      throw new Error(`The project doesn't compile: ${compiled.kind}.`);
+    }
+    return encodeDefinition(compiled.definition).bytes;
+  });
+  expect(first).toEqual(second);
+  const text = new TextDecoder().decode(first);
+  for (const root of roots) {
+    expect(text).not.toContain(root);
+  }
 });

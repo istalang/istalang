@@ -1,4 +1,4 @@
-# panic: The context constant 'contexts/constant-read-while-made.sneaky' is read while it is being made.
+# panic: The context constant '/pkg/contexts/constant-read-while-made.sneaky' is read while it is being made.
 # disable-ista-formatter
 # A context constant read while it is being made panics (§7.1): its initializer reading it once,
 # through a flag it clears, doesn't make it twice.

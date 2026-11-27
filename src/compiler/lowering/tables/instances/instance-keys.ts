@@ -1,7 +1,6 @@
 /** Instance keys and names: how an instance of an owner or a nested body is keyed and spelled. */
 
 import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing.ts';
-import { programModule } from '../../../program/modules.ts';
 import { typeParametersOf } from '../../../syntax/declarations/type-parameters.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
 import { qualifiedNameOf, tableKey } from '../keys/names.ts';
@@ -60,7 +59,7 @@ export function nestedName(
 
 function ownerName(checker: LoweringChecker, owner: BodyOwner): string {
   if (owner.kind === 'annotation') {
-    return `${programModule(checker.program, owner.module).name}.annotation`;
+    return `${owner.module}.annotation`;
   }
   return hasInstance(owner)
     ? instanceName(checker, owner.instance)

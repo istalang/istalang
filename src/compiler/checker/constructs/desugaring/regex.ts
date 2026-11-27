@@ -13,7 +13,7 @@ export const regexLiteral: Desugar<RegexLiteral> = {
     const origin = { sugar: node, role: 'regex' };
     const name = stdName(context, origin, wellKnown.regex, span);
     if (name === undefined) {
-      context.report(checkerDiagnostics.missingStdModule(span, wellKnown.regex.module));
+      context.report(checkerDiagnostics.missingStdModule(span, wellKnown.regex.role));
       return;
     }
     const value = stringOf(origin, span, node.pattern);

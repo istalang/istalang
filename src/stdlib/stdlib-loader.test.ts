@@ -5,40 +5,38 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { moduleIdOf, stdModuleIdOf } from '../compiler/program/module-ids.ts';
+import { projectModuleId, stdModuleId } from '../compiler/program/module-ids.ts';
 import { stdModuleSources } from './std-sources.ts';
 import { stdEnvironment, stdlibLoader, stdRoles } from './stdlib-loader.ts';
 
-const importer = moduleIdOf(new URL('file:///app/main.ista'));
+const importer = projectModuleId('main');
 const load = stdlibLoader({ time: 'fn now(): 1\n', inbox: '' });
 
 it('limits shipped imports to the configured standard library', () => {
   const local = {
-    id: moduleIdOf(new URL('./json.ista', importer)),
-    name: 'json',
+    id: projectModuleId('json'),
     label: 'json.ista',
     read: () => '',
   };
   const { loaders } = stdEnvironment([() => local], { json: '' });
-  const regex = stdModuleIdOf('regex');
+  const regex = stdModuleId('regex');
   const targets = (path: string, origin: typeof importer) =>
     loaders.flatMap((resolve) => resolve(path, origin)?.id ?? []);
-  expect(targets('json', regex)).toEqual([stdModuleIdOf('json')]);
+  expect(targets('json', regex)).toEqual([stdModuleId('json')]);
   expect(targets('projectOnly', regex)).toEqual([]);
-  expect(targets('json', importer)).toEqual([local.id, stdModuleIdOf('json')]);
+  expect(targets('json', importer)).toEqual([local.id, stdModuleId('json')]);
 });
 
 describe('stdlibLoader', () => {
-  it('loads a std module by name, under the std scheme, marked as shipped', () => {
+  it('loads a std module by name, under the std root', () => {
     const time = load('time', importer);
-    expect(time?.id).toBe('std:time');
+    expect(time?.id).toBe('/std/time');
     expect(time?.label).toBe('std:time');
     expect(time?.read()).toBe('fn now(): 1\n');
-    expect(time?.isStd).toBe(true);
   });
 
   it('names the same module from any importer', () => {
-    const elsewhere = moduleIdOf(new URL('file:///app/deep/other.ista'));
+    const elsewhere = projectModuleId('deep/other');
     expect(load('time', elsewhere)?.id).toBe(load('time', importer)?.id);
   });
 
@@ -63,15 +61,15 @@ describe('stdRoles', () => {
     expect(roles.time.read()).toBe('fn now(): 1\n');
     expect(roles.prelude.read()).toBe(stdModuleSources.prelude);
     expect(Object.values(roles).map(({ id }) => id)).toEqual([
-      'std:prelude',
-      'std:time',
-      'std:regex',
-      'std:json',
-      'std:lifetimes',
-      'std:testing',
-      'std:math',
-      'std:strings',
-      'std:decimal',
+      '/std/prelude',
+      '/std/time',
+      '/std/regex',
+      '/std/json',
+      '/std/lifetimes',
+      '/std/testing',
+      '/std/math',
+      '/std/strings',
+      '/std/decimal',
     ]);
   });
 });

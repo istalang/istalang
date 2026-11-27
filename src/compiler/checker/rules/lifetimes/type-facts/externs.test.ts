@@ -13,7 +13,7 @@ import { stdModuleSources } from '../../../../../stdlib/std-sources.ts';
 import { stdlibLoader, stdRoles } from '../../../../../stdlib/stdlib-loader.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { lines } from '../../../../parser/parse.test-kit.ts';
-import { stdModuleIdOf } from '../../../../program/module-ids.ts';
+import { stdModuleId } from '../../../../program/module-ids.ts';
 import { programModule } from '../../../../program/modules.ts';
 import { programOf } from '../../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
@@ -110,7 +110,7 @@ function reportedInStd(text: string) {
     { 'main.ista': "import * as extra from 'extra'\n" },
     { roles: stdRoles(sources), loaders: [stdlibLoader(sources)] },
   );
-  const id = stdModuleIdOf('extra');
+  const id = stdModuleId('extra');
   const diagnostics = checkedApart(program).diagnosticsOf(id);
   return reportedIn(programModule(program, id).tree.source, diagnostics);
 }

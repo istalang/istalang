@@ -57,7 +57,7 @@ it('merges overloads by declaration identity and distinguishes conflicting const
   const fn = exported.get('label');
   expect(
     fn?.kind === 'functions' && fn.overloads.map((d) => bindings.declarationModuleOf(d)).toSorted(),
-  ).toEqual(['memory:left', 'memory:main', 'memory:origin']);
+  ).toEqual(['/pkg/left', '/pkg/main', '/pkg/origin']);
   expect(exported.has('value')).toBe(false);
   expect(bindings.diagnosticsOf(idOf('main')).every((d) => d.code === 4023)).toBe(true);
   expect(bindings.diagnosticsOf(idOf('main'))).not.toHaveLength(0);

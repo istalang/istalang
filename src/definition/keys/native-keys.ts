@@ -8,6 +8,7 @@ import { staticName } from '../../foundation/language/names/static-names.ts';
 import type { PrimitiveName } from '../../foundation/language/primitives.ts';
 import { qualifiedName } from '../../foundation/language/well-known/index.ts';
 import type { Persistence } from '../../foundation/language/well-known/marks.ts';
+import { stdModulePath } from '../../foundation/language/well-known/std-paths.ts';
 import { externKey, type KeyParameter, type KeyType } from './extern-key.ts';
 
 /** A primitive type, as a key spells it. */
@@ -18,7 +19,7 @@ function primitiveKey(name: PrimitiveName): KeyType {
 /** A type as a natives table writes it: a key type, or a primitive's name. */
 export type WrittenType = KeyType | PrimitiveName;
 
-/** A named type, module-qualified, with its type arguments: `time.Time`, `prelude.Array<T>`. */
+/** A named type, module-qualified, with its type arguments: `/std/time.Time`, `/std/prelude.Array<T>`. */
 export function namedKey(name: string, ...typeArguments: readonly WrittenType[]): KeyType {
   return { kind: 'named', name, arguments: typeArguments.map(typeOf) };
 }
@@ -40,7 +41,7 @@ export function functionKey(
   };
 }
 
-/** A type parameter of the extern's own, as declared: the `T` of `prelude.Array<T>`. */
+/** A type parameter of the extern's own, as declared: the `T` of `/std/prelude.Array<T>`. */
 export function parameterKey(name: string): KeyType {
   return { kind: 'parameter', name };
 }
@@ -86,11 +87,11 @@ function typeOf(parameter: WrittenType): KeyType {
 
 /** The keys of one std module's natives, each built from the module's name. */
 export interface NativeKeys {
-  /** Type `name` the module declares, with its type arguments: `decimal.Decimal`. */
+  /** Type `name` the module declares, with its type arguments: `/std/decimal.Decimal`. */
   readonly type: (name: string, ...typeArguments: readonly WrittenType[]) => KeyType;
-  /** Function `name` taking `parameters`: `time.at(time.Time)`. */
+  /** Function `name` taking `parameters`: `/std/time.at(/std/time.Time)`. */
   readonly of: (name: string, ...parameters: readonly NativeParameter[]) => string;
-  /** Static function `name` of type `owner` taking `parameters`: `time.Time.parse(String)`. */
+  /** Static function `name` of type `owner` taking `parameters`: `/std/time.Time.parse(String)`. */
   readonly ofStatic: (
     owner: string,
     name: string,
@@ -98,12 +99,14 @@ export interface NativeKeys {
   ) => string;
 }
 
-/** The keys of std module `module`'s natives. */
+/** The keys of std module `module`'s natives, each spelled by its path, `/std/<module>`. */
 export function nativeKeysOf(module: string): NativeKeys {
+  const path = stdModulePath(module);
   return {
-    type: (name, ...typeArguments) => namedKey(qualifiedName({ module, name }), ...typeArguments),
-    of: (name, ...parameters) => nativeKey(module, name, ...parameters),
+    type: (name, ...typeArguments) =>
+      namedKey(qualifiedName({ module: path, name }), ...typeArguments),
+    of: (name, ...parameters) => nativeKey(path, name, ...parameters),
     ofStatic: (owner, name, ...parameters) =>
-      nativeKey(module, staticName(owner, name), ...parameters),
+      nativeKey(path, staticName(owner, name), ...parameters),
   };
 }

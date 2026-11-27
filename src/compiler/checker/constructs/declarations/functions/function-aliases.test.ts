@@ -63,8 +63,8 @@ it('keeps a source spelling out of the host start table', () => {
 @AliasFor{"identity"} fn other(n: Int) -> Int
 live async fn main() -> Int: other(3)`;
   expect(mainDefinition(main).starts.map(({ key }) => key)).toEqual([
-    'main.main()',
-    'main.identity(Int)',
+    '/pkg/main.main()',
+    '/pkg/main.identity(Int)',
   ]);
   expect(reported('fn orphan() -> Int').codes).toEqual([5917]);
 });

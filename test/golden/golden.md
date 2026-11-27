@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: test/golden
 last_verified: 2026-11-17
-last_updated: 2026-11-17
+last_updated: 2026-11-28
 tags: [goldens, testing, scenarios, ir-first]
 ---
 
@@ -40,7 +40,7 @@ move with every edit.
 ## What a run shows
 
 - **Ending:** `outcome` (JSON text), or `panic` and `frame`, the innermost frame in the program's
-  own modules, its file relative to the subject's directory (a std frame moves with the std's
+  own modules, by their paths (`/pkg/…`; a std frame moves with the std's
   code), or `unsettled` with the state a run stopped in.
 - **`logs`:** `level message fields`, without instance or time.
 - **`hostCalls`:** `key [arguments]`, bigints marked `n`.

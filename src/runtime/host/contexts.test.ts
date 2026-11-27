@@ -215,8 +215,8 @@ describe('a context', () => {
       await runUntil(world, () => ended !== undefined);
       return ended ?? unreachable(`The call into ${instance} never ended.`);
     };
-    await invoked('o1', 'main.spawner');
-    expect(await invoked('o1/1', 'main.slowQuery')).toEqual({
+    await invoked('o1', '/pkg/main.spawner');
+    expect(await invoked('o1/1', '/pkg/main.slowQuery')).toEqual({
       kind: 'unanswered',
       instance: 'o1/1',
     });

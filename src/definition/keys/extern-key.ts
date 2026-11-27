@@ -1,13 +1,13 @@
 /**
  * The key that binds an extern function-table entry to its native (docs/arch/definition.md,
  * "Externs"): the declaring module's canonical name, the function's declared name, and its
- * declared parameter types, `prelude.op_add(Int, Int)`.
+ * declared parameter types, `/std/prelude.op_add(Int, Int)`.
  *
  * - Keys are persisted inside Definitions and matched against host tables, so they are an
  *   identity, never a message. Their types are rendered here and nowhere else: every named type is
- *   module-qualified (`prelude.Optional<Int>`, never `Int?`), so two modules' `Point`s never share
+ *   module-qualified (`/std/prelude.Optional<Int>`, never `Int?`), so two modules' `Point`s never share
  *   a key, and no wording elsewhere can change one.
- * - Types are the declared ones, type parameters included (`prelude.push(&prelude.Array<T>, T)`),
+ * - Types are the declared ones, type parameters included (`/std/prelude.push(&/std/prelude.Array<T>, T)`),
  *   so every instantiation of a generic extern shares one native while overloads differ.
  * - Lowering builds keys from declarations, and natives from their own tables, both through
  *   `externKey`, so the two can't drift apart. A natives table spells its types with the builders
@@ -15,7 +15,7 @@
  * - A rest parameter is spelled with its `...`, `log(String, ...prelude.Array<String>)`: its host
  *   function takes the array the call collects (§6.1, §17.3). No std native takes one.
  * - An extern constant has no parameters to tell overloads apart, so its key is its qualified
- *   name alone: `purchase.approvalDeadline` (§17.3).
+ *   name alone: `/pkg/purchase.approvalDeadline` (§17.3).
  */
 
 import { qualifiedName } from '../../foundation/language/well-known/index.ts';
@@ -45,7 +45,7 @@ export type KeyType =
   | { readonly kind: 'literal'; readonly text: string }
   /**
    * `A | B` (§4.2), spelled by its members, sorted, since they are a set; `T | None` is spelled
-   * `prelude.Optional<T>` instead, as keys spelled it before unions, so no host table changes.
+   * `/std/prelude.Optional<T>` instead, as keys spelled it before unions, so no host table changes.
    */
   | { readonly kind: 'union'; readonly members: readonly KeyType[] }
   /** `A & B` (§4.2), spelled by its parts, sorted, since they are a set. */
@@ -54,7 +54,7 @@ export type KeyType =
   | { readonly kind: 'difference'; readonly of: KeyType; readonly minus: KeyType };
 
 export interface ExternSignature {
-  /** The declaring module's canonical name, such as `prelude` or `purchase/approve`. */
+  /** The declaring module's canonical name, such as `/std/prelude` or `/pkg/purchase/approve`. */
   readonly module: string;
   /** The declared name, with its owner type for a static function: `Slot.create`. */
   readonly name: string;

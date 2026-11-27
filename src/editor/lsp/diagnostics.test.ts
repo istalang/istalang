@@ -18,7 +18,7 @@ import { connectedClient } from './server.test-kit.ts';
 
 /** What `ista check` reports in a project's `main.ista`. */
 function checkedMain(root: string) {
-  return checked(projectProgram(root), join(root, 'main.ista'));
+  return checked(projectProgram(root), join(root, 'main.ista'), root);
 }
 
 /**

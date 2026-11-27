@@ -40,7 +40,7 @@ export function wellKnownConstraint(
 ): Constraint {
   const entity = checker.wellKnownEntity(declaration);
   if (!namesTrait(entity)) {
-    unreachable(`The ${declaration.module} module declares no trait '${declaration.name}'.`);
+    unreachable(`The ${declaration.role} module declares no trait '${declaration.name}'.`);
   }
   return { trait: entity.declaration, arguments: [] };
 }

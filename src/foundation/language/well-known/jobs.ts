@@ -10,5 +10,5 @@ export const jobFunctions = {
   server: '_serve',
 } as const;
 
-/** The waypoint where code waits on a job's result (`runtime._decoded`, §18). */
+/** The waypoint where code waits on a job's result (`/std/runtime._decoded`, §18). */
 export const jobWaypoint = 'job';

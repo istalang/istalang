@@ -1,5 +1,5 @@
 {
   "recursion-limit.ista": {
-    "frame": "at recursion-limit.down (recursion-limit.ista:5:29)"
+    "frame": "at /pkg/recursion-limit.down (/pkg/recursion-limit:5:29)"
   }
 }
