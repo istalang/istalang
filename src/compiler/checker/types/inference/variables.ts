@@ -60,7 +60,7 @@ function variableAt(parameter: ParameterKey, node: NodeOf<string> | undefined): 
  * checks once it knows what is expected of it.
  */
 export function isPlaceholder(type: Type | undefined): type is VariableType {
-  return type?.kind === 'variable' && type.variable.origin.of !== 'parameter';
+  return type?.kind === 'variable' && isPlaceholderKey(type.variable);
 }
 
 /**
@@ -68,7 +68,12 @@ export function isPlaceholder(type: Type | undefined): type is VariableType {
  * shown, as an argument no type of its own is known for does.
  */
 export function mentionsOnlyPlaceholders(type: Type): boolean {
-  return openKeysIn(type).every((key) => key.kind !== 'Variable' || key.origin.of !== 'parameter');
+  return openKeysIn(type).every((key) => key.kind !== 'Variable' || isPlaceholderKey(key));
+}
+
+/** Whether `key` is a placeholder's: a variable no type parameter stands for. */
+function isPlaceholderKey(key: OpenKey): key is Variable {
+  return key.kind === 'Variable' && key.origin.of !== 'parameter';
 }
 
 /** Whether `type` mentions a variable, of any system. */
