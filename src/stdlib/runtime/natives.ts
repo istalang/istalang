@@ -11,7 +11,7 @@ import {
   type NativeKeys,
   namedKey,
   parameterKey,
-} from '../../definition/extern-key.ts';
+} from '../../definition/keys/native-keys.ts';
 import { fieldValueOf } from '../../definition/values/declared-values.ts';
 import type { Native, NativeContext, Natives } from '../../runtime/natives/index.ts';
 import type {

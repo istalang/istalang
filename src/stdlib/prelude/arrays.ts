@@ -9,7 +9,7 @@
  * with the built-in `==`.
  */
 
-import { type NativeKeys, parameterKey, referenceKey } from '../../definition/extern-key.ts';
+import { type NativeKeys, parameterKey, referenceKey } from '../../definition/keys/native-keys.ts';
 import { elementsOf } from '../../definition/values/kinds.ts';
 import { operatorFunctions } from '../../foundation/language/well-known/implicit-calls.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';

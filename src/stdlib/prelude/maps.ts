@@ -6,7 +6,7 @@
  * it.
  */
 
-import { type NativeKeys, parameterKey, referenceKey } from '../../definition/extern-key.ts';
+import { type NativeKeys, parameterKey, referenceKey } from '../../definition/keys/native-keys.ts';
 import { mapValueOf } from '../../definition/values/kinds.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { operatorFunctions } from '../../foundation/language/well-known/implicit-calls.ts';

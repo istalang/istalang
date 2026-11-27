@@ -267,7 +267,7 @@
       // The type table and what an entry tells lowering, codegen and the runtime.
       "src/definition/tables/types.ts",
       // The persisted key number (docs/arch/definition.md, Names).
-      "src/definition/function-keys.ts"
+      "src/definition/keys/function-keys.ts"
     ],
     "unit": [
       // Readings over nodes whose users span phases: one rule each, judged as one module.

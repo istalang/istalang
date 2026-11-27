@@ -18,7 +18,7 @@
 import { z } from 'zod';
 import { operatorFunctions } from '../../foundation/language/well-known/implicit-calls.ts';
 import { languageModules } from '../../foundation/language/well-known/index.ts';
-import { nativeKeysOf } from '../extern-key.ts';
+import { nativeKeysOf } from '../keys/native-keys.ts';
 
 export const primitiveOp = z.enum([
   'intAdd',

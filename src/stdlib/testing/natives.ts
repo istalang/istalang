@@ -12,7 +12,7 @@ import {
   type NativeKeys,
   type NativeParameter,
   parameterKey,
-} from '../../definition/extern-key.ts';
+} from '../../definition/keys/native-keys.ts';
 import { namedType } from '../../definition/values/declared-values.ts';
 import { instanceNameOf } from '../../definition/values/instance-handles.ts';
 import { closureOf } from '../../definition/values/kinds.ts';

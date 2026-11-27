@@ -5,7 +5,7 @@
  * number, which reads as the same int.
  */
 
-import type { NativeKeys } from '../../definition/extern-key.ts';
+import type { NativeKeys } from '../../definition/keys/native-keys.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { decimalPayload } from '../../foundation/language/values/decimal.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';

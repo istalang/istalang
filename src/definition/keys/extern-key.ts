@@ -11,17 +11,15 @@
  *   so every instantiation of a generic extern shares one native while overloads differ.
  * - Lowering builds keys from declarations, and natives from their own tables, both through
  *   `externKey`, so the two can't drift apart. A natives table spells its types with the builders
- *   below.
+ *   in native-keys.ts.
  * - A rest parameter is spelled with its `...`, `log(String, ...prelude.Array<String>)`: its host
  *   function takes the array the call collects (§6.1, §17.3). No std native takes one.
  * - An extern constant has no parameters to tell overloads apart, so its key is its qualified
  *   name alone: `purchase.approvalDeadline` (§17.3).
  */
 
-import { staticName } from '../foundation/language/names/static-names.ts';
-import type { PrimitiveName } from '../foundation/language/primitives.ts';
-import { qualifiedName } from '../foundation/language/well-known/index.ts';
-import type { Persistence } from '../foundation/language/well-known/marks.ts';
+import { qualifiedName } from '../../foundation/language/well-known/index.ts';
+import type { Persistence } from '../../foundation/language/well-known/marks.ts';
 
 /** A declared type, as a key spells it. */
 export type KeyType =
@@ -64,83 +62,9 @@ export interface ExternSignature {
 }
 
 /** A parameter as a key spells it: its type, and how it is passed. */
-interface KeyParameter {
+export interface KeyParameter {
   readonly type: KeyType;
   readonly passing: 'value' | 'reference' | 'rest';
-}
-
-/** A primitive type, as a key spells it. */
-function primitiveKey(name: PrimitiveName): KeyType {
-  return { kind: 'primitive', name };
-}
-
-/** A type as a natives table writes it: a key type, or a primitive's name. */
-export type WrittenType = KeyType | PrimitiveName;
-
-/** A named type, module-qualified, with its type arguments: `time.Time`, `prelude.Array<T>`. */
-export function namedKey(name: string, ...typeArguments: readonly WrittenType[]): KeyType {
-  return { kind: 'named', name, arguments: typeArguments.map(typeOf) };
-}
-
-/**
- * A function type, as a key spells it: `ista fn() -> prelude.Future<T, "ista">`, its kind where it
- * has one, an async one's result as the future it gives; a key doesn't tell sendable apart.
- */
-export function functionKey(
-  parameters: readonly WrittenType[],
-  result: WrittenType,
-  persistence?: Persistence,
-): KeyType {
-  return {
-    kind: 'function',
-    persistence,
-    parameters: parameters.map(typeOf),
-    result: typeOf(result),
-  };
-}
-
-/** A type parameter of the extern's own, as declared: the `T` of `prelude.Array<T>`. */
-export function parameterKey(name: string): KeyType {
-  return { kind: 'parameter', name };
-}
-
-/** A parameter the extern takes by `&`, as a natives table writes it (§7.3). */
-interface ReferenceKey {
-  readonly reference: KeyType;
-}
-
-export function referenceKey(type: KeyType): ReferenceKey {
-  return { reference: type };
-}
-
-/** A parameter as a natives table writes it: a type, a primitive's name or a `referenceKey`. */
-export type NativeParameter = WrittenType | ReferenceKey;
-
-/**
- * The key of extern `name` of `module` taking `parameters`, as a natives table writes it: each a
- * type taken by value, or one `referenceKey` marks as taken by `&`.
- */
-function nativeKey(
-  module: string,
-  name: string,
-  ...parameters: readonly NativeParameter[]
-): string {
-  return externKey({
-    module,
-    name,
-    parameters: parameters.map(keyParameterOf),
-  });
-}
-
-function keyParameterOf(parameter: NativeParameter): KeyParameter {
-  if (typeof parameter !== 'string' && 'reference' in parameter) {
-    return { type: parameter.reference, passing: 'reference' };
-  }
-  return { type: typeOf(parameter), passing: 'value' };
-}
-
-function typeOf(parameter: WrittenType): KeyType {
-  return typeof parameter === 'string' ? primitiveKey(parameter) : parameter;
 }
 
 export function externKey(signature: ExternSignature): string {
@@ -217,28 +141,4 @@ function operandText(type: KeyType): string {
     type.kind === 'function'
     ? `(${text})`
     : text;
-}
-
-/** The keys of one std module's natives, each built from the module's name. */
-export interface NativeKeys {
-  /** Type `name` the module declares, with its type arguments: `decimal.Decimal`. */
-  readonly type: (name: string, ...typeArguments: readonly WrittenType[]) => KeyType;
-  /** Function `name` taking `parameters`: `time.at(time.Time)`. */
-  readonly of: (name: string, ...parameters: readonly NativeParameter[]) => string;
-  /** Static function `name` of type `owner` taking `parameters`: `time.Time.parse(String)`. */
-  readonly ofStatic: (
-    owner: string,
-    name: string,
-    ...parameters: readonly NativeParameter[]
-  ) => string;
-}
-
-/** The keys of std module `module`'s natives. */
-export function nativeKeysOf(module: string): NativeKeys {
-  return {
-    type: (name, ...typeArguments) => namedKey(qualifiedName({ module, name }), ...typeArguments),
-    of: (name, ...parameters) => nativeKey(module, name, ...parameters),
-    ofStatic: (owner, name, ...parameters) =>
-      nativeKey(module, staticName(owner, name), ...parameters),
-  };
 }

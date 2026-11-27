@@ -2,9 +2,9 @@
  * A Definition numbered by its entries' keys (docs/arch/definition.md, "Names"), so an entry's
  * number depends on which entries the program holds, never on the order lowering reached them.
  *
- * - **Functions** by their keys' numbers (definition/function-keys.ts), which the Definition keeps
- *   (`functionKeys`), so a key finds its function at runtime. Two keys of one program with one
- *   number are a bug lowering can't recover from.
+ * - **Functions** by their keys' numbers (definition/keys/function-keys.ts), which the Definition
+ *   keeps (`functionKeys`), so a key finds its function at runtime. Two keys of one program with
+ *   one number are a bug lowering can't recover from.
  * - **Types** by their table keys, **modules** by their ids, and **constants** by their persisted
  *   text once they refer to functions and types by their new numbers: none of those keys is
  *   persisted.
@@ -13,7 +13,7 @@
 
 import { z } from 'zod';
 import { encodeJson } from '../../../../definition/formats/codec.ts';
-import { functionKeyOf } from '../../../../definition/function-keys.ts';
+import { functionKeyOf } from '../../../../definition/keys/function-keys.ts';
 import { type Renumbering, renumbered } from '../../../../definition/references.ts';
 import { type Definition, tables } from '../../../../definition/tables/index.ts';
 import { value } from '../../../../definition/values/on-disk.ts';

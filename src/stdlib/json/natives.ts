@@ -14,7 +14,7 @@
  *   written as: the extern's one type argument.
  */
 
-import { type NativeKeys, parameterKey } from '../../definition/extern-key.ts';
+import { type NativeKeys, parameterKey } from '../../definition/keys/native-keys.ts';
 import { isResourceType } from '../../definition/tables/type-facts.ts';
 import type { TypeReference } from '../../definition/tables/types.ts';
 import { namedType } from '../../definition/values/declared-values.ts';

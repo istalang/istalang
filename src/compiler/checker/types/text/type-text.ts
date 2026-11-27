@@ -161,7 +161,7 @@ const textsOf: Handlers<undefined, Type, [], string> = {
 };
 
 /**
- * `type` as source would spell it. Extern keys spell types too (definition/extern-key.ts), but
+ * `type` as source would spell it. Extern keys spell types too (definition/keys/extern-key.ts), but
  * apart on purpose: they are a persisted identity, and must never follow a change of wording here.
  */
 export function typeText(given: Type): string {
