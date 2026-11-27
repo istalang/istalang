@@ -1,10 +1,10 @@
 /**
  * A union as Avro holds it: avsc's wrapped union, each value wrapped in the branch it picks as it is
- * written (branches.ts) and unwrapped as it is read, so neither side sees the wrapping.
+ * written (../branches.ts) and unwrapped as it is read, so neither side sees the wrapping.
  */
 
 import avsc from 'avsc/etc/browser/avsc-types.js';
-import type { AvroSchema, WrappedUnionType } from './avsc-types.ts';
+import type { AvroSchema, WrappedUnionType } from '../avsc-types.ts';
 
 /** The schema of a union: its branches, how a value picks one, and what Avro's null stands for. */
 export type UnionSchema = AvroSchema[] & {

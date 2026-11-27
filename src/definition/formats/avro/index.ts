@@ -6,27 +6,27 @@
  * - What is walked is the in-memory side, a codec's output: avsc writes and reads the values the
  *   toolchain holds, with no pass converting them.
  * - A zod object is a named Avro record, its fields in the shape's order, so the bytes never depend
- *   on the order keys were built in; it reads back as a plain object (record-type.ts), so a decoded
- *   value is what the toolchain builds.
- * - A literal takes no bytes (constant-type.ts); a union picks its branch by the value
+ *   on the order keys were built in; it reads back as a plain object (kinds/record-type.ts), so a
+ *   decoded value is what the toolchain builds.
+ * - A literal takes no bytes (kinds/constant-type.ts); a union picks its branch by the value
  *   (branches.ts), and an optional is a union whose null is the absent value.
- * - A bigint is its two's complement as Avro bytes (bigint-type.ts), so an Int of any size is
- *   written; `unknown` is its canonical JSON text (json-type.ts); a
- *   tuple is a record of its items (tuple-type.ts); a custom schema declares its form (forms.ts).
+ * - A bigint is its two's complement as Avro bytes (kinds/bigint-type.ts), so an Int of any size is
+ *   written; `unknown` is its canonical JSON text (kinds/json-type.ts); a tuple is a record of its
+ *   items (kinds/tuple-type.ts); a custom schema declares its form (forms.ts).
  */
 
 import avsc from 'avsc/etc/browser/avsc-types.js';
 import type { z } from 'zod';
 import { avscBuffer } from './avsc-buffers.ts';
 import type { AvroSchema, ForSchemaOptions, ZodSchema } from './avsc-types.ts';
-import { BigintType } from './bigint-type.ts';
 import { branchChooser, discriminatorOf, onlyLiteral, unionBranches } from './branches.ts';
-import { ConstantType } from './constant-type.ts';
 import { customForm } from './forms.ts';
-import { JsonType } from './json-type.ts';
-import { type RecordSchema, RecordType } from './record-type.ts';
-import { itemField, TupleType } from './tuple-type.ts';
-import { type UnionSchema, UnionType } from './union-type.ts';
+import { BigintType } from './kinds/bigint-type.ts';
+import { ConstantType } from './kinds/constant-type.ts';
+import { JsonType } from './kinds/json-type.ts';
+import { type RecordSchema, RecordType } from './kinds/record-type.ts';
+import { itemField, TupleType } from './kinds/tuple-type.ts';
+import { type UnionSchema, UnionType } from './kinds/union-type.ts';
 
 const logicalTypes = {
   'istalang-bigint': BigintType,

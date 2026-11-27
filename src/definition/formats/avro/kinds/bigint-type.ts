@@ -5,8 +5,8 @@
  */
 
 import avsc from 'avsc/etc/browser/avsc-types.js';
-import { avscBuffer } from './avsc-buffers.ts';
-import type { AvroSchema } from './avsc-types.ts';
+import { avscBuffer } from '../avsc-buffers.ts';
+import type { AvroSchema } from '../avsc-types.ts';
 
 const byteBits = 8;
 
