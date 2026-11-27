@@ -6,8 +6,8 @@
  * when there is a docstring, so a declaration without one has no `doc` at all.
  */
 
-import type { Docstring, Documented } from '../../syntax/declarations/index.ts';
-import type { Parser } from '../parser.ts';
+import type { Docstring, Documented } from '../../../syntax/declarations/index.ts';
+import type { Parser } from '../../parser.ts';
 
 /** What was parsed for a declaration or module, and the docstring that came with it, if any. */
 export interface WithDocstring<Value> {

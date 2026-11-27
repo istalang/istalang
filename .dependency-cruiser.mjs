@@ -284,6 +284,13 @@ export default {
       from: { path: `${parserGrammar}parts/` },
       to: { path: parserCategory },
     },
+    {
+      // Layout sits beneath the parts: blocks, lists and line breaks know no construct.
+      name: 'parser-layout-imports-grammar',
+      severity: 'error',
+      from: { path: `${parserGrammar}layout/` },
+      to: { path: [parserCategory, `${parserGrammar}parts/`] },
+    },
     ...checkerLayers.slice(0, -1).map((layer, index) => ({
       name: `checker-${layer.replaceAll('/', '-')}-imports-above`,
       severity: 'error',

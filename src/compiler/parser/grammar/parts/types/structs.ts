@@ -19,21 +19,25 @@
  * only a struct constraint has (`[_]: T`, `name is C`): a type gives each field a type (§8.1).
  */
 
-import { isUnnamed } from '../../../../foundation/language/names/naming.ts';
-import type { DeclaredField } from '../../../syntax/declarations/fields.ts';
-import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
-import type { Invalid, Missing } from '../../../syntax/tree/node.ts';
-import type { TypeNode } from '../../../syntax/types/index.ts';
-import type { FieldDeclaration, MappedField, StructType } from '../../../syntax/types/structs.ts';
-import { type Enclosed, parseEnclosed } from '../../cursor/recovery.ts';
-import { parserDiagnostics } from '../../diagnostics.ts';
+import { isUnnamed } from '../../../../../foundation/language/names/naming.ts';
+import type { DeclaredField } from '../../../../syntax/declarations/fields.ts';
+import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
+import type { Invalid, Missing } from '../../../../syntax/tree/node.ts';
+import type { TypeNode } from '../../../../syntax/types/index.ts';
+import type {
+  FieldDeclaration,
+  MappedField,
+  StructType,
+} from '../../../../syntax/types/structs.ts';
+import { parserDiagnostics } from '../../../diagnostics.ts';
+import type { Parser } from '../../../parser.ts';
 import { attachAnnotations } from '../../layout/annotations.ts';
 import { parseBody } from '../../layout/bodies.ts';
 import { type ItemRules, parseItemEntries } from '../../layout/index.ts';
-import type { Parser } from '../../parser.ts';
-import { nested } from '../nesting.ts';
+import { type Enclosed, parseEnclosed } from '../../layout/lists.ts';
+import { nested } from '../../nesting.ts';
+import { spreadOpener } from '../spreads.ts';
 import { parseConstraintEntry } from './constraints.ts';
-import { spreadOpener } from './spreads.ts';
 
 /**
  * What `parseBraced` parses after an optional `struct`, which must be followed by `{`: a missing

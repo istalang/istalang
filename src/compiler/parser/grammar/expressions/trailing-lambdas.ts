@@ -18,7 +18,7 @@
  *   and `[a b < c]` stay the plain parses they are. Its receiver and parenthesized arguments run
  *   later too, so a call, `await` or `?` among them, which would read as computed now, is refused.
  * - A head reads one expression, then its `:`, and says so where that ends in a trailing lambda
- *   (../parts/conditions.ts).
+ *   (../parts/bodies/conditions.ts).
  */
 
 import { casedAsType } from '../../../../foundation/language/names/naming.ts';
@@ -37,10 +37,10 @@ import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import { isMissingName } from '../../../syntax/tree/node.ts';
 import { bodyChildrenOf } from '../../../syntax/tree/traversal.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
-import { parseBlockBraces } from '../../layout/index.ts';
-import { onOperandLine } from '../../layout/item-breaks.ts';
 import type { Parser } from '../../parser.ts';
-import { statementRules } from '../parts/blocks.ts';
+import { parseBlockBraces } from '../layout/index.ts';
+import { onOperandLine } from '../layout/item-breaks.ts';
+import { statementRules } from '../parts/bodies/blocks.ts';
 import { headAhead } from '../parts/heads.ts';
 import { namedTypeFrom } from '../parts/names.ts';
 import { parseLambda } from './lambdas.ts';

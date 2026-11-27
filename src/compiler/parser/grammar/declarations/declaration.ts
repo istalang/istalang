@@ -5,7 +5,7 @@
  * The dispatch tables cover the declarations that have a word of their own (`declarationWords`,
  * syntax/tokens/words/grammar-words.ts). Functions and `const` are statements as well (a local
  * `fn`, a local `const`). Which item may stand where is decided once, for modules and blocks alike
- * (syntax/items.ts, grammar/parts/blocks.ts).
+ * (syntax/items.ts, grammar/parts/bodies/blocks.ts).
  *
  * `struct` and `type` start a declaration only when a name follows: `struct{…}` is an anonymous
  * struct literal, and `type` is a keyword only before a declared name (§2.2). An extern's and a
@@ -26,11 +26,11 @@ import { groupIn, type HeadForm, headForms } from '../../../syntax/tokens/words/
 import type { ModifierWord } from '../../../syntax/tokens/words/modifiers.ts';
 import type { CursorKind } from '../../cursor/index.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
-import { attachAnnotations } from '../../layout/annotations.ts';
-import { documentedBy } from '../../layout/docstrings.ts';
-import { type ItemRules, parseModuleLines } from '../../layout/index.ts';
 import type { Parser } from '../../parser.ts';
-import { parseModuleItem } from '../parts/blocks.ts';
+import { attachAnnotations } from '../layout/annotations.ts';
+import { documentedBy } from '../layout/docstrings.ts';
+import { type ItemRules, parseModuleLines } from '../layout/index.ts';
+import { parseModuleItem } from '../parts/bodies/blocks.ts';
 import { headAhead, parseHead } from '../parts/heads.ts';
 import { type StartParselets, type WordParselets, wordParseletAt } from '../word-parselets.ts';
 import { parseExternConstant, parseExternStruct } from './externs.ts';

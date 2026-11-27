@@ -32,9 +32,9 @@
  * `${…}` and other brackets read past them.
  */
 
-import type { Token, TokenKind } from '../../syntax/tokens/index.ts';
-import type { CursorKind } from '../cursor/index.ts';
-import type { Parser } from '../parser.ts';
+import type { Token, TokenKind } from '../../../syntax/tokens/index.ts';
+import type { CursorKind } from '../../cursor/index.ts';
+import type { Parser } from '../../parser.ts';
 
 /** The item openers of a list whose items start with nothing of their own. */
 export const noItemOpeners: ReadonlySet<CursorKind> = new Set();

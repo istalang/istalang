@@ -7,22 +7,22 @@
  *
  * A block is the Block node each body becomes (syntax/statements/index.ts), shared by every
  * category with a body, whether it was written indented, on the same line, or in braces. Layout
- * itself is in layout/; this only says that a block's items are statements, which may carry
+ * itself is in grammar/layout/; this only says that a block's items are statements, which may carry
  * annotations.
  */
 
-import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
-import type { Span } from '../../../../foundation/text/span.ts';
-import type { Declaration } from '../../../syntax/declarations/index.ts';
-import { allowedInBlock, allowedInModule, type Item } from '../../../syntax/items.ts';
-import type { Block, Statement } from '../../../syntax/statements/index.ts';
-import type { Invalid } from '../../../syntax/tree/node.ts';
-import { parserDiagnostics } from '../../diagnostics.ts';
+import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
+import type { Span } from '../../../../../foundation/text/span.ts';
+import type { Declaration } from '../../../../syntax/declarations/index.ts';
+import { allowedInBlock, allowedInModule, type Item } from '../../../../syntax/items.ts';
+import type { Block, Statement } from '../../../../syntax/statements/index.ts';
+import type { Invalid } from '../../../../syntax/tree/node.ts';
+import { parserDiagnostics } from '../../../diagnostics.ts';
+import type { Parser } from '../../../parser.ts';
 import { attachAnnotations } from '../../layout/annotations.ts';
 import { type BodyEntry, parseBody, parseDocumentedBody } from '../../layout/bodies.ts';
 import type { WithDocstring } from '../../layout/docstrings.ts';
 import type { ItemRules } from '../../layout/index.ts';
-import type { Parser } from '../../parser.ts';
 
 export const statementRules: ItemRules<Statement> = {
   parseItem: parseBlockItem,

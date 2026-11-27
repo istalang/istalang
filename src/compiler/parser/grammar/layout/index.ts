@@ -33,25 +33,18 @@
  * docstring starting any other item is reported.
  */
 
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { Span } from '../../../foundation/text/span.ts';
-import type { Annotation } from '../../syntax/items.ts';
-import type { SyntaxNode } from '../../syntax/tree/index.ts';
-import type { Invalid } from '../../syntax/tree/node.ts';
-import type { CursorKind } from '../cursor/index.ts';
-import {
-  atRegionEnd,
-  type Enclosed,
-  type ItemSeparator,
-  parseCommaSeparated,
-  parseEnclosedIn,
-  parseList,
-  skipToSeparator,
-} from '../cursor/recovery.ts';
-import { parserDiagnostics } from '../diagnostics.ts';
-import type { Parser } from '../parser.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import type { Span } from '../../../../foundation/text/span.ts';
+import type { Annotation } from '../../../syntax/items.ts';
+import type { SyntaxNode } from '../../../syntax/tree/index.ts';
+import type { Invalid } from '../../../syntax/tree/node.ts';
+import type { CursorKind } from '../../cursor/index.ts';
+import { parserDiagnostics } from '../../diagnostics.ts';
+import type { Parser } from '../../parser.ts';
 import { annotationOpener, parseAnnotation, rejectAnnotations } from './annotations.ts';
 import { parseDocstring, type WithDocstring } from './docstrings.ts';
+import { type Enclosed, parseCommaSeparated, parseEnclosedIn, parseList } from './lists.ts';
+import { atRegionEnd, type ItemSeparator, skipToSeparator } from './recovery.ts';
 
 /** How to parse one kind of item, what separates two of them, and how they take annotations. */
 export interface ItemRules<Item extends SyntaxNode> {

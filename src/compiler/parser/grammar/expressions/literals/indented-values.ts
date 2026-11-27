@@ -5,9 +5,9 @@
  *   ends there, the block below it, or ends in `T:` or `new T:` naming its type, the block below
  *   that; else it is an expression. Inside brackets no line ends for the parser (§2.1), so no
  *   indented value opens there. A lambda's `:`, a header's and a label's never open one.
- * - The block is read by layout's one block loop (layout/index.ts), entries separated by `,` on a
- *   line. Its lines stand right of the opening line's indentation, or of the column of the entries
- *   it stands among, which a `- key:` item sets right of its line's.
+ * - The block is read by layout's one block loop (grammar/layout/index.ts), entries separated by
+ *   `,` on a line. Its lines stand right of the opening line's indentation, or of the column of the
+ *   entries it stands among, which a `- key:` item sets right of its line's.
  * - Entries are told apart by their first tokens alone, never by the type, as a struct literal's
  *   items are (struct-literals.ts): `key: value` or `"key": value`, the shorthand `name`,
  *   `...value`, a struct comprehension, and `- item`, whose `-` starts its line and is followed by
@@ -41,11 +41,11 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { StringLiteral } from '../../../../syntax/expressions/literals/literals.ts';
 import { isStringKind } from '../../../../syntax/tokens/index.ts';
 import type { NamedType } from '../../../../syntax/types/index.ts';
-import { skipUntil } from '../../../cursor/recovery.ts';
 import { parserDiagnostics } from '../../../diagnostics.ts';
-import { parseBlockBelow } from '../../../layout/bodies.ts';
-import { type ItemRules, parseLines } from '../../../layout/index.ts';
 import type { Parser } from '../../../parser.ts';
+import { parseBlockBelow } from '../../layout/bodies.ts';
+import { type ItemRules, parseLines } from '../../layout/index.ts';
+import { skipUntil } from '../../layout/recovery.ts';
 import { nested } from '../../nesting.ts';
 import { parseLiteral } from '../../parts/literals.ts';
 import { parseSpread, spreadOpener } from '../../parts/spreads.ts';

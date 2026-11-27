@@ -10,7 +10,7 @@ export interface Region {
   /**
    * What a line break does here: nothing (brackets), end the region, or separate a block's items;
    * in a list, nothing to the cursor, while the parser decides where one separates two items
-   * (layout/item-breaks.ts).
+   * (grammar/layout/item-breaks.ts).
    */
   readonly lineBreaks: 'ignored' | 'end' | 'separate' | 'betweenItems';
   /** Index of the first token that may start a line without reading as a break. */

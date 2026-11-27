@@ -2,7 +2,7 @@
  * Imports (§13.1): `import a, b as c, * as m, * from 'path'`, or the same items in parentheses.
  * `from` is a keyword only here (§2.2), and the path must be a string literal.
  *
- * Parenthesized items are a bracketed list (recovery.ts), so a line break separates them as a `,`
+ * Parenthesized items are a bracketed list (../layout/lists.ts), so a line break separates them as a `,`
  * does (§2.1) and the list may span lines; `*` first on a line starts an item. Bare items stay on the import's line, which a line break
  * ends, so a long import is written in parentheses.
  *
@@ -21,8 +21,8 @@ import type { StringLiteral } from '../../../syntax/expressions/literals/literal
 import { isKeyword } from '../../../syntax/tokens/words/keywords.ts';
 import { type Identifier, isMissingName, type Missing } from '../../../syntax/tree/node.ts';
 import type { CursorKind } from '../../cursor/index.ts';
-import { parseDelimited } from '../../cursor/recovery.ts';
 import type { Parser } from '../../parser.ts';
+import { parseDelimited } from '../layout/lists.ts';
 
 export function parseModuleDirective(parser: Parser): ModuleDirective {
   const { cursor } = parser;

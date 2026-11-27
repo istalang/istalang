@@ -36,14 +36,14 @@ import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import { fieldChildrenOf } from '../../../syntax/tree/traversal.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
-import { parseDelimited, parseEnclosed } from '../../cursor/recovery.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
-import { atPostfix, breakSeparatesItems } from '../../layout/item-breaks.ts';
 import type { Parser } from '../../parser.ts';
+import { atPostfix, breakSeparatesItems } from '../layout/item-breaks.ts';
+import { parseDelimited, parseEnclosed } from '../layout/lists.ts';
 import { namedTypeFrom } from '../parts/names.ts';
 import { parseSpread, spreadOpener } from '../parts/spreads.ts';
 import { parseStructLiteralBody } from './literals/struct-literals.ts';
-import { parseReference } from './operators.ts';
+import { parseReference } from './operators/prefix.ts';
 import type { InfixParselet } from './parselet.ts';
 import { startsDeclaredTrailing } from './trailing-lambdas.ts';
 

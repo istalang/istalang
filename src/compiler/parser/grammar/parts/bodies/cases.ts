@@ -4,9 +4,9 @@
  * isn't one recovers, so that lives here once.
  */
 
-import type { Invalid } from '../../../syntax/tree/node.ts';
-import { skipToSeparator } from '../../cursor/recovery.ts';
-import type { Parser } from '../../parser.ts';
+import type { Invalid } from '../../../../syntax/tree/node.ts';
+import type { Parser } from '../../../parser.ts';
+import { skipToSeparator } from '../../layout/recovery.ts';
 
 /**
  * `case`, then whatever `parseRest` reads from where the case starts. A line that doesn't start

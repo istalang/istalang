@@ -8,7 +8,7 @@
  * - A name starts a transient declaration when it is `transient` before `let`, a label when `:`
  *   follows it (loops.ts), and else an expression, a call of a function named `hold` included.
  * Declarations only the top level allows are not statements; a block rejects them
- * (grammar/parts/blocks.ts).
+ * (grammar/parts/bodies/blocks.ts).
  *
  * Anything else is an expression, which becomes an assignment if an assignment operator follows.
  * Several targets (`a, b = (b, a)`) are recognized speculatively: inside a one-line body within a

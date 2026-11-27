@@ -1,6 +1,6 @@
 /**
  * What an alias or an associated type stands for (§5.2, §4.6): a type, or a type `match`, whose
- * cases follow layout as a `match` expression's do (layout/bodies.ts).
+ * cases follow layout as a `match` expression's do (grammar/layout/bodies.ts).
  *
  * - A case's pattern is `_`, a struct constraint at `struct` (never the shape `struct { … }`
  *   spells, which `{ … }` writes in a case), or a type, which may hold `infer` anywhere.
@@ -15,11 +15,11 @@ import type { Invalid } from '../../../syntax/tree/node.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CasePattern, TypeCase, TypeMatch } from '../../../syntax/types/type-matches.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
-import { parseBody } from '../../layout/bodies.ts';
-import type { ItemRules } from '../../layout/index.ts';
 import type { Parser } from '../../parser.ts';
-import { parseCase } from '../parts/cases.ts';
-import { parseStructConstraint } from '../parts/constraints.ts';
+import { parseBody } from '../layout/bodies.ts';
+import type { ItemRules } from '../layout/index.ts';
+import { parseCase } from '../parts/bodies/cases.ts';
+import { parseStructConstraint } from '../parts/types/constraints.ts';
 
 /** The body after an alias's or associated type's `=`: a type `match` at `match`, else a type. */
 export function parseAliasBody(parser: Parser): AliasBody {
