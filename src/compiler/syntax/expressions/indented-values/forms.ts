@@ -1,6 +1,6 @@
 /**
  * What an indented value builds (§3.2), read off its entries alone, never the type it is built as,
- * so the parser reports what doesn't fit it and checking builds it (checker/desugaring/
+ * so the parser reports what doesn't fit it and checking builds it (checker/constructs/desugaring/
  * indented-values.ts) by one rule.
  *
  * - The first entry deciding a form decides it: an item, an array; a quoted key, a map; a name, a

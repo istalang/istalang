@@ -16,17 +16,17 @@
  *   parts, so those are the view's: what a value keeps (`heldView`), what code handling it may come
  *   to hold (`handledView`, the data kind's), and what its layout reads (`laidOutView`). A search
  *   for known storage also visits the named fields that an opaque record's bounds guarantee.
- * - A type reached again on its own path is not walked into again (coinductive): it says only
- *   what the fold says of a type reached again, nothing more for most, the
- *   type itself for a fold looking for it (a struct holding itself, a handle a cell points back
- *   to). A fold may also see what a part holds through the part (`through`), as a handle's cells
- *   make its inner reach. A recursive type is its unfolding, which shares its key, so the unfolding
- *   is folded under the recursive type's own step. Every view leaves out what would make
- *   instantiations endless, as the expansion rule decides (rules/expansion/): layouts read such a
- *   field as the error type, and the written view skips it and an endless type `match`'s cases. So
- *   a walk meets finitely many types, and the path alone ends it. An answer resting on no type
- *   still on the path is the type's wherever it is reached, so the walk keeps it (Tarjan's
- *   lowlink) and walks a part many values share once, not once per path to it.
+ * - A type reached again on its own path is not walked into again (coinductive): it says only what
+ *   the fold says of a type reached again, nothing more for most, the type itself for a fold
+ *   looking for it (a struct holding itself, a handle a cell points back to). A fold may also see
+ *   what a part holds through the part (`through`), as a handle's cells make its inner reach. A
+ *   recursive type is its unfolding, which shares its key, so the unfolding is folded under the
+ *   recursive type's own step. Every view leaves out what would make instantiations endless, as the
+ *   expansion rule decides (constructs/declarations/expansion/): layouts read such a field as the
+ *   error type, and the written view skips it and an endless type `match`'s cases. So a walk meets
+ *   finitely many types, and the path alone ends it. An answer resting on no type still on the path
+ *   is the type's wherever it is reached, so the walk keeps it (Tarjan's lowlink) and walks a part
+ *   many values share once, not once per path to it.
  */
 
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';

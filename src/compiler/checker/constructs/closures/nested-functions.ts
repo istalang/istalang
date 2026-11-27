@@ -35,7 +35,6 @@ import type { NestedParameter } from '../../check.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import type { BlockFrame } from '../../contexts/function-frames.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { blockTail, type Produced } from '../../rules/agreement.ts';
 import { checkNamedMark } from '../../rules/kinds/signature-kinds.ts';
 import type { NestedFunction } from '../../surface/checked-function.ts';
 import { kindOfFunction } from '../../types/marks/function-kinds.ts';
@@ -44,6 +43,7 @@ import { plainSend } from '../../types/type/functions/function-qualifiers.ts';
 import { isPack, packRestSlot, type RestSlot } from '../../types/type/functions/function-types.ts';
 import type { FunctionType, Type } from '../../types/type/index.ts';
 import { errorType, unitType } from '../../types/type/primitives.ts';
+import { blockTail, type Produced } from '../agreement/agreement.ts';
 import {
   checkPatternParameter,
   declaredBodyResult,

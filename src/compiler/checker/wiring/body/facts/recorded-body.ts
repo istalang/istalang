@@ -7,22 +7,22 @@
 
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { FunctionScopes } from '../../../constructs/closures/functions.ts';
-import type { ValueCalls } from '../../../constructs/closures/value-calls.ts';
+import type { Desugarings } from '../../../constructs/desugaring/index.ts';
 import type { FieldReads } from '../../../constructs/expressions/access/member-access.ts';
 import type { OptionalChains } from '../../../constructs/expressions/access/optionals.ts';
+import type { ValueCalls } from '../../../constructs/expressions/calls/value-calls.ts';
 import type { CollectionForms } from '../../../constructs/expressions/collections/collections.ts';
 import type { StructLiterals } from '../../../constructs/expressions/structs/literal-sources.ts';
 import type { IterationsRecorded } from '../../../constructs/loops/iteration.ts';
+import type { NarrowedReads } from '../../../constructs/narrowing/narrowed-reads.ts';
 import type { CheckedPatterns } from '../../../constructs/patterns/matching.ts';
 import type { LabelTargets } from '../../../constructs/statements/loops.ts';
 import type { VariableRecords } from '../../../constructs/statements/variables.ts';
 import type { Pass, PassRecords } from '../../../contexts/passes.ts';
-import type { Desugarings } from '../../../desugaring/index.ts';
 import type { ImplicitCalls } from '../../../resolution/applying/implicit.ts';
 import type { CallRecords } from '../../../resolution/calls/call-records.ts';
 import type { FlowSource } from '../../../rules/flow/build/index.ts';
 import type { FlowDecisions } from '../../../rules/flow/flow-decisions.ts';
-import type { NarrowedReads } from '../../../rules/narrowing/narrowed-reads.ts';
 import type { Type } from '../../../types/type/index.ts';
 import type { bodyRecords } from '../body-records.ts';
 import type { WrittenTypes } from '../written-types.ts';
@@ -96,7 +96,10 @@ export interface RecordedBody {
   readonly flows: FlowSource;
 }
 
-/** `site`, or what a desugaring rebuilt it as (checker/desugaring/), whose records answer for it. */
+/**
+ * `site`, or what a desugaring rebuilt it as (checker/constructs/desugaring/), whose records answer
+ * for it.
+ */
 export function coreAt<Key extends NodeOf<string>>(
   { units }: RecordedBody,
   pass: Pass,

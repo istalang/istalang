@@ -281,9 +281,9 @@ function takeMatchedAt(walk: Walk, written: Pattern | PatternPart, part: ValuePa
  * `head`'s node, no or-pattern, as-pattern or binding name, matched at `part`, what it selects of
  * the part first (selections.ts), each judged against the part's own type and taken apart past it.
  * A part already in error, or a selection refused, was reported where it arose; it takes anything,
- * for exhaustiveness, and a refused one still binds its names, at the error type (`bindAt`). A
- * part of type `Never` has no value (§4.1), so the pattern never runs: it takes anything and binds
- * its names at `Never`, testing and reporting nothing (resolution/calls/stopped-operations.ts).
+ * for exhaustiveness, and a refused one still binds its names, at the error type (`bindAt`). A part
+ * of type `Never` has no value (§4.1), so the pattern never runs: it takes anything and binds its
+ * names at `Never`, testing and reporting nothing (constructs/expressions/stopped-operations.ts).
  */
 function takeSelecting(walk: Walk, head: PatternHead, part: ValuePart): Matched {
   const { node } = head;

@@ -24,7 +24,6 @@ import { lastName } from '../../../../syntax/tree/node.ts';
 import type { NamedType } from '../../../../syntax/types/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { placeholderOf } from '../../../rules/placeholders.ts';
 import type { FieldSource } from '../../../surface/checked-body.ts';
 import { builtFrom } from '../../../types/fitting/expected.ts';
 import {
@@ -44,6 +43,7 @@ import {
   type UnionType,
 } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
+import { placeholderOf } from '../../agreement/placeholders.ts';
 import { builtItem } from '../literals/built-item.ts';
 import { checkLiteralFields } from './literal-fields/index.ts';
 import { checkRefused, type LiteralShape, type LiteralSpread } from './literal-fields/items.ts';

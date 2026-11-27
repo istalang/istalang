@@ -26,14 +26,13 @@ import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import type { Evidence, Facts, Variants } from '../../../contexts/narrowing.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';
-import { meetVariants, normalizedKnown } from '../../../rules/narrowing/variants.ts';
 import { cantMatch } from '../../../surface/checked-pattern.ts';
 import { meetOf } from '../../../types/algebra/index.ts';
 import { keyOwnerOfValue, recordPatternKeys } from '../../../types/traits/fields/struct-keys.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { boolType, isPrimitive, neverType } from '../../../types/type/primitives.ts';
+import { meetVariants, normalizedKnown } from '../../narrowing/variants.ts';
 import { analyzedCases } from '../../patterns/exhaustiveness/outside-values.ts';
 import {
   remainingOf,
@@ -45,6 +44,7 @@ import { variantsMatched } from '../../patterns/exhaustiveness/variant-evidence.
 import { checkPattern } from '../../patterns/matching.ts';
 import type { WalkedPattern } from '../../patterns/walk/index.ts';
 import { noteTest, writesElse } from '../operators/decided-conditions.ts';
+import { stoppedOperation } from '../stopped-operations.ts';
 import { Branches } from './branches.ts';
 
 export function checkMatch(context: BodyContext, node: Match, expected: Type | undefined): Type {

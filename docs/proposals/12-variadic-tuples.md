@@ -477,7 +477,7 @@ instantiation, and TypeScript falls back to overloads.
    - A binder's matched part on an opaque type is the meet `A[0] & P`, or the difference
      `A[0] - P` in a later case (proposal 21), unreduced until an instantiation gives `A[0]`.
    - Exhaustiveness (`exhaustiveness.ts`) reads an opaque tuple's lengths as an `Array`'s.
-   - The expansion rule (`rules/expansion/functions.ts`) accepts recursion on a strict tail.
+   - The expansion rule (`constructs/declarations/expansion/functions.ts`) accepts recursion on a strict tail.
 
 Lowering is otherwise unchanged: a tuple is concrete once instantiated, and field loops already
 unroll.

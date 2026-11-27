@@ -21,7 +21,6 @@ import type {
 } from '../../../../syntax/expressions/collections/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { Produced } from '../../../rules/agreement.ts';
 import { collectionTarget } from '../../../types/fitting/expected.ts';
 import { isExact, misfitOf } from '../../../types/fitting/fit/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -34,6 +33,7 @@ import {
   wellKnownArguments,
   wellKnownOf,
 } from '../../../types/type/well-known.ts';
+import type { Produced } from '../../agreement/agreement.ts';
 import { iteratedItem } from '../../loops/iteration.ts';
 import { agreeOn, checkDeclaredLiteral, itemsOf, pairOf, producedValue } from './collections.ts';
 import { openCollection } from './empty-collections.ts';

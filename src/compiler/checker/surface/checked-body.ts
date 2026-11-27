@@ -60,9 +60,9 @@ import type {
 } from './resolved-call.ts';
 
 /**
- * The kinds of node checking desugars (checker/desugaring/): a sugar is checked as the core tree it
- * means where it is written, and every later phase reads that tree in its place (`coreOf`), never
- * the sugar; tools reading a position and the formatter keep the written one.
+ * The kinds of node checking desugars (checker/constructs/desugaring/): a sugar is checked as the
+ * core tree it means where it is written, and every later phase reads that tree in its place
+ * (`coreOf`), never the sugar; tools reading a position and the formatter keep the written one.
  */
 const sugarKinds = [
   'ChainedComparison',
@@ -283,8 +283,8 @@ export interface BodyFacts {
   /** The fields a String literal of this body names through its expected key domain (§5.2). */
   readonly keyFieldsOf: (literal: StringLiteral) => readonly FieldMember[];
   /**
-   * The core tree a sugar was checked as (checker/desugaring/); undefined for any other node, and
-   * for a sugar refused.
+   * The core tree a sugar was checked as (checker/constructs/desugaring/); undefined for any other
+   * node, and for a sugar refused.
    */
   readonly coreOf: (node: Expression) => CoreExpression | undefined;
   /**

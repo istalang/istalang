@@ -14,8 +14,9 @@
  * variables too. What the program declares of a parameter (its constraints, its union, the module
  * declaring it) is read for its variable through the parameter it stands for (`origin.standing`).
  *
- * An expression's variable, a constraint scope's placeholder (../../rules/placeholders.ts), stands
- * for no parameter: an inference given one infers that variable itself, named by it.
+ * An expression's variable, a constraint scope's placeholder
+ * (../../constructs/agreement/placeholders.ts), stands for no parameter: an inference given one
+ * infers that variable itself, named by it.
  */
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';

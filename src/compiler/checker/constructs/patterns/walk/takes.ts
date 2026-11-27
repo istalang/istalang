@@ -4,9 +4,9 @@
  * exhaustiveness are both read, so the two agree by construction.
  *
  * - A take a type says (`typed`) is read by the algebra's rule for what a type takes of a part
- *   (types/algebra/constructors-of.ts `constructorsTaken`), which a difference's right side is read
- *   by too. Its type is of the part's own type, as a row is; what earlier cases left only narrows
- *   what it surely matches.
+ *   (constructs/patterns/exhaustiveness/constructors-of.ts `constructorsTaken`), which a
+ *   difference's right side is read by too. Its type is of the part's own type, as a row is; what
+ *   earlier cases left only narrows what it surely matches.
  * - A pattern takes what its head surely does, the type its name or literal says (walk/covers.ts)
  *   or its part's own, where every part it takes apart takes all of its own (`headedTake`). One
  *   variant of several, or a part tested further, is no type's values (`shaped`), so it surely

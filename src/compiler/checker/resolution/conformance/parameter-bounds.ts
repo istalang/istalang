@@ -1,7 +1,7 @@
 /**
  * A type argument judged against every bound on its type parameter (§8.1), in one place for each
  * place one is given: a call's instantiation (conformance.ts), a written type's noted check
- * (constructs/declarations/type-parameters.ts), and probes of what an inference found
+ * (constructs/declarations/type-parameters/index.ts), and probes of what an inference found
  * (`foundMeetBounds`): a receiver's (choosing/members/receivers.ts) and a candidate's ranked as
  * declared (choosing/choice.ts).
  *

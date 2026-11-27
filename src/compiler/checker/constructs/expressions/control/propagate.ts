@@ -8,13 +8,13 @@
 import type { Propagate } from '../../../../syntax/expressions/control/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { stoppedOperation } from '../../../resolution/calls/stopped-operations.ts';
 import type { PropagationExit } from '../../../surface/propagation.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { membersOf, type Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { resultPartsOf } from '../../../types/type/well-known.ts';
 import { optionalOperand } from '../access/optionals.ts';
+import { stoppedOperation } from '../stopped-operations.ts';
 
 export function checkPropagate(context: BodyContext, node: Propagate): Type {
   const type = context.settled(node.operand);

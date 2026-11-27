@@ -1,7 +1,7 @@
 /**
  * Narrowing's contract (proposal 19, docs/work/narrowing/design.md): what the tests known to hold
  * where checking stands prove of the values they test, as the constructs checking a body read and
- * extend it. The operations and the state are rules/narrowing/; the body wires them.
+ * extend it. The operations and the state are constructs/narrowing/; the body wires them.
  *
  * - Facts flow forward as checking goes, as an immutable value: a construct computes its parts'
  *   facts from its own and its tests' outcomes, and leaving it returns to the facts before it. A
@@ -49,7 +49,7 @@ export interface Known {
 
 /**
  * What is known where checking stands: whether code there runs at all, and what is known of each
- * value, by its root and then its steps' key (rules/narrowing/facts.ts).
+ * value, by its root and then its steps' key (constructs/narrowing/facts.ts).
  */
 export interface Facts {
   readonly reachable: boolean;
@@ -125,7 +125,7 @@ export interface NarrowingRoutes {
   readonly exitTo: (loop: Loop, exit: 'break' | 'continue', facts: Facts) => void;
   /**
    * Checks `loop` by `check` from its head, where what holds before it joins what its turns bring
-   * back (rules/narrowing/loop-turns.ts), and gives the routes leaving it: `check`'s, and its
+   * back (constructs/narrowing/loop-turns.ts), and gives the routes leaving it: `check`'s, and its
    * `break`s'.
    */
   readonly throughLoop: (loop: Loop, check: () => LoopRoutes) => readonly Facts[];

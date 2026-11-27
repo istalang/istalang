@@ -1,6 +1,7 @@
 /**
- * The operators on optionals (§10.4): `a?.b`, `a?.m()`, `a?->b` and `a ?? b`; `a!` is `a ??` a panic
- * (checker/desugaring/unwrap.ts), so a chain before it is unwrapped whole: `a?.b!` is `(a?.b)!`.
+ * The operators on optionals (§10.4): `a?.b`, `a?.m()`, `a?->b` and `a ?? b`; `a!` is `a ??` a
+ * panic (checker/constructs/desugaring/unwrap.ts), so a chain before it is unwrapped whole: `a?.b!`
+ * is `(a?.b)!`.
  *
  * - `?.` and `?->` (with `?.[` and `?.(`) start an optional chain. Every link after one (`.c`,
  *   `.0`, `[i]`, `.m()`, `->c`) works on the value inside, and the whole chain yields `none` as
@@ -28,10 +29,6 @@ import type { Binary } from '../../../../syntax/expressions/operators/nodes.ts';
 import type { BodyContext, Chains } from '../../../contexts/body-context.ts';
 import type { Pass, Passes, PassTable } from '../../../contexts/passes.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import {
-  type StoppingOperand,
-  stoppedOperation,
-} from '../../../resolution/calls/stopped-operations.ts';
 import type { ChainLink } from '../../../surface/checked-body.ts';
 import { optionalOf } from '../../../types/algebra/index.ts';
 import { type Joining, joinOf } from '../../../types/fitting/join.ts';
@@ -40,6 +37,7 @@ import { besidePossibleNone, unwrapped } from '../../../types/fitting/unwrapped.
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { isPrimitive } from '../../../types/type/primitives.ts';
+import { type StoppingOperand, stoppedOperation } from '../stopped-operations.ts';
 
 /**
  * The links of optional chains in one body: what each one's step works on, and the value it

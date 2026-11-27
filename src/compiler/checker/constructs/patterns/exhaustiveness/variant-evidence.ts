@@ -1,10 +1,10 @@
 /**
  * What a pattern's shape says of the variants of an enum's value (proposal 19, Rule 3): those a
  * value it takes may hold, and the shape of a value holding a variant a test ruled out. The value
- * is of the enum its type is or holds (types/algebra/constructors-of.ts `enumOf`): the subject
- * itself, or its one enum member, whose values a shape on the union takes inside that member's
- * constructor;
- * where a union holds several, what a pattern selected of it says which one it took.
+ * is of the enum its type is or holds (constructs/patterns/exhaustiveness/constructors-of.ts
+ * `enumOf`): the subject itself, or its one enum member, whose values a shape on the union takes
+ * inside that member's constructor; where a union holds several, what a pattern selected of it says
+ * which one it took.
  *
  * - A shape takes a value of a variant where it names its constructor, or takes anything; a guard
  *   may take anything, so it may take any variant.
@@ -13,9 +13,9 @@
  */
 
 import type { Variants } from '../../../contexts/narrowing.ts';
-import { enumOf } from '../../../types/algebra/constructors-of.ts';
 import type { Type } from '../../../types/type/index.ts';
 import type { TypeRules } from '../../../types/type/type-rules.ts';
+import { enumOf } from './constructors-of.ts';
 import { anyShape, eitherOf, type Shape } from './shape-forms.ts';
 import { keyedConstructorsOf, memberShape, shapeWithin } from './shapes.ts';
 

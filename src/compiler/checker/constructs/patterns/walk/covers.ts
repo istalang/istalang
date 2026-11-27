@@ -40,7 +40,6 @@ import type { NamedType } from '../../../../syntax/types/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { numericType } from '../../../surface/constant-form.ts';
 import { comparisonOf } from '../../../surface/equality-fit.ts';
-import { constructorsOf } from '../../../types/algebra/constructors-of.ts';
 import { type CoverJudged, coverJudged } from '../../../types/algebra/patterns/coverage.ts';
 import { numericDiagnostic } from '../../../types/fitting/fit/numeric/diagnostics.ts';
 import type { NominalType, Type } from '../../../types/type/index.ts';
@@ -52,6 +51,7 @@ import {
   variantOwners,
 } from '../../../types/written/patterns/pattern-types.ts';
 import { writtenLiteral } from '../../../types/written/written-literals.ts';
+import { constructorsOf } from '../exhaustiveness/constructors-of.ts';
 
 /**
  * What a pattern covers (the banner): the values it may match, and those its head surely does,

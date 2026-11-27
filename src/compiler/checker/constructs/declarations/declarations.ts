@@ -44,7 +44,6 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { checkHostBoundary, crossesToHost } from '../../rules/boundary/host-boundary.ts';
 import { checkDisposeDeclaration, isDisposeFunction } from '../../rules/disposal/disposal.ts';
-import { checkGetter } from '../../rules/getters.ts';
 import {
   checkConstantKinds,
   checkDataKinds,
@@ -59,6 +58,7 @@ import { outcomeOf } from '../../types/type/functions/futures.ts';
 import { namesOneType } from '../../types/type/index.ts';
 import { checkWrittenKeys } from '../../types/written/keys/key-types.ts';
 import { checkFunctionHeader } from './functions/function-aliases.ts';
+import { checkGetter } from './functions/getters.ts';
 import { checkFiniteAlias, checkFiniteFields } from './layout/struct-rules.ts';
 import { checkVarianceMarkers } from './variance-markers.ts';
 

@@ -47,6 +47,7 @@ import type { CheckedConstant, SignatureParameter, TraitObjects } from '../../ch
 import { Aliases } from '../../constructs/declarations/aliases/index.ts';
 import { ConstantChecks } from '../../constructs/declarations/constants.ts';
 import { ContextConstantChecks } from '../../constructs/declarations/context-constants.ts';
+import { Expansion } from '../../constructs/declarations/expansion/functions.ts';
 import { FunctionChecks } from '../../constructs/declarations/functions/functions.ts';
 import {
   type DefaultsBody,
@@ -55,7 +56,8 @@ import {
 import { StaticFunctions } from '../../constructs/declarations/functions/statics.ts';
 import { Layouts } from '../../constructs/declarations/layout/index.ts';
 import { ModuleChecks } from '../../constructs/declarations/module-checks.ts';
-import { TypeParameters } from '../../constructs/declarations/type-parameters.ts';
+import { TypeParameters } from '../../constructs/declarations/type-parameters/index.ts';
+import { settledChecks } from '../../constructs/narrowing/loop-turns.ts';
 import type {
   CheckerContext,
   CheckerNote,
@@ -70,10 +72,8 @@ import { traitObjectsOf } from '../../resolution/conformance/trait-objects.ts';
 import { programRootGoals } from '../../resolution/conformance/witnesses/root-goals.ts';
 import { Annotations } from '../../rules/annotations/index.ts';
 import { JsonForms } from '../../rules/boundary/json-forms.ts';
-import { Expansion } from '../../rules/expansion/functions.ts';
 import { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
 import { externHeldOf, keepsOf } from '../../rules/lifetimes/type-facts/externs.ts';
-import { settledChecks } from '../../rules/narrowing/loop-turns.ts';
 import type { CheckedBody } from '../../surface/checked-body.ts';
 import { type Fit, type Fitting, fitOf, matchConversion } from '../../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
@@ -296,7 +296,7 @@ export class ProgramChecker implements CheckerContext {
 
   /**
    * What `check` gives of a body of `kind` in `module`, checked from its roots by a body checker of
-   * its own, again until its loops' turns settle (rules/narrowing/loop-turns.ts).
+   * its own, again until its loops' turns settle (constructs/narrowing/loop-turns.ts).
    */
   #checked<Result>(module: ModuleId, kind: BodyKind, check: (roots: BodyRoots) => Result): Result {
     return settledChecks(
@@ -345,7 +345,9 @@ export class ProgramChecker implements CheckerContext {
 
   readonly cellOf = (type: Type): NominalType => cellTypeOf(this, type);
 
-  /** An arrow, so the relation can be passed around on its own (rules/agreement.ts). */
+  /**
+   * An arrow, so the relation can be passed around on its own (constructs/agreement/agreement.ts).
+   */
   readonly fitOf = (found: Type, expected: Type): Fit | undefined =>
     fitOf(found, expected, this.fitting);
   readonly fitValue = (producer: TypedProducer, expected: Type): Fit | undefined =>

@@ -6,6 +6,7 @@
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Block, VariableDeclaration } from '../../../../syntax/statements/index.ts';
 import type { SignatureParameter } from '../../../check.ts';
+import { blockTail } from '../../../constructs/agreement/agreement.ts';
 import { declareOwnCall } from '../../../constructs/closures/own-calls.ts';
 import type { ReturnScope } from '../../../constructs/closures/returns.ts';
 import {
@@ -15,7 +16,6 @@ import {
 import { declareParameter, declareTargets } from '../../../constructs/patterns/targets.ts';
 import { initializedType } from '../../../constructs/statements/variables.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
-import { blockTail } from '../../../rules/agreement.ts';
 import type { FlowRoot } from '../../../rules/flow/build/index.ts';
 import type { CheckedBody } from '../../../surface/checked-body.ts';
 import type { Type } from '../../../types/type/index.ts';

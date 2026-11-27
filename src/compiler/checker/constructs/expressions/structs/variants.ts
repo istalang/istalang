@@ -8,9 +8,9 @@
  *   syntax/declarations/field-defaults.ts), and is built only by calling it: a call binds its
  *   arguments to the fields as any call's to parameters (§6.1), as any generic call is, its type
  *   arguments inferred. Named without a call, it is that function as a value (§5.3,
- *   closures/function-values.ts) wherever no enum is expected of it: qualified, or bare where an
- *   expected function type's result gives its enum. A variant without fields is a value, so
- *   `Expired()` is `Expired`.
+ *   expressions/access/function-values/function-values.ts) wherever no enum is expected of it:
+ *   qualified, or bare where an expected function type's result gives its enum. A variant without
+ *   fields is a value, so `Expired()` is `Expired`.
  * - `none` needs no expected type: alone, its type is `None` (§4.2).
  * - Where a call's chosen function decides an argument's type, `none`, a bare variant and a call
  *   of one wait for it (§8.1), so `f(none)` reads like `const x: T? = none`.
@@ -32,7 +32,6 @@ import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { resolveCall, type WrittenArgument } from '../../../resolution/calls/resolve/index.ts';
-import { functionsAccepted, namedFunctions } from '../../../resolution/choosing/named-functions.ts';
 import type { Admits } from '../../../types/fitting/expected.ts';
 import { expectedNominal, writtenNominal } from '../../../types/fitting/expected.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -43,7 +42,8 @@ import {
   enumsExpected,
   nominalEntityOf,
 } from '../../../types/written/names/named-types.ts';
-import { checkFunctionValue } from '../../closures/function-values.ts';
+import { checkFunctionValue } from '../access/function-values/function-values.ts';
+import { functionsAccepted, namedFunctions } from '../access/function-values/named-functions.ts';
 
 /**
  * For a bare variant's name passed to a call that decides it (§8.1), the types it can take: an

@@ -338,7 +338,7 @@ function writesElement(context: BodyContext, node: Index): boolean {
 
 /**
  * Checks a method's receiver passed as `&self` (§7.3), already known to be a place (`isPlace` on
- * the call's callee, constructs/expressions/calls.ts), against the rules of changing places.
+ * the call's callee, constructs/expressions/calls/calls.ts), against the rules of changing places.
  */
 export function changeReceiver(context: BodyContext, receiver: Expression): void {
   changePlace(context, receiver, 'referenced');

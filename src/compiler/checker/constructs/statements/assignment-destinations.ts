@@ -16,9 +16,9 @@ import {
   isUnnamedTarget,
 } from '../../../syntax/statements/targets.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
-import { placeholderOf, shapePlaceholder } from '../../rules/placeholders.ts';
 import type { Type } from '../../types/type/index.ts';
 import { tupleType } from '../../types/type/tuples.ts';
+import { placeholderOf, shapePlaceholder } from '../agreement/placeholders.ts';
 
 interface Place {
   readonly type: Type;
