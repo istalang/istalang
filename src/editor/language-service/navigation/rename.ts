@@ -31,11 +31,11 @@ import {
   type Program,
   programModule,
 } from '../../../compiler/program/program.ts';
-import { spellsName } from '../../../compiler/scanner/characters.ts';
 import type { Field } from '../../../compiler/syntax/declarations/fields.ts';
 import { formOf } from '../../../compiler/syntax/expressions/indented-values/forms.ts';
 import type { IndentedEntry } from '../../../compiler/syntax/expressions/indented-values/index.ts';
 import type { FieldsLiteral } from '../../../compiler/syntax/expressions/structs/index.ts';
+import { spellsName } from '../../../compiler/syntax/tokens/lexical/characters.ts';
 import type { SyntaxNode } from '../../../compiler/syntax/tree/index.ts';
 import type { Invalid } from '../../../compiler/syntax/tree/node.ts';
 import { childrenOf, nodesUnder, parentOf } from '../../../compiler/syntax/tree/traversal.ts';

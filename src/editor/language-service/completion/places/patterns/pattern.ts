@@ -41,7 +41,7 @@ import type {
   PatternArgument,
   StructPattern,
 } from '../../../../../compiler/syntax/patterns/structs.ts';
-import type { PatternWord } from '../../../../../compiler/syntax/tokens/grammar-words.ts';
+import type { PatternWord } from '../../../../../compiler/syntax/tokens/words/type-words.ts';
 import type { SyntaxNode } from '../../../../../compiler/syntax/tree/index.ts';
 import { lastName } from '../../../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../../../compiler/syntax/tree/positions.ts';
@@ -150,7 +150,7 @@ function fieldLabels(
 }
 
 /**
- * The words a pattern starts with (`PatternWord`, syntax/tokens/grammar-words.ts, which the
+ * The words a pattern starts with (`PatternWord`, syntax/tokens/words/type-words.ts, which the
  * parser's pattern table is keyed by) and `_`, each with the literal it writes, `_` none, as it
  * matches any value, and `any` none, as `any(X)` matches the values of a type meeting its traits.
  * A struct's value is matched through its type's name, offered where it fits, so `struct{…}` is

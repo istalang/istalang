@@ -7,8 +7,8 @@
  * and get `false` instead of a special case.
  */
 
-import { lineBreakLength } from '../../foundation/text/line-map.ts';
-import { isKeyword } from '../syntax/tokens/index.ts';
+import { lineBreakLength } from '../../../../foundation/text/line-map.ts';
+import { isKeyword } from '../words/keywords.ts';
 
 /** Whitespace between tokens. Line breaks are handled separately (see lineBreakLength). */
 export function isInlineWhitespace(char: string | undefined): boolean {

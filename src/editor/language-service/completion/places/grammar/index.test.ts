@@ -4,9 +4,9 @@
  * cursor, is read by the parser without an error at it, and each keyword the parser reads there so
  * is offered. A contextual word is a name wherever a keyword isn't, so the parser reads any; those
  * the parser starts something with are offered by type, as its tables and completion share one list
- * of them (syntax/tokens/grammar-words.ts). What a word needs around it (a loop, an async body, a
- * function's body, an open `if`) and what a name must be (a function, a variable, a label) are
- * cases of their own.
+ * of them (syntax/tokens/words/grammar-words.ts). What a word needs around it (a loop, an async
+ * body, a function's body, an open `if`) and what a name must be (a function, a variable, a label)
+ * are cases of their own.
  */
 
 import fc from 'fast-check';
@@ -16,7 +16,7 @@ import { slowTestTimeout } from '../../../../../../test/timeouts.ts';
 import { completionNamesAt } from '../../../../../../test/written-types.test-kit.ts';
 import { parserDiagnostics } from '../../../../../compiler/parser/diagnostics.ts';
 import { parse, scan } from '../../../../../compiler/parser/parse.ts';
-import { keywords } from '../../../../../compiler/syntax/tokens/index.ts';
+import { keywords } from '../../../../../compiler/syntax/tokens/words/keywords.ts';
 import { spanIn } from '../../../../../compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../../../compiler/syntax/tree/traversal.ts';
 import { createSourceText } from '../../../../../foundation/text/source-text.ts';

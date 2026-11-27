@@ -32,7 +32,7 @@ import type {
   TypeAliasDeclaration,
   Variant,
 } from '../../../syntax/declarations/type-declarations.ts';
-import { type HeadForm, headForms } from '../../../syntax/tokens/modifiers.ts';
+import { type HeadForm, headForms } from '../../../syntax/tokens/words/head-forms.ts';
 import type { Identifier, Invalid } from '../../../syntax/tree/node.ts';
 import { spanAcross } from '../../../syntax/tree/positions.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';

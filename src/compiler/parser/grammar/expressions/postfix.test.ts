@@ -10,7 +10,7 @@ import {
   reportedNothing,
   reportedOnce,
 } from '../../../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { isKeyword } from '../../../syntax/tokens/index.ts';
+import { isKeyword } from '../../../syntax/tokens/words/keywords.ts';
 import { spanIn } from '../../../syntax/tree/positions.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import { dumpClean, named, parseAs, reported } from '../../parse.test-kit.ts';

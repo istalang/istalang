@@ -17,7 +17,7 @@
  */
 
 import { builders } from 'prettier/doc';
-import { modifiersText } from '../compiler/syntax/tokens/modifiers.ts';
+import { modifiersText } from '../compiler/syntax/tokens/words/modifiers.ts';
 import type { AnyType, ConstraintNode } from '../compiler/syntax/types/constraints.ts';
 import type { TypeNode, TypePart } from '../compiler/syntax/types/index.ts';
 import { annotated, indentedBody } from './layout/bodies.ts';

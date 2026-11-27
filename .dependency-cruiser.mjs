@@ -86,7 +86,6 @@ const layers = {
     'foundation/text',
     'foundation/diagnostics',
     'compiler/syntax',
-    'compiler/scanner',
     'compiler/parser',
     'compiler/program',
     'compiler/binder',

@@ -327,7 +327,7 @@ After the repository's rewrite (implementation note 9), every program that compi
 ## Implementation notes
 
 1. **Syntax.**
-   - **Words:** `defer` and `spawn` leave the reserved words, their nodes going (`compiler/syntax/tokens/index.ts`, `compiler/syntax/expressions/index.ts`). `live` and `ista` join the grammar words and `ephemeral` leaves them (`compiler/syntax/tokens/grammar-words.ts`). `test/vscode-grammar.test.ts` holds the VS Code grammar to them.
+   - **Words:** `defer` and `spawn` leave the reserved words, their nodes going (`compiler/syntax/tokens/index.ts`, `compiler/syntax/expressions/index.ts`). `live` and `ista` join the grammar words and `ephemeral` leaves them (`compiler/syntax/tokens/words/grammar-words.ts`). `test/vscode-grammar.test.ts` holds the VS Code grammar to them.
    - **Modifiers** parse in any order, each at most once: the kind (`live`, `ista`) is a group of its own, and `async` another.
    - **Deferred calls:** a new expression node, a path and a call, parsed where a name or path is followed on its line by a call (`compiler/parser/grammar/`).
 2. **Checker.**

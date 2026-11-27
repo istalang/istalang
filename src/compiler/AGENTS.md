@@ -9,7 +9,7 @@ One folder per phase. Phases share only contracts.
     - Pieces several categories share live in `grammar/parts/`, which imports no category.
     - dependency-cruiser enforces both rules.
     - `nesting.ts`: the nesting limit every recursive grammar entry goes through
-    - `word-parselets.ts`: tables keyed by the words of `syntax/tokens/grammar-words.ts`, which completion offers, checked against them both ways by type
+    - `word-parselets.ts`: tables keyed by the words of `syntax/tokens/words/grammar-words.ts`, which completion offers, checked against them both ways by type
   - The machinery is shared by all categories:
     - `cursor/`: line breaks and regions (`regions.ts`: one shape per kind), brackets paired (`brackets.ts`), bracketed lists and recovery (`recovery.ts`)
     - `layout/`: items separated by `,`, `;` (statements and the module's declarations) or line breaks (blocks, braces of entries) and annotations on items (`index.ts`, `annotations.ts`), one-line bodies (`bodies.ts`), docstrings (`docstrings.ts`)

@@ -38,7 +38,7 @@ import {
   type TypeParameter,
   typeParametersOf,
 } from '../../../syntax/declarations/type-parameters.ts';
-import type { VarianceMarker } from '../../../syntax/tokens/grammar-words.ts';
+import type { VarianceMarker } from '../../../syntax/tokens/words/type-words.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import type { RecursiveGraph } from '../type/computed-types.ts';
 import type { AwaitedType } from '../type/function-types.ts';

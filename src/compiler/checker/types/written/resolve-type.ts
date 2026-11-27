@@ -34,7 +34,7 @@
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { ModuleId } from '../../../program/program.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
-import { awaits } from '../../../syntax/tokens/modifiers.ts';
+import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
 import { type Identifier, isMissingName } from '../../../syntax/tree/node.ts';
 import { parentOf } from '../../../syntax/tree/traversal.ts';
 import type { DifferenceType, MeetType, UnionType } from '../../../syntax/types/algebra.ts';

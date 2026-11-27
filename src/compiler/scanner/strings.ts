@@ -13,7 +13,7 @@
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import { codePointWidth } from '../../foundation/text/code-points.ts';
 import { lineBreakLength } from '../../foundation/text/line-map.ts';
-import { endsLine, isDecimalDigit, isHexDigit } from './characters.ts';
+import { endsLine, isDecimalDigit, isHexDigit } from '../syntax/tokens/lexical/characters.ts';
 import { scannerDiagnostics } from './diagnostics.ts';
 import type { ScannedLexeme } from './lexeme.ts';
 

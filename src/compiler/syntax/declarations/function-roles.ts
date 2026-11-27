@@ -12,7 +12,7 @@
 import { isMainShaped, type StartShape } from '../../../foundation/language/starts.ts';
 import { entryFunction, receiverParameter } from '../../../foundation/language/well-known/index.ts';
 import { writtenByReference } from '../expressions/closures/parameters.ts';
-import { awaits } from '../tokens/modifiers.ts';
+import { awaits } from '../tokens/words/qualifiers.ts';
 import { isFieldsFunction } from './field-defaults.ts';
 import type { FunctionDeclaration } from './functions.ts';
 import { typeParametersOf } from './type-parameters.ts';

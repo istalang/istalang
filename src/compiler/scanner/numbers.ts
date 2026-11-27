@@ -18,7 +18,11 @@ import {
   millisecondsPerMinute,
   millisecondsPerSecond,
 } from '../../foundation/language/time-units.ts';
-import { identifierRunEnd, isDecimalDigit, isHexDigit } from './characters.ts';
+import {
+  identifierRunEnd,
+  isDecimalDigit,
+  isHexDigit,
+} from '../syntax/tokens/lexical/characters.ts';
 import { scannerDiagnostics } from './diagnostics.ts';
 import type { ScannedLexeme } from './lexeme.ts';
 

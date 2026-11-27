@@ -32,7 +32,7 @@ import {
   writtenByReference,
 } from '../../../../syntax/expressions/closures/parameters.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
-import { awaits } from '../../../../syntax/tokens/modifiers.ts';
+import { awaits } from '../../../../syntax/tokens/words/qualifiers.ts';
 import { lastName } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';

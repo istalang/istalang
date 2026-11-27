@@ -8,7 +8,7 @@
 
 import type { ExternConstantDeclaration } from '../../../syntax/declarations/index.ts';
 import type { ExternStructDeclaration } from '../../../syntax/declarations/structs.ts';
-import { headForms } from '../../../syntax/tokens/modifiers.ts';
+import { headForms } from '../../../syntax/tokens/words/head-forms.ts';
 import { documentedBy } from '../../layout/docstrings.ts';
 import type { Parser } from '../../parser.ts';
 import { parseHead } from '../parts/heads.ts';

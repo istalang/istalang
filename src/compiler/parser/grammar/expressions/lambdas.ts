@@ -11,7 +11,8 @@
 
 import type { DeclaredLambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { Parameter } from '../../../syntax/expressions/closures/parameters.ts';
-import { headForms, qualifiersOf } from '../../../syntax/tokens/modifiers.ts';
+import { headForms } from '../../../syntax/tokens/words/head-forms.ts';
+import { qualifiersOf } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
 import type { Parser } from '../../parser.ts';
 import { parseParameters } from '../parts/functions.ts';

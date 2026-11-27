@@ -2,7 +2,7 @@
  * Type parameters, and the declarations that take them.
  */
 
-import type { VarianceMarker } from '../tokens/grammar-words.ts';
+import type { VarianceMarker } from '../tokens/words/type-words.ts';
 import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
 import type { ConstraintNode } from '../types/constraints.ts';
 import type { TypeNode } from '../types/index.ts';

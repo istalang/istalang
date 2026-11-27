@@ -17,7 +17,7 @@ import type {
   TypeParameter,
   TypeParameters,
 } from '../../../syntax/declarations/type-parameters.ts';
-import { type VarianceMarker, varianceMarkers } from '../../../syntax/tokens/grammar-words.ts';
+import { type VarianceMarker, varianceMarkers } from '../../../syntax/tokens/words/type-words.ts';
 import type { ConstraintNode } from '../../../syntax/types/constraints.ts';
 import { parseDelimited } from '../../cursor/recovery.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';

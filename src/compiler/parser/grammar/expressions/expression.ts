@@ -3,8 +3,8 @@
  *
  * The tables map a token kind to the parselet that handles it, and a contextual word (`new`) to the
  * one it starts where a name stands. Each parselet lives with its construct family. The words they
- * take are the operand's and the infix ones of syntax/tokens/grammar-words.ts, which completion
- * offers. Binary operators are derived from the precedence table in
+ * take are the operand's and the infix ones of syntax/tokens/words/grammar-words.ts, which
+ * completion offers. Binary operators are derived from the precedence table in
  * syntax/expressions/operators/index.ts, so an operator's level has one home.
  *
  * An infix parselet applies when its level is at least the level being parsed. Operands of a
@@ -25,8 +25,8 @@ import {
   operatorLevels,
   type PrecedenceLevel,
 } from '../../../syntax/expressions/operators/precedence.ts';
-import type { InfixWord, OperandWord } from '../../../syntax/tokens/grammar-words.ts';
-import { isKeyword } from '../../../syntax/tokens/index.ts';
+import type { InfixWord, OperandWord } from '../../../syntax/tokens/words/grammar-words.ts';
+import { isKeyword } from '../../../syntax/tokens/words/keywords.ts';
 import type { CursorKind } from '../../cursor/index.ts';
 import { atPostfix, breakSeparatesItems } from '../../layout/item-breaks.ts';
 import type { ListItemStart, Parser } from '../../parser.ts';

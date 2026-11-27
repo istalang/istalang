@@ -31,7 +31,7 @@ import { outcomeOf } from '../../../checker/types/type/well-known.ts';
 import { startShapeOf } from '../../../syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { ConstantDeclaration, Declaration } from '../../../syntax/declarations/index.ts';
-import { awaits } from '../../../syntax/tokens/modifiers.ts';
+import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
 import { emitCall } from '../../calls/emit-call.ts';
 import type { Lowering } from '../../context.ts';

@@ -27,7 +27,8 @@ import {
 import { typeParametersOf } from '../../../compiler/syntax/declarations/type-parameters.ts';
 import { patternNamedType } from '../../../compiler/syntax/expressions/closures/parameters.ts';
 import type { Pattern } from '../../../compiler/syntax/patterns/index.ts';
-import { awaits, modifiersText } from '../../../compiler/syntax/tokens/modifiers.ts';
+import { modifiersText } from '../../../compiler/syntax/tokens/words/modifiers.ts';
+import { awaits } from '../../../compiler/syntax/tokens/words/qualifiers.ts';
 import type { SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { namedTypeText } from '../../../compiler/syntax/types/readings.ts';

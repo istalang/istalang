@@ -19,7 +19,7 @@
  *   head; a declaration's `extern` and an extern struct's handle stay on the declaration.
  */
 
-import type { ContextualWord, Keyword } from './index.ts';
+import type { ContextualWord, Keyword } from './keywords.ts';
 
 /** Each group's words, the groups in the order heads print them. */
 export const modifierGroups = {
@@ -39,30 +39,6 @@ export type ModifierWord<Group extends ModifierGroup = ModifierGroup> =
 /** A head's modifiers by group. */
 export type Modifiers = { readonly [Group in ModifierGroup]?: ModifierWord<Group> | undefined };
 
-/**
- * What a function's head says of it: what its value may capture, its mark (proposal 8, Rule 2),
- * and whether its body may await.
- */
-export interface FunctionQualifiers {
-  readonly send: ModifierWord<'send'> | undefined;
-  readonly kind: ModifierWord<'kind'> | undefined;
-  readonly async: ModifierWord<'async'> | undefined;
-}
-
-export const unqualified: FunctionQualifiers = {
-  send: undefined,
-  kind: undefined,
-  async: undefined,
-};
-
-/**
- * Whether a function of `qualifiers` is async: its body may await, and its call gives a future
- * (§6.4). The one reading of `async` outside the parser and the printers.
- */
-export function awaits(qualifiers: FunctionQualifiers): boolean {
-  return qualifiers.async !== undefined;
-}
-
 const groupOrder = Object.keys(modifierGroups) as readonly ModifierGroup[];
 
 /** The word each word of a group implies, which a head writing both means no more than it. */
@@ -80,59 +56,6 @@ const modifierWordSet: ReadonlySet<string> = new Set(Object.values(modifierGroup
 
 export function isModifierWord(word: string): word is ModifierWord {
   return modifierWordSet.has(word);
-}
-
-/** A head where it stands: its keyword, the groups it takes in their order, and its name. */
-export interface HeadForm {
-  readonly keyword: 'fn' | 'struct' | 'const';
-  readonly groups: readonly ModifierGroup[];
-  readonly name: string;
-}
-
-export const headForms = {
-  /** A defined, local or extern function's. */
-  function: { keyword: 'fn', groups: ['extern', 'kind', 'async'], name: 'a function declaration' },
-  requirement: { keyword: 'fn', groups: ['kind', 'async'], name: "a trait's function" },
-  lambda: { keyword: 'fn', groups: ['kind', 'async'], name: 'a lambda' },
-  functionType: { keyword: 'fn', groups: ['send', 'kind', 'async'], name: 'a function type' },
-  externStruct: { keyword: 'struct', groups: ['extern', 'handle'], name: 'an extern struct' },
-  sharedStruct: { keyword: 'struct', groups: ['shared'], name: 'a shared struct' },
-  struct: { keyword: 'struct', groups: [], name: 'a struct' },
-  /** A top-level `ista const` (§7.1), whose one word is its kind, `ista` alone. */
-  contextConstant: { keyword: 'const', groups: ['kind'], name: 'a context constant' },
-} as const satisfies Record<string, HeadForm>;
-
-/** The group of `form` holding `word`, if `form` takes it. */
-export function groupIn(form: HeadForm, word: ModifierWord): ModifierGroup | undefined {
-  return form.groups.find((group) => (modifierGroups[group] as readonly string[]).includes(word));
-}
-
-/**
- * What may follow `word` in a head of `form` written in print order: the form's keyword, or a
- * later group's modifier; nothing where `form` doesn't take `word`.
- */
-export function followersIn(
-  form: HeadForm,
-  word: ModifierWord,
-): readonly (Keyword | ContextualWord)[] {
-  const group = groupIn(form, word);
-  if (group === undefined) {
-    return [];
-  }
-  const later = form.groups.slice(form.groups.indexOf(group) + 1);
-  return [form.keyword, ...later.flatMap((each) => modifierGroups[each])];
-}
-
-/** What may start a head of `form`: its keyword, or any of its modifiers. */
-export function startsOf<Form extends HeadForm>(
-  form: Form,
-): readonly (Form['keyword'] | ModifierWord<Form['groups'][number]>)[] {
-  return [form.keyword, ...form.groups.flatMap((group) => modifierGroups[group])];
-}
-
-/** A function's qualifiers among a head's modifiers. */
-export function qualifiersOf({ send, kind, async }: Modifiers): FunctionQualifiers {
-  return { send, kind, async };
 }
 
 /**

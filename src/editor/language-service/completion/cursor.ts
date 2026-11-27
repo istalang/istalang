@@ -8,8 +8,9 @@
  * a name whatever the scanner made of it.
  */
 
-import { isInlineWhitespace } from '../../../compiler/scanner/characters.ts';
-import { isKeyword, type Token } from '../../../compiler/syntax/tokens/index.ts';
+import type { Token } from '../../../compiler/syntax/tokens/index.ts';
+import { isInlineWhitespace } from '../../../compiler/syntax/tokens/lexical/characters.ts';
+import { isKeyword } from '../../../compiler/syntax/tokens/words/keywords.ts';
 import type { SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import type { CheckedModule } from '../reading/checked-module.ts';
 import { codeTokensOf } from '../reading/tokens.ts';

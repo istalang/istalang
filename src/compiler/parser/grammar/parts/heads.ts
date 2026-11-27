@@ -1,7 +1,7 @@
 /**
  * Heads (§2.2): the modifiers before a function's or a struct's keyword, read in any order
- * (syntax/tokens/modifiers.ts). Every construct with a head reads it here, so each modifier is
- * checked once, wherever it stands.
+ * (syntax/tokens/words/modifiers.ts). Every construct with a head reads it here, so each modifier
+ * is checked once, wherever it stands.
  *
  * - Where a word may start a head, the parser looks past the modifiers to the keyword before
  *   choosing a construct: `async sendable fn` in a type, `shared extern struct` in a module. A
@@ -20,16 +20,15 @@
  *   `fn`, so an expression or a type starting with a name never reads as a head.
  */
 
-import { isKeyword } from '../../../syntax/tokens/index.ts';
+import { groupIn, type HeadForm } from '../../../syntax/tokens/words/head-forms.ts';
+import { isKeyword } from '../../../syntax/tokens/words/keywords.ts';
 import {
-  groupIn,
-  type HeadForm,
   isModifierWord,
   type ModifierGroup,
   type Modifiers,
   type ModifierWord,
   strongerOf,
-} from '../../../syntax/tokens/modifiers.ts';
+} from '../../../syntax/tokens/words/modifiers.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { NamedType } from '../../../syntax/types/index.ts';
 import { namedTypeText } from '../../../syntax/types/readings.ts';

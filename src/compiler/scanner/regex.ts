@@ -3,9 +3,10 @@
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import { lineMapOf } from '../../foundation/text/line-map.ts';
 import type { SourceText } from '../../foundation/text/source-text.ts';
-import { isContextualWord, type Token } from '../syntax/tokens/index.ts';
+import type { Token } from '../syntax/tokens/index.ts';
+import { identifierRunEnd, letterRunEnd } from '../syntax/tokens/lexical/characters.ts';
 import { endsOperand } from '../syntax/tokens/operand-ends.ts';
-import { identifierRunEnd, letterRunEnd } from './characters.ts';
+import { isContextualWord } from '../syntax/tokens/words/keywords.ts';
 import { scannerDiagnostics } from './diagnostics.ts';
 
 /** Only the grammar can close type arguments, interpret a contextual word, or end a list item. */

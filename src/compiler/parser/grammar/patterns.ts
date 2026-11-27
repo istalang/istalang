@@ -37,7 +37,7 @@ import type {
   StructPattern,
   VariantCallPattern,
 } from '../../syntax/patterns/structs.ts';
-import type { PatternWord } from '../../syntax/tokens/grammar-words.ts';
+import type { PatternWord } from '../../syntax/tokens/words/type-words.ts';
 import type { NamedType, TypeNode } from '../../syntax/types/index.ts';
 import type { CursorKind } from '../cursor/index.ts';
 import { parseDelimited, parseGroup } from '../cursor/recovery.ts';

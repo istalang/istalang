@@ -16,7 +16,7 @@ import { type Handlers, handlerOf } from '../../../../foundation/structures/kind
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { RestPattern } from '../../../syntax/patterns/index.ts';
-import { modifiersText } from '../../../syntax/tokens/modifiers.ts';
+import { modifiersText } from '../../../syntax/tokens/words/modifiers.ts';
 import { folded } from '../identity/folding.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { type AliasUse, namedSpelling } from '../type/alias-uses.ts';

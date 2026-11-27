@@ -6,8 +6,9 @@
  *   zero()`, §6.2): whatever the checker's static functions may be declared on
  *   (types/written/named-types.ts), an alias of a shape among them (§4.6); a trait's function,
  *   `Self` (§8.2). A module's own function may be a getter instead, `fn get full(…)` (§5.2).
- * - `extern` is followed by what an extern's head may go on with (syntax/tokens/modifiers.ts), or
- *   by the constant's name; a handle's word by `struct` (§17.2).
+ * - `extern` is followed by what an extern's head may go on with
+ *   (syntax/tokens/words/modifiers.ts), or by the constant's name; a handle's word by `struct`
+ *   (§17.2).
  * - A method's first parameter may be the receiver, `self`: a top-level or a trait's function,
  *   never a static or a local one (§6.2).
  * - A struct's, an enum's or a trait's member may be an associated type instead, `type Data = T`
@@ -22,13 +23,13 @@ import {
 import type { DeclaredField } from '../../../../compiler/syntax/declarations/fields.ts';
 import type { FunctionDeclaration } from '../../../../compiler/syntax/declarations/functions.ts';
 import type { Variant } from '../../../../compiler/syntax/declarations/type-declarations.ts';
-import type { Word } from '../../../../compiler/syntax/tokens/grammar-words.ts';
+import type { Word } from '../../../../compiler/syntax/tokens/words/grammar-words.ts';
 import {
   followersIn,
   headForms,
-  isModifierWord,
   startsOf,
-} from '../../../../compiler/syntax/tokens/modifiers.ts';
+} from '../../../../compiler/syntax/tokens/words/head-forms.ts';
+import { isModifierWord } from '../../../../compiler/syntax/tokens/words/modifiers.ts';
 import type { SyntaxNode } from '../../../../compiler/syntax/tree/index.ts';
 import type { FieldDeclaration } from '../../../../compiler/syntax/types/structs.ts';
 import { receiverParameter } from '../../../../foundation/language/well-known/index.ts';

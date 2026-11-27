@@ -13,7 +13,7 @@
 import type { TypeParameter } from '../declarations/type-parameters.ts';
 import type { Literal } from '../expressions/literals/literals.ts';
 import type { Unary } from '../expressions/operators/nodes.ts';
-import type { FunctionQualifiers } from '../tokens/modifiers.ts';
+import type { FunctionQualifiers } from '../tokens/words/qualifiers.ts';
 import type { Identifier, Invalid, Missing, NodeOf, QualifiedName } from '../tree/node.ts';
 import type { DifferenceType, MeetType, UnionType } from './algebra.ts';
 import type {

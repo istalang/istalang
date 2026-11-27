@@ -23,7 +23,7 @@ import { kindOfFunction } from '../../checker/types/marks/function-kinds.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import { markType } from '../../checker/types/type/primitives.ts';
 import type { ContextConstantDeclaration } from '../../syntax/declarations/index.ts';
-import { awaits } from '../../syntax/tokens/modifiers.ts';
+import { awaits } from '../../syntax/tokens/words/qualifiers.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { Lowering } from '../context.ts';
 import type { DeclaredTypes } from '../declared-types.ts';

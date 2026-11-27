@@ -17,7 +17,7 @@ import {
   typeParametersOf,
 } from '../../../syntax/declarations/type-parameters.ts';
 import type { StringLiteral } from '../../../syntax/expressions/literals/literals.ts';
-import { isKeyword } from '../../../syntax/tokens/index.ts';
+import { isKeyword } from '../../../syntax/tokens/words/keywords.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { IndexedType, TypeNode } from '../../../syntax/types/index.ts';

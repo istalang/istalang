@@ -12,7 +12,8 @@
  * around a list of types (angle-brackets.ts), which are comparisons elsewhere.
  */
 
-import { isContextualWord, isKeyword, type Token } from '../../../compiler/syntax/tokens/index.ts';
+import type { Token } from '../../../compiler/syntax/tokens/index.ts';
+import { isContextualWord, isKeyword } from '../../../compiler/syntax/tokens/words/keywords.ts';
 import type { SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import type { SourceText } from '../../../foundation/text/source-text.ts';
 import { type Span, textOf } from '../../../foundation/text/span.ts';

@@ -23,7 +23,7 @@ import {
   type Lambda,
 } from '../../../syntax/expressions/closures/lambdas.ts';
 import { unparenthesized } from '../../../syntax/expressions/index.ts';
-import { awaits } from '../../../syntax/tokens/modifiers.ts';
+import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import { blockTail, type Produced, producedBy } from '../../rules/agreement.ts';
 import type { Admits } from '../../types/fitting/expected.ts';

@@ -1,5 +1,5 @@
 import { encloses } from '../../../foundation/text/span.ts';
-import type { FunctionQualifiers } from '../tokens/modifiers.ts';
+import type { FunctionQualifiers } from '../tokens/words/qualifiers.ts';
 import type { NamedType } from '../types/index.ts';
 import { namedTypeText } from '../types/readings.ts';
 import {

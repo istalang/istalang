@@ -7,13 +7,12 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { reportedOnce } from '../../../../foundation/diagnostics/diagnostic.test-kit.ts';
+import { type HeadForm, headForms } from '../../../syntax/tokens/words/head-forms.ts';
 import {
-  type HeadForm,
-  headForms,
   type ModifierGroup,
   type ModifierWord,
   modifierGroups,
-} from '../../../syntax/tokens/modifiers.ts';
+} from '../../../syntax/tokens/words/modifiers.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import { type Category, dumpClean, dumpOf, parseAs, reported } from '../../parse.test-kit.ts';
 

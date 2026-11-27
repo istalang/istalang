@@ -1,7 +1,8 @@
 /**
  * The words each grammar position dispatches on, among the reserved and contextual words (§2.2):
- * the one home of what starts a module's declaration, a statement, an operand, a type and a
- * pattern, what goes on after an operand, and what follows a modifier. The parser keys its parselet
+ * what starts a module's declaration, a statement and an operand, and what goes on after an
+ * operand. This folder (words/) is the one home of such lists: what starts a type or a pattern is
+ * in type-words.ts, and what follows a modifier in followers.ts. The parser keys its parselet
  * tables by these lists, typed so a table and its list agree both ways
  * (parser/grammar/word-parselets.ts), and completion offers them where the position is
  * (editor/language-service/completion/places/grammar/words.ts): a word the parser starts taking
@@ -13,8 +14,8 @@
  * - A word starts its construct only where what follows lets it: `struct` declares before a name
  *   and starts a literal elsewhere, `type` is a name unless a name follows. The parser decides
  *   that; a list says which words a position may start with at all.
- * - The operator words come from the operator table (../expressions/operators/index.ts), where each
- *   operator is spelled once.
+ * - The operator words come from the operator table (../../expressions/operators/index.ts), where
+ *   each operator is spelled once.
  * - Clause words a single construct expects at a fixed point (`elif`, `case`, `by`, `from`) are
  *   that construct's own, not a position's; the contextual ones read after an operand are listed,
  *   since a name there may start a short form's call.
@@ -25,14 +26,14 @@ import {
   binaryOperators,
   type UnaryOperator,
   unaryOperators,
-} from '../expressions/operators/index.ts';
-import { type ContextualWord, isKeyword, type Keyword } from './index.ts';
-import { followersIn, headForms, modifierGroups, startsOf } from './modifiers.ts';
+} from '../../expressions/operators/index.ts';
+import { type ContextualWord, isKeyword, type Keyword } from './keywords.ts';
+import { modifierGroups } from './modifiers.ts';
 
 export type Word = Keyword | ContextualWord;
 
 /**
- * What starts a function's head (./modifiers.ts) in a statement and an operand: its keyword, its
+ * What starts a function's head (modifiers.ts) in a statement and an operand: its keyword, its
  * kind or `async`. A type's may start with its reach too, a module's with `extern` or a handle.
  */
 const functionStarts = [
@@ -63,7 +64,7 @@ export type DeclarationWord = (typeof declarationWords)[number];
 
 /**
  * What starts a statement (§7.1, §11.1, §16) other than an expression; where the item each starts
- * may stand is ../items.ts's.
+ * may stand is ../../items.ts's.
  */
 export const statementWords = [
   'let',
@@ -134,68 +135,3 @@ export type InfixWord = (typeof infixWords)[number];
  * (§6.5), so the parser leaves the word to its construct.
  */
 export const clauseWordsAfterOperand = ['by'] as const satisfies readonly ContextualWord[];
-
-/**
- * What starts a type (§4.2, §5.2, §8.3, §6.4): function types, anonymous structs, `any`'s values,
- * a struct's keys, a type `match` case's type variables, and the literal types spelled as words.
- */
-export const typeWords = [
-  ...startsOf(headForms.functionType),
-  'struct',
-  'any',
-  'keyof',
-  'infer',
-  'true',
-  'false',
-] as const satisfies readonly Word[];
-
-export type TypeWord = (typeof typeWords)[number];
-
-/**
- * What starts a pattern (§11.3): an anonymous struct's, the literals spelled as words, and the
- * call-like `any(X)`.
- */
-const patternWords = ['struct', 'true', 'false', 'none', 'any'] as const satisfies readonly Word[];
-
-export type PatternWord = (typeof patternWords)[number];
-
-/**
- * The words that alone may follow each modifier where it stands as one: a head's next modifier or
- * keyword in print order (./modifiers.ts), as in `async fn`, `shared struct` and `sendable async
- * fn` in a type; `transient let`; and `not in` (../expressions/operators/index.ts) after an
- * operand.
- */
-export const followers = {
-  live: followersIn(headForms.function, 'live'),
-  ista: followersIn(headForms.function, 'ista'),
-  async: followersIn(headForms.function, 'async'),
-  shared: followersIn(headForms.sharedStruct, 'shared'),
-  sendable: followersIn(headForms.functionType, 'sendable'),
-  inert: followersIn(headForms.functionType, 'inert'),
-  transient: ['let'],
-  not: ['in'],
-} as const satisfies Partial<Record<Word, readonly Word[]>>;
-
-export type Modifier = keyof typeof followers;
-
-/**
- * What may follow a modifier besides `followers`' only where a top-level item starts: `ista const`
- * (§7.1).
- */
-export const topLevelFollowers: Readonly<Partial<Record<Modifier, readonly Keyword[]>>> = {
-  ista: followersIn(headForms.contextConstant, 'ista').filter(isKeyword),
-};
-
-/** The modifiers only keywords follow, which the parser reads by their token kinds. */
-export type KeywordModifier = {
-  [Each in Modifier]: (typeof followers)[Each][number] extends Keyword ? Each : never;
-}[Modifier];
-
-/**
- * What may prefix a type parameter of a struct, an enum or an extern struct (§8.1), saying how its
- * instantiations relate: `gives` covariant, `takes` contravariant. A pack's stands before its
- * `...`, the slot `each` will share (tracker F26).
- */
-export const varianceMarkers = ['gives', 'takes'] as const satisfies readonly Word[];
-
-export type VarianceMarker = (typeof varianceMarkers)[number];

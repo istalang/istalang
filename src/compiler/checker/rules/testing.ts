@@ -30,7 +30,7 @@ import { argumentValue } from '../../syntax/expressions/calls/arguments.ts';
 import type { Call } from '../../syntax/expressions/calls/index.ts';
 import type { Expression } from '../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../syntax/expressions/index.ts';
-import { awaits } from '../../syntax/tokens/modifiers.ts';
+import { awaits } from '../../syntax/tokens/words/qualifiers.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { BodyContext } from '../contexts/body-context.ts';

@@ -1,17 +1,18 @@
 /**
- * The brackets the grammar pairs, and which of them group: what the cursor's regions (regions.ts)
- * and recovery (recovery.ts) read as opening and closing, how a token list's brackets pair, and
- * where a bracket left open ends. The language service pairs brackets here too
- * (editor/language-service/reading/tokens.ts), so its features see the groups the parser read.
+ * The brackets the grammar pairs, and which of them group: what the cursor's regions
+ * (../../../parser/cursor/regions.ts) and recovery (../../../parser/cursor/recovery.ts) read as
+ * opening and closing, how a token list's brackets pair, and where a bracket left open ends. The
+ * language service pairs brackets here too (editor/language-service/reading/tokens.ts), so its
+ * features see the groups the parser read.
  */
 
-import { lastIndexAtMost } from '../../../foundation/structures/sorted.ts';
-import type { Token } from '../../syntax/tokens/index.ts';
+import { lastIndexAtMost } from '../../../../foundation/structures/sorted.ts';
+import type { Token } from '../index.ts';
 
 /**
  * Each opener's closer. `<` is also the less-than operator, so it is not a bracket: pairing leaves
  * it out, recovery never skips it as a group, and a `<…>` list ends where indentation says
- * (index.ts), never by pairing.
+ * (../../../parser/cursor/index.ts), never by pairing.
  */
 export const openers = {
   '(': { closer: ')', isBracket: true },

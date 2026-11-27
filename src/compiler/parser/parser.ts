@@ -32,7 +32,8 @@ import type { Expression } from '../syntax/expressions/index.ts';
 import type { PrecedenceLevel } from '../syntax/expressions/operators/precedence.ts';
 import type { Pattern } from '../syntax/patterns/index.ts';
 import type { Block, Statement } from '../syntax/statements/index.ts';
-import type { ContextualWord, TemplateValue, Token, TokenKind } from '../syntax/tokens/index.ts';
+import type { TemplateValue, Token, TokenKind } from '../syntax/tokens/index.ts';
+import type { ContextualWord } from '../syntax/tokens/words/keywords.ts';
 import type { SyntaxNode } from '../syntax/tree/index.ts';
 import type { Identifier, Invalid, Missing } from '../syntax/tree/node.ts';
 import {

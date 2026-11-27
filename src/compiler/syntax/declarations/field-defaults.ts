@@ -23,7 +23,7 @@
 import { staticName } from '../../../foundation/language/static-names.ts';
 import { memo } from '../../../foundation/structures/memo.ts';
 import type { Parameter } from '../expressions/closures/parameters.ts';
-import { unqualified } from '../tokens/modifiers.ts';
+import { unqualified } from '../tokens/words/qualifiers.ts';
 import { type Invalid, isMissingName } from '../tree/node.ts';
 import type { TypeNode } from '../types/index.ts';
 import { unparenthesizedType } from '../types/readings.ts';
