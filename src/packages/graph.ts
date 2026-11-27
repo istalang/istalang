@@ -15,7 +15,7 @@
  * their links were written or fetched in.
  */
 
-import { byCodeUnits } from '../foundation/structures/sorted.ts';
+import { compareOrdered } from '../foundation/language/values/order.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
 import type { GraphError, LinkSite } from './link-errors.ts';
 import { fetchedIdentityOf, type Pinned, pins } from './lock.ts';
@@ -86,7 +86,7 @@ export function resolveGraph(root: Manifest, known: Known): Resolution {
     return invalid(walk.errors);
   }
   if (walk.fetch.length > 0) {
-    return { kind: 'needs', fetch: walk.fetch.toSorted((a, b) => byCodeUnits(a.copy, b.copy)) };
+    return { kind: 'needs', fetch: walk.fetch.toSorted((a, b) => compareOrdered(a.copy, b.copy)) };
   }
   const stale = [...overrides]
     .filter(([copy]) => !walk.used.has(copy))
@@ -216,9 +216,9 @@ function overridesOf(root: Manifest): ReadonlyMap<CopyPath, Override> {
 
 function invalid(errors: readonly GraphError[]): Resolution {
   const keyOf = (error: GraphError) => `${error.site.writtenIn} ${error.site.key} ${error.kind}`;
-  return { kind: 'invalid', errors: errors.toSorted((a, b) => byCodeUnits(keyOf(a), keyOf(b))) };
+  return { kind: 'invalid', errors: errors.toSorted((a, b) => compareOrdered(keyOf(a), keyOf(b))) };
 }
 
 function sortedByPath<Value>(map: ReadonlyMap<CopyPath, Value>): ReadonlyMap<CopyPath, Value> {
-  return new Map([...map].toSorted(([a], [b]) => byCodeUnits(a, b)));
+  return new Map([...map].toSorted(([a], [b]) => compareOrdered(a, b)));
 }

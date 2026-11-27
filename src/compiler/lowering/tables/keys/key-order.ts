@@ -17,6 +17,7 @@ import { functionKeyOf } from '../../../../definition/keys/function-keys.ts';
 import { type Renumbering, renumbered } from '../../../../definition/references.ts';
 import { type Definition, tables } from '../../../../definition/tables/index.ts';
 import { value } from '../../../../definition/values/on-disk.ts';
+import { compareOrdered } from '../../../../foundation/language/values/order.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 
 /** The spelled keys of a Definition's functions and types, in the order it numbers them so far. */
@@ -58,14 +59,10 @@ export function orderedByKeys(
 
 /** The indexes of `keys`, ascending by key. */
 function orderOf<Key extends string | bigint>(keys: readonly Key[]): readonly number[] {
-  return keys.map((_, at) => at).sort((a, b) => compare(keys[a], keys[b]));
-}
-
-function compare<Key extends string | bigint>(a: Key | undefined, b: Key | undefined): number {
-  if (a === undefined || b === undefined || a === b) {
-    return 0;
-  }
-  return a < b ? -1 : 1;
+  return keys
+    .map((key, at) => ({ key, at }))
+    .sort((a, b) => compareOrdered(a.key, b.key))
+    .map(({ at }) => at);
 }
 
 /** Where each old index lands, given the old indexes in their new order. */

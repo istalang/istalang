@@ -6,7 +6,7 @@
  * the graph's.
  */
 
-import { byCodeUnits } from '../foundation/structures/sorted.ts';
+import { compareOrdered } from '../foundation/language/values/order.ts';
 import type { PackageGraph } from './graph.ts';
 import { type Lock, type Locked, sameLocked } from './lock.ts';
 import type { CopyPath } from './paths.ts';
@@ -37,8 +37,8 @@ export function staleEntriesOf(graph: PackageGraph, lock: Lock): LockDifference 
     return written !== undefined && !sameLocked(written, entry);
   });
   return {
-    missing: missing.toSorted(byCodeUnits),
-    extra: extra.toSorted(byCodeUnits),
-    changed: changed.map(([copy]) => copy).toSorted(byCodeUnits),
+    missing: missing.toSorted(compareOrdered),
+    extra: extra.toSorted(compareOrdered),
+    changed: changed.map(([copy]) => copy).toSorted(compareOrdered),
   };
 }
