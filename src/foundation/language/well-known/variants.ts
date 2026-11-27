@@ -4,8 +4,9 @@
  */
 
 /**
- * How a union's enum lays out its values (§4.2, lowering/tables/type-table.ts): a variant per member,
- * named as the member is spelled, so `none`'s is `None`, holding a member's value in its one field.
+ * How a union's enum lays out its values (§4.2, lowering/tables/type-table/index.ts): a variant per
+ * member, named as the member is spelled, so `none`'s is `None`, holding a member's value in its
+ * one field.
  */
 export const unionLayout = { noneVariant: 'None', valueField: 'value' } as const;
 

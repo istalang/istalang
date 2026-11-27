@@ -35,8 +35,8 @@ A hit is fixed by a move, merge, split or regroup, or it is encoded in `tsm.json
 
 | Kind of keep | Key |
 | --- | --- |
-| contracts and vocabularies (`syntax/`, `definition/`, `foundation/`, the checker's `surface/` and contexts), layer entry points, package exports | `contract`, listed per file; a glob only where every file it matches is a vocabulary |
-| coordinators and apps (cli commands, lsp providers, `compile.ts`, the checker's wiring, construct dispatchers) | `root`: their imports decide no home |
+| contracts and vocabularies (`syntax/`, `definition/`, `foundation/`, the checker's `surface/` and contexts), layer entry points (`compile.ts`), package exports | `contract`, listed per file; a glob only where every file it matches is a vocabulary |
+| coordinators and apps (cli commands, lsp providers, the checker's wiring, construct dispatchers) | `root`: their imports decide no home |
 | one function of a cohesive module; a feature folder kept whole across layers | `unit`, a file or a folder |
 | a folder whose entries are each one feature or layer | `max-entries-for` |
 | a file that is one vocabulary | `max-exports-for` |
@@ -56,6 +56,6 @@ Rules for editing it:
 | pass 1, after (`tsm-cohesion-after.txt`) | `2633776b` | 319 | 4 | 44 |
 | folder shape, after (`tsm-cohesion-3.txt`) | `b08bbe5a` | 337 | 2 | 44 |
 | pass 2, before (`docs/work/cohesion/report.txt`, no `tsm.json`) | `2be83dce4` | 564 | 40 | 70 |
-| pass 2, after (with `tsm.json`) | phase 6 | 0 | 0 | 0 |
+| pass 2, after (with `tsm.json`) | main, 2026-11-27 | 0 | 0 | 0 |
 
 Pass 1's counts rose because sub-folders made homes deeper. Pass 2 fixed what it could and encoded the rest, so the numbers now mean "new since the triage".

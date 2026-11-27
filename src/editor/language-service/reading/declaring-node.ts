@@ -1,12 +1,12 @@
 /**
  * Where a declaration is declared: its declaring name, found from what the identifier query says a
  * name denotes (checker denotation.ts), and the node that name declares, which a definition's
- * preview spans and a declaration's comments are read above (comments-above.ts). A primitive type,
+ * preview spans and a declaration's comments are read above (documentation.ts). A primitive type,
  * `Self` and a field of a struct literal's own type have no declaring name.
  *
- * The node a declaring name declares: A name bound by a pattern belongs to the declaration the pattern stands
- * in, as `(a, b)` of `const (a, b) = pair` does to the constant; a name a construct binds without
- * declaring anything (a loop's variable, a case's binding) stands alone.
+ * The node a declaring name declares: A name bound by a pattern belongs to the declaration the
+ * pattern stands in, as `(a, b)` of `const (a, b) = pair` does to the constant; a name a construct
+ * binds without declaring anything (a loop's variable, a case's binding) stands alone.
  */
 
 import { isImplicitParameter } from '../../../compiler/binder/entities/implicit-parameters.ts';

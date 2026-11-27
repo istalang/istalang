@@ -128,7 +128,10 @@ export interface ProgramInputs {
   readonly treeOf: (module: ModuleId) => SyntaxTree;
   /** The body of `declaration`, a function of `module`, read apart from the rest of its tree. */
   readonly bodyOf: (module: ModuleId, declaration: FunctionDeclaration) => Block | undefined;
-  /** Whether the declaration supplies code or an extern, independent of its body contents and metadata. */
+  /**
+   * Whether the declaration supplies code or an extern, independent of its body contents and
+   * metadata.
+   */
   readonly hasImplementation: (module: ModuleId, declaration: FunctionDeclaration) => boolean;
   /**
    * The nodes holding `node` of `module`, from `node` out to its top-level item; none outside
@@ -292,7 +295,7 @@ export interface ValueSendability {
   readonly relevance: Relevance;
 }
 
-/** What declarations ask of annotations beyond later phases' queries (rules/annotations.ts). */
+/** What declarations ask of annotations beyond later phases' queries (rules/annotations/). */
 export interface AnnotationChecks extends AnnotationQueries {
   readonly namedOn: (
     declaration: FunctionDeclaration | ExternStructDeclaration,
@@ -301,7 +304,9 @@ export interface AnnotationChecks extends AnnotationQueries {
   readonly aliasOf: (
     declaration: FunctionDeclaration,
   ) => { readonly name: string; readonly node: Annotation; readonly warned: boolean } | undefined;
-  /** Reports @Warn after the module's uses are settled and the annotations themselves are checked. */
+  /**
+   * Reports @Warn after the module's uses are settled and the annotations themselves are checked.
+   */
   readonly checkWarnedUses: (module: ModuleId) => void;
   /**
    * Checks the annotations of each of `fields`, declared together, and reports each field whose

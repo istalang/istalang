@@ -1,13 +1,13 @@
 /**
- * Overload clashes (§6.1, §6.3): two functions of one name, or two static functions of one name
- * on one type, are an error when some call by position fits both and choosing
+ * Overload clashes (§6.1, §6.3): two functions of one name, or two static functions of one name on
+ * one type, are an error when some call by position fits both and choosing
  * (resolution/choosing/choice.ts) prefers neither, since no such call could be resolved. So
  * whatever tells two functions apart at a call tells them apart here too: each argument passed by
  * value or by `&` as its parameter takes it, a method's `self` either way; one taking every
- * argument as it is beating one converting one (`fn(A)` beside `async fn(A)`, an element beside
- * its one-element tuple); the most specific, by the one order of types
- * (types/fitting/holds.ts), so `Int` beside `Int?` and `Array<Int>` beside `Array<Int?>`
- * coexist; one without a rest parameter beating one with.
+ * argument as it is beating one converting one (`fn(A)` beside `async fn(A)`, an element beside its
+ * one-element tuple); the most specific, by the one order of types
+ * (resolution/choosing/ranking/specificity.ts), so `Int` beside `Int?` and `Array<Int>` beside
+ * `Array<Int?>` coexist; one without a rest parameter beating one with.
  *
  * Generic functions with different numbers of type parameters never clash: written type arguments
  * tell them apart (§6.3). Otherwise each function's type parameters are its own, as at a call, so

@@ -14,7 +14,7 @@
  *   (rules/boundary/host-boundary.ts), and so does `main`, whose outcome its host reads (§17.3).
  * - A `dispose` a program declares makes its type disposable, on its rules
  *   (rules/disposal/disposal.ts).
- * - Every item's annotations are checked where it stands (rules/annotations.ts): a function's, a
+ * - Every item's annotations are checked where it stands (rules/annotations/): a function's, a
  *   field's and, of the rest, each declaration's, which none may carry. A function marked
  *   `@Suite` is held to what a suite function may be (rules/testing.ts).
  * - Imports declare nothing else to check.

@@ -1,8 +1,8 @@
 /**
- * Trait objects (§8.2): a value of an `any` type is the variant of that type's enum holding it,
- * one variant per type converted into it (type-table.ts), and what uses it through its traits
- * switches over every variant, calling the function each type meets the trait with. A call on a
- * union through a trait its members meet (§8.2) switches over the union's variants alike.
+ * Trait objects (§8.2): a value of an `any` type is the variant of that type's enum holding it, one
+ * variant per type converted into it (tables/type-table/index.ts), and what uses it through its
+ * traits switches over every variant, calling the function each type meets the trait with. A call
+ * on a union through a trait its members meet (§8.2) switches over the union's variants alike.
  *
  * - A conversion from a concrete type builds its variant, a literal type's its base's, whose value
  *   it is (§4.3), so a downcast to the base finds it. From another `any` type, whose constraints
