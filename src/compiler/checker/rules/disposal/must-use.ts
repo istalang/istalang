@@ -2,7 +2,8 @@
  * A bare expression must handle a Result or a value statically known to hold a disposable (§16).
  * A wildcard explicitly acknowledges an ignored failure. An owned variable may be dropped early
  * whenever its type could reach a disposable, including through a closure or an unconstrained T.
- * The flow rule in dropped.ts checks every path after that release.
+ * The flow rule in dropped.ts checks every path after that release. What a value holds one level
+ * down is must-use's own fold over the value walk (`heldType`).
  */
 
 import type { VariableEntity } from '../../../binder/entities/variables.ts';

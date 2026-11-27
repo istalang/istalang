@@ -110,12 +110,12 @@ src/
       diagnostics/                                               the catalog: the codes every feature shares (index.ts), and a part per feature's blocks of codes
       types/                                                     the type model and the rules over types alone, by sub-feature, in layer order (Layers):
         type/                                                    representation: the types, a variable of an open system among them (a call's for a type
-                                                                 parameter it infers, or a placeholder's for an expression), their primitives and a literal's
-                                                                 base, the aliases they were
+                                                                 parameter it infers, or a placeholder's for an expression), their primitives, literals
+                                                                 (literals.ts) and tuples (tuples.ts), a function type's qualifiers (function-qualifiers.ts)
+                                                                 and children by role (function-slots.ts), futures (futures.ts), the aliases they were
                                                                  written through, types computed from others (computed-types.ts) and the one dispatch reducing
                                                                  them (computed-reduction.ts), a type's parts one level down and a type rebuilt from new ones
-                                                                 (type-children.ts), a struct constraint's model, the union core normalizing members
-                                                                 (union-members.ts), whether a nominal declaration's values are handles (handle-declarations.ts), the variance lattice,
+                                                                 (type-children.ts), a struct constraint's model, whether a nominal declaration's values are handles (handle-declarations.ts), the variance lattice,
                                                                  and the rules building a type needs of the program (type-rules.ts), which the checker
                                                                  implements once and every type-building path takes; the two qualifier orders, `Mark`'s and
                                                                  `Sendability`'s, that fitting and inference compare marks and sendabilities by, with the
@@ -126,32 +126,33 @@ src/
                                                                  algebra/recursion/), a union's members normalized (union-members.ts), and a type
                                                                  folded into the recursive type it equals (folding.ts)
         text/                                                    a type's text (type-text.ts)
-        marks/                                                   the marks of code (function-kinds.ts): a function's mark, its head's alone, or for a
+        marks/                                                   the marks of code (function-kinds.ts; what a mark admits, marks.ts): a function's mark, its head's alone, or for a
                                                                  fields function what its fields' written types hold, which marks fit, and which parameters
                                                                  stand for a mark (proposal 8)
         algebra/                                                 types as sets of values (proposal 21): every set question is one of emptiness, decided per
-                                                                 component of a type's descriptor (descriptors.ts, emptiness.ts) and kept in the tables the
+                                                                 component of a type's descriptor (emptiness/) and kept in the tables the
                                                                  checker registers when built (questions.ts); the normal forms of unions merged by inclusion,
                                                                  meets and differences, and a value's layout without its differences (index.ts); recursive
-                                                                 types merged once closed (recursion/index.ts); exhaustiveness' constructors (constructors-of.ts).
+                                                                 types merged once closed (recursion/index.ts); exhaustiveness' constructors (constructors-of.ts) and samples and coverage (patterns/).
                                                                  It reads declarations only through the seam (type-rules.ts) and asks membership in an `any`
                                                                  type through `meets`, trait variance included; identity/ beneath it owns only keys. Every union is
                                                                  built by its `unionOf`, merging members by inclusion (Rule 4) after the rules-free core
                                                                  (inclusion.ts `mergedUnionOf`), never by hand.
-        parts/                                                   construction: walking a type's parts, substitution, widening (widening.ts), the type a
+        parts/                                                   construction: walking a type's parts, substitution, widening (widening.ts), spellings
+                                                                 compared (spellings.ts), whether a type is known enough to decide (knowing.ts), the type a
                                                                  literal takes where a type is expected (literal-types.ts), and a struct constraint
                                                                  substituted, compared and spelled (struct-constraint.ts)
         written/                                                 written types resolved: the type a name names in a value's place
-                                                                 (named-types.ts) or a pattern (pattern-types.ts), a literal written in place
-                                                                 (written-literals.ts), key types, type arguments, and type `match`es resolved, given, placed
-                                                                 and unfolded (type-match.ts, written-matches.ts); where a type is written, a type loop's pass
+                                                                 (names/) or a pattern (patterns/), a literal written in place
+                                                                 (written-literals.ts), key types (keys/), type arguments, and type `match`es resolved, given,
+                                                                 placed and unfolded (matches/); where a type is written, a type loop's pass
                                                                  among it (written.ts)
         variance/                                                each type parameter's variance: derived for structs and enums, written
                                                                  (`gives`/`takes`) for extern values, invariant for handles
         properties/                                              what a type holds or reaches: the one walk over what a value holds, every property a fold over it (value-walk.ts), finite values, the cycle guard, handles read off declarations,
                                                                  a value's data kind, in one home (value-kinds.ts), an associated type's or a struct constraint entry's read through the checker from its bounds (traits/derived/data-kind.ts), what a type parameter qualifies functions by,
                                                                  known by what its union holds (qualifiers.ts)
-        fitting/                                                 conversion: a value fitted where a type is expected (fit/), as it is when below it
+        fitting/                                                 conversion: a value fitted where a type is expected (fit/, with its numeric and paired parts), as it is when below it
                                                                  and laid out alike (as-is.ts), the selected conversion’s child types and selectors (conversion-parts.ts), part
                                                                  by part as variance allows (fit/parts.ts), what a value built from an expected type takes
                                                                  of it (expected.ts), the one join of values with none expected (join.ts), what
@@ -159,20 +160,22 @@ src/
                                                                  member parameter (member-arguments.ts), and the instantiation of a trait an `any` type's
                                                                  constraint is met through (met-instantiation.ts)
         inference/                                               above the model: inference of type arguments, as bounds on variables
-                                                                 (bounds.ts) settled by one policy (settle.ts), in one system for
-                                                                 the calls and literals one expression joins (system/index.ts); a mark or
+                                                                 (system/bounding/) related part by part (system/relating/) and settled by one policy
+                                                                 (settling/), in one system for the calls and literals one expression joins
+                                                                 (system/index.ts, which reads itself through system/reading.ts); a mark or
                                                                  sendability variable's bounds agree and join by its order
-        traits/                                                  above inference: constraints, the derived `Sendable`, `Inert` and `DataKind`, whether a type is disposable, `any` types, and the object safety they
+        traits/                                                  above inference: constraints (constraints/), the derived `Sendable`, `Inert` and `DataKind` and whether a type is disposable (derived/), struct keys and fields (fields/), `any` types, and the object safety they
                                                                  need (object-safety.ts); struct constraints (struct-constraints.ts), and what a type meets by
                                                                  what it is, computed types `T.Data` and `S["meta"]` among them, with their reductions
                                                                  (known-constraints.ts)
       resolution/                                                what a call or a name may mean:
-        choosing/                                                candidates and ADL, how arguments bind, choice among overloads, the calls a construct makes
-                                                                 (calls-made.ts), what a member's name means through a receiver (member-meaning.ts),
-                                                                 the keyed indexes member syntax reads through (keyed-indexes.ts)
+        choosing/                                                candidates and ADL, how arguments bind (binding/), choice among overloads and its ties
+                                                                 (ranking/), the calls a construct makes (calls-made.ts), what a member's name means through
+                                                                 a receiver and the keyed indexes member syntax reads through (members/)
         conformance/                                             how a call's mark and sendability parameters settle where no bound does, to the least of their
-                                                                 order, the callee's own mark at most its caller's (kind-settling.ts, the one place),
-                                                                 witnesses and why there is none, the traits the compiler derives (derived-traits.ts: one
+                                                                 order, the callee's own mark at most its caller's (settling/kind-settling.ts, the one place),
+                                                                 witnesses and why there is none (witnesses/), the requirements a constraint is known by
+                                                                 (known-requirements.ts), the traits the compiler derives (derived/derived-traits.ts: one
                                                                  table), unions meeting traits through their members, the instantiation a type meets in an
                                                                  `any` constraint's place through its trait's variance, and every one it may meet, which
                                                                  inference relates through (met-instantiations/index.ts); a type
@@ -183,11 +186,12 @@ src/
         applying/                                                a chosen call applied: every call chosen, instantiated and fitted in one place
                                                                  (applied-call.ts), completed once the constraint scope it joins settles
                                                                  (wiring/body/constraint-scope.ts), its arguments fitted (argument-fit.ts), the calls the language makes
-                                                                 (implicit.ts) and the toolchain makes on its own (silent-choice.ts); the call rule
+                                                                 (implicit.ts) and the toolchain makes on its own (silent-choice.ts), calls on a union through
+                                                                 a trait (trait-calls.ts); the call rule
                                                                  (call-kinds.ts), the one seam every recorded call goes through, written or made for a construct
         calls/                                                   above the rest: a call in a body, its arguments checked against the chosen function,
                                                                  operators, which sides the built-in `==` takes (equality.ts), the places a call or an
-                                                                 assignment changes
+                                                                 assignment changes and the writes of their parts (part-writes.ts)
       rules/                                                     semantic rules shared by constructs, one folder per feature: producers agreeing on a type,
                                                                  narrowing/ (a body's facts carried forward as it is checked, the values
                                                                  they can know of, what changing a place reaches, one rule the pre-scan
@@ -198,21 +202,21 @@ src/
                                                                  BodyChecker of its own, its notes kept only once settled,
                                                                  `Entries.tentatively`), and the reads they narrowed, which flow projects),
                                                                  annotations/, tests' rules (testing.ts) and getters' (getters.ts: what `fn get` asks
-                                                                 of a function, its read resolved as a method call is) at its root; computation/ (compile-time computation),
+                                                                 of a function, its read resolved as a method call is) and the calls a body reaches (reach.ts) at its root; computation/ (compile-time computation),
                                                                  disposal/ (disposal, must-use, `drop`), boundary/ (what externs may take, derived JSON codecs),
                                                                  lifetimes/ (what the std's externs hold and keep: `lifetimes`' `@Holds` and `@Keeps`, read
                                                                  by what a value holds, types/properties/value-walk.ts, through the checker's `externHeldOf`; and
                                                                  static lifetimes, the cycles reaching a disposable it rejects, `checker.reachesDisposable`:
-                                                                 lifetimes.ts the entries over functions and their SCC groups, type-reach.ts the
-                                                                 declaration graph (relevance is the one sendability level's, types/traits/derived/sendability.ts), summary.ts summaries (one form, `summaryOf`),
-                                                                 composition.ts summaries instantiated, bound and joined, reach-state.ts
+                                                                 lifetimes.ts the entries over functions and their SCC groups, type-facts/ the
+                                                                 declaration graph (type-reach.ts), externs and transients (relevance is the one sendability level's, types/traits/derived/sendability.ts), summaries/ the summaries (one form, `summaryOf`),
+                                                                 summaries/composition.ts summaries instantiated, bound and joined, reach/
                                                                  the reach at one point, on rows of bits (node-relation.ts) numbered per
                                                                  analysis (node-numbering.ts), analysis/ one body's reach over the flow
-                                                                 IR (reach-pairs.ts: the pairs of reaches the types allow, answered once
-                                                                 for the program; dispatched.ts: a call on a union's trait),
-                                                                 declared.ts defaults, context constants and `dispose`, dispatch.ts what a call on a union runs
+                                                                 IR (cycles/reach-pairs.ts: the pairs of reaches the types allow, answered once
+                                                                 for the program; calls/dispatched.ts: a call on a union's trait; state/ the flow state),
+                                                                 declared.ts defaults, context constants and `dispose`, summaries/dispatch.ts what a call on a union runs
                                                                  and the witnesses a copy puts into an `any`,
-                                                                 reports.ts the diagnostics),
+                                                                 findings/ the diagnostics),
                                                                  expansion/ (generics needing endlessly many instantiations), parametricity/
                                                                  (the type parameters a function's code uses only opaquely, read off its flows
                                                                  and the calls it reaches, `checker.opaqueParametersOf`, an entry per function;
