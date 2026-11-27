@@ -1,10 +1,10 @@
 ---
-description: cohesion by feature — how to scan for misplaced units, crowded folders, loose files and wide files (tsm cohesion), how to triage its hits, and what the 2026-11 reorganization and folder-shape pass left; read before moving a unit, splitting a folder, or deciding where a helper belongs
+description: cohesion by feature — the `tsm cohesion` check in verify, what each `tsm.json` key encodes and the rules for editing it, and the two reorganizations that got the scan to zero; read before moving a unit, splitting a folder, deciding where a helper belongs, or editing tsm.json
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-11-07
-last_updated: 2026-11-07
+last_verified: 2026-11-27
+last_updated: 2026-11-27
 tags: [cohesion, refactor, research, architecture]
 ---
 
@@ -12,83 +12,50 @@ tags: [cohesion, refactor, research, architecture]
 
 AGENTS.md: folders are by feature, and inside a phase by language construct. A unit serving one consumer belongs beside that consumer, not beside other units of its kind (`*-types.ts`, `helpers`, `records`, a `rules/` grab-bag).
 
-**The case that surfaced it (Q42, 2026-11-06).** The body-facts table (now `compiler/checker/wiring/body/facts/`) was the only user of:
+**The case that surfaced it (Q42, 2026-11-06; paths as they were then).** The body-facts table (now `compiler/checker/wiring/body/facts/`) was the only user of:
 - eight pass-join functions in `lookup/pass-views.ts`;
 - `RecordedBody` with its types in `body-records.ts`;
 - `instantiatedRead` in `checked-field.ts`;
 - all of `types/instantiation.ts`.
 
-Moving them into the folder made the table readable in one place. The scan below showed it was a pattern, and `plan.md` (this folder) reorganized the tree by feature. `folders-plan.md` then regrouped wide folders and the loose files beside sub-folders.
+Moving them into the folder made the table readable in one place. The scan below showed it was a pattern, and `plan.md` (this folder) reorganized the tree by feature. `folders-plan.md` then regrouped wide folders and the loose files beside sub-folders. A second pass (`docs/work/cohesion/`, 2026-11-27) took the scan to zero and put it in verify.
 
 ## The scan
 
-```
-tsm cohesion --exclude '**/*.test.ts' --exclude '**/*.test-kit.ts' --exclude '**/*.bench.ts' --max-loose-files 4 src
-```
-
-It reports five rules:
+`npm run cohesion` runs `tsm cohesion` (ts-refactor) when a `tsm` is on `PATH`, and `npm run verify` runs it; without `tsm` it is skipped. The repository's `tsm.json` holds every flag, so the plain command is the whole check, and `check: true` makes any violation fail the build. Its rules:
 - **Misplaced exports:** every user of an export sits under one folder (their deepest common folder), and the export doesn't live there.
+- **Misplaced units:** the same, for a file or folder listed as a unit, judged whole.
 - **Crowded folders:** more than 10 files and sub-folders directly inside a folder.
-- **Loose files:** more than 4 files beside the sub-folders of a folder. Opt-in: checked only with `--max-loose-files`.
-- **Long files:** more than 500 lines of code.
+- **Long files:** more than 500 lines of code (lint holds files to 400 lines anyway).
 - **Wide files:** more than 10 exports in a file.
 
-Pass every check's flags. The saved scans omitted `*.bench.ts`, which adds one file each to `parser/` and `language-service/`.
+## Triage: `tsm.json`
 
-The output is candidates, not verdicts. Read each hit against the triage below.
+A hit is fixed by a move, merge, split or regroup, or it is encoded in `tsm.json`, beside a comment giving its reason. Each kind of keep has one key:
 
-## Triage
+| Kind of keep | Key |
+| --- | --- |
+| contracts and vocabularies (`syntax/`, `definition/`, `foundation/`, the checker's `surface/` and contexts), layer entry points, package exports | `contract`, listed per file; a glob only where every file it matches is a vocabulary |
+| coordinators and apps (cli commands, lsp providers, `compile.ts`, the checker's wiring, construct dispatchers) | `root`: their imports decide no home |
+| one function of a cohesive module; a feature folder kept whole across layers | `unit`, a file or a folder |
+| a folder whose entries are each one feature or layer | `max-entries-for` |
+| a file that is one vocabulary | `max-exports-for` |
+| tests, test kits, sweeps, benches, `test/`, `scripts/` | `exclude` |
 
-`plan.md` §1 lists the hits that stay, by kind:
-- contracts and vocabularies (`syntax/`, `definition/`, `language/`, `structures/`, `text/`, `diagnostics/`, `binder/entities.ts`, the checker's `surface/`);
-- layer entry points used by the layer above;
-- app-level helpers (`cli/`);
-- one function of a cohesive module;
-- an engine used by one construct;
-- a unit already at the lowest layer serving all its users.
-
-The reorganization added two kinds:
-- **Wired by a coordinator.** The checker's `wiring/` (program and body), lowering's `functions/index.ts` and the binder's `bind-module.ts` import every construct or table they compose. A unit only they use is still filed with its feature. `--root` on those coordinators would drop these hits.
-- **Feature over use site.** A feature folder gathered across layers (e.g. `checker/rules/expansion/`) keeps every part of its rule together, even when one part serves a single folder above it.
+Rules for editing it:
+- Add an entry only when a scan shows the hit it covers; an entry that no hit needs is dead (remove it, rescan, and the scan stays clean).
+- Prefer a fix to an entry. A `unit` or a folder-wide glob turns per-export detection off inside it, so it must not hide a misplacement a regroup made.
+- `.dependency-cruiser.mjs` reads the checker's surface list from the checker contracts here: one list, two tools.
+- `tsm move`, `move-symbol` and `merge` rewrite the paths in `tsm.json`; never hand-edit a path there.
 
 ## Before and after
 
-| Scan | Commit | Misplaced | Crowded | Loose | Wide |
-| --- | --- | --- | --- | --- | --- |
-| before (`tsm-cohesion.txt`) | `5a8a7a36` | 255 | 23 | | 43 |
-| after (`tsm-cohesion-after.txt`) | `2633776b` | 319 | 4 | | 44 |
-| folder shape, before (`tsm-cohesion-2.txt`, `--all`) | `16b7c1ff` | 319 | 2 | | 44 |
-| folder shape, after (`tsm-cohesion-3.txt`, `--all`) | `b08bbe5a` | 337 | 2 | 13 | 44 |
+| Scan | Commit | Misplaced | Crowded | Wide |
+| --- | --- | --- | --- | --- |
+| pass 1, before (`tsm-cohesion.txt`) | `5a8a7a36` | 255 | 23 | 43 |
+| pass 1, after (`tsm-cohesion-after.txt`) | `2633776b` | 319 | 4 | 44 |
+| folder shape, after (`tsm-cohesion-3.txt`) | `b08bbe5a` | 337 | 2 | 44 |
+| pass 2, before (`docs/work/cohesion/report.txt`, no `tsm.json`) | `2be83dce4` | 564 | 40 | 70 |
+| pass 2, after (with `tsm.json`) | phase 6 | 0 | 0 | 0 |
 
-The first three scans count only files as crowded; the last counts files and sub-folders. Its 2 crowded folders are by decision (below).
-
-Misplaced exports rose because sub-folders make each home deeper, again in the folder-shape pass (319 to 337). A function of a shared module that serves one sub-folder now counts, where before its user and its module shared a folder. The 319 break down as:
-
-| Kind | Hits |
-| --- | --- |
-| contracts | 81 |
-| layer entry points | 25 |
-| wired by a coordinator | 36 |
-| other | 121 |
-
-Nearly all of the "other" hits are §1 keeps of the last three kinds above (one function, engine, lowest layer).
-
-## What remains
-
-- **`binder/module/flow.ts`:** only `binder/constructs/` (expressions, statements) uses it, so it belongs there. `module/` and `constructs/` also import each other: `bind-module` wires the constructs, and the constructs use `local-binder`, `scope` and `flow`. Recheck that split.
-- **`checker/constructs/expressions/structs/variants.ts`:** its `checkVariantName` serves `access/` (names, member-access). The module also covers names of types in value position. Consider moving it to the expressions root.
-- **Wide files left by splits:**
-  - vocabularies: `checker/types/type/index.ts` (27), `syntax/statements/index.ts` (17), `checker/surface/checked-body.ts` (15);
-  - single-subject: `types/type/primitives.ts` (13), `types/written/pattern-types.ts` (13), `stdlib/values/results.ts` (13), `syntax/statements/targets.ts` (11), `runtime/interpreter/registers.ts` (11).
-- **Wide files the plan didn't triage**, also present in the first scan: `types/parts/type-parts.ts` (12), `types/unions/unions.ts` (12), `constructs/patterns/walk/parts.ts` (11), `resolution/choosing/candidates.ts` (11), `types/fitting/expected.ts` (11).
-- **Crowded, by decision:** `stdlib/` (22) has one folder per std module; `runtime/` (11) keeps its four contracts at its root, since inside `host/` they would make `host/` and `scheduler/` import each other.
-- **Loose files** (more than 4 beside sub-folders), 13 folders:
-  - by decision (`folders-plan.md`): `stdlib/`; `formatter/` (6: construct printers, peers of `expressions/`); `parser/grammar/` (5: categories and wiring beside the category folders); `completion/places/` (7) and `lsp/providers/` (8), one provider per file.
-  - files that are construct peers of one family folder, untriaged: `syntax/expressions/` (9, beside `literals/`), `parser/grammar/expressions/` (7, beside `literals/`), `constructs/patterns/walk/` (6, beside `kinds/`), `foundation/structures/` (9, beside `entries/`), `foundation/language/` (7, beside `well-known/`), `cli/` (8, beside `commands/`), `language-service/completion/` (8, beside `places/` and `presentation/`), `editor/lsp/` (5, beside `providers/`).
-
-## Open questions
-
-1. **Threshold.** Answered by the tool: tsm groups users by their deepest common folder.
-2. **Which seams are contracts.** Listed in `plan.md` §1. tsm can't skip them yet: a contract or root list given to the scan would.
-3. **A check in `npm run verify`.** Still open. It needs the triage above encoded first: `--root` for coordinators, contract folders skipped, and the stated exceptions.
-4. **Folder-izing.** A module that becomes `name/index.ts` takes in every unit only it uses, to a fixpoint.
+Pass 1's counts rose because sub-folders made homes deeper. Pass 2 fixed what it could and encoded the rest, so the numbers now mean "new since the triage".

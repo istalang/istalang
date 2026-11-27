@@ -11,7 +11,7 @@
  *   keys, and a function of the type alone, never of an alias it was written through or of what
  *   else the program declares (§4.6), so it is persisted. A union orders its variants by their
  *   members' table keys and names each by one, and an entry a declaration doesn't name is named by
- *   its own (type-table.ts).
+ *   its own (type-table/index.ts).
  * - Extern keys spell types their own way, stored (extern-keys.ts).
  * - Whether a type names only the std's declarations is read off the same walk, so a type spelled
  *   alike in two programs over one std is one type in both (std/std-lowering.ts).
