@@ -24,7 +24,8 @@ import { spanIn } from '../../compiler/syntax/tree/positions.ts';
 import { extentIn, fieldChildrenOf } from '../../compiler/syntax/tree/traversal.ts';
 import type { Printer } from '../printer.ts';
 import { standingIn } from './brackets.ts';
-import { blankBetween, hasComments, hugging, itemLines, parenthesized } from './lists.ts';
+import { blankBetween, hasComments, itemLines } from './item-lines.ts';
+import { hugging, parenthesized } from './lists.ts';
 
 const { hardline, ifBreak, indent, line } = builders;
 

@@ -7,7 +7,7 @@ import { builders } from 'prettier/doc';
 import type { SyntaxNode } from '../../compiler/syntax/tree/index.ts';
 import { extentIn } from '../../compiler/syntax/tree/traversal.ts';
 import { lineMapOf } from '../../foundation/text/line-map.ts';
-import { blankBetween } from '../layout/lists.ts';
+import { blankBetween } from '../layout/item-lines.ts';
 import type { Printer } from '../printer.ts';
 
 const { join } = builders;
