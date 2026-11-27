@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-11-23
+last_updated: 2026-11-27
 tags: [reuse, values, equality, maps, json, natives, runtime]
 ---
 
@@ -34,7 +34,7 @@ tags: [reuse, values, equality, maps, json, natives, runtime]
 - tell whether a constant computed again has the form lowering emits alike (map order and lambdas by identity) → `sameForm` (`src/compiler/checker/surface/declared/constant-form.ts`)
 - define `==` and structural map hashing over a value representation → `ValueSemantics` (`src/foundation/language/values/index.ts`)
 - order two `bigint`s or UTF-16 `string`s → `compareOrdered` (`src/foundation/language/values/order.ts`)
-- find the `json.Json` type entry, the variant each of its union's members is (found by what the variant holds), or test if a `Value` is `Json` → `jsonTypeIn`, `jsonTypeOf`, `isJsonValue` (`src/definition/values/json-values.ts`)
+- find the `json.Json` type entry, the variant each of its union's members is (found by what the variant holds) → `jsonTypeOf` (`src/definition/values/json-values.ts`)
 - convert between `json.Json` values, JSON text, and host JS values → `jsonText`, `jsonOfText`, `plainOfJson` (deeply frozen, the same object for an array or map it met before; `forgetPlainOf` as one changes in place), `jsonOfPlain` (`src/definition/values/json-values.ts`)
 - give the `Json` an instance wrote a value as before, per type, held for good and forgotten as the value changes in place → `WrittenJson` (`src/runtime/run/holders/written-json.ts`), a run's as `Lifetimes.written`, reached by natives as `NativeEncodings` (`src/runtime/natives/run-capabilities.ts`)
 

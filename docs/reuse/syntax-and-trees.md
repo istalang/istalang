@@ -102,7 +102,7 @@ tags: [reuse, syntax, ast, scanner, parser, operators]
 ### Add a word a grammar position starts with
 
 1. Add it to the position's list in `src/compiler/syntax/tokens/words/grammar-words.ts`. A head's new modifier goes in its group in `modifierGroups` (`syntax/tokens/words/modifiers.ts`) instead, and the lists, `followers`, the parser and every printer read it from there; the VS Code grammar's `modifier` rule lists a contextual one.
-2. Give it a parselet in that position's table: a keyword in the table by token kind, a contextual word in the position's `WordParselets`, declining with `undefined` where what follows makes it a name. Either table fails to compile until it does. A statement word also needs its place in `statementWordPlaces` (`syntax/items.ts`).
+2. Give it a parselet in that position's table: a keyword in the table by token kind, a contextual word in the position's `WordParselets`, declining with `undefined` where what follows makes it a name. Either table fails to compile until it does. A statement word also needs its place, block or both, beside `moduleItemWords` (`syntax/items.ts`).
 3. Completion offers it there with no edit; add it to `wordNeeds` (`completion/places/grammar/words.ts`) only if it means something in some surroundings alone.
 
 ### Add a syntax node kind

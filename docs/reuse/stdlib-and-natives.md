@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-11-24
+last_updated: 2026-11-27
 tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 ---
 
@@ -63,5 +63,5 @@ tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 ### Add a native capability
 
 1. Define `NativeXxx` and `WithXxx` in `src/runtime/natives/run-capabilities.ts` (a part of the running instance) or `instance-capabilities.ts` (other instances, contexts, tests), and add `WithXxx` to `NativeCapabilities` in `src/runtime/natives/index.ts`.
-2. Build and wire the capability for a run in `contextOf` (`src/runtime/run/externs.ts`).
+2. Build and wire the capability for a run in the context `bindNatives` builds (`src/runtime/run/externs.ts`).
 3. Type the natives that use it as `Native<NativeContext & WithXxx>` / `Natives<NativeContext & WithXxx>`.
