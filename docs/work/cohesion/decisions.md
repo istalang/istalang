@@ -31,7 +31,7 @@ tags: [cohesion, refactor, plan]
 - **`snapshot/` under `host/`:** `hearsNothing` moves into `restore.ts`. **`definition/operands.ts`** is split into frame-local operands and table ids. **`lsp/providers/`** gets an `edits/` sub-folder.
 - **Rows the reports disagree on** (`heldTypes`, `namesMemberParameter`, and the like): phase 0 decides each one in the work lists.
 - **Scan cost:** the whole-project scan runs in verify, in about 4 s. A scan limited to some paths miscounts users, so it is not used.
-- **tsm in verify:** verify calls `tsm` as a globally installed command, with nothing vendored and no devDependency (user, 2026-11-27).
+- **tsm in verify:** verify runs `tsm cohesion` when a global `tsm` is on `PATH`, and skips it without failing otherwise (`if command -v tsm >/dev/null; then tsm cohesion; fi`: a failing scan still fails verify when tsm exists). Nothing is vendored and there is no devDependency (user, 2026-11-27).
 - **tsm.json entries:** each phase adds the ENCODE entries its moves make true, in the same commit (phase 0's deviation). Phase 6 only turns `check` on and adds the scan to verify.
 
 ## Replay
