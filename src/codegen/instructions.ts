@@ -121,7 +121,7 @@ function pathOf(place: Place): string {
   );
 }
 
-/** The helper writing a place, by its root's kind (runtime/run/places.ts). */
+/** The helper writing a place, by its root's kind (runtime/run/compiled/places.ts). */
 const storeHelpers = {
   register: 'storeRegister',
   cell: 'storeCell',

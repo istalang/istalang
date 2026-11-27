@@ -19,7 +19,7 @@ import {
   type Value,
 } from '../../../../definition/values/values.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { Instance } from '../../../run/instances.ts';
+import type { Instance } from '../../../run/instances/instances.ts';
 import { Cell } from '../../../run/objects/cell.ts';
 import { Execution } from '../../../run/objects/execution.ts';
 import { Future } from '../../../run/objects/future.ts';

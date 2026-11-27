@@ -18,13 +18,13 @@ interpreter; a live run is a run that never commits.
 
 - Every instance is a `Run` (`run/run.ts`) of its own: its objects, ready queue, timers, transients,
   holders' counts, and the emitted program instantiated over it (`function(rt)`, compiled once per
-  program, `run/instantiation.ts`), so nothing one instance holds is ever another's. A run's `instance` names it and says whether it is durable
+  program, `run/compiled/instantiation.ts`), so nothing one instance holds is ever another's. A run's `instance` names it and says whether it is durable
   (ista) or the live run a host started.
-- Runs meet only through a `World` (`run/world.ts`): a call into a context, a spawn, a wait on an
+- Runs meet only through a `World` (`run/instances/world.ts`): a call into a context, a spawn, a wait on an
   instance's end, each given the future it settles. What crosses is a sendable value, deep-copied
   (`copied`), so no composite is counted by two runs.
 - **Arrivals.** Whatever reaches a run from outside (an answer, an end, a host's filling, a mock's
-  answer from another instance) arrives as a turn of its own (`Arrivals.arrive(object, turn)`, `run/arrivals.ts`), never
+  answer from another instance) arrives as a turn of its own (`Arrivals.arrive(object, turn)`, `run/instances/arrivals.ts`), never
   inside another run's step. The turn names the object it acts on, and acts on it in whichever run
   of the instance it lands in: once a rerun replaced the run (below, `Arrivals.succeededBy`), on the object
   of the same id its snapshot read back. The world advances instances in the order their oldest
@@ -44,10 +44,10 @@ Decision 6 of the ir-first design gives the run primitives only (`run/run-primit
 capability the prelude's natives call). A future is the run's object, a token that settles once
 and then calls what the prelude keeps waiting on it (`_wait`): a call's, a host's filling, a
 timer's (`time.at`; the timers due at one instant settle as one event, in the order set,
-`run/timers.ts`), a watch on a referent's disposal (`disposed()`, `Run.disposedOf`), on a call's
+`run/executions/timers.ts`), a watch on a referent's disposal (`disposed()`, `Run.disposedOf`), on a call's
 (`disposing()`, `Executions.disposingOf`, with its priority resume) or on another instance's end
-(`run/end-watches.ts`). Futures one event settles call what waits on them in its order
-(`run/settling.ts`). The other primitives are park and unpark of an execution, `_later` (enqueue a
+(`run/instances/end-watches.ts`). Futures one event settles call what waits on them in its order
+(`run/executions/settling.ts`). The other primitives are park and unpark of an execution, `_later` (enqueue a
 closure call), weak references, cells, stopping a disposed call and, in a test build, function
 slots, which the testing library makes its mocks of.
 Everything above them is Istalang in the prelude:
@@ -110,7 +110,7 @@ Everything above them is Istalang in the prelude:
 follow (closures held in a resolver; a slot's queue read back through weak references): callers read
 it as a native, with exactly the summary its extern predecessor had (spec §5.5).
 
-## Holders and disposal (`run/lifetimes.ts`)
+## Holders and disposal (`run/holders/lifetimes.ts`)
 
 - Lowering places every hold and let-go; the run only counts and acts. **Counted** values (their
   type reaches a disposable) are counted per holder, on the object for a run object and in a
@@ -133,10 +133,10 @@ it as a native, with exactly the summary its extern predecessor had (spec §5.5)
 - An instance finishes in the segment its root returns in (`Run.finish`): readied calls dropped,
   suspended ones stopped and what holds the outcome let go of, then its context constants, last
   made first, each disposed before the next, a read of one let go of panicking
-  (`run/context-constants.ts`); a disposal panicking there ends the instance panicked. A terminated
+  (`run/instances/context-constants.ts`); a disposal panicking there ends the instance panicked. A terminated
   one finishes the same way, from where it stood before its failed segment.
 - A weak reference refers to nothing from the moment its referent's last holder lets go, before its
-  disposal in that round (`referentOf`, `run/weak-references.ts`).
+  disposal in that round (`referentOf`, `run/holders/weak-references.ts`).
 
 ## Segments and commits (`host/durable-world.ts`)
 
@@ -149,7 +149,7 @@ it as a native, with exactly the summary its extern predecessor had (spec §5.5)
   spawns nothing), its end told to watchers, its log records (to the host's reports, or to the
   `Advanced` of a host call advancing it). A panicked segment never happened (spec §14): it commits
   the instance as it stood before, and its end alone leaves it, the calls still waiting hearing
-  its panic. A panic unwinds to the run's outermost guarded call (`run/panic-guard.ts`), even from an
+  its panic. A panic unwinds to the run's outermost guarded call (`run/executions/panic-guard.ts`), even from an
   async call started within another, so no code of the instance runs past it, a host extern call
   included.
 - **Inputs.** What starts a segment and every turn it takes as it runs is an input of it
@@ -178,7 +178,7 @@ it as a native, with exactly the summary its extern predecessor had (spec §5.5)
   await that would commit it, named by the call that parked last.
 - Extern constants are read once per instance and kept as its context constants (spec §17.2).
 
-## Function slots (`run/slots.ts`, `run/remote-calls.ts`)
+## Function slots (`run/instances/slots.ts`, `run/instances/remote-calls.ts`)
 
 In a Definition built to run tests (spec §18), the run's one mocking primitive: a function value
 bound to a function-table entry's slot runs in place of the entry's calls. The testing library

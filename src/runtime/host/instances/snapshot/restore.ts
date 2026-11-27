@@ -24,17 +24,17 @@ import type { Value } from '../../../../definition/values/values.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { Refusal } from '../../../refusal.ts';
-import type { InstanceEnd } from '../../../run/instances.ts';
-import type { Invocation } from '../../../run/invocations.ts';
+import type { InstanceEnd } from '../../../run/instances/instances.ts';
+import type { Invocation } from '../../../run/instances/invocations.ts';
 import { Cell } from '../../../run/objects/cell.ts';
 import { Execution, type Frame } from '../../../run/objects/execution.ts';
 import { Future, waitingValues } from '../../../run/objects/future.ts';
 import { Reference, type Step } from '../../../run/objects/reference.ts';
 import { Resource } from '../../../run/objects/resource.ts';
 import type { RunObject } from '../../../run/objects/run-object.ts';
+import { TransientScope } from '../../../run/objects/transient-scope.ts';
 import { WeakReference } from '../../../run/objects/weak-reference.ts';
 import type { Run } from '../../../run/run.ts';
-import { TransientScope } from '../../../run/transient-scope.ts';
 import type { PersistedObject, PersistedRegister, Snapshot } from './format.ts';
 
 /**
@@ -310,7 +310,7 @@ function fittingEntry(
 
 /**
  * The transients' scope of a persisted execution: the cells it kept, then its frame's own shares,
- * which its transient registers hold (run/transients.ts).
+ * which its transient registers hold (run/executions/transients.ts).
  */
 function transientsOf(
   entry: CodeFunction,

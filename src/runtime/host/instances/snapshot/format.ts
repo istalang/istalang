@@ -158,7 +158,9 @@ const body = z.strictObject({
   /** The calls into it still running, by their futures: its spawned call, `root`, among them. */
   invocations: z.array(z.strictObject({ future: objectId, root: z.boolean() })),
   contextConstants: z.array(z.tuple([z.string(), value])),
-  /** The functions bound to entries' slots in a test (§18, run/slots.ts), oldest first. */
+  /**
+   * The functions bound to entries' slots in a test (§18, run/instances/slots.ts), oldest first.
+   */
   bindings: z.array(z.strictObject({ id: bindingId, target: functionId, bound: value })),
 });
 

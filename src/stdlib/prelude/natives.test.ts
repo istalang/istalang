@@ -1,7 +1,7 @@
 /**
  * The prelude's natives; their binding to the declared externs is checked with every std module's
  * (stdlib/natives.test.ts), and its operators, primitive operations, with the run's
- * (runtime/run/primitives.test.ts).
+ * (runtime/run/compiled/primitives.test.ts).
  */
 
 import { describe, expect, it } from 'vitest';

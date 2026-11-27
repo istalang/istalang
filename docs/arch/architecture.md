@@ -316,8 +316,7 @@ src/
   definition/           contract: the compiled program (docs/arch/definition.md): its tables (tables/: their shapes,
                         the function table and types), operands and extern keys; values/ (persisted values, read through their
                         declarations, JSON as values, their `==` and map keys, instance handles, a value rebuilt with parts
-                        replaced: replacing.ts, the JSON each value was written as, which `json.encode` gives again on every
-                        runtime: written-json.ts); formats/ (the canonical JSON codec and the versioned
+                        replaced: replacing.ts); formats/ (the canonical JSON codec and the versioned
                         envelope every persisted text goes through); validation/ (what load checks beyond the shapes: every
                         index the tables hold inside its table and no handle in a constant (references.ts), each code entry's
                         operands, the entries a purpose names held to the call rule (index.ts), every owned register let go of
@@ -348,12 +347,17 @@ src/
       boundary/         values crossing to the host: host-natives.ts (host externs, against JSON, as natives, and the filling
                           of a host's futures), starts.ts (a start by key, its arguments from JSON),
                           extern-signatures.ts (one name, one type across deploys)
-    run/                one Run per instance (run.ts): the emitted program instantiated over it, its objects (objects/), ready
-                        queue, timers, host fillings and arrivals, executions parked on frame records; world.ts (the World seam
-                        runs meet through); instances.ts (an instance, and how its end crosses: a plain ending); lifetimes.ts
-                        (counts, shared marks, rounds newest first, natives' results adopted by type, restored holders);
-                        natives.ts and run-primitives.ts (natives bound with their capabilities; the run's own primitives, the `run` capability);
-                        traces.ts (a JavaScript stack read as the program's frames, and printed as a trace)
+    run/                one Run per instance (run.ts): the emitted program instantiated over it, its objects (objects/); natives.ts
+                        and run-primitives.ts (natives bound with their capabilities; the run's own primitives, the `run`
+                        capability)
+      holders/          lifetimes.ts (counts, shared marks, rounds newest first, natives' results adopted by type, restored
+                          holders), disposal, weak references, resources, and the JSON each value was written as, which
+                          `json.encode` gives again on every runtime (written-json.ts)
+      compiled/         what compiled code calls: places, value builders, primitives, closure calls, instantiation, and
+                          traces.ts (a JavaScript stack read as the program's frames, and printed as a trace)
+      executions/       executions parked on frame records, the ready queue, settling, timers, transients
+      instances/        instances.ts (an instance, and how its end crosses: a plain ending); world.ts (the World seam runs
+                          meet through); invocations, context constants, end watches, arrivals, remote calls, slots
   stdlib/               std-sources.ts: the one list of std modules, each name with its embedded source, where a module's name is spelled unless the language names it by role; stdlib-loader.ts: the std ModuleLoader (simple name → source) and the roles, read from the list alone, so compiling imports no native (a cruiser rule); std-modules.ts: each module with its natives (std-module.ts: natives built from keys bound to the name, which key its functions and its own types); natives.ts: every std native in one table, derived from the list; values/arguments.ts: the values natives read; values/results.ts: what they return, built as the declared result says; positions.ts: what an index, a range, `at` and `slice` select of an array or a string; prelude/ and one folder per std module: <module>.ista + natives.ts when it has any (keys built by definition/extern-key.ts, as lowering's are; futures, resolvers, waits and slots are the prelude's own Istalang, over the run's own primitives, the `run` capability its natives in prelude/run-natives.ts call)
   formatter/            SyntaxTree → canonical text (format.ts, the `istalang/formatter` entry): one printer table per family of
                         constructs, comments/ (the comments printed, and the node each prints with: comment-placement.ts),

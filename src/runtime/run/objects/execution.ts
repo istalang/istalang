@@ -5,10 +5,10 @@
 
 import type { Label } from '../../../definition/operands.ts';
 import type { Value } from '../../../definition/values/values.ts';
-import type { Instance } from '../instances.ts';
-import { TransientScope } from '../transient-scope.ts';
+import type { Instance } from '../instances/instances.ts';
 import { Future } from './future.ts';
 import { RunObject } from './run-object.ts';
+import { TransientScope } from './transient-scope.ts';
 
 export class Execution extends RunObject {
   frame!: Frame;
