@@ -27,7 +27,8 @@ import {
   functionDefinition,
 } from '../../../../definition/tables/functions.ts';
 import { type TypeDefinition, typeDefinition } from '../../../../definition/tables/types.ts';
-import { type Value, value } from '../../../../definition/values/values.ts';
+import { value } from '../../../../definition/values/on-disk.ts';
+import type { Value } from '../../../../definition/values/values.ts';
 import { nodesReachedFrom } from '../../../../foundation/structures/graphs/reachable.ts';
 import { addToGroup } from '../../../../foundation/structures/groups.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';

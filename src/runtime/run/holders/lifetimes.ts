@@ -31,12 +31,12 @@ import {
   type TypeDefinition,
   type TypeReference,
 } from '../../../definition/tables/types.ts';
+import { forgetDepth } from '../../../definition/values/depth.ts';
 import type { RuntimeValues } from '../../../definition/values/equality.ts';
 import { forgetPlainOf } from '../../../definition/values/json-values.ts';
 import {
   type CompositeValue,
   childValues,
-  forgetDepth,
   isComposite,
   type Value,
 } from '../../../definition/values/values.ts';

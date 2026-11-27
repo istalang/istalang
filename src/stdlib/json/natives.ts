@@ -26,7 +26,8 @@ import {
   jsonTypeOf,
   plainOfJson,
 } from '../../definition/values/json-values.ts';
-import { externValue, handleTarget, type Value } from '../../definition/values/values.ts';
+import { externValue, handleTarget } from '../../definition/values/kinds.ts';
+import type { Value } from '../../definition/values/values.ts';
 import { codecHelpers } from '../../foundation/language/well-known/codecs.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';

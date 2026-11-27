@@ -16,7 +16,7 @@ import { encodeJson } from '../../../../definition/formats/codec.ts';
 import { functionKeyOf } from '../../../../definition/function-keys.ts';
 import { type Renumbering, renumbered } from '../../../../definition/references.ts';
 import { type Definition, tables } from '../../../../definition/tables/index.ts';
-import { value } from '../../../../definition/values/values.ts';
+import { value } from '../../../../definition/values/on-disk.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 
 /** The spelled keys of a Definition's functions and types, in the order it numbers them so far. */

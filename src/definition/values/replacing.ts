@@ -1,7 +1,7 @@
 /**
  * A value rebuilt with some of its parts replaced: the one walk every such map over a value's parts
  * takes. It keeps a stack of its own, since a value in memory may nest deeper than the host's stack
- * holds (values.ts, `maximumDepth`).
+ * holds (depth.ts, `maximumDepth`).
  */
 
 import { pushAll } from '../../foundation/structures/stack.ts';

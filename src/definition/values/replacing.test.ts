@@ -6,13 +6,13 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { depthOf } from './depth.ts';
+import { handleTarget } from './kinds.ts';
 import { replacingParts } from './replacing.ts';
 import { nested, valueArbitrary } from './values.test-kit.ts';
 import {
   type CompositeValue,
   childValues,
-  depthOf,
-  handleTarget,
   isComposite,
   type Value,
   withChildValues,

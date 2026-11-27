@@ -12,9 +12,9 @@ tags: [reuse, values, equality, maps, json, natives, runtime]
 
 ## Units
 
-- narrow a `Value` to composite, array, map or closure → `isComposite`, `elementsOf`, `mapValueOf`, `handleTarget`, `closureOf` (`src/definition/values/values.ts`)
-- make a handle to a heap object, or a value of an extern type holding its payload → `handleTo`, `externValue` (`src/definition/values/values.ts`)
-- read or replace a composite's children or depth, or get the maximum persisted value depth → `childValues`, `withChildValues`, `depthOf`, `maximumDepth`, `samePayload` (`src/definition/values/values.ts`)
+- narrow a `Value` to composite, array, map or closure → `isComposite` (`src/definition/values/values.ts`), `elementsOf`, `mapValueOf`, `handleTarget`, `closureOf` (`src/definition/values/kinds.ts`)
+- make a handle to a heap object, or a value of an extern type holding its payload → `handleTo`, `externValue` (`src/definition/values/kinds.ts`)
+- read or replace a composite's children or depth, or get the maximum persisted value depth → `childValues`, `withChildValues` (`src/definition/values/values.ts`), `depthOf`, `maximumDepth` (`src/definition/values/depth.ts`)
 - rebuild a value with some of its parts replaced, at any depth, on a stack of its own → `replacingParts` (`src/definition/values/replacing.ts`)
 - build a struct, read a struct or variant field by name, or read the selected variant → `structOf`, `fieldValueOf`, `declaredVariant` (`src/definition/values/declared-values.ts`)
 - look up a type argument or a named `TypeId` → `typeArgumentOf`, `namedType` (`src/definition/values/declared-values.ts`)
@@ -28,7 +28,7 @@ tags: [reuse, values, equality, maps, json, natives, runtime]
 - write a part of a value in place where nothing else holds it, every value from its root down → `Lifetimes.withPart`, `Lifetimes.opened` (`src/runtime/run/holders/lifetimes.ts`); change an array or map a native takes by `&` → the `ValueChanges` its `context.changes` gives (`src/runtime/run/externs.ts`), which keeps what it stores by type (`Lifetimes.keepItems`); copy a value for a holder no count sees → `copied` (`src/definition/values/replacing.ts`)
 - read a nested part of a compile-time `ConstantForm` along a target's steps (a struct pattern's rest built by name), or build a duration form → `formAt`, `durationForm`; the value a literal writes, `Unit`'s and `none`'s → `literalForm`, `unitForm` (`src/compiler/checker/surface/constant-form.ts`)
 - compare runtime `Value`s with `==` or build a `MapValue` → the run's `values` (`Run.values`, a native's `context.values`), the one `valueSemanticsOf(functions)` per program (`src/definition/values/equality.ts`): `equal`, `mapOf`; a map whose keys hold no closure, built outside a program (a JSON object's, a regex's named groups) → `closureFreeMap`
-- look up an entry in a runtime `MapValue`, or build one → `entryPosition`, `entryValue`, `mapOf`; set or delete an entry of a map nothing else holds, keeping its table → `setEntryInPlace`, `deleteEntryInPlace`; copy a map with its table → `copiedMap`; forget what was derived from a value changed in place → `forget`, all of the program's `RuntimeValues` (`src/definition/values/equality.ts`), and `forgetDepth` (`src/definition/values/values.ts`)
+- look up an entry in a runtime `MapValue`, or build one → `entryPosition`, `entryValue`, `mapOf`; set or delete an entry of a map nothing else holds, keeping its table → `setEntryInPlace`, `deleteEntryInPlace`; copy a map with its table → `copiedMap`; forget what was derived from a value changed in place → `forget`, all of the program's `RuntimeValues` (`src/definition/values/equality.ts`), and `forgetDepth` (`src/definition/values/depth.ts`)
 - compute a module constant or annotation, including constituent struct and enum defaults → `computeConstant` (`src/compiler/checker/rules/computation/index.ts`)
 - compare compile-time `ConstantForm`s with `==` or build constant maps → `formSemantics` (`src/compiler/checker/surface/constant-form.ts`)
 - tell whether a constant computed again has the form lowering emits alike (map order and lambdas by identity) → `sameForm` (`src/compiler/checker/surface/constant-form.ts`)
@@ -41,7 +41,7 @@ tags: [reuse, values, equality, maps, json, natives, runtime]
 ## One-way rules
 
 - Build and read structs, variants, `Optional`, `Result` and `Error` by declared name (`declared-values.ts`, `values/arguments.ts`, `values/results.ts`), never by positional index.
-- Narrow closures with `closureOf` and handles with `handleTarget`, and make handles with `handleTo` and extern values with `externValue` (`src/definition/values/values.ts`), never with ad-hoc `isComposite(v) && v.kind === ...` checks or `{ kind: 'handle' | 'extern', … }` literals.
+- Narrow closures with `closureOf` and handles with `handleTarget`, and make handles with `handleTo` and extern values with `externValue` (`src/definition/values/kinds.ts`), never with ad-hoc `isComposite(v) && v.kind === ...` checks or `{ kind: 'handle' | 'extern', … }` literals.
 - Values are immutable to everything but `Lifetimes.owned` (`src/runtime/run/holders/lifetimes.ts`) and `mapOf`'s own build: never mutate `fields`, `elements`, `entries` or `captures` elsewhere; write what `owned` gives, or rebuild with `withChildValues`.
 - Data keyed by a node's identity (summaries, hashes, maps' tables, the JSON written of it, the host's object of it) is forgotten by `Lifetimes.owned` as it gives a node to change in place: a new cache keyed by a composite joins it there, and a cache keeping values holds them for good (`WrittenJson`, which shares them).
 - A composite is shared by identity: a copy, a part a rebuild kept, a constant every instance reads, and a value in a snapshot restored twice in memory can be one object. Data keyed by a composite's identity (a `WeakMap`, as `values.ts`'s summaries) describes the value wherever it is; what describes one place or one instance's use of it is kept per instance, never on the value.
