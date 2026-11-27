@@ -96,21 +96,23 @@ src/
                                                                  function frames (function-frames.ts); and passes/, a field loop's passes (passes.ts) and the
                                                                  body holding a node, the passes of the field loops around it read as one (holding-body.ts,
                                                                  pass-views.ts)
-      surface/                                                   the models the surface names, contracts like the root's, one folder per subject: body/ (a
-                                                                 body as checked, checked-body.ts, its sugars and the core each stands for, sugars.ts, its
-                                                                 iterations, nested functions and conversions), calls/ (what calls resolved to,
-                                                                 resolved-call.ts, how they bind their arguments, call-bindings.ts, what they require and where
-                                                                 they stand, a call closed inside one instantiation, its requirements made their witnesses,
+      surface/                                                   the checked models, contracts like the root's, one folder per subject (which of them later
+                                                                 phases may import: tsm.json's contract list, see Layers): body/ (a body as checked,
+                                                                 checked-body.ts, its sugars and the core each stands for, sugars.ts, its iterations,
+                                                                 nested functions and conversions), calls/ (what calls resolved to, resolved-call.ts, how
+                                                                 they bind their arguments, call-bindings.ts, what they require and where they stand, a
+                                                                 call closed inside one instantiation, its requirements made their witnesses,
                                                                  witness-closing.ts), patterns/ (patterns and targets as checked, checked-pattern.ts, their
-                                                                 steps and tests), fields/ (how field reads reach their fields, checked-field.ts, the keys they
-                                                                 are given, which field a struct item gives, struct-items.ts), flow/ (a body's flow IR, the one
-                                                                 model of the order its code runs in and where its values go, flow-ir.ts, read as a graph in
-                                                                 flow-graph.ts), declared/ (computed constants, constant-form.ts, and literals as values,
-                                                                 derived JSON forms, annotations, declared types as laid out, the externs a host implements),
-                                                                 and at its root what tools ask by position, a body read at a node among it (denotation.ts);
-                                                                 beside it, how arguments fill parameters (resolution/choosing/binding/binding.ts) is surface
-                                                                 too, for tools judging a function value.
-                                                                 The folders below are the layers, lowest first (Layers); a folder holding several is a run of them:
+                                                                 steps and tests), fields/ (how field reads reach their fields, checked-field.ts, the keys
+                                                                 they are given, which field a struct item gives, struct-items.ts), flow/ (a body's flow
+                                                                 IR, the one model of the order its code runs in and where its values go, flow-ir.ts, read
+                                                                 as a graph in flow-graph.ts), declared/ (computed constants, constant-form.ts, and
+                                                                 literals as values, derived JSON forms, annotations, declared types as laid out, the
+                                                                 externs a host implements), and at its root what tools ask by position, a body read at a
+                                                                 node among it (denotation.ts); beside it, how arguments fill parameters
+                                                                 (resolution/choosing/binding/binding.ts) is surface too, for tools judging a function
+                                                                 value. The folders below are the layers, lowest first (Layers); a folder holding several
+                                                                 is a run of them:
       diagnostics/                                               the catalog: the codes every feature shares (index.ts), and a part per feature's blocks of codes
       types/                                                     the type model and the rules over types alone, by sub-feature, in layer order (Layers):
         type/                                                    representation: the types, a variable of an open system among them (a call's for a type
@@ -417,7 +419,7 @@ foundation/text · diagnostics           vocabularies every phase uses; definiti
 foundation/language · structures        beneath every layer; they import nothing
 ```
 
-- A phase or feature folder is used only through its entry module, which is named for what it does (`scanner/scan.ts`, `parser/parse.ts`). Nothing reaches into another folder's internals. The foundation folders (`foundation/text/`, `foundation/diagnostics/`, …) are small vocabularies, used module by module. The checker's surface is its entry and the models it names: `surface/` and the model files listed as checker contracts in `tsm.json`, which `.dependency-cruiser.mjs` reads as its surface list. Lowering reads them module by module.
+- A phase or feature folder is used only through its entry module, which is named for what it does (`scanner/scan.ts`, `parser/parse.ts`). Nothing reaches into another folder's internals. The foundation folders (`foundation/text/`, `foundation/diagnostics/`, …) are small vocabularies, used module by module. The checker's surface, what later phases may import of it, is its entry and the checker contracts `tsm.json` lists file by file, which `.dependency-cruiser.mjs` reads as its surface list: the checked models in `surface/` and the type-model files they name. `surface/` holds the checked models by subject; its files not listed are the checker-internal types those models name. Lowering reads the listed ones module by module.
 - Inside the checker, folders are layers too, from the type model up to the constructs: `diagnostics`, `types` (the model's sublayers: `type`, `identity`, `text` and `marks`, which import neither the other, `algebra`, `parts`, `written`, `variance`, `properties`, `fitting`; then `types/inference`, then `types/traits`), `resolution` (then `resolution/calls`), `rules` (`rules/flow`, then the rest), `constructs` (`agreement`, `patterns`, `narrowing`, `loops`, `declarations`, `closures`, `expressions`, `statements`, `desugaring`), `lookup`. A folder holding several layers is a contiguous run of them, so it is a layer as a whole too. A layer imports only those beneath it, so engines never import constructs. Its contracts, its entry, `contexts/` and `surface/` (the models later phases read), may be imported by every folder; they import nothing above the type model, but the body's contract (`contexts/body/body-context.ts`, `contexts/body/scopes.ts`, `contexts/body/locals.ts`), which names inference too, whose system of variables a constraint scope is, and which the type model and inference never import. `wiring/` (the modules that wire a body and a program together) imports every layer, and nothing imports it.
 - `syntax/` and `definition/` are contracts with high fan-in. Change them deliberately, and update every caller in the same change.
 - Mechanisms:
