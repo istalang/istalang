@@ -29,7 +29,7 @@
 
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
-import { type CoreExpression, isSugar } from '../../../contexts/body/sugars.ts';
+import { type CoreExpression, isSugar } from '../../../surface/body/sugars.ts';
 import type { Type } from '../../../types/type/index.ts';
 
 /** How an expression stands toward the current constraint scope. */

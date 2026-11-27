@@ -21,9 +21,9 @@ import type { Call } from '../../../syntax/expressions/calls/index.ts';
 import { bodyOf } from '../../../syntax/tree/index.ts';
 import { nodesUnder } from '../../../syntax/tree/traversal.ts';
 import { type Checker, checkProgram } from '../../check.ts';
-import { callsMadeWith, functionCallsWithin } from '../../contexts/calls/call-walks.ts';
 import type { JoinedBody } from '../denotation.ts';
 import { variantOfName } from '../fields/named-variants.ts';
+import { callsMadeWith, functionCallsWithin } from './call-walks.ts';
 import type { ResolvedCall } from './resolved-call.ts';
 
 /** Whether `call` names a variant without fields, bare or qualified, as checking chose it. */

@@ -18,11 +18,11 @@
 import type { ChainLink } from '../../surface/body/checked-body.ts';
 import type { AssignedPart } from '../../surface/body/checked-fit.ts';
 import type { CheckedFunction } from '../../surface/body/checked-function.ts';
+import type { IterationForm } from '../../surface/body/checked-iteration.ts';
 import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import type { FieldRead } from '../../surface/fields/checked-field.ts';
 import type { CheckedPattern, TargetBinding } from '../../surface/patterns/checked-pattern.ts';
 import type { FieldMember, Type } from '../../types/type/index.ts';
-import type { IterationForm } from './checked-iteration.ts';
 
 /** The type-bearing record families interpreted by settling and instantiation. */
 export interface FactSlots {

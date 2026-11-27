@@ -603,6 +603,12 @@
       // A call's spread and a literal's spread take their items through the one `itemsOf` (§3.3),
       // which records the copy lowering reads.
       "src/compiler/checker/constructs/expressions/collections/collections.ts",
+      // The three disjoint keys a call is recorded under (resolved site, function naming, implicit
+      // role), with `isCalling` the `ResolvedSite` guard.
+      "src/compiler/checker/surface/calls/call-sites.ts",
+      // Every export derives from the private `sugarKinds` list, so the sugar types, `isSugar` and
+      // the checked-children walks agree on what a sugar is.
+      "src/compiler/checker/surface/body/sugars.ts",
       // `rangeLeaf` and `rangeHolds` read bounds through the private `intValueOf`, so the walk and
       // member selection agree on what lies inside.
       "src/compiler/checker/constructs/patterns/walk/kinds/ranges.ts"

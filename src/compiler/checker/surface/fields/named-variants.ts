@@ -12,10 +12,10 @@ import { typeParametersOf } from '../../../syntax/declarations/type-parameters.t
 import { calledName } from '../../../syntax/expressions/calls/readings.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Checker } from '../../check.ts';
-import { entityInBody, type NameScope } from '../../contexts/body/chosen-names.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { outerLayoutOf } from '../../types/type/computed-types.ts';
 import { type FieldMember, nominalType, parameterType, type Type } from '../../types/type/index.ts';
+import { entityInBody, type NameScope } from '../body/chosen-names.ts';
 import type { VariantMember } from '../declared/checked-layout.ts';
 
 /**
