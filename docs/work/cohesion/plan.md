@@ -10,20 +10,24 @@ tags: [cohesion, refactor, plan, tooling]
 
 # Cohesion 2: reorganize, then hold it in verify
 
-**Approved 2026-11-27 (D1 yes, D2 wait for the tsm flags).** Input: [report.txt](report.txt) (main `2be83dce4`: 1068 files, 564 misplaced exports, 40 crowded folders, 70 wide files). Four researchers triaged every hit into FIX (move, merge, split, regroup) or ENCODE (a `tsm.json` root, contract or exception). Their reports in [research-raw/](research-raw/) are the work lists. [decisions.md](decisions.md) holds the cross-report rulings and the open decisions.
+**Revision 2, approved 2026-11-27** (D1 yes; the tsm flags of D2 shipped). Input: [report.txt](report.txt) (main `2be83dce4`: 1068 files, 564 misplaced exports, 40 crowded folders, 70 wide files). Four researchers triaged every hit into FIX (move, merge, split, regroup) or ENCODE (a `tsm.json` entry). Their reports are in [research-raw/](research-raw/). [decisions.md](decisions.md) holds the rulings that override them.
 
-Goal: `tsm cohesion --check` passes on `src/` with a `tsm.json` whose every entry has a stated reason, and `npm run verify` runs it. Every step is structural: no behaviour changes.
+Goal: `tsm cohesion --check` passes on `src/` with a JSONC `tsm.json` in which every entry has its reason beside it, and `npm run verify` runs it. A contract is listed per file; a glob is used only where every file it matches is a vocabulary. Every step is structural: no behaviour changes.
 
 ## Process
 
-Four structural partitions in worktrees, then one integration phase. The checker is one tree, so its two halves run one after the other. The other partitions own disjoint trees and run in parallel with the checker. Most edits are tsm commands, so a partition replays its recorded operations on the new main instead of hand-merging import conflicts ([decisions.md](decisions.md) §Replay). There is no QA, because nothing changes behaviour: typecheck, the build and the full test suite in my verify gate each merge. A cold reviewer root is forked once per partition, and its last fork does the merge review.
+The encoding comes first, because which flags tsm offers decides whether a row is FIX or ENCODE. Then the high-fan-in vocabulary splits land alone, so later partitions replay over them only once. Then the checker (two halves, one after the other) runs in parallel with the two other partitions, each in a worktree, each replaying its recorded operations when main moves ([decisions.md](decisions.md) §Replay).
 
-| Phase | Scope (work list) | Runs | Acceptance (falsifiable) |
+There is no QA, because nothing changes behaviour. Typecheck, the build and the full suite in my verify gate each merge. A fork of the reviewer root reviews each phase. A fresh cold reviewer does the merge review.
+
+| Phase | Scope | Runs | Acceptance (falsifiable) |
 |---|---|---|---|
-| 1. Checker: types, resolution, rules | [checker-b.md](research-raw/checker-b.md) | parallel with 3 and 4 | Every FIX row is applied or reported as a deviation. A scan shows only hits the report marks ENCODE under these homes, and no folder there has more than 10 entries unless the report names it as an exception. Typecheck, lint, knip, build and `test:std` are green. |
-| 2. Checker: constructs, wiring, surface, contexts, lookup, desugaring | [checker-a.md](research-raw/checker-a.md) | after 1 | Same criteria, for its homes. |
-| 3. Compiler (rest) and foundation | [compiler.md](research-raw/compiler.md) | parallel | Same criteria, plus the split of the syntax vocabularies by construct (D1). |
-| 4. Runtime, definition, stdlib, editor, formatter, cli | [rest.md](research-raw/rest.md) | parallel | Same criteria. |
-| 5. Encode and enforce | the four §5 proposals | after 1–4 | `tsm.json` holds the merged encoding for the final tree; `tsm cohesion` exits 0 with `check` on; `npm run verify` runs it; architecture.md, docs/reuse and done/cohesion/README.md match the tree. Merge review is clean. |
+| 0. Encoding and work lists | The tsm.json schema, agreed with solu (D2); one source for which checker files are contracts and surface (decisions.md); the four reports reconciled into one work list per phase | first | Every report row appears in exactly one work list: as FIX with its phase, or as ENCODE with a flag tsm ships and its reason. Superseded rows are marked. |
+| 1. Vocabularies | D1's syntax split by construct, and the other high-fan-in splits in compiler.md (`memo/`, `entities/`, `program.ts`, the well-known split, tokens into syntax) | after 0 | Its work list is applied. A whole-project scan has no hit that main lacks. Typecheck, lint, knip, build and `test:std` are green. |
+| 2. Checker: types, resolution, rules | work list 2 (from checker-b.md) | after 1, parallel with 4 and 5 | Same criteria. |
+| 3. Checker: the rest | work list 3 (from checker-a.md) | after 2 | Same criteria. |
+| 4. Compiler (rest) and foundation | work list 4 (from compiler.md) | after 1 | Same criteria. |
+| 5. Runtime, definition, stdlib, editor, formatter, cli | work list 5 (from rest.md) | after 1 | Same criteria. |
+| 6. Enforce | `tsm.json` for the final tree; `cohesion` added to verify | after 2–5 | `tsm cohesion` exits 0; verify runs it; architecture.md, docs/reuse and done/cohesion/README.md match the tree; the merge review is clean. |
 
-In-scope cleanup rides with each partition: unused exports, dead config entries, files over 400 lines that it touches, and duplications its report names. Behaviour-level fixes go to the [tracker](../tracker.md).
+Each phase updates the depcruise rules and docs for its own moves in the same commit, as AGENTS.md asks. Phase 6 does only a final consistency pass. In-scope cleanup rides with each partition: unused exports, dead config entries, files over lint's 400-line limit that it touches, and duplications its work list names. Behaviour-level fixes go to the [tracker](../tracker.md).
