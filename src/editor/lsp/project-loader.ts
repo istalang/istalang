@@ -4,7 +4,7 @@
  * one outside the project, is still checked.
  *
  * - An unsaved buffer (VS Code's `untitled:` documents) is a root of its own, a module no file
- *   holds and no import path names (its name is empty): its imports name modules from the
+ *   holds and no import path names (identified by its URI): its imports name modules from the
  *   project root, as it has no folder to climb from.
  * - Any other document that isn't a file (a std module shown read-only) is left to the features
  *   that need no program, as the program holds that module under its own id already.
@@ -25,7 +25,7 @@ export function projectProgramLoader(root: string): ProgramLoader {
   return (open, previous) => {
     const texts = new Map(
       [...open].flatMap(([module, text]) => {
-        const file = fileOfModule(module);
+        const file = fileOfModule(module, root);
         return file === undefined ? [] : [[file, text] as const];
       }),
     );
@@ -46,5 +46,5 @@ function unsavedBuffers(open: OpenTexts): readonly LocatedModule[] {
 }
 
 function buffer(id: ModuleId, text: string): LocatedModule {
-  return { id, name: '', label: id, read: () => text };
+  return { id, label: id, read: () => text };
 }

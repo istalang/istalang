@@ -5,12 +5,14 @@
 
 import { stdSourceOf } from '../../../stdlib/stdlib-loader.ts';
 import { stdSourceRequest } from '../client-protocol.ts';
-import { moduleIdOfUri } from '../locations.ts';
 import type { Provider } from './provider.ts';
 
 export const stdSource: Provider = {
   capabilities: {},
-  register: (connection) => {
-    connection.onRequest(stdSourceRequest, ({ uri }) => stdSourceOf(moduleIdOfUri(uri)) ?? null);
+  register: (connection, { documents }) => {
+    connection.onRequest(
+      stdSourceRequest,
+      ({ uri }) => stdSourceOf(documents.moduleOf(uri)) ?? null,
+    );
   },
 };

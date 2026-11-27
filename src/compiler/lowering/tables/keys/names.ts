@@ -1,6 +1,6 @@
 /**
  * The names a Definition gives what it lowers: qualified by the declaring module's canonical name
- * (`LocatedModule.name`), so traces and messages depend neither on where a module's file lives nor
+ * (its `ModuleId`), so traces and messages depend neither on where a module's file lives nor
  * on where the toolchain runs (docs/arch/definition.md, "Types and locations").
  *
  * - Names are labels for traces, identifying nothing: a declared type's entry is named by its
@@ -22,8 +22,6 @@ import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { IdentitySpelling } from '../../../checker/types/identity/type-keys.ts';
 import type { NominalDeclaration, Type } from '../../../checker/types/type/index.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
-import { programModule } from '../../../program/modules.ts';
 import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type {
@@ -52,7 +50,8 @@ type NamedDeclaration =
   | ContextConstantDeclaration;
 
 /**
- * A declaration's name, qualified by its module's canonical name: `time.delay`, `prelude.Optional`;
+ * A declaration's name, qualified by its module's canonical name: `/std/time.delay`,
+ * `/std/prelude.Optional`;
  * a top-level constant's is its first name's.
  */
 export function qualifiedNameOf(checker: LoweringChecker, declaration: NamedDeclaration): string {
@@ -64,12 +63,7 @@ export function declaredNameOf(
   checker: LoweringChecker,
   declaration: NamedDeclaration,
 ): { readonly module: string; readonly name: string } {
-  return { module: moduleName(checker, checker.moduleOf(declaration)), name: nameOf(declaration) };
-}
-
-/** The canonical name a module's declarations are qualified with. */
-function moduleName(checker: LoweringChecker, module: ModuleId): string {
-  return programModule(checker.program, module).name;
+  return { module: checker.moduleOf(declaration), name: nameOf(declaration) };
 }
 
 function nameOf(declaration: NamedDeclaration): string {

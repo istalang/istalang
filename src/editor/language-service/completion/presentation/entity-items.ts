@@ -135,7 +135,7 @@ const entityItems: Handlers<Presenting, Entity, [name: string], Shown> = {
     const imported = importedModule(checker, entity);
     return {
       kind: 'module',
-      ...(imported === undefined ? {} : { detail: imported.name }),
+      ...(imported === undefined ? {} : { detail: imported.id }),
       ...documented(documentationOf(checker, { kind: 'namespace', entity })),
       commit: goesOn,
     };

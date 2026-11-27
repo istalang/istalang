@@ -179,9 +179,9 @@ describe('delegate', () => {
       const { purpose, functions } = definition;
       const jobServer = purpose.kind === 'program' ? purpose.jobServer : undefined;
       const named = jobServer === undefined ? undefined : functions[jobServer]?.name;
-      return [named, functions.some((entry) => entry.name.startsWith('runtime._nextWork'))];
+      return [named, functions.some((entry) => entry.name.startsWith('/std/runtime._nextWork'))];
     };
-    expect(served(purchase)).toEqual(['runtime._serve', true]);
+    expect(served(purchase)).toEqual(['/std/runtime._serve', true]);
     const plain = compiledEncoded(
       lines(
         "import * as runtime from 'runtime'",
@@ -240,7 +240,7 @@ describe('delegate', () => {
     const { host, calls } = countingHost();
     const slowHost: HostExterns = {
       ...host,
-      'main.waitCancel(String)': (_arguments, call) => {
+      '/pkg/main.waitCancel(String)': (_arguments, call) => {
         const resolver = call.resolver();
         resolver.onCancel(() => {
           cancelled += 1;
@@ -275,7 +275,7 @@ describe('delegate', () => {
   it('cancels the jobs a runtime runs when it is disposed', async () => {
     let cancelled = 0;
     const pendingHost: HostExterns = {
-      'main.waitCancel(String)': (_arguments, call) => {
+      '/pkg/main.waitCancel(String)': (_arguments, call) => {
         call.resolver().onCancel(() => {
           cancelled += 1;
         });
@@ -315,7 +315,7 @@ describe('delegate', () => {
     const { host, calls } = countingHost();
     const phasedHost: HostExterns = {
       ...host,
-      'main.phase()': () => BigInt(phase),
+      '/pkg/main.phase()': () => BigInt(phase),
     };
     // By types, the job table's closures may hold `kept`: what closures capture isn't refined.
     const program = encodedDespiteCycles(

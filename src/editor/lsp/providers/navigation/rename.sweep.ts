@@ -37,8 +37,12 @@ import {
 } from '../../../language-service/navigation/declarations.ts';
 import { namesDenoting } from '../../../language-service/navigation/references.ts';
 import { renamingAt } from '../../../language-service/navigation/rename.ts';
-import { corpusProgram, sharedCorpusClient } from '../../corpus-client.test-kit.ts';
-import { moduleIdOfUri, rangeOf } from '../../locations.ts';
+import {
+  corpusDocumentsOf,
+  corpusProgram,
+  sharedCorpusClient,
+} from '../../corpus-client.test-kit.ts';
+import { rangeOf } from '../../locations.ts';
 import { projectProgramLoader } from '../../project-loader.ts';
 import type { TestClient } from '../../server.test-kit.ts';
 import { namesOf, positionOf } from './navigation.test-kit.ts';
@@ -120,7 +124,7 @@ function applied(edit: WorkspaceEdit, newName: string) {
   const texts = new Map<ModuleId, string>();
   const moved = new Map<string, number>();
   for (const [uri, edits] of Object.entries(edit.changes ?? {})) {
-    const module = moduleIdOfUri(uri);
+    const module = corpusDocumentsOf.moduleOf(uri);
     const { source } = programModule(corpusProgram, module).tree;
     const lines = lineMapOf(source);
     const offsets = edits
@@ -153,7 +157,7 @@ async function renamingProblems(
   client: TestClient,
   declaring: NamePlace,
 ): Promise<readonly string[]> {
-  const uri = declaring.module;
+  const uri = corpusDocumentsOf.uriOf(declaring.module);
   const { tree } = programModule(corpusProgram, declaring.module);
   const { source } = tree;
   const declaringAt = spanIn(tree, declaring.name.span);

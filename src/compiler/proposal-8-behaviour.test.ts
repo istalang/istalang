@@ -73,7 +73,7 @@ describe('proposal 8 behaviour table: kinds', () => {
         "import * as runtime from 'runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: await twice(2)",
       ),
     );
-    expect(modesOf(text, 'main.twice')).toEqual(['ista', 'live']);
+    expect(modesOf(text, '/pkg/main.twice')).toEqual(['ista', 'live']);
   });
 
   it('each entry of a function generic over its kind runs as its kind', async () => {
@@ -240,8 +240,8 @@ describe('proposal 8 behaviour table: kinds', () => {
       ),
     );
     const host = {
-      'main.get(String)': ([u]: readonly unknown[]) => Promise.resolve(`page ${String(u)}`),
-      'main.charge(String)': () => 7n,
+      '/pkg/main.get(String)': ([u]: readonly unknown[]) => Promise.resolve(`page ${String(u)}`),
+      '/pkg/main.charge(String)': () => 7n,
     };
     expect(await startToEnd(testRuntime({ externs: host }), delegated)).toEqual({
       kind: 'finished',
@@ -274,7 +274,7 @@ describe('proposal 8 behaviour table: kinds', () => {
         "import * as runtime from 'runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: await retry(fetchIsta, 3)",
       ),
     );
-    expect(modesOf(text, 'main.retry')).toEqual(['ista', 'live']);
+    expect(modesOf(text, '/pkg/main.retry')).toEqual(['ista', 'live']);
   });
 
   it('`retry` given a live function in ista code is refused, naming the call', () => {

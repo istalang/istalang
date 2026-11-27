@@ -4,19 +4,19 @@
       {
         "finished": "0",
         "hostCalls": [
-          "callback-holdings.makeLease() []",
-          "callback-holdings.dispose(callback-holdings.Lease) [\"lease-1\"]"
+          "/pkg/callback-holdings.makeLease() []",
+          "/pkg/callback-holdings.dispose(/pkg/callback-holdings.Lease) [\"lease-1\"]"
         ]
       },
       {
         "panicked": "boom",
-        "frame": "at callback-holdings._main (callback-holdings.ista:26:3)",
-        "hostCalls": ["callback-holdings.makeLease() []"]
+        "frame": "at /pkg/callback-holdings._main (/pkg/callback-holdings:26:3)",
+        "hostCalls": ["/pkg/callback-holdings.makeLease() []"]
       },
       {
         "terminated": "boom",
-        "frame": "at callback-holdings._main (callback-holdings.ista:26:3)",
-        "hostCalls": ["callback-holdings.dispose(callback-holdings.Lease) [\"lease-2\"]"]
+        "frame": "at /pkg/callback-holdings._main (/pkg/callback-holdings:26:3)",
+        "hostCalls": ["/pkg/callback-holdings.dispose(/pkg/callback-holdings.Lease) [\"lease-2\"]"]
       }
     ]
   },
@@ -36,7 +36,7 @@
     "steps": [
       {
         "finished": "0",
-        "hostCalls": ["extern-constant.seed []", "extern-constant.seed []"]
+        "hostCalls": ["/pkg/extern-constant.seed []", "/pkg/extern-constant.seed []"]
       },
       {
         "stored": ["run", "run/1", "run/2"]
@@ -54,9 +54,9 @@
   "extern-constant-type": {
     "steps": [
       {
-        "panicked": "The host gave what doesn't fit: extern-constant-type.limit: expected an integer, found a string",
-        "frame": "at extern-constant-type.limit (extern-constant-type.ista:5:8)",
-        "hostCalls": ["extern-constant-type.limit []"]
+        "panicked": "The host gave what doesn't fit: /pkg/extern-constant-type.limit: expected an integer, found a string",
+        "frame": "at /pkg/extern-constant-type.limit (/pkg/extern-constant-type:5:8)",
+        "hostCalls": ["/pkg/extern-constant-type.limit []"]
       }
     ]
   },
@@ -65,14 +65,14 @@
       {
         "finished": "\"hello ada | [[{\\\"id\\\":\\\"a\\\"},{\\\"id\\\":\\\"b\\\"}],{\\\"id\\\":\\\"c\\\"}]\"",
         "hostCalls": [
-          "codec-queue.send(T) [\"point 1\"]",
-          "host-codecs.greet(host-codecs.Name) [\"ada\"]",
-          "host-codecs.openAll() []",
-          "host-codecs.find() []",
-          "host-codecs.describeAll(prelude.Array<host-codecs.Lease>, prelude.Optional<host-codecs.Lease>) [[{\"id\":\"a\"},{\"id\":\"b\"}],{\"id\":\"c\"}]",
-          "host-codecs.release(host-codecs.Lease) [{\"id\":\"c\"}]",
-          "host-codecs.release(host-codecs.Lease) [{\"id\":\"b\"}]",
-          "host-codecs.release(host-codecs.Lease) [{\"id\":\"a\"}]"
+          "/pkg/codec-queue.send(T) [\"point 1\"]",
+          "/pkg/host-codecs.greet(/pkg/host-codecs.Name) [\"ada\"]",
+          "/pkg/host-codecs.openAll() []",
+          "/pkg/host-codecs.find() []",
+          "/pkg/host-codecs.describeAll(/std/prelude.Array</pkg/host-codecs.Lease>, /std/prelude.Optional</pkg/host-codecs.Lease>) [[{\"id\":\"a\"},{\"id\":\"b\"}],{\"id\":\"c\"}]",
+          "/pkg/host-codecs.release(/pkg/host-codecs.Lease) [{\"id\":\"c\"}]",
+          "/pkg/host-codecs.release(/pkg/host-codecs.Lease) [{\"id\":\"b\"}]",
+          "/pkg/host-codecs.release(/pkg/host-codecs.Lease) [{\"id\":\"a\"}]"
         ]
       }
     ]
@@ -82,9 +82,9 @@
       {
         "finished": "7",
         "hostCalls": [
-          "host-future.quote(String) [\"apple\"]",
-          "host-future.quote(String) [\"pear\"]",
-          "host-future.record(String, Int) [\"pair\",\"7n\"]"
+          "/pkg/host-future.quote(String) [\"apple\"]",
+          "/pkg/host-future.quote(String) [\"pear\"]",
+          "/pkg/host-future.record(String, Int) [\"pair\",\"7n\"]"
         ]
       }
     ]
@@ -113,7 +113,7 @@
         "waitingAt": [
           {
             "waypoint": "approval",
-            "location": "timer.ista:10:3"
+            "location": "/pkg/timer:10:3"
           }
         ]
       },
@@ -133,22 +133,22 @@
           {
             "instance": "run/1",
             "panicked": "not ready",
-            "frame": "at retry.child (retry.ista:9:19)"
+            "frame": "at /pkg/retry.child (/pkg/retry:9:19)"
           }
         ],
-        "hostCalls": ["retry.ready() []"]
+        "hostCalls": ["/pkg/retry.ready() []"]
       },
       {
         "stored": ["run", "run/1"]
       },
       {
         "panicked": "not ready",
-        "frame": "at retry.child (retry.ista:9:19)"
+        "frame": "at /pkg/retry.child (/pkg/retry:9:19)"
       },
       {},
       {
         "finished": "5",
-        "hostCalls": ["retry.ready() []"]
+        "hostCalls": ["/pkg/retry.ready() []"]
       },
       {
         "refused": "notPanicked"
@@ -176,7 +176,7 @@
         },
         "waitingAt": [
           {
-            "location": "spawn-inspect.ista:8:3"
+            "location": "/pkg/spawn-inspect:8:3"
           }
         ]
       },
@@ -201,7 +201,7 @@
     "steps": [
       {
         "panicked": "no",
-        "frame": "at spawn-panic._main (spawn-panic.ista:15:3)"
+        "frame": "at /pkg/spawn-panic._main (/pkg/spawn-panic:15:3)"
       },
       {
         "stored": ["run"]
@@ -233,7 +233,7 @@
           {
             "instance": "run/1",
             "panicked": "gave up on child's",
-            "frame": "at terminate.child (terminate.ista:13:3)"
+            "frame": "at /pkg/terminate.child (/pkg/terminate:13:3)"
           }
         ]
       },
@@ -242,21 +242,21 @@
       },
       {
         "panicked": "gave up on child's",
-        "frame": "at terminate.child (terminate.ista:13:3)",
+        "frame": "at /pkg/terminate.child (/pkg/terminate:13:3)",
         "waitingAt": [
           {
-            "location": "terminate.ista:12:3"
+            "location": "/pkg/terminate:12:3"
           }
         ]
       },
       {
         "terminated": "gave up on child's",
-        "frame": "at terminate.child (terminate.ista:13:3)",
+        "frame": "at /pkg/terminate.child (/pkg/terminate:13:3)",
         "logs": ["info disposed child's {}"]
       },
       {
         "terminated": "gave up on child's",
-        "frame": "at terminate.child (terminate.ista:13:3)"
+        "frame": "at /pkg/terminate.child (/pkg/terminate:13:3)"
       },
       {
         "refused": "notPanicked"
@@ -279,7 +279,7 @@
         "waitingAt": [
           {
             "waypoint": "approval",
-            "location": "timer.ista:10:3"
+            "location": "/pkg/timer:10:3"
           }
         ]
       },

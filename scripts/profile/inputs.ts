@@ -10,7 +10,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { ModuleId } from '../../src/compiler/program/module-ids.ts';
-import { moduleIdOf } from '../../src/compiler/program/module-ids.ts';
+import { projectModuleId } from '../../src/compiler/program/module-ids.ts';
 import type { LocatedModule, Program } from '../../src/compiler/program/program.ts';
 import { buildProgram } from '../../src/compiler/program/program.ts';
 import { languageModules } from '../../src/foundation/language/well-known/index.ts';
@@ -53,7 +53,7 @@ export function formBuilderEntry(): {
   readonly mainId: ModuleId;
   readonly mainBuffer: LocatedModule;
 } {
-  const mainId = moduleIdOf(new URL(`file://${formBuilderDir}/main-entry.ista`));
+  const mainId = projectModuleId('main-entry');
   const mainLines = [
     "import * as sup from './supplier.gen'",
     "import * as ord from './order.gen'\nimport * as runtime from 'runtime'",
@@ -67,7 +67,6 @@ export function formBuilderEntry(): {
     mainId,
     mainBuffer: {
       id: mainId,
-      name: 'main-entry',
       label: 'main-entry.ista',
       read: () => mainLines.join('\n'),
     },
@@ -95,10 +94,10 @@ export function programOf(
   isTest: boolean,
   previous?: Program,
 ): Program {
-  const id = moduleIdOf(new URL(`file:///project/${name}.ista`));
+  const id = projectModuleId(name);
   return buildProgram(
     {
-      roots: [{ id, name, label: `${name}.ista`, isTest, read: () => text }],
+      roots: [{ id, label: `${name}.ista`, isTest, read: () => text }],
       ...stdEnvironment(),
     },
     previous,

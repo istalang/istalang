@@ -2,10 +2,9 @@
  * Loads std modules (§19.2) by their simple names, such as `'time'`, from the list of std module
  * sources (std-sources.ts), which holds no natives: compiling a program needs none.
  *
- * A std module's id is `std:<name>`, a scheme no file can have, so a std module can never be
- * confused with a project file; a name that both this loader and the project's answer is ambiguous
- * (§13.1). Every module it loads is marked as shipped with the toolchain, so its externs need no
- * host.
+ * A std module's id is its path, `/std/<name>`, under a root no project file has, so a std module
+ * can never be confused with a project file; a name that both this loader and the project's answer
+ * is ambiguous (§13.1). Its id marks it as shipped with the toolchain, so its externs need no host.
  *
  * Language roles supply the prelude, the primitive homes, and the std declarations that syntax,
  * codecs, lifetimes and testing require. An ordinary module sees their public names through
@@ -16,10 +15,15 @@
  * a program can't be built without its prelude.
  */
 
-import type { ModuleId } from '../compiler/program/module-ids.ts';
-import { stdModuleIdOf, stdNameOf } from '../compiler/program/module-ids.ts';
+import {
+  isStdModuleId,
+  type ModuleId,
+  stdModuleId,
+  stdNameOf,
+} from '../compiler/program/module-ids.ts';
 import type { LocatedModule, ModuleLoader, ProgramOptions } from '../compiler/program/program.ts';
 import { type LanguageModule, languageModules } from '../foundation/language/well-known/index.ts';
+import { stdScheme } from '../foundation/language/well-known/std-paths.ts';
 import { stdLiterals } from './std-literals.ts';
 import { stdModuleSources } from './std-sources.ts';
 
@@ -42,7 +46,7 @@ export function stdRoles(
 
 /** A shipped module resolves dependencies within the standard library even when a project has a namesake. */
 export function projectImports(load: ModuleLoader): ModuleLoader {
-  return (path, importer) => (stdNameOf(importer) === undefined ? load(path, importer) : undefined);
+  return (path, importer) => (isStdModuleId(importer) ? undefined : load(path, importer));
 }
 
 /** Standard sources, role identities and literal semantics delivered together to every app. */
@@ -92,6 +96,6 @@ export function stdSourceOf(id: ModuleId): string | undefined {
 const shippedSources: ReadonlyMap<string, string> = new Map(Object.entries(stdModuleSources));
 
 function located(name: string, text: string): LocatedModule {
-  const id = stdModuleIdOf(name);
-  return { id, name, label: id, read: () => text, isStd: true };
+  const id = stdModuleId(name);
+  return { id, label: `${stdScheme}:${name}`, read: () => text };
 }

@@ -12,15 +12,16 @@ import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
 import { extentIn } from '../../../../compiler/syntax/tree/traversal.ts';
 import { nameAt } from '../../../language-service/navigation/declarations.ts';
 import { declaringNodeOf } from '../../../language-service/reading/declaring-node.ts';
-import { documentOffset, locationOf, rangeOf, uriOf } from '../../locations.ts';
+import { documentOffset, locationOf, rangeOf } from '../../locations.ts';
 import type { Provider } from '../provider.ts';
 
 export const definition: Provider = {
   capabilities: { definitionProvider: true },
-  register: (connection, workspace, client) => {
+  register: (connection, project, client) => {
+    const { workspace, documents } = project;
     const linking = client.textDocument?.definition?.linkSupport === true;
     connection.onDefinition((params) => {
-      const at = documentOffset(workspace, params);
+      const at = documentOffset(project, params);
       const { program } = workspace;
       const found = at && nameAt(program, at.module, at.offset);
       if (at === undefined || found === undefined) {
@@ -29,7 +30,7 @@ export const definition: Provider = {
       const declarations = found.declarations.map(({ at: declared }) => declared);
       if (!linking) {
         return declarations.map((declared) =>
-          locationOf(program, declared.module, declared.name.span),
+          locationOf(documents, program, declared.module, declared.name.span),
         );
       }
       const origin = programModule(program, at.module).tree;
@@ -38,7 +39,7 @@ export const definition: Provider = {
         const { tree } = programModule(program, declared.module);
         return {
           originSelectionRange,
-          targetUri: uriOf(declared.module),
+          targetUri: documents.uriOf(declared.module),
           targetRange: rangeOf(tree.source, extentIn(tree, declaringNodeOf(tree, declared.name))),
           targetSelectionRange: rangeOf(tree.source, spanIn(tree, declared.name.span)),
         };

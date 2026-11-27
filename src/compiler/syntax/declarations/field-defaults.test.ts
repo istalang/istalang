@@ -24,8 +24,8 @@ describe('fieldsFunctionOf', () => {
     ].join('\n');
     const definition = compiledDefinition(stdProgramOf({ main }), 'main');
     const names = definition.functions.map((entry) => entry.name);
-    expect(names).toContain('main.Shape.Circle');
-    expect(names).toContain('main.Icon.Circle');
+    expect(names).toContain('/pkg/main.Shape.Circle');
+    expect(names).toContain('/pkg/main.Icon.Circle');
   });
 
   it("names a struct's entry computing its defaults after the struct", () => {
@@ -38,7 +38,7 @@ describe('fieldsFunctionOf', () => {
     const names = compiledDefinition(stdProgramOf({ main }), 'main').functions.map(
       (entry) => entry.name,
     );
-    expect(names).toContain('main.Retry');
+    expect(names).toContain('/pkg/main.Retry');
   });
 
   it('tells a fields function apart by whose fields it reads, never by a static owner', () => {

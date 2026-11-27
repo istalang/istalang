@@ -13,7 +13,7 @@
  *   parameter and result, so every instantiation of a generic extern shares one native.
  * - Reading an extern constant is a call to its own wrapper, which decodes the native's value the
  *   same way; the runtime reads the native once per instance (§17.2).
- * - A failure names its path from the extern's qualified name: `purchase.chargeCard.receipt`.
+ * - A failure names its path from the extern's qualified name: `/pkg/purchase.chargeCard.receipt`.
  */
 
 import type { Register } from '../../../../definition/operands.ts';

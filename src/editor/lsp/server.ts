@@ -17,7 +17,7 @@ import {
 } from 'vscode-languageserver/node';
 import { Workspace } from '../language-service/workspace.ts';
 import { diagnosticsPublisher } from './diagnostics.ts';
-import { moduleIdOfUri } from './locations.ts';
+import { projectDocuments, type ServedProject } from './locations.ts';
 import { projectProgramLoader } from './project-loader.ts';
 import { completion } from './providers/completion.ts';
 import { aliasFixes } from './providers/edits/alias-fixes.ts';
@@ -53,10 +53,14 @@ const providers: readonly Provider[] = [
 /** Serves the language over `connection`, for the project the client opens, else `cwd`. */
 export function serveLanguage(connection: Connection, cwd: string): void {
   connection.onInitialize((params) => {
-    const workspace = new Workspace(projectProgramLoader(projectRootOf(params, cwd)));
-    syncDocuments(connection, workspace);
+    const root = projectRootOf(params, cwd);
+    const project = {
+      workspace: new Workspace(projectProgramLoader(root)),
+      documents: projectDocuments(root),
+    };
+    syncDocuments(connection, project);
     for (const provider of providers) {
-      provider.register(connection, workspace, params.capabilities);
+      provider.register(connection, project, params.capabilities);
     }
     const capabilities: ServerCapabilities = Object.assign(
       { textDocumentSync: TextDocumentSyncKind.Full },
@@ -76,21 +80,22 @@ function projectRootOf(params: InitializeParams, cwd: string): string {
  * Keeps the workspace's texts as the client's, publishing diagnostics after every change until
  * shutdown.
  */
-function syncDocuments(connection: Connection, workspace: Workspace): void {
-  const diagnostics = diagnosticsPublisher(connection, workspace);
+function syncDocuments(connection: Connection, project: ServedProject): void {
+  const { workspace, documents } = project;
+  const diagnostics = diagnosticsPublisher(connection, project);
   connection.onDidOpenTextDocument(({ textDocument }) => {
-    workspace.write(moduleIdOfUri(textDocument.uri), textDocument.text);
+    workspace.write(documents.moduleOf(textDocument.uri), textDocument.text);
     diagnostics.schedule();
   });
   connection.onDidChangeTextDocument(({ textDocument, contentChanges }) => {
     const change = contentChanges.at(-1);
     if (change !== undefined) {
-      workspace.write(moduleIdOfUri(textDocument.uri), change.text);
+      workspace.write(documents.moduleOf(textDocument.uri), change.text);
       diagnostics.schedule();
     }
   });
   connection.onDidCloseTextDocument(({ textDocument }) => {
-    const module = moduleIdOfUri(textDocument.uri);
+    const module = documents.moduleOf(textDocument.uri);
     workspace.close(module);
     diagnostics.clear(module);
     diagnostics.schedule();

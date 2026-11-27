@@ -12,8 +12,8 @@ export function standardNames(
   inputs: ProgramInputs,
   bindings: Bindings,
 ): Pick<CheckerContext, 'wellKnownEntity' | 'wellKnownType' | 'languageFunctions'> {
-  function wellKnownEntity({ module, name }: WellKnownDeclaration) {
-    const id = inputs.role(module);
+  function wellKnownEntity({ role, name }: WellKnownDeclaration) {
+    const id = inputs.role(role);
     if (id === undefined) {
       return;
     }
@@ -27,8 +27,8 @@ export function standardNames(
         ? nominalType(entity, typeArguments)
         : undefined;
     },
-    languageFunctions(module, name) {
-      const entity = wellKnownEntity({ module, name });
+    languageFunctions(role, name) {
+      const entity = wellKnownEntity({ role, name });
       return entity?.kind === 'functions' ? entity.overloads : [];
     },
   };

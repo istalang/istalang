@@ -46,11 +46,11 @@ describe('a generic function using its type parameter only opaquely', () => {
     timeout: slowTestTimeout,
   }, () => {
     const names = entryNames('fn keep<T>(x: T) -> (T, T): (x, x)', callsAtEveryClass('keep'));
-    expect(names.filter((name) => name.startsWith('main.keep')).sort()).toEqual([
-      'main.keep<Int>',
-      'main.keep<String>',
-      'main.keep<T>',
-      'main.keep<T>',
+    expect(names.filter((name) => name.startsWith('/pkg/main.keep')).sort()).toEqual([
+      '/pkg/main.keep<Int>',
+      '/pkg/main.keep<String>',
+      '/pkg/main.keep<T>',
+      '/pkg/main.keep<T>',
     ]);
   });
 
@@ -77,9 +77,9 @@ describe('a generic function using its type parameter only opaquely', () => {
 describe('a generic function whose type parameter a union names', () => {
   it('is one entry per type', { timeout: slowTestTimeout }, () => {
     const names = entryNames('fn wrap<T>(x: T) -> T?: x', ['wrap(1)', 'wrap("s")']);
-    expect(names.filter((name) => name.startsWith('main.wrap'))).toEqual([
-      'main.wrap<Int>',
-      'main.wrap<String>',
+    expect(names.filter((name) => name.startsWith('/pkg/main.wrap')).sort()).toEqual([
+      '/pkg/main.wrap<Int>',
+      '/pkg/main.wrap<String>',
     ]);
   });
 });

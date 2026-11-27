@@ -31,7 +31,7 @@ function pathsAt(
 describe('an unsaved buffer', () => {
   it("is no path a project file's import may name", () => {
     const root = tempProject({ 'lib.ista': 'fn one() -> Int: 1\n', 'main.ista': '' });
-    const main = moduleIdOfFile(join(root, 'main.ista'));
+    const main = moduleIdOfFile(join(root, 'main.ista'), root);
     const open = new Map([[buffer, 'fn two() -> Int: 2\n']]);
     const offered = pathsAt(root, main, "import x from '‸'\n", open);
     expect(offered).toContain('lib');

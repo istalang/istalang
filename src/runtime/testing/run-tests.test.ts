@@ -8,7 +8,7 @@ import { outcomesOf, reportsOf, testModule } from './testing.test-kit.ts';
 
 /** How a test reaching a job no runtime serves fails: where it waits, and why. */
 const unservedJob =
-  /^The test waits on nothing that can wake it: .*test at memory:main\.test\.ista:\d+:30, test at job \(std:runtime:\d+:\d+\)\. A job runtime\.delegate queued waits for a runtime to serve it, which a test has none of: mock the ista function delegating it\.$/u;
+  /^The test waits on nothing that can wake it: .*test at \/pkg\/main\.test\.ista:\d+:30, test at job \(\/std\/runtime:\d+:\d+\)\. A job runtime\.delegate queued waits for a runtime to serve it, which a test has none of: mock the ista function delegating it\.$/u;
 
 describe('the runner', () => {
   it('reports each test under its full title, as passed, failed or skipped', async () => {
@@ -331,7 +331,7 @@ fn failing() -> Array<Test>: [test("unmocked", unmocked), test("forever", foreve
     const messages = (await reportsOf(source, { timeout: 1000n })).map(({ outcome }) =>
       outcome.kind === 'failed' ? outcome.message : outcome.kind,
     );
-    expect(messages[0]).toContain('No mock replaces main.test.ista.charge');
+    expect(messages[0]).toContain('No mock replaces /pkg/main.test.ista.charge');
     expect(messages[1]).toContain('The test waits on nothing that can wake it: test at');
     expect(messages[2]).toContain('The test waits past its timeout: test at');
   });

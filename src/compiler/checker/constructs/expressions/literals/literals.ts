@@ -14,7 +14,7 @@ import { errorType } from '../../../types/type/primitives.ts';
 export function checkDurationLiteral(context: BodyContext, node: DurationLiteral): Type {
   const duration = context.checker.wellKnownType(wellKnown.duration);
   if (duration === undefined) {
-    context.report(checkerDiagnostics.missingStdModule(node.span, wellKnown.duration.module));
+    context.report(checkerDiagnostics.missingStdModule(node.span, wellKnown.duration.role));
     return errorType;
   }
   return duration;

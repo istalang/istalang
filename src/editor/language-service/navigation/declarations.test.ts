@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type ModuleId, stdModuleIdOf } from '../../../compiler/program/module-ids.ts';
+import { type ModuleId, stdModuleId } from '../../../compiler/program/module-ids.ts';
 import { programModule } from '../../../compiler/program/modules.ts';
 import { idOf } from '../../../compiler/program/program.test-kit.ts';
 import { parentOf } from '../../../compiler/syntax/tree/traversal.ts';
@@ -85,12 +85,12 @@ describe('the declarations a name denotes', () => {
       idOf('main'),
       spanOfUse(program, named('main', 'Ok')).start,
     );
-    expect(declared?.at.module).toBe('std:prelude');
+    expect(declared?.at.module).toBe(stdModuleId('prelude'));
   });
 
   it("are a parameter's for a name a std function's @Keeps gives", () => {
     const { program } = navigable({ main: '' });
-    const prelude = stdModuleIdOf('prelude');
+    const prelude = stdModuleId('prelude');
     const { text } = programModule(program, prelude).tree.source;
     const put = text.indexOf('@Keeps{["self": ["value"]]}\nista fn put<');
     const kept = text.indexOf('"value"', put) + 1;
@@ -110,7 +110,7 @@ describe('the declarations a name denotes', () => {
       );
       const at = declared?.at;
       const holder = at && parentOf(programModule(program, at.module).tree, at.name);
-      expect([at?.module, holder?.kind]).toEqual(['std:prelude', 'TypeAliasDeclaration']);
+      expect([at?.module, holder?.kind]).toEqual([stdModuleId('prelude'), 'TypeAliasDeclaration']);
     }
   });
 

@@ -61,20 +61,20 @@ const users = [
 ];
 
 export default {
-  'forms/form.nextEvent()': () => Promise.resolve(events.shift()),
-  'forms/form.show(forms/tree.Node)': () => null,
-  'geo.countries(String)': () => [
+  '/pkg/forms/form.nextEvent()': () => Promise.resolve(events.shift()),
+  '/pkg/forms/form.show(/pkg/forms/tree.Node)': () => null,
+  '/pkg/geo.countries(String)': () => [
     { id: 'de', name: 'Germany' },
     { id: 'nl', name: 'Netherlands' },
   ],
-  'geo.cities(String)': () => [{ id: 'ber', name: 'Berlin' }],
-  'geo.regions()': () => [{ code: 'eu', name: 'Europe' }],
-  'crm.users(String)': (search) => users.filter((u) => u.name.includes(search)),
-  'crm.user(String)': (id) => users.find((u) => u.id === id) ?? null,
-  'crm.creditLimit(String)': (vatId) => (vatId === 'DE123456' ? 5000n : null),
-  'crm.orders(String)': (vatId) =>
+  '/pkg/geo.cities(String)': () => [{ id: 'ber', name: 'Berlin' }],
+  '/pkg/geo.regions()': () => [{ code: 'eu', name: 'Europe' }],
+  '/pkg/crm.users(String)': (search) => users.filter((u) => u.name.includes(search)),
+  '/pkg/crm.user(String)': (id) => users.find((u) => u.id === id) ?? null,
+  '/pkg/crm.creditLimit(String)': (vatId) => (vatId === 'DE123456' ? 5000n : null),
+  '/pkg/crm.orders(String)': (vatId) =>
     vatId === 'DE123456' ? [{ note: 'first' }, { note: null }] : [],
-  'forms-catalog.list(String)': () => [questionnaire],
-  'forms-catalog.get(String)': (id) => (id === questionnaire.id ? questionnaire : null),
-  'approvals.ask(String, String)': () => true,
+  '/pkg/forms-catalog.list(String)': () => [questionnaire],
+  '/pkg/forms-catalog.get(String)': (id) => (id === questionnaire.id ? questionnaire : null),
+  '/pkg/approvals.ask(String, String)': () => true,
 };

@@ -7,7 +7,11 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { ModuleId } from '../../../../../compiler/program/module-ids.ts';
+import {
+  isStdModuleId,
+  type ModuleId,
+  stdNameOf,
+} from '../../../../../compiler/program/module-ids.ts';
 import {
   buildProgram,
   type LocatedModule,
@@ -62,12 +66,12 @@ function offeredAt(
     },
     previous,
   );
-  const module: ModuleId = moduleIdOfFile(fileOf(importer));
+  const module: ModuleId = moduleIdOfFile(fileOf(importer), root);
   const offset = text.indexOf("'") + 1 + written.length;
   return completionsAt(previous, module, offset, { stdModules: importableStdModules });
 }
 
-const importerId = moduleIdOfFile(fileOf('purchase/approve'));
+const importerId = moduleIdOfFile(fileOf('purchase/approve'), root);
 
 /** The module `path`, written in the module `purchase/approve`, names, as a loader finds it. */
 function loaded(path: string): LocatedModule | undefined {
@@ -93,7 +97,7 @@ function namesImportable(path: string): boolean {
   return (
     module !== undefined &&
     module.id !== importerId &&
-    (module.isStd !== true || importableStdModules.includes(module.name))
+    (!isStdModuleId(module.id) || importableStdModules.includes(stdNameOf(module.id) ?? ''))
   );
 }
 
@@ -103,7 +107,7 @@ function namesImportable(path: string): boolean {
 function holdsModule(path: string): boolean {
   return project.some((name) => {
     const parts = name.split('/');
-    const id = moduleIdOfFile(fileOf(name));
+    const id = moduleIdOfFile(fileOf(name), root);
     return parts.some(
       (_part, start) => start > 0 && loaded(`${path}/${parts.slice(start).join('/')}`)?.id === id,
     );

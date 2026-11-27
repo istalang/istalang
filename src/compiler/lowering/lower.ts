@@ -19,7 +19,7 @@ import { jobFunctions } from '../../foundation/language/well-known/jobs.ts';
 import { testingFunctions } from '../../foundation/language/well-known/testing.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Checker } from '../checker/check.ts';
-import { stdModuleIdOf } from '../program/module-ids.ts';
+import { stdModuleId } from '../program/module-ids.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import { entryKinds, loweredEntry } from './entry-kinds.ts';
 import { listStart, startableOf, startables } from './synthesized/boundary/starts.ts';
@@ -143,7 +143,7 @@ function lowerReached(checker: Checker, tables: DefinitionTables): FunctionId | 
 function jobDeclarationsOf(
   checker: Checker,
 ): { readonly delegate: FunctionDeclaration; readonly server: FunctionDeclaration } | undefined {
-  const runtime = stdModuleIdOf(runtimeModule);
+  const runtime = stdModuleId(runtimeModule);
   if (!checker.program.modules.has(runtime)) {
     return undefined;
   }

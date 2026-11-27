@@ -13,30 +13,24 @@
  */
 
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { vi } from 'vitest';
 import { testModules } from '../../../src/cli/commands/test.ts';
 import { loadHostModule } from '../../../src/cli/host-module.ts';
 import type { EmittedProgram } from '../../../src/codegen/emit.ts';
 import { compileProgram, diagnose } from '../../../src/compiler/compile.ts';
-import { type ModuleId, moduleIdOf } from '../../../src/compiler/program/module-ids.ts';
+import type { ModuleId } from '../../../src/compiler/program/module-ids.ts';
 import type { Program } from '../../../src/compiler/program/program.ts';
 import { encodeDefinition } from '../../../src/definition/definition.ts';
 import type { Definition } from '../../../src/definition/tables/index.ts';
 import { isError } from '../../../src/foundation/diagnostics/diagnostic.ts';
+import { moduleIdOfFile } from '../../../src/project/file-loader.ts';
 import { tempProject } from '../../../src/project/project.test-kit.ts';
 import { loadProject } from '../../../src/project/project.ts';
 import { ManualClock } from '../../../src/runtime/clock.ts';
 import type { HostExterns } from '../../../src/runtime/host/boundary/host-natives.ts';
 import { type Start, startLive } from '../../../src/runtime/program.ts';
 import { stdNatives } from '../../../src/stdlib/natives.ts';
-import {
-  hostCallLine,
-  innermostOwnFrame,
-  logLine,
-  type Observation,
-  panicEnding,
-} from '../observation.ts';
+import { hostCallLine, logLine, type Observation, panicEnding } from '../observation.ts';
 
 /** A program to run: its module's text, at `path` in `directory`, and its host's module if any. */
 export interface ProgramRun {
@@ -50,8 +44,6 @@ export interface ProgramRun {
 export type SuiteProject =
   | { readonly directory: string }
   | { readonly files: Readonly<Record<string, string>> };
-
-const ending = /\.ista$/u;
 
 /**
  * A program compiled: what its module loaded into, that module, and the Definition running its
@@ -74,9 +66,9 @@ export function compiledAt(
   text: string,
   prepare?: (program: Program, module: ModuleId) => void,
 ): Compiled | { readonly problem: string } {
-  const id = moduleIdOf(pathToFileURL(join(directory, path)));
+  const id = moduleIdOfFile(join(directory, path), directory);
   const { program } = loadProject(directory, [], {
-    buffers: [{ id, name: path.replace(ending, ''), label: path, read: () => text }],
+    buffers: [{ id, label: path, read: () => text }],
   });
   prepare?.(program, id);
   const compilation = compileProgram(program, id);
@@ -167,11 +159,7 @@ export async function observeCompiled(
   readBack?: ReadBack,
 ): Promise<Observation> {
   const host = recording(await hostOf(program));
-  const observed = await shownByRun(definition, host, start, readBack);
-  const { ending: ended } = observed;
-  return 'frame' in ended
-    ? { ...observed, ending: { ...ended, frame: relativeLocation(program.directory, ended.frame) } }
-    : observed;
+  return await shownByRun(definition, host, start, readBack);
 }
 
 /**
@@ -198,16 +186,6 @@ export async function runSuite(project: SuiteProject, paths: readonly string[]):
   if (code !== 0 || err !== '') {
     throw new Error(`ista test exited ${String(code)}:\n${out}${err}`);
   }
-}
-
-/** `trace`'s innermost frame of the program's own, its file named relative to `directory`. */
-export function frameIn(directory: string, trace: string): string {
-  return relativeLocation(directory, innermostOwnFrame(trace));
-}
-
-/** `located`, a trace's frame or a location in code, its file named relative to `directory`. */
-export function relativeLocation(directory: string, located: string): string {
-  return located.replace(pathToFileURL(directory).href, '');
 }
 
 /** The externs `program`'s host module implements, loaded afresh; none without one. */

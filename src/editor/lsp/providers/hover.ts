@@ -13,21 +13,22 @@ import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { hoverAt } from '../../language-service/hover/index.ts';
 import type { TypeLink } from '../../language-service/hover/type-links.ts';
 import { openLocationTarget } from '../client-protocol.ts';
-import { documentOffset, rangeOf, uriOf } from '../locations.ts';
+import { type Documents, documentOffset, rangeOf } from '../locations.ts';
 import type { Provider } from './provider.ts';
 
 export const hover: Provider = {
   capabilities: { hoverProvider: true },
-  register: (connection, workspace) => {
+  register: (connection, project) => {
+    const { workspace, documents } = project;
     connection.onHover((params) => {
-      const at = documentOffset(workspace, params);
+      const at = documentOffset(project, params);
       const source = at && workspace.treeOf(at.module)?.source;
       const found = at && hoverAt(workspace.program, at.module, at.offset);
       if (source === undefined || found === undefined) {
         return;
       }
       const code = ['```ista', ...found.code, '```'].join('\n');
-      const links = found.links.map((link) => linkText(workspace.program, link));
+      const links = found.links.map((link) => linkText(documents, workspace.program, link));
       const sections = [code, links.length === 0 ? undefined : `Go to: ${links.join(' · ')}`];
       return {
         contents: {
@@ -41,8 +42,12 @@ export const hover: Provider = {
 };
 
 /** `link` as a Markdown link to the name declaring its type (banner). */
-function linkText(program: Program, { module, name, text }: TypeLink): string {
+function linkText(
+  documents: Documents,
+  program: Program,
+  { module, name, text }: TypeLink,
+): string {
   const { tree } = programModule(program, module);
   const { start } = rangeOf(tree.source, spanIn(tree, name.span));
-  return `[${text}](${openLocationTarget([uriOf(module), start.line, start.character])})`;
+  return `[${text}](${openLocationTarget([documents.uriOf(module), start.line, start.character])})`;
 }

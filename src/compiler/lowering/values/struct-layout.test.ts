@@ -82,7 +82,7 @@ describe('struct layout', () => {
       types.flatMap((type) =>
         type.kind === 'struct' && type.name === name ? [type.fields.map((f) => f.name)] : [],
       );
-    expect(fieldNames('main.P')).toEqual([['aZ', 'x', 'y']]);
+    expect(fieldNames('/pkg/main.P')).toEqual([['aZ', 'x', 'y']]);
     expect(fieldNames('')).toContainEqual(['aZ', 'x', 'y']);
   });
 
@@ -128,7 +128,7 @@ describe('struct layout', () => {
           `  ([${reads}], [${shapeReads}])`,
         ].join('\n');
         const { types } = mainDefinition(main);
-        const entry = types.find((type) => type.name === 'main.S');
+        const entry = types.find((type) => type.name === '/pkg/main.S');
         expect(entry?.kind === 'struct' && entry.fields.map((f) => f.name)).toEqual(
           inNameOrder(fields),
         );

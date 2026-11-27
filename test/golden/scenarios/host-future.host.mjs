@@ -2,6 +2,6 @@
 const prices = { apple: 3n, pear: 4 };
 
 export default {
-  'host-future.quote(String)': (item) => Promise.resolve(prices[item]),
-  'host-future.record(String, Int)': () => null,
+  '/pkg/host-future.quote(String)': (item) => Promise.resolve(prices[item]),
+  '/pkg/host-future.record(String, Int)': () => null,
 };

@@ -9,9 +9,10 @@ import type { Provider } from './provider.ts';
 
 export const signatureHelp: Provider = {
   capabilities: { signatureHelpProvider: { triggerCharacters: ['(', ','] } },
-  register: (connection, workspace) => {
+  register: (connection, project) => {
+    const { workspace } = project;
     connection.onSignatureHelp((params) => {
-      const at = documentOffset(workspace, params);
+      const at = documentOffset(project, params);
       const help = at && signatureHelpAt(workspace.program, at.module, at.offset);
       if (help === undefined) {
         return;

@@ -5,7 +5,7 @@
 
 import type { HostExterns } from '../../runtime/host/boundary/host-natives.ts';
 
-export const chargeKey = 'main.charge(String)';
+export const chargeKey = '/pkg/main.charge(String)';
 
 export const header = [
   "import * as runtime from 'runtime'",

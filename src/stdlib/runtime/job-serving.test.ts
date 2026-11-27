@@ -16,8 +16,8 @@ describe('the loop serving jobs', () => {
     const test = testRuntime({
       externs: {
         ...host,
-        'main.ready()': () => ready,
-        'main.retried()': async () => {
+        '/pkg/main.ready()': () => ready,
+        '/pkg/main.retried()': async () => {
           ready = true;
           await test.runtime.retry('o1');
           return null;

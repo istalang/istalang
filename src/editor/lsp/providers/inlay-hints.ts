@@ -3,14 +3,14 @@
 import { InlayHintKind } from 'vscode-languageserver/node';
 import { lineMapOf } from '../../../foundation/text/line-map.ts';
 import { inlayHintsIn } from '../../language-service/inlay-hints.ts';
-import { moduleIdOfUri, spanOf } from '../locations.ts';
+import { spanOf } from '../locations.ts';
 import type { Provider } from './provider.ts';
 
 export const inlayHints: Provider = {
   capabilities: { inlayHintProvider: true },
-  register: (connection, workspace) => {
+  register: (connection, { workspace, documents }) => {
     connection.languages.inlayHint.on(({ textDocument, range }) => {
-      const module = moduleIdOfUri(textDocument.uri);
+      const module = documents.moduleOf(textDocument.uri);
       const source = workspace.treeOf(module)?.source;
       if (source === undefined) {
         return [];

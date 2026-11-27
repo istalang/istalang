@@ -6,13 +6,9 @@
  * (runtime/run/capabilities.ts).
  */
 
-import {
-  functionKey,
-  type NativeKeys,
-  namedKey,
-  parameterKey,
-} from '../../definition/keys/native-keys.ts';
+import { functionKey, type NativeKeys, parameterKey } from '../../definition/keys/native-keys.ts';
 import { fieldValueOf } from '../../definition/values/declared-values.ts';
+import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import type { Native, NativeContext, Natives } from '../../runtime/natives/index.ts';
 import type {
   CallMaker,
@@ -21,7 +17,7 @@ import type {
 } from '../../runtime/natives/instance-capabilities.ts';
 import { Panic } from '../../runtime/natives/panic.ts';
 import type { WithFutures } from '../../runtime/natives/run-capabilities.ts';
-import { futureKey } from '../std-module.ts';
+import { futureKey, knownTypeKey } from '../std-module.ts';
 import { arrayOf, given, int, text } from '../values/arguments.ts';
 import { declaredResult, resultTypeArgument } from '../values/results.ts';
 
@@ -31,7 +27,7 @@ export const runtimeNatives = (
   [keys.of('id')]: (_arguments, context) => context.instance,
   [keys.of('version')]: (_arguments, context) => context.version,
   [keys.of('commit')]: (_arguments, context) => context.futures.resolved(null),
-  [keys.of('_raise', namedKey('prelude.Error'))]: ([error], context) => {
+  [keys.of('_raise', knownTypeKey(wellKnown.error))]: ([error], context) => {
     const field = (name: string) => text(fieldValueOf(context.types, error, name));
     throw new Panic(field('message'), { trace: field('trace') });
   },

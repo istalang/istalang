@@ -9,7 +9,12 @@
  * segment holds, so a package's own folder `lib/` is never taken for its mount `/lib/…`.
  */
 
-import { isPathSegment, reservedRoots } from '../foundation/language/names/path-segments.ts';
+import {
+  isPathSegment,
+  packageRoot,
+  reservedRoots,
+  stdRoot,
+} from '../foundation/language/names/path-segments.ts';
 
 declare const mountBrand: unique symbol;
 declare const linkKeyBrand: unique symbol;
@@ -30,10 +35,10 @@ type LinkKeyReading =
   | { readonly kind: 'malformed' | 'reservedRoot' };
 
 /** The root package's own copy. */
-export const rootCopy = '/pkg' as CopyPath;
+export const rootCopy = packageRoot as CopyPath;
 
 /** The standard library's copy, shared by every package. */
-const stdCopy = '/std' as CopyPath;
+const stdCopy = stdRoot as CopyPath;
 
 const chainSeparator = ':';
 

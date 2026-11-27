@@ -4,15 +4,15 @@
  * reads as a module of its name and accepting one goes on to the modules inside. Text out of the
  * path syntax (foundation/language/names/import-paths.ts) goes on with nothing.
  *
- * A module's canonical name is its path from the project root (program.ts), so the folder is found
- * among the project's modules by name: from the root, or for a relative path from the importer's
- * folder, which can't climb above the root, where no project module is. The editor loads every
- * project file into the program, so the program's modules are the project's; a module no path
- * names (an editor's unsaved buffer, of an empty name) is none, and has no folder to climb from.
+ * A project module's id holds its path from the project root (module-ids.ts), so the folder is
+ * found among the project's modules by that path: from the root, or for a relative path from the
+ * importer's folder, which can't climb above the root, where no project module is. The editor loads
+ * every project file into the program, so the program's modules are the project's; a module no
+ * path names (an editor's unsaved buffer) is none, and has no folder to climb from.
  * Std modules have one-name paths and no folders; `testing` is a test module's alone (§18).
  */
 
-import type { ModuleId } from '../../../../../compiler/program/module-ids.ts';
+import { type ModuleId, projectPathOf } from '../../../../../compiler/program/module-ids.ts';
 import { programModule } from '../../../../../compiler/program/modules.ts';
 import type { Program } from '../../../../../compiler/program/program.ts';
 import { importPathOf } from '../../../../../foundation/language/names/import-paths.ts';
@@ -27,7 +27,7 @@ export function modulePathsAt(
 ): readonly Candidate[] {
   const slash = written.lastIndexOf('/');
   const importer = programModule(program, module);
-  const folder = slash === -1 ? [] : folderOf(written.slice(0, slash), importer.name);
+  const folder = slash === -1 ? [] : folderOf(written.slice(0, slash), projectPathOf(module));
   if (folder === undefined) {
     return [];
   }
@@ -49,13 +49,16 @@ export function modulePathsAt(
 
 const { testing } = languageModules;
 
-/** The names, from the project root, of the folder `text` writes in the module named `importer`. */
-function folderOf(text: string, importer: string): readonly string[] | undefined {
+/**
+ * The names, from the project root, of the folder `text` writes in the module at `importer` from
+ * the root; `undefined` for a relative path in a module no project path names.
+ */
+function folderOf(text: string, importer: string | undefined): readonly string[] | undefined {
   const path = importPathOf(text);
   if (path === undefined || path.climbs.length === 0) {
     return path?.names;
   }
-  if (importer === '') {
+  if (importer === undefined) {
     return undefined;
   }
   const folder = importer.split('/').slice(0, -1);
@@ -69,7 +72,8 @@ function folderOf(text: string, importer: string): readonly string[] | undefined
 
 /** The paths from the project root, as names, of the project's modules but `importer`. */
 function projectPaths(program: Program, importer: ModuleId): readonly (readonly string[])[] {
-  return [...program.modules.values()].flatMap(({ id, isStd, name }) =>
-    isStd || id === importer || name === '' ? [] : [name.split('/')],
-  );
+  return [...program.modules.keys()].flatMap((id) => {
+    const path = projectPathOf(id);
+    return path === undefined || id === importer ? [] : [path.split('/')];
+  });
 }

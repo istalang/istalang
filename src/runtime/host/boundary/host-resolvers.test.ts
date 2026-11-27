@@ -40,10 +40,10 @@ function liveProgram(): EncodedDefinition {
 }
 
 const liveText = liveProgram();
-const fetchKey = 'main.fetch(String)';
+const fetchKey = '/pkg/main.fetch(String)';
 
 /** Starts `entry` as a live run of the program, with `fetch` as the host's. */
-function startLive(fetch: HostExterns[string], entry = 'main.fetched()'): Promise<Advanced> {
+function startLive(fetch: HostExterns[string], entry = '/pkg/main.fetched()'): Promise<Advanced> {
   const program = testRuntime({ externs: { [fetchKey]: fetch } }).runtime.deploy(liveText);
   return program.start('live', { function: entry });
 }
@@ -104,7 +104,7 @@ describe("a host's live resolver", () => {
 
   it('tells the host once when its future is disposed unresolved, and takes nothing after', async () => {
     const host = handingOut();
-    const run = startLive(host.fetch, 'main.raced()');
+    const run = startLive(host.fetch, '/pkg/main.raced()');
     const resolver = await host.resolver;
     const cancelled: string[] = [];
     resolver.onCancel(() => cancelled.push('first'));
@@ -123,13 +123,13 @@ describe("a host's live resolver", () => {
       const resolver = call.resolver();
       resolver.resolve(1n);
       resolver.resolve(2n);
-    }, 'main.ignored()');
+    }, '/pkg/main.ignored()');
     expect((await run).state).toMatchObject({ kind: 'panicked' });
   });
 
   it('panics its run when an onCancel throws, still calling the others, never throwing at the host', async () => {
     const host = handingOut();
-    const run = startLive(host.fetch, 'main.raced()');
+    const run = startLive(host.fetch, '/pkg/main.raced()');
     const resolver = await host.resolver;
     const cancelled: string[] = [];
     resolver.onCancel(() => {
@@ -157,10 +157,10 @@ describe("a host's live resolver", () => {
     await collectWhile(() => run.ended === undefined, 100);
     expect(run.ended?.state).toMatchObject({
       kind: 'panicked',
-      message: "The host's main.fetch dropped its resolver unresolved.",
+      message: "The host's /pkg/main.fetch dropped its resolver unresolved.",
     });
     expect(run.ended?.state.kind === 'panicked' ? run.ended.state.trace : '').toContain(
-      'main.fetched',
+      '/pkg/main.fetched',
     );
   });
 
@@ -209,7 +209,7 @@ describe("a host's live resolver", () => {
     }
     expect((await run).state).toMatchObject({
       kind: 'panicked',
-      message: "The host's main.fetch resolved its future twice.",
+      message: "The host's /pkg/main.fetch resolved its future twice.",
     });
   });
 });

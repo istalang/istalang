@@ -14,7 +14,7 @@ import { ProgramChecker } from '../../src/compiler/checker/wiring/program/progra
 import { compileTests, diagnose } from '../../src/compiler/compile.ts';
 import { lower } from '../../src/compiler/lowering/lower.ts';
 import { parse, scan } from '../../src/compiler/parser/parse.ts';
-import { moduleIdOf } from '../../src/compiler/program/module-ids.ts';
+import { projectModuleId } from '../../src/compiler/program/module-ids.ts';
 import type { FunctionDeclaration } from '../../src/compiler/syntax/declarations/functions.ts';
 import { encodeDefinition } from '../../src/definition/definition.ts';
 import { completionsAt } from '../../src/editor/language-service/completion/index.ts';
@@ -59,7 +59,7 @@ function median(values: readonly number[]): number {
 }
 
 function measureOneScale(tests: string, scale: number): Record<string, number> {
-  const scaledMod = moduleIdOf(new URL('file:///project/scaled.test.ista'));
+  const scaledMod = projectModuleId('scaled.test');
   const baseText = repeated(tests, scale);
   const target = 'String(d0(x).round(2, mode))';
   const edited = baseText.replace(target, target.replace(lastDigit, '7'));
@@ -159,7 +159,7 @@ async function profileFormBuilder(outDir: string | undefined, fbDir: string) {
 
 async function profileFormBuilderTools(outDir: string | undefined, fbDir: string) {
   const fbSources = findProjectSources(fbDir);
-  const supId = moduleIdOf(new URL(`file://${fbDir}/supplier.gen.ista`));
+  const supId = projectModuleId('supplier.gen');
   const supOrig = readFileSync(resolve(fbDir, 'supplier.gen.ista'), 'utf8');
   const supEdited = supOrig.replace('120', '121');
   const prog1 = loadProject(fbDir, fbSources).program;

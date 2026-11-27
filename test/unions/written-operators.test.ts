@@ -356,17 +356,19 @@ describe('an extern taking a difference', () => {
     ].join('\n');
     const definition = definitionOf(declaration, main, `  ${call}`);
     return definition.functions.flatMap((each) =>
-      each.kind === 'extern' && each.key.startsWith('main.') ? [each.key] : [],
+      each.kind === 'extern' && each.key.startsWith('/pkg/main.') ? [each.key] : [],
     );
   }
 
   it('spells it in its key, written or generic', () => {
-    expect(keysOf('extern fn nz(code: Int - 0) -> Int', 'nz(3)')).toEqual(['main.nz(Int - 0)']);
+    expect(keysOf('extern fn nz(code: Int - 0) -> Int', 'nz(3)')).toEqual([
+      '/pkg/main.nz(Int - 0)',
+    ]);
     expect(keysOf('extern fn ns(s: String - "") -> Int', 'ns("a")')).toEqual([
-      'main.ns(String - "")',
+      '/pkg/main.ns(String - "")',
     ]);
     expect(keysOf('extern fn em<T is json.Encodable>(x: T - None) -> Int', 'em<Int?>(3)')).toEqual([
-      'main.em(T - None)',
+      '/pkg/main.em(T - None)',
     ]);
   });
 });

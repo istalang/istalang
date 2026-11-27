@@ -10,7 +10,7 @@ import { tempProject as project } from '../../project/project.test-kit.ts';
 import { istaProcess } from '../cli.test-kit.ts';
 
 const nodeWarning = /unsettled top-level await/u;
-const hostFailed = /^panic: The host's main\.bad rejected: x\n/u;
+const hostFailed = /^panic: The host's \/pkg\/main\.bad rejected: x\n/u;
 const mainStuck = /^ista: main waits on nothing that can wake it, at /mu;
 
 /** Runs the built `ista run main.ista --host host.mjs` on `program` and `host`, as a process. */
@@ -33,8 +33,8 @@ describe('ista run --host as a process', () => {
         '  await runtime.delegate bad()',
       ],
       [
-        "  'main.never()': () => new Promise(() => {}),",
-        "  'main.bad()': () => Promise.reject(new Error('x')),",
+        "  '/pkg/main.never()': () => new Promise(() => {}),",
+        "  '/pkg/main.bad()': () => Promise.reject(new Error('x')),",
       ],
     );
     expect(run.err).toMatch(hostFailed);
@@ -49,7 +49,7 @@ describe('ista run --host as a process', () => {
         "import * as runtime from 'runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:",
         '  await runtime.delegate never()',
       ],
-      ["  'main.never()': () => new Promise(() => {}),"],
+      ["  '/pkg/main.never()': () => new Promise(() => {}),"],
     );
     expect(run.err).toMatch(mainStuck);
     expect(run.err).not.toMatch(nodeWarning);

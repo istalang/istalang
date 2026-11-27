@@ -6,7 +6,7 @@
 
 import { stdProgramOf } from '../../../compiler/binder/bind.test-kit.ts';
 import { checkedAfterStd } from '../../../compiler/compile.test-kit.ts';
-import type { ModuleId } from '../../../compiler/program/module-ids.ts';
+import { type ModuleId, projectPathOf, stdNameOf } from '../../../compiler/program/module-ids.ts';
 import { programModule } from '../../../compiler/program/modules.ts';
 import { idOf } from '../../../compiler/program/program.test-kit.ts';
 import type { Program } from '../../../compiler/program/program.ts';
@@ -65,7 +65,7 @@ export function edited(
 }
 
 function keyOf(module: ModuleId): string {
-  return decodeURIComponent(new URL(module).pathname);
+  return projectPathOf(module) ?? stdNameOf(module) ?? module;
 }
 
 /** The texts renaming `use` to `newName` makes, or why it is refused. */

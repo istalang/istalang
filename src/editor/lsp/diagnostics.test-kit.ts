@@ -14,11 +14,12 @@ import type { SourceText } from '../../foundation/text/source-text.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import { moduleIdOfFile } from '../../project/file-loader.ts';
 import { findProjectSources, loadProject } from '../../project/project.ts';
-import { uriOf } from './locations.ts';
+import { projectDocuments } from './locations.ts';
 
 /** What `ista check` reports in `file` of `program`, as a client receives it. */
-export function checked(program: Program, file: string) {
-  const { source, diagnostics } = diagnoseModule(program, moduleIdOfFile(file));
+export function checked(program: Program, file: string, root: string) {
+  const { uriOf } = projectDocuments(root);
+  const { source, diagnostics } = diagnoseModule(program, moduleIdOfFile(file, root));
   return diagnostics.map(({ span, severity, code, message, related }) => ({
     range: rangeIn(source, span),
     severity: severity === 'error' ? 1 : 2,

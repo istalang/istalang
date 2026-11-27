@@ -123,8 +123,8 @@ describe('ista test', () => {
     const lines = run.out.split('\n');
     expect(lines[0]).toBe('✗ s › t');
     expect(lines[1]).toBe('    trace me');
-    expect(lines[2]?.startsWith('    at a.test.inner ')).toBe(true);
-    expect(lines[3]?.startsWith('    at a.test.fails ')).toBe(true);
+    expect(lines[2]?.startsWith('    at /pkg/a.test.inner ')).toBe(true);
+    expect(lines[3]?.startsWith('    at /pkg/a.test.fails ')).toBe(true);
   });
 
   it('follows a failure with the log records its instances committed, one JSON line each', async () => {

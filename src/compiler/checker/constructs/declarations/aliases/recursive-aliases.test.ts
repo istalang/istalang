@@ -391,7 +391,7 @@ describe('a recursive type in a compiled program (docs/arch/definition.md)', () 
 
   it('names one entry for equal recursive types by their structure, whichever alias was written', () => {
     const names = entryNames(program, { 'a.ista': 'type Tree = Int | Array<Tree>' });
-    expect(names.filter((name) => name === '~[|<Int,~1>;#prelude.Array<~0>]')).toHaveLength(1);
+    expect(names.filter((name) => name === '~[|<Int,~1>;#/std/prelude.Array<~0>]')).toHaveLength(1);
     expect(names.filter((name) => name?.includes('Tree') || name?.includes('Forest'))).toEqual([]);
   });
 

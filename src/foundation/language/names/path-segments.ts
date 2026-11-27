@@ -13,5 +13,16 @@ export function isPathSegment(text: string): boolean {
   return segment.test(text);
 }
 
-/** The roots no manifest may mount a package under. */
-export const reservedRoots: ReadonlySet<string> = new Set(['std', 'pkg', 'ista']);
+/** The root of the standard library's modules, which every package shares. */
+export const stdRoot = '/std';
+
+/** The root of a package's own modules, as written inside it, and of the root package's copy. */
+export const packageRoot = '/pkg';
+
+/** The root held for the toolchain's own use. */
+const toolchainRoot = '/ista';
+
+/** The roots no manifest may mount a package under, by their one segment. */
+export const reservedRoots: ReadonlySet<string> = new Set(
+  [stdRoot, packageRoot, toolchainRoot].map((root) => root.slice(1)),
+);

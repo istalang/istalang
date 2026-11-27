@@ -54,7 +54,7 @@ function fmt(files: readonly string[], check: boolean, environment: CliEnvironme
   }
   const results = named.map((file) => {
     const path = resolve(cwd, file);
-    const id = moduleIdOfFile(path);
+    const id = moduleIdOfFile(path, cwd);
     const { tree } = programModule(program, id);
     return {
       path,

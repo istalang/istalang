@@ -30,7 +30,7 @@ import { value } from '../values/on-disk.ts';
 import { typeReference } from './types.ts';
 
 const common = {
-  /** Qualified and instantiated, `inbox.send<Verdict>`: for traces, waypoints and messages. */
+  /** Qualified and instantiated, `/std/inbox.send<Verdict>`: for traces, waypoints and messages. */
   name: z.string(),
   module: moduleId,
   span,
@@ -79,7 +79,7 @@ const code = z.strictObject({
 
 /**
  * A host or runtime function, bound by `key` to a native: the module and declared signature,
- * `time.at(Time)`, so overloads get distinct keys while every instantiation of a generic extern
+ * `/std/time.at(Time)`, so overloads get distinct keys while every instantiation of a generic extern
  * shares one native (docs/arch/definition.md, "Externs"). An extern constant has no parameters.
  */
 const external = z.strictObject({

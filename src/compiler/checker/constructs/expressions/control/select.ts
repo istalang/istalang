@@ -54,10 +54,10 @@ function watchesOwnDisposal(context: BodyContext, future: Expression): boolean {
     return false;
   }
   const call = context.calls.of(bare);
-  const { module, name } = wellKnown.disposing;
+  const { role, name } = wellKnown.disposing;
   return (
     call?.kind === 'function' &&
-    context.checker.languageFunctions(module, name).includes(call.function) &&
+    context.checker.languageFunctions(role, name).includes(call.function) &&
     ownCallerOf(context, bare.callee.target) === context.functions.current.function
   );
 }

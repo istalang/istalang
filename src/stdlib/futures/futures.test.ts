@@ -96,7 +96,7 @@ const text = compiledEncoded(
 /** How the live run of `scenario` ended. */
 async function ran(scenario: Scenario) {
   const program = testRuntime().runtime.deploy(text);
-  return (await program.start('live', { function: `main.${scenario}()` })).state;
+  return (await program.start('live', { function: `/pkg/main.${scenario}()` })).state;
 }
 
 describe('futures over two kinds', () => {

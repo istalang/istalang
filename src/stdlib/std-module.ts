@@ -13,9 +13,9 @@ import {
   type WrittenType,
 } from '../definition/keys/native-keys.ts';
 import {
-  qualifiedName,
   type WellKnownDeclaration,
   wellKnown,
+  wellKnownName,
 } from '../foundation/language/well-known/index.ts';
 import type { Persistence } from '../foundation/language/well-known/marks.ts';
 import type { Natives } from '../runtime/natives/index.ts';
@@ -34,12 +34,12 @@ export function stdModule(name: string, source: string, natives?: ModuleNatives)
   return { name, source, natives: natives?.(nativeKeysOf(name)) ?? {} };
 }
 
-/** A well-known type as a key spells it, with its type arguments: `prelude.Array<T>`. */
+/** A well-known type as a key spells it, with its type arguments: `/std/prelude.Array<T>`. */
 export function knownTypeKey(
   declaration: WellKnownDeclaration,
   ...typeArguments: readonly WrittenType[]
 ): KeyType {
-  return namedKey(qualifiedName(declaration), ...typeArguments);
+  return namedKey(wellKnownName(declaration), ...typeArguments);
 }
 
 /** `Future<T, K>` as a key spells it: what a call of kind `kind` giving `value` gives. */

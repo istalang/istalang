@@ -17,9 +17,9 @@
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { diagnose } from '../../src/compiler/compile.ts';
-import { moduleIdOf } from '../../src/compiler/program/module-ids.ts';
+import { projectModuleId } from '../../src/compiler/program/module-ids.ts';
 import { isError } from '../../src/foundation/diagnostics/diagnostic.ts';
 import { isTestModulePath } from '../../src/foundation/language/well-known/testing.ts';
 import { loadProject } from '../../src/project/project.ts';
@@ -116,9 +116,9 @@ function specExampleSubjects(): ProgramSubject[] {
 
 /** Whether `code` checks clean as a module of its own, a whole program rather than a part of one. */
 function checksAlone(code: string): boolean {
-  const id = moduleIdOf(pathToFileURL(`${corpusDirectory}example.ista`));
+  const id = projectModuleId('example');
   const { program } = loadProject(corpusDirectory, [], {
-    buffers: [{ id, name: 'example', label: 'example.ista', read: () => code }],
+    buffers: [{ id, label: 'example.ista', read: () => code }],
   });
   return ![...diagnose(program).values()].some(({ diagnostics }) => diagnostics.some(isError));
 }

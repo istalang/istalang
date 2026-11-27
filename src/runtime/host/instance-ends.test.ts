@@ -148,8 +148,8 @@ describe("an instance's context constants", () => {
     let disposed = 0;
     const test = testRuntime({
       externs: {
-        'main.makeLease()': () => 'lease',
-        'main.dispose(main.Lease)': () => {
+        '/pkg/main.makeLease()': () => 'lease',
+        '/pkg/main.dispose(/pkg/main.Lease)': () => {
           disposed += 1;
           return null;
         },
@@ -168,7 +168,7 @@ describe("an instance's context constants", () => {
       const records: string[] = [];
       const test = testRuntime({
         externs: {
-          'main.record(String)': ([recordText]) => {
+          '/pkg/main.record(String)': ([recordText]) => {
             records.push(String(recordText));
             return null;
           },
@@ -289,7 +289,7 @@ describe('a panic', () => {
       const records: string[] = [];
       const test = testRuntime({
         externs: {
-          'main.record(String)': ([recordText]) => {
+          '/pkg/main.record(String)': ([recordText]) => {
             records.push(String(recordText));
             return null;
           },
@@ -319,12 +319,12 @@ describe('a terminated instance', () => {
     const records: string[] = [];
     const test = testRuntime({
       externs: {
-        'main.makeLease(String)': ([name]) => name,
-        'main.dispose(main.Lease)': ([name]) => {
+        '/pkg/main.makeLease(String)': ([name]) => name,
+        '/pkg/main.dispose(/pkg/main.Lease)': ([name]) => {
           records.push(`disposed ${String(name)}`);
           return null;
         },
-        'main.record(String)': ([recordText]) => {
+        '/pkg/main.record(String)': ([recordText]) => {
           records.push(String(recordText));
           return null;
         },

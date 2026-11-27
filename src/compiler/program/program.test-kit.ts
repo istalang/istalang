@@ -11,7 +11,7 @@ import type { Span } from '../../foundation/text/span.ts';
 import { stdLiterals } from '../../stdlib/std-literals.ts';
 import { projectImports } from '../../stdlib/stdlib-loader.ts';
 import { type AnchoredSpan, spanIn } from '../syntax/tree/positions.ts';
-import { type ModuleId, moduleIdOf } from './module-ids.ts';
+import { type ModuleId, projectModuleId } from './module-ids.ts';
 import { isStdModule, programModule } from './modules.ts';
 import {
   buildProgram,
@@ -26,7 +26,7 @@ export type Files = Readonly<Record<string, string>>;
 
 /** The id of the in-memory module `key`. */
 export function idOf(key: string): ModuleId {
-  return moduleIdOf(new URL(`memory:${encodeURIComponent(key)}`));
+  return projectModuleId(key);
 }
 
 /** A loader serving `files`, where an import's path is a key of `files`. */
@@ -36,7 +36,6 @@ export function memoryLoader(files: Files): ModuleLoader {
       key,
       {
         id: idOf(key),
-        name: key,
         label: key,
         isTest: isTestModulePath(key),
         read: () => text,

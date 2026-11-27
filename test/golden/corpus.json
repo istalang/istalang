@@ -1,44 +1,44 @@
 {
   "collections/panic-index.ista": {
-    "frame": "at collections/panic-index._main (collections/panic-index.ista:11:3)"
+    "frame": "at /pkg/collections/panic-index._main (/pkg/collections/panic-index:11:3)"
   },
   "collections/panic-key.ista": {
-    "frame": "at collections/panic-key._main (collections/panic-key.ista:11:3)"
+    "frame": "at /pkg/collections/panic-key._main (/pkg/collections/panic-key:11:3)"
   },
   "collections/panic-missing-reference.ista": {
-    "frame": "at collections/panic-missing-reference._main (collections/panic-missing-reference.ista:14:10)"
+    "frame": "at /pkg/collections/panic-missing-reference._main (/pkg/collections/panic-missing-reference:14:10)"
   },
   "collections/panic-open-range.ista": {
-    "frame": "at collections/panic-open-range._main (collections/panic-open-range.ista:11:3)"
+    "frame": "at /pkg/collections/panic-open-range._main (/pkg/collections/panic-open-range:11:3)"
   },
   "collections/panic-stepped-replace.ista": {
-    "frame": "at collections/panic-stepped-replace._main (collections/panic-stepped-replace.ista:11:3)"
+    "frame": "at /pkg/collections/panic-stepped-replace._main (/pkg/collections/panic-stepped-replace:11:3)"
   },
   "collections/panic-zero-step.ista": {
-    "frame": "at collections/panic-zero-step._main (collections/panic-zero-step.ista:11:3)"
+    "frame": "at /pkg/collections/panic-zero-step._main (/pkg/collections/panic-zero-step:11:3)"
   },
   "contexts/constant-read-while-made.ista": {
-    "frame": "at contexts/constant-read-while-made.sneaky (contexts/constant-read-while-made.ista:21:1)"
+    "frame": "at /pkg/contexts/constant-read-while-made.sneaky (/pkg/contexts/constant-read-while-made:21:1)"
   },
   "contexts/constant-reads-itself.ista": {
-    "frame": "at contexts/constant-reads-itself.looped (contexts/constant-reads-itself.ista:18:26)"
+    "frame": "at /pkg/contexts/constant-reads-itself.looped (/pkg/contexts/constant-reads-itself:18:26)"
   },
   "holders/live-eager-panic.ista": {
-    "frame": "at holders/live-eager-panic.inner (holders/live-eager-panic.ista:9:3)"
+    "frame": "at /pkg/holders/live-eager-panic.inner (/pkg/holders/live-eager-panic:9:3)"
   },
   "patterns/panic.ista": {
-    "frame": "at patterns/panic.decided (patterns/panic.ista:13:16)"
+    "frame": "at /pkg/patterns/panic.decided (/pkg/patterns/panic:13:16)"
   },
   "run/panic-after-separators.ista": {
-    "frame": "at run/panic-after-separators.boom (run/panic-after-separators.ista:9:25)"
+    "frame": "at /pkg/run/panic-after-separators.boom (/pkg/run/panic-after-separators:9:25)"
   },
   "run/panic-remainder.ista": {
-    "frame": "at run/panic-remainder.rest (run/panic-remainder.ista:6:33)"
+    "frame": "at /pkg/run/panic-remainder.rest (/pkg/run/panic-remainder:6:33)"
   },
   "run/panic.ista": {
-    "frame": "at run/panic.ratio (run/panic.ista:6:34)"
+    "frame": "at /pkg/run/panic.ratio (/pkg/run/panic:6:34)"
   },
   "values/panic-too-deep.ista": {
-    "frame": "at values/panic-too-deep._main (values/panic-too-deep.ista:15:3)"
+    "frame": "at /pkg/values/panic-too-deep._main (/pkg/values/panic-too-deep:15:3)"
   }
 }

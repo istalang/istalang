@@ -53,8 +53,8 @@ export function entryKeysOf(checker: LoweringChecker): EntryKeys {
         memo(declarations, declaration, () => declarationKey(checker, declaration)),
       type: (type) => tableKey(checker, type),
       node: (span, within) => {
-        const { tree, name } = programModule(checker.program, ownerModule(checker, within));
-        return `${name}@${spanIn(tree, span).start}`;
+        const { tree, id } = programModule(checker.program, ownerModule(checker, within));
+        return `${id}@${spanIn(tree, span).start}`;
       },
     };
   });

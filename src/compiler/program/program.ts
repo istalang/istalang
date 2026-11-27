@@ -2,14 +2,14 @@
  * A program: the modules reachable from its roots, each parsed and with its imports resolved
  * (§13.1). This is the loading core's entry, and it declares the one seam loading depends on.
  *
- * - A `ModuleLoader` turns the string in an import into that module: its identity, its canonical
- *   name, its label, and a way to read its text. Whoever runs the compiler passes in its loaders
- *   (files on disk, the std modules, an editor's open documents, a database), so the core does no
- *   I/O and imposes no path syntax; each loader owns the syntax it accepts.
+ * - A `ModuleLoader` turns the string in an import into that module: its identity, which is its
+ *   canonical name, its label, and a way to read its text. Whoever runs the compiler passes in its
+ *   loaders (files on disk, the std modules, an editor's open documents, a database), so the core
+ *   does no I/O and imposes no path syntax; each loader owns the syntax it accepts.
  * - Finding a module and reading it are separate on purpose. Many imports name one module, and
  *   ambiguity is decided from identities alone, so the core reads a module only when it loads it,
  *   once per build, and builds its SourceText itself; no loader has to cache or invalidate.
- * - A module's id is the URL of its source (module-ids.ts). Two paths that name the same module
+ * - A module's id is its canonical path (module-ids.ts). Two paths that name the same module
  *   (`'./a'` from one file, `'../a'` from another) must yield the same id: that is how the core
  *   loads each module once and follows cycles. What a Program answers of a module is in modules.ts.
  * - The core keeps the one rule of the language about paths: a path names exactly one module. When
@@ -36,25 +36,19 @@ import type { StringLiteral } from '../syntax/expressions/literals/literals.ts';
 import type { SyntaxTree } from '../syntax/tree/index.ts';
 import { type AnchoredSpan, diagnosticIn } from '../syntax/tree/positions.ts';
 import { programDiagnostics } from './diagnostics.ts';
-import type { ModuleId } from './module-ids.ts';
+import { isStdModuleId, type ModuleId } from './module-ids.ts';
 import type { StdLiterals } from './std-literals.ts';
 
 /** A module a loader found, not yet read. */
 export interface LocatedModule {
-  readonly id: ModuleId;
   /**
-   * The module's canonical name, which compiled code qualifies its declarations with: the import
-   * path that names it from anywhere (§13.1), such as `purchase/approve` or `time`; empty for one
-   * no path names, as an editor's unsaved buffer. Unlike the label it never depends on where the
-   * toolchain runs, so a compiled program's identity doesn't.
+   * The module's identity and canonical name, which compiled code qualifies its declarations with
+   * (§13.1), such as `/pkg/purchase/approve` or `/std/time`. Unlike the label it never depends on
+   * where the toolchain runs, so a compiled program's identity doesn't.
    */
-  readonly name: string;
+  readonly id: ModuleId;
   /** How diagnostics name the module, such as its path from the working directory. */
   readonly label: string;
-  /**
-   * Whether the toolchain ships the module (§19.2): its externs are the runtime's, not a host's.
-   */
-  readonly isStd?: boolean;
   /** Whether the module is a test module (§18): a file ending in `.test.ista`. */
   readonly isTest?: boolean;
   /**
@@ -69,9 +63,10 @@ export type ModuleLoader = (path: string, importer: ModuleId) => LocatedModule |
 
 export interface ProgramModule {
   readonly id: ModuleId;
-  /** The loader's canonical name for the module (`LocatedModule.name`). */
-  readonly name: string;
-  /** Whether the toolchain ships the module (`LocatedModule.isStd`). */
+  /**
+   * Whether the toolchain ships the module (§19.2), as its `/std` id says: its externs are the
+   * runtime's, not a host's.
+   */
   readonly isStd: boolean;
   /** Whether the module is a test module (`LocatedModule.isTest`). */
   readonly isTest: boolean;
@@ -117,13 +112,20 @@ export function buildProgram(options: ProgramOptions, previous?: Program): Progr
   const roles = Object.entries(options.roles ?? {});
   const queue = [...options.roots, ...roles.map(([, module]) => module)];
   for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
-    const { id, name, label, read, isStd = false, isTest = false } = next;
+    const { id, label, read, isTest = false } = next;
     if (!modules.has(id)) {
       const source = createSourceText(label, read());
       const before = previous?.modules.get(id)?.tree;
       const tree = reusableTree(before, source) ?? parse(source, scan(source), before);
       const { directiveTargets, diagnostics, found } = resolveImports(tree, id, options.loaders);
-      modules.set(id, { id, name, isStd, isTest, tree, directiveTargets, diagnostics });
+      modules.set(id, {
+        id,
+        isStd: isStdModuleId(id),
+        isTest,
+        tree,
+        directiveTargets,
+        diagnostics,
+      });
       queue.push(...found);
     }
   }
