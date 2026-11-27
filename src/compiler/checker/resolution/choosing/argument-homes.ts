@@ -7,7 +7,7 @@ import type { TypeParameter } from '../../../syntax/declarations/type-parameters
 import type { CheckerContext } from '../../contexts/context.ts';
 import { type ComputedType, isComputed } from '../../types/type/computed-types.ts';
 import type { Type } from '../../types/type/index.ts';
-import { baseOf } from '../../types/type/primitives.ts';
+import { baseOf } from '../../types/type/literals.ts';
 import { type StaticOwner, staticOwnerOf } from '../../types/written/named-types.ts';
 
 /**

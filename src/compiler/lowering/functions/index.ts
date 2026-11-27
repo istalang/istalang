@@ -36,7 +36,7 @@ import { substitutionOf } from '../../checker/surface/witness-closing.ts';
 import type { Fit } from '../../checker/types/fitting/fit/index.ts';
 import { noSubstitution, type Substitution } from '../../checker/types/parts/substitution.ts';
 import type { Type } from '../../checker/types/type/index.ts';
-import { literalType } from '../../checker/types/type/primitives.ts';
+import { literalType } from '../../checker/types/type/literals.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import { programModule } from '../../program/modules.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';

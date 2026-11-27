@@ -34,7 +34,8 @@ import { sameNormalForm } from '../identity/identity.ts';
 import { outerLayoutOf, unfoldRecursive } from '../type/computed-types.ts';
 import type { NominalDeclaration, Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
-import { isPrimitive, tupleElements } from '../type/primitives.ts';
+import { isPrimitive } from '../type/primitives.ts';
+import { tupleElements } from '../type/tuples.ts';
 import { arrayElement } from '../type/well-known.ts';
 import { type Aliases, entityType } from './named-types.ts';
 

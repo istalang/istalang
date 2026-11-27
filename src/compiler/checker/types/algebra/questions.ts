@@ -19,7 +19,7 @@ import { typeKeys } from '../identity/type-keys.ts';
 import { type Answer, everyAnswer, noAnswer, pendingAnswer, yesAnswer } from '../type/answers.ts';
 import type { FormVariance } from '../type/form-variance.ts';
 import type { Type } from '../type/index.ts';
-import { holdsOneValueAs, holdsOneValueByForm, isPrimitive } from '../type/primitives.ts';
+import { isPrimitive } from '../type/primitives.ts';
 import type { NominalParts } from '../type/type-rules.ts';
 import type { AlgebraRules } from './algebra-rules.ts';
 import { related } from './components.ts';
@@ -177,4 +177,32 @@ function productFields(parts: NominalParts): readonly Type[] | undefined {
   }
   const [only, ...others] = parts.kind === 'variants' ? parts.variants : [];
   return others.length === 0 ? only?.fields : undefined;
+}
+
+/**
+ * Whether `type` holds one value by its form alone, reading no declaration, as building a union
+ * may not: a literal, `None`, `Unit`, or a tuple or shape of these. Two such types of different keys
+ * share no value and hold no other's.
+ */
+export function holdsOneValueByForm(type: Type): boolean {
+  return holdsOneValueAs(type, () => false);
+}
+
+/**
+ * Whether `type` holds one value, as `holdsOneValueByForm` says, a type no form tells deciding by
+ * `ofLeaf`.
+ */
+function holdsOneValueAs(type: Type, ofLeaf: (leaf: Type) => boolean): boolean {
+  switch (type.kind) {
+    case 'literal':
+      return true;
+    case 'primitive':
+      return type.name === 'None' || type.name === 'Unit';
+    case 'tuple':
+      return type.elements.every((element) => holdsOneValueAs(element, ofLeaf));
+    case 'anonymous':
+      return type.fields.every((field) => holdsOneValueAs(field.type, ofLeaf));
+    default:
+      return ofLeaf(type);
+  }
 }

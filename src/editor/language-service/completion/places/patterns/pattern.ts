@@ -25,7 +25,8 @@ import { nameableField } from '../../../../../compiler/checker/surface/checked-f
 import { argumentsReach } from '../../../../../compiler/checker/surface/struct-items.ts';
 import type { FieldMember, Type } from '../../../../../compiler/checker/types/type/index.ts';
 import { membersOf } from '../../../../../compiler/checker/types/type/index.ts';
-import { literalType, noneType } from '../../../../../compiler/checker/types/type/primitives.ts';
+import { literalType } from '../../../../../compiler/checker/types/type/literals.ts';
+import { noneType } from '../../../../../compiler/checker/types/type/primitives.ts';
 import {
   downcastTargetOf,
   literalMembers,

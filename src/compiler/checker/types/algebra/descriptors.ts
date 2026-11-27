@@ -23,7 +23,7 @@
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { unfoldRecursive } from '../type/computed-types.ts';
 import type { LiteralType, NominalEntity, PrimitiveType, Type } from '../type/index.ts';
-import { literalBase, literalType } from '../type/primitives.ts';
+import { literalBase, literalType } from '../type/literals.ts';
 import { canonical } from './keys.ts';
 
 /** The values of every atom of `pos` that are of no type of `neg`. */

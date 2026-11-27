@@ -47,8 +47,7 @@ import {
   parameterType,
   type Type,
 } from '../type/index.ts';
-import { aboveBottom, markOrder } from '../type/mark-orders.ts';
-import { markType } from '../type/primitives.ts';
+import { aboveBottom, markOrder, markType } from '../type/mark-orders.ts';
 import { isConfined, staysInProcess } from './handles.ts';
 import { handledView, heldPartsOf, typesHeld } from './value-walk.ts';
 

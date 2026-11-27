@@ -25,7 +25,7 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { CheckedAnnotation } from '../../surface/checked-annotation.ts';
 import { substitute, substitutionFor } from '../../types/parts/substitution.ts';
 import type { NominalType, Type } from '../../types/type/index.ts';
-import { tupleElements } from '../../types/type/primitives.ts';
+import { tupleElements } from '../../types/type/tuples.ts';
 
 type Reader = Pick<
   CheckerContext,

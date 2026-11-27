@@ -52,7 +52,7 @@ import { substitute } from '../types/parts/substitution.ts';
 import { isHandleType } from '../types/properties/handles.ts';
 import { typeText } from '../types/text/type-text.ts';
 import type { Type } from '../types/type/index.ts';
-import { markType } from '../types/type/primitives.ts';
+import { markType } from '../types/type/mark-orders.ts';
 import { arrayElement } from '../types/type/well-known.ts';
 
 /**

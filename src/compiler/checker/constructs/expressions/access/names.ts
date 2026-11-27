@@ -24,7 +24,9 @@ import { namedFunctions } from '../../../resolution/choosing/named-functions.ts'
 import type { Admits } from '../../../types/fitting/expected.ts';
 import { expectedNominal } from '../../../types/fitting/expected.ts';
 import { isNominalEntity, membersOf, parameterType, type Type } from '../../../types/type/index.ts';
-import { errorType, isLiteralLike, markType } from '../../../types/type/primitives.ts';
+import { isLiteralLike } from '../../../types/type/literals.ts';
+import { markType } from '../../../types/type/mark-orders.ts';
+import { errorType } from '../../../types/type/primitives.ts';
 import { fieldlessStructOf } from '../../../types/written/named-types.ts';
 import { checkFunctionValue, namedFunctionsAccepted } from '../../closures/function-values.ts';
 import {

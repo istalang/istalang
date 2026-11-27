@@ -33,7 +33,8 @@ import type { BlockId, BranchTest, ValueId } from '../../../surface/flow-ir.ts';
 import { type VariantFieldAt, variantFieldsOf } from '../../../surface/named-variants.ts';
 import { laidOutTupleOf } from '../../../types/traits/fields/field-reads.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { boolType, intType, literalType } from '../../../types/type/primitives.ts';
+import { literalType } from '../../../types/type/literals.ts';
+import { boolType, intType } from '../../../types/type/primitives.ts';
 import type { FlowBuilder } from './flow-builder.ts';
 import { implicitCall } from './implicit-calls.ts';
 

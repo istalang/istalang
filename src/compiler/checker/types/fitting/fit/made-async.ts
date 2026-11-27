@@ -4,7 +4,8 @@
  * expected function's kind.
  */
 
-import { type Futures, madeAsync } from '../../type/function-types.ts';
+import { functionType } from '../../type/function-types.ts';
+import type { Futures } from '../../type/futures.ts';
 import type { FunctionType, Type } from '../../type/index.ts';
 
 /** What judging a made-async function reads: the futures, and whether a value fits as it is. */
@@ -26,4 +27,14 @@ export function asyncFitOf(
   const made =
     source.kind === 'function' && mode !== undefined ? madeAsync(source, rules, mode) : undefined;
   return made !== undefined && rules.exact(target, made) ? made : undefined;
+}
+
+/**
+ * `type` made async: a function giving a future of kind `mode` of what `type` gives, already
+ * resolved, where it gives no future (`resolvedInto`); undefined where it gives one.
+ */
+function madeAsync(type: FunctionType, futures: Futures, mode: Type): FunctionType | undefined {
+  return futures.awaitedOf(type.result) === undefined
+    ? functionType({ ...type, result: futures.futureOf(type.result, mode) })
+    : undefined;
 }

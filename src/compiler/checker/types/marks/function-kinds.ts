@@ -30,8 +30,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import type { Type } from '../type/index.ts';
 import { membersOf, typeParameterOf } from '../type/index.ts';
-import { markOrder, persistenceOf, simpleMark } from '../type/mark-orders.ts';
-import { markType } from '../type/primitives.ts';
+import { markOrder, markType, persistenceOf, simpleMark } from '../type/mark-orders.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 
 /** Whether `mark` is `"simple"`, which code of every mark may call. */

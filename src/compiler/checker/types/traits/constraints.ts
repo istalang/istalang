@@ -37,7 +37,8 @@ import {
   substitutionFor,
   traitAsAny,
 } from '../parts/substitution.ts';
-import { functionType, plainSend } from '../type/function-types.ts';
+import { plainSend } from '../type/function-qualifiers.ts';
+import { functionType } from '../type/function-types.ts';
 import type { Constraint, FunctionType, OpenKey, Type } from '../type/index.ts';
 import { parameterType } from '../type/index.ts';
 import type { AssociatedBounds } from '../type/struct-constraint-model.ts';

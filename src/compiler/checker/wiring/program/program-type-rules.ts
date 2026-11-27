@@ -60,17 +60,18 @@ import { isKeyWithin, keyMembers } from '../../types/traits/struct-keys.ts';
 import { type FieldOfType, type KeysType, unfolded } from '../../types/type/computed-types.ts';
 import { nominalPartsOf } from '../../types/type/field-projections.ts';
 import { functionType } from '../../types/type/function-types.ts';
+import { futuresOf } from '../../types/type/futures.ts';
 import {
   type Constraint,
   type Type,
   typeParameterOf,
   type VariedDeclaration,
 } from '../../types/type/index.ts';
-import { errorType, literalType, stringType } from '../../types/type/primitives.ts';
+import { literalType } from '../../types/type/literals.ts';
+import { errorType, stringType } from '../../types/type/primitives.ts';
 import { typesNamedBy } from '../../types/type/struct-constraint-model.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import type { Variance } from '../../types/type/variance-lattice.ts';
-import { futuresOf } from '../../types/type/well-known.ts';
 import {
   type DerivedDeclaration,
   type HeldPart,

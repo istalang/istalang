@@ -6,10 +6,13 @@
 import { describe, expect, it } from 'vitest';
 import { differenceOf, optionalOf, unionOf } from '../algebra/index.ts';
 import { typeText } from '../text/type-text.ts';
-import { functionType, sendableSend } from '../type/function-types.ts';
+import { sendableSend } from '../type/function-qualifiers.ts';
+import { functionType } from '../type/function-types.ts';
 import type { Type } from '../type/index.ts';
+import { literalType } from '../type/literals.ts';
 import { simpleMark } from '../type/mark-orders.ts';
-import { intType, literalType, tupleType } from '../type/primitives.ts';
+import { intType } from '../type/primitives.ts';
+import { tupleType } from '../type/tuples.ts';
 import { noProgramRules } from '../type/type-rules.test-kit.ts';
 import { type WideningOrigin, widened } from './widening.ts';
 

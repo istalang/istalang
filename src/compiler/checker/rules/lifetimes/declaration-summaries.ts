@@ -7,9 +7,9 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { CheckerContext } from '../../contexts/context.ts';
 import { sameNormalFormSpelled } from '../../types/parts/type-parts.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
+import { awaitedOf } from '../../types/type/futures.ts';
 import type { Type } from '../../types/type/index.ts';
 import { typeChildren } from '../../types/type/type-children.ts';
-import { awaitedOf } from '../../types/type/well-known.ts';
 import type { Input } from './input.ts';
 import { emptySummary, type ResultRelation, type Summary, summaryOf } from './summary.ts';
 

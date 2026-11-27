@@ -13,7 +13,7 @@ import { substitute } from '../../../types/parts/substitution.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
 import { openKeyType } from '../../../types/type/index.ts';
-import { baseOf } from '../../../types/type/primitives.ts';
+import { baseOf } from '../../../types/type/literals.ts';
 import type { SignatureSlot } from '../../choosing/call-arguments.ts';
 import { type Candidate, witnessCandidates } from '../../choosing/candidates.ts';
 import { candidateSignature, type Signature } from '../../choosing/choice.ts';

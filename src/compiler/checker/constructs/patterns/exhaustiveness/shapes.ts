@@ -32,7 +32,7 @@ import { typeKeys } from '../../../types/identity/type-keys.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { outerLayoutOf } from '../../../types/type/computed-types.ts';
 import type { FieldMember, LiteralValue, Type } from '../../../types/type/index.ts';
-import { isLiteralOrNone, literalType } from '../../../types/type/primitives.ts';
+import { isLiteralOrNone, literalType } from '../../../types/type/literals.ts';
 import type { TypeRules } from '../../../types/type/type-rules.ts';
 import { arrayElement } from '../../../types/type/well-known.ts';
 import {

@@ -13,7 +13,8 @@
  */
 
 import type { Type } from '../type/index.ts';
-import { isPrimitive, literalBase, primitiveType } from '../type/primitives.ts';
+import { literalBase } from '../type/literals.ts';
+import { isPrimitive, primitiveType } from '../type/primitives.ts';
 
 /** How members of a union are read: each one's type and key, and the member a type merges to. */
 export interface MemberReading<Member> {

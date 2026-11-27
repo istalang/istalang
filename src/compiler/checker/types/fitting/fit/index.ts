@@ -51,7 +51,7 @@ import { type Answer, budgetReadingOf, mustHold } from '../../type/answers.ts';
 import { unfolded } from '../../type/computed-types.ts';
 import type { StructuralProjection } from '../../type/field-projections.ts';
 import { argumentVariance } from '../../type/form-variance.ts';
-import type { Futures } from '../../type/function-types.ts';
+import type { Futures } from '../../type/futures.ts';
 import type { AnyType, Constraint, Type, UnionType } from '../../type/index.ts';
 import { membersOf } from '../../type/index.ts';
 import { isPrimitive } from '../../type/primitives.ts';

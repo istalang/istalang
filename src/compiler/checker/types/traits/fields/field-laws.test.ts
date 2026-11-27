@@ -13,7 +13,9 @@ import { universe } from '../../algebra/universe.test-kit.ts';
 import { typeKeys } from '../../identity/type-keys.ts';
 import { typeText } from '../../text/type-text.ts';
 import { membersOf, type Type } from '../../type/index.ts';
-import { intType, literalType, stringType, tupleType } from '../../type/primitives.ts';
+import { literalType } from '../../type/literals.ts';
+import { intType, stringType } from '../../type/primitives.ts';
+import { tupleType } from '../../type/tuples.ts';
 import { isKeyWithin } from '../struct-keys.ts';
 import { laidOutTupleOf } from './field-reads.ts';
 

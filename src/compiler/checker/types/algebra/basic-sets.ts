@@ -7,7 +7,8 @@
  */
 
 import type { LiteralType, LiteralValue, Type } from '../type/index.ts';
-import { literalType, primitiveType } from '../type/primitives.ts';
+import { literalType } from '../type/literals.ts';
+import { primitiveType } from '../type/primitives.ts';
 
 /** Undefined for the empty set. A singleton keeps its atom until its witness is named. */
 type PrimitiveSet =

@@ -26,9 +26,10 @@
 import { differenceOf, optionalOf } from '../algebra/index.ts';
 import { literalsBase, optionalInner, sameNormalForm } from '../identity/identity.ts';
 import { argumentVariances, childVariances, type FormVariance } from '../type/form-variance.ts';
-import { functionType, plainSend } from '../type/function-types.ts';
+import { plainSend } from '../type/function-qualifiers.ts';
+import { functionType } from '../type/function-types.ts';
 import type { Type } from '../type/index.ts';
-import { baseOf } from '../type/primitives.ts';
+import { baseOf } from '../type/literals.ts';
 import { typeChildren, withTypeChildren } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { mapChildren } from './type-parts.ts';

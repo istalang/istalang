@@ -23,11 +23,11 @@ import { isStartable, type StartShape } from '../../../../foundation/language/st
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { noSubstitution } from '../../../checker/types/parts/substitution.ts';
-import { isSendableFunction } from '../../../checker/types/type/function-types.ts';
+import { isSendableFunction } from '../../../checker/types/type/function-qualifiers.ts';
+import { outcomeOf } from '../../../checker/types/type/futures.ts';
 import type { FunctionType, Type } from '../../../checker/types/type/index.ts';
+import { literalType } from '../../../checker/types/type/literals.ts';
 import { persistenceOf } from '../../../checker/types/type/mark-orders.ts';
-import { literalType } from '../../../checker/types/type/primitives.ts';
-import { outcomeOf } from '../../../checker/types/type/well-known.ts';
 import { startShapeOf } from '../../../syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { ConstantDeclaration, Declaration } from '../../../syntax/declarations/index.ts';

@@ -17,12 +17,14 @@
  */
 
 import {
+  type Mark,
   type Persistence,
   persistences,
+  type Sendability,
 } from '../../../../foundation/language/well-known/marks.ts';
 import { distinctItems } from '../../../../foundation/structures/equality.ts';
 import type { Type } from './index.ts';
-import { markType, sendType } from './primitives.ts';
+import { literalType } from './literals.ts';
 
 /** How two types are the same, which may infer them. */
 type Same = (first: Type, second: Type) => boolean;
@@ -113,4 +115,14 @@ export const sendabilityOrder: QualifierOrder = {
 /** Which of the two kinds `kind` is; undefined for either, or a kind variable. */
 export function persistenceOf(kind: Type): Persistence | undefined {
   return persistences.find((each) => kind.kind === 'literal' && kind.value === each);
+}
+
+/** The mark `mark` (proposal 8, Rule 2) as a type: its `Mark` member, a literal. */
+export function markType(mark: Mark): Type {
+  return literalType(mark);
+}
+
+/** The sendability `sendability` (§6.4) as a type: its `Sendability` member, a literal. */
+export function sendType(sendability: Sendability): Type {
+  return literalType(sendability);
 }

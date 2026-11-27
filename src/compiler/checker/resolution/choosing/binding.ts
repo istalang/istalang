@@ -29,7 +29,8 @@ import {
   type PartialBinding,
   parameterOfArgument,
 } from '../../surface/resolved-call.ts';
-import { isFunctionTyped, type RestSlot } from '../../types/type/function-types.ts';
+import { unfolded } from '../../types/type/computed-types.ts';
+import type { RestSlot } from '../../types/type/function-types.ts';
 import type { ParameterSlot, Type } from '../../types/type/index.ts';
 
 /**
@@ -337,4 +338,12 @@ export function argumentSlotsOf(
 /** Whether `bound` is a binding, not why one failed. */
 export function isBinding<Item>(bound: readonly Item[] | BindingFailure): bound is readonly Item[] {
   return Array.isArray(bound);
+}
+
+/**
+ * Whether `type` is function-typed, as a parameter a trailing lambda fills must be (§6.5): a
+ * function type, through what it unfolds to; an optional function or a type parameter isn't.
+ */
+function isFunctionTyped(type: Type): boolean {
+  return unfolded(type).kind === 'function';
 }

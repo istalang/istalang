@@ -16,8 +16,9 @@ import { type Handlers, handlerOf } from '../../../../foundation/structures/kind
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { RecursiveGraph } from './computed-types.ts';
+import { functionSlots, orderedSlots } from './function-slots.ts';
 import { functionType } from './function-types.ts';
-import type { FunctionType, ParameterKey, Type } from './index.ts';
+import type { ParameterKey, Type } from './index.ts';
 
 /** Each graph's parts, which never change: a graph is immutable. */
 const graphPartsOf = new WeakMap<RecursiveGraph, readonly Type[]>();
@@ -27,40 +28,6 @@ const recursionHeld = new WeakMap<Type, boolean>();
 
 /** What a type built from no other is built from: one array, never written to. */
 const noChildren: readonly Type[] = Object.freeze([]);
-
-export type FunctionRole = 'parameter' | 'reference' | 'pack' | 'result' | 'mark' | 'send';
-
-export interface FunctionSlots<Slot> {
-  readonly parameters: readonly Slot[];
-  readonly pack: Slot | undefined;
-  readonly result: Slot;
-  readonly qualifiers: readonly Slot[];
-}
-
-/** Maps a function's children with their roles, grouped for relations that visit qualifiers first. */
-export function functionSlots<Slot>(
-  type: FunctionType,
-  read: (role: FunctionRole, child: Type) => Slot,
-): FunctionSlots<Slot> {
-  return {
-    parameters: type.parameters.map((slot) =>
-      read(slot.reference ? 'reference' : 'parameter', slot.type),
-    ),
-    pack: type.pack === undefined ? undefined : read('pack', type.pack),
-    result: read('result', type.result),
-    qualifiers: [read('mark', type.mark), read('send', type.send)],
-  };
-}
-
-/** The same child order for identity, substitution and positional variance. */
-export function orderedSlots<Slot>({
-  parameters,
-  pack,
-  result,
-  qualifiers,
-}: FunctionSlots<Slot>): readonly Slot[] {
-  return [...parameters, ...(pack === undefined ? [] : [pack]), result, ...qualifiers];
-}
 
 /** The types a type of each kind is built from, one level down. */
 const childrenOf: Handlers<undefined, Type, [], readonly Type[]> = {

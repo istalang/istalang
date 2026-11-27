@@ -96,6 +96,10 @@
       "src/compiler/checker/types/type/field-projections.ts",
       "src/compiler/checker/types/type/computed-types.ts",
       "src/compiler/checker/types/type/function-types.ts",
+      "src/compiler/checker/types/type/literals.ts",
+      "src/compiler/checker/types/type/tuples.ts",
+      "src/compiler/checker/types/type/function-qualifiers.ts",
+      "src/compiler/checker/types/type/futures.ts",
       // Function kinds (§9.1), default marks and persistence for lowering and tools.
       "src/compiler/checker/types/marks/function-kinds.ts",
       "src/compiler/checker/types/type/mark-orders.ts",

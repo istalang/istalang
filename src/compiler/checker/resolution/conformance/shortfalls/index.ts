@@ -27,7 +27,7 @@ import { fieldBoundsOf } from '../../../types/traits/known-constraints.ts';
 import { isStructType } from '../../../types/traits/struct-keys.ts';
 import { isOpaque } from '../../../types/type/computed-types.ts';
 import type { Constraint, FieldMember, Type } from '../../../types/type/index.ts';
-import { literalType } from '../../../types/type/primitives.ts';
+import { literalType } from '../../../types/type/literals.ts';
 import type {
   EntryRule,
   StructConstraintModel,

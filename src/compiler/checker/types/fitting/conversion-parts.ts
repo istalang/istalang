@@ -24,7 +24,7 @@ import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../check.ts';
 import { unfolded } from '../type/computed-types.ts';
-import { type ResultFit, resultFitOf } from '../type/function-types.ts';
+import { futuresOf, type ResultFit, resultFitOf } from '../type/futures.ts';
 import type {
   FieldMember,
   FunctionType,
@@ -34,7 +34,7 @@ import type {
   UnionType,
 } from '../type/index.ts';
 import { typeChildren, withTypeChildren } from '../type/type-children.ts';
-import { futuresOf, wellKnownArguments } from '../type/well-known.ts';
+import { wellKnownArguments } from '../type/well-known.ts';
 import { pairedParts } from './fit/paired-parts.ts';
 
 /** What pairing parts reads of the program. */

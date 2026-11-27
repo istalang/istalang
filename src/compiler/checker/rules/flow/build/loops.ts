@@ -22,7 +22,7 @@ import type { For, Loop } from '../../../../syntax/statements/loops.ts';
 import type { OverFields } from '../../../../syntax/statements/readings.ts';
 import type { FieldPass } from '../../../surface/checked-body.ts';
 import type { BlockId, ValueId } from '../../../surface/flow-ir.ts';
-import { tupleType } from '../../../types/type/primitives.ts';
+import { tupleType } from '../../../types/type/tuples.ts';
 import type { FlowBuilder } from './flow-builder.ts';
 import { implicitCall } from './implicit-calls.ts';
 import { bindTargets, readPayload } from './parts.ts';

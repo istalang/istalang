@@ -30,14 +30,10 @@ import {
   type FormVariance,
 } from '../type/form-variance.ts';
 import { type AnyType, anyOfTrait, type Constraint, membersOf, type Type } from '../type/index.ts';
+import { literalType } from '../type/literals.ts';
 import { qualifierMeet } from '../type/mark-orders.ts';
-import {
-  isPrimitive,
-  literalType,
-  neverType,
-  noneType,
-  tupleElements,
-} from '../type/primitives.ts';
+import { isPrimitive, neverType, noneType } from '../type/primitives.ts';
+import { tupleElements } from '../type/tuples.ts';
 import { typeChildren, withTypeChildren } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import type { AlgebraRules } from './algebra-rules.ts';

@@ -6,7 +6,7 @@
  */
 
 import type { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
-import { resultFitOf } from '../../type/function-types.ts';
+import { resultFitOf } from '../../type/futures.ts';
 import type { FunctionType, Type } from '../../type/index.ts';
 import type { QualifierOrder } from '../../type/mark-orders.ts';
 import type { Fitting } from './index.ts';

@@ -25,7 +25,8 @@ import { expectedTuple } from '../../../types/fitting/expected.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { laidOutTupleOf } from '../../../types/traits/fields/field-reads.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { errorType, tupleType, unitType } from '../../../types/type/primitives.ts';
+import { errorType, unitType } from '../../../types/type/primitives.ts';
+import { tupleType } from '../../../types/type/tuples.ts';
 import { builtItem } from './built-item.ts';
 
 export function checkTuple(context: BodyContext, node: Tuple, expected: Type | undefined): Type {

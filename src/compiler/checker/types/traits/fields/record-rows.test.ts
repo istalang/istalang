@@ -16,7 +16,8 @@ import { sameNormalForm } from '../../identity/identity.ts';
 import { structConstraintText } from '../../parts/struct-constraint.ts';
 import { typeText } from '../../text/type-text.ts';
 import { membersOf, type Type } from '../../type/index.ts';
-import { literalType, neverType } from '../../type/primitives.ts';
+import { literalType } from '../../type/literals.ts';
+import { neverType } from '../../type/primitives.ts';
 import { structConstraintsOn } from '../known-constraints.ts';
 import { isKeyWithin } from '../struct-keys.ts';
 

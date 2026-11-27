@@ -22,7 +22,8 @@ import { typeText } from '../../types/text/type-text.ts';
 import { keysOf } from '../../types/traits/fields/field-types.ts';
 import { partitionKeys } from '../../types/traits/struct-keys.ts';
 import { keyParameter, type Type } from '../../types/type/index.ts';
-import { errorType, isPrimitive, neverType, tupleType } from '../../types/type/primitives.ts';
+import { errorType, isPrimitive, neverType } from '../../types/type/primitives.ts';
+import { tupleType } from '../../types/type/tuples.ts';
 import { keyedFieldType } from '../../types/type/type-rules.ts';
 import { declareTargets } from '../patterns/targets.ts';
 

@@ -41,7 +41,7 @@ import {
 import type { VarianceMarker } from '../../../syntax/tokens/words/type-words.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import type { RecursiveGraph } from '../type/computed-types.ts';
-import type { AwaitedType } from '../type/function-types.ts';
+import type { AwaitedType } from '../type/futures.ts';
 import { isHandleDeclaration } from '../type/handle-declarations.ts';
 import type { NominalDeclaration, Type, VariedDeclaration } from '../type/index.ts';
 import { typeChildren } from '../type/type-children.ts';

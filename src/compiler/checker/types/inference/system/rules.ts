@@ -13,7 +13,7 @@ import { sameNormalForm } from '../../identity/identity.ts';
 import type { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
 import type { Answer } from '../../type/answers.ts';
 import type { LiteralType, OpenKey, Type } from '../../type/index.ts';
-import { baseOf } from '../../type/primitives.ts';
+import { baseOf } from '../../type/literals.ts';
 import { expectedMatch, type Matching } from '../matching.ts';
 import { shapeTaking, takesShape } from '../shape-expectations.ts';
 import type { BoundRole } from '../variable-bounds.ts';

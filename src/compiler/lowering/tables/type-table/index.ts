@@ -50,7 +50,7 @@ import type {
   Type,
   UnionType,
 } from '../../../checker/types/type/index.ts';
-import { baseOf } from '../../../checker/types/type/primitives.ts';
+import { baseOf } from '../../../checker/types/type/literals.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
 import { tableKey } from '../keys/names.ts';
 import type { TableRequests } from '../requests.ts';

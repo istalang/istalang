@@ -11,7 +11,7 @@ import { checkProgram } from './check.ts';
 import { checkedMain } from './lookup/lookup.test-kit.ts';
 import { substitute } from './types/parts/substitution.ts';
 import { mapChildren } from './types/parts/type-parts.ts';
-import { literalType } from './types/type/primitives.ts';
+import { literalType } from './types/type/literals.ts';
 
 const lib = `struct Box { _n: Int = 1 }
 shared struct Ref { _n: Int = 1, pub: Int = 2 }

@@ -8,7 +8,8 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { Binding } from '../../surface/resolved-call.ts';
-import { functionType, plainSend } from '../../types/type/function-types.ts';
+import { plainSend } from '../../types/type/function-qualifiers.ts';
+import { functionType } from '../../types/type/function-types.ts';
 import type { Type } from '../../types/type/index.ts';
 import { simpleMark } from '../../types/type/mark-orders.ts';
 import { intType } from '../../types/type/primitives.ts';

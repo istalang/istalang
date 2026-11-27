@@ -26,7 +26,8 @@ import { unionOf } from '../../../types/algebra/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type, UnionType } from '../../../types/type/index.ts';
-import { intType, isLiteralOrNone } from '../../../types/type/primitives.ts';
+import { isLiteralOrNone } from '../../../types/type/literals.ts';
+import { intType } from '../../../types/type/primitives.ts';
 import {
   kindMembers,
   literalMembers,

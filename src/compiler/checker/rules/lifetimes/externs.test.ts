@@ -21,7 +21,9 @@ import { checkedApart, reported } from '../../check.test-kit.ts';
 import { heldTypes } from '../../types/properties/value-walk.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { NominalType, Type } from '../../types/type/index.ts';
-import { intType, literalType, tupleType } from '../../types/type/primitives.ts';
+import { literalType } from '../../types/type/literals.ts';
+import { intType } from '../../types/type/primitives.ts';
+import { tupleType } from '../../types/type/tuples.ts';
 
 const checker = checkedApart(stdProgramOf({ 'main.ista': '' }));
 

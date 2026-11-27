@@ -36,7 +36,7 @@ import { type Substitution, substitute } from '../../../types/parts/substitution
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { FieldMember, Type } from '../../../types/type/index.ts';
-import { literalType } from '../../../types/type/primitives.ts';
+import { literalType } from '../../../types/type/literals.ts';
 import { checkedFieldPasses, inFieldPasses, visitedType } from '../../loops/field-passes.ts';
 import type { LiteralGiven } from './literal-sources.ts';
 

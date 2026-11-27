@@ -31,10 +31,11 @@ import type { Register } from '../../../definition/operands.ts';
 import type { FunctionDefinition } from '../../../definition/tables/functions.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { kindOfFunction } from '../../checker/types/marks/function-kinds.ts';
+import { awaitedOf } from '../../checker/types/type/futures.ts';
 import type { AnyType, Type } from '../../checker/types/type/index.ts';
 import { soleConstraint } from '../../checker/types/type/index.ts';
-import { isLiteralOrNone, isPrimitive } from '../../checker/types/type/primitives.ts';
-import { awaitedOf } from '../../checker/types/type/well-known.ts';
+import { isLiteralOrNone } from '../../checker/types/type/literals.ts';
+import { isPrimitive } from '../../checker/types/type/primitives.ts';
 import {
   closeWitness,
   type Dispatch,

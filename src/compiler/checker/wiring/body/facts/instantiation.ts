@@ -19,7 +19,8 @@ import { keyName } from '../../../types/traits/struct-keys.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
 import { inFieldOrder } from '../../../types/type/field-order.ts';
 import { membersOf, type ParameterKey, type Type } from '../../../types/type/index.ts';
-import { isPrimitive, literalType } from '../../../types/type/primitives.ts';
+import { literalType } from '../../../types/type/literals.ts';
+import { isPrimitive } from '../../../types/type/primitives.ts';
 import { type FactSubstitution, factSubstitution, mapFactSlots } from './fact-substitution.ts';
 import { instantiatedFits } from './instantiated-fits.ts';
 /** One instantiation: each kind of part a body records, as it reads it. */

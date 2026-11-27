@@ -23,7 +23,8 @@ import { openKeysIn } from '../parts/type-parts.ts';
 import { typeText } from '../text/type-text.ts';
 import { functionType } from '../type/function-types.ts';
 import type { OpenKey, Type } from '../type/index.ts';
-import { noneType, tupleType } from '../type/primitives.ts';
+import { noneType } from '../type/primitives.ts';
+import { tupleType } from '../type/tuples.ts';
 import { Inference } from './infer.ts';
 
 const { fitting, rules, types, named } = universe();

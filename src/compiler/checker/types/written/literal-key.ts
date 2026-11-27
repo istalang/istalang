@@ -24,7 +24,7 @@ import {
 } from '../type/alias-uses.ts';
 import { ownAssociatedType } from '../type/computed-types.ts';
 import type { Type } from '../type/index.ts';
-import { literalType } from '../type/primitives.ts';
+import { literalType } from '../type/literals.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { aliasAtArguments } from './type-match.ts';
 

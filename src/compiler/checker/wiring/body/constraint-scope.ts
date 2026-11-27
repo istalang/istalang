@@ -40,7 +40,7 @@ import { computedTypesIn } from '../../types/parts/type-parts.ts';
 import { formDecidedBy, isComputed } from '../../types/type/computed-types.ts';
 import type { OpenKey, Type } from '../../types/type/index.ts';
 import { membersOf } from '../../types/type/index.ts';
-import { tupleType } from '../../types/type/primitives.ts';
+import { tupleType } from '../../types/type/tuples.ts';
 import type { OpenLocals } from './open-locals.ts';
 
 /** What settling a scope does through the body context. */

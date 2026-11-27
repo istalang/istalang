@@ -34,12 +34,8 @@ import { sameNormalForm } from '../../types/identity/identity.ts';
 import { mustHold } from '../../types/type/answers.ts';
 import type { Type } from '../../types/type/index.ts';
 import { membersOf } from '../../types/type/index.ts';
-import {
-  baseOf,
-  isLiteralLike,
-  isLiteralOrNone,
-  isPrimitive,
-} from '../../types/type/primitives.ts';
+import { baseOf, isLiteralLike, isLiteralOrNone } from '../../types/type/literals.ts';
+import { isPrimitive } from '../../types/type/primitives.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { isWrittenLiteralOrNone, writtenLiteral } from '../../types/written/written-literals.ts';
 

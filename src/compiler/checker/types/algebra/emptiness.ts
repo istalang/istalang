@@ -39,7 +39,7 @@ import {
 } from '../type/answers.ts';
 import { isComputed, unfoldRecursive } from '../type/computed-types.ts';
 import type { AnyType, Type } from '../type/index.ts';
-import { literalType } from '../type/primitives.ts';
+import { literalType } from '../type/literals.ts';
 import type { AlgebraRules, Question } from './algebra-rules.ts';
 import { basicEmpty } from './basic-sets.ts';
 import { functionEmpty, nominalEmpty, productEmpty } from './components.ts';

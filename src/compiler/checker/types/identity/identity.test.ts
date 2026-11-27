@@ -8,10 +8,12 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { handMadeSpan } from '../../../syntax/tree/tree.test-kit.ts';
 import type { StructType } from '../../../syntax/types/structs.ts';
-import { functionType, plainSend } from '../type/function-types.ts';
+import { plainSend } from '../type/function-qualifiers.ts';
+import { functionType } from '../type/function-types.ts';
 import { type FieldMember, shapeType, type Type } from '../type/index.ts';
 import { simpleMark } from '../type/mark-orders.ts';
-import { boolType, intType, stringType, tupleType, unitType } from '../type/primitives.ts';
+import { boolType, intType, stringType, unitType } from '../type/primitives.ts';
+import { tupleType } from '../type/tuples.ts';
 import { sameNormalForm } from './identity.ts';
 import { typeKeys } from './type-keys.ts';
 

@@ -29,7 +29,7 @@ import { originOf } from '../../contexts/synthesized.ts';
 import type { AlgebraRules } from '../../types/algebra/algebra-rules.ts';
 import { laidOutTupleOf } from '../../types/traits/fields/field-reads.ts';
 import type { Type } from '../../types/type/index.ts';
-import { literalType } from '../../types/type/primitives.ts';
+import { literalType } from '../../types/type/literals.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 
 /** What finding a value's path reads of the body. */
