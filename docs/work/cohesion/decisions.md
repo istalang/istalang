@@ -30,7 +30,9 @@ tags: [cohesion, refactor, plan]
 - **`types/type/`:** the lower-churn option. `primitives` and `computed` stay at its root, and the folder gets a size exception. Phase 0 states which of checker-b's splits of this folder remain.
 - **`snapshot/` under `host/`:** `hearsNothing` moves into `restore.ts`. **`definition/operands.ts`** is split into frame-local operands and table ids. **`lsp/providers/`** gets an `edits/` sub-folder.
 - **Rows the reports disagree on** (`heldTypes`, `namesMemberParameter`, and the like): phase 0 decides each one in the work lists.
-- **Scan cost:** the whole-project scan runs in verify (about 100 s today; solu is working on its speed). A scan limited to some paths miscounts users, so it is not used.
+- **Scan cost:** the whole-project scan runs in verify, in about 4 s. A scan limited to some paths miscounts users, so it is not used.
+- **tsm in verify:** ts-refactor has no git remote and isn't published, so phase 6 commits a packed tarball (`vendor/ts-refactor-<version>.tgz`, from `npm pack`) and installs it as a devDependency. To update tsm, repack it and reinstall. A git or npm dependency replaces the tarball once one exists.
+- **tsm.json entries:** each phase adds the ENCODE entries its moves make true, in the same commit (phase 0's deviation). Phase 6 only turns `check` on and adds the scan to verify.
 
 ## Replay
 
