@@ -24,7 +24,6 @@ import type { Operation, Part } from '../../../surface/flow/flow-ir.ts';
 import { traitAsAny } from '../../../types/parts/substitution.ts';
 import { isComputed } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
-import type { NodeId } from '../reach/reach-state.ts';
 import { copiedTypes } from '../summaries/dispatch.ts';
 import { type BodyAnalysis, placeHolds } from './body.ts';
 import {
@@ -41,6 +40,7 @@ import { suppliesInvocation } from './calls/invocation.ts';
 import { captureClosure, writeCell } from './captures.ts';
 import { type At, closureBindings, nodesGiven } from './state/bindings.ts';
 import { type FlowState, materialize } from './state/flow-state.ts';
+import type { NodeId } from './state/node-numbering.ts';
 import { readKindOf } from './state/paths.ts';
 import { placeTarget } from './state/places.ts';
 import { changeValue } from './state/value-change.ts';

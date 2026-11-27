@@ -52,7 +52,7 @@ import { typeKeys } from '../../types/identity/type-keys.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { substituteStructConstraint } from '../../types/parts/struct-constraint.ts';
 import { type Substitution, substitute, substitutionFor } from '../../types/parts/substitution.ts';
-import { errorIn } from '../../types/parts/type-parts.ts';
+import { errorIn, mapChildren } from '../../types/parts/type-parts.ts';
 import { selfHoldingField } from '../../types/properties/finiteness.ts';
 import type { RecursiveLabel } from '../../types/type/alias-uses.ts';
 import { budgetAnswer, mustHold, type NotYet, pendingAnswer } from '../../types/type/answers.ts';
@@ -60,11 +60,10 @@ import { type MatchType, unfoldRecursive } from '../../types/type/computed-types
 import { nominalType, type Type, typeParameterOf } from '../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../types/type/primitives.ts';
 import { writtenUnion } from '../../types/written/keys/literal-key.ts';
-import {
-  type CaseForm,
-  type CasePatternForm,
-  rebuilt,
-  type TypeMatchForm,
+import type {
+  CaseForm,
+  CasePatternForm,
+  TypeMatchForm,
 } from '../../types/written/matches/type-match.ts';
 import { matchCase } from './type-match-patterns.ts';
 
@@ -438,11 +437,13 @@ function instantiatedCasePattern(
 /**
  * `type` with `substitution` applied, every use of a type `match` in it reduced as far as it
  * allows: a case's type and patterns resolve with the uses in them unreduced
- * (types/written/matches/type-match.ts).
+ * (types/written/matches/type-match.ts), so with nothing to substitute it is still built again by
+ * the rules at every level, each computed type reduced as far as its parts allow.
  */
 function instantiated(checker: CheckerContext, type: Type, substitution: Substitution): Type {
   const rules = checker.typeRules;
-  return substitution.size === 0 ? rebuilt(type, rules) : substitute(type, substitution, rules);
+  const rebuilt = (part: Type): Type => mapChildren(part, rebuilt, rules);
+  return substitution.size === 0 ? rebuilt(type) : substitute(type, substitution, rules);
 }
 
 /**

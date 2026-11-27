@@ -12,15 +12,18 @@
  * their orders decide (Rule 14.1).
  */
 
+import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { withoutDifferences } from '../algebra/layout.ts';
 import { equivalent, isBelow } from '../algebra/questions.ts';
 import { sameNormalForm } from '../identity/identity.ts';
-import { layoutDecided } from '../parts/knowing.ts';
+import { reducesOnceKnown } from '../parts/knowing.ts';
+import { openKeysIn } from '../parts/type-parts.ts';
 import { budgetReadingOf, mustHold } from '../type/answers.ts';
 import { argumentVariances } from '../type/form-variance.ts';
 import type { Futures } from '../type/functions/futures.ts';
 import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
+import { typeChildren } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { matchFunctionParts } from './fit/paired-parts.ts';
 
@@ -123,3 +126,22 @@ function resultAlike(given: Type, declared: Type, rules: AsIsRules): boolean {
     rules.awaitedOf(declared)?.value !== undefined;
   return !madeAsync && laidOutAlike(given, declared, rules);
 }
+
+/**
+ * Whether every instantiation lays `type` out as its differences dropped say: not where a meet, a
+ * difference or a computed type holds a type not known yet, which an instantiation reduces to a
+ * type laid out its own way, so `T - None` is laid out as `Int` at `T = Int?`, not as `T` is, and
+ * `S[K]` as `Int` or `String`.
+ */
+export function layoutDecided(type: Type): boolean {
+  if (openKeysIn(type).length === 0) {
+    return true;
+  }
+  if (reducesOnceKnown(type)) {
+    return false;
+  }
+  return memo(decidedLayouts, type, () => typeChildren(type).every(layoutDecided));
+}
+
+/** Whether each type's layout is decided already (`layoutDecided`). */
+const decidedLayouts = new WeakMap<Type, boolean>();

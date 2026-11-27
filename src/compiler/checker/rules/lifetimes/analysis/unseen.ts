@@ -15,11 +15,11 @@
 
 import { isHandleType } from '../../../types/properties/handles.ts';
 import { inputKey } from '../input.ts';
-import type { NodeId } from '../reach/reach-state.ts';
 import { type HandleReach, mayAlias, mayReach, mayShare } from '../type-facts/type-reach.ts';
 import type { BodyAnalysis } from './body.ts';
 import { apart, candidatesIn } from './inputs.ts';
 import type { FlowState } from './state/flow-state.ts';
+import type { NodeId } from './state/node-numbering.ts';
 
 import { endPath } from './state/paths.ts';
 import { cellMayChange } from './state/value-change.ts';

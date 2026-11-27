@@ -12,11 +12,12 @@
 
 import type { Operation } from '../../../../surface/flow/flow-ir.ts';
 import { type Input, inputKey } from '../../input.ts';
-import type { NodeId, ReachState } from '../../reach/reach-state.ts';
 import type { GivenValue, ResultRelation, Summary } from '../../summaries/summary.ts';
 import { anyReach } from '../../type-facts/type-reach.ts';
 import { type At, type Bindings, type Bound, boundIn, ownedBy } from '../state/bindings.ts';
 import type { Given, Settled } from '../state/flow-state.ts';
+import type { NodeId } from '../state/node-numbering.ts';
+import type { ReachState } from '../state/reach-state.ts';
 import { relateByTypes } from '../unseen.ts';
 
 type CallOperation = Extract<Operation, { readonly op: 'call' }>;

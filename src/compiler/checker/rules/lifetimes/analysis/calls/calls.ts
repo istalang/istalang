@@ -22,7 +22,6 @@ import type {
 import type { ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { membersOf, type Type } from '../../../../types/type/index.ts';
 import { type Input, sameInput } from '../../input.ts';
-import type { NodeId } from '../../reach/reach-state.ts';
 import { instantiated } from '../../summaries/composition.ts';
 import { escapingCycles, typesBreak } from '../../summaries/escaping.ts';
 import {
@@ -42,6 +41,7 @@ import {
   closureBindings,
   ownedBy,
 } from '../state/bindings.ts';
+import type { NodeId } from '../state/node-numbering.ts';
 import type { Owner } from '../state/places.ts';
 import { changeValue, mayReassign } from '../state/value-change.ts';
 import { giveResult, withWatched } from './given.ts';

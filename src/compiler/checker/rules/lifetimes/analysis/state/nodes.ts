@@ -1,5 +1,5 @@
 /**
- * The nodes the analysis of one flow function relates (../../reach/reach-state.ts), and what it
+ * The nodes the analysis of one flow function relates (reach-state.ts), and what it
  * knows of each without running: its type, whether that may reach a disposable, which handles it
  * may hold.
  *
@@ -31,8 +31,8 @@ import { transientsOf, valuesReadBy } from '../../../../surface/flow/flow-graph.
 import type { FlowFunction, Operation, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { type Input, type InvocationResult, sameInput } from '../../input.ts';
-import type { NodeId } from '../../reach/reach-state.ts';
 import { anyReach, type HandleReach } from '../../type-facts/type-reach.ts';
+import type { NodeId } from './node-numbering.ts';
 import { type NodePart, type PathNode, readKindOf } from './paths.ts';
 
 /** What the analysis reads of types: relevance, the handles a value may hold, a cell's type. */

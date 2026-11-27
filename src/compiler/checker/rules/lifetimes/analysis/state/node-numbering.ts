@@ -1,10 +1,8 @@
 /**
  * The number of each node of one analysis, in the order the analysis first relates it: the bit a
- * node has in every row of every state of that analysis (node-relation.ts), so the states' rows
- * join word by word.
+ * node has in every row of every state of that analysis (node-relation.ts), so
+ * the states' rows join word by word.
  */
-
-import type { NodeId } from './reach-state.ts';
 
 export class NodeNumbering {
   readonly #numbers = new Map<NodeId, number>();
@@ -29,3 +27,5 @@ export class NodeNumbering {
     return this.#nodes[number] as NodeId;
   }
 }
+
+export type NodeId = number;

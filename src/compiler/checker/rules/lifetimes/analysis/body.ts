@@ -27,7 +27,6 @@ import { moreRelevant } from '../../../types/traits/derived/sendability.ts';
 import type { Type } from '../../../types/type/index.ts';
 import type { Violation } from '../findings/finding.ts';
 import { type Input, inputKey } from '../input.ts';
-import type { NodeId } from '../reach/reach-state.ts';
 import { cycleRelevance } from '../summaries/escaping.ts';
 import type { CallSummary } from '../summaries/producer.ts';
 import type {
@@ -42,6 +41,7 @@ import type { ReachPairs } from './cycles/reach-pairs.ts';
 import { apart, candidatesIn } from './inputs.ts';
 import type { At } from './state/bindings.ts';
 import type { FlowState } from './state/flow-state.ts';
+import type { NodeId } from './state/node-numbering.ts';
 import type { Nodes, TypeFacts } from './state/nodes.ts';
 import { endPathsFrom, endPathsThrough } from './state/paths.ts';
 import { changeValue } from './state/value-change.ts';

@@ -16,10 +16,10 @@ import { argumentsOf } from '../../../../surface/calls/call-bindings.ts';
 import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
 import type { Argument } from '../../../../surface/flow/flow-ir.ts';
 import { type Input, inputKey } from '../../input.ts';
-import type { NodeId } from '../../reach/reach-state.ts';
 import type { BodyAnalysis } from '../body.ts';
 import { capturedBindings } from '../captures.ts';
 import { type FlowState, type MadeClosure, materialize } from './flow-state.ts';
+import type { NodeId } from './node-numbering.ts';
 import { type Owner, placeTarget } from './places.ts';
 
 /** Where a call is made: the analysis making it, and its state there. */

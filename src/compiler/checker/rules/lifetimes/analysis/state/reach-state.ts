@@ -20,10 +20,8 @@
  *   (`clone`), and paths join by union.
  */
 
-import { NodeNumbering } from './node-numbering.ts';
+import { type NodeId, NodeNumbering } from './node-numbering.ts';
 import { NodeRelation } from './node-relation.ts';
-
-export type NodeId = number;
 
 /**
  * Which pairs the nodes' types allow at all (the declaration graph's answer): a relation they

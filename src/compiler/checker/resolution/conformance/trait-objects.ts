@@ -24,8 +24,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import { typeParametersOf } from '../../../syntax/declarations/type-parameters.ts';
 import type { MemberConversion, TraitObjects } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { hostSite, searchSite, type UseSite } from '../../contexts/use-site.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { hostSite, searchSite } from '../../contexts/use-site.ts';
 import { isBelow } from '../../types/algebra/questions.ts';
 import { meetsEach } from '../../types/fitting/fit/any-entry.ts';
 import { sameConstraint } from '../../types/identity/identity.ts';
@@ -37,7 +36,7 @@ import {
   substitutionFor,
   traitAsAny,
 } from '../../types/parts/substitution.ts';
-import { constraintText, typeText } from '../../types/text/type-text.ts';
+import { typeText } from '../../types/text/type-text.ts';
 import { constraintSubstitution, requirementType } from '../../types/traits/constraints/index.ts';
 import { requiredFieldType } from '../../types/traits/constraints/required-members.ts';
 import { type Answer, answerFor, mustHold, pendingAnswer } from '../../types/type/answers.ts';
@@ -45,38 +44,7 @@ import type { AnyType, Constraint, FunctionType, Type } from '../../types/type/i
 import { soleConstraint } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/literals.ts';
 import { memberConstraint } from './met-instantiations/index.ts';
-import { meets, witnessesFor } from './witnesses/root-goals.ts';
-
-/**
- * Reports at `site` the first constraint of `target` that `found`, or a member of it, doesn't meet;
- * whether there was one. An `any` type meeting none is left to read as the misfit it is, a type of
- * traits it doesn't have; meeting several, none closer, it is as ambiguous as any type.
- */
-export function reportUnmet(site: UseSite, found: Type, target: AnyType): boolean {
-  if (found.kind === 'union') {
-    return found.members.some((member) => reportUnmet(site, member, target));
-  }
-  return target.constraints.some((constraint) => {
-    const own = constraintOn(constraint, found, site.checker.typeRules);
-    const met = site.checker.fitting.metInstantiation(found, own);
-    switch (met.kind) {
-      case 'met':
-        return false;
-      case 'several':
-        site.report((at) =>
-          checkerDiagnostics.severalInstantiations(
-            at,
-            typeText(found),
-            met.fitting.map(constraintText),
-            constraintText(own),
-          ),
-        );
-        return true;
-      default:
-        return found.kind !== 'any' && !meets(site, found, own);
-    }
-  });
-}
+import { witnessesFor } from './witnesses/root-goals.ts';
 
 /** How `checker`'s program calls, reads and takes apart values of `any` types (`TraitObjects`). */
 export function traitObjectsOf(checker: CheckerContext): TraitObjects {

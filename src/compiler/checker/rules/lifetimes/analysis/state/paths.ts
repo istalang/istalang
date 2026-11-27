@@ -5,9 +5,9 @@
 
 import type { Part, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import type { Type } from '../../../../types/type/index.ts';
-import type { NodeId } from '../../reach/reach-state.ts';
 import type { Holder } from '../body.ts';
 import type { FlowState } from './flow-state.ts';
+import type { NodeId } from './node-numbering.ts';
 import type { Nodes } from './nodes.ts';
 
 /** How a read reaches its part: through a handle's cell (or a future's value), or inside a value. */
