@@ -28,7 +28,7 @@ import type { IndexedType, TypeNode } from '../../../../syntax/types/index.ts';
 import type { MappedField, StructType } from '../../../../syntax/types/structs.ts';
 import type { CheckedModule, CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { KeySource } from '../../../surface/checked-field.ts';
+import type { KeySource } from '../../../surface/fields/checked-keys.ts';
 import { type Substitution, substitute, substitutionFor } from '../../parts/substitution.ts';
 import { typeText } from '../../text/type-text.ts';
 import { aliasedAs } from '../../type/alias-uses.ts';

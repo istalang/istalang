@@ -21,7 +21,7 @@
 import type { Pattern, PatternPart } from '../../../../syntax/patterns/index.ts';
 import { lastName } from '../../../../syntax/tree/node.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { PatternTest } from '../../../surface/checked-pattern.ts';
+import type { PatternTest } from '../../../surface/patterns/checked-tests.ts';
 import { unionOf } from '../../../types/algebra/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { typeText } from '../../../types/text/type-text.ts';

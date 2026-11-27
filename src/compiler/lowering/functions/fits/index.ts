@@ -18,7 +18,7 @@ import type { CodeFunction } from '../../../../definition/tables/functions.ts';
 import type { TypeReference } from '../../../../definition/tables/types.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { MemberConversion } from '../../../checker/check.ts';
-import { numericForm, numericType } from '../../../checker/surface/constant-form.ts';
+import { numericForm, numericType } from '../../../checker/surface/declared/literal-forms.ts';
 import { resultConversion } from '../../../checker/types/fitting/conversion-parts.ts';
 import type { Fit } from '../../../checker/types/fitting/fit/index.ts';
 import { unfolded } from '../../../checker/types/type/computed-types.ts';

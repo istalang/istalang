@@ -23,16 +23,11 @@ import type { Identifier, Invalid } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { NestedParameter } from '../../check.ts';
-import type {
-  ChainLink,
-  CoreExpression,
-  FieldGiver,
-  FieldSource,
-  Sugar,
-} from '../../surface/checked-body.ts';
-import type { KeySource } from '../../surface/checked-field.ts';
-import type { AssignedPart, FitStep, ValueSite } from '../../surface/checked-fit.ts';
-import type { TargetBinding, TargetOwner } from '../../surface/checked-pattern.ts';
+import type { ChainLink, FieldGiver, FieldSource } from '../../surface/body/checked-body.ts';
+import type { AssignedPart, FitStep, ValueSite } from '../../surface/body/checked-fit.ts';
+import type { CoreExpression, Sugar } from '../../surface/body/sugars.ts';
+import type { KeySource } from '../../surface/fields/checked-keys.ts';
+import type { TargetBinding, TargetOwner } from '../../surface/patterns/checked-pattern.ts';
 import type { Admits } from '../../types/fitting/expected.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
 import type { FieldMember, FunctionType, Type } from '../../types/type/index.ts';

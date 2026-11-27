@@ -1,6 +1,6 @@
 /**
- * Where a flow's blocks go in the code (checker surface/flow-ir.ts): their order, and the passes of
- * the field loops each is written in (§11.2).
+ * Where a flow's blocks go in the code (checker surface/flow/flow-ir.ts): their order, and the
+ * passes of the field loops each is written in (§11.2).
  *
  * - A field loop's top goes to its passes, one per field of the struct an instantiation made known,
  *   in field order (checker instantiation.ts), each run once. A block is written in the pass whose
@@ -13,12 +13,8 @@
 
 import { nodesReachedFrom } from '../../../foundation/structures/graphs/reachable.ts';
 import { addToGroup } from '../../../foundation/structures/groups.ts';
-import {
-  type BlockId,
-  type FlowBlock,
-  type FlowFunction,
-  successorsOf,
-} from '../../checker/surface/flow-ir.ts';
+import { successorsOf } from '../../checker/surface/flow/flow-graph.ts';
+import type { BlockId, FlowBlock, FlowFunction } from '../../checker/surface/flow/flow-ir.ts';
 import type { FieldLoopHeader } from '../../syntax/expressions/collections/index.ts';
 import type { FieldPassStep } from '../tables/instances/index.ts';
 

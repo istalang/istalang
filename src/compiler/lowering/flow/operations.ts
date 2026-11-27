@@ -22,10 +22,11 @@
 import type { Argument as DefinitionArgument } from '../../../definition/instructions/calls.ts';
 import type { Register } from '../../../definition/operands.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import { isKeyedFit } from '../../checker/surface/checked-fit.ts';
-import { type ConstantForm, literalTypeForm } from '../../checker/surface/constant-form.ts';
-import { equalityFit } from '../../checker/surface/equality-fit.ts';
-import type { Argument, Operation, ValueId } from '../../checker/surface/flow-ir.ts';
+import { isKeyedFit } from '../../checker/surface/body/checked-fit.ts';
+import { equalityFit } from '../../checker/surface/body/equality-fit.ts';
+import type { ConstantForm } from '../../checker/surface/declared/constant-form.ts';
+import { literalTypeForm } from '../../checker/surface/declared/literal-forms.ts';
+import type { Argument, Operation, ValueId } from '../../checker/surface/flow/flow-ir.ts';
 import { mayBeNone } from '../../checker/types/algebra/index.ts';
 import { mayHold } from '../../checker/types/type/answers.ts';
 import type { Type } from '../../checker/types/type/index.ts';

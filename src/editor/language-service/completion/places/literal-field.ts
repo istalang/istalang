@@ -15,8 +15,8 @@
  * only where it may stand, as the first item.
  */
 
-import { nameableField } from '../../../../compiler/checker/surface/checked-field.ts';
-import { itemField } from '../../../../compiler/checker/surface/struct-items.ts';
+import { nameableField } from '../../../../compiler/checker/surface/fields/checked-keys.ts';
+import { itemField } from '../../../../compiler/checker/surface/fields/struct-items.ts';
 import type { FieldMember, Type } from '../../../../compiler/checker/types/type/index.ts';
 import { membersOf } from '../../../../compiler/checker/types/type/index.ts';
 import type {

@@ -1,11 +1,8 @@
 /** Only ordinary, uniquely resolved member calls are respelled. The original checked call supplies the target and its label positions. */
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { checkProgram } from '../checker/check.ts';
-import {
-  type FunctionCall,
-  parameterOfWrittenArgument,
-  writtenFunctionOf,
-} from '../checker/surface/resolved-call.ts';
+import { parameterOfWrittenArgument } from '../checker/surface/calls/call-bindings.ts';
+import { type FunctionCall, writtenFunctionOf } from '../checker/surface/calls/resolved-call.ts';
 import type { ModuleId } from '../program/module-ids.ts';
 import { programModule } from '../program/modules.ts';
 import type { Program } from '../program/program.ts';

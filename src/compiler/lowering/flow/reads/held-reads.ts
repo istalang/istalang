@@ -26,16 +26,15 @@
 import { nodesReachedFrom } from '../../../../foundation/structures/graphs/reachable.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { isKeyedFit } from '../../../checker/surface/checked-fit.ts';
-import {
-  type BlockId,
-  type FlowBlock,
-  type FlowFunction,
-  type Operation,
-  successorsOf,
-  transientsOf,
-  type ValueId,
-} from '../../../checker/surface/flow-ir.ts';
+import { isKeyedFit } from '../../../checker/surface/body/checked-fit.ts';
+import { successorsOf, transientsOf } from '../../../checker/surface/flow/flow-graph.ts';
+import type {
+  BlockId,
+  FlowBlock,
+  FlowFunction,
+  Operation,
+  ValueId,
+} from '../../../checker/surface/flow/flow-ir.ts';
 import { awaitedOf } from '../../../checker/types/type/functions/futures.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import type { LoweringChecker } from '../../declared-types.ts';

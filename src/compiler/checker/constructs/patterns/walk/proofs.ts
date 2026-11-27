@@ -22,7 +22,7 @@ import type {
   PathStep,
   Variants,
 } from '../../../contexts/narrowing-facts.ts';
-import type { PartStep } from '../../../surface/checked-pattern.ts';
+import type { PartStep } from '../../../surface/patterns/checked-steps.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import type { Type } from '../../../types/type/index.ts';
 import type { TypeRules } from '../../../types/type/type-rules.ts';

@@ -24,7 +24,7 @@ import type { Block } from '../../../syntax/statements/index.ts';
 import { tailExpressionOf, tailNodeOf } from '../../../syntax/statements/readings.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
-import type { ValueSite } from '../../surface/checked-fit.ts';
+import type { ValueSite } from '../../surface/body/checked-fit.ts';
 import { optionalOf } from '../../types/algebra/index.ts';
 import { type Fit, isExact } from '../../types/fitting/fit/index.ts';
 import { numericTarget } from '../../types/fitting/fit/numeric/index.ts';

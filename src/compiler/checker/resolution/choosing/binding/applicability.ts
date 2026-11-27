@@ -22,7 +22,7 @@
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import type { Binding } from '../../../surface/resolved-call.ts';
+import type { Binding } from '../../../surface/calls/call-bindings.ts';
 import type { Fitting } from '../../../types/fitting/fit/index.ts';
 import { Inference } from '../../../types/inference/infer.ts';
 import { isPlaceholder } from '../../../types/inference/variables.ts';

@@ -39,10 +39,14 @@ import type { Block } from '../../syntax/statements/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../syntax/tree/index.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
-import type { Checker, VariantMember } from '../check.ts';
-import type { AnnotationQueries, CheckedAnnotation } from '../surface/checked-annotation.ts';
-import type { ValueSite } from '../surface/checked-fit.ts';
-import type { JsonCodecs } from '../surface/json-form.ts';
+import type { Checker } from '../check.ts';
+import type { ValueSite } from '../surface/body/checked-fit.ts';
+import type {
+  AnnotationQueries,
+  CheckedAnnotation,
+} from '../surface/declared/checked-annotation.ts';
+import type { VariantMember } from '../surface/declared/checked-layout.ts';
+import type { JsonCodecs } from '../surface/declared/json-form.ts';
 import type { Fit, Fitting } from '../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../types/fitting/producer.ts';
 import type { Substitution } from '../types/parts/substitution.ts';

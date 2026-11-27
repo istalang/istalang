@@ -5,7 +5,7 @@
  */
 
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
-import type { FlowFunction, Operation } from '../../../surface/flow-ir.ts';
+import type { FlowFunction, Operation } from '../../../surface/flow/flow-ir.ts';
 import { inputKey } from '../input.ts';
 import type { NodeId } from '../reach/reach-state.ts';
 import { escapingCycles } from '../summaries/escaping.ts';

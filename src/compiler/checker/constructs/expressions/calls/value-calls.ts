@@ -51,7 +51,8 @@ import type {
   Inapplicability,
   Takes,
 } from '../../../resolution/choosing/binding/call-arguments.ts';
-import type { Binding, ValueCallMade } from '../../../surface/resolved-call.ts';
+import type { Binding } from '../../../surface/calls/call-bindings.ts';
+import type { ValueCallMade } from '../../../surface/calls/call-walks.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { noSubstitution } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';

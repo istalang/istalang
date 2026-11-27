@@ -26,7 +26,7 @@ import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { Evidence, Facts, Variants } from '../../../contexts/narrowing-facts.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { cantMatch } from '../../../surface/checked-pattern.ts';
+import { cantMatch } from '../../../surface/patterns/checked-tests.ts';
 import { meetOf } from '../../../types/algebra/index.ts';
 import { keyOwnerOfValue, recordPatternKeys } from '../../../types/traits/fields/struct-keys.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';

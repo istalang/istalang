@@ -12,7 +12,7 @@ import {
   type CodecHelper,
   codecHelpers,
 } from '../../../../foundation/language/well-known/codecs.ts';
-import type { FunctionInstance } from '../../../checker/surface/witness-closing.ts';
+import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import { stringType } from '../../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';

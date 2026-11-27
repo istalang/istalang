@@ -1,6 +1,6 @@
 /**
- * Writing a flow (checker surface/flow-ir.ts) as an entry's code: lowering reads the order a body
- * runs in and what it releases where from its flow, and maps each operation and exit to the
+ * Writing a flow (checker surface/flow/flow-ir.ts) as an entry's code: lowering reads the order a
+ * body runs in and what it releases where from its flow, and maps each operation and exit to the
  * instructions it is (operations.ts, exits.ts), in the blocks' order (layout.ts).
  *
  * - **One register per value.** A variable's is its declaring name's at its type (variables.ts),
@@ -31,7 +31,7 @@ import type {
   FlowValue,
   Operation,
   ValueId,
-} from '../../checker/surface/flow-ir.ts';
+} from '../../checker/surface/flow/flow-ir.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import type { NumericSource } from '../../syntax/expressions/literals/numbers.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';

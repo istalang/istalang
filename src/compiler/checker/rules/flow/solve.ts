@@ -1,17 +1,12 @@
 /**
- * Running a rule forward over a flow function (../../surface/flow-ir.ts): a rule's state flows
+ * Running a rule forward over a flow function (../../surface/flow/flow-ir.ts): a rule's state flows
  * through the blocks as the code runs, joining where paths meet, around a loop until what reaches
  * its top stops growing, and nowhere past a `return` or a stop. Blocks no path reaches are never
  * run.
  */
 
-import {
-  type BlockId,
-  type Exit,
-  type FlowFunction,
-  type Operation,
-  successorsOf,
-} from '../../surface/flow-ir.ts';
+import { successorsOf } from '../../surface/flow/flow-graph.ts';
+import type { BlockId, Exit, FlowFunction, Operation } from '../../surface/flow/flow-ir.ts';
 
 /** What a forward rule decides: what reaches where paths meet, and what an operation does. */
 export interface ForwardRule<State> {

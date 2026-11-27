@@ -1,19 +1,19 @@
 /**
  * The annotation model (§5.5): an annotation as checked, where an annotated item stands, and what
- * later phases may ask of annotations. Checking them is rules/annotations.ts's; the checker's
+ * later phases may ask of annotations. Checking them is rules/annotations/'s; the checker's
  * surface (check.ts) and lowering depend on this model without depending on how they are checked.
  */
 
-import type { TypeEntity } from '../../binder/entities/types.ts';
-import type { ModuleId } from '../../program/module-ids.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
-import type { Annotatable, Annotation } from '../../syntax/items.ts';
-import type { Statement } from '../../syntax/statements/index.ts';
-import type { SyntaxNode } from '../../syntax/tree/index.ts';
-import type { NodeOf } from '../../syntax/tree/node.ts';
-import { bodyChildrenOf } from '../../syntax/tree/traversal.ts';
-import type { FieldMember, NominalType } from '../types/type/index.ts';
-import type { CheckedBody } from './checked-body.ts';
+import type { TypeEntity } from '../../../binder/entities/types.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { Annotatable, Annotation } from '../../../syntax/items.ts';
+import type { Statement } from '../../../syntax/statements/index.ts';
+import type { SyntaxNode } from '../../../syntax/tree/index.ts';
+import type { NodeOf } from '../../../syntax/tree/node.ts';
+import { bodyChildrenOf } from '../../../syntax/tree/traversal.ts';
+import type { FieldMember, NominalType } from '../../types/type/index.ts';
+import type { CheckedBody } from '../body/checked-body.ts';
 import type { ConstantForm } from './constant-form.ts';
 
 /** Where an annotated item stands, which decides which annotations mean anything on it (§5.5). */

@@ -8,14 +8,14 @@
  */
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
+import { valuesReadBy } from '../../../checker/surface/flow/flow-graph.ts';
 import type {
   BlockId,
   Exit,
   FlowFunction,
   Operation,
   ValueId,
-} from '../../../checker/surface/flow-ir.ts';
-import { valuesReadBy } from '../../../checker/surface/flow-ir.ts';
+} from '../../../checker/surface/flow/flow-ir.ts';
 
 /** An operation of a flow, or its block's exit (`index` past the last operation). */
 export interface FlowPosition {

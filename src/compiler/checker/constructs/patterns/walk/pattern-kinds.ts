@@ -6,7 +6,7 @@ import type { Handlers } from '../../../../../foundation/structures/kind-table.t
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Pattern, PatternPart } from '../../../../syntax/patterns/index.ts';
 import { isMissingName, lastName } from '../../../../syntax/tree/node.ts';
-import type { PatternTest } from '../../../surface/checked-pattern.ts';
+import type { PatternTest } from '../../../surface/patterns/checked-tests.ts';
 import { anyShape, guardShape } from '../exhaustiveness/shape-forms.ts';
 import type { HeadReading } from './covers.ts';
 import { takeArray } from './kinds/arrays.ts';

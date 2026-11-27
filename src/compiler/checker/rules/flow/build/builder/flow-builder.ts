@@ -1,8 +1,8 @@
 /**
- * One flow function under construction (../../../../surface/flow-ir.ts): its values, its blocks and
- * the block code is added to now. The construct tables (../expressions/index.ts, ../statements.ts,
- * …) say what each construct adds, scopes.ts what is released where; this module owns the graph's
- * shape.
+ * One flow function under construction (../../../../surface/flow/flow-ir.ts): its values, its
+ * blocks and the block code is added to now. The construct tables (../expressions/index.ts,
+ * ../statements.ts, …) say what each construct adds, scopes.ts what is released where; this module
+ * owns the graph's shape.
  *
  * - Code is added to the current block. Once it has ended (a `return`, an exit, a stop), code built
  *   after it goes in a fresh block nothing jumps to, so it is still built, as code no path reaches.
@@ -16,10 +16,10 @@ import type { Expression } from '../../../../../syntax/expressions/index.ts';
 import type { Block, Statement } from '../../../../../syntax/statements/index.ts';
 import type { SyntaxNode } from '../../../../../syntax/tree/index.ts';
 import type { Identifier, Invalid, NodeOf } from '../../../../../syntax/tree/node.ts';
-import type { CheckedBody } from '../../../../surface/checked-body.ts';
-import type { FitStep, ValueSite, WrittenFit } from '../../../../surface/checked-fit.ts';
-import { entityInBody } from '../../../../surface/chosen-names.ts';
-import type { ConstantForm } from '../../../../surface/constant-form.ts';
+import type { CheckedBody } from '../../../../surface/body/checked-body.ts';
+import type { FitStep, ValueSite, WrittenFit } from '../../../../surface/body/checked-fit.ts';
+import { entityInBody } from '../../../../surface/body/chosen-names.ts';
+import type { ConstantForm } from '../../../../surface/declared/constant-form.ts';
 import type {
   BlockId,
   BranchTest,
@@ -30,7 +30,7 @@ import type {
   FlowValue,
   Operation,
   ValueId,
-} from '../../../../surface/flow-ir.ts';
+} from '../../../../surface/flow/flow-ir.ts';
 import { isExact } from '../../../../types/fitting/fit/index.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import type { Constructs, FlowInputs, OpenChain } from './flow-inputs.ts';

@@ -7,7 +7,7 @@
  */
 
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
-import type { Part } from '../../surface/flow-ir.ts';
+import type { Part } from '../../surface/flow/flow-ir.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';
 import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
 import type { Type } from '../../types/type/index.ts';

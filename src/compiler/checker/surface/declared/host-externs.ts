@@ -5,10 +5,10 @@
  * cross is rules/boundary/host-boundary.ts's.
  */
 
-import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
-import type { ExternConstantDeclaration } from '../../syntax/declarations/index.ts';
-import type { Checker } from '../check.ts';
-import type { NominalType, Type } from '../types/type/index.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { ExternConstantDeclaration } from '../../../syntax/declarations/index.ts';
+import type { Checker } from '../../check.ts';
+import type { NominalType, Type } from '../../types/type/index.ts';
 
 /** Whether `declaration` is an extern its host implements, rather than the runtime. */
 export function isHostExtern(

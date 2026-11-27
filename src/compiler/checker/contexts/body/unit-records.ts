@@ -9,23 +9,18 @@ import type { Pattern, PatternPart } from '../../../syntax/patterns/index.ts';
 import type { Assignment, Block, Break, Continue } from '../../../syntax/statements/index.ts';
 import type { Loop } from '../../../syntax/statements/loops.ts';
 import type { Identifier, NodeOf } from '../../../syntax/tree/node.ts';
+import type { LabelResolution } from '../../surface/body/checked-body.ts';
 import type {
   CollectionForm,
   Iteration,
   IterationForm,
-  LabelResolution,
-} from '../../surface/checked-body.ts';
-import type { FieldRead, FieldReading } from '../../surface/checked-field.ts';
-import type { CheckedPattern, FieldsPattern } from '../../surface/checked-pattern.ts';
-import type { Propagation } from '../../surface/propagation.ts';
-import type {
-  Binding,
-  CallCandidate,
-  FunctionNaming,
-  ImplicitRole,
-  ResolvedCall,
-  ResolvedSite,
-} from '../../surface/resolved-call.ts';
+} from '../../surface/body/checked-iteration.ts';
+import type { Propagation } from '../../surface/body/propagation.ts';
+import type { Binding } from '../../surface/calls/call-bindings.ts';
+import type { FunctionNaming, ImplicitRole, ResolvedSite } from '../../surface/calls/call-sites.ts';
+import type { CallCandidate, ResolvedCall } from '../../surface/calls/resolved-call.ts';
+import type { FieldRead, FieldReading } from '../../surface/fields/checked-field.ts';
+import type { CheckedPattern, FieldsPattern } from '../../surface/patterns/checked-pattern.ts';
 import type { FieldMember, Type } from '../../types/type/index.ts';
 
 /** The calls a body makes (resolution/calls/call-records.ts). */

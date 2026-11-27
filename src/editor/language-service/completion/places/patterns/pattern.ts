@@ -21,8 +21,8 @@
 
 import type { Entity } from '../../../../../compiler/binder/entities/index.ts';
 import type { Checker } from '../../../../../compiler/checker/check.ts';
-import { nameableField } from '../../../../../compiler/checker/surface/checked-field.ts';
-import { argumentsReach } from '../../../../../compiler/checker/surface/struct-items.ts';
+import { nameableField } from '../../../../../compiler/checker/surface/fields/checked-keys.ts';
+import { argumentsReach } from '../../../../../compiler/checker/surface/fields/struct-items.ts';
 import type { FieldMember, Type } from '../../../../../compiler/checker/types/type/index.ts';
 import { membersOf } from '../../../../../compiler/checker/types/type/index.ts';
 import { literalType } from '../../../../../compiler/checker/types/type/literals.ts';

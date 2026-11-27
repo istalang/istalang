@@ -24,7 +24,7 @@
 import type { PrimitiveOp } from '../../../definition/instructions/primitive-ops.ts';
 import type { CodeFunction } from '../../../definition/tables/functions.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { FunctionInstance } from '../../checker/surface/witness-closing.ts';
+import type { FunctionInstance } from '../../checker/surface/calls/witness-closing.ts';
 import type { NominalType, Type } from '../../checker/types/type/index.ts';
 import { emitCall, emitPrimitive } from '../calls/emit-call.ts';
 import type { Lowering } from '../context.ts';

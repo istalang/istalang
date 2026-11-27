@@ -12,7 +12,8 @@
  */
 
 import type { Entity } from '../../../compiler/binder/entities/index.ts';
-import type { Checker, VariantMember } from '../../../compiler/checker/check.ts';
+import type { Checker } from '../../../compiler/checker/check.ts';
+import type { VariantMember } from '../../../compiler/checker/surface/declared/checked-layout.ts';
 import {
   plainResultExpected,
   sameNominal,

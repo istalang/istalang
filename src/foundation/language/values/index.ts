@@ -1,8 +1,8 @@
 /**
  * The built-in `==` and map keys (§19.3, §10.2), written once for every representation of values:
  * the runtime's (definition/values/equality.ts) and compile time's constant forms
- * (checker/surface/constant-form.ts). A representation shows its values through a `ValueView`; the
- * rules live here alone, so compile time and run time can't disagree on them.
+ * (checker/surface/declared/constant-form.ts). A representation shows its values through a
+ * `ValueView`; the rules live here alone, so compile time and run time can't disagree on them.
  *
  * - Primitives compare as JavaScript's `===` does, so a float NaN equals nothing (IEEE 754) and
  *   `0.0 == -0.0`. A composite compares its head (kind, type, variant, function or object), then

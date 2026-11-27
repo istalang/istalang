@@ -16,7 +16,7 @@ import {
   type FunctionNaming,
   isCalling,
   type ResolvedSite,
-} from '../../../surface/resolved-call.ts';
+} from '../../../surface/calls/call-sites.ts';
 import { misfitOf } from '../../../types/fitting/fit/index.ts';
 import { isPlaceholder } from '../../../types/inference/variables.ts';
 import { typeText } from '../../../types/text/type-text.ts';

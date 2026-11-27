@@ -49,7 +49,8 @@ import { callWithTypes } from '../../resolution/applying/silent-choice.ts';
 import { declaresWitness } from '../../resolution/conformance/witnesses/declared-witness.ts';
 import { defaultWitness } from '../../resolution/conformance/witnesses/default-witness.ts';
 import { witnessesFor } from '../../resolution/conformance/witnesses/root-goals.ts';
-import { isHostType } from '../../surface/host-externs.ts';
+import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-call.ts';
+import { isHostType } from '../../surface/declared/host-externs.ts';
 import {
   type CodecSearch,
   type DerivedCodec,
@@ -60,8 +61,7 @@ import {
   jsonTraits,
   type SkippedValue,
   variantTagKey,
-} from '../../surface/json-form.ts';
-import type { FunctionCall, ResolvedCall } from '../../surface/resolved-call.ts';
+} from '../../surface/declared/json-form.ts';
 import { admitsNone } from '../../types/algebra/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { unaliased } from '../../types/parts/spellings.ts';

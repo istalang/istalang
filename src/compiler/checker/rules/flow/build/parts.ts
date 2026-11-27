@@ -18,19 +18,18 @@ import type { TupleElement } from '../../../../syntax/expressions/literals/tuple
 import type { Pattern } from '../../../../syntax/patterns/index.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { NestedParameter } from '../../../check.ts';
+import type { ConstantForm } from '../../../surface/declared/constant-form.ts';
+import { type VariantFieldAt, variantFieldsOf } from '../../../surface/fields/named-variants.ts';
+import type { BlockId, BranchTest, ValueId } from '../../../surface/flow/flow-ir.ts';
 import type {
-  ArrayStep,
   CheckedPattern,
   PartBinding,
-  PartStep,
-  PatternTest,
   PatternValue,
   TargetBinding,
   TargetOwner,
-} from '../../../surface/checked-pattern.ts';
-import type { ConstantForm } from '../../../surface/constant-form.ts';
-import type { BlockId, BranchTest, ValueId } from '../../../surface/flow-ir.ts';
-import { type VariantFieldAt, variantFieldsOf } from '../../../surface/named-variants.ts';
+} from '../../../surface/patterns/checked-pattern.ts';
+import type { ArrayStep, PartStep } from '../../../surface/patterns/checked-steps.ts';
+import type { PatternTest } from '../../../surface/patterns/checked-tests.ts';
 import { laidOutTupleOf } from '../../../types/traits/fields/field-reads.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { literalType } from '../../../types/type/literals.ts';

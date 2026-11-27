@@ -5,7 +5,7 @@
  * has no positional items, so nothing else may stand there.
  */
 
-import { nameableField } from '../../../../../compiler/checker/surface/checked-field.ts';
+import { nameableField } from '../../../../../compiler/checker/surface/fields/checked-keys.ts';
 import type { StructPattern } from '../../../../../compiler/syntax/patterns/structs.ts';
 import type { Candidate } from '../../candidate.ts';
 import type { Cursor } from '../../cursor.ts';

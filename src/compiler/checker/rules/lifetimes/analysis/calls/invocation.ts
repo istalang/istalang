@@ -5,7 +5,8 @@
  * computations and branches do not impose an order. A different order keeps the ordinary summary.
  */
 
-import { type Operation, valuesReadBy } from '../../../../surface/flow-ir.ts';
+import { valuesReadBy } from '../../../../surface/flow/flow-graph.ts';
+import type { Operation } from '../../../../surface/flow/flow-ir.ts';
 import type { At } from '../state/bindings.ts';
 import { readKindOf } from '../state/paths.ts';
 

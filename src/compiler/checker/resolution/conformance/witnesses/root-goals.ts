@@ -26,7 +26,7 @@ import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import type { RootGoals, StructGoal, TraitGoal } from '../../../contexts/goals.ts';
 import { searchSite, type UseSite } from '../../../contexts/use-site.ts';
-import type { ResolvedCall } from '../../../surface/resolved-call.ts';
+import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import type { StructConstraintModel } from '../../../types/type/fields/struct-constraint-model.ts';
 import type { Constraint, Type } from '../../../types/type/index.ts';
 import { type Failure, goalKey } from './witness-outcomes.ts';

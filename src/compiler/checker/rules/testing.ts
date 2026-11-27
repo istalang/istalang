@@ -36,16 +36,13 @@ import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { BodyContext } from '../contexts/body/body-context.ts';
 import type { CheckerContext } from '../contexts/context.ts';
 import { checkerDiagnostics } from '../diagnostics/index.ts';
-import { type CheckedBody, childrenRunning } from '../surface/checked-body.ts';
-import { isHostType } from '../surface/host-externs.ts';
-import {
-  type FunctionCall,
-  type FunctionNaming,
-  passesAll,
-  type ResolvedCall,
-  type ResolvedSite,
-} from '../surface/resolved-call.ts';
-import { callSubstitution } from '../surface/witness-closing.ts';
+import type { CheckedBody } from '../surface/body/checked-body.ts';
+import { childrenRunning } from '../surface/body/sugars.ts';
+import { passesAll } from '../surface/calls/call-bindings.ts';
+import type { FunctionNaming, ResolvedSite } from '../surface/calls/call-sites.ts';
+import type { FunctionCall, ResolvedCall } from '../surface/calls/resolved-call.ts';
+import { callSubstitution } from '../surface/calls/witness-closing.ts';
+import { isHostType } from '../surface/declared/host-externs.ts';
 import { sameNormalForm } from '../types/identity/identity.ts';
 import { kindOfFunction } from '../types/marks/function-kinds.ts';
 import { kindAdmits } from '../types/marks/marks.ts';

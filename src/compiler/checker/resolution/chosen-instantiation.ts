@@ -3,7 +3,7 @@
  * every step of resolution that applies a call.
  */
 
-import type { Witnesses } from '../surface/resolved-call.ts';
+import type { Witnesses } from '../surface/calls/resolved-call.ts';
 import type { Substitution } from '../types/parts/substitution.ts';
 import type { Type } from '../types/type/index.ts';
 

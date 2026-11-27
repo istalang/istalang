@@ -1,5 +1,5 @@
 /**
- * How an instantiation reads a conversion its generic body recorded (surface/checked-body.ts
+ * How an instantiation reads a conversion its generic body recorded (surface/body/checked-body.ts
  * `FitStep`): it fits its own two types again, rather than patching the recorded fit, since
  * substituting may collapse the union the value went into (`T | Int` at `T = Int`, §8.1), merge its
  * member into a wider one (`(T,) | (Int?,)` at `T = Int`, proposal 21 Rule 4), or decide the layout
@@ -12,8 +12,8 @@
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../../check.ts';
-import type { FitStep } from '../../../surface/checked-fit.ts';
-import { numericType } from '../../../surface/constant-form.ts';
+import type { FitStep } from '../../../surface/body/checked-fit.ts';
+import { numericType } from '../../../surface/declared/literal-forms.ts';
 import { isExact } from '../../../types/fitting/fit/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';

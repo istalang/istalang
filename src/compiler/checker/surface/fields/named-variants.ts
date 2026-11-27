@@ -5,17 +5,18 @@
  * call of a variant from a function's, or finds a variant's position, another way.
  */
 
-import { boundTypeEntity, type VariantEntity } from '../../binder/entities/types.ts';
-import { constructedVariant } from '../../syntax/declarations/field-defaults.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
-import { typeParametersOf } from '../../syntax/declarations/type-parameters.ts';
-import { calledName } from '../../syntax/expressions/calls/readings.ts';
-import type { Expression } from '../../syntax/expressions/index.ts';
-import type { Checker, VariantMember } from '../check.ts';
-import { sameNormalForm } from '../types/identity/identity.ts';
-import { outerLayoutOf } from '../types/type/computed-types.ts';
-import { type FieldMember, nominalType, parameterType, type Type } from '../types/type/index.ts';
-import { entityInBody, type NameScope } from './chosen-names.ts';
+import { boundTypeEntity, type VariantEntity } from '../../../binder/entities/types.ts';
+import { constructedVariant } from '../../../syntax/declarations/field-defaults.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import { typeParametersOf } from '../../../syntax/declarations/type-parameters.ts';
+import { calledName } from '../../../syntax/expressions/calls/readings.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { Checker } from '../../check.ts';
+import { sameNormalForm } from '../../types/identity/identity.ts';
+import { outerLayoutOf } from '../../types/type/computed-types.ts';
+import { type FieldMember, nominalType, parameterType, type Type } from '../../types/type/index.ts';
+import { entityInBody, type NameScope } from '../body/chosen-names.ts';
+import type { VariantMember } from '../declared/checked-layout.ts';
 
 /**
  * The variant a bare or qualified read or direct call names, including an expected-type choice;

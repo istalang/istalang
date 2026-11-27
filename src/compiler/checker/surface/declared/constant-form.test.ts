@@ -7,9 +7,9 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { valueSemanticsOf } from '../../../definition/values/equality.ts';
-import type { Value } from '../../../definition/values/values.ts';
-import type { Primitive } from '../../../foundation/language/values/index.ts';
+import { valueSemanticsOf } from '../../../../definition/values/equality.ts';
+import type { Value } from '../../../../definition/values/values.ts';
+import type { Primitive } from '../../../../foundation/language/values/index.ts';
 import { type ConstantForm, formSemantics } from './constant-form.ts';
 
 /** The runtime's `==` and maps, over values holding no closures. */

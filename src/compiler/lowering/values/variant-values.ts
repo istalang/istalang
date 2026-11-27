@@ -12,8 +12,11 @@
 
 import type { Register } from '../../../definition/operands.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import { variantNamedIn } from '../../checker/surface/named-variants.ts';
-import { type FunctionInstance, substitutionOf } from '../../checker/surface/witness-closing.ts';
+import {
+  type FunctionInstance,
+  substitutionOf,
+} from '../../checker/surface/calls/witness-closing.ts';
+import { variantNamedIn } from '../../checker/surface/fields/named-variants.ts';
 import type { AnyType, NominalType, Type, UnionType } from '../../checker/types/type/index.ts';
 import { constructedVariant } from '../../syntax/declarations/field-defaults.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';

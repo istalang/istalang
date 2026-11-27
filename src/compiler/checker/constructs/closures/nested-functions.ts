@@ -36,7 +36,7 @@ import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { BlockFrame } from '../../contexts/body/function-frames.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { checkNamedMark } from '../../rules/kinds/signature-kinds.ts';
-import type { NestedFunction } from '../../surface/checked-function.ts';
+import type { NestedFunction } from '../../surface/body/checked-function.ts';
 import { kindOfFunction } from '../../types/marks/function-kinds.ts';
 import { isOneKind } from '../../types/marks/marks.ts';
 import { plainSend } from '../../types/type/functions/function-qualifiers.ts';

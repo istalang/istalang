@@ -6,7 +6,7 @@
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { CheckedModule } from '../../contexts/context.ts';
-import type { MadeCall } from '../../surface/resolved-call.ts';
+import type { MadeCall } from '../../surface/calls/call-walks.ts';
 
 export function noteFunctionUses(
   { checker, module }: CheckedModule,

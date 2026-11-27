@@ -1,11 +1,11 @@
 /** Equality and constant patterns compare in the same representation. Checking selects it from
  * the actual producers; after recorded fits run, lowering compares the concrete registers. */
-import type { Checker } from '../check.ts';
-import type { CheckerContext } from '../contexts/context.ts';
-import { type Fit, testedFit } from '../types/fitting/fit/index.ts';
-import { numericConstruction } from '../types/fitting/fit/numeric/index.ts';
-import { numericEvidence, type TypedProducer } from '../types/fitting/producer.ts';
-import type { Type } from '../types/type/index.ts';
+import type { Checker } from '../../check.ts';
+import type { CheckerContext } from '../../contexts/context.ts';
+import { type Fit, testedFit } from '../../types/fitting/fit/index.ts';
+import { numericConstruction } from '../../types/fitting/fit/numeric/index.ts';
+import { numericEvidence, type TypedProducer } from '../../types/fitting/producer.ts';
+import type { Type } from '../../types/type/index.ts';
 
 interface ComparisonPair {
   readonly side: 'left' | 'right';

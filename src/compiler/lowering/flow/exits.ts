@@ -14,8 +14,8 @@
  */
 
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { TypeTest } from '../../checker/surface/checked-pattern.ts';
-import type { BlockId, BranchTest, Exit } from '../../checker/surface/flow-ir.ts';
+import type { BlockId, BranchTest, Exit } from '../../checker/surface/flow/flow-ir.ts';
+import type { TypeTest } from '../../checker/surface/patterns/checked-tests.ts';
 import { unitType } from '../../checker/types/type/primitives.ts';
 import type { TypedValue } from '../context.ts';
 import type { Branch, Label } from '../functions/code-writer.ts';

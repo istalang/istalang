@@ -21,7 +21,7 @@
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { UseSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { ResolvedCall } from '../../../surface/resolved-call.ts';
+import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import type { TypeKeys } from '../../../types/identity/type-keys.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type {

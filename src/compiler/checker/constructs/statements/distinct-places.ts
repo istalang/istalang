@@ -9,7 +9,7 @@ import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { variableAt } from '../../resolution/calls/places.ts';
-import type { AssignedPart } from '../../surface/checked-fit.ts';
+import type { AssignedPart } from '../../surface/body/checked-fit.ts';
 
 /** Reports a place written twice, or written whole and in part, by one assignment (§4.5). */
 export function checkDistinctPlaces(

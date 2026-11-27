@@ -15,7 +15,7 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { Pass, Passes, PassTable } from '../../contexts/passes/passes.ts';
-import type { WrittenType } from '../../surface/checked-body.ts';
+import type { WrittenType } from '../../surface/body/checked-body.ts';
 import type { Type } from '../../types/type/index.ts';
 import { resolveInPass } from '../../types/written/resolve-type.ts';
 

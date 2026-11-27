@@ -18,7 +18,7 @@
 
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import type { ResolvedCall } from '../../../surface/resolved-call.ts';
+import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import { isEmpty } from '../../../types/algebra/questions.ts';
 import { type Substitution, substitute } from '../../../types/parts/substitution.ts';
 import { constraintSubstitution } from '../../../types/traits/constraints/index.ts';

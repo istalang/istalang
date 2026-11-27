@@ -5,7 +5,7 @@
  * refuses those constructs there.
  */
 
-import { neverTest, type PatternTest } from '../../../surface/checked-pattern.ts';
+import { neverTest, type PatternTest } from '../../../surface/patterns/checked-tests.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { nothingShape } from '../exhaustiveness/shape-forms.ts';
 import type { ValuePart } from './parts.ts';

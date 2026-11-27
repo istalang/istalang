@@ -5,7 +5,7 @@ import type { SharedStructDeclaration } from '../../../../syntax/declarations/st
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { CheckedModule } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { type KeySource, nameableField } from '../../../surface/checked-field.ts';
+import { type KeySource, nameableField } from '../../../surface/fields/checked-keys.ts';
 import type { FieldMember } from '../../type/index.ts';
 
 export function checkFieldName(

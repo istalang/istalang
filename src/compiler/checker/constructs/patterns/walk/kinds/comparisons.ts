@@ -5,7 +5,7 @@
  *   selects its member (../members.ts), so `case 1` against an `Int?` compares the `Int` held, and
  *   `case none` selects `None`. One the part's type can't hold is ruled out where it selects
  *   (../selections.ts), and a field's `==` its type fixes to fail here (§11.3), each a `never` test
- *   (surface/checked-pattern.ts).
+ *   (surface/patterns/checked-pattern.ts).
  * - A field compared with `==` or `!=` follows `==`'s rule (constructs/patterns/equality.ts); any
  *   other comparison calls `op_compare`. Compared with `==` with a value fitting the field's type,
  *   it counts as a pattern for exhaustiveness (`opt == none` takes an optional's `None`).
@@ -20,8 +20,8 @@ import type { AnchoredSpan } from '../../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { implicitOperatorCall } from '../../../../resolution/applying/implicit.ts';
-import type { PatternTest } from '../../../../surface/checked-pattern.ts';
-import { equalityFit } from '../../../../surface/equality-fit.ts';
+import { equalityFit } from '../../../../surface/body/equality-fit.ts';
+import type { PatternTest } from '../../../../surface/patterns/checked-tests.ts';
 import { typeMismatchOf } from '../../../../types/fitting/fit/index.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
 import type { Type } from '../../../../types/type/index.ts';

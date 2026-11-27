@@ -17,7 +17,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { ContextConstantDeclaration } from '../../../syntax/declarations/index.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import type { FlowFunction } from '../../surface/flow-ir.ts';
+import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import { isDisposeFunction } from '../disposal/disposal.ts';
 import type { AnalysisContext } from './analysis/body.ts';
 import { type Analysis, analyze, referenceParameters } from './analysis/index.ts';

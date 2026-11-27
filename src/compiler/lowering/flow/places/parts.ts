@@ -1,8 +1,8 @@
 /**
- * Reading a value of a flow (checker surface/flow-ir.ts) out of another: a part a step reaches
- * (checker surface/checked-pattern.ts), the value behind a handle or inside an optional, a field a
- * key names, and what a top-level, extern or context constant holds, read as it is stored: its
- * value, its extern's reader, its accessor.
+ * Reading a value of a flow (checker surface/flow/flow-ir.ts) out of another: a part a step reaches
+ * (checker surface/patterns/checked-pattern.ts), the value behind a handle or inside an optional, a
+ * field a key names, and what a top-level, extern or context constant holds, read as it is stored:
+ * its value, its extern's reader, its accessor.
  *
  * - A field of a struct is read at its position in the layout the instantiation made (§5.2); one a
  *   trait requires as the type the instance knows has it, its stored field or its getter's call,
@@ -14,10 +14,10 @@
 
 import type { Register } from '../../../../definition/operands.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { structFieldOf } from '../../../checker/surface/checked-field.ts';
-import type { PartStep } from '../../../checker/surface/checked-pattern.ts';
-import type { Part, ValueId } from '../../../checker/surface/flow-ir.ts';
-import { variantNamedIn } from '../../../checker/surface/named-variants.ts';
+import { structFieldOf } from '../../../checker/surface/fields/checked-field.ts';
+import { variantNamedIn } from '../../../checker/surface/fields/named-variants.ts';
+import type { Part, ValueId } from '../../../checker/surface/flow/flow-ir.ts';
+import type { PartStep } from '../../../checker/surface/patterns/checked-steps.ts';
 import { traitAsAny } from '../../../checker/types/parts/substitution.ts';
 import { unfolded } from '../../../checker/types/type/computed-types.ts';
 import type { FieldMember, Type } from '../../../checker/types/type/index.ts';
@@ -102,7 +102,7 @@ export function partRead(
 
 /**
  * The part of `value` `step` reaches, a value of `result` where checking recorded the read's type,
- * read at `span` (checker surface/checked-pattern.ts).
+ * read at `span` (checker surface/patterns/checked-pattern.ts).
  */
 function stepRead(
   writer: FlowWriter,

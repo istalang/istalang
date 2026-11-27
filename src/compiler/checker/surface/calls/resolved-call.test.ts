@@ -10,20 +10,21 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { runPrograms } from '../../../../test/corpus/programs.ts';
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import { stdProgramOf } from '../../binder/bind.test-kit.ts';
-import { programModule } from '../../program/modules.ts';
-import { idOf } from '../../program/program.test-kit.ts';
-import { functionsOf } from '../../syntax/declarations/field-defaults.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
-import type { Call } from '../../syntax/expressions/calls/index.ts';
-import { bodyOf } from '../../syntax/tree/index.ts';
-import { nodesUnder } from '../../syntax/tree/traversal.ts';
-import { type Checker, checkProgram } from '../check.ts';
-import type { JoinedBody } from './denotation.ts';
-import { variantOfName } from './named-variants.ts';
-import { callsMadeWith, functionCallsWithin, type ResolvedCall } from './resolved-call.ts';
+import { runPrograms } from '../../../../../test/corpus/programs.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
+import { programModule } from '../../../program/modules.ts';
+import { idOf } from '../../../program/program.test-kit.ts';
+import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { Call } from '../../../syntax/expressions/calls/index.ts';
+import { bodyOf } from '../../../syntax/tree/index.ts';
+import { nodesUnder } from '../../../syntax/tree/traversal.ts';
+import { type Checker, checkProgram } from '../../check.ts';
+import type { JoinedBody } from '../denotation.ts';
+import { variantOfName } from '../fields/named-variants.ts';
+import { callsMadeWith, functionCallsWithin } from './call-walks.ts';
+import type { ResolvedCall } from './resolved-call.ts';
 
 /** Whether `call` names a variant without fields, bare or qualified, as checking chose it. */
 function namesFieldlessVariant(checker: Checker, body: JoinedBody, call: Call): boolean {

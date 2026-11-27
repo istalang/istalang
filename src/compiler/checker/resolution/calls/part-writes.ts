@@ -23,7 +23,7 @@
  */
 
 import type { CheckerContext } from '../../contexts/context.ts';
-import type { FieldRead } from '../../surface/checked-field.ts';
+import type { FieldRead } from '../../surface/fields/checked-field.ts';
 import { fixedFieldTypeOf } from '../../types/traits/fields/field-reads.ts';
 import { isOpaque, outerLayoutOf } from '../../types/type/computed-types.ts';
 import { membersOf, type Type } from '../../types/type/index.ts';

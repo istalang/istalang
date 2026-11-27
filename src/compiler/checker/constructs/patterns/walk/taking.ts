@@ -11,7 +11,7 @@ import type { Destructuring, FieldTarget } from '../../../../syntax/statements/t
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
-import type { FieldStep, PartStep } from '../../../surface/checked-pattern.ts';
+import type { FieldStep, PartStep } from '../../../surface/patterns/checked-steps.ts';
 import type { FieldMember } from '../../../types/type/index.ts';
 import { guardShape, type Shape } from '../exhaustiveness/shape-forms.ts';
 import { structKey, tupleKey } from '../exhaustiveness/shapes.ts';

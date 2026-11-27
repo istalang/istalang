@@ -22,7 +22,7 @@ import {
   wellKnown,
 } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { FunctionInstance } from '../../../checker/surface/witness-closing.ts';
+import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing.ts';
 import { nominalsIn } from '../../../checker/types/parts/type-parts.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import { primitiveType } from '../../../checker/types/type/primitives.ts';

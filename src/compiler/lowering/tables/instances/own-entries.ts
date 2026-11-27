@@ -18,9 +18,9 @@ import {
   primitiveOfExtern,
 } from '../../../../definition/instructions/primitive-ops.ts';
 import { derivedCodecs } from '../../../../foundation/language/well-known/codecs.ts';
-import { isHostExtern } from '../../../checker/surface/host-externs.ts';
-import type { JsonDirection } from '../../../checker/surface/json-form.ts';
-import type { FunctionInstance } from '../../../checker/surface/witness-closing.ts';
+import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing.ts';
+import { isHostExtern } from '../../../checker/surface/declared/host-externs.ts';
+import type { JsonDirection } from '../../../checker/surface/declared/json-form.ts';
 import {
   constructedVariant,
   isFieldsFunction,

@@ -11,8 +11,8 @@
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { UseSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { RequiredField } from '../../../surface/checked-field.ts';
-import type { ResolvedCall } from '../../../surface/resolved-call.ts';
+import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
+import type { RequiredField } from '../../../surface/fields/checked-field.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { requiredFunctions } from '../../../types/traits/constraints/index.ts';

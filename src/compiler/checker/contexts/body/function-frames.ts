@@ -9,8 +9,8 @@ import type { Return } from '../../../syntax/statements/index.ts';
 import type { Loop } from '../../../syntax/statements/loops.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type { CheckedFunction, NestedFunction } from '../../surface/checked-function.ts';
-import type { PropagationExit } from '../../surface/propagation.ts';
+import type { CheckedFunction, NestedFunction } from '../../surface/body/checked-function.ts';
+import type { PropagationExit } from '../../surface/body/propagation.ts';
 import type { Type } from '../../types/type/index.ts';
 import type { BodyContext } from './body-context.ts';
 

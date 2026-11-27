@@ -43,7 +43,7 @@ import { bodySite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { writeElement } from '../../../resolution/calls/collection-functions.ts';
 import { resolveDefault } from '../../../resolution/conformance/witnesses/default-witness.ts';
-import type { CollectionForm } from '../../../surface/checked-body.ts';
+import type { CollectionForm } from '../../../surface/body/checked-iteration.ts';
 import { collectionTarget } from '../../../types/fitting/expected.ts';
 import { isExact } from '../../../types/fitting/fit/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';

@@ -16,9 +16,12 @@
 import type { CodeMode } from '../../../definition/tables/functions.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { NestedParameter } from '../../checker/check.ts';
-import type { CheckedBody } from '../../checker/surface/checked-body.ts';
-import type { Capture, NestedFunction } from '../../checker/surface/checked-function.ts';
-import { type FunctionInstance, substitutionOf } from '../../checker/surface/witness-closing.ts';
+import type { CheckedBody } from '../../checker/surface/body/checked-body.ts';
+import type { Capture, NestedFunction } from '../../checker/surface/body/checked-function.ts';
+import {
+  type FunctionInstance,
+  substitutionOf,
+} from '../../checker/surface/calls/witness-closing.ts';
 import { kindOfFunction } from '../../checker/types/marks/function-kinds.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import { markType } from '../../checker/types/type/mark-orders.ts';

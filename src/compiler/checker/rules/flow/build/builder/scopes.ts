@@ -6,7 +6,7 @@
 
 import type { Loop } from '../../../../../syntax/statements/loops.ts';
 import type { SyntaxNode } from '../../../../../syntax/tree/index.ts';
-import type { BlockId, Exit, Operation, ValueId } from '../../../../surface/flow-ir.ts';
+import type { BlockId, Exit, Operation, ValueId } from '../../../../surface/flow/flow-ir.ts';
 
 /** What releasing needs of the flow being built: adding operations and ending blocks. */
 interface Releasing {

@@ -48,14 +48,12 @@ import { fieldChildrenOf, nestsFunction } from '../../../syntax/tree/traversal.t
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { functionName, hasHead } from '../../resolution/applying/call-kinds.ts';
-import { type CheckedBody, childrenRunning } from '../../surface/checked-body.ts';
-import type { ValueSite } from '../../surface/checked-fit.ts';
-import type { NestedFunction } from '../../surface/checked-function.ts';
-import {
-  callsMadeWith,
-  instantiatingTypesOf,
-  type ResolvedCall,
-} from '../../surface/resolved-call.ts';
+import type { CheckedBody } from '../../surface/body/checked-body.ts';
+import type { ValueSite } from '../../surface/body/checked-fit.ts';
+import type { NestedFunction } from '../../surface/body/checked-function.ts';
+import { childrenRunning } from '../../surface/body/sugars.ts';
+import { callsMadeWith, instantiatingTypesOf } from '../../surface/calls/call-walks.ts';
+import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import { kindOfFunction } from '../../types/marks/function-kinds.ts';
 import { partsDecidedBy } from '../../types/properties/value-kinds.ts';
 import { typeText } from '../../types/text/type-text.ts';

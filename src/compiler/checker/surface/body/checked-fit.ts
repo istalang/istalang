@@ -4,13 +4,13 @@
  * and an instantiation read them (checked-body.ts `BodyFacts.fitsAt`, `assignedOf`).
  */
 
-import type { Spread } from '../../syntax/expressions/collections/index.ts';
-import type { Expression } from '../../syntax/expressions/index.ts';
-import type { NumericSource } from '../../syntax/expressions/literals/numbers.ts';
-import type { Block, Return } from '../../syntax/statements/index.ts';
-import type { Fit } from '../types/fitting/fit/index.ts';
-import type { Type } from '../types/type/index.ts';
-import type { TargetStep } from './checked-pattern.ts';
+import type { Spread } from '../../../syntax/expressions/collections/index.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { NumericSource } from '../../../syntax/expressions/literals/numbers.ts';
+import type { Block, Return } from '../../../syntax/statements/index.ts';
+import type { Fit } from '../../types/fitting/fit/index.ts';
+import type { Type } from '../../types/type/index.ts';
+import type { TargetStep } from '../patterns/checked-steps.ts';
 
 /**
  * How a value a flow copies converts (§4.1, §8.2, §6.4): as checked, or, where a key that may name

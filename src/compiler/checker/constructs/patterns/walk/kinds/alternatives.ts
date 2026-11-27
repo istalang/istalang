@@ -9,7 +9,8 @@
  *   nothing, the whole part is bound.
  */
 
-import type { PartBinding, PatternTest } from '../../../../surface/checked-pattern.ts';
+import type { PartBinding } from '../../../../surface/patterns/checked-pattern.ts';
+import type { PatternTest } from '../../../../surface/patterns/checked-tests.ts';
 import type { AlgebraRules } from '../../../../types/algebra/algebra-rules.ts';
 import { unionOf } from '../../../../types/algebra/index.ts';
 import { sameNormalForm } from '../../../../types/identity/identity.ts';

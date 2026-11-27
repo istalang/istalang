@@ -12,7 +12,7 @@ import {
   callCandidate,
   type FunctionCall,
   type ResolvedCall,
-} from '../../surface/resolved-call.ts';
+} from '../../surface/calls/resolved-call.ts';
 import type { Application } from './choice.ts';
 
 /** The call the application's candidate, instantiated, makes, binding its arguments as chosen. */

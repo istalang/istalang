@@ -24,7 +24,7 @@ import { lastName } from '../../../../syntax/tree/node.ts';
 import type { NamedType } from '../../../../syntax/types/index.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { FieldSource } from '../../../surface/checked-body.ts';
+import type { FieldSource } from '../../../surface/body/checked-body.ts';
 import { builtFrom } from '../../../types/fitting/expected.ts';
 import {
   expectedField,

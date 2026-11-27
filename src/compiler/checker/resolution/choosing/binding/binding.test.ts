@@ -7,7 +7,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { Binding } from '../../../surface/resolved-call.ts';
+import type { Binding } from '../../../surface/calls/call-bindings.ts';
 import { plainSend } from '../../../types/type/functions/function-qualifiers.ts';
 import { functionType } from '../../../types/type/functions/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';

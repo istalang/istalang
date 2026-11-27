@@ -26,7 +26,7 @@ import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { bound, type Origin, synthesized } from '../../contexts/synthesized.ts';
-import type { CoreExpression } from '../../surface/checked-body.ts';
+import type { CoreExpression } from '../../surface/body/sugars.ts';
 
 /** A constant built for a sugar: its declaration, and a read of it. */
 export interface HeldConstant {

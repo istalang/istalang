@@ -16,13 +16,10 @@ import {
 } from '../../../../../syntax/expressions/calls/readings.ts';
 import type { Expression } from '../../../../../syntax/expressions/index.ts';
 import type { SignatureParameter } from '../../../../check.ts';
-import type { Argument, ValueId } from '../../../../surface/flow-ir.ts';
-import { variantOfName } from '../../../../surface/named-variants.ts';
-import {
-  argumentsInOrder,
-  parameterOfArgument,
-  type ResolvedCall,
-} from '../../../../surface/resolved-call.ts';
+import { argumentsInOrder, parameterOfArgument } from '../../../../surface/calls/call-bindings.ts';
+import type { ResolvedCall } from '../../../../surface/calls/resolved-call.ts';
+import { variantOfName } from '../../../../surface/fields/named-variants.ts';
+import type { Argument, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
 import { resolvedCall, valueAt } from '../implicit-calls.ts';
 import { enterPlace, leaveAll } from '../places.ts';

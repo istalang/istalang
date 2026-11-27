@@ -27,13 +27,8 @@
 import { memo } from '../../../../../../foundation/structures/memo/index.ts';
 import type { VariableEntity } from '../../../../../binder/entities/variables.ts';
 import type { Relevance } from '../../../../contexts/context.ts';
-import {
-  type FlowFunction,
-  type Operation,
-  transientsOf,
-  type ValueId,
-  valuesReadBy,
-} from '../../../../surface/flow-ir.ts';
+import { transientsOf, valuesReadBy } from '../../../../surface/flow/flow-graph.ts';
+import type { FlowFunction, Operation, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { type Input, type InvocationResult, sameInput } from '../../input.ts';
 import type { NodeId } from '../../reach/reach-state.ts';

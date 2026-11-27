@@ -52,8 +52,8 @@ import type { TypeParameter } from '../../../syntax/declarations/type-parameters
 import type { RootGoals } from '../../contexts/goals.ts';
 import { meetingEveryBoundAt, silent, type UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import type { RequiredField } from '../../surface/checked-field.ts';
-import type { ResolvedCall, Witnesses } from '../../surface/resolved-call.ts';
+import type { ResolvedCall, Witnesses } from '../../surface/calls/resolved-call.ts';
+import type { RequiredField } from '../../surface/fields/checked-field.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { type Completion, completeInference, settlingOf } from '../../types/inference/complete.ts';
 import type { Settling } from '../../types/inference/settling/settle.ts';

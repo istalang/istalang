@@ -4,7 +4,7 @@
  * joined into what a call that may run any of them does.
  */
 
-import type { Binding } from '../../../surface/resolved-call.ts';
+import type { Binding } from '../../../surface/calls/call-bindings.ts';
 import type { Type } from '../../../types/type/index.ts';
 import type { Input } from '../input.ts';
 import {

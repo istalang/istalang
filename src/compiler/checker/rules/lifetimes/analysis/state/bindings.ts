@@ -12,8 +12,9 @@
  *   caller's summary names it in turn; so does what a watching handle may give.
  */
 
-import type { Argument } from '../../../../surface/flow-ir.ts';
-import { argumentsOf, type FunctionCall } from '../../../../surface/resolved-call.ts';
+import { argumentsOf } from '../../../../surface/calls/call-bindings.ts';
+import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
+import type { Argument } from '../../../../surface/flow/flow-ir.ts';
 import { type Input, inputKey } from '../../input.ts';
 import type { NodeId } from '../../reach/reach-state.ts';
 import type { BodyAnalysis } from '../body.ts';

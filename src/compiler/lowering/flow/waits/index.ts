@@ -17,14 +17,14 @@ import type { Register } from '../../../../definition/operands.ts';
 import type { Persistence } from '../../../../foundation/language/well-known/marks.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import { waitCaseOf } from '../../../checker/surface/calls/wait-calls.ts';
 import type {
   BlockId,
   BranchTest,
   FlowFunction,
   Operation,
   ValueId,
-} from '../../../checker/surface/flow-ir.ts';
-import { waitCaseOf } from '../../../checker/surface/wait-calls.ts';
+} from '../../../checker/surface/flow/flow-ir.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import { intType } from '../../../checker/types/type/primitives.ts';
 import { selectCasesOf } from '../../../syntax/expressions/control/select.ts';

@@ -12,8 +12,11 @@
 
 import type { CodeFunction } from '../../../../definition/tables/functions.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { DerivedForm, JsonDirection } from '../../../checker/surface/json-form.ts';
-import { type FunctionInstance, substitutionOf } from '../../../checker/surface/witness-closing.ts';
+import {
+  type FunctionInstance,
+  substitutionOf,
+} from '../../../checker/surface/calls/witness-closing.ts';
+import type { DerivedForm, JsonDirection } from '../../../checker/surface/declared/json-form.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import type { Lowering } from '../../context.ts';
 import { SynthesizedCode } from '../index.ts';

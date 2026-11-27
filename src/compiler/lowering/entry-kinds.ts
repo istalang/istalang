@@ -12,7 +12,7 @@
 import type { FunctionDefinition } from '../../definition/tables/functions.ts';
 import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import { type FunctionInstance, substitutionOf } from '../checker/surface/witness-closing.ts';
+import { type FunctionInstance, substitutionOf } from '../checker/surface/calls/witness-closing.ts';
 import type { Lowering } from './context.ts';
 import { writtenBodyOf } from './functions/bodies.ts';
 import {

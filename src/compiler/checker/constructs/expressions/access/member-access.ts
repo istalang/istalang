@@ -39,8 +39,8 @@ import {
   membersNamed,
   type NamedMembers,
 } from '../../../resolution/choosing/members/member-meaning.ts';
-import type { FieldRead, FieldReading, FoundField } from '../../../surface/checked-field.ts';
-import { namedStorage } from '../../../surface/checked-field.ts';
+import type { FieldRead, FieldReading, FoundField } from '../../../surface/fields/checked-field.ts';
+import { namedStorage } from '../../../surface/fields/checked-field.ts';
 import { optionalInner } from '../../../types/identity/identity.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { fieldOf } from '../../../types/traits/fields/field-reads.ts';

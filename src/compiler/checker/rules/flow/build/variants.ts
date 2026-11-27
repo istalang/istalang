@@ -7,8 +7,8 @@
  */
 
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
-import type { BranchTest, ValueId } from '../../../surface/flow-ir.ts';
-import { variantNamedIn } from '../../../surface/named-variants.ts';
+import { variantNamedIn } from '../../../surface/fields/named-variants.ts';
+import type { BranchTest, ValueId } from '../../../surface/flow/flow-ir.ts';
 import type { Type } from '../../../types/type/index.ts';
 import type { FlowBuilder } from './builder/flow-builder.ts';
 

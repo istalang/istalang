@@ -20,7 +20,7 @@ import {
   type DerivedForm,
   type JsonField,
   variantTagKey,
-} from '../../../checker/surface/json-form.ts';
+} from '../../../checker/surface/declared/json-form.ts';
 import { typeText } from '../../../checker/types/text/type-text.ts';
 import { namedValues } from '../../../checker/types/type/fields/field-order.ts';
 import {

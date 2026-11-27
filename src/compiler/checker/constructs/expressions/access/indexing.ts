@@ -22,7 +22,7 @@ import { resolveCall } from '../../../resolution/calls/resolve/index.ts';
 import { topLevelCandidates } from '../../../resolution/choosing/candidates.ts';
 import { readsByIndex } from '../../../resolution/choosing/members/keyed-indexes.ts';
 import { takesAsSelf } from '../../../resolution/choosing/members/receivers.ts';
-import { namedStorage } from '../../../surface/checked-field.ts';
+import { namedStorage } from '../../../surface/fields/checked-field.ts';
 import { keyedFieldRead } from '../../../types/traits/fields/field-reads.ts';
 import { aliasedAs, type KeysUse } from '../../../types/type/alias-uses.ts';
 import type { Type } from '../../../types/type/index.ts';

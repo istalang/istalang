@@ -8,11 +8,11 @@
  * starts a statement of its own (a tuple, a block).
  */
 
-import type { VariantMember } from '../../../../compiler/checker/check.ts';
 import {
   bindValue,
   isBinding,
 } from '../../../../compiler/checker/resolution/choosing/binding/binding.ts';
+import type { VariantMember } from '../../../../compiler/checker/surface/declared/checked-layout.ts';
 import { expectedFunction } from '../../../../compiler/checker/types/fitting/expected.ts';
 import { sameNormalForm } from '../../../../compiler/checker/types/identity/identity.ts';
 import { kindOfFunction } from '../../../../compiler/checker/types/marks/function-kinds.ts';

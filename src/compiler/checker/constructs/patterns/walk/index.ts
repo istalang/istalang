@@ -52,13 +52,8 @@ import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { BoundPart, PartProof } from '../../../contexts/narrowing-facts.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { checkExplicitDiscard } from '../../../rules/disposal/must-use.ts';
-import {
-  cantMatch,
-  neverTest,
-  type PartBinding,
-  type PatternTest,
-  type TargetBinding,
-} from '../../../surface/checked-pattern.ts';
+import type { PartBinding, TargetBinding } from '../../../surface/patterns/checked-pattern.ts';
+import { cantMatch, neverTest, type PatternTest } from '../../../surface/patterns/checked-tests.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../../types/type/primitives.ts';
 import type { PatternName } from '../../../types/written/patterns/pattern-types.ts';

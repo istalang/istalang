@@ -8,8 +8,8 @@ import type { FunctionDeclaration } from '../../../../../syntax/declarations/fun
 import type { Expression } from '../../../../../syntax/expressions/index.ts';
 import type { Block, Statement } from '../../../../../syntax/statements/index.ts';
 import type { Invalid } from '../../../../../syntax/tree/node.ts';
-import type { CheckedBody, FlowChecker } from '../../../../surface/checked-body.ts';
-import type { BlockId, ValueId } from '../../../../surface/flow-ir.ts';
+import type { CheckedBody, FlowChecker } from '../../../../surface/body/checked-body.ts';
+import type { BlockId, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import type { FlowBuilder } from './flow-builder.ts';
 

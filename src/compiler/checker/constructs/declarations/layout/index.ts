@@ -36,8 +36,8 @@ import { validFields } from '../../../../syntax/declarations/fields.ts';
 import type { DeclaredStruct } from '../../../../syntax/declarations/structs.ts';
 import type { EnumDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { Invalid } from '../../../../syntax/tree/node.ts';
-import type { LaidOutField, VariantMember } from '../../../check.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
+import type { LaidOutField, VariantMember } from '../../../surface/declared/checked-layout.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import {
   noSubstitution,

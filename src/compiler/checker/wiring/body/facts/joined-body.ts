@@ -5,7 +5,7 @@
  */
 
 import type { PassAnswers } from '../../../contexts/passes/pass-views.ts';
-import type { BodyFacts, CheckedBody } from '../../../surface/checked-body.ts';
+import type { BodyFacts, CheckedBody } from '../../../surface/body/checked-body.ts';
 import {
   type JoinedBody,
   joinedFacts,
