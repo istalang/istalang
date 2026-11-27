@@ -53,7 +53,7 @@ import type { Binding, ValueCallMade } from '../../surface/resolved-call.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import { noSubstitution } from '../../types/parts/substitution.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { packRestSlot } from '../../types/type/function-types.ts';
+import { packRestSlot } from '../../types/type/functions/function-types.ts';
 import type { FunctionType, Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 

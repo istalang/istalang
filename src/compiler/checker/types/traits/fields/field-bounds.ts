@@ -5,8 +5,11 @@
  * projection in a contradictory row with no possible instance.
  */
 import type { CheckerContext } from '../../../contexts/context.ts';
+import type {
+  EntryRule,
+  StructConstraintModel,
+} from '../../type/fields/struct-constraint-model.ts';
 import type { Type } from '../../type/index.ts';
-import type { EntryRule, StructConstraintModel } from '../../type/struct-constraint-model.ts';
 import { commonRules } from './common-entry-rules.ts';
 import { keyMembers, keyName } from './struct-keys.ts';
 

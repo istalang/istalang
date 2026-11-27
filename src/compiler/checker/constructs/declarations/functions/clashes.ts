@@ -59,7 +59,7 @@ import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { Inference } from '../../../types/inference/infer.ts';
 import { mentionsError } from '../../../types/parts/type-parts.ts';
 import { budgetReadingOf, mustHold } from '../../../types/type/answers.ts';
-import type { RestSlot } from '../../../types/type/function-types.ts';
+import type { RestSlot } from '../../../types/type/functions/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { unitType } from '../../../types/type/primitives.ts';
 import { clashGroups } from './clash-groups.ts';

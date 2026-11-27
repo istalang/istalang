@@ -55,7 +55,7 @@ import { checkKeeps } from '../../rules/lifetimes/type-facts/externs.ts';
 import { checkSuite } from '../../rules/testing.ts';
 import { functionPlace } from '../../surface/checked-annotation.ts';
 import { namesMemberParameter } from '../../types/fitting/member-arguments.ts';
-import { outcomeOf } from '../../types/type/futures.ts';
+import { outcomeOf } from '../../types/type/functions/futures.ts';
 import { namesOneType } from '../../types/type/index.ts';
 import { checkWrittenKeys } from '../../types/written/keys/key-types.ts';
 import { checkFunctionHeader } from './functions/function-aliases.ts';

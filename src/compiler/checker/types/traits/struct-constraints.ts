@@ -25,14 +25,14 @@ import type {
 } from '../../../syntax/types/constraints.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { inFieldOrder } from '../type/field-order.ts';
-import type { Constraint } from '../type/index.ts';
-import { parameterType } from '../type/index.ts';
+import { inFieldOrder } from '../type/fields/field-order.ts';
 import type {
   ConstraintSet,
   EntryRule,
   StructConstraintModel,
-} from '../type/struct-constraint-model.ts';
+} from '../type/fields/struct-constraint-model.ts';
+import type { Constraint } from '../type/index.ts';
+import { parameterType } from '../type/index.ts';
 import { type ConstraintSite, resolveConstraint } from './constraints/index.ts';
 import { withKindBound } from './derived/data-kind.ts';
 

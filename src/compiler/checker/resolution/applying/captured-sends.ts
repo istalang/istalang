@@ -17,8 +17,8 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { NestedFunction } from '../../surface/checked-function.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { isCapturableBy } from '../../types/traits/derived/sendability.ts';
-import { modifiersOf } from '../../types/type/function-qualifiers.ts';
-import { functionType } from '../../types/type/function-types.ts';
+import { modifiersOf } from '../../types/type/functions/function-qualifiers.ts';
+import { functionType } from '../../types/type/functions/function-types.ts';
 import type { FunctionType, Type } from '../../types/type/index.ts';
 import { cellTypeOf } from '../../types/type/well-known.ts';
 

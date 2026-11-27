@@ -22,7 +22,7 @@ import {
 } from '../../types/properties/value-walk.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { isDisposable } from '../../types/traits/derived/disposable.ts';
-import { awaitedOf } from '../../types/type/futures.ts';
+import { awaitedOf } from '../../types/type/functions/futures.ts';
 import { membersOf, type Type } from '../../types/type/index.ts';
 import { unitType } from '../../types/type/primitives.ts';
 import { resultPartsOf } from '../../types/type/well-known.ts';
@@ -32,7 +32,10 @@ export function checkDiscarded(context: BodyContext, node: NodeOf<string>, type:
   checkUnused(context, node, type, (part) => resultPartsOf(context.checker, part) !== undefined);
 }
 
-/** A wildcard acknowledges an ignored Result while still requiring ownership of any known disposable. */
+/**
+ * A wildcard acknowledges an ignored Result while still requiring ownership of any known
+ * disposable.
+ */
 export function checkExplicitDiscard(context: BodyContext, node: NodeOf<string>, type: Type): void {
   checkUnused(context, node, type, () => false);
 }
@@ -58,7 +61,10 @@ function checkUnused(
   });
 }
 
-/** Advice applies to the whole expression: a wrapper must be taken apart before its future or Result. */
+/**
+ * Advice applies to the whole expression: a wrapper must be taken apart before its future or
+ * Result.
+ */
 function advice({ checker }: BodyContext, type: Type, held: Type): string | undefined {
   if (awaitedOf(checker, held) !== undefined) {
     return type === held ? 'await it' : 'match it';
@@ -121,7 +127,10 @@ function undroppable(context: BodyContext, entity: VariableEntity): string | und
   return undefined;
 }
 
-/** The first known stored part matching `picks`, including `type` itself and fields its bounds guarantee. */
+/**
+ * The first known stored part matching `picks`, including `type` itself and fields its bounds
+ * guarantee.
+ */
 export function heldType(
   reader: HeldReader & Pick<CheckerContext, 'typeRules'>,
   type: Type,
@@ -130,7 +139,8 @@ export function heldType(
   const rules = reader.typeRules;
   const view: ValueView = {
     ...heldView(reader),
-    // A literal row key establishes a stored field. Other keys and trait getters promise no storage.
+    // A literal row key establishes a stored field. Other keys and trait getters promise no
+    // storage.
     boundedFields: (part) =>
       membersOf(rules.keysOf(part, [])).flatMap((key) =>
         key.kind === 'literal' ? (rules.fieldType(part, key) ?? []) : [],

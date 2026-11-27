@@ -9,7 +9,7 @@ import type { Entity } from '../../../../binder/entities/index.ts';
 import type { TypeAliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { aliasedAs, type DeclaredAliasUse } from '../../type/alias-uses.ts';
-import { fnType } from '../../type/function-types.ts';
+import { fnType } from '../../type/functions/function-types.ts';
 import {
   type NominalDeclaration,
   nominalType,

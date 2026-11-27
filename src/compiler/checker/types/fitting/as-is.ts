@@ -18,7 +18,7 @@ import { sameNormalForm } from '../identity/identity.ts';
 import { layoutDecided } from '../parts/knowing.ts';
 import { budgetReadingOf, mustHold } from '../type/answers.ts';
 import { argumentVariances } from '../type/form-variance.ts';
-import type { Futures } from '../type/futures.ts';
+import type { Futures } from '../type/functions/futures.ts';
 import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
 import type { TypeRules } from '../type/type-rules.ts';

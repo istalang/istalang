@@ -22,7 +22,7 @@ import { itemField } from '../../../../surface/struct-items.ts';
 import type { Inference } from '../../../../types/inference/infer.ts';
 import { openKeysIn } from '../../../../types/parts/type-parts.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
-import { declaresDefault } from '../../../../types/type/field-defaults.ts';
+import { declaresDefault } from '../../../../types/type/fields/field-defaults.ts';
 import type { FieldMember, Type } from '../../../../types/type/index.ts';
 import { writtenLiteral } from '../../../../types/written/written-literals.ts';
 

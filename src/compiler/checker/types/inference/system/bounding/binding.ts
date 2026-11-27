@@ -14,7 +14,7 @@ import { type Joining, joinOf } from '../../../fitting/join.ts';
 import { sameNormalForm } from '../../../identity/identity.ts';
 import { type Substitution, substitute } from '../../../parts/substitution.ts';
 import { openKeysIn } from '../../../parts/type-parts.ts';
-import { fillsPack, isPack } from '../../../type/function-types.ts';
+import { fillsPack, isPack } from '../../../type/functions/function-types.ts';
 import type { OpenKey, Type } from '../../../type/index.ts';
 import { openKeyType } from '../../../type/index.ts';
 import { baseOf } from '../../../type/literals.ts';

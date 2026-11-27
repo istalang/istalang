@@ -21,7 +21,7 @@ import { fitOf } from '../fitting/fit/index.ts';
 import { substitute } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import { typeText } from '../text/type-text.ts';
-import { functionType } from '../type/function-types.ts';
+import { functionType } from '../type/functions/function-types.ts';
 import type { OpenKey, Type } from '../type/index.ts';
 import { noneType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';

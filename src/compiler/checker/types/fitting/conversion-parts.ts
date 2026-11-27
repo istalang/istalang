@@ -6,7 +6,7 @@
  *
  * - A union's value converts as the member it holds: each member into the whole type.
  * - A struct's or a shape's value into a shape, field by field, by index in the one name order
- *   every struct lays its fields out in (types/type/field-order.ts).
+ *   every struct lays its fields out in (types/type/fields/field-order.ts).
  * - A function, as the per-form table relates its parts: what the other takes into what it takes,
  *   but a `&`, passed on as it is; what it gives into what the other gives, or into the value of
  *   the future the other gives (§6.4).
@@ -24,7 +24,7 @@ import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../check.ts';
 import { unfolded } from '../type/computed-types.ts';
-import { futuresOf, type ResultFit, resultFitOf } from '../type/futures.ts';
+import { futuresOf, type ResultFit, resultFitOf } from '../type/functions/futures.ts';
 import type {
   FieldMember,
   FunctionType,

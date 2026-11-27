@@ -93,18 +93,18 @@
       "src/compiler/checker/types/type/index.ts",
       "src/compiler/checker/types/type/primitives.ts",
       "src/compiler/checker/types/type/alias-uses.ts",
-      "src/compiler/checker/types/type/field-projections.ts",
+      "src/compiler/checker/types/type/fields/field-projections.ts",
       "src/compiler/checker/types/type/computed-types.ts",
-      "src/compiler/checker/types/type/function-types.ts",
+      "src/compiler/checker/types/type/functions/function-types.ts",
       "src/compiler/checker/types/type/literals.ts",
       "src/compiler/checker/types/type/tuples.ts",
-      "src/compiler/checker/types/type/function-qualifiers.ts",
-      "src/compiler/checker/types/type/futures.ts",
+      "src/compiler/checker/types/type/functions/function-qualifiers.ts",
+      "src/compiler/checker/types/type/functions/futures.ts",
       // Function kinds (§9.1), default marks and persistence for lowering and tools.
       "src/compiler/checker/types/marks/function-kinds.ts",
       "src/compiler/checker/types/marks/marks.ts",
       "src/compiler/checker/types/type/mark-orders.ts",
-      "src/compiler/checker/types/type/field-order.ts",
+      "src/compiler/checker/types/type/fields/field-order.ts",
       "src/compiler/checker/types/identity/identity.ts",
       // Relating recursive types as they unfold: lowering's conversions of parts derive with it too.
       "src/compiler/checker/types/identity/unfolding-pairs.ts",
@@ -437,40 +437,40 @@
       "src/compiler/checker/resolution/conformance/known-requirements.ts",
       // Whether a type is known enough to decide: one rule, read across the checker.
       "src/compiler/checker/types/parts/knowing.ts",
-      // How a field reads on a type, judged once for writes, conformance and the checker.
+      // How a field reads on a type: one rule, with its private lookups.
       "src/compiler/checker/types/traits/fields/field-reads.ts",
-      // What a value's type guarantees of its layout, one rule for calls and conformance.
+      // What a value's type guarantees of its layout: one rule.
       "src/compiler/checker/types/type/value-guarantees.ts",
-      // Root goals and the witnesses a call asks of them: one search store, read by conformance and applied calls.
+      // Root goals and the witnesses a call asks of them: one store of searches per program.
       "src/compiler/checker/resolution/conformance/witnesses/root-goals.ts",
-      // A flow graph's parts (patterns, narrowed reads), shared by the statements and expressions builders.
+      // Building a flow graph's parts (patterns, narrowed reads): one set of node builders.
       "src/compiler/checker/rules/flow/build/parts.ts",
-      // Entering and leaving places while building flow, for statements and calls alike.
+      // Entering and leaving places while building flow: one scope discipline.
       "src/compiler/checker/rules/flow/build/places.ts",
-      // Variants made in flow: one rule for every builder that makes one.
+      // Variants made in flow: one rule.
       "src/compiler/checker/rules/flow/build/variants.ts",
-      // Bindings a body tracks, read by the state and by calls.
+      // A body's bindings and how a call binds them: one model of bindings.
       "src/compiler/checker/rules/lifetimes/analysis/state/bindings.ts",
-      // What changes a value, read by the state and by calls.
+      // What changes a value: one rule over the flow state.
       "src/compiler/checker/rules/lifetimes/analysis/state/value-change.ts",
-      // A closure's captures, read by the operations and the bindings.
+      // A closure's captures and the cells they write: one rule.
       "src/compiler/checker/rules/lifetimes/analysis/captures.ts",
-      // The algebra's rules and questions, asked by emptiness and the root.
+      // The algebra's seam to the program's rules and its question kinds: one vocabulary.
       "src/compiler/checker/types/algebra/algebra-rules.ts",
-      // Canonical keys of the algebra, for emptiness and the root.
+      // The algebra's canonical keys: one keying.
       "src/compiler/checker/types/algebra/keys.ts",
-      // Basic sets, their emptiness and samples.
+      // Basic sets: their operations, emptiness and samples, one representation.
       "src/compiler/checker/types/algebra/emptiness/basic-sets.ts",
-      // What inference matches against: one vocabulary for inference and its system.
+      // What inference matches against: one vocabulary of sites and matches.
       "src/compiler/checker/types/inference/matching.ts",
-      // Fillings of variables, for settling and the bounds binding reads.
+      // Fillings of variables: one rule for what a variable is filled with.
       "src/compiler/checker/types/inference/settling/fillings.ts",
-      // A constraint's requirements and how they resolve: one module, read by traits and conformance.
+      // Constraints resolved and their requirements numbered: one module.
       "src/compiler/checker/types/traits/constraints/index.ts"
     ],
     "max-entries-for": [
-      // The representation layer kept flat: one file per subject of the type model.
-      "src/compiler/checker/types/type=24",
+      // The representation layer: one file per subject of the type model, functions/ and fields/ grouped.
+      "src/compiler/checker/types/type=18",
       // One sub-folder per rule family; agreement, narrowing and expansion leave in phase 3.
       "src/compiler/checker/rules=16",
       // Each sub-folder is one depcruise layer (typeModelLayers, inference, traits).

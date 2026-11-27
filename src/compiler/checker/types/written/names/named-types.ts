@@ -3,16 +3,12 @@
  * type, as a static function's owner or a conversion's target, and as what a pattern names
  * (../patterns/pattern-types.ts reads it here); a variant, which a bare name picks by the enum
  * expected, in a pattern alike; or a struct without fields, the one type a bare name makes a value
- * of. And what static functions on a type are declared on (§6.2, §4.6). Its static functions
- * (constructs/declarations/functions/statics.ts, constructs/declarations/functions/clashes.ts,
- * resolution/choosing/candidates.ts) and the editor's completion read the same rules here, so what
- * a name may name and what it then means can't drift apart.
+ * of. What static functions are declared on is static-owners.ts's. The checker and the editor's
+ * completion read the same rules here, so what a name may name and what it then means can't drift
+ * apart.
  *
  * - A name in a value's place gives no type arguments, so it names a generic type only as a whole,
  *   with its own parameters where they are written.
- * - Static functions are declared on a nominal type's declaration, a primitive, a shape or a
- *   recursive type (§4.6), whichever alias names it; a generic alias of a shape names the family
- *   its parameters make, keyed by them, so its static functions are reached through it.
  */
 
 import { staticName } from '../../../../../foundation/language/names/static-names.ts';

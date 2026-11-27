@@ -18,7 +18,7 @@ import {
   sameNominal,
 } from '../../../compiler/checker/types/fitting/expected.ts';
 import { unfolded } from '../../../compiler/checker/types/type/computed-types.ts';
-import { futuresOf } from '../../../compiler/checker/types/type/futures.ts';
+import { futuresOf } from '../../../compiler/checker/types/type/functions/futures.ts';
 import type { Type } from '../../../compiler/checker/types/type/index.ts';
 import { membersOf } from '../../../compiler/checker/types/type/index.ts';
 import { literalText } from '../../../compiler/checker/types/type/literals.ts';

@@ -17,7 +17,7 @@ import { relatedAt } from '../algebra/questions.ts';
 import { sameConstraint, sameNormalForm } from '../identity/identity.ts';
 import { type Answer, everyAnswer, someAnswer, yesAnswer } from '../type/answers.ts';
 import { argumentVariance } from '../type/form-variance.ts';
-import { inertSend, plainSend, sendableSend } from '../type/function-qualifiers.ts';
+import { inertSend, plainSend, sendableSend } from '../type/functions/function-qualifiers.ts';
 import type { AnyType, Constraint, Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
 import { sendabilityOrder, simpleMark } from '../type/mark-orders.ts';

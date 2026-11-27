@@ -81,11 +81,11 @@ import { typeKeys } from '../../types/identity/type-keys.ts';
 import { resolveAnyType } from '../../types/traits/constraints/any-types.ts';
 import { boundKindsOf } from '../../types/traits/derived/data-kind.ts';
 import { declaredMemberUnionOf } from '../../types/traits/fields/struct-keys.ts';
-import type { Constraint, NominalType, Type } from '../../types/type/index.ts';
 import type {
   AssociatedBounds,
   StructConstraintModel,
-} from '../../types/type/struct-constraint-model.ts';
+} from '../../types/type/fields/struct-constraint-model.ts';
+import type { Constraint, NominalType, Type } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { cellTypeOf } from '../../types/type/well-known.ts';
 import { literalKey } from '../../types/written/keys/literal-key.ts';

@@ -111,11 +111,13 @@ src/
       types/                                                     the type model and the rules over types alone, by sub-feature, in layer order (Layers):
         type/                                                    representation: the types, a variable of an open system among them (a call's for a type
                                                                  parameter it infers, or a placeholder's for an expression), their primitives, literals
-                                                                 (literals.ts) and tuples (tuples.ts), a function type's qualifiers (function-qualifiers.ts)
-                                                                 and children by role (function-slots.ts), futures (futures.ts), the aliases they were
+                                                                 (literals.ts) and tuples (tuples.ts), function types with their qualifiers, children by role
+                                                                 and futures (functions/), a field's order, defaults and projections and a struct constraint's
+                                                                 model (fields/), the aliases they were
                                                                  written through, types computed from others (computed-types.ts) and the one dispatch reducing
                                                                  them (computed-reduction.ts), a type's parts one level down and a type rebuilt from new ones
-                                                                 (type-children.ts), a struct constraint's model, whether a nominal declaration's values are handles (handle-declarations.ts), the variance lattice,
+                                                                 (type-children.ts), whether a nominal declaration's values are handles
+                                                                 (handle-declarations.ts), the variance lattice,
                                                                  and the rules building a type needs of the program (type-rules.ts), which the checker
                                                                  implements once and every type-building path takes; the two qualifier orders, `Mark`'s and
                                                                  `Sendability`'s, that fitting and inference compare marks and sendabilities by, with the
@@ -126,14 +128,16 @@ src/
                                                                  algebra/recursion/), a union's members normalized (union-members.ts), and a type
                                                                  folded into the recursive type it equals (folding.ts)
         text/                                                    a type's text (type-text.ts)
-        marks/                                                   the marks of code (function-kinds.ts; what a mark admits, marks.ts): a function's mark, its head's alone, or for a
+        marks/                                                   the marks of code (function-kinds.ts; what a mark admits, marks.ts): a function's mark, its
+                                                                 head's alone, or for a
                                                                  fields function what its fields' written types hold, which marks fit, and which parameters
                                                                  stand for a mark (proposal 8)
         algebra/                                                 types as sets of values (proposal 21): every set question is one of emptiness, decided per
                                                                  component of a type's descriptor (emptiness/) and kept in the tables the
                                                                  checker registers when built (questions.ts); the normal forms of unions merged by inclusion,
                                                                  meets and differences, and a value's layout without its differences (index.ts); recursive
-                                                                 types merged once closed (recursion/index.ts); exhaustiveness' constructors (constructors-of.ts) and samples and coverage (patterns/).
+                                                                 types merged once closed (recursion/index.ts); exhaustiveness' constructors
+                                                                 (constructors-of.ts) and samples and coverage (patterns/).
                                                                  It reads declarations only through the seam (type-rules.ts) and asks membership in an `any`
                                                                  type through `meets`, trait variance included; identity/ beneath it owns only keys. Every union is
                                                                  built by its `unionOf`, merging members by inclusion (Rule 4) after the rules-free core
@@ -164,7 +168,9 @@ src/
                                                                  (settling/), in one system for the calls and literals one expression joins
                                                                  (system/index.ts, which reads itself through system/reading.ts); a mark or
                                                                  sendability variable's bounds agree and join by its order
-        traits/                                                  above inference: constraints (constraints/), the derived `Sendable`, `Inert` and `DataKind` and whether a type is disposable (derived/), struct keys and fields (fields/), `any` types, and the object safety they
+        traits/                                                  above inference: constraints (constraints/), the derived `Sendable`, `Inert` and `DataKind`
+                                                                 and whether a type is disposable (derived/), struct keys and fields (fields/), `any` types,
+                                                                 and the object safety they
                                                                  need (object-safety.ts); struct constraints (struct-constraints.ts), and what a type meets by
                                                                  what it is, computed types `T.Data` and `S["meta"]` among them, with their reductions
                                                                  (known-constraints.ts)
@@ -202,7 +208,8 @@ src/
                                                                  BodyChecker of its own, its notes kept only once settled,
                                                                  `Entries.tentatively`), and the reads they narrowed, which flow projects),
                                                                  annotations/, tests' rules (testing.ts) and getters' (getters.ts: what `fn get` asks
-                                                                 of a function, its read resolved as a method call is) and the calls a body reaches (reach.ts) at its root; computation/ (compile-time computation),
+                                                                 of a function, its read resolved as a method call is) and the calls a body reaches (reach.ts)
+                                                                 at its root; computation/ (compile-time computation),
                                                                  disposal/ (disposal, must-use, `drop`), boundary/ (what externs may take, derived JSON codecs),
                                                                  lifetimes/ (what the std's externs hold and keep: `lifetimes`' `@Holds` and `@Keeps`, read
                                                                  by what a value holds, types/properties/value-walk.ts, through the checker's `externHeldOf`; and
@@ -393,7 +400,7 @@ foundation/text · diagnostics           vocabularies every phase uses; definiti
 foundation/language · structures        beneath every layer; they import nothing
 ```
 
-- A phase or feature folder is used only through its entry module, which is named for what it does (`scanner/scan.ts`, `parser/parse.ts`). Nothing reaches into another folder's internals. The foundation folders (`foundation/text/`, `foundation/diagnostics/`, …) are small vocabularies, used module by module. The checker's surface is its entry and the models it names (`surface/`, `types/type/index.ts`, `types/type/primitives.ts`, `types/type/alias-uses.ts`, `types/type/computed-types.ts`, `types/type/function-types.ts`, `types/marks/function-kinds.ts`, `types/type/mark-orders.ts`, `types/type/field-order.ts`, `types/identity/identity.ts`, `types/identity/unfolding-pairs.ts`, `types/written/names/named-types.ts`, `types/written/patterns/pattern-types.ts`, `types/written/any-grouping.ts`, `types/parts/substitution.ts`, `types/parts/type-parts.ts`, `types/type/type-rules.ts`, `types/fitting/fit/index.ts`, `types/fitting/conversion-parts.ts`, `types/fitting/expected.ts`, `types/fitting/unwrapped.ts`, `types/algebra/index.ts`, `types/algebra/layout.ts`, `types/type/answers.ts`, `types/algebra/recursion/closing.ts`, `types/identity/folding.ts`, `types/identity/type-keys.ts`, `types/text/type-text.ts`, `types/type/well-known.ts`), which lowering reads module by module.
+- A phase or feature folder is used only through its entry module, which is named for what it does (`scanner/scan.ts`, `parser/parse.ts`). Nothing reaches into another folder's internals. The foundation folders (`foundation/text/`, `foundation/diagnostics/`, …) are small vocabularies, used module by module. The checker's surface is its entry and the models it names (`surface/`, `types/type/index.ts`, `types/type/primitives.ts`, `types/type/alias-uses.ts`, `types/type/computed-types.ts`, `types/type/functions/function-types.ts`, `types/marks/function-kinds.ts`, `types/type/mark-orders.ts`, `types/type/fields/field-order.ts`, `types/identity/identity.ts`, `types/identity/unfolding-pairs.ts`, `types/written/names/named-types.ts`, `types/written/patterns/pattern-types.ts`, `types/written/any-grouping.ts`, `types/parts/substitution.ts`, `types/parts/type-parts.ts`, `types/type/type-rules.ts`, `types/fitting/fit/index.ts`, `types/fitting/conversion-parts.ts`, `types/fitting/expected.ts`, `types/fitting/unwrapped.ts`, `types/algebra/index.ts`, `types/algebra/layout.ts`, `types/type/answers.ts`, `types/algebra/recursion/closing.ts`, `types/identity/folding.ts`, `types/identity/type-keys.ts`, `types/text/type-text.ts`, `types/type/well-known.ts`), which lowering reads module by module.
 - Inside the checker, folders are layers too, from the type model up to the constructs: `diagnostics`, `types` (the model's sublayers: `type`, `identity`, `text` and `marks`, which import neither the other, `algebra`, `parts`, `written`, `variance`, `properties`, `fitting`; then `types/inference`, then `types/traits`), `resolution` (then `resolution/calls`), `rules` (`rules/flow`, then the rest), `constructs` (`patterns`, `loops`, `declarations`, `closures`, `expressions`, `statements`), `desugaring`, `lookup`. A folder holding several layers is a contiguous run of them, so it is a layer as a whole too. A layer imports only those beneath it, so engines never import constructs. Its contracts, its entry, `contexts/` and `surface/` (the models later phases read), may be imported by every folder; they import nothing above the type model, but the body's contract (`contexts/body-context.ts`, `contexts/scopes.ts`, `contexts/locals.ts`), which names inference too, whose system of variables a constraint scope is, and which the type model and inference never import. `wiring/` (the modules that wire a body and a program together) imports every layer, and nothing imports it.
 - `syntax/` and `definition/` are contracts with high fan-in. Change them deliberately, and update every caller in the same change.
 - Mechanisms:

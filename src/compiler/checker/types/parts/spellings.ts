@@ -1,11 +1,14 @@
-/** Whether two types are one as written (aliases kept) or once their spelling is normalized. */
+/**
+ * Whether two types are one as written (aliases kept) or once their spelling is normalized. A
+ * comparison, apart from the walks of type-parts.ts it is built on.
+ */
 
 import { mappedItems, sameItems } from '../../../../foundation/structures/equality.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { coreUnionOf } from '../identity/identity.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import type { Constraint, Type, UnionType } from '../type/index.ts';
-import { mapParts, unaliasedTypes } from './type-parts.ts';
+import { mapParts } from './type-parts.ts';
 
 /**
  * Whether two types are alike in every part: their spelled keys are equal (identity/type-keys.ts),
@@ -52,3 +55,6 @@ export function unaliased(type: Type): Type {
     }
   });
 }
+
+/** Each type written through no alias at any level (`unaliased`). */
+const unaliasedTypes = new WeakMap<Type, Type>();

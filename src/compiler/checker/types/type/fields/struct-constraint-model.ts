@@ -2,10 +2,11 @@
  * A struct constraint's model (§8.1), the part of the type model constraints after `is` share: the
  * fields its entries name, in name order as every struct's fields are (§5.2), each an exact type or
  * a constraint set, and what every other field must be. Substituting, comparing and spelling one is
- * ../parts/struct-constraint.ts's; resolving one from syntax is ../traits/struct-constraints.ts's.
+ * ../../parts/struct-constraint.ts's; resolving one from syntax is
+ * ../../traits/struct-constraints.ts's.
  */
 
-import type { Constraint, Type } from './index.ts';
+import type { Constraint, Type } from '../index.ts';
 
 /**
  * A struct constraint, resolved (§8.1): its named fields' rules, in name order, and the others'.

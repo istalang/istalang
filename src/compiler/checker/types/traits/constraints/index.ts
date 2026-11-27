@@ -1,6 +1,6 @@
 /**
- * Constraints (§8.1, §8.2): the traits after `is` on a type parameter or after `any`, and what
- * each requires.
+ * Constraints (§8.1, §8.2): the traits after `is` on a type parameter or after `any`, and their
+ * requirements. What a constraint requires of a type's members is required-members.ts's.
  *
  * - A constraint names a trait, with its type arguments resolved and defaults filled, where `Self`
  *   stands for the constrained parameter: `T is Addable` is `Addable<T>`. After `any`, `Self` stays
@@ -27,8 +27,8 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { RequirementOrigin } from '../../../surface/resolved-call.ts';
 import { kindOfFunction } from '../../marks/function-kinds.ts';
 import { type Substitution, substitutionFor } from '../../parts/substitution.ts';
-import { plainSend } from '../../type/function-qualifiers.ts';
-import { functionType } from '../../type/function-types.ts';
+import { plainSend } from '../../type/functions/function-qualifiers.ts';
+import { functionType } from '../../type/functions/function-types.ts';
 import type { Constraint, FunctionType, OpenKey, Type } from '../../type/index.ts';
 import { parameterType } from '../../type/index.ts';
 import { noteChecks, typeArgumentsFor } from '../../written/type-arguments.ts';

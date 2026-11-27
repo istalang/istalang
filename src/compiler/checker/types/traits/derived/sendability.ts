@@ -36,7 +36,7 @@ import { sameNormalForm } from '../../identity/identity.ts';
 import { isConfined } from '../../properties/handles.ts';
 import { foldValue, heldView } from '../../properties/value-walk.ts';
 import { isOpaque } from '../../type/computed-types.ts';
-import { inertSend, plainSend, sendableSend } from '../../type/function-qualifiers.ts';
+import { inertSend, plainSend, sendableSend } from '../../type/functions/function-qualifiers.ts';
 import type { Type } from '../../type/index.ts';
 import { qualifierMeet, sendabilityOrder } from '../../type/mark-orders.ts';
 import { impliedSendability } from '../constraint-implication.ts';

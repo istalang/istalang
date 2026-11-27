@@ -40,8 +40,8 @@ import { checkNamedMark } from '../../rules/kinds/signature-kinds.ts';
 import type { NestedFunction } from '../../surface/checked-function.ts';
 import { kindOfFunction } from '../../types/marks/function-kinds.ts';
 import { isOneKind } from '../../types/marks/marks.ts';
-import { plainSend } from '../../types/type/function-qualifiers.ts';
-import { isPack, packRestSlot, type RestSlot } from '../../types/type/function-types.ts';
+import { plainSend } from '../../types/type/functions/function-qualifiers.ts';
+import { isPack, packRestSlot, type RestSlot } from '../../types/type/functions/function-types.ts';
 import type { FunctionType, Type } from '../../types/type/index.ts';
 import { errorType, unitType } from '../../types/type/primitives.ts';
 import {

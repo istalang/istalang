@@ -1,8 +1,8 @@
 /**
- * What a system's variables are as read (system/index.ts), by what it holds alone: so far
- * (`tentativeOf`), fixed (`fixedOf`), solved (`solvedIn`), and whether a struct takes a struct
- * literal's shape (`takesShape`, §5.2). Each reads the system through `SystemReading`, so none
- * mutates it.
+ * What a system's variables are as read from outside it (system/index.ts), by what it holds alone:
+ * so far (`tentativeOf`), fixed (`fixedIn`), and what settling waits on (`waitsOn`). Each reads the
+ * system through `SystemReading`, so none mutates it. What the system reads of itself while solving
+ * is system/reading.ts's; whether a struct takes a literal's shape is shape-expectations.ts's.
  */
 
 import type { Fitting } from '../fitting/fit/index.ts';

@@ -39,7 +39,7 @@ import type { Fit } from './types/fitting/fit/index.ts';
 import type { TypedProducer } from './types/fitting/producer.ts';
 import type { TypeKeys } from './types/identity/type-keys.ts';
 import type { Substitution } from './types/parts/substitution.ts';
-import type { RestSlot } from './types/type/function-types.ts';
+import type { RestSlot } from './types/type/functions/function-types.ts';
 import type {
   AnonymousStructType,
   AnyType,

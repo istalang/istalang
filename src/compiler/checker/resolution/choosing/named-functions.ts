@@ -47,9 +47,9 @@ import { expectedFunction, plainResultExpected } from '../../types/fitting/expec
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { sendableSend } from '../../types/type/function-qualifiers.ts';
-import { functionType } from '../../types/type/function-types.ts';
-import { resolvedInto } from '../../types/type/futures.ts';
+import { sendableSend } from '../../types/type/functions/function-qualifiers.ts';
+import { functionType } from '../../types/type/functions/function-types.ts';
+import { resolvedInto } from '../../types/type/functions/futures.ts';
 import type { FunctionType, Type } from '../../types/type/index.ts';
 import { openKeyType } from '../../types/type/index.ts';
 import { tupleElements } from '../../types/type/tuples.ts';

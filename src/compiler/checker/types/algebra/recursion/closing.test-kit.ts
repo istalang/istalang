@@ -22,8 +22,8 @@ import type {
 import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
 import { handMadeSpan } from '../../../../syntax/tree/tree.test-kit.ts';
 import { answerFor } from '../../type/answers.ts';
-import { plainSend } from '../../type/function-qualifiers.ts';
-import { functionType } from '../../type/function-types.ts';
+import { plainSend } from '../../type/functions/function-qualifiers.ts';
+import { functionType } from '../../type/functions/function-types.ts';
 import type { Type } from '../../type/index.ts';
 import { baseOf } from '../../type/literals.ts';
 import { simpleMark } from '../../type/mark-orders.ts';

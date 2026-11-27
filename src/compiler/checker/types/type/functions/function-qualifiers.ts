@@ -1,13 +1,17 @@
-/** A function type's qualifiers: its sendability and mark as types, and its modifiers as written. */
+/**
+ * A function type's qualifiers (proposal 8, Rule 4): its mark and sendability are type slots, each
+ * a `Mark` or `Sendability` member or a variable, `"simple"` and `"plain"` where its head writes
+ * none (`sendOf`), and its text and key print the head's words for them (`modifiersOf`).
+ */
 
 import {
   type Sendability,
   sendabilities,
-} from '../../../../foundation/language/well-known/marks.ts';
-import type { Modifiers } from '../../../syntax/tokens/words/modifiers.ts';
-import type { FunctionQualifiers } from '../../../syntax/tokens/words/qualifiers.ts';
-import type { FunctionType, Type } from './index.ts';
-import { persistenceOf, sendType } from './mark-orders.ts';
+} from '../../../../../foundation/language/well-known/marks.ts';
+import type { Modifiers } from '../../../../syntax/tokens/words/modifiers.ts';
+import type { FunctionQualifiers } from '../../../../syntax/tokens/words/qualifiers.ts';
+import type { FunctionType, Type } from '../index.ts';
+import { persistenceOf, sendType } from '../mark-orders.ts';
 
 export const plainSend: Type = sendType('plain');
 

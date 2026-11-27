@@ -75,8 +75,8 @@ import type {
   MatchType,
   RecursiveType,
 } from './computed-types.ts';
-import { inFieldOrder } from './field-order.ts';
-import type { StructConstraintModel } from './struct-constraint-model.ts';
+import { inFieldOrder } from './fields/field-order.ts';
+import type { StructConstraintModel } from './fields/struct-constraint-model.ts';
 
 /** What every type carries beside its kind: the alias it was written through, if any. */
 export interface WrittenThrough {
@@ -210,7 +210,10 @@ export interface ParameterSlot {
   readonly reference: boolean;
 }
 
-/** Marks a function type built by its one constructor (function-types.ts); never written out. */
+/**
+ * Marks a function type built by its one constructor (functions/function-types.ts); never written
+ * out.
+ */
 declare const builtFunctionType: unique symbol;
 
 /**

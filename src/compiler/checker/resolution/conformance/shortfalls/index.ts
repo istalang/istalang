@@ -26,12 +26,12 @@ import { recordRowOfPart } from '../../../types/traits/fields/field-types.ts';
 import { isStructType } from '../../../types/traits/fields/struct-keys.ts';
 import { fieldBoundsOf } from '../../../types/traits/known-constraints.ts';
 import { isOpaque } from '../../../types/type/computed-types.ts';
-import type { Constraint, FieldMember, Type } from '../../../types/type/index.ts';
-import { literalType } from '../../../types/type/literals.ts';
 import type {
   EntryRule,
   StructConstraintModel,
-} from '../../../types/type/struct-constraint-model.ts';
+} from '../../../types/type/fields/struct-constraint-model.ts';
+import type { Constraint, FieldMember, Type } from '../../../types/type/index.ts';
+import { literalType } from '../../../types/type/literals.ts';
 import { keyedFieldType } from '../../../types/type/type-rules.ts';
 import { askLaidOut, valueLayoutOf } from '../../../types/type/value-guarantees.ts';
 

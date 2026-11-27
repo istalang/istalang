@@ -27,7 +27,7 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { FlowRoot } from '../../../rules/flow/build/index.ts';
 import type { CheckedBody } from '../../../surface/checked-body.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
-import type { RestSlot } from '../../../types/type/function-types.ts';
+import type { RestSlot } from '../../../types/type/functions/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { type DefaultValues, declaredParameters, writtenParameters } from './signatures.ts';
 

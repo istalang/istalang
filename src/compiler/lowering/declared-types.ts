@@ -43,7 +43,7 @@ import {
   type Substitution,
   substitute,
 } from '../checker/types/parts/substitution.ts';
-import { mapRowFields, withFieldType } from '../checker/types/type/field-projections.ts';
+import { mapRowFields, withFieldType } from '../checker/types/type/fields/field-projections.ts';
 import type {
   AnonymousStructType,
   FieldMember,

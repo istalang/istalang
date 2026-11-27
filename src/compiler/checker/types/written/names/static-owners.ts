@@ -1,4 +1,12 @@
-/** Which type a static function is declared on, and the owner a type names for static calls. */
+/**
+ * What static functions on a type are declared on (§6.2, §4.6), and the owner a type names for
+ * static calls. Static functions (constructs/declarations/functions/), the candidates a call
+ * chooses from and the editor's completion read the same rules here.
+ *
+ * - Static functions are declared on a nominal type's declaration, a primitive, a shape or a
+ *   recursive type (§4.6), whichever alias names it; a generic alias of a shape names the family
+ *   its parameters make, keyed by them, so its static functions are reached through it.
+ */
 
 import type { PrimitiveName } from '../../../../../foundation/language/primitives.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';

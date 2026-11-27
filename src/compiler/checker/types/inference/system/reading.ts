@@ -1,4 +1,8 @@
-/** What the system itself reads of its variables while solving and fixing: settled, solved and abandoned sets, the substitutions fixing proposes. Readers outside the system go through system-reading.ts. */
+/**
+ * What the system itself reads of its variables while solving and fixing: settled, solved
+ * (`solvedIn`) and abandoned sets, and the substitutions fixing proposes. Readers outside the
+ * system go through ../system-reading.ts.
+ */
 
 import { type Substitution, substitute } from '../../parts/substitution.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
@@ -94,7 +98,9 @@ export function defaultsIn(
   return defaults;
 }
 
-/** What has been found so far for `variables`, as a substitution: the types given, else tentative. */
+/**
+ * What has been found so far for `variables`, as a substitution: the types given, else tentative.
+ */
 export function tentativeSubstitution(
   reading: SystemReading,
   variables: Iterable<OpenKey>,
@@ -110,8 +116,8 @@ export function tentativeSubstitution(
 }
 
 /**
- * What settling `variable` waits on, not fixed yet, as settling them all would order them (settle.ts
- * `waitedOn`).
+ * What settling `variable` waits on, not fixed yet, as settling them all would order them
+ * (settle.ts `waitedOn`).
  */
 export function settledBefore(variable: OpenKey, reading: SystemReading): readonly OpenKey[] {
   return waitedOn(variable, reading).filter(

@@ -30,7 +30,7 @@ import {
   parameterOfArgument,
 } from '../../../surface/resolved-call.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
-import type { RestSlot } from '../../../types/type/function-types.ts';
+import type { RestSlot } from '../../../types/type/functions/function-types.ts';
 import type { ParameterSlot, Type } from '../../../types/type/index.ts';
 
 /**

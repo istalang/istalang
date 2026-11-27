@@ -7,7 +7,7 @@
  */
 
 import { type Binding, passedOf } from '../../../surface/resolved-call.ts';
-import { isPack } from '../../../types/type/function-types.ts';
+import { isPack } from '../../../types/type/functions/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { tupleType } from '../../../types/type/tuples.ts';
 import type { ArgumentMatching, CallArgument, Inapplicability, Takes } from './call-arguments.ts';

@@ -1,4 +1,8 @@
-/** Tuple types: building one and reading its elements, a one-element tuple included. */
+/**
+ * Tuple types. A tuple is built through `tupleType`, which makes the empty one the primitive `Unit`
+ * (§4.5), so `()` and `Unit` are one type wherever either is written, and `tupleElements` reads
+ * `Unit` back as no elements.
+ */
 
 import type { Type } from './index.ts';
 import { isPrimitive, unitType } from './primitives.ts';

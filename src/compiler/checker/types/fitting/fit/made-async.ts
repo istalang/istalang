@@ -4,8 +4,8 @@
  * expected function's kind.
  */
 
-import { functionType } from '../../type/function-types.ts';
-import type { Futures } from '../../type/futures.ts';
+import { functionType } from '../../type/functions/function-types.ts';
+import type { Futures } from '../../type/functions/futures.ts';
 import type { FunctionType, Type } from '../../type/index.ts';
 
 /** What judging a made-async function reads: the futures, and whether a value fits as it is. */

@@ -35,9 +35,6 @@ import {
 } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 
-/** Each type written through no alias at any level (`unaliased`). */
-export const unaliasedTypes = new WeakMap<Type, Type>();
-
 /** Each type's parameters (`openKeysIn`). */
 const mentionedParameters = new WeakMap<Type, readonly OpenKey[]>();
 

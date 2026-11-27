@@ -36,7 +36,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import { substitute, substitutionFor } from '../parts/substitution.ts';
 import { isOpaque, type MatchType, unfolded } from '../type/computed-types.ts';
-import { nominalPartsOf } from '../type/field-projections.ts';
+import { nominalPartsOf } from '../type/fields/field-projections.ts';
 import type { FunctionType, NominalType, Type } from '../type/index.ts';
 import { guaranteedTypesOf } from '../type/value-guarantees.ts';
 
