@@ -5,8 +5,8 @@
  * file, and a bare `any` is respelled as the program groups it, as `ista fmt` respells it.
  */
 
-import { moduleIdOfUri, rangeOf } from '../locations.ts';
-import type { Provider } from './provider.ts';
+import { moduleIdOfUri, rangeOf } from '../../locations.ts';
+import type { Provider } from '../provider.ts';
 
 export const formatting: Provider = {
   capabilities: { documentFormattingProvider: true },
