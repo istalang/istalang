@@ -41,8 +41,12 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { takesTrailing } from '../../../resolution/choosing/binding/binding.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { isPack, packRestSlot, type RestSlot } from '../../../types/type/function-types.ts';
-import { awaitedOf } from '../../../types/type/futures.ts';
+import {
+  isPack,
+  packRestSlot,
+  type RestSlot,
+} from '../../../types/type/functions/function-types.ts';
+import { awaitedOf } from '../../../types/type/functions/futures.ts';
 import { nominalType, parameterType, type Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { arrayElement } from '../../../types/type/well-known.ts';

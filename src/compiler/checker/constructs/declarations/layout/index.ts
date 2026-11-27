@@ -47,8 +47,8 @@ import {
   substitutionFor,
 } from '../../../types/parts/substitution.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
-import { inFieldOrder } from '../../../types/type/field-order.ts';
-import { mapRowFields, withFieldType } from '../../../types/type/field-projections.ts';
+import { inFieldOrder } from '../../../types/type/fields/field-order.ts';
+import { mapRowFields, withFieldType } from '../../../types/type/fields/field-projections.ts';
 import {
   type AnonymousStructType,
   type FieldMember,

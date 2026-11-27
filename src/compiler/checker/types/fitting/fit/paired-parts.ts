@@ -15,7 +15,7 @@ import {
   formPositions,
   sameArity,
 } from '../../type/form-variance.ts';
-import { type FunctionSlots, functionSlots } from '../../type/function-slots.ts';
+import { type FunctionSlots, functionSlots } from '../../type/functions/function-slots.ts';
 import type { Constraint, FieldMember, FunctionType, Type } from '../../type/index.ts';
 import { tupleType } from '../../type/tuples.ts';
 import { typeChildren } from '../../type/type-children.ts';

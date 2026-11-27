@@ -9,10 +9,13 @@ import { unionOf } from '../../algebra/index.ts';
 import { noSubstitution, type Substitution, substitute } from '../../parts/substitution.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
 import { isOpaque, type MappedParts, type MappedType } from '../../type/computed-types.ts';
-import { inFieldOrder } from '../../type/field-order.ts';
+import { inFieldOrder } from '../../type/fields/field-order.ts';
+import type {
+  EntryRule,
+  StructConstraintModel,
+} from '../../type/fields/struct-constraint-model.ts';
 import { type FieldMember, keyParameter, shapeType, type Type } from '../../type/index.ts';
 import { errorType, isPrimitive } from '../../type/primitives.ts';
-import type { EntryRule, StructConstraintModel } from '../../type/struct-constraint-model.ts';
 import { keyedFieldType } from '../../type/type-rules.ts';
 import { isKeyWithin, keyName, partitionKeys, rowKeys, withoutKeys } from './struct-keys.ts';
 

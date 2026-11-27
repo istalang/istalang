@@ -4,7 +4,7 @@
  * its producers through a generic call while stored fields retain their own representation.
  */
 import { type Fitting, fitOf } from '../fitting/fit/index.ts';
-import { declaresDefault } from '../type/field-defaults.ts';
+import { declaresDefault } from '../type/fields/field-defaults.ts';
 import type { FieldExpectations, OpenKey, Type } from '../type/index.ts';
 import { shapeType } from '../type/index.ts';
 import type { SystemReading } from './system-reading.ts';

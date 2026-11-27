@@ -33,7 +33,7 @@ import {
   takesShape,
 } from '../../../types/inference/shape-expectations.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { inFieldOrder } from '../../../types/type/field-order.ts';
+import { inFieldOrder } from '../../../types/type/fields/field-order.ts';
 import {
   type FieldMember,
   type NominalEntity,

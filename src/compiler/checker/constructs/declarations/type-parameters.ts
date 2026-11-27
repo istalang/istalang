@@ -48,12 +48,12 @@ import {
   resolveConstraintSet,
   resolveStructConstraint,
 } from '../../types/traits/struct-constraints.ts';
-import { type Constraint, namesOneType, parameterType, type Type } from '../../types/type/index.ts';
-import { errorType } from '../../types/type/primitives.ts';
 import type {
   AssociatedBounds,
   StructConstraintModel,
-} from '../../types/type/struct-constraint-model.ts';
+} from '../../types/type/fields/struct-constraint-model.ts';
+import { type Constraint, namesOneType, parameterType, type Type } from '../../types/type/index.ts';
+import { errorType } from '../../types/type/primitives.ts';
 
 export class TypeParameters {
   readonly #checker: CheckerContext;

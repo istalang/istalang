@@ -27,7 +27,7 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { AliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { Answer } from './answers.ts';
 import type { ComputedType, MappedParts } from './computed-types.ts';
-import type { AwaitedType } from './futures.ts';
+import type { AwaitedType } from './functions/futures.ts';
 import type {
   AnyType,
   Constraint,

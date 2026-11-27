@@ -1,4 +1,7 @@
-/** What a constraint requires of a type: fields and their types, associated types, the parts a bound is judged by. */
+/**
+ * What a constraint requires of a type: fields and their types, associated types, the parts a bound
+ * is judged by.
+ */
 
 import type { RequiredAssociatedType } from '../../../../syntax/declarations/associated-types.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
@@ -7,8 +10,8 @@ import { typeParametersOf } from '../../../../syntax/declarations/type-parameter
 import type { FieldDeclaration } from '../../../../syntax/types/structs.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { substitute } from '../../parts/substitution.ts';
+import type { AssociatedBounds } from '../../type/fields/struct-constraint-model.ts';
 import type { Constraint, FunctionType, Type } from '../../type/index.ts';
-import type { AssociatedBounds } from '../../type/struct-constraint-model.ts';
 import { constraintSubstitution, requiredFunctions, requirementType } from './index.ts';
 
 /** The fields a trait requires (§8.2). */
@@ -17,10 +20,10 @@ export function requiredFields(trait: TraitDeclaration): readonly FieldDeclarati
 }
 
 /**
- * What a trait's requirements hold (§8.2), in its own parameters and `Self`: each required function,
- * as the function type a call through the trait makes with the bounds of its own type parameters,
- * each required field's type, and each required associated type's bounds. The one list of a trait's
- * parts its readers walk.
+ * What a trait's requirements hold (§8.2), in its own parameters and `Self`: each required
+ * function, as the function type a call through the trait makes with the bounds of its own type
+ * parameters, each required field's type, and each required associated type's bounds. The one list
+ * of a trait's parts its readers walk.
  */
 export interface RequirementParts {
   readonly functions: readonly {
@@ -33,8 +36,8 @@ export interface RequirementParts {
 
 /**
  * What `trait`'s requirements are, in its own parameters and `Self`: each required function's type,
- * as a call through the trait makes it, beside its declaration, each required field's type, and each
- * required associated type's bounds. The one list variance and `RequirementParts` walk.
+ * as a call through the trait makes it, beside its declaration, each required field's type, and
+ * each required associated type's bounds. The one list variance and `RequirementParts` walk.
  */
 export function requiredTypes(
   checker: Pick<

@@ -1,6 +1,10 @@
-/** A function type's children by role (parameter, rest, result, mark, send), in one order every reader shares. */
+/**
+ * A function type's children by role (parameter, rest, result, mark, send), in one order every
+ * reader shares. Apart from ../form-variance.ts, which reads them by role: there they would make a
+ * runtime cycle with `typeChildren`.
+ */
 
-import type { FunctionType, Type } from './index.ts';
+import type { FunctionType, Type } from '../index.ts';
 
 export type FunctionRole = 'parameter' | 'reference' | 'pack' | 'result' | 'mark' | 'send';
 
@@ -11,7 +15,9 @@ export interface FunctionSlots<Slot> {
   readonly qualifiers: readonly Slot[];
 }
 
-/** Maps a function's children with their roles, grouped for relations that visit qualifiers first. */
+/**
+ * Maps a function's children with their roles, grouped for relations that visit qualifiers first.
+ */
 export function functionSlots<Slot>(
   type: FunctionType,
   read: (role: FunctionRole, child: Type) => Slot,

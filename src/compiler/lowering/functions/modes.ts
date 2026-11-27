@@ -9,7 +9,7 @@
  */
 
 import type { CodeMode } from '../../../definition/tables/functions.ts';
-import { awaitedOf } from '../../checker/types/type/futures.ts';
+import { awaitedOf } from '../../checker/types/type/functions/futures.ts';
 import type { FunctionType, Type } from '../../checker/types/type/index.ts';
 import { persistenceOf } from '../../checker/types/type/mark-orders.ts';
 import type { LoweringChecker } from '../declared-types.ts';

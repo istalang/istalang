@@ -6,22 +6,18 @@
  *   alike, so its pack is flattened wherever a tuple fills it: into parameters by value, `Unit`
  *   into none.
  * - A function type is `Fn<Args, Result, Kind, Send>` (proposal 8, Rule 4), whatever spelling wrote
- *   it: its mark and sendability are type slots, each a `Mark` or `Sendability` member or a
- *   variable, `"simple"` and `"plain"` where its head writes none (`sendOf`), and its text and key
- *   print the head's words for them (`modifiersOf`).
+ *   it: its mark and sendability are type slots (function-qualifiers.ts).
  * - An async head is no part of the type (§6.4): `async fn(A) -> R` is `fn(A) -> Future<R>`,
  *   which a head's call gives (`headResult`), so the two spellings are one type, one key and one
  *   text, and a function returning a future is an async one wherever its type is all that's known.
  * - Which function types are below which is the algebra's (proposal 21, Rule 1), by the per-form
- *   variance table (form-variance.ts). Fitting part by part and inference compare two function
- *   types' parameters and results through `matchFunctionParts` (../fitting/fit/paired-parts.ts), a
- *   declared pack taking whatever parameters are left. Where a future is expected of a function,
- *   the value it gives may go into that future's (`resultFitOf`): a plain function's call then
- *   gives a future already resolved.
+ *   variance table (../form-variance.ts). Fitting part by part and inference compare two function
+ *   types' parameters and results through `matchFunctionParts` (../../fitting/fit/paired-parts.ts),
+ *   a declared pack taking whatever parameters are left. Where a future is expected of a function,
+ *   what it gives is futures.ts's.
  */
 
-import { awaits, type FunctionQualifiers } from '../../../syntax/tokens/words/qualifiers.ts';
-import type { Futures } from './futures.ts';
+import { awaits, type FunctionQualifiers } from '../../../../syntax/tokens/words/qualifiers.ts';
 import {
   type FunctionType,
   type ParameterSlot,
@@ -30,9 +26,10 @@ import {
   typeParameterOf,
   type VariableType,
   type WrittenThrough,
-} from './index.ts';
-import { errorType } from './primitives.ts';
-import { tupleElements } from './tuples.ts';
+} from '../index.ts';
+import { errorType } from '../primitives.ts';
+import { tupleElements } from '../tuples.ts';
+import type { Futures } from './futures.ts';
 
 /** What `functionType` builds a function type of; its pack may be any type bound to one. */
 interface FunctionParts extends WrittenThrough {

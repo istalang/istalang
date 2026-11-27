@@ -56,9 +56,10 @@ import { isKeyWithin, keyMembers } from '../../types/traits/fields/struct-keys.t
 import { entryRules } from '../../types/traits/known-constraints.ts';
 import { associatedMemberUnion } from '../../types/traits/member-bounds.ts';
 import { type FieldOfType, type KeysType, unfolded } from '../../types/type/computed-types.ts';
-import { nominalPartsOf } from '../../types/type/field-projections.ts';
-import { functionType } from '../../types/type/function-types.ts';
-import { futuresOf } from '../../types/type/futures.ts';
+import { nominalPartsOf } from '../../types/type/fields/field-projections.ts';
+import { typesNamedBy } from '../../types/type/fields/struct-constraint-model.ts';
+import { functionType } from '../../types/type/functions/function-types.ts';
+import { futuresOf } from '../../types/type/functions/futures.ts';
 import {
   type Constraint,
   type Type,
@@ -67,7 +68,6 @@ import {
 } from '../../types/type/index.ts';
 import { literalType } from '../../types/type/literals.ts';
 import { errorType, stringType } from '../../types/type/primitives.ts';
-import { typesNamedBy } from '../../types/type/struct-constraint-model.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import type { Variance } from '../../types/type/variance-lattice.ts';
 import {

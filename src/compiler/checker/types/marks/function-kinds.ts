@@ -1,9 +1,6 @@
 /**
- * The marks of code as types (proposal 8, Rules 1–4): what a function type's mark slot and a
- * future's `K` hold. A mark is a literal of the prelude's `Mark`: `"live"` or `"ista"`, the
- * two kinds, `Persistence`'s members, or `"simple"`, an unmarked function's, which either kind may
- * call; a generic one's a mark parameter, as the checker knows one by what its union holds
- * (types/properties/qualifiers.ts).
+ * The marks of code as types (proposal 8, Rules 1–4): what a function's mark slot holds, the mark
+ * itself being marks.ts's.
  *
  * A function's kind is its head's, never implied (Rule 2): a word, or the mark parameter it names
  * (`M fn`, `Self.Mode fn`), else simple. A function made from a declaration's fields, a struct's

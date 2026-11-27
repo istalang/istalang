@@ -18,7 +18,7 @@ import type { FieldSource } from '../../surface/checked-body.ts';
 import { type ConstantForm, formAt } from '../../surface/constant-form.ts';
 import { variantOfName } from '../../surface/named-variants.ts';
 import { type FunctionCall, passedOf } from '../../surface/resolved-call.ts';
-import { laidOut } from '../../types/type/field-order.ts';
+import { laidOut } from '../../types/type/fields/field-order.ts';
 import { computed, itemsOf, type Outcome, refused, unknown } from './forms.ts';
 import type { ComputationScope } from './scope.ts';
 

@@ -19,7 +19,7 @@ import { literalOrBase } from '../../parts/literal-types.ts';
 import { type Substitution, substitute } from '../../parts/substitution.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
 import { widened } from '../../parts/widening.ts';
-import { fillsPack, isPack } from '../../type/function-types.ts';
+import { fillsPack, isPack } from '../../type/functions/function-types.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
 import { membersOf, openKeyType, standingParameter } from '../../type/index.ts';
 import { baseOf } from '../../type/literals.ts';

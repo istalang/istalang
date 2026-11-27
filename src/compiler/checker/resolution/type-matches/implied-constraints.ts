@@ -19,11 +19,11 @@ import { parentOf } from '../../../syntax/tree/traversal.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { substituteStructConstraint } from '../../types/parts/struct-constraint.ts';
 import { substituteConstraint, substitutionFor } from '../../types/parts/substitution.ts';
-import type { Constraint, Type } from '../../types/type/index.ts';
 import type {
   ConstraintSet,
   StructConstraintModel,
-} from '../../types/type/struct-constraint-model.ts';
+} from '../../types/type/fields/struct-constraint-model.ts';
+import type { Constraint, Type } from '../../types/type/index.ts';
 import { typeChildren } from '../../types/type/type-children.ts';
 
 /** A declaration's parameter list and the arguments a use gives it. */

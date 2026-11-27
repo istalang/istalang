@@ -7,8 +7,8 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { searchSite } from '../../../contexts/use-site.ts';
 import { sameConstraint, sameNormalForm } from '../../identity/identity.ts';
 import { constraintOn } from '../../parts/substitution.ts';
+import type { EntryRule } from '../../type/fields/struct-constraint-model.ts';
 import type { Constraint, Type } from '../../type/index.ts';
-import type { EntryRule } from '../../type/struct-constraint-model.ts';
 import { constraintsImply } from '../constraint-implication.ts';
 
 /**

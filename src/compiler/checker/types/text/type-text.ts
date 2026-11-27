@@ -21,7 +21,7 @@ import { folded } from '../identity/folding.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { type AliasUse, namedSpelling } from '../type/alias-uses.ts';
 import { type MappedParts, type RecursiveType, unfoldRecursive } from '../type/computed-types.ts';
-import { modifiersOf } from '../type/function-qualifiers.ts';
+import { modifiersOf } from '../type/functions/function-qualifiers.ts';
 import {
   type AnonymousStructType,
   type AnyType,

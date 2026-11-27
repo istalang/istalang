@@ -10,7 +10,7 @@ import type { TypeParameter } from '../../../../syntax/declarations/type-paramet
 import type { NumericSource } from '../../../../syntax/expressions/literals/numbers.ts';
 import type { ExactMatch, Inference } from '../../../types/inference/infer.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
-import type { RestSlot } from '../../../types/type/function-types.ts';
+import type { RestSlot } from '../../../types/type/functions/function-types.ts';
 import type { LiteralType, Type } from '../../../types/type/index.ts';
 import type { ArgumentSlot, BindingFailure } from './binding.ts';
 

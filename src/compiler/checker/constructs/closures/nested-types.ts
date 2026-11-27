@@ -22,7 +22,7 @@ import { sameNormalForm } from '../../types/identity/identity.ts';
 import { writtenKindOf } from '../../types/marks/function-kinds.ts';
 import { isMarkVariable } from '../../types/marks/marks.ts';
 import { capturedSend } from '../../types/traits/derived/sendability.ts';
-import { functionType, headResult } from '../../types/type/function-types.ts';
+import { functionType, headResult } from '../../types/type/functions/function-types.ts';
 import type { FunctionType, Type } from '../../types/type/index.ts';
 import { simpleMark } from '../../types/type/mark-orders.ts';
 import { cellTypeOf } from '../../types/type/well-known.ts';

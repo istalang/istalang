@@ -8,15 +8,15 @@ import { describe, expect, it } from 'vitest';
 import {
   reportedNothing,
   reportedOnce,
-} from '../../../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { idOf } from '../../../program/program.test-kit.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import { reported } from '../../check.test-kit.ts';
-import { checkProgram } from '../../check.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { typeKeys } from '../identity/type-keys.ts';
-import { typeText } from '../text/type-text.ts';
+} from '../../../../../foundation/diagnostics/diagnostic.test-kit.ts';
+import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
+import { idOf } from '../../../../program/program.test-kit.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import { reported } from '../../../check.test-kit.ts';
+import { checkProgram } from '../../../check.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { typeKeys } from '../../identity/type-keys.ts';
+import { typeText } from '../../text/type-text.ts';
 
 /** Written types, a function type parenthesized wherever another type holds it. */
 const written: fc.Arbitrary<string> = fc.letrec<{ type: string }>((tie) => ({

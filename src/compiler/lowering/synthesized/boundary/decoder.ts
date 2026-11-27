@@ -22,7 +22,7 @@ import {
   variantTagKey,
 } from '../../../checker/surface/json-form.ts';
 import { typeText } from '../../../checker/types/text/type-text.ts';
-import { namedValues } from '../../../checker/types/type/field-order.ts';
+import { namedValues } from '../../../checker/types/type/fields/field-order.ts';
 import {
   type LiteralType,
   membersOf,

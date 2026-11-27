@@ -1,20 +1,20 @@
 /**
  * A struct constraint (§8.1) substituted, compared and spelled, over its model
- * (../type/struct-constraint-model.ts). Construction, not representation: substituting reads the
- * program's rules (parts/substitution.ts), and spelling reads printing (../text/type-text.ts).
+ * (../type/fields/struct-constraint-model.ts). Construction, not representation: substituting reads
+ * the program's rules (parts/substitution.ts), and spelling reads printing (../text/type-text.ts).
  * Resolving one from syntax is ../traits/struct-constraints.ts's.
  */
 
 import { type Equality, sameItems } from '../../../../foundation/structures/equality.ts';
 import { sameConstraint, sameNormalForm } from '../identity/identity.ts';
 import { constraintText, typeText } from '../text/type-text.ts';
-import type { Constraint, Type } from '../type/index.ts';
 import type {
   ConstraintSet,
   EntryRule,
   NamedEntry,
   StructConstraintModel,
-} from '../type/struct-constraint-model.ts';
+} from '../type/fields/struct-constraint-model.ts';
+import type { Constraint, Type } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { sameConstraintSpelled, sameNormalFormSpelled } from './spellings.ts';
 import { type Substitution, substitute, substituteConstraint } from './substitution.ts';

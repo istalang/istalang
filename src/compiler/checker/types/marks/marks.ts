@@ -1,4 +1,10 @@
-/** What a mark is and admits: simple marks, kinds, mark variables and parameters. */
+/**
+ * What a mark is and admits (proposal 8, Rules 1–4): what a function type's mark slot and a
+ * future's `K` hold. A mark is a literal of the prelude's `Mark`: `"live"` or `"ista"`, the two
+ * kinds, `Persistence`'s members, or `"simple"`, an unmarked function's, which either kind may call;
+ * a generic one's a mark parameter, as the checker knows one by what its union holds
+ * (types/properties/qualifiers.ts).
+ */
 
 import { marks, persistences } from '../../../../foundation/language/well-known/marks.ts';
 import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';

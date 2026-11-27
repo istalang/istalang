@@ -24,11 +24,11 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { ResolvedCall } from '../../../surface/resolved-call.ts';
 import type { TypeKeys } from '../../../types/identity/type-keys.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import type { Constraint, Type } from '../../../types/type/index.ts';
 import type {
   EntryRule,
   StructConstraintModel,
-} from '../../../types/type/struct-constraint-model.ts';
+} from '../../../types/type/fields/struct-constraint-model.ts';
+import type { Constraint, Type } from '../../../types/type/index.ts';
 import type { Meets } from '../shortfalls/index.ts';
 
 /** How deeply witness searches nest before one counts as endless. */

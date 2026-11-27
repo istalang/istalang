@@ -19,8 +19,8 @@ import {
 import { expectedFunction } from '../../../../compiler/checker/types/fitting/expected.ts';
 import { sameNormalForm } from '../../../../compiler/checker/types/identity/identity.ts';
 import { kindOfFunction } from '../../../../compiler/checker/types/marks/function-kinds.ts';
-import { sendableSend } from '../../../../compiler/checker/types/type/function-qualifiers.ts';
-import { functionType } from '../../../../compiler/checker/types/type/function-types.ts';
+import { sendableSend } from '../../../../compiler/checker/types/type/functions/function-qualifiers.ts';
+import { functionType } from '../../../../compiler/checker/types/type/functions/function-types.ts';
 import type { Type } from '../../../../compiler/checker/types/type/index.ts';
 import { simpleMark } from '../../../../compiler/checker/types/type/mark-orders.ts';
 import { errorType } from '../../../../compiler/checker/types/type/primitives.ts';

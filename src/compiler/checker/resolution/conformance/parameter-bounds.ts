@@ -38,11 +38,11 @@ import {
 } from '../../types/parts/substitution.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { requirementParts } from '../../types/traits/constraints/required-members.ts';
-import { type Constraint, membersOf, type OpenKey, type Type } from '../../types/type/index.ts';
 import {
   type StructConstraintModel,
   typesNamedBy,
-} from '../../types/type/struct-constraint-model.ts';
+} from '../../types/type/fields/struct-constraint-model.ts';
+import { type Constraint, membersOf, type OpenKey, type Type } from '../../types/type/index.ts';
 import { type ArgumentGoals, rootGoalsAt } from './witnesses/root-goals.ts';
 import { type Failure, isFailure } from './witnesses/witness-outcomes.ts';
 

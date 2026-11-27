@@ -24,7 +24,7 @@ import { type JsonDirection, jsonTraits } from '../../surface/json-form.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { wellKnownConstraint } from '../../types/traits/constraints/index.ts';
 import { isSendable } from '../../types/traits/derived/sendability.ts';
-import { outcomeOf } from '../../types/type/futures.ts';
+import { outcomeOf } from '../../types/type/functions/futures.ts';
 import type { Type } from '../../types/type/index.ts';
 
 /** Reports each type of the extern `node` declares, in `module`, that can't cross as JSON. */

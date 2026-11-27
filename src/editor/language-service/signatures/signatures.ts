@@ -16,7 +16,7 @@ import {
   slotText,
   typeText,
 } from '../../../compiler/checker/types/text/type-text.ts';
-import { outcomeOf } from '../../../compiler/checker/types/type/futures.ts';
+import { outcomeOf } from '../../../compiler/checker/types/type/functions/futures.ts';
 import type { FunctionType } from '../../../compiler/checker/types/type/index.ts';
 import { programModule } from '../../../compiler/program/modules.ts';
 import { declaredFunctionName } from '../../../compiler/syntax/declarations/field-defaults.ts';

@@ -36,7 +36,7 @@ import {
   transientsOf,
   type ValueId,
 } from '../../../checker/surface/flow-ir.ts';
-import { awaitedOf } from '../../../checker/types/type/futures.ts';
+import { awaitedOf } from '../../../checker/types/type/functions/futures.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
 import type { FlowWriter } from '../writer.ts';

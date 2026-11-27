@@ -1,9 +1,14 @@
-/** Futures (§6.4): what awaiting gives, the future of an async call, and how a result fits where a future is expected. */
+/**
+ * Futures (§6.4): what awaiting a value gives, the future of an async call, and how a result fits
+ * where a future is expected. Where a future is expected of a function, the value it gives may go
+ * into that future's (`resultFitOf`): a plain function's call then gives a future already resolved.
+ * They sit apart from ../well-known.ts and function-types.ts, since a future reads both.
+ */
 
-import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
-import type { Checker } from '../../check.ts';
-import type { Type } from './index.ts';
-import { wellKnownArguments, wellKnownOf } from './well-known.ts';
+import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
+import type { Checker } from '../../../check.ts';
+import type { Type } from '../index.ts';
+import { wellKnownArguments, wellKnownOf } from '../well-known.ts';
 
 /** What awaiting a value gives (§15.2): the value it resumes with, and the kind of its wait. */
 export interface AwaitedType {

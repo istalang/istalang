@@ -17,7 +17,7 @@ import type { VariableDeclaration } from '../../syntax/statements/index.ts';
 import type { NumericValue } from '../types/fitting/fit/numeric/index.ts';
 import { sameNormalForm } from '../types/identity/identity.ts';
 import { sameNormalFormSpelled } from '../types/parts/spellings.ts';
-import { laidOut, namedValues } from '../types/type/field-order.ts';
+import { laidOut, namedValues } from '../types/type/fields/field-order.ts';
 import type {
   FieldMember,
   NominalType,

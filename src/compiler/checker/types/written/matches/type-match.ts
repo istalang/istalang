@@ -33,8 +33,11 @@ import {
 import { mapChildren } from '../../parts/type-parts.ts';
 import type { DeclaredAliasUse } from '../../type/alias-uses.ts';
 import type { MatchType } from '../../type/computed-types.ts';
+import type {
+  ConstraintSet,
+  StructConstraintModel,
+} from '../../type/fields/struct-constraint-model.ts';
 import type { NominalEntity, NominalType, Type } from '../../type/index.ts';
-import type { ConstraintSet, StructConstraintModel } from '../../type/struct-constraint-model.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 
 /** A type `match`'s subject and cases, its declaration's parameters open. */

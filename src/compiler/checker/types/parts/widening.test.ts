@@ -6,8 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import { differenceOf, optionalOf, unionOf } from '../algebra/index.ts';
 import { typeText } from '../text/type-text.ts';
-import { sendableSend } from '../type/function-qualifiers.ts';
-import { functionType } from '../type/function-types.ts';
+import { sendableSend } from '../type/functions/function-qualifiers.ts';
+import { functionType } from '../type/functions/function-types.ts';
 import type { Type } from '../type/index.ts';
 import { literalType } from '../type/literals.ts';
 import { simpleMark } from '../type/mark-orders.ts';

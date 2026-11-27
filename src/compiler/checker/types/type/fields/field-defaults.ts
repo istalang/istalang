@@ -4,8 +4,8 @@
  * `takesShape`) agree on which fields it must give.
  */
 
-import { hasDefault } from '../../../syntax/declarations/fields.ts';
-import type { FieldMember } from './index.ts';
+import { hasDefault } from '../../../../syntax/declarations/fields.ts';
+import type { FieldMember } from '../index.ts';
 
 /** Whether `field` declares a default (§5.2), as only a declared struct's or variant's can. */
 export function declaresDefault(field: FieldMember | undefined): boolean {

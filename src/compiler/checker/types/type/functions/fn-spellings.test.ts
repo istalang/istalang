@@ -10,15 +10,15 @@ import { describe, expect, it } from 'vitest';
 import {
   reportedNothing,
   reportedOnce,
-} from '../../../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { idOf } from '../../../program/program.test-kit.ts';
-import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
-import { reported } from '../../check.test-kit.ts';
-import { checkProgram } from '../../check.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { typeKeys } from '../identity/type-keys.ts';
-import { typeText } from '../text/type-text.ts';
+} from '../../../../../foundation/diagnostics/diagnostic.test-kit.ts';
+import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
+import { idOf } from '../../../../program/program.test-kit.ts';
+import type { TypeAliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
+import { reported } from '../../../check.test-kit.ts';
+import { checkProgram } from '../../../check.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { typeKeys } from '../../identity/type-keys.ts';
+import { typeText } from '../../text/type-text.ts';
 
 /** Types a parameter or a result may be written as. */
 const written = fc.constantFrom('Int', 'String', 'Int?', 'Array<Int>', '(Int, String)');

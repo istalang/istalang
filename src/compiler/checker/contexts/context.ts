@@ -47,11 +47,11 @@ import type { ResolvedCall } from '../surface/resolved-call.ts';
 import type { Fit, Fitting } from '../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../types/fitting/producer.ts';
 import type { Substitution } from '../types/parts/substitution.ts';
-import type { Constraint, FieldMember, NominalDeclaration, Type } from '../types/type/index.ts';
 import type {
   AssociatedBounds,
   StructConstraintModel,
-} from '../types/type/struct-constraint-model.ts';
+} from '../types/type/fields/struct-constraint-model.ts';
+import type { Constraint, FieldMember, NominalDeclaration, Type } from '../types/type/index.ts';
 import type { TypeMatchQueries } from '../types/written/matches/type-match.ts';
 import type { StaticOwner } from '../types/written/names/static-owners.ts';
 import type { UseSite } from './use-site.ts';

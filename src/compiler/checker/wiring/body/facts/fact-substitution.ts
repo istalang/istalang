@@ -28,7 +28,7 @@ import {
 } from '../../../types/parts/substitution.ts';
 import { keyedFieldRead, namedFieldRead } from '../../../types/traits/fields/field-reads.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
-import { withFieldType } from '../../../types/type/field-projections.ts';
+import { withFieldType } from '../../../types/type/fields/field-projections.ts';
 import {
   type AnyType,
   type Constraint,

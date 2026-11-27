@@ -17,8 +17,8 @@ import { reported } from '../../../check.test-kit.ts';
 import { optionalOf, unionOf } from '../../algebra/index.ts';
 import { shows } from '../../algebra/recursion/closing.test-kit.ts';
 import { optionalInner } from '../../identity/identity.ts';
-import { plainSend } from '../../type/function-qualifiers.ts';
-import { functionType } from '../../type/function-types.ts';
+import { plainSend } from '../../type/functions/function-qualifiers.ts';
+import { functionType } from '../../type/functions/function-types.ts';
 import type { Type } from '../../type/index.ts';
 import { markType, sendType, simpleMark } from '../../type/mark-orders.ts';
 import {

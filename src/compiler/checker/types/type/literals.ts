@@ -1,4 +1,8 @@
-/** Literal types (§4.2): building one, its text, its base type, and whether a type is a literal. */
+/**
+ * Literal types (§4.2): building one, its text, and whether a type is a literal. A literal's base
+ * is a primitive (`literalBase`, `baseOf`): mapping a literal to its primitive is representation,
+ * not a rule.
+ */
 
 import type { LiteralType, LiteralValue, Type } from './index.ts';
 import { isPrimitive, primitiveType } from './primitives.ts';

@@ -1,4 +1,7 @@
-/** Whether a type is known enough to decide: reduced, instantiated, laid out. */
+/**
+ * Whether a type is known enough to decide: reduced, instantiated, laid out. A question about the
+ * program's progress, not a walk, so it sits apart from type-parts.ts, whose walks it reads.
+ */
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { isComputed, isOpaque } from '../type/computed-types.ts';
