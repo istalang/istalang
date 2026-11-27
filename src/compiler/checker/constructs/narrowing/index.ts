@@ -35,6 +35,7 @@ import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import { encloses, precedes } from '../../../syntax/tree/span-order.ts';
 import { nestsFunction } from '../../../syntax/tree/traversal.ts';
+import type { CoreExpression } from '../../contexts/body/sugars.ts';
 import type {
   Flowed,
   LoopRoutes,
@@ -51,7 +52,6 @@ import type {
   ValuePath,
   Variants,
 } from '../../contexts/narrowing-facts.ts';
-import type { CoreExpression } from '../../surface/body/sugars.ts';
 import type { AlgebraRules } from '../../types/algebra/algebra-rules.ts';
 import { meetOf, membersHolding } from '../../types/algebra/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';

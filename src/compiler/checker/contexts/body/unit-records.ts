@@ -10,18 +10,14 @@ import type { Assignment, Block, Break, Continue } from '../../../syntax/stateme
 import type { Loop } from '../../../syntax/statements/loops.ts';
 import type { Identifier, NodeOf } from '../../../syntax/tree/node.ts';
 import type { LabelResolution } from '../../surface/body/checked-body.ts';
-import type {
-  CollectionForm,
-  Iteration,
-  IterationForm,
-} from '../../surface/body/checked-iteration.ts';
-import type { Propagation } from '../../surface/body/propagation.ts';
 import type { Binding } from '../../surface/calls/call-bindings.ts';
-import type { FunctionNaming, ImplicitRole, ResolvedSite } from '../../surface/calls/call-sites.ts';
 import type { CallCandidate, ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import type { FieldRead, FieldReading } from '../../surface/fields/checked-field.ts';
 import type { CheckedPattern, FieldsPattern } from '../../surface/patterns/checked-pattern.ts';
 import type { FieldMember, Type } from '../../types/type/index.ts';
+import type { FunctionNaming, ImplicitRole, ResolvedSite } from '../calls/call-sites.ts';
+import type { CollectionForm, Iteration, IterationForm } from './checked-iteration.ts';
+import type { Propagation } from './propagation.ts';
 
 /** The calls a body makes (resolution/calls/call-records.ts). */
 export interface CallRecord {

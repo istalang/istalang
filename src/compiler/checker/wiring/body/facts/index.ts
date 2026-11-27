@@ -10,11 +10,11 @@
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { FieldLoopHeader } from '../../../../syntax/expressions/collections/index.ts';
+import type { FieldPass } from '../../../contexts/body/checked-iteration.ts';
+import { mappedPropagation } from '../../../contexts/body/propagation.ts';
 import type { Pass } from '../../../contexts/passes/passes.ts';
 import { type FlowSource, flowsOf } from '../../../rules/flow/build/index.ts';
 import type { BodyFacts, CheckedBody } from '../../../surface/body/checked-body.ts';
-import type { FieldPass } from '../../../surface/body/checked-iteration.ts';
-import { mappedPropagation } from '../../../surface/body/propagation.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { type Instantiation, instantiationBy } from './instantiation.ts';
 import {

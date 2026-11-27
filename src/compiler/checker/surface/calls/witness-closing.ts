@@ -25,6 +25,10 @@ import {
   typeParametersOf,
 } from '../../../syntax/declarations/type-parameters.ts';
 import type { Checker } from '../../check.ts';
+import type {
+  ConstraintRequirement,
+  MembersRequirement,
+} from '../../contexts/calls/call-requirements.ts';
 import { sameConstraint } from '../../types/identity/identity.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import {
@@ -37,7 +41,6 @@ import {
 import { constraintText, typeText } from '../../types/text/type-text.ts';
 import { parameterType, type Type } from '../../types/type/index.ts';
 import type { Binding, RestItem } from './call-bindings.ts';
-import type { ConstraintRequirement, MembersRequirement } from './call-requirements.ts';
 import type { FunctionCall, ResolvedCall, Witnesses } from './resolved-call.ts';
 
 /** A function as one instantiation runs it: its type arguments and its constraints' witnesses. */

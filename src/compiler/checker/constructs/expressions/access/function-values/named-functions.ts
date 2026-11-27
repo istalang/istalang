@@ -40,6 +40,7 @@ import type { TypeParameter } from '../../../../../syntax/declarations/type-para
 import type { MemberAccess } from '../../../../../syntax/expressions/access/index.ts';
 import type { Identifier } from '../../../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../../../contexts/body/body-context.ts';
+import type { FunctionNaming } from '../../../../contexts/calls/call-sites.ts';
 import { searchSite, type UseSite } from '../../../../contexts/use-site.ts';
 import { markMaking } from '../../../../resolution/applying/call-kinds.ts';
 import { staticTargetOf } from '../../../../resolution/choosing/argument-homes.ts';
@@ -62,7 +63,6 @@ import {
 } from '../../../../resolution/choosing/choice.ts';
 import type { ChosenInstantiation } from '../../../../resolution/chosen-instantiation.ts';
 import { instantiate } from '../../../../resolution/conformance/conformance.ts';
-import type { FunctionNaming } from '../../../../surface/calls/call-sites.ts';
 import type { Admits } from '../../../../types/fitting/expected.ts';
 import { expectedFunction, plainResultExpected } from '../../../../types/fitting/expected.ts';
 import { type Substitution, substitute } from '../../../../types/parts/substitution.ts';

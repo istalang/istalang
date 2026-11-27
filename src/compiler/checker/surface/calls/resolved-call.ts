@@ -8,10 +8,10 @@ import type { NameOrigin } from '../../../binder/bindings.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { RequirementOrigin } from '../../contexts/calls/call-requirements.ts';
 import type { Substitution } from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';
 import type { Binding } from './call-bindings.ts';
-import type { RequirementOrigin } from './call-requirements.ts';
 
 /**
  * What a call resolved to (§8.1, §6.2, §8.2). Generics are compiled per instantiation, so a call

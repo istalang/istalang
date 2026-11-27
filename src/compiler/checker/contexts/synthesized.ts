@@ -16,7 +16,7 @@ import { declaredName } from '../../binder/bindings.ts';
 import type { Entity } from '../../binder/entities/index.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
-import type { Sugar } from '../surface/body/sugars.ts';
+import type { Sugar } from './body/sugars.ts';
 
 /** What a node built for a sugar stands for. */
 export interface Origin {

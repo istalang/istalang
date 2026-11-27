@@ -25,7 +25,6 @@ import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { NestedParameter } from '../../check.ts';
 import type { ChainLink, FieldGiver, FieldSource } from '../../surface/body/checked-body.ts';
 import type { AssignedPart, FitStep, ValueSite } from '../../surface/body/checked-fit.ts';
-import type { CoreExpression, Sugar } from '../../surface/body/sugars.ts';
 import type { KeySource } from '../../surface/fields/checked-keys.ts';
 import type { TargetBinding, TargetOwner } from '../../surface/patterns/checked-pattern.ts';
 import type { Admits } from '../../types/fitting/expected.ts';
@@ -37,6 +36,7 @@ import type { FieldPassType } from '../passes/passes.ts';
 import type { Enclosing, Functions, Returns } from './function-frames.ts';
 import type { Locals } from './locals.ts';
 import type { Scopes } from './scopes.ts';
+import type { CoreExpression, Sugar } from './sugars.ts';
 import type {
   CallRecord,
   CollectionRecord,

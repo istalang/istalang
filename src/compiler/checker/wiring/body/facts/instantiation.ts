@@ -9,11 +9,11 @@
  */
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
+import type { FieldPass } from '../../../contexts/body/checked-iteration.ts';
 import type { FactSlots } from '../../../contexts/body/record-settling.ts';
 import type { FlowSource } from '../../../rules/flow/build/index.ts';
 import type { InstantiationReads } from '../../../surface/body/checked-body.ts';
 import type { FitStep } from '../../../surface/body/checked-fit.ts';
-import type { FieldPass } from '../../../surface/body/checked-iteration.ts';
 import { withoutDifferences } from '../../../types/algebra/layout.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import { keyName } from '../../../types/traits/fields/struct-keys.ts';

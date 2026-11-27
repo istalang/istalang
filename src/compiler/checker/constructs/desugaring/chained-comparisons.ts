@@ -17,8 +17,8 @@ import type { ChainingOperator } from '../../../syntax/expressions/operators/com
 import type { Binary, ChainedComparison } from '../../../syntax/expressions/operators/nodes.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { spanAcross } from '../../../syntax/tree/positions.ts';
+import type { CoreExpression } from '../../contexts/body/sugars.ts';
 import { type Origin, synthesized } from '../../contexts/synthesized.ts';
-import type { CoreExpression } from '../../surface/body/sugars.ts';
 import { isWrittenLiteralOrNone } from '../../types/written/written-literals.ts';
 import { afterConstants, type HeldConstant, heldConstant } from './core-nodes.ts';
 import type { Desugar } from './index.ts';

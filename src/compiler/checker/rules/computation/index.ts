@@ -24,9 +24,9 @@ import { defaultFloat, signedNumberOf } from '../../../syntax/expressions/litera
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckedConstant } from '../../check.ts';
+import { isSugar } from '../../contexts/body/sugars.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
-import { isSugar } from '../../surface/body/sugars.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import {
   closedFunctionCall,

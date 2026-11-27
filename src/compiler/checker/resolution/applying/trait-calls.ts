@@ -13,9 +13,9 @@
 import { directFunction } from '../../../binder/function-names.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
+import type { MembersRequirement } from '../../contexts/calls/call-requirements.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite, type UseSite } from '../../contexts/use-site.ts';
-import type { MembersRequirement } from '../../surface/calls/call-requirements.ts';
 import { type Substitution, substituteAny } from '../../types/parts/substitution.ts';
 import { constraintSubstitution } from '../../types/traits/constraints/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
