@@ -7,10 +7,10 @@
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
-import type { EncodedDefinition } from '../../definition/definition.ts';
-import type { Advanced } from '../instance-state.ts';
-import { testRuntime } from '../runtime.test-kit.ts';
+import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
+import type { EncodedDefinition } from '../../../definition/definition.ts';
+import type { Advanced } from '../../instance-state.ts';
+import { testRuntime } from '../../runtime.test-kit.ts';
 import type { HostCall, HostExterns, HostResolver } from './host-natives.ts';
 
 setFlagsFromString('--expose_gc');

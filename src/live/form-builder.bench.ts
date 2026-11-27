@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { test as it } from 'vitest';
 import { compiledAt } from '../../test/golden/pipeline/index.ts';
 import { encodeDefinition } from '../definition/definition.ts';
-import type { HostExterns } from '../runtime/boundary/host-natives.ts';
+import type { HostExterns } from '../runtime/host/boundary/host-natives.ts';
 import { builtProgram } from './built-program.test-kit.ts';
 
 const formBuilder = fileURLToPath(new URL('../../examples/FormBuilder/', import.meta.url));

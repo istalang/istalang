@@ -5,11 +5,11 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
-import { stdNatives } from '../../stdlib/natives.ts';
-import { ManualClock } from '../clock.ts';
-import { startLive } from '../program.ts';
-import { startToEnd, testRuntime, testSeed } from '../runtime.test-kit.ts';
+import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
+import { stdNatives } from '../../../stdlib/natives.ts';
+import { ManualClock } from '../../clock.ts';
+import { startLive } from '../../program.ts';
+import { startToEnd, testRuntime, testSeed } from '../../runtime.test-kit.ts';
 import type { HostExterns } from './host-natives.ts';
 
 /** A program's declarations, and the key of its extern `show(value: …)`, as its host binds it. */

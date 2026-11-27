@@ -3,7 +3,7 @@
  * host answering it with a receipt, counting its calls.
  */
 
-import type { HostExterns } from '../../runtime/boundary/host-natives.ts';
+import type { HostExterns } from '../../runtime/host/boundary/host-natives.ts';
 
 export const chargeKey = 'main.charge(String)';
 

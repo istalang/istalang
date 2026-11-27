@@ -26,8 +26,8 @@ import type { Definition } from '../../../src/definition/tables/index.ts';
 import { isError } from '../../../src/foundation/diagnostics/diagnostic.ts';
 import { tempProject } from '../../../src/project/project.test-kit.ts';
 import { loadProject } from '../../../src/project/project.ts';
-import type { HostExterns } from '../../../src/runtime/boundary/host-natives.ts';
 import { ManualClock } from '../../../src/runtime/clock.ts';
+import type { HostExterns } from '../../../src/runtime/host/boundary/host-natives.ts';
 import { type Start, startLive } from '../../../src/runtime/program.ts';
 import { stdNatives } from '../../../src/stdlib/natives.ts';
 import {

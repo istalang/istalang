@@ -14,7 +14,7 @@ import { checkerDiagnostics } from '../../compiler/checker/diagnostics/index.ts'
 import { compiledEncoded, encodedDespiteCycles } from '../../compiler/compile.test-kit.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
 import type { EncodedDefinition, KeyedDefinition } from '../../definition/definition.ts';
-import type { HostExterns } from '../../runtime/boundary/host-natives.ts';
+import type { HostExterns } from '../../runtime/host/boundary/host-natives.ts';
 import { recordingStore, startToEnd, testRuntime } from '../../runtime/runtime.test-kit.ts';
 import { memoryStore } from '../../runtime/store.ts';
 import { chargeKey, countingHost, header } from './delegate.test-kit.ts';

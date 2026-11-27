@@ -4,9 +4,9 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
-import { lines } from '../../compiler/parser/parse.test-kit.ts';
-import { testRuntime } from '../runtime.test-kit.ts';
+import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
+import { lines } from '../../../compiler/parser/parse.test-kit.ts';
+import { testRuntime } from '../../runtime.test-kit.ts';
 
 describe("a host's start", () => {
   it("rejects an outcome JSON can't hold", async () => {

@@ -5,7 +5,7 @@
  * - A Definition arrives encoded with the bytes the store keeps (definition/definition.ts). Deploy
  *   checks the envelope before caching a program. Each hash is emitted and stored once. Definitions
  *   loaded from the store are fully validated. Deploy also checks the store's extern signatures
- *   (§17.2, boundary/extern-signatures.ts).
+ *   (§17.2, host/boundary/extern-signatures.ts).
  * - Instances are the world's (durable-world.ts): each committed to the store at every segment's
  *   end, so a runtime opened over the same store goes on where an earlier one committed (§14). One
  *   the world doesn't hold is read from the store with the Definition its snapshot names.
@@ -18,9 +18,9 @@ import {
   requireDefinitionEnvelope,
 } from '../../definition/definition.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
-import { recordExternSignatures } from '../boundary/extern-signatures.ts';
 import { Refusal } from '../refusal.ts';
 import type { HostBinding } from './binding.ts';
+import { recordExternSignatures } from './boundary/extern-signatures.ts';
 import { DurableWorld } from './durable-world.ts';
 import { type InstanceCalls, instanceCalls } from './instance-calls.ts';
 import { type DeployedProgram, deployed, worldProgram } from './programs.ts';

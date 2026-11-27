@@ -6,9 +6,9 @@
 import { describe, expect, it } from 'vitest';
 import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
-import type { HostExterns } from '../boundary/host-natives.ts';
 import { recordingStore, startToEnd, testRuntime } from '../runtime.test-kit.ts';
 import { memoryStore } from '../store.ts';
+import type { HostExterns } from './boundary/host-natives.ts';
 
 /**
  * A program whose first run leaves `o1/1` waiting on a timer as it ends, and whose second opens a

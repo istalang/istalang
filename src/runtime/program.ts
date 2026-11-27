@@ -5,10 +5,11 @@
  *
  * - A program is compiled once per Definition (codegen), and each start is a run of its own; a
  *   built program brings its code, compiled when it was built (live/program.ts).
- * - A start runs the start entry its key names, `main`'s with none (boundary/starts.ts), with the
- *   host's JSON arguments, and drives the run until the outcome settles: what is ready first, then
- *   what arrives from a host, then the clock to the next timer, while anything is left to wait for.
- *   The outcome is the JSON its start encoded; a panic ends the run with its message and trace.
+ * - A start runs the start entry its key names, `main`'s with none (host/boundary/starts.ts), with
+ *   the host's JSON arguments, and drives the run until the outcome settles: what is ready first,
+ *   then what arrives from a host, then the clock to the next timer, while anything is left to wait
+ *   for. The outcome is the JSON its start encoded; a panic ends the run with its message and
+ *   trace.
  */
 
 import { type EmittedProgram, emitProgram } from '../codegen/emit.ts';

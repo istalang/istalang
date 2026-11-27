@@ -9,10 +9,10 @@
  */
 
 import { z } from 'zod';
-import { defineFormat } from '../../definition/formats/format.ts';
-import type { Definition } from '../../definition/tables/index.ts';
-import { Refusal } from '../refusal.ts';
-import type { InstanceStore } from '../store.ts';
+import { defineFormat } from '../../../definition/formats/format.ts';
+import type { Definition } from '../../../definition/tables/index.ts';
+import { Refusal } from '../../refusal.ts';
+import type { InstanceStore } from '../../store.ts';
 
 const externSignaturesFormat = defineFormat(
   'istalang-externs',

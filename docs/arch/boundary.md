@@ -108,7 +108,7 @@ its instance is numbered by, so its native sees only JSON:
   (`synthesized/boundary/inbound.ts`): a result that doesn't decode panics the instance (`_hostResult`).
 - The native entry keeps the declared key (`purchase.chargeCard(String, Int)`), so a host binds by
   the signature it was written against, and carries its `declaredType` (the result), which the
-  runtime holds the host to across deploys (`runtime/boundary/extern-signatures.ts`).
+  runtime holds the host to across deploys (`runtime/host/boundary/extern-signatures.ts`).
 - A host's extern is unmarked or live (the checker refuses one marked `ista` or generic over its
   mark, 5913): only the runtime fills an ista future, so ista code reaches a host's live extern
   through a job (`runtime.delegate`, spec §14). One returning a future is `live async`: its wrapper
@@ -125,7 +125,7 @@ its instance is numbered by, so its native sees only JSON:
   and, where values don't cross to the host, isn't `Encodable` or `Decodable`, which imply
   Sendable, so it crosses only to its own host; an extern constant, one value for every read,
   can't hold one (5911).
-- Host natives (`runtime/boundary/host-natives.ts`) take and give JavaScript JSON, what
+- Host natives (`runtime/host/boundary/host-natives.ts`) take and give JavaScript JSON, what
   `JSON.parse` of the text gives but with every integer a `bigint`, so none loses digits; what a
   host gives back is read as `JSON.stringify` would write it, `undefined` as `null` or a field
   left out (definition/values/json-values.ts). The

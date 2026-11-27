@@ -9,7 +9,7 @@
  *   store whose writes are atomic keeps every instance at a committed state. A store lists the
  *   names it keeps, so a runtime opened over it resumes them all.
  * - The signatures of the externs its host implements are one text, which the runtime checks every
- *   Definition it deploys against (boundary/extern-signatures.ts).
+ *   Definition it deploys against (host/boundary/extern-signatures.ts).
  */
 
 export interface InstanceStore {
