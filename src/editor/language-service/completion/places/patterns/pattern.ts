@@ -45,7 +45,7 @@ import type { PatternWord } from '../../../../../compiler/syntax/tokens/words/ty
 import type { SyntaxNode } from '../../../../../compiler/syntax/tree/index.ts';
 import { lastName } from '../../../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../../../compiler/syntax/tree/positions.ts';
-import { bindsInPattern } from '../../../../../foundation/language/naming.ts';
+import { bindsInPattern } from '../../../../../foundation/language/names/naming.ts';
 import type { Candidate } from '../../candidate.ts';
 import { type Cursor, touchingBefore } from '../../cursor.ts';
 import { expectedTypeAt } from '../../expected.ts';

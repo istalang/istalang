@@ -1,7 +1,7 @@
 /**
- * Computing a value once per key (architecture, "State: derive, never mirror"): every derived result
- * is memoized on the immutable input it derives from, so a new input is a new key and nothing is
- * ever invalidated by hand.
+ * Computing a value once per key (architecture, "State: derive, never mirror"): every derived
+ * result is memoized on the immutable input it derives from, so a new input is a new key and
+ * nothing is ever invalidated by hand.
  *
  * A computed `undefined` is remembered like any other value: the cache keeps one object of this
  * unit's own in its place, so a single lookup tells a value kept from none. A cache that may hold

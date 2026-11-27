@@ -3,7 +3,7 @@
  * arguments, and what may take a trailing lambda. One rule, read alike by every phase.
  */
 
-import { casedAsType } from '../../../../foundation/language/naming.ts';
+import { casedAsType } from '../../../../foundation/language/names/naming.ts';
 import type { SyntaxNode } from '../../tree/index.ts';
 import { isMissingName, type NodeOf } from '../../tree/node.ts';
 import type { TypeNode } from '../../types/index.ts';

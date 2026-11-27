@@ -1,7 +1,7 @@
 /**
  * The type table, and the types every register states (docs/arch/definition.md, "Types and locations").
  *
- * - **Typed code.** Every register has a type (../tables/functions.ts), so a backend lays values out
+ * - **Typed code.** Every register has a type (functions.ts), so a backend lays values out
  *   and counts holders from the code alone; generics are compiled once per concrete set of type
  *   arguments, so no reference names a type parameter.
  * - **Reach facts on every entry.** `disposable` says a value of the entry may reach a disposable

@@ -11,8 +11,8 @@
  *   them, as source reads; a field loop's passes in their order, then what follows the loop.
  */
 
+import { nodesReachedFrom } from '../../../foundation/structures/graphs/reachable.ts';
 import { addToGroup } from '../../../foundation/structures/groups.ts';
-import { nodesReachedFrom } from '../../../foundation/structures/reachable.ts';
 import {
   type BlockId,
   type FlowBlock,

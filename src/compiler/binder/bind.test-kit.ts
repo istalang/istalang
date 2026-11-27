@@ -10,7 +10,7 @@ import namesLib from '../../../test/corpus/names/lib.ista';
 import namesMain from '../../../test/corpus/names/main.ista';
 import { invalidPrograms, runPrograms } from '../../../test/corpus/programs.ts';
 import { type Reported, reportedIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { memo } from '../../foundation/structures/memo.ts';
+import { memo } from '../../foundation/structures/memo/index.ts';
 import { stdEnvironment, stdlibLoader, stdRoles } from '../../stdlib/stdlib-loader.ts';
 import type { ModuleId } from '../program/module-ids.ts';
 import { programModule } from '../program/modules.ts';

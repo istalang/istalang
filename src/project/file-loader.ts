@@ -1,8 +1,8 @@
 /**
  * Loads the project's modules from disk, for import paths in the toolchain's syntax (§13.1,
- * foundation/language/import-paths.ts): one starting with `./` or `../` goes from the importing
- * file, any other from the project root, and a path out of that syntax names no file here. A
- * module's id is its file's URL, so every path that reaches one file names one module.
+ * foundation/language/names/import-paths.ts): one starting with `./` or `../` goes from the
+ * importing file, any other from the project root, and a path out of that syntax names no file
+ * here. A module's id is its file's URL, so every path that reaches one file names one module.
  *
  * Locating a file only checks that it is there; the loading core reads it once, when it loads the
  * module. A path to nothing, or to a directory, is simply not a module. Any other error is the
@@ -16,9 +16,9 @@ import { dirname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { type ModuleId, moduleIdOf } from '../compiler/program/module-ids.ts';
 import type { LocatedModule, ModuleLoader } from '../compiler/program/program.ts';
-import { importPathOf } from '../foundation/language/import-paths.ts';
+import { importPathOf } from '../foundation/language/names/import-paths.ts';
 import { isTestModulePath } from '../foundation/language/well-known/testing.ts';
-import { memo } from '../foundation/structures/memo.ts';
+import { memo } from '../foundation/structures/memo/index.ts';
 import { diskFiles, type ProjectFiles } from './project-files.ts';
 
 export const sourceExtension = '.ista';

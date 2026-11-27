@@ -18,7 +18,7 @@
  * for no parameter: an inference given one infers that variable itself, named by it.
  */
 
-import { memo } from '../../../../foundation/structures/memo.ts';
+import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
 import { type Substitution, substitute } from '../parts/substitution.ts';

@@ -21,7 +21,7 @@
  *   (../parts/conditions.ts).
  */
 
-import { casedAsType } from '../../../../foundation/language/naming.ts';
+import { casedAsType } from '../../../../foundation/language/names/naming.ts';
 import { qualifiedPath } from '../../../syntax/expressions/access/index.ts';
 import type { Call } from '../../../syntax/expressions/calls/index.ts';
 import { canTakeTrailing, isCamelHead } from '../../../syntax/expressions/calls/readings.ts';

@@ -43,13 +43,13 @@ import {
   isBuiltInTypeName,
   isPrivate,
   isUnnamed,
-} from '../../../foundation/language/naming.ts';
-import { compareOrdered } from '../../../foundation/language/order.ts';
+} from '../../../foundation/language/names/naming.ts';
+import { compareOrdered } from '../../../foundation/language/values/order.ts';
 import { codecFunctions } from '../../../foundation/language/well-known/codecs.ts';
 import { operatorFunctions } from '../../../foundation/language/well-known/implicit-calls.ts';
 import { entryFunction, receiverParameter } from '../../../foundation/language/well-known/index.ts';
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
-import { memo } from '../../../foundation/structures/memo.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 import { aliasRenameRefusal } from './alias-renames.ts';
 import {

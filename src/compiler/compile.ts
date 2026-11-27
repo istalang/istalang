@@ -17,7 +17,7 @@ import {
   isError,
 } from '../foundation/diagnostics/diagnostic.ts';
 import { entryFunction } from '../foundation/language/well-known/index.ts';
-import { memo } from '../foundation/structures/memo.ts';
+import { memo } from '../foundation/structures/memo/index.ts';
 import type { SourceText } from '../foundation/text/source-text.ts';
 import type { Span } from '../foundation/text/span.ts';
 import { aliasReplacementsOf } from './alias-rewrites/index.ts';

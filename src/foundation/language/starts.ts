@@ -15,7 +15,9 @@
 export interface StartShape {
   /** False for an extern, which has no body to run. */
   readonly hasBody: boolean;
-  /** Whether it is a static function, declared on a type (`fn Pair.zero()`), which no host names. */
+  /**
+   * Whether it is a static function, declared on a type (`fn Pair.zero()`), which no host names.
+   */
   readonly isStatic: boolean;
   readonly isGeneric: boolean;
   readonly parameters: readonly { readonly reference: boolean }[];

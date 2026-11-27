@@ -29,7 +29,7 @@
  * moment, though the scope went on to define more.
  */
 
-import { memo } from '../../../foundation/structures/memo.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type {
   ImportDeclaration,

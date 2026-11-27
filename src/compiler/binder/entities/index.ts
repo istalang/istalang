@@ -15,7 +15,7 @@
  *   them), a block's implicit parameter, types and variants, function sets, namespaces.
  */
 
-import type { Convention } from '../../../foundation/language/naming.ts';
+import type { Convention } from '../../../foundation/language/names/naming.ts';
 import type { PrimitiveName } from '../../../foundation/language/primitives.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type {

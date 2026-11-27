@@ -16,7 +16,7 @@
  */
 
 import { parse } from 'lossless-json';
-import { compareOrdered } from '../../foundation/language/order.ts';
+import { compareOrdered } from '../../foundation/language/values/order.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 
 const integerSyntax = /^-?\d+$/u;

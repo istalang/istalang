@@ -27,8 +27,8 @@
  *   and an alias whose body is a type `match`, keep their own rules.
  */
 
-import type { EntryTable } from '../../../../../foundation/structures/entries/index.ts';
-import { nodesReachedFrom } from '../../../../../foundation/structures/reachable.ts';
+import { nodesReachedFrom } from '../../../../../foundation/structures/graphs/reachable.ts';
+import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { TypeAliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';

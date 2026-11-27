@@ -19,7 +19,7 @@ import type { FunctionDeclaration } from '../../../compiler/syntax/declarations/
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { isMissingName } from '../../../compiler/syntax/tree/node.ts';
 import { ancestorsOf, nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
-import { memo } from '../../../foundation/structures/memo.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import {
   actedOnBy,
   isSamePlace,

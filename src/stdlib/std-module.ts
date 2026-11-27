@@ -13,11 +13,11 @@ import {
   type WrittenType,
 } from '../definition/extern-key.ts';
 import {
-  type Persistence,
   qualifiedName,
   type WellKnownDeclaration,
   wellKnown,
 } from '../foundation/language/well-known/index.ts';
+import type { Persistence } from '../foundation/language/well-known/marks.ts';
 import type { Natives } from '../runtime/natives.ts';
 
 export interface StdModule {

@@ -23,9 +23,9 @@
  * ProgramChecker composes this unit and answers the layout queries through it.
  */
 
-import type { EntryTable } from '../../../../../foundation/structures/entries/index.ts';
 import { mappedItems, sameItems } from '../../../../../foundation/structures/equality.ts';
-import { memo } from '../../../../../foundation/structures/memo.ts';
+import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
+import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import {
   type FieldedDeclaration,

@@ -24,7 +24,7 @@
  *   again (spec §17.4, docs/arch/boundary.md): a host may skip work by reference equality.
  */
 
-import { memo } from '../../foundation/structures/memo.ts';
+import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { decodeJson, encodeJson, NestingError } from '../formats/codec.ts';
 import type { TypeId } from '../operands.ts';

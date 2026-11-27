@@ -1,7 +1,7 @@
 /** Name both sides of each written export for tooling. Conflicts belong to the settled
  * publication, including conflicts that travel around a cycle without a usable export. */
 
-import { isPrivate } from '../../../foundation/language/naming.ts';
+import { isPrivate } from '../../../foundation/language/names/naming.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { ImportedName } from '../../syntax/declarations/module-directives.ts';
 import { aliasName, introductionsOf } from '../bindings.ts';

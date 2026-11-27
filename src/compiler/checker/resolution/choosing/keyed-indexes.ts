@@ -12,7 +12,7 @@
  * A probe: it chooses nothing and reports nothing, so asking leaves no trace.
  */
 
-import { isPrivate } from '../../../../foundation/language/naming.ts';
+import { isPrivate } from '../../../../foundation/language/names/naming.ts';
 import { operatorFunctions } from '../../../../foundation/language/well-known/implicit-calls.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';

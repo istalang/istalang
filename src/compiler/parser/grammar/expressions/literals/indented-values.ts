@@ -13,17 +13,18 @@
  *   `...value`, a struct comprehension, and `- item`, whose `-` starts its line and is followed by
  *   a space or the line's end, so `- -1` is the item −1 and a line starting `-1` holds no entry.
  * - An item's value is an expression, a spread, the anonymous keyed value `- key: value` whose
- *   other entries line up with `key`, or a value on the lines below a `-` or a `- T:`. A name
- *   whose `:` ends the item's line is told by its case, as a pattern's bare name is (naming.ts):
- *   `- Point:` names the value's type, `- nested:` is a key whose value is the block below. An
- *   item's expression can't itself start with `- `, which would read as a nested item on one line.
+ *   other entries line up with `key`, or a value on the lines below a `-` or a `- T:`. A name whose
+ *   `:` ends the item's line is told by its case, as a pattern's bare name is
+ *   (foundation/language/names/naming.ts): `- Point:` names the value's type, `- nested:` is a key
+ *   whose value is the block below. An item's expression can't itself start with `- `, which would
+ *   read as a nested item on one line.
  * - Its entries decide what it builds (syntax/expressions/indented-values/forms.ts), so an
  *   entry that literal can't hold is reported here: items among keys, names among quoted ones.
  * - Nothing follows a value: entries after its `T:` on that line are reported, so are lines after
  *   its block by the block they stand in.
  */
 
-import { bindsInPattern } from '../../../../../foundation/language/naming.ts';
+import { bindsInPattern } from '../../../../../foundation/language/names/naming.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Span } from '../../../../../foundation/text/span.ts';
 import {

@@ -11,7 +11,7 @@
  */
 
 import { mappedItems, sameItems } from '../../../../foundation/structures/equality.ts';
-import { memo } from '../../../../foundation/structures/memo.ts';
+import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { differenceOf, meetOfAll, unionOf } from '../algebra/index.ts';
 import { mapRecursive } from '../algebra/recursion.ts';
 import { coreUnionOf } from '../identity/identity.ts';

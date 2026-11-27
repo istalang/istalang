@@ -13,10 +13,10 @@ tags: [reuse, structures, memo, kind-table, invariants]
 ## Units
 
 - dispatch exhaustively over a discriminated union's `kind` → `Handlers`, `handlerOf` (`src/foundation/structures/kind-table.ts`)
-- compute and cache a derived value once per key (including `undefined`) → `memo`, `MemoCache` (`src/foundation/structures/memo.ts`)
-- cache a value derived from a sequence of objects (a module's items, a list of overloads), kept while they are → `SequenceMemo` (`src/foundation/structures/memo.ts`)
-- cache what is derived from an owner that changes in place (an inference system), once per revision the owner names, every member of a cycle answering a stand-in whichever was asked first (as `Entries`) → `RevisionMemo` (`src/foundation/structures/revision-memo.ts`)
-- compute results once per key, each recording what it read and the notes it made, with cycles answered by a stand-in whichever member was asked first, and taken over by a later revision whose reads answer alike → `Entries`, `EntryTable` (`table`), `input`, `release`, `RevisionOptions` (`src/foundation/structures/entries/index.ts`); a try whose notes stand only if it is the one kept → `Entries.tentatively`; a table answering a reach itself rather than entering a cycle asks first whether one entry or any is running → `EntryTable.running`, `EntryTable.anyRunning`
+- compute and cache a derived value once per key (including `undefined`) → `memo`, `MemoCache` (`src/foundation/structures/memo/index.ts`)
+- cache a value derived from a sequence of objects (a module's items, a list of overloads), kept while they are → `SequenceMemo` (`src/foundation/structures/memo/index.ts`)
+- cache what is derived from an owner that changes in place (an inference system), once per revision the owner names, every member of a cycle answering a stand-in whichever was asked first (as `Entries`) → `RevisionMemo` (`src/foundation/structures/memo/revision-memo.ts`)
+- compute results once per key, each recording what it read and the notes it made, with cycles answered by a stand-in whichever member was asked first, and taken over by a later revision whose reads answer alike → `Entries`, `EntryTable` (`table`), `input`, `release`, `RevisionOptions` (`src/foundation/structures/memo/entries/index.ts`); a try whose notes stand only if it is the one kept → `Entries.tentatively`; a table answering a reach itself rather than entering a cycle asks first whether one entry or any is running → `EntryTable.running`, `EntryTable.anyRunning`
 - compare results item by item, entry by entry, member by member or property by property → `sameItems`, `sameEntries`, `sameMembers`, `sameProperties`, `Equality` (`src/foundation/structures/equality.ts`)
 - map a list, keeping the very array where nothing changed, so a result rebuilt from unchanged parts is the very result → `mappedItems` (`src/foundation/structures/equality.ts`)
 - leave out the items of a list equal to one before them, by a given equality, bucketed by a key equal items share when the list is long → `distinctItems` (`src/foundation/structures/equality.ts`)
@@ -24,14 +24,14 @@ tags: [reuse, structures, memo, kind-table, invariants]
 - push an iterable onto an explicit stack without overflowing the JS call stack → `pushAll` (`src/foundation/structures/stack.ts`)
 - keep a group of items per key, adding them one at a time → `addToGroup` (`src/foundation/structures/groups.ts`); group a whole list by a key every item has → `Map.groupBy`
 - find the last of items kept in ascending order whose key is at most a value, by bisection → `lastIndexAtMost` (`src/foundation/structures/sorted.ts`); never a `while (low < high)` loop of your own
-- find strongly connected components → `stronglyConnected`, `GraphEdge`; select the labelled edges on cycles in input order and look up their components → `cyclicEdges` (`src/foundation/structures/strongly-connected.ts`)
-- collect the edges a graph known node by node reaches from some roots, each node's edges once → `edgesReachedFrom`; the nodes it reaches → `nodesReachedFrom` (`src/foundation/structures/reachable.ts`)
+- find strongly connected components → `stronglyConnected`, `GraphEdge`; select the labelled edges on cycles in input order and look up their components → `cyclicEdges` (`src/foundation/structures/graphs/strongly-connected.ts`)
+- collect the edges a graph known node by node reaches from some roots, each node's edges once → `edgesReachedFrom`; the nodes it reaches → `nodesReachedFrom` (`src/foundation/structures/graphs/reachable.ts`)
 - fail on a broken toolchain invariant → `unreachable`, `Unreachable` (`src/foundation/structures/unreachable.ts`)
 
 ## One-way rules
 
 - Open dispatches over node or instruction kinds use `Handlers` (`src/foundation/structures/kind-table.ts`), never `switch` with `default` (`docs/arch/architecture.md`).
-- Derived caches use `memo` (`src/foundation/structures/memo.ts`) keyed by immutable input, or `RevisionMemo` keyed by the revision a mutable owner bumps at every change; never store a copy or invalidate by hand (`docs/arch/architecture.md`).
+- Derived caches use `memo` (`src/foundation/structures/memo/index.ts`) keyed by immutable input, or `RevisionMemo` keyed by the revision a mutable owner bumps at every change; never store a copy or invalidate by hand (`docs/arch/architecture.md`).
 - A group is filled in place (`addToGroup`, `Map.groupBy`), never copied to append one item (`[...group, item]`), which makes filling it quadratic; only a persistent update, whose old map keeps its group, copies it.
 - Recursive walks over unbounded values or heap graphs use an explicit stack (`pushAll`, `stronglyConnected`), never the JS call stack.
 - Broken invariant → `unreachable`; invalid host call/text → `Refusal` / `FormatError`; language runtime failure → `Panic` or `Result`.

@@ -11,7 +11,7 @@ import { type Checker, checkProgram } from '../../../compiler/checker/check.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import type { Program } from '../../../compiler/program/program.ts';
 import type { SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
-import { memo } from '../../../foundation/structures/memo.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { Cursor } from './cursor.ts';
 
 const placeholderCheckers = new WeakMap<SyntaxTree, Checker>();

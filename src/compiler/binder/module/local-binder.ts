@@ -21,8 +21,8 @@
  */
 
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
-import { type Convention, isUnnamed } from '../../../foundation/language/naming.ts';
-import { memo, SequenceMemo } from '../../../foundation/structures/memo.ts';
+import { type Convention, isUnnamed } from '../../../foundation/language/names/naming.ts';
+import { memo, SequenceMemo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';

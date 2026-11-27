@@ -17,7 +17,7 @@
  *   another value now, so its JSON is built again.
  */
 
-import { memo } from '../../foundation/structures/memo.ts';
+import { memo } from '../../foundation/structures/memo/index.ts';
 import { encodeJson } from '../formats/codec.ts';
 import type { TypeReference } from '../tables/types.ts';
 import { type CompositeValue, isComposite, type Value } from './values.ts';

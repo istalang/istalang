@@ -1,9 +1,9 @@
 /**
  * Equality of results, for deciding whether a value computed again is the one computed before
- * (entries/, early cutoff). Items compare by a given equality, by identity unless told otherwise,
- * so nodes and entities, whose identity is their meaning, compare as themselves. A collection is
- * equal to itself without a look inside: a revision replays many reads answered by the very object
- * they answered before.
+ * (memo/entries/, early cutoff). Items compare by a given equality, by identity unless told
+ * otherwise, so nodes and entities, whose identity is their meaning, compare as themselves. A
+ * collection is equal to itself without a look inside: a revision replays many reads answered by
+ * the very object they answered before.
  */
 
 /** An equality on values of one kind. */
@@ -19,7 +19,8 @@ export function sameItems<Item>(items: Equality<Item> = Object.is): Equality<rea
 
 /**
  * `items` each mapped by `map`; the very array where `map` gave every item back as it is, so a
- * result rebuilt from unchanged parts is the very result, which compares equal without a look inside.
+ * result rebuilt from unchanged parts is the very result, which compares equal without a look
+ * inside.
  */
 export function mappedItems<Item>(
   items: readonly Item[],

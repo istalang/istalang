@@ -10,7 +10,7 @@
  *   spells it (type-keys.ts): an `any` type's constraints, a set, in one order however written.
  */
 
-import { compareOrdered } from '../../../../foundation/language/order.ts';
+import { compareOrdered } from '../../../../foundation/language/values/order.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Type } from '../type/index.ts';
 

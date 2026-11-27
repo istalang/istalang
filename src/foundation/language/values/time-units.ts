@@ -1,6 +1,6 @@
 /**
- * The language's fixed time-unit ratios, in milliseconds (§3.1, §19.2, §17.1), which duration literals
- * count in; the `time` module's code writes them as its own constants.
+ * The language's fixed time-unit ratios, in milliseconds (§3.1, §19.2, §17.1), which duration
+ * literals count in; the `time` module's code writes them as its own constants.
  */
 
 export const millisecondsPerSecond = 1000n;

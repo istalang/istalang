@@ -14,8 +14,8 @@
  */
 
 import type { Register } from '../../../definition/operands.ts';
-import type { Persistence } from '../../../foundation/language/well-known/index.ts';
-import { memo } from '../../../foundation/structures/memo.ts';
+import type { Persistence } from '../../../foundation/language/well-known/marks.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type {
   BlockId,

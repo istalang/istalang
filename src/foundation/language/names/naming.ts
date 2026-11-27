@@ -10,9 +10,9 @@
  * letter, so they share this module.
  */
 
-import { primitiveNames } from './primitives.ts';
-import { operatorFunctions } from './well-known/implicit-calls.ts';
-import { selfType } from './well-known/index.ts';
+import { primitiveNames } from '../primitives.ts';
+import { operatorFunctions } from '../well-known/implicit-calls.ts';
+import { selfType } from '../well-known/index.ts';
 
 export type Convention = 'type' | 'value' | 'function';
 

@@ -1,7 +1,7 @@
 /**
  * The checker of one Program: every program-wide answer, each computed once as an entry of the
- * checker's tables (foundation/structures/entries/), so the checker as a whole is a function of its
- * Program (check.ts keys it on that snapshot), whatever was asked of it first.
+ * checker's tables (foundation/structures/memo/entries/), so the checker as a whole is a function
+ * of its Program (check.ts keys it on that snapshot), whatever was asked of it first.
  *
  * - Checking is lazy. A function's body is checked the first time anything needs it: its module's
  *   diagnostics, lowering, or another function inferring a result from a call to it. Each entry
@@ -21,8 +21,8 @@
  */
 
 import { type Diagnostic, isError } from '../../../../foundation/diagnostics/diagnostic.ts';
-import { isPrivate } from '../../../../foundation/language/naming.ts';
-import { Entries } from '../../../../foundation/structures/entries/index.ts';
+import { isPrivate } from '../../../../foundation/language/names/naming.ts';
+import { Entries } from '../../../../foundation/structures/memo/entries/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { bindProgram } from '../../../binder/bind.ts';
 import type { Bindings } from '../../../binder/bindings.ts';

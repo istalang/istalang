@@ -20,8 +20,8 @@
  */
 
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
-import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
 import { sameItems } from '../../../../foundation/structures/equality.ts';
+import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import { withEmptied } from '../../../../foundation/structures/stack.ts';
 import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import { typeParametersOf } from '../../../syntax/declarations/type-parameters.ts';

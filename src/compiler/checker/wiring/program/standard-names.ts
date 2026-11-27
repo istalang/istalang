@@ -2,7 +2,7 @@
  * Compiler-owned names refer to a role's public interface, including forwarded declarations.
  * Private runtime hooks are looked up in the defining module's scope (§13.1, §19.1).
  */
-import { isPrivate } from '../../../../foundation/language/naming.ts';
+import { isPrivate } from '../../../../foundation/language/names/naming.ts';
 import type { WellKnownDeclaration } from '../../../../foundation/language/well-known/index.ts';
 import type { Bindings } from '../../../binder/bindings.ts';
 import type { CheckerContext, ProgramInputs } from '../../contexts/context.ts';

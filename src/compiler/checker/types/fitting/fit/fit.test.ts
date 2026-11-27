@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import {
   type Sendability,
   sendabilities,
-} from '../../../../../foundation/language/well-known/index.ts';
+} from '../../../../../foundation/language/well-known/marks.ts';
 import { reported } from '../../../check.test-kit.ts';
 import { optionalOf, unionOf } from '../../algebra/index.ts';
 import { optionalInner } from '../../identity/identity.ts';

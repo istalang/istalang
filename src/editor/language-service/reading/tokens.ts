@@ -17,7 +17,7 @@ import { isBracketOpener, pairBrackets } from '../../../compiler/syntax/tokens/l
 import { visitTokens } from '../../../compiler/syntax/tokens/walk.ts';
 import type { SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { nodesAt } from '../../../compiler/syntax/tree/traversal.ts';
-import { memo } from '../../../foundation/structures/memo.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import { lineMapOf } from '../../../foundation/text/line-map.ts';
 
 const scans = new WeakMap<SyntaxTree, ScanResult>();

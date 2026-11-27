@@ -4,7 +4,7 @@
  * stored aggregate supplies its concrete parts and has no construction variable to guide.
  */
 
-import { memo } from '../../../../foundation/structures/memo.ts';
+import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { numericEvidence } from '../fitting/producer.ts';
 import { heldBesideNone } from '../fitting/unwrapped.ts';
 import type { OpenKey, Type, Variable } from '../type/index.ts';

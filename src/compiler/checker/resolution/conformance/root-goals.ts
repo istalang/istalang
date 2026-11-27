@@ -21,7 +21,7 @@
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
-import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
+import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type {
   CheckerContext,

@@ -13,14 +13,15 @@
  * A diagnostic may name related locations: other places that explain it, such as the steps of a
  * path. Unlike its own span, one may stand in another module, so it carries that module's id, typed
  * by the phase that names modules (`Module`). Typed without one, a diagnostic has none: every phase
- * makes those, and only the checker relates places. A reader of any takes `Diagnostic<Span, string>`.
+ * makes those, and only the checker relates places. A reader of any takes `Diagnostic<Span,
+ * string>`.
  *
  * A diagnostic keeps the arguments its message was made from, so a tool acting on one (a rewrite, a
  * quick fix) reads them typed through the factory that made it (catalog.ts `argumentsOf`), never
  * from the message's wording, which may change.
  */
 
-import { compareOrdered } from '../language/order.ts';
+import { compareOrdered } from '../language/values/order.ts';
 import type { Span } from '../text/span.ts';
 
 export type Severity = 'error' | 'warning';

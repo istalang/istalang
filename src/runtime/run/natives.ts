@@ -17,7 +17,7 @@ import type { ExternFunction } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { lifetimeOf, type TypeReference } from '../../definition/tables/types.ts';
 import type { CompositeValue, Value } from '../../definition/values/values.ts';
-import { memo } from '../../foundation/structures/memo.ts';
+import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Clock } from '../clock.ts';
 import type { LogRecord } from '../instance-state.ts';

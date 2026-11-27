@@ -31,7 +31,7 @@
  * at the later declaration.
  */
 
-import { memo } from '../../../../../foundation/structures/memo.ts';
+import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import { directFunction } from '../../../../binder/function-names.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';

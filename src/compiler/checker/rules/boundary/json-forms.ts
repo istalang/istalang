@@ -38,8 +38,8 @@ import {
   derivedCodecs,
   writeThrough,
 } from '../../../../foundation/language/well-known/codecs.ts';
-import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
+import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { directFunction } from '../../../binder/function-names.ts';
 import { writtenFieldGroups } from '../../../syntax/declarations/field-defaults.ts';

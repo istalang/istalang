@@ -17,7 +17,7 @@
  *   first written, so which parts make the type never depends on how it was spelled.
  */
 
-import { memo } from '../../../../foundation/structures/memo.ts';
+import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import { type IdentitySpelling, typeKeys } from '../identity/type-keys.ts';
 import type { ParameterKey, Type, Variable } from '../type/index.ts';

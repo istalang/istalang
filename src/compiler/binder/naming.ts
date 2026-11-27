@@ -1,9 +1,9 @@
 /**
- * The naming rules (foundation/language/naming.ts) as the binder reports them: a declared name
- * breaking its convention, or taking a built-in type's name; and a name that resolves to nothing:
- * with the reason its scopes noted for missing it (module/scope.ts `Miss`), or as declared
- * nowhere, which, spelled as a primitive was before type names were all PascalCase (`int`), is
- * told the one it became.
+ * The naming rules (foundation/language/names/naming.ts) as the binder reports them: a declared
+ * name breaking its convention, or taking a built-in type's name; and a name that resolves to
+ * nothing: with the reason its scopes noted for missing it (module/scope.ts `Miss`), or as declared
+ * nowhere, which, spelled as a primitive was before type names were all PascalCase (`int`), is told
+ * the one it became.
  */
 
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
@@ -11,7 +11,7 @@ import {
   type Convention,
   followsConvention,
   isBuiltInTypeName,
-} from '../../foundation/language/naming.ts';
+} from '../../foundation/language/names/naming.ts';
 import { primitiveOnceSpelled } from '../../foundation/language/primitives.ts';
 import { type Identifier, isMissingName } from '../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../syntax/tree/positions.ts';

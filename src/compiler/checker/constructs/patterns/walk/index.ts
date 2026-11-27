@@ -35,7 +35,7 @@
  */
 
 import { isError } from '../../../../../foundation/diagnostics/diagnostic.ts';
-import { isUnnamed } from '../../../../../foundation/language/naming.ts';
+import { isUnnamed } from '../../../../../foundation/language/names/naming.ts';
 import { handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type {

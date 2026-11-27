@@ -4,7 +4,7 @@
  * names and the domain outside those entries in their own orders. Each open part of a meet
  * supplies its own owner and exclusions; only the loop over those domains combines their pass.
  */
-import { compareOrdered } from '../../../../../foundation/language/order.ts';
+import { compareOrdered } from '../../../../../foundation/language/values/order.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { meetOfAll, unionOf } from '../../algebra/index.ts';
 import { aliasedAs } from '../../type/alias-uses.ts';

@@ -17,7 +17,7 @@ import type {
   LanguageModule,
   WellKnownDeclaration,
 } from '../../../foundation/language/well-known/index.ts';
-import type { Entries } from '../../../foundation/structures/entries/index.ts';
+import type { Entries } from '../../../foundation/structures/memo/entries/index.ts';
 import type { VariantEntity } from '../../binder/entities/types.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { StdLiterals } from '../../program/std-literals.ts';
@@ -80,8 +80,9 @@ export type ConstraintCheck =
     };
 
 /**
- * What an entry notes while it computes (foundation/structures/entries/): a diagnostic reported in
- * a module, or a constraint or annotated use to check once that module’s declarations settle.
+ * What an entry notes while it computes (foundation/structures/memo/entries/): a diagnostic
+ * reported in a module, or a constraint or annotated use to check once that module’s declarations
+ * settle.
  */
 export type CheckerNote =
   | {

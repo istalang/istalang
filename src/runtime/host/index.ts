@@ -17,7 +17,7 @@ import {
   readDefinition,
   requireDefinitionEnvelope,
 } from '../../definition/definition.ts';
-import { memo } from '../../foundation/structures/memo.ts';
+import { memo } from '../../foundation/structures/memo/index.ts';
 import { recordExternSignatures } from '../boundary/extern-signatures.ts';
 import { Refusal } from '../refusal.ts';
 import type { HostBinding } from './binding.ts';

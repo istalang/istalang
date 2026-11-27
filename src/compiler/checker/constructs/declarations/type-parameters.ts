@@ -12,9 +12,9 @@
  * running it again, whether the entry noting it was taken over or computed again alike.
  */
 
-import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
 import { sameItems } from '../../../../foundation/structures/equality.ts';
-import { memo } from '../../../../foundation/structures/memo.ts';
+import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
+import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { RequiredAssociatedType } from '../../../syntax/declarations/associated-types.ts';
 import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';

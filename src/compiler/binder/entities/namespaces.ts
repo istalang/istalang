@@ -2,7 +2,7 @@
  * Namespace entities: what an imported module's name denotes.
  */
 
-import { memo } from '../../../foundation/structures/memo.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type {
   ImportDeclaration,

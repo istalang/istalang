@@ -9,7 +9,7 @@
 import { directCallArities, runsOnFrames } from '../../codegen/calling-convention.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import type { Value } from '../../definition/values/values.ts';
-import { memo } from '../../foundation/structures/memo.ts';
+import { memo } from '../../foundation/structures/memo/index.ts';
 import type { Run } from './run.ts';
 
 type Plain = (...given: unknown[]) => unknown;

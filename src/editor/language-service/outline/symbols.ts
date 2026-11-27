@@ -26,7 +26,7 @@ import {
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { extentIn } from '../../../compiler/syntax/tree/traversal.ts';
 import type { FieldDeclaration } from '../../../compiler/syntax/types/structs.ts';
-import { staticName } from '../../../foundation/language/static-names.ts';
+import { staticName } from '../../../foundation/language/names/static-names.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 
 export type SymbolKind =

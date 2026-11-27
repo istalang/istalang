@@ -25,7 +25,7 @@
  * `t.0.1` as one float, so that token is split back into its two elements here.
  */
 
-import { casedAsType } from '../../../../foundation/language/naming.ts';
+import { casedAsType } from '../../../../foundation/language/names/naming.ts';
 import type { Dereference, Index } from '../../../syntax/expressions/access/index.ts';
 import { qualifiedPath } from '../../../syntax/expressions/access/index.ts';
 import { isPlace } from '../../../syntax/expressions/access/places.ts';

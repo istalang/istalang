@@ -17,7 +17,7 @@ import {
   millisecondsPerHour,
   millisecondsPerMinute,
   millisecondsPerSecond,
-} from '../../foundation/language/time-units.ts';
+} from '../../foundation/language/values/time-units.ts';
 import {
   identifierRunEnd,
   isDecimalDigit,

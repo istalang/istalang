@@ -19,7 +19,7 @@
  * only a struct constraint has (`[_]: T`, `name is C`): a type gives each field a type (§8.1).
  */
 
-import { isUnnamed } from '../../../../foundation/language/naming.ts';
+import { isUnnamed } from '../../../../foundation/language/names/naming.ts';
 import type { DeclaredField } from '../../../syntax/declarations/fields.ts';
 import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { Invalid, Missing } from '../../../syntax/tree/node.ts';

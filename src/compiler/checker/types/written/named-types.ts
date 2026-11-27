@@ -15,8 +15,8 @@
  *   its parameters make, keyed by them, so its static functions are reached through it.
  */
 
+import { staticName } from '../../../../foundation/language/names/static-names.ts';
 import type { PrimitiveName } from '../../../../foundation/language/primitives.ts';
-import { staticName } from '../../../../foundation/language/static-names.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Entity } from '../../../binder/entities/index.ts';
 import type { VariantNaming, VariantsEntity } from '../../../binder/entities/types.ts';

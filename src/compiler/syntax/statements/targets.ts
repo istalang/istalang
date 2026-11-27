@@ -4,7 +4,7 @@
  * declares targets is in declared-targets.ts.
  */
 
-import { isUnnamed } from '../../../foundation/language/naming.ts';
+import { isUnnamed } from '../../../foundation/language/names/naming.ts';
 import { isPlace } from '../expressions/access/places.ts';
 import type { Expression } from '../expressions/index.ts';
 import { unparenthesized } from '../expressions/index.ts';

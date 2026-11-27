@@ -22,7 +22,7 @@
 
 import type { Place } from '../../../definition/instructions/places.ts';
 import type { Register } from '../../../definition/operands.ts';
-import { memo } from '../../../foundation/structures/memo.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type {
   BlockId,

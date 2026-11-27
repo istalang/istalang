@@ -3,17 +3,18 @@
  * refers to by role, the declarations in them it treats specially, and the names a program and its
  * methods are expected to spell. Each name is spelled once in this folder, for the compiler, the
  * Definition, the runtime and the std modules alike: beside this module, the functions constructs
- * call (implicit-calls.ts), the variants the toolchain builds and takes apart (variants.ts), the
- * json module's codecs (codecs.ts) and the testing module's names (testing.ts).
+ * call (implicit-calls.ts) and the waiting ones (waits.ts), the marks functions and values carry
+ * (marks.ts), the variants the toolchain builds and takes apart (variants.ts), the json module's
+ * codecs (codecs.ts) and the testing module's names (testing.ts).
  */
 
 /**
- * The std modules a program is handed by role: the prelude every module sees without importing it, `strings` and `math` declaring primitive types
- * (§13.1), `time`, `regex` and `decimal` for contextual and built-in literals (§3.1, §3.4),
- * `json`, whose codecs every
- * value crossing to a host goes through (§17.4), `lifetimes`, whose annotations say what the std's
- * externs hold and keep (§5.5), and `testing`, which only test modules may import and whose suites
- * `ista test` runs (§18).
+ * The std modules a program is handed by role: the prelude every module sees without importing it,
+ * `strings` and `math` declaring primitive types (§13.1), `time`, `regex` and `decimal` for
+ * contextual and built-in literals (§3.1, §3.4), `json`, whose codecs every value crossing to a
+ * host goes through (§17.4), `lifetimes`, whose annotations say what the std's externs hold and
+ * keep (§5.5), and `testing`, which only test modules may import and whose suites `ista test` runs
+ * (§18).
  */
 export const languageModules = {
   prelude: 'prelude',
@@ -31,8 +32,8 @@ export const languageModules = {
 export type LanguageModule = keyof typeof languageModules;
 
 /**
- * The std module of runtimes, contexts and jobs (§14, §17.1), which the toolchain knows by name but a
- * program has only where it imports it, so it plays no role.
+ * The std module of runtimes, contexts and jobs (§14, §17.1), which the toolchain knows by name but
+ * a program has only where it imports it, so it plays no role.
  */
 export const runtimeModule = 'runtime';
 
@@ -82,7 +83,9 @@ export const wellKnown = {
   time: { module: 'time', name: 'Time' },
   /** The marker trait of values that may leave an instance, derived rather than declared (§7.4). */
   sendable: { module: 'prelude', name: 'Sendable' },
-  /** The marker trait of values reaching no disposable at any depth, derived like Sendable (§7.4). */
+  /**
+   * The marker trait of values reaching no disposable at any depth, derived like Sendable (§7.4).
+   */
   inert: { module: 'prelude', name: 'Inert' },
   /** The derived trait of types whose kind is one of its argument's marks (proposal 8, Rule 3). */
   dataKind: { module: 'prelude', name: 'DataKind' },
@@ -94,7 +97,9 @@ export const wellKnown = {
   range: { module: 'prelude', name: 'Range' },
   /** A weak reference to a disposable (§16). */
   weakRef: { module: 'prelude', name: 'WeakRef' },
-  /** The handle of an async call that `worker.disposing()` watches, private to the prelude (§16). */
+  /**
+   * The handle of an async call that `worker.disposing()` watches, private to the prelude (§16).
+   */
   call: { module: 'prelude', name: '_Call' },
   /** The future a call's disposal resolves, whose `select` case is the call's cleanup (§16). */
   disposing: { module: 'prelude', name: 'disposing' },
@@ -152,30 +157,6 @@ export function qualifiedName({
 }): string {
   return `${module}.${name}`;
 }
-
-/**
- * The two kinds of code (proposal 8, Rules 1–2), the members of the prelude's `Persistence`: `live`
- * code waits in memory and never commits, `ista` code commits at every wait.
- */
-export const persistences = ['live', 'ista'] as const;
-
-export type Persistence = (typeof persistences)[number];
-
-/**
- * What data is and what code may handle (proposal 8, Rule 2), the members of the prelude's
- * `Mark`: `simple`, below both kinds, and the two kinds, `Persistence`'s members.
- */
-export const marks = ['simple', ...persistences] as const;
-
-export type Mark = (typeof marks)[number];
-
-/**
- * What a function's values may capture (§6.4), the members of the prelude's `Sendability`: only
- * sendable values, only inert ones (reaching no disposable), or any (`plain`).
- */
-export const sendabilities = ['sendable', 'inert', 'plain'] as const;
-
-export type Sendability = (typeof sendabilities)[number];
 
 /** The function every program starts from (§17.1). */
 export const entryFunction = 'main';

@@ -19,7 +19,7 @@ Istalang is one layered package in which each phase is a memoized function of an
 @source host title="Runtime host API and seams" path=src/runtime/host/index.ts lines=59:128
 @source wake title="advance: segment, commit, repeat" path=src/runtime/scheduler/wake.ts lines=149:197
 @source run title="ista run" path=src/cli/commands/run.ts lines=64:96
-@source memo title="memo over immutable inputs" path=src/foundation/structures/memo.ts lines=1:50
+@source memo title="memo over immutable inputs" path=src/foundation/structures/memo/index.ts lines=1:50
 @source workspace title="Language-service workspace" path=src/editor/language-service/workspace.ts lines=1:40
 
 ## Which layers exist, and which way do imports point? {#layers}

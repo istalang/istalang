@@ -12,7 +12,7 @@
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect } from 'vitest';
-import { memo } from '../../../src/foundation/structures/memo.ts';
+import { memo } from '../../../src/foundation/structures/memo/index.ts';
 import { type Ending, withoutEmpty } from '../../golden/observation.ts';
 import { runSuite } from '../../golden/pipeline/index.ts';
 import { observeScenario } from '../../golden/pipeline/scenario-run.ts';

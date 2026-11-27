@@ -10,8 +10,8 @@
  *   else, and none is constrained, so a call of one passes every argument by position.
  */
 
-import { waitFunctions } from '../../../foundation/language/well-known/implicit-calls.ts';
 import { languageModules, wellKnown } from '../../../foundation/language/well-known/index.ts';
+import { waitFunctions } from '../../../foundation/language/well-known/waits.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { declarationOrigins } from '../../binder/function-names.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';

@@ -35,7 +35,7 @@
  * gives the function's last parameter, so every form of callee above may take one.
  */
 
-import { staticName } from '../../../../foundation/language/static-names.ts';
+import { staticName } from '../../../../foundation/language/names/static-names.ts';
 import { conversionFunction } from '../../../../foundation/language/well-known/implicit-calls.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Entity } from '../../../binder/entities/index.ts';

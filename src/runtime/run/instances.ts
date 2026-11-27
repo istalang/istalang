@@ -13,7 +13,7 @@
  */
 
 import type { Value } from '../../definition/values/values.ts';
-import type { Persistence } from '../../foundation/language/well-known/index.ts';
+import type { Persistence } from '../../foundation/language/well-known/marks.ts';
 import { ContextConstants } from './context-constants.ts';
 import type { Future } from './objects/future.ts';
 

@@ -1,6 +1,6 @@
 /**
- * The built-in `==` and map keys (§19.3, §10.2), written once for every representation of values: the
- * runtime's (definition/values/equality.ts) and compile time's constant forms
+ * The built-in `==` and map keys (§19.3, §10.2), written once for every representation of values:
+ * the runtime's (definition/values/equality.ts) and compile time's constant forms
  * (checker/surface/constant-form.ts). A representation shows its values through a `ValueView`; the
  * rules live here alone, so compile time and run time can't disagree on them.
  *
@@ -9,8 +9,8 @@
  *   its parts in order; a map compares by its entries, whose order is no part of its value.
  * - A map finds a key through a 32-bit hash of the key's structure, confirmed with `==`, so a
  *   lookup agrees with `==` exactly: a key holding a NaN is stored but never found again. Each
- *   composite or map's hash and each map's hash table are derived once and kept in WeakMaps keyed by
- *   the object itself, each table its map's alone.
+ *   composite or map's hash and each map's hash table are derived once and kept in WeakMaps keyed
+ *   by the object itself, each table its map's alone.
  * - **Changed in place:** a value is immutable to everything but its builder: `mapOf` sets each
  *   entry in the map it builds, and the runtime changes a value in place only when nothing else
  *   holds it (runtime/run/lifetimes.ts). A map's entries change through `setEntryInPlace`,
@@ -100,8 +100,8 @@ export class ValueSemantics<Value> {
   };
 
   /**
-   * Sets `key` to `value` in `map` itself, which nothing else holds: a key it holds keeps its place,
-   * a new one goes last. The entry replaced, if any.
+   * Sets `key` to `value` in `map` itself, which nothing else holds: a key it holds keeps its
+   * place, a new one goes last. The entry replaced, if any.
    */
   readonly setEntryInPlace = (
     map: MapOf<Value>,

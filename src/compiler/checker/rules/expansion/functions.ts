@@ -22,8 +22,8 @@
  * function's reports, which alone read where its calls stand.
  */
 
-import type { EntryTable } from '../../../../foundation/structures/entries/index.ts';
 import { sameItems, sameProperties } from '../../../../foundation/structures/equality.ts';
+import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';

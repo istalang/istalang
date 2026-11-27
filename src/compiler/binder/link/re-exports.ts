@@ -4,9 +4,9 @@
  * settles diamonds and cycles alike. Keep conflicting contributors: dropping their name would
  * hide the conflict from a module that forwards them around a cycle.
  */
-import { compareOrdered } from '../../../foundation/language/order.ts';
+import { compareOrdered } from '../../../foundation/language/values/order.ts';
 import { addToGroup } from '../../../foundation/structures/groups.ts';
-import { memo } from '../../../foundation/structures/memo.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { Program } from '../../program/program.ts';
 import { type ImportItem, reexportedAs } from '../../syntax/declarations/module-directives.ts';

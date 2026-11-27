@@ -8,7 +8,7 @@
 
 import { reportedIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
-import type { Persistence } from '../../foundation/language/well-known/index.ts';
+import type { Persistence } from '../../foundation/language/well-known/marks.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { type Span, textOf } from '../../foundation/text/span.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';

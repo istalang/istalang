@@ -4,7 +4,7 @@
  * apart from the body model because the call model grows with every calling convention.
  */
 
-import { memo } from '../../../foundation/structures/memo.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { NameOrigin } from '../../binder/bindings.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';

@@ -9,7 +9,7 @@
 import type { Register } from '../../../definition/operands.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { externValue } from '../../../definition/values/values.ts';
-import { decimalPayload } from '../../../foundation/language/decimal.ts';
+import { decimalPayload } from '../../../foundation/language/values/decimal.ts';
 import type { CheckedAnnotation } from '../../checker/surface/checked-annotation.ts';
 import type { ConstantForm } from '../../checker/surface/constant-form.ts';
 import { unfolded } from '../../checker/types/type/computed-types.ts';

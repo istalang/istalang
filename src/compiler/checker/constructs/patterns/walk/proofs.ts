@@ -13,7 +13,7 @@
  *   the whole value, those the test proves of the value too (`case _ as r` after other cases).
  */
 
-import { isUnnamed } from '../../../../../foundation/language/naming.ts';
+import { isUnnamed } from '../../../../../foundation/language/names/naming.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import type { BoundPart, PartProof, PathStep, Variants } from '../../../contexts/narrowing.ts';

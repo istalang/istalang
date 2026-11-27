@@ -14,7 +14,7 @@
  * (`Checker.kindOf`).
  */
 
-import { marks, persistences } from '../../../../foundation/language/well-known/index.ts';
+import { marks, persistences } from '../../../../foundation/language/well-known/marks.ts';
 import {
   declaredFunctionName,
   isFieldsFunction,

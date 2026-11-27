@@ -11,7 +11,11 @@
  *   known yet; one entry at most. Its value is resolved once, its parameter standing for every key.
  */
 
-import { followsConvention, isPrivate, isUnnamed } from '../../../../foundation/language/naming.ts';
+import {
+  followsConvention,
+  isPrivate,
+  isUnnamed,
+} from '../../../../foundation/language/names/naming.ts';
 import {
   type GenericDeclaration,
   typeParametersOf,

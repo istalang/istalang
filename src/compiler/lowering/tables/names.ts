@@ -18,7 +18,7 @@
  */
 
 import { qualifiedName } from '../../../foundation/language/well-known/index.ts';
-import { memo } from '../../../foundation/structures/memo.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { IdentitySpelling } from '../../checker/types/identity/type-keys.ts';
 import type { NominalDeclaration, Type } from '../../checker/types/type/index.ts';

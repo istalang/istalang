@@ -15,7 +15,7 @@ import {
 } from '../definition/definition.ts';
 import type { Definition } from '../definition/tables/index.ts';
 import { isError } from '../foundation/diagnostics/diagnostic.ts';
-import { memo } from '../foundation/structures/memo.ts';
+import { memo } from '../foundation/structures/memo/index.ts';
 import { stdProgramOf } from './binder/bind.test-kit.ts';
 import { bindProgram } from './binder/bind.ts';
 import { type Checker, checkProgram } from './checker/check.ts';

@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { slowTestTimeout } from '../../../../test/timeouts.ts';
 import { encodeDefinition } from '../../../definition/definition.ts';
 import { isError } from '../../../foundation/diagnostics/diagnostic.ts';
-import { memo } from '../../../foundation/structures/memo.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import { stdProgramOf } from '../../binder/bind.test-kit.ts';
 import type { Checker } from '../../checker/check.ts';
 import { checkedAfterStd } from '../../compile.test-kit.ts';

@@ -22,7 +22,7 @@
 import {
   type Sendability,
   sendabilities,
-} from '../../../../foundation/language/well-known/index.ts';
+} from '../../../../foundation/language/well-known/marks.ts';
 import type { Modifiers } from '../../../syntax/tokens/words/modifiers.ts';
 import { awaits, type FunctionQualifiers } from '../../../syntax/tokens/words/qualifiers.ts';
 import { unfolded } from './computed-types.ts';

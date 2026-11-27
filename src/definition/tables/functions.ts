@@ -22,7 +22,7 @@
  */
 
 import { z } from 'zod';
-import { memo } from '../../foundation/structures/memo.ts';
+import { memo } from '../../foundation/structures/memo/index.ts';
 import { type InstructionOf, instruction } from '../instructions/instruction.ts';
 import {
   type FunctionId,
