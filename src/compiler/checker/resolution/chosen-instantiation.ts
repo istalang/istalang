@@ -8,7 +8,7 @@ import type { Substitution } from '../types/parts/substitution.ts';
 import type { Type } from '../types/type/index.ts';
 
 /** A chosen function, complete: its type arguments, and the witnesses of its constraints. */
-export interface Instantiation {
+export interface ChosenInstantiation {
   readonly typeArguments: readonly Type[];
   readonly substitution: Substitution;
   readonly witnesses: Witnesses;

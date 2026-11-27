@@ -45,10 +45,10 @@ import {
   choose,
   chosenWithBudgetHolding,
 } from '../choosing/choice.ts';
+import type { ChosenInstantiation } from '../chosen-instantiation.ts';
 import { instantiate } from '../conformance/conformance.ts';
 import { closedThroughMembers, metThroughTraits } from '../conformance/trait-calls.ts';
 import { membersRequirementOf, traitMetBy } from '../conformance/union-traits.ts';
-import type { Instantiation } from '../instantiation.ts';
 import {
   argumentListText,
   filledTypes,
@@ -84,7 +84,7 @@ export interface CallApplication {
 /** A call made: what was chosen and instantiated, what each argument fills, and what it gives. */
 export interface AppliedCall {
   readonly application: Application;
-  readonly instantiation: Instantiation;
+  readonly instantiation: ChosenInstantiation;
   /** The type of the parameter each argument fills, by position, instantiated. */
   readonly filled: readonly (Type | undefined)[];
   readonly result: Type;

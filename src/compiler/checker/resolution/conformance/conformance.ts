@@ -72,7 +72,7 @@ import { errorType, isPrimitive } from '../../types/type/primitives.ts';
 import { callMade } from '../choosing/calls-made.ts';
 import { requirementCandidate } from '../choosing/candidates.ts';
 import { type Application, type Choice, type Signature, signatureOf } from '../choosing/choice.ts';
-import type { Instantiation } from '../instantiation.ts';
+import type { ChosenInstantiation } from '../chosen-instantiation.ts';
 import { admitting } from './admits.ts';
 import {
   chooseFieldGetter,
@@ -107,7 +107,10 @@ import {
  * Completes `application`: its type parameters settled, then every constraint met, its type
  * `match`es and its witnesses' noted to reduce. Undefined after reporting why it can't be.
  */
-export function instantiate(site: UseSite, application: Application): Instantiation | undefined {
+export function instantiate(
+  site: UseSite,
+  application: Application,
+): ChosenInstantiation | undefined {
   const instantiation = instantiateAt(site, application);
   if (isFailure(instantiation)) {
     return undefined;
@@ -122,7 +125,7 @@ function instantiateAt(
   site: UseSite,
   application: Application,
   search?: Search,
-): Instantiation | Failure {
+): ChosenInstantiation | Failure {
   const { checker } = site;
   const { signature, inference } = application;
   const { declaration, typeParameters } = signature;

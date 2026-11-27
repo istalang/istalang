@@ -54,8 +54,8 @@ import { tupleElements } from '../../types/type/primitives.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { enumsExpected, namedType } from '../../types/written/named-types.ts';
 import { markMaking } from '../applying/call-kinds.ts';
+import type { ChosenInstantiation } from '../chosen-instantiation.ts';
 import { instantiate } from '../conformance/conformance.ts';
-import type { Instantiation } from '../instantiation.ts';
 import { typeArgumentsInapplicability, writtenFor } from './applicability.ts';
 import { staticTargetOf } from './argument-homes.ts';
 import type { CallArgument, Passing, SignatureSlot } from './call-arguments.ts';
@@ -225,7 +225,7 @@ export function chosenValue(
 
 /** A function named as a value, instantiated, and its type as one. */
 export interface MadeValue {
-  readonly instantiation: Instantiation;
+  readonly instantiation: ChosenInstantiation;
   readonly type: FunctionType;
 }
 

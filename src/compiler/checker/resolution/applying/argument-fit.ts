@@ -19,7 +19,7 @@ import { givenKeyType } from '../../types/written/key-types.ts';
 import type { Taken } from '../choosing/applicability.ts';
 import { type CallArgument, takesNarrowed } from '../choosing/call-arguments.ts';
 import type { Application } from '../choosing/choice.ts';
-import type { Instantiation } from '../instantiation.ts';
+import type { ChosenInstantiation } from '../chosen-instantiation.ts';
 
 /** An argument as fitting sees it; its type is undefined when the chosen function decides it. */
 interface FittedArgument {
@@ -52,7 +52,7 @@ export function filledTypes(
 export function recordArgumentKeys(
   context: BodyContext,
   argumentList: readonly FittedArgument[],
-  { application, instantiation }: { application: Application; instantiation: Instantiation },
+  { application, instantiation }: { application: Application; instantiation: ChosenInstantiation },
 ): void {
   const { slots } = application;
   argumentList.forEach(({ node }, index) => {

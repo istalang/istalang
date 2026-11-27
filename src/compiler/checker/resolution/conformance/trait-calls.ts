@@ -20,7 +20,7 @@ import { type Substitution, substituteAny } from '../../types/parts/substitution
 import { constraintSubstitution } from '../../types/traits/constraints.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import type { Candidate } from '../choosing/candidates.ts';
-import type { Instantiation } from '../instantiation.ts';
+import type { ChosenInstantiation } from '../chosen-instantiation.ts';
 import { callWitnessesFor } from './root-goals.ts';
 import { membersRequirementOf, traitMetBy } from './union-traits.ts';
 
@@ -92,7 +92,7 @@ type ClosedTraitCall =
   | {
       readonly kind: 'members';
       readonly candidate: Candidate;
-      readonly instantiation: Instantiation;
+      readonly instantiation: ChosenInstantiation;
     }
   | { readonly kind: 'declared'; readonly declaration: FunctionDeclaration };
 
@@ -106,7 +106,7 @@ export function closedThroughMembers(
   site: UseSite,
   candidate: Candidate,
   inferred: readonly TypeParameter[],
-  instantiation: Instantiation,
+  instantiation: ChosenInstantiation,
 ): ClosedTraitCall | undefined {
   const { declaration } = candidate;
   const origin = membersRequirementOf(candidate);
