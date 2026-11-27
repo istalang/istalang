@@ -5,7 +5,7 @@
  */
 
 import type { NativeKeys } from '../../definition/extern-key.ts';
-import type { NativeContext, Natives } from '../../runtime/natives.ts';
+import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import { float } from '../values/arguments.ts';
 
 import { textFormNatives } from './text-forms.ts';

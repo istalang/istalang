@@ -6,7 +6,7 @@
 
 import type { Clock } from '../clock.ts';
 import type { LogRecord } from '../instance-state.ts';
-import type { Natives } from '../natives.ts';
+import type { Natives } from '../natives/index.ts';
 import type { InstanceStore } from '../store.ts';
 import type { HostExterns } from './boundary/host-natives.ts';
 

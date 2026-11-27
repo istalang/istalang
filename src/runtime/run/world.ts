@@ -11,7 +11,7 @@
 import type { TypeId } from '../../definition/operands.ts';
 import type { Value } from '../../definition/values/values.ts';
 import type { Inspection, SpawnOptions } from '../instance-state.ts';
-import type { ContextCall, TestWatch } from '../natives.ts';
+import type { ContextCall, TestWatch } from '../natives/instance-capabilities.ts';
 import type { Future } from './objects/future.ts';
 import type { Run } from './run.ts';
 

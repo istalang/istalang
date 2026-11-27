@@ -9,7 +9,7 @@ import type { NativeKeys } from '../../definition/extern-key.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { decimalPayload } from '../../foundation/language/values/decimal.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import type { NativeContext, Natives } from '../../runtime/natives.ts';
+import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import { externPayloadOf, int } from '../values/arguments.ts';
 import { resultExtern } from '../values/results.ts';
 import { decimalParts } from './parts.ts';

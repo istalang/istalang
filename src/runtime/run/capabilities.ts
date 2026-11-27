@@ -1,7 +1,7 @@
 /**
- * What a run gives every native besides its own call (runtime/natives.ts `NativeCapabilities`),
- * built once per run: futures, the weak side, resources, random draws, logs, instances, contexts
- * (§17.1) and the run's own primitives (run-primitives.ts).
+ * What a run gives every native besides its own call (runtime/natives/index.ts
+ * `NativeCapabilities`), built once per run: futures, the weak side, resources, random draws, logs,
+ * instances, contexts (§17.1) and the run's own primitives (run-primitives.ts).
  *
  * - Random draws are the instance's, numbered from its seed, so a segment run again draws the same
  *   (§19.2); a log record is stamped with the instance and the time its segment started.
@@ -21,14 +21,9 @@ import { externValue, type Value } from '../../definition/values/values.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Clock } from '../clock.ts';
 import type { LogRecord } from '../instance-state.ts';
-import type {
-  NativeCapabilities,
-  NativeContexts,
-  NativeEncodings,
-  WithFutures,
-  WithTesting,
-  WithWeakSide,
-} from '../natives.ts';
+import type { NativeCapabilities } from '../natives/index.ts';
+import type { NativeContexts, WithTesting } from '../natives/instance-capabilities.ts';
+import type { NativeEncodings, WithFutures, WithWeakSide } from '../natives/run-capabilities.ts';
 import { Execution } from './objects/execution.ts';
 import { Future } from './objects/future.ts';
 import { Resource } from './objects/resource.ts';

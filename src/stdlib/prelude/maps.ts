@@ -10,7 +10,8 @@ import { type NativeKeys, parameterKey, referenceKey } from '../../definition/ex
 import { mapValueOf, type Value } from '../../definition/values/values.ts';
 import { operatorFunctions } from '../../foundation/language/well-known/implicit-calls.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
-import { type NativeContext, type Natives, Panic } from '../../runtime/natives.ts';
+import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
+import { Panic } from '../../runtime/natives/panic.ts';
 import { checkedIndex } from '../positions.ts';
 import { knownTypeKey } from '../std-module.ts';
 import { int } from '../values/arguments.ts';

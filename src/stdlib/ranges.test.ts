@@ -6,7 +6,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
-import { Panic } from '../runtime/natives.ts';
+import { Panic } from '../runtime/natives/panic.ts';
 import { startToEnd, testRuntime } from '../runtime/runtime.test-kit.ts';
 import { bounded, countOf, reaches } from './ranges.ts';
 

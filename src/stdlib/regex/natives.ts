@@ -18,7 +18,8 @@ import { fieldValueOf, structOf } from '../../definition/values/declared-values.
 import { closureFreeMap } from '../../definition/values/equality.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { codePointPositions } from '../../foundation/text/code-points.ts';
-import { type NativeContext, type Natives, Panic } from '../../runtime/natives.ts';
+import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
+import { Panic } from '../../runtime/natives/panic.ts';
 import { arrayOf, int, text } from '../values/arguments.ts';
 import { resultTypeArgument } from '../values/results.ts';
 import { compile, regexProblem } from './compile.ts';

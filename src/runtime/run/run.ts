@@ -21,8 +21,8 @@ import type { Definition } from '../../definition/tables/index.ts';
 import { disposeOf } from '../../definition/tables/types.ts';
 import { type RuntimeValues, valueSemanticsOf } from '../../definition/values/equality.ts';
 import type { Value } from '../../definition/values/values.ts';
-import { Unreachable } from '../../foundation/structures/unreachable.ts';
-import { type HostFilling, stackSite } from '../natives.ts';
+import { stackSite } from '../natives/panic.ts';
+import type { HostFilling } from '../natives/run-capabilities.ts';
 import { drawOf } from '../random-draws.ts';
 import { type Arrival, Arrivals } from './arrivals.ts';
 import { ClosureCalls, directAritiesOf } from './closure-calls.ts';
@@ -39,7 +39,7 @@ import { Future, watchFuture } from './objects/future.ts';
 import type { WeakReference } from './objects/weak-reference.ts';
 import { PanicGuard } from './panic-guard.ts';
 import { Places } from './places.ts';
-import { calledPrimitives } from './primitives.ts';
+import { calledPrimitives, unreachableHere } from './primitives.ts';
 import { type PersistedReady, type Ready, ReadyQueue } from './ready-queue.ts';
 import { Resources } from './resources.ts';
 import { Settler, type Settling } from './settling.ts';
@@ -424,9 +424,4 @@ export class Run {
     this.queue.restore(state.ready);
     this.slots.restored(state.bindings);
   }
-}
-
-/** What compiled code throws where control reaches code no path reaches: a lowering bug. */
-function unreachableHere(): Error {
-  return new Unreachable('Control reached code no path reaches.');
 }

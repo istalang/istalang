@@ -8,7 +8,8 @@
 import { functionKey, type NativeKeys, parameterKey } from '../../definition/extern-key.ts';
 import { instanceNameOf } from '../../definition/values/instance-handles.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
-import type { NativeContext, Natives, WithInstances } from '../../runtime/natives.ts';
+import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
+import type { WithInstances } from '../../runtime/natives/instance-capabilities.ts';
 import { futureKey, knownTypeKey } from '../std-module.ts';
 import { given } from '../values/arguments.ts';
 import { declaredResult } from '../values/results.ts';

@@ -13,16 +13,14 @@ import {
   parameterKey,
 } from '../../definition/extern-key.ts';
 import { fieldValueOf } from '../../definition/values/declared-values.ts';
-import type { CallMaker } from '../../runtime/natives.ts';
-import {
-  type Native,
-  type NativeContext,
-  type Natives,
-  Panic,
-  type WithContexts,
-  type WithFutures,
-  type WithInstances,
-} from '../../runtime/natives.ts';
+import type { Native, NativeContext, Natives } from '../../runtime/natives/index.ts';
+import type {
+  CallMaker,
+  WithContexts,
+  WithInstances,
+} from '../../runtime/natives/instance-capabilities.ts';
+import { Panic } from '../../runtime/natives/panic.ts';
+import type { WithFutures } from '../../runtime/natives/run-capabilities.ts';
 import { futureKey } from '../std-module.ts';
 import { arrayOf, given, int, text } from '../values/arguments.ts';
 import { declaredResult, resultTypeArgument } from '../values/results.ts';

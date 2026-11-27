@@ -8,7 +8,8 @@ import { declaredVariant, fieldValueOf } from '../definition/values/declared-val
 import type { Value } from '../definition/values/values.ts';
 import { rangeEndLayout } from '../foundation/language/well-known/variants.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
-import { type NativeContext, Panic } from '../runtime/natives.ts';
+import type { NativeContext } from '../runtime/natives/index.ts';
+import { Panic } from '../runtime/natives/panic.ts';
 import { int, optionalInt } from './values/arguments.ts';
 
 type RangeEnd =

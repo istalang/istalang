@@ -5,7 +5,7 @@
 
 import type { NativeKeys } from '../../definition/extern-key.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
-import type { NativeContext, Natives } from '../../runtime/natives.ts';
+import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import { bounded, countOf, firstOf, rangeOf, reaches } from '../ranges.ts';
 import { knownTypeKey } from '../std-module.ts';
 import { int } from '../values/arguments.ts';

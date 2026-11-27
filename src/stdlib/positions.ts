@@ -5,7 +5,7 @@
  */
 
 import { rangeEndLayout } from '../foundation/language/well-known/variants.ts';
-import { Panic } from '../runtime/natives.ts';
+import { Panic } from '../runtime/natives/panic.ts';
 import { countOf, exclusiveStop, type RangeValue } from './ranges.ts';
 
 /** The absolute position of a written index or bound. */

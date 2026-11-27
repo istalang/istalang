@@ -23,7 +23,7 @@ import { fieldValueOf } from '../../definition/values/declared-values.ts';
 import { elementsOf, type Value } from '../../definition/values/values.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Clock } from '../clock.ts';
-import type { Natives } from '../natives.ts';
+import type { Natives } from '../natives/index.ts';
 import { unmockedExterns } from './test-host.ts';
 import { type Ended, type Failed, runInWorld, type WorldCall } from './test-world.ts';
 

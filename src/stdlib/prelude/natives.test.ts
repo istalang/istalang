@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { nativeKeysOf } from '../../definition/extern-key.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { languageModules } from '../../foundation/language/well-known/index.ts';
-import { Panic } from '../../runtime/natives.ts';
+import { Panic } from '../../runtime/natives/panic.ts';
 import { unusedContext } from '../../runtime/runtime.test-kit.ts';
 import { preludeNatives } from './natives.ts';
 

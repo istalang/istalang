@@ -15,7 +15,7 @@ import {
   codePointSlice,
   codePointsAt,
 } from '../../foundation/text/code-points.ts';
-import type { NativeContext, Natives } from '../../runtime/natives.ts';
+import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import { checkedIndex, selectionOf } from '../positions.ts';
 import { rangeOf } from '../ranges.ts';
 import { knownTypeKey } from '../std-module.ts';

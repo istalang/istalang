@@ -22,7 +22,7 @@ import {
   codePointSlice,
   utf16Offset,
 } from '../../foundation/text/code-points.ts';
-import type { NativeContext, Natives } from '../../runtime/natives.ts';
+import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import { sliceBounds } from '../positions.ts';
 import { knownTypeKey } from '../std-module.ts';
 import { arrayOf, int, optionalInt, text } from '../values/arguments.ts';

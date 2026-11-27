@@ -1,10 +1,12 @@
 /**
  * The guards and operations generated code uses where JavaScript differs from Istalang:
- * arithmetic failures raise a language Panic, and float comparisons include an unordered case.
+ * arithmetic failures raise a language Panic, float comparisons include an unordered case, and
+ * control reaching code no path reaches throws (a lowering bug).
  * The backend emits bigint division and remainder over a checked divisor (codegen/primitives.ts).
  */
 
-import { Panic } from '../natives.ts';
+import { Unreachable } from '../../foundation/structures/unreachable.ts';
+import { Panic } from '../natives/panic.ts';
 
 function nonZero(by: bigint): bigint {
   if (by === 0n) {
@@ -64,3 +66,8 @@ export const calledPrimitives = {
   floatCompare,
   intFromFloat,
 };
+
+/** What compiled code throws where control reaches code no path reaches: a lowering bug. */
+export function unreachableHere(): Error {
+  return new Unreachable('Control reached code no path reaches.');
+}

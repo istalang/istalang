@@ -18,7 +18,8 @@ import { copied } from '../../definition/values/replacing.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { LogRecord, StartOptions } from '../instance-state.ts';
-import type { ContextCall, Natives } from '../natives.ts';
+import type { Natives } from '../natives/index.ts';
+import type { ContextCall } from '../natives/instance-capabilities.ts';
 import { instanceSeed, seedBytes } from '../random-draws.ts';
 import {
   Instance,

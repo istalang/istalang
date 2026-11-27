@@ -30,12 +30,8 @@ import { externValue, handleTarget, type Value } from '../../definition/values/v
 import { codecHelpers } from '../../foundation/language/well-known/codecs.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import type {
-  NativeContext,
-  Natives,
-  WithEncodings,
-  WithResources,
-} from '../../runtime/natives.ts';
+import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
+import type { WithEncodings, WithResources } from '../../runtime/natives/run-capabilities.ts';
 import { Refusal } from '../../runtime/refusal.ts';
 import { knownTypeKey } from '../std-module.ts';
 import { arrayOf, externPayloadOf, given, text } from '../values/arguments.ts';

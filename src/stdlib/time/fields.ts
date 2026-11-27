@@ -5,7 +5,7 @@
 
 import { fieldValueOf } from '../../definition/values/declared-values.ts';
 import type { Value } from '../../definition/values/values.ts';
-import type { NativeContext } from '../../runtime/natives.ts';
+import type { NativeContext } from '../../runtime/natives/index.ts';
 import { int } from '../values/arguments.ts';
 import { resultStruct } from '../values/results.ts';
 

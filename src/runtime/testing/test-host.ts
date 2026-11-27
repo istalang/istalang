@@ -6,7 +6,8 @@
 
 import type { Definition } from '../../definition/tables/index.ts';
 import { disposeOf, isResourceType } from '../../definition/tables/types.ts';
-import { type Native, type Natives, Panic } from '../natives.ts';
+import type { Native, Natives } from '../natives/index.ts';
+import { Panic } from '../natives/panic.ts';
 
 /** A native for each extern of `definition` that `natives` lack (the banner). */
 export function unmockedExterns(definition: Definition, natives: Natives): Natives {
