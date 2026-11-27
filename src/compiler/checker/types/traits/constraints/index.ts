@@ -26,7 +26,7 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { RequirementOrigin } from '../../../surface/resolved-call.ts';
 import { kindOfFunction } from '../../marks/function-kinds.ts';
-import { type Substitution, substitutionFor, traitAsAny } from '../../parts/substitution.ts';
+import { type Substitution, substitutionFor } from '../../parts/substitution.ts';
 import { plainSend } from '../../type/function-qualifiers.ts';
 import { functionType } from '../../type/function-types.ts';
 import type { Constraint, FunctionType, OpenKey, Type } from '../../type/index.ts';
@@ -141,23 +141,6 @@ export function resolveConstraint(
 /** The functions a trait requires, in its order. */
 export function requiredFunctions(trait: TraitDeclaration): readonly FunctionDeclaration[] {
   return trait.members.filter((member) => member.kind === 'FunctionDeclaration');
-}
-
-/**
- * The `member`-th function of `constraint`'s trait, `declaration`, required on `on`, a type only an
- * instantiation decides (`awaitsInstantiation`): its witness is the one that type meets the trait
- * with, chosen then.
- */
-export function computedRequirement(
-  constraint: Constraint,
-  on: Type,
-  { declaration, member }: { readonly declaration: FunctionDeclaration; readonly member: number },
-): Requirement {
-  return {
-    declaration,
-    substitution: constraintSubstitution(constraint, on),
-    origin: { kind: 'computed', on, through: traitAsAny(constraint, on), member },
-  };
 }
 
 /** How a constraint maps its trait's parameters, and `Self` to `constrained`. */

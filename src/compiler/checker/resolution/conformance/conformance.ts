@@ -61,7 +61,6 @@ import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { type Substitution, substitute, traitAsAny } from '../../types/parts/substitution.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';
 import {
-  computedRequirement,
   constraintSubstitution,
   type Requirement,
   requiredFunctions,
@@ -75,7 +74,7 @@ import { type Application, type Choice, type Signature, signatureOf } from '../c
 import type { ChosenInstantiation } from '../chosen-instantiation.ts';
 import { type Derivation, derivationOf } from './derived/derived-traits.ts';
 import { neverWitness } from './derived/never-traits.ts';
-import { constraintRequirements } from './known-requirements.ts';
+import { computedRequirement, constraintRequirements } from './known-requirements.ts';
 import { boundWitnesses, parameterBounds } from './parameter-bounds.ts';
 import { admitting } from './settling/admits.ts';
 import { kindsSettledAt } from './settling/kind-settling.ts';

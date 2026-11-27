@@ -381,11 +381,128 @@
       // Building an enum value by its variant, which every builder of one goes through.
       "src/compiler/lowering/values/variant-values.ts",
       // The host-extern feature: the wrapper's entries, its calls and its JSON.
-      "src/compiler/lowering/synthesized/boundary/host-externs.ts"
+      "src/compiler/lowering/synthesized/boundary/host-externs.ts",
+      // Checker modules each the one home of a rule, whose entries serve several folders.
+      // An inference variable and the placeholders it stands for, in one module (resolution reads it).
+      "src/compiler/checker/types/inference/variables.ts",
+      // The changed-place rule; its entries serve constructs, resolve and statements.
+      "src/compiler/checker/resolution/calls/places.ts",
+      // Bounds judged in one place: conformance, choosing and declarations ask it.
+      "src/compiler/checker/resolution/conformance/parameter-bounds.ts",
+      // A union's traits: one rule that choosing and conformance read.
+      "src/compiler/checker/resolution/conformance/union-traits.ts",
+      // The call-kind rule; its entries share the private `markMaking`.
+      "src/compiler/checker/resolution/applying/call-kinds.ts",
+      // One candidate search: every entry runs on the shared private search.
+      "src/compiler/checker/resolution/choosing/candidates.ts",
+      // What a member parameter (§8.1) may stand for: one rule.
+      "src/compiler/checker/types/fitting/member-arguments.ts",
+      // What a constraint requires of its members: one module.
+      "src/compiler/checker/types/traits/constraints/required-members.ts",
+      // A type's data kind: one derived trait.
+      "src/compiler/checker/types/traits/derived/data-kind.ts",
+      // Sendability: one fold whose answer every reader takes.
+      "src/compiler/checker/types/traits/derived/sendability.ts",
+      // A declared witness: one rule, read by conformance and the boundary.
+      "src/compiler/checker/resolution/conformance/witnesses/declared-witness.ts",
+      // The default witness: one home wherever it is used.
+      "src/compiler/checker/resolution/conformance/witnesses/default-witness.ts",
+      // The handle predicate.
+      "src/compiler/checker/types/properties/handles.ts",
+      // A value's data kind, in one home.
+      "src/compiler/checker/types/properties/value-kinds.ts",
+      // The one walk over what a value holds, with its views.
+      "src/compiler/checker/types/properties/value-walk.ts",
+      // A silent call's choice, for its three callers.
+      "src/compiler/checker/resolution/applying/silent-choice.ts",
+      // The flow solver and its readings.
+      "src/compiler/checker/rules/flow/solve.ts",
+      // Composes summaries, for calls and declarations.
+      "src/compiler/checker/rules/lifetimes/summaries/composition.ts",
+      // A literal's type: checking and inferring build it here.
+      "src/compiler/checker/types/parts/literal-types.ts",
+      // The one join.
+      "src/compiler/checker/types/fitting/join.ts",
+      // One settling policy.
+      "src/compiler/checker/types/inference/settling/settle.ts",
+      // The bounds vocabulary and its readers.
+      "src/compiler/checker/types/inference/variable-bounds.ts",
+      // The algebra's questions, asked by every layer above.
+      "src/compiler/checker/types/algebra/questions.ts",
+      // The variance lattice; `Variance` stays in type/ for type-rules and form-variance.
+      "src/compiler/checker/types/type/variance-lattice.ts",
+      // Struct keys (§8.1), in one home.
+      "src/compiler/checker/types/traits/fields/struct-keys.ts",
+      // Known requirements: candidates and conformance read them.
+      "src/compiler/checker/resolution/conformance/known-requirements.ts",
+      // Whether a type is known enough to decide: one rule, read across the checker.
+      "src/compiler/checker/types/parts/knowing.ts",
+      // How a field reads on a type, judged once for writes, conformance and the checker.
+      "src/compiler/checker/types/traits/fields/field-reads.ts",
+      // What a value's type guarantees of its layout, one rule for calls and conformance.
+      "src/compiler/checker/types/type/value-guarantees.ts",
+      // Root goals and the witnesses a call asks of them: one search store, read by conformance and applied calls.
+      "src/compiler/checker/resolution/conformance/witnesses/root-goals.ts",
+      // A flow graph's parts (patterns, narrowed reads), shared by the statements and expressions builders.
+      "src/compiler/checker/rules/flow/build/parts.ts",
+      // Entering and leaving places while building flow, for statements and calls alike.
+      "src/compiler/checker/rules/flow/build/places.ts",
+      // Variants made in flow: one rule for every builder that makes one.
+      "src/compiler/checker/rules/flow/build/variants.ts",
+      // Bindings a body tracks, read by the state and by calls.
+      "src/compiler/checker/rules/lifetimes/analysis/state/bindings.ts",
+      // What changes a value, read by the state and by calls.
+      "src/compiler/checker/rules/lifetimes/analysis/state/value-change.ts",
+      // A closure's captures, read by the operations and the bindings.
+      "src/compiler/checker/rules/lifetimes/analysis/captures.ts",
+      // The algebra's rules and questions, asked by emptiness and the root.
+      "src/compiler/checker/types/algebra/algebra-rules.ts",
+      // Canonical keys of the algebra, for emptiness and the root.
+      "src/compiler/checker/types/algebra/keys.ts",
+      // Basic sets, their emptiness and samples.
+      "src/compiler/checker/types/algebra/emptiness/basic-sets.ts",
+      // What inference matches against: one vocabulary for inference and its system.
+      "src/compiler/checker/types/inference/matching.ts",
+      // Fillings of variables, for settling and the bounds binding reads.
+      "src/compiler/checker/types/inference/settling/fillings.ts",
+      // A constraint's requirements and how they resolve: one module, read by traits and conformance.
+      "src/compiler/checker/types/traits/constraints/index.ts"
+    ],
+    "max-entries-for": [
+      // The representation layer kept flat: one file per subject of the type model.
+      "src/compiler/checker/types/type=24",
+      // One sub-folder per rule family; agreement, narrowing and expansion leave in phase 3.
+      "src/compiler/checker/rules=16",
+      // Each sub-folder is one depcruise layer (typeModelLayers, inference, traits).
+      "src/compiler/checker/types=12"
     ],
     "max-exports-for": [
       // The cursor's regions, one shape per kind side by side: a new kind is one more constructor here.
-      "src/compiler/parser/cursor/regions.ts=11"
+      "src/compiler/parser/cursor/regions.ts=11",
+      // The Type union, its variants and their constructors: normalized at construction, in one place.
+      "src/compiler/checker/types/type/index.ts=45",
+      // The named primitives: a constant per name, its constructor and predicate.
+      "src/compiler/checker/types/type/primitives.ts=11",
+      // One interned Kleene vocabulary: values and combinators change together.
+      "src/compiler/checker/types/type/answers.ts=20",
+      // The computed-type variants, with their readers.
+      "src/compiler/checker/types/type/computed-types.ts=19",
+      // The bounds vocabulary: its types and their readers.
+      "src/compiler/checker/types/inference/variable-bounds.ts=15",
+      // The algebra's surface: constructors and the none-questions lowering asks.
+      "src/compiler/checker/types/algebra/index.ts=14",
+      // A pattern's types: one subject.
+      "src/compiler/checker/types/written/patterns/pattern-types.ts=14",
+      // How arguments bind: the one rule (surface).
+      "src/compiler/checker/resolution/choosing/binding/binding.ts=13",
+      // One search whose entries and private helpers call each other both ways: a split would export them or cycle.
+      "src/compiler/checker/resolution/choosing/candidates.ts=13",
+      // The witness search's state and outcome unions.
+      "src/compiler/checker/resolution/conformance/witnesses/witness-outcomes.ts=13",
+      // The summary vocabulary.
+      "src/compiler/checker/rules/lifetimes/summaries/summary.ts=13",
+      // Fitting's API.
+      "src/compiler/checker/types/fitting/fit/index.ts=13"
     ]
   }
 }

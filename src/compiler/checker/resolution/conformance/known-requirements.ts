@@ -8,11 +8,11 @@
  * witness.
  */
 
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { traitAsAny } from '../../types/parts/substitution.ts';
 import {
-  computedRequirement,
   constraintSubstitution,
   type Requirement,
   requiredFunctions,
@@ -24,6 +24,7 @@ import {
   type Constraint,
   type MeetType,
   parameterType,
+  type Type,
 } from '../../types/type/index.ts';
 
 /**
@@ -69,4 +70,21 @@ export function constraintRequirements(
     substitution,
     origin: { kind: 'constraint', on, constraint, member } as const,
   }));
+}
+
+/**
+ * The `member`-th function of `constraint`'s trait, `declaration`, required on `on`, a type only an
+ * instantiation decides (`awaitsInstantiation`): its witness is the one that type meets the trait
+ * with, chosen then.
+ */
+export function computedRequirement(
+  constraint: Constraint,
+  on: Type,
+  { declaration, member }: { readonly declaration: FunctionDeclaration; readonly member: number },
+): Requirement {
+  return {
+    declaration,
+    substitution: constraintSubstitution(constraint, on),
+    origin: { kind: 'computed', on, through: traitAsAny(constraint, on), member },
+  };
 }
