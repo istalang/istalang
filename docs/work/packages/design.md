@@ -15,8 +15,9 @@ Behaviour: [proposal 18](../../proposals/18-packages.md). Evidence: [audit](audi
 
 ## C1. Module identity (K1, K2)
 
-- **`ModuleId` is a module's one name.** K1 makes it the one string, branded, keeping today's
-  spellings. K2 respells it as the canonical path (`/pkg/billing/invoice`, `/std/time`,
+- **`ModuleId` is a module's one name.** K1 makes it the one string, branded, and respells it as the
+  canonical path. Today's names can't serve: the std's `math` and a project's `math.ista` coexist.
+  Import syntax stays K2's. The canonical path (`/pkg/billing/invoice`, `/std/time`,
   `/lib/x/y`, `/lib/x:/lib/y/z`). Every consumer keys by it: compiled names (`qualifiedName`),
   extern and native keys, function keys, `sourceModule.id`, traces, hovers and completion details.
 - **`LocatedModule` = `{ id, package, source, label, read, isStd?, isTest? }`.**
@@ -46,35 +47,35 @@ Behaviour: [proposal 18](../../proposals/18-packages.md). Evidence: [audit](audi
 
 ## C3. Package graph (K3; `src/packages/`, pure)
 
+Shipped by K3 (`6941a7784`); the code in `src/packages/` is the authority, summarized here:
+
 ```ts
-type Mount = Brand<string, 'Mount'>          // '/lib/forms', two segments
-type CopyPath = Brand<string, 'CopyPath'>    // '/pkg' | '/std' | '/lib/a' | '/lib/a:/lib/b'
-type Source = { kind: 'git'; url; ref; dir } | { kind: 'path'; dir } | { kind: 'symlink'; path: string }
-type Pinned = { kind: 'git'; url; ref; dir; commit; hash } | { kind: 'path'; dir }
-type Locked = { name: string; version: string; source: Pinned }
-type Lock = ReadonlyMap<CopyPath, Locked>
-type Manifest = { name; version; ista; license; description; authors; keywords; homepage?;
-                  programs: ReadonlyMap<string, string>; links: ReadonlyMap<string, Source> }
+// paths.ts: Mount, LinkKey, CopyPath (brands); linkKeyOf(text) → {kind:'key', key} | {kind:'malformed' | 'reservedRoot'}
+// manifest.ts: Manifest { name: PackageName, version: Version, …, links: Map<LinkKey, Source> }; packageNameOf, versionOf
+// lock.ts: Pinned, Locked, Lock; pins(pinned, source), sameLocked, fetchedIdentityOf
 type Known = ReadonlyMap<CopyPath, { manifest: Manifest; pinned: Pinned }>
-
-resolveGraph(root: Manifest, known: Known):
+resolveGraph(root, known):
   | { kind: 'resolved'; graph: PackageGraph }
-  | { kind: 'needs'; fetch: readonly { copy: CopyPath; source: Source }[] }   // caller fetches, adds to known, calls again
+  | { kind: 'needs'; fetch: readonly { copy; source; site: { writtenIn; key } }[] }
   | { kind: 'invalid'; errors: readonly GraphError[] }
-type PackageGraph = { copies: ReadonlyMap<CopyPath, { manifest: Manifest; pinned: Pinned }>;
-                      copyOf(importer: CopyPath, mount: Mount): CopyPath | undefined }
-type GraphError = { kind: 'staleOverride' | 'chainedKeyInDependency' | 'reservedRoot' | 'symlinkCycle'
-                  | 'danglingSymlink' | 'sourceCycle' | 'incompatibleSymlink'; at: CopyPath; chain?: readonly CopyPath[] }
-
-lockOf(graph): Lock
-staleEntriesOf(graph: PackageGraph, lock: Lock): { missing; extra; changed: readonly CopyPath[] }
-contentHash(files: Iterable<{ path: string; bytes: Uint8Array }>): string   // the proposal's framing, @noble/hashes
-vendorFolderOf(locked: Locked): string                                      // vendor/<name>@<version>-<hash8>
-sharingOf(graph): { links: ReadonlyMap<string, Source>; renamed: readonly [from: CopyPath, to: CopyPath][] }
+type PackageGraph = { root; copies: Map<CopyPath, Copy { manifest; pinned; source; site }>; aliases: Map<CopyPath, CopyPath> }
+copyOf(graph, importer: CopyPath, mount: Mount): CopyPath | undefined
+type GraphError = { kind: 'chainedKeyInDependency' | 'staleOverride' | 'danglingSymlink' | 'incompatibleSymlink'; site }
+                | { kind: 'symlinkCycle' | 'sourceCycle'; site; chain }
+lockOf(graph); staleEntriesOf(graph, lock) → { missing; extra; changed }
+contentHash(files); vendorFolderOf(gitPinnedLocked)
+withoutSharing(root); sharingOf(unsharedGraph, root) → { kind: 'shared'; links; renamed: {from, to}[] } | { kind: 'invalid'; errors }
 ```
 
 - **The worklist** lets both drivers use one resolver. K5 feeds `known` from the lock and
-  `vendor/` and expects `resolved`. K6 feeds it from fetches until `resolved`.
+  `vendor/`: any `needs` at build time (a copy missing, or one whose pin no longer answers its link)
+  is a stale lock, reported with "run `ista vendor`". K6 feeds it from fetches until `resolved`, and
+  pins a dependency's `Path` link as Git; only the root's own folders pin as `path`.
+- **Sharing:** K6 resolves `withoutSharing(root)`, calls `sharingOf`, writes the links it returns (the
+  full set of root sharing symlinks) and prints `renamed`.
+- **K4's decoder** maps `linkKeyOf`'s `malformed` and `reservedRoot` to diagnostics, and builds names
+  and versions through `packageNameOf` and `versionOf`. Path segments are judged by
+  `foundation/language/names/path-segments.ts` alone, which K2 uses too.
 - **Each `GraphError`** becomes a diagnostic at its link's span. That mapping is K4's.
 - **Amendments** to C3 go to the tech-lead, who broadcasts them to K5 and K6.
 
@@ -98,8 +99,8 @@ sharingOf(graph): { links: ReadonlyMap<string, Source>; renamed: readonly [from:
 
 | Area | Owner |
 | --- | --- |
-| `program/` module ids, `LocatedModule`, `lowering/tables/keys`, `definition/keys`, traces, `stdlib/` roles; architecture's `ModuleLoader` row | K1 |
-| respelling ids, `import-paths.ts`, `file-loader.ts`, `stdlib-loader.ts`, `package` stamping for `/std` and `/pkg`, formatter imports, completion paths, the rewrite pass; spec §13.1 paths, §12, §18 traces, §19.2, §4.1 and samples | K2 |
+| `program/` module ids and their canonical spelling, `LocatedModule`, `lowering/tables/keys`, `definition/keys`, traces, `stdlib/` roles; architecture's `ModuleLoader` row | K1 |
+| `import-paths.ts`, `file-loader.ts`, `stdlib-loader.ts`, `package` stamping for `/std` and `/pkg`, formatter imports, completion paths, the rewrite pass; spec §13.1 paths, §12, §18 traces, §19.2, §4.1 and samples | K2 |
 | `src/packages/{paths,graph,lock-state,hash,sharing}.ts` | K3 |
 | `stdlib/package/`, `src/packages/codec.ts`, the seam, root finding, nested packages, the importable manifest, refusing the lockfile, programs, `ista init`, depcruise; spec §17 | K4 |
 | mounts and `:` identities in the loader, lock and `vendor/` reading, the stale-lock error, internal modules and test privacy, `endings` internal, the two-copies diagnostic, the language server's roots and shared folders; spec §13.1 internal and test privacy | K5 |
