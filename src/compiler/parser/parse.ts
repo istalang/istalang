@@ -12,9 +12,9 @@
 
 import type { SourceText } from '../../foundation/text/source-text.ts';
 import { scanWithGoals } from '../scanner/scan.ts';
-import type { ScanResult } from '../syntax/tokens/index.ts';
+import type { RegexToken, ScanResult, Token } from '../syntax/tokens/index.ts';
 import { matchPunctuator } from '../syntax/tokens/lexical/punctuators.ts';
-import { regexTokensIn } from '../syntax/tokens/walk.ts';
+import { visitTokens } from '../syntax/tokens/walk.ts';
 import type { SyntaxTree } from '../syntax/tree/index.ts';
 import { parseModule } from './grammar/declarations/declaration.ts';
 import { lineStartRole } from './grammar/expressions/expression.ts';
@@ -50,4 +50,17 @@ export function parse(source: SourceText, scanned: ScanResult, previous?: Syntax
 export function needsLeadingComma(text: string): boolean {
   const first = matchPunctuator(text, 0);
   return first !== undefined && lineStartRole(first, 'end') === 'glued';
+}
+
+/**
+ * Only slash literals can change token boundaries when the same text is parsed in a new context.
+ */
+function regexTokensIn(tokens: readonly Token[]): readonly RegexToken[] {
+  const regexes: RegexToken[] = [];
+  visitTokens(tokens, (token) => {
+    if (token.kind === 'regex') {
+      regexes.push(token);
+    }
+  });
+  return regexes;
 }

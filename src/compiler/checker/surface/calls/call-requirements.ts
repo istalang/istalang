@@ -1,9 +1,7 @@
-/** What a resolved call requires of its type arguments, where each requirement comes from, and the witness calls meeting them. */
+/** What a resolved call requires of its type arguments, and where each requirement comes from. */
 
 import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { AnyType, Constraint, Type } from '../../types/type/index.ts';
-import { functionCallsWithin } from './call-walks.ts';
-import type { FunctionCall, Witnesses } from './resolved-call.ts';
 
 /**
  * Which required function a requirement call calls: one a constraint requires, one a trait
@@ -51,9 +49,4 @@ interface ComputedRequirement {
   readonly on: Type;
   readonly through: AnyType;
   readonly member: number;
-}
-
-/** Every call of a declared function `witnesses` make, nested ones included. */
-export function witnessCallsOf(witnesses: Witnesses): readonly FunctionCall[] {
-  return [...witnesses.values()].flat(2).flatMap(functionCallsWithin);
 }

@@ -41,7 +41,7 @@ import { qualifierMeet } from '../../type/mark-orders.ts';
 import { isPrimitive } from '../../type/primitives.ts';
 import { typeChildren } from '../../type/type-children.ts';
 import type { NominalParts } from '../../type/type-rules.ts';
-import type { Question } from '../algebra-rules.ts';
+import type { Question } from './emptiness.ts';
 
 /** One item of a product clause: the types its values are of, and those they are of none of. */
 interface Item {

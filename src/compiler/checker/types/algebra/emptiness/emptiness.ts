@@ -40,7 +40,7 @@ import {
 import { isComputed, unfoldRecursive } from '../../type/computed-types.ts';
 import type { AnyType, Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
-import type { AlgebraRules, Question } from '../algebra-rules.ts';
+import type { AlgebraRules } from '../algebra-rules.ts';
 import { canonical, clauseKey } from '../keys.ts';
 import { basicEmpty } from './basic-sets.ts';
 import { functionEmpty, nominalEmpty, productEmpty } from './components.ts';
@@ -308,4 +308,23 @@ function isAtom(type: Type): boolean {
 /** Whether the atom `atom` is open: a type parameter, a variable or a computed type. */
 function isOpen(atom: Type): boolean {
   return atom.kind === 'parameter' || atom.kind === 'variable' || isComputed(atom);
+}
+
+/**
+ * A question of emptiness while it runs. It carries its own coinductive guard and budget, so what a
+ * part asks of a type's parts (a tuple's items, a nominal type's arguments, a function's
+ * parameters) is asked under both, never as a question of its own.
+ */
+export interface Question {
+  readonly rules: AlgebraRules;
+  /**
+   * Whether no value is a value of every type of `pos` and of no type of `neg`, for every
+   * instantiation of the type parameters they hold; asked inside this question.
+   */
+  readonly nested: (pos: readonly Type[], neg: readonly Type[]) => Answer;
+  /**
+   * Whether this question is past its budget, so every part it asks now answers `budgetAnswer`:
+   * a split asking many stops instead of asking each.
+   */
+  readonly spent: () => boolean;
 }
