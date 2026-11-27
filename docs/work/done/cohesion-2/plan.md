@@ -1,7 +1,7 @@
 ---
 description: plan for the second cohesion reorganization and the cohesion check in verify (tsm.json + `tsm cohesion --check`); read before moving units, regrouping folders or editing tsm.json
 owner: tech-lead
-status: active
+status: archived
 applies_to: istalang
 last_verified: 2026-11-27
 last_updated: 2026-11-27
@@ -10,7 +10,7 @@ tags: [cohesion, refactor, plan, tooling]
 
 # Cohesion 2: reorganize, then hold it in verify
 
-**Revision 2, approved 2026-11-27** (D1 yes; the tsm flags of D2 shipped). Input: [report.txt](report.txt) (main `2be83dce4`: 1068 files, 564 misplaced exports, 40 crowded folders, 70 wide files). Four researchers triaged every hit into FIX (move, merge, split, regroup) or ENCODE (a `tsm.json` entry). Their reports are in [research-raw/](research-raw/). [decisions.md](decisions.md) holds the rulings that override them.
+**Done 2026-11-27.** Revision 2 was approved the same day (D1 yes; the tsm flags of D2 shipped). Each phase's execution and deviations are recorded in [worklists/](worklists/); the scan in verify and the rules for editing `tsm.json` are in [../cohesion/README.md](../cohesion/README.md). Input: [report.txt](report.txt) (main `2be83dce4`: 1068 files, 564 misplaced exports, 40 crowded folders, 70 wide files). Four researchers triaged every hit into FIX (move, merge, split, regroup) or ENCODE (a `tsm.json` entry). Their reports are in [research-raw/](research-raw/). [decisions.md](decisions.md) holds the rulings that override them.
 
 Goal: `tsm cohesion --check` passes on `src/` with a JSONC `tsm.json` in which every entry has its reason beside it, and `npm run verify` runs it. A contract is listed per file; a glob is used only where every file it matches is a vocabulary. Every step is structural: no behaviour changes.
 

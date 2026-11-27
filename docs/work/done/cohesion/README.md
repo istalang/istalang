@@ -18,7 +18,7 @@ AGENTS.md: folders are by feature, and inside a phase by language construct. A u
 - `instantiatedRead` in `checked-field.ts`;
 - all of `types/instantiation.ts`.
 
-Moving them into the folder made the table readable in one place. The scan below showed it was a pattern, and `plan.md` (this folder) reorganized the tree by feature. `folders-plan.md` then regrouped wide folders and the loose files beside sub-folders. A second pass (`docs/work/cohesion/`, 2026-11-27) took the scan to zero and put it in verify.
+Moving them into the folder made the table readable in one place. The scan below showed it was a pattern, and `plan.md` (this folder) reorganized the tree by feature. `folders-plan.md` then regrouped wide folders and the loose files beside sub-folders. A second pass (`docs/work/done/cohesion-2/`, 2026-11-27) took the scan to zero and put it in verify.
 
 ## The scan
 
@@ -55,7 +55,7 @@ Rules for editing it:
 | pass 1, before (`tsm-cohesion.txt`) | `5a8a7a36` | 255 | 23 | 43 |
 | pass 1, after (`tsm-cohesion-after.txt`) | `2633776b` | 319 | 4 | 44 |
 | folder shape, after (`tsm-cohesion-3.txt`) | `b08bbe5a` | 337 | 2 | 44 |
-| pass 2, before (`docs/work/cohesion/report.txt`, no `tsm.json`) | `2be83dce4` | 564 | 40 | 70 |
+| pass 2, before (`docs/work/done/cohesion-2/report.txt`, no `tsm.json`) | `2be83dce4` | 564 | 40 | 70 |
 | pass 2, after (with `tsm.json`) | main, 2026-11-27 | 0 | 0 | 0 |
 
 Pass 1's counts rose because sub-folders made homes deeper. Pass 2 fixed what it could and encoded the rest, so the numbers now mean "new since the triage".

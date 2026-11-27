@@ -1,7 +1,7 @@
 ---
 description: cohesion 2 — rulings where the four research reports overlap or disagree, the approved decisions, the replay discipline for parallel partitions, and per-partition verification; read with plan.md before executing a cohesion phase
 owner: tech-lead
-status: active
+status: archived
 applies_to: istalang
 last_verified: 2026-11-27
 last_updated: 2026-11-27
@@ -22,7 +22,7 @@ tags: [cohesion, refactor, plan]
 
 - **Scan scope:** `src/` only. `test/`, `scripts/` and `*.bench.ts` are excluded (rest.md §1.0).
 - **Contracts are listed per file**, each with its reason. A glob is used only where every file it matches is a vocabulary. A FIX row inside a contract area (for example in `types/type/`, `syntax/` or `definition/values/`) stays a FIX.
-- **One source for checker contracts and surface.** `.dependency-cruiser.mjs` (`checkerContracts`, `checkerSurface`) and `tsm.json` must not each keep their own list. Phase 0 picks the direction (one config reads the other), and removes the dead `checkerSurface` entry for `types/identity/recursive-types.ts`.
+- **One source for checker contracts and surface.** Superseded in phase 6: once tsm reported unneeded entries, the surface list could no longer live in `tsm.json`, since tsm needs none of it. Its one home is `checkerSurface` in `.dependency-cruiser.mjs`, and `tsm.json` lists only what the scan needs. Don't move it back.
 - **Who moves what:** the phase whose work list holds the row. A move's destination must satisfy depcruise after every later phase too. So `surface/reach.ts` goes to `rules/reach.ts`, the lowest layer serving `rules/parametricity` and the expansion check. It does not go into `rules/expansion/`.
 - **`foundation/diagnostics/render.ts` stays in foundation**, as a per-file contract. `runtime/testing/testing.test-kit.ts` and `test/examples.test.ts` also use it.
 - **Engines filed below their only users** (checker-a D2) move up to the common folder of those users. That means `equality.ts`, the getter reads of `rules/getters.ts`, and `rules/agreement.ts` with `open-agreement.ts`. `rules/narrowing/` becomes `constructs/narrowing/`, since both expressions and statements use it; `contexts/narrowing.ts`'s banner is edited to match.
@@ -32,7 +32,7 @@ tags: [cohesion, refactor, plan]
 - **Rows the reports disagree on** (`heldTypes`, `namesMemberParameter`, and the like): phase 0 decides each one in the work lists.
 - **Scan cost:** the whole-project scan runs in verify, in about 4 s. A scan limited to some paths miscounts users, so it is not used.
 - **tsm in verify:** verify runs `tsm cohesion` when a global `tsm` is on `PATH`, and skips it without failing otherwise (`if command -v tsm >/dev/null; then tsm cohesion; fi`: a failing scan still fails verify when tsm exists). Nothing is vendored and there is no devDependency (user, 2026-11-27).
-- **tsm.json entries:** each phase adds the ENCODE entries its moves make true, in the same commit (phase 0's deviation). Phase 6 only turns `check` on and adds the scan to verify.
+- **tsm.json entries:** each phase adds the ENCODE entries its moves make true, in the same commit (phase 0's deviation). Phase 6 turns `check` on and adds the scan to verify. The scan reports any entry that covers no hit, so an entry that is no longer needed fails verify.
 
 ## Replay
 
