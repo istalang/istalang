@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-11-26
+last_updated: 2026-11-27
 tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 ---
 
@@ -12,7 +12,6 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 
 ## Units
 
-- hold a value of an optional or a union at the type written in a test program, so narrowing (proposal 19) knows nothing of it, as a parameter would: `held<Int?>(5)` → `heldDeclaration` (`src/compiler/compile.test-kit.ts`); a corpus program declares the same `fn held<T>(x: T) -> T: x` itself
 - assert reported diagnostic codes and span texts in any phase test → `reportedIn`, `reportedNothing`, `reportedOnce` (`src/foundation/diagnostics/diagnostic.test-kit.ts`)
 - scan source text in tests or list non-`end` tokens → `scanText`, `lexemes`, `kindsAndTexts`, `soleToken` (`src/compiler/scanner/scan.test-kit.ts`)
 - check scanner losslessness or malformed-line recovery → `losslessnessViolations`, `scanMalformed`, `scannedPast` (`src/compiler/scanner/scan.test-kit.ts`)
@@ -28,7 +27,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - make a real project on disk, removed after the test → `tempProject` (`src/project/project.test-kit.ts`)
 - talk LSP to a language server in memory (open, change, close documents; await published diagnostics, failing on an error the server logs; read highlighting decoded), or share one client among a file's tests → `connectedClient`, `sharedClient`, `TestClient` (`src/editor/lsp/server.test-kit.ts`)
 - run a property over every corpus and std module open in one language server, shared by a file's tests and ready once the server has checked them → `sharedCorpusClient`, `corpusDocuments` (`src/editor/lsp/corpus-client.test-kit.ts`)
-- state the diagnostics a language server must publish, as `ista check` reports them → `checked`, `projectProgram`, `uriOf` (`src/editor/lsp/diagnostics.test-kit.ts`)
+- state the diagnostics a language server must publish, as `ista check` reports them → `checked`, `projectProgram`, `fileUriOf` (`src/editor/lsp/diagnostics.test-kit.ts`)
 - read a signature help answer's active signature and parameter → `activeOf` (`src/editor/lsp/providers/signature-help.test-kit.ts`)
 - ask a language server for definitions or references by position, against the corpus project loaded apart → `definitionsAt`, `referencesAt`, `namesOf`, `positionOf` (`src/editor/lsp/providers/navigation/navigation.test-kit.ts`)
 - write a navigation test over in-memory modules, finding names as written and applying rename edits → `navigable`, `placeOf`, `edited` (`src/editor/language-service/navigation/navigation.test-kit.ts`)

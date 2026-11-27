@@ -80,8 +80,8 @@ tags: [reuse, language, modules, program, binder, names]
 - list the names visible at an offset, each with what it denotes there → `Bindings.visibleAt` (`src/compiler/binder/bindings.ts`)
 - bind code that sees its functions' types but none of their variables, a transient's initializer (§7.1), each hidden name explained, an enclosing function's own call among them (§16) → `Scope.fenced`, `Scope.enclosingOf` (`src/compiler/binder/module/scope.ts`)
 - find the module declaring any declaration, a local one included, inside the checker → `Checker.moduleOf` (`src/compiler/checker/wiring/program/program-checker.ts`, through `Bindings.declarationModuleOf`)
-- read a module's items, imports, roles or tree, or the bare variant an expected enum chooses, inside the checker → `CheckerContext.inputs` (`src/compiler/checker/wiring/program/program-inputs.ts`); whether a module is std → `Checker.isStd`
-- ask what an identifier denotes, the body holding a node, a written type's type or a type's members (tools, by position) → `Checker.lookup` (`src/compiler/checker/surface/denotation.ts`)
+- read a module's items, imports, roles or tree, or the bare variant an expected enum chooses, inside the checker → `CheckerContext.inputs` (`src/compiler/checker/contexts/context.ts`); whether a module is std → `Checker.isStd`
+- ask what an identifier denotes, the body holding a node, a written type's type or a type's members (tools, by position) → `Checker.lookup` (`src/compiler/checker/check.ts`), over `LookupQueries` (`src/compiler/checker/surface/denotation.ts`)
 - list bare variant candidates, look up a top-level/prelude name, or list every one → `Bindings.candidatesOf`, `Bindings.topLevelNamed`, `Bindings.topLevelNames` (`src/compiler/binder/bindings.ts`)
 - find the hidden variable an async function holds its own call in, which its name before a `.` reads (§16) → `Bindings.ownCallOf` (`src/compiler/binder/bindings.ts`)
 - identify an entity’s naming convention, including a local function → `conventionOf` (`src/compiler/binder/entities/index.ts`)
