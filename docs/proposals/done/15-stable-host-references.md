@@ -98,7 +98,7 @@ codecs are std Istalang functions), then the runtime turns that into plain JavaS
   of a codec's panic gain the `json.encode` frame.
 - **Runtime:** the identity module (both caches, forgetting), the two natives (remember holds,
   none in a test world), freezing and caching in `plainOfJson`. Outcomes
-  (`runtime/boundary/outbound.ts`) and extern arguments (`runtime/boundary/host-natives.ts`) both
+  (`runtime/boundary/outbound.ts`) and extern arguments (`runtime/host/boundary/host-natives.ts`) both
   go through it.
 - **Checker, Definition format, snapshots:** none. The caches are weak and never persisted.
 - **Cost:** a call and a weak-map lookup per part encoded; a hit makes re-encoding an unchanged

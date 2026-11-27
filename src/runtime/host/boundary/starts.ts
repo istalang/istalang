@@ -11,15 +11,15 @@
  *   deep, as the start ends.
  */
 
-import type { Definition } from '../../definition/tables/index.ts';
+import type { Definition } from '../../../definition/tables/index.ts';
 import {
   JsonError,
   jsonOfPlain,
   jsonTypeOf,
   plainOfJson,
-} from '../../definition/values/json-values.ts';
-import type { Value } from '../../definition/values/values.ts';
-import { Refusal } from '../refusal.ts';
+} from '../../../definition/values/json-values.ts';
+import type { Value } from '../../../definition/values/values.ts';
+import { Refusal } from '../../refusal.ts';
 
 type Startable = Pick<Definition, 'functions' | 'starts' | 'purpose'>;
 

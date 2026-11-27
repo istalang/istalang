@@ -30,14 +30,14 @@
  *   arguments spread and returning promises (cli/host-module.ts), and adapts them to it.
  */
 
-import { hasRole } from '../../definition/tables/types.ts';
+import { hasRole } from '../../../definition/tables/types.ts';
 import {
   JsonError,
   jsonOfPlain,
   jsonTypeOf,
   plainOfJson,
-} from '../../definition/values/json-values.ts';
-import type { Value } from '../../definition/values/values.ts';
+} from '../../../definition/values/json-values.ts';
+import type { Value } from '../../../definition/values/values.ts';
 import {
   type HostFilling,
   type Native,
@@ -45,8 +45,8 @@ import {
   type Natives,
   Panic,
   type WithFutures,
-} from '../natives.ts';
-import { Refusal } from '../refusal.ts';
+} from '../../natives.ts';
+import { Refusal } from '../../refusal.ts';
 
 /** What a host extern is told about the call it runs. */
 export interface HostCall {

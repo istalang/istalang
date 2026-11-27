@@ -17,7 +17,6 @@
 import { copied } from '../../definition/values/replacing.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import { withHost } from '../boundary/host-natives.ts';
 import type { LogRecord, StartOptions } from '../instance-state.ts';
 import type { ContextCall, Natives } from '../natives.ts';
 import { instanceSeed, seedBytes } from '../random-draws.ts';
@@ -34,6 +33,7 @@ import type { Spawning, TestingWorld, World } from '../run/world.ts';
 import { type Snapshot, snapshotFormat } from '../snapshot/format.ts';
 import { restore } from '../snapshot/restore.ts';
 import type { HostBinding } from './binding.ts';
+import { withHost } from './boundary/host-natives.ts';
 import { atCommit, type CommitSeams, commit, commitTerminated } from './commits.ts';
 import { LiveRuns } from './live-runs.ts';
 import { OpenRuntimes } from './open-runtimes.ts';

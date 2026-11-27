@@ -4,9 +4,9 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
-import { lines } from '../../compiler/parser/parse.test-kit.ts';
-import { recordingStore, testRuntime } from '../runtime.test-kit.ts';
+import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
+import { lines } from '../../../compiler/parser/parse.test-kit.ts';
+import { recordingStore, testRuntime } from '../../runtime.test-kit.ts';
 
 describe('extern signatures across deploys', () => {
   it('refuse a deploy that declares an extern its host provides with another type', () => {

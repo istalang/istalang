@@ -4,11 +4,11 @@
  * `istalang/live` through it) and a test's world (testing/test-world.ts).
  */
 
-import type { HostExterns } from '../boundary/host-natives.ts';
 import type { Clock } from '../clock.ts';
 import type { LogRecord } from '../instance-state.ts';
 import type { Natives } from '../natives.ts';
 import type { InstanceStore } from '../store.ts';
+import type { HostExterns } from './boundary/host-natives.ts';
 
 /**
  * The natives of the std, the host's externs written against JSON, its clock, its secret seed,

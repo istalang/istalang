@@ -177,10 +177,10 @@ Spec: `docs/spec.md` · Architecture: `docs/arch/architecture.md` · Tracker: `d
 ## 6. Cross-Module Dependencies That Should Be Extracted and Shared
 
 1. **Generic persistence envelope & canonical JSON codec inside `src/definition/` (`src/definition/formats/codec.ts`, `src/definition/formats/format.ts`)**
-   - `src/runtime/snapshot/snapshot.ts` and `src/runtime/boundary/extern-signatures.ts` import `defineFormat`, `FormatError`, and `contentHashText` from `src/definition/`.
+   - `src/runtime/snapshot/snapshot.ts` and `src/runtime/host/boundary/extern-signatures.ts` import `defineFormat`, `FormatError`, and `contentHashText` from `src/definition/`.
    - `codec.ts` and `format.ts` are generic canonical-JSON (`lossless-json` + sorted keys + SHA-256 + `{format, version, body}` Zod envelope) persistence utilities with no dependency on bytecode Definitions.
 2. **Stdlib `json.Json` enum marshalling inside `src/definition/values/json-values.ts`**
-   - `src/definition/values/json-values.ts` hard-codes `wellKnown.json` (`'json.Json'`) and its 7 variant names (`Null`, `Bool`, `Integer`, `Number`, `Text`, `List`, `Object`), and is imported by both `src/stdlib/json/natives.ts` and `src/runtime/boundary/`.
+   - `src/definition/values/json-values.ts` hard-codes `wellKnown.json` (`'json.Json'`) and its 7 variant names (`Null`, `Bool`, `Integer`, `Number`, `Text`, `List`, `Object`), and is imported by both `src/stdlib/json/natives.ts` and `src/runtime/host/boundary/`.
 3. **Duplicate UTF-16 code-unit comparator in `src/foundation/language/values/index.ts` and `src/definition/formats/codec.ts`**
    - `byCodeUnits` (`src/foundation/language/values/index.ts`) and `compareCodeUnits` (`src/definition/formats/codec.ts`) are identical functions (`definition` already lists `language` in `foundation` in `.dependency-cruiser.mjs`).
 4. **Cross-feature imports inside `src/compiler/checker/`**

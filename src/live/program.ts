@@ -7,8 +7,8 @@
  *   its Definition with its hash, the toolchain's own, so it is decoded alone: neither validated
  *   nor encoded again to key it.
  * - A start names a function by key, `main` without one, with its arguments as JSON and the host's
- *   externs written against JSON (`HostExterns`, runtime/boundary/host-natives.ts). What doesn't fit
- *   refuses it before anything runs.
+ *   externs written against JSON (`HostExterns`, runtime/host/boundary/host-natives.ts). What
+ *   doesn't fit refuses it before anything runs.
  * - It settles at the run's end with how it ended, with the records it logged. It reaches no Node
  *   built-in, so a browser runs it as a process does: time is the platform's clock, and its seed
  *   the platform's random bytes unless the host gives one.
@@ -16,8 +16,8 @@
 
 import type { EmittedProgram } from '../codegen/emit.ts';
 import { embeddedDefinition } from '../definition/definition.ts';
-import type { HostExterns } from '../runtime/boundary/host-natives.ts';
 import { type Clock, realTime } from '../runtime/clock.ts';
+import type { HostExterns } from '../runtime/host/boundary/host-natives.ts';
 import type { LogRecord } from '../runtime/instance-state.ts';
 import { type LiveEnd, startLive } from '../runtime/program.ts';
 import { seedBytes } from '../runtime/random-draws.ts';

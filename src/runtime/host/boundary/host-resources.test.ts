@@ -7,10 +7,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
-import { lines } from '../../compiler/parser/parse.test-kit.ts';
-import { ManualClock } from '../clock.ts';
-import { recordingStore, startToEnd, testRuntime } from '../runtime.test-kit.ts';
+import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
+import { lines } from '../../../compiler/parser/parse.test-kit.ts';
+import { ManualClock } from '../../clock.ts';
+import { recordingStore, startToEnd, testRuntime } from '../../runtime.test-kit.ts';
 import type { HostExterns } from './host-natives.ts';
 
 /** The declarations of a lease the host gives and releases. */
