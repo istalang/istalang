@@ -18,11 +18,16 @@
  *   standing at a `call`: the host's stack runs out anywhere in the cycle, a runtime helper an
  *   instruction calls included, so its innermost frame alone would depend on the stack's depth when
  *   the run began, which a segment run again doesn't share (§18).
+ * - Traces are printed here alone, whatever keeps the frames, so a trace reads the same wherever
+ *   it is printed: one line per frame, innermost first, naming the function and its source
+ *   location. A runtime has no source text, so a location comes from an offset and its module's
+ *   line starts (docs/arch/definition.md, "Types and locations"); lines and columns count from 1,
+ *   as editors show them.
  */
 
 import type { CodeFunction } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
-import { callerTraceText, type TracedFrame, traceText } from '../../definition/traces.ts';
+import { positionIn } from '../../foundation/text/line-map.ts';
 import { exhaustsStack, panicOf, wholeStack } from '../natives/panic.ts';
 
 /** A stack frame's location: where it is, then its line and column. */
@@ -133,4 +138,41 @@ function locations(stack: string | undefined): { readonly where: string; readonl
     const groups = frameLocation.exec(frame)?.groups;
     return groups?.where === undefined ? [] : [{ where: groups.where, line: Number(groups.line) }];
   });
+}
+
+/** What a trace reads of a frame: its function, where it stands, and whether in its prologue. */
+interface TracedFrame {
+  readonly name: string;
+  readonly module: number;
+  /** The offset in its module's source of the instruction it is at. */
+  readonly offset: number;
+  /** Whether it is computing a default, before its body begins (§6.1). */
+  readonly inPrologue: boolean;
+}
+
+/** What locating an offset reads of a program: its modules' line starts. */
+type Located = Pick<Definition, 'modules'>;
+
+/** The trace of `frames`, innermost first. */
+function traceText(program: Located, frames: readonly TracedFrame[]): string {
+  return frames
+    .map((frame) => `at ${frame.name} (${locationOf(program, frame.module, frame.offset)})`)
+    .join('\n');
+}
+
+/**
+ * The trace of the code a default gives its value to (§5.2, §12): `frames` without the innermost
+ * while it computes a default in its prologue, so the call or literal leaving the default out is
+ * the trace's first frame; any other innermost frame is kept.
+ */
+function callerTraceText(program: Located, frames: readonly TracedFrame[]): string {
+  const [innermost, ...callers] = frames;
+  return traceText(program, innermost?.inPrologue === true ? callers : frames);
+}
+
+/** `module:line:column` of an offset in a module's source. */
+export function locationOf(program: Located, module: number, offset: number): string {
+  const { id, lineStarts } = program.modules[module] ?? { id: '?', lineStarts: [0] };
+  const { line, column } = positionIn(lineStarts, offset);
+  return `${id}:${line + 1}:${column + 1}`;
 }

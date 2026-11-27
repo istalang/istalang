@@ -7,8 +7,8 @@
 import type { Label } from '../../../definition/operands.ts';
 import { parkAt } from '../../../definition/tables/functions.ts';
 import type { Definition } from '../../../definition/tables/index.ts';
-import { locationOf } from '../../../definition/traces.ts';
 import type { WaitingPoint } from '../../instance-state.ts';
+import { locationOf } from '../../run/traces.ts';
 import type { Resident } from './resident.ts';
 
 /** Where a frame parked at the `park` labeled `at` waits; undefined before it first parks. */

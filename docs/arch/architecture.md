@@ -317,7 +317,7 @@ src/
                         the function table and types), operands and extern keys; values/ (persisted values, read through their
                         declarations, JSON as values, their `==` and map keys, instance handles, a value rebuilt with parts
                         replaced: replacing.ts, the JSON each value was written as, which `json.encode` gives again on every
-                        runtime: written-json.ts); trace text (traces.ts); formats/ (the canonical JSON codec and the versioned
+                        runtime: written-json.ts); formats/ (the canonical JSON codec and the versioned
                         envelope every persisted text goes through); validation/ (what load checks beyond the shapes: every
                         index the tables hold inside its table and no handle in a constant (references.ts), each code entry's
                         operands, the entries a purpose names held to the call rule (index.ts), every owned register let go of
@@ -353,7 +353,7 @@ src/
                         runs meet through); instances.ts (an instance, and how its end crosses: a plain ending); lifetimes.ts
                         (counts, shared marks, rounds newest first, natives' results adopted by type, restored holders);
                         natives.ts and run-primitives.ts (natives bound with their capabilities; the run's own primitives, the `run` capability);
-                        traces.ts (a JavaScript stack read as the program's frames)
+                        traces.ts (a JavaScript stack read as the program's frames, and printed as a trace)
   stdlib/               std-sources.ts: the one list of std modules, each name with its embedded source, where a module's name is spelled unless the language names it by role; stdlib-loader.ts: the std ModuleLoader (simple name → source) and the roles, read from the list alone, so compiling imports no native (a cruiser rule); std-modules.ts: each module with its natives (std-module.ts: natives built from keys bound to the name, which key its functions and its own types); natives.ts: every std native in one table, derived from the list; values/arguments.ts: the values natives read; values/results.ts: what they return, built as the declared result says; positions.ts: what an index, a range, `at` and `slice` select of an array or a string; prelude/ and one folder per std module: <module>.ista + natives.ts when it has any (keys built by definition/extern-key.ts, as lowering's are; futures, resolvers, waits and slots are the prelude's own Istalang, over the run's own primitives, the `run` capability its natives in prelude/run-natives.ts call)
   formatter/            SyntaxTree → canonical text (format.ts, the `istalang/formatter` entry): one printer table per family of
                         constructs, comments/ (the comments printed, and the node each prints with: comment-placement.ts),
