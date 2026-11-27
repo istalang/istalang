@@ -43,7 +43,7 @@ import type { FlowWriter } from '../writer.ts';
 import { type FlowPosition, usesOf } from './uses.ts';
 
 /** What deciding a flow's held reads needs to know beyond the flow. */
-export interface ReadFacts {
+interface ReadFacts {
   /** Whether code other than the flow's own reaches what variable `value` holds. */
   readonly reachable: (value: ValueId) => boolean;
 }

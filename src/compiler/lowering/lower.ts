@@ -33,7 +33,7 @@ import { DefinitionTables } from './tables/tables.ts';
  * What a caller may choose of a lowering: the std lowering to take entries over from, the
  * process's by default; and the order entries are lowered in, which a Definition never shows.
  */
-export interface LoweringOptions {
+interface LoweringOptions {
   readonly std?: StdLowering;
   readonly order?: PendingOrder;
 }

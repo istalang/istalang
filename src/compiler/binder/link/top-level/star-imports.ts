@@ -27,7 +27,7 @@ import type { LinkedModules } from './exported.ts';
 import { reusesPrelude } from './rules.ts';
 
 /** What one module's `*` imports read: the module an import loaded, and that module's exports. */
-export interface StarImportSources {
+interface StarImportSources {
   readonly loadedBy: (declaration: ImportDeclaration) => ModuleId | undefined;
   readonly exportsOf: (module: ModuleId) => ReadonlyMap<string, Entity> | undefined;
 }

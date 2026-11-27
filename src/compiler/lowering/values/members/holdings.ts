@@ -37,7 +37,7 @@ import { variantAt } from '../variant-values.ts';
  * it; in the variant of the holder `union`'s member `variant`, its own or its literal's base; or
  * inside the `any` member `variant` of `union` that may hold it.
  */
-export type Holding =
+type Holding =
   | { readonly kind: 'itself' }
   | { readonly kind: 'inAny'; readonly any: AnyType }
   | { readonly kind: 'variant'; readonly union: UnionType; readonly variant: Type }

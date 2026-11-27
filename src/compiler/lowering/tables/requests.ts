@@ -17,7 +17,7 @@ import { withPushed } from '../../../foundation/structures/stack.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 
 /** A kind of table a request asks of, as references are renumbered by. */
-export type RequestKind = keyof Renumbering;
+type RequestKind = keyof Renumbering;
 
 /** A request for an entry of a table, by its index there. */
 export interface TableRequest {

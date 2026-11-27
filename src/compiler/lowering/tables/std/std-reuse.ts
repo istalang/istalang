@@ -33,7 +33,7 @@ import type {
 } from './kept-entries.ts';
 
 /** What a program's tables give the std lowering to read and write through. */
-export interface StdReuseSeams {
+interface StdReuseSeams {
   readonly checker: LoweringChecker;
   readonly identities: EntryIdentities;
   readonly functions: FunctionTable;
@@ -44,7 +44,7 @@ export interface StdReuseSeams {
 }
 
 /** The tables a Definition numbers by position, as `StdReuse.offer` reads them. */
-export interface NumberedTables {
+interface NumberedTables {
   readonly functionKeys: readonly string[];
   readonly modules: readonly { readonly id: ModuleId }[];
   readonly constants: readonly Value[];

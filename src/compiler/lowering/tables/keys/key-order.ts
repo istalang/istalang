@@ -20,7 +20,7 @@ import { value } from '../../../../definition/values/values.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 
 /** The spelled keys of a Definition's functions and types, in the order it numbers them so far. */
-export interface SpelledKeys {
+interface SpelledKeys {
   readonly functions: readonly string[];
   readonly types: readonly string[];
 }
