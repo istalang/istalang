@@ -64,7 +64,7 @@ import { mentionsError } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
-import { namedType } from '../../types/written/named-types.ts';
+import { namedType } from '../../types/written/names/named-types.ts';
 import { checkValueCall, valueParameterTypes } from '../closures/value-calls.ts';
 import {
   keyMissed,

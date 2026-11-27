@@ -61,7 +61,7 @@ import {
 } from '../../../surface/checked-pattern.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../../types/type/primitives.ts';
-import type { PatternName } from '../../../types/written/pattern-types.ts';
+import type { PatternName } from '../../../types/written/patterns/pattern-types.ts';
 import { anyShape, guardShape, nothingShape, type Shape } from '../exhaustiveness/shape-forms.ts';
 import { type PatternHead, resolveHead } from './covers.ts';
 import { partSelected, sameNames } from './kinds/alternatives.ts';

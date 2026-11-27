@@ -1,7 +1,8 @@
 /**
- * What a pattern covers (proposal 21 design 7, Rule 9): the values it may match, and those every one
- * of which it matches, so a case taking them leaves the rest to later ones (Rule 14.4). Its one
- * judge is the meet with the part's own type (types/written/pattern-types.ts `coverJudged`).
+ * What a pattern covers (proposal 21 design 7, Rule 9): the values it may match, and those every
+ * one of which it matches, so a case taking them leaves the rest to later ones (Rule 14.4). Its one
+ * judge is the meet with the part's own type (types/written/patterns/pattern-types.ts
+ * `coverJudged`).
  *
  * - A literal covers its literal type, surely; `none` covers `None`. A Float literal has no literal
  *   type (§4.3), so it covers every `Float`, surely none of them.
@@ -40,7 +41,7 @@ import type { BodyContext } from '../../../contexts/body-context.ts';
 import { numericType } from '../../../surface/constant-form.ts';
 import { comparisonOf } from '../../../surface/equality-fit.ts';
 import { constructorsOf } from '../../../types/algebra/constructors-of.ts';
-import { type CoverJudged, coverJudged } from '../../../types/algebra/coverage.ts';
+import { type CoverJudged, coverJudged } from '../../../types/algebra/patterns/coverage.ts';
 import { numericDiagnostic } from '../../../types/fitting/fit/numeric/diagnostics.ts';
 import type { NominalType, Type } from '../../../types/type/index.ts';
 import { floatType, neverType, noneType } from '../../../types/type/primitives.ts';
@@ -49,7 +50,7 @@ import {
   type PatternName,
   patternName,
   variantOwners,
-} from '../../../types/written/pattern-types.ts';
+} from '../../../types/written/patterns/pattern-types.ts';
 import { writtenLiteral } from '../../../types/written/written-literals.ts';
 
 /**

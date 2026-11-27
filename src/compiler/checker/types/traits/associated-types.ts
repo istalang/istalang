@@ -19,7 +19,7 @@ import { aliasedAs } from '../type/alias-uses.ts';
 import { isMatchAlias } from '../type/computed-types.ts';
 import type { Type } from '../type/index.ts';
 import { errorType, isPrimitive } from '../type/primitives.ts';
-import { aliasAtArguments } from '../written/type-match.ts';
+import { aliasAtArguments } from '../written/matches/type-match.ts';
 import { associatedDeclarationsOn } from './known-constraints.ts';
 
 /**

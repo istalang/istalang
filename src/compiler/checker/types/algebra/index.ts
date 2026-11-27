@@ -37,11 +37,11 @@ import { tupleElements } from '../type/tuples.ts';
 import { typeChildren, withTypeChildren } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import type { AlgebraRules } from './algebra-rules.ts';
-import { componentOf } from './descriptors.ts';
+import { componentOf } from './emptiness/descriptors.ts';
 import { mergedUnionOf, withoutWithin } from './inclusion.ts';
 import { byKey } from './keys.ts';
+import { sampleIn } from './patterns/samples.ts';
 import { areDisjoint, emptyTogether, equivalent, isBelow, isEmpty } from './questions.ts';
-import { sampleIn } from './samples.ts';
 
 /** Whether `type` may hold `none`: `type & None` isn't empty. */
 export function mayBeNone(type: Type, rules: AlgebraRules): Answer {

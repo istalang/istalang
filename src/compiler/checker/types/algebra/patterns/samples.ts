@@ -2,18 +2,19 @@
  * A value of a type, named by a type of that one value (a literal, `None`, `Unit`, a tuple of
  * these), for a message to show (proposal 21 design 7: exhaustiveness asks it for an open leaf).
  *
- * - It reads the descriptor (descriptors.ts): the first clause naming a value names the sample.
- * - A clause of one base takes its least listed value, else the first left of `0, 1, …` or
- *   `"", "a", …` (basic-sets.ts); a product clause one value per item, taking the first branch of
- *   CDuce's decomposition (components.ts) that names one.
+ * - It reads the descriptor (emptiness/descriptors.ts): the first clause naming a value names the
+ *   sample.
+ * - A clause of one base takes its least listed value, else the first left of `0, 1, …` or `"",
+ *   "a", …` (emptiness/basic-sets.ts); a product clause one value per item, taking the first branch
+ *   of CDuce's decomposition (emptiness/components.ts) that names one.
  * - A nominal, function, `any` or open value has no such type, and neither has a clause whose
  *   negatives are meets or differences, which naming would have to split: none is named.
  */
 
-import type { Type } from '../type/index.ts';
-import { tupleType } from '../type/tuples.ts';
-import { basicSample } from './basic-sets.ts';
-import { baseNameOf, componentOf, descriptorOf, productOf } from './descriptors.ts';
+import type { Type } from '../../type/index.ts';
+import { tupleType } from '../../type/tuples.ts';
+import { basicSample } from '../emptiness/basic-sets.ts';
+import { baseNameOf, componentOf, descriptorOf, productOf } from '../emptiness/descriptors.ts';
 
 /** A value of every type of `pos` and of no type of `neg`, as the banner says. */
 export function sampleIn(pos: readonly Type[], neg: readonly Type[]): Type | undefined {
@@ -80,7 +81,7 @@ function itemOf(atom: Type, index: number): Type {
   return atom.kind === 'tuple' ? (atom.elements[index] ?? atom) : atom;
 }
 
-/** One item of a product clause, as components.ts splits it. */
+/** One item of a product clause, as emptiness/components.ts splits it. */
 interface Item {
   readonly pos: readonly Type[];
   readonly neg: readonly Type[];

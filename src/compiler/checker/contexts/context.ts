@@ -52,8 +52,8 @@ import type {
   AssociatedBounds,
   StructConstraintModel,
 } from '../types/type/struct-constraint-model.ts';
-import type { StaticOwner } from '../types/written/named-types.ts';
-import type { TypeMatchQueries } from '../types/written/type-match.ts';
+import type { TypeMatchQueries } from '../types/written/matches/type-match.ts';
+import type { StaticOwner } from '../types/written/names/static-owners.ts';
 import type { UseSite } from './use-site.ts';
 
 /** A declaration an instantiation gives type arguments: a function, a nominal type or an alias. */

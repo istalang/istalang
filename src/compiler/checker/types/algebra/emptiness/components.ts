@@ -3,7 +3,7 @@
  * function types, each asking its parts' questions inside the question asking it (`Question`).
  *
  * - A product (a tuple by its arity, a shape by its fields) is a set of item tuples, its items
- *   covariant (../type/form-variance.ts): its values without a negative product's are those
+ *   covariant (../../type/form-variance.ts): its values without a negative product's are those
  *   differing from it at some item, one branch per item (CDuce's decomposition).
  * - A nominal or function value has one type, its own, and is a value of every type above it. So a
  *   clause of instances (or function types) holds the values below each of them, the instance their
@@ -14,8 +14,8 @@
  *   enum where every variant has a field that is; an extern type never, whatever its arguments.
  */
 
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { sameNormalForm } from '../identity/identity.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import { sameNormalForm } from '../../identity/identity.ts';
 import {
   type Answer,
   answerFor,
@@ -28,20 +28,20 @@ import {
   someAnswer,
   someAsked,
   yesAnswer,
-} from '../type/answers.ts';
+} from '../../type/answers.ts';
 import {
   argumentVariances,
   childVariances,
   type FormVariance,
   type StructuralForm,
   sameArity,
-} from '../type/form-variance.ts';
-import type { FunctionType, NominalType, Type } from '../type/index.ts';
-import { qualifierMeet } from '../type/mark-orders.ts';
-import { isPrimitive } from '../type/primitives.ts';
-import { typeChildren } from '../type/type-children.ts';
-import type { NominalParts } from '../type/type-rules.ts';
-import type { Question } from './algebra-rules.ts';
+} from '../../type/form-variance.ts';
+import type { FunctionType, NominalType, Type } from '../../type/index.ts';
+import { qualifierMeet } from '../../type/mark-orders.ts';
+import { isPrimitive } from '../../type/primitives.ts';
+import { typeChildren } from '../../type/type-children.ts';
+import type { NominalParts } from '../../type/type-rules.ts';
+import type { Question } from '../algebra-rules.ts';
 
 /** One item of a product clause: the types its values are of, and those they are of none of. */
 interface Item {

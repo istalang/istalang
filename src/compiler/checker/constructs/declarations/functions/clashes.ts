@@ -27,8 +27,8 @@
  * A module's functions are compared with each other and with the prelude's of the same name, which
  * they join (§13.1): what the prelude exports, never a private function or an import of its own; a
  * static function with the others declared on what its owner names, as
- * types/written/named-types.ts keys it, so an alias's are its type's (§4.6). A clash is reported
- * at the later declaration.
+ * types/written/names/named-types.ts keys it, so an alias's are its type's (§4.6). A clash is
+ * reported at the later declaration.
  */
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';

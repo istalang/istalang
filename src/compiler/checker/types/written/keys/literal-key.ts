@@ -4,29 +4,29 @@
  * operand and a difference only removes values from its left side. Fitting decides membership.
  */
 
-import type { ModuleId } from '../../../program/module-ids.ts';
-import type { CheckerContext } from '../../contexts/context.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
 import {
   declaredFieldAtKey,
   distinctFields,
   type KeySource,
   type LiteralKey,
   nameableField,
-} from '../../surface/checked-field.ts';
-import { unionOf } from '../algebra/index.ts';
-import { awaitsInstantiation } from '../parts/knowing.ts';
+} from '../../../surface/checked-field.ts';
+import { unionOf } from '../../algebra/index.ts';
+import { awaitsInstantiation } from '../../parts/knowing.ts';
 import {
   type AssociatedUse,
   aliasedAs,
   type DeclaredAliasUse,
   type KeysUse,
   type OperatorUse,
-} from '../type/alias-uses.ts';
-import { ownAssociatedType } from '../type/computed-types.ts';
-import type { Type } from '../type/index.ts';
-import { literalType } from '../type/literals.ts';
-import type { TypeRules } from '../type/type-rules.ts';
-import { aliasAtArguments } from './type-match.ts';
+} from '../../type/alias-uses.ts';
+import { ownAssociatedType } from '../../type/computed-types.ts';
+import type { Type } from '../../type/index.ts';
+import { literalType } from '../../type/literals.ts';
+import type { TypeRules } from '../../type/type-rules.ts';
+import { aliasAtArguments } from '../matches/type-match.ts';
 
 const text: LiteralKey = { nameable: true, fields: [] };
 

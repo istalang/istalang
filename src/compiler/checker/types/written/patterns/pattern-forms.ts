@@ -13,20 +13,20 @@
  * is no pattern's, whatever it reduces to.
  */
 
-import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
-import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
-import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type { NamedType, TypeNode } from '../../../syntax/types/index.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { isTestable, optionalOf, unionOf } from '../algebra/index.ts';
-import { outerLayoutOf, unfolded } from '../type/computed-types.ts';
-import { membersOf, type Type } from '../type/index.ts';
-import { neverType } from '../type/primitives.ts';
-import { tupleElements, tupleType } from '../type/tuples.ts';
-import { namedPathOf } from './named-paths.ts';
+import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
+import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
+import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
+import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { isTestable, optionalOf, unionOf } from '../../algebra/index.ts';
+import { outerLayoutOf, unfolded } from '../../type/computed-types.ts';
+import { membersOf, type Type } from '../../type/index.ts';
+import { neverType } from '../../type/primitives.ts';
+import { tupleElements, tupleType } from '../../type/tuples.ts';
+import { namedPathOf } from '../names/named-paths.ts';
+import type { Written } from '../written.ts';
 import { namedSelection, selectionRefused } from './named-selection.ts';
 import { kindMembers, patternName } from './pattern-types.ts';
-import type { Written } from './written.ts';
 
 /** Where a type right of `-` is written: the written place, and how a type written there reads. */
 interface Covering extends Written {

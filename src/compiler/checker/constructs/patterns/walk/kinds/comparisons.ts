@@ -27,7 +27,7 @@ import { typeMismatchOf } from '../../../../types/fitting/fit/index.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { isPrimitive, noneType } from '../../../../types/type/primitives.ts';
-import { nameNodeOf } from '../../../../types/written/named-types.ts';
+import { nameNodeOf } from '../../../../types/written/names/named-types.ts';
 import { anyShape, guardShape, type Shape } from '../../exhaustiveness/shape-forms.ts';
 import { literalShape, memberShape, nullaryShape } from '../../exhaustiveness/shapes.ts';
 import type { ValuePart } from '../parts.ts';

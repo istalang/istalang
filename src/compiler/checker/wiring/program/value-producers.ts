@@ -14,7 +14,7 @@ import { wholeBindingName } from '../../../syntax/statements/targets.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { isValueExpression } from '../../surface/checked-fit.ts';
 import { isPrimitive } from '../../types/type/primitives.ts';
-import { nameNodeOf } from '../../types/written/named-types.ts';
+import { nameNodeOf } from '../../types/written/names/named-types.ts';
 
 export function valueProducers(
   entries: CheckerContext['entries'],

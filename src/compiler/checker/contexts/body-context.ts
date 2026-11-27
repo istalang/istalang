@@ -199,7 +199,7 @@ export interface BodyContext extends CheckedModule {
    */
   /**
    * Records what checking chose `name` to denote, where binding left it open: a bare variant
-   * (types/written/named-types.ts), a block's `it` (constructs/closures/blocks.ts).
+   * (types/written/names/named-types.ts), a block's `it` (constructs/closures/blocks.ts).
    */
   readonly recordChosen: (name: Identifier, entity: Entity) => void;
   /** What checking chose `name` to denote; undefined for one not checked yet or bound whole. */

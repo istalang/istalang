@@ -1,9 +1,9 @@
 /**
- * A name that refers (§11.3): a variant, tested whatever its fields hold, and warned of where it has
- * any but `Unit` ones at the part's type arguments, which `V(...)` says it leaves; a type, a struct
- * without fields among them, which matches every value of the part's own type with no test, as `_`
- * does (types/written/pattern-types.ts); or a top-level constant (named qualified, since a bare
- * camelCase name binds), compared with `==` and acting as a guard for exhaustiveness.
+ * A name that refers (§11.3): a variant, tested whatever its fields hold, and warned of where it
+ * has any but `Unit` ones at the part's type arguments, which `V(...)` says it leaves; a type, a
+ * struct without fields among them, which matches every value of the part's own type with no test,
+ * as `_` does (types/written/patterns/pattern-types.ts); or a top-level constant (named qualified,
+ * since a bare camelCase name binds), compared with `==` and acting as a guard for exhaustiveness.
  */
 
 import type { NamePattern } from '../../../../../syntax/patterns/index.ts';
@@ -11,8 +11,14 @@ import { lastName } from '../../../../../syntax/tree/node.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { sameNormalForm } from '../../../../types/identity/identity.ts';
 import { unitType } from '../../../../types/type/primitives.ts';
-import { needsInstance, selectionRefused } from '../../../../types/written/named-selection.ts';
-import { namesOwnType, type PatternName } from '../../../../types/written/pattern-types.ts';
+import {
+  needsInstance,
+  selectionRefused,
+} from '../../../../types/written/patterns/named-selection.ts';
+import {
+  namesOwnType,
+  type PatternName,
+} from '../../../../types/written/patterns/pattern-types.ts';
 import { anyShape, guardShape } from '../../exhaustiveness/shape-forms.ts';
 import type { HeadReading, JudgedCover } from '../covers.ts';
 import { otherTypeNamed, type ValuePart } from '../parts.ts';

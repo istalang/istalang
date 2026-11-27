@@ -46,8 +46,8 @@ import { awaitedOf } from '../../../types/type/futures.ts';
 import { nominalType, parameterType, type Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { arrayElement } from '../../../types/type/well-known.ts';
-import { nominalEntityOf } from '../../../types/written/named-types.ts';
-import { patternTypeOf } from '../../../types/written/pattern-types.ts';
+import { nominalEntityOf } from '../../../types/written/names/named-types.ts';
+import { patternTypeOf } from '../../../types/written/patterns/pattern-types.ts';
 
 /** Where a function's defaults are checked: one body, seeing each parameter once declared. */
 export interface DefaultValues {

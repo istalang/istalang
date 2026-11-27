@@ -7,21 +7,21 @@
  * other from the node's ancestors.
  */
 
-import type { ModuleId } from '../../../program/module-ids.ts';
-import type { Field } from '../../../syntax/declarations/fields.ts';
-import { validFields } from '../../../syntax/declarations/fields.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { DeclaredStruct } from '../../../syntax/declarations/structs.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { Field } from '../../../../syntax/declarations/fields.ts';
+import { validFields } from '../../../../syntax/declarations/fields.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import type { DeclaredStruct } from '../../../../syntax/declarations/structs.ts';
 import type {
   EnumDeclaration,
   TraitDeclaration,
-} from '../../../syntax/declarations/type-declarations.ts';
-import type { Invalid } from '../../../syntax/tree/node.ts';
-import type { TypeNode } from '../../../syntax/types/index.ts';
-import type { StructType } from '../../../syntax/types/structs.ts';
-import type { CheckerContext } from '../../contexts/context.ts';
-import type { FieldMember, Type } from '../type/index.ts';
-import { errorType } from '../type/primitives.ts';
+} from '../../../../syntax/declarations/type-declarations.ts';
+import type { Invalid } from '../../../../syntax/tree/node.ts';
+import type { TypeNode } from '../../../../syntax/types/index.ts';
+import type { StructType } from '../../../../syntax/types/structs.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
+import type { FieldMember, Type } from '../../type/index.ts';
+import { errorType } from '../../type/primitives.ts';
 
 /** What declares a field: a struct, an enum through one of its variants, a shape or a trait. */
 export type FieldOwner = DeclaredStruct | EnumDeclaration | StructType | TraitDeclaration;

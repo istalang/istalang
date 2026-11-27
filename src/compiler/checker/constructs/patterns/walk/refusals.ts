@@ -12,7 +12,7 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { PartBinding } from '../../../surface/checked-pattern.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { namesOwnType } from '../../../types/written/pattern-types.ts';
+import { namesOwnType } from '../../../types/written/patterns/pattern-types.ts';
 import { anyShape, guardShape, type Shape } from '../exhaustiveness/shape-forms.ts';
 import type { PatternHead } from './covers.ts';
 import type { ItemTaking } from './kinds/arrays.ts';

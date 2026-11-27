@@ -4,14 +4,14 @@
  * order. After it admits a question, descriptor growth and the work of deciding its clauses
  * have their own limits (descriptors.ts, emptiness.ts).
  *
- * - A recursive type is built from its graph's parts (../type/type-children.ts), which hold no
+ * - A recursive type is built from its graph's parts (../../type/type-children.ts), which hold no
  *   recursive type, so the measure ends.
  */
 
-import { memo } from '../../../../foundation/structures/memo/index.ts';
-import { typeKeys } from '../identity/type-keys.ts';
-import type { Type } from '../type/index.ts';
-import { typeChildren } from '../type/type-children.ts';
+import { memo } from '../../../../../foundation/structures/memo/index.ts';
+import { typeKeys } from '../../identity/type-keys.ts';
+import type { Type } from '../../type/index.ts';
+import { typeChildren } from '../../type/type-children.ts';
 
 /** How many distinct types a question's types may be built from. */
 const mostTypes = 20_000;

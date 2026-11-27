@@ -5,8 +5,9 @@
  *
  * - A tuple pattern takes a tuple of exactly its size; a struct pattern a struct value, its own
  *   type named or taken with `struct{…}`, as a `struct{…}` literal takes the expected type (§5.2).
- *   A name names the value's type as a type pattern's does (types/written/pattern-types.ts):
- *   through an alias, and a generic struct without its arguments, which the value has.
+ *   A name names the value's type as a type pattern's does
+ *   (types/written/patterns/pattern-types.ts): through an alias, and a generic struct without its
+ *   arguments, which the value has.
  * - A part of a value already in error has the error type, so each mistake is reported once.
  */
 
@@ -23,7 +24,7 @@ import { typeText } from '../../../types/text/type-text.ts';
 import { outerLayoutOf, unfolded } from '../../../types/type/computed-types.ts';
 import type { FieldMember, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { namesOwnType, type PatternType } from '../../../types/written/pattern-types.ts';
+import { namesOwnType, type PatternType } from '../../../types/written/patterns/pattern-types.ts';
 import type { HeadName } from './covers.ts';
 import type { Reporting } from './taking.ts';
 

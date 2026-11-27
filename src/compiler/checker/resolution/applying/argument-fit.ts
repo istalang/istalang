@@ -16,7 +16,7 @@ import { type Substitution, substitute } from '../../types/parts/substitution.ts
 import { typeText } from '../../types/text/type-text.ts';
 import type { LiteralType, Type } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
-import { givenKeyType } from '../../types/written/key-types.ts';
+import { givenKeyType } from '../../types/written/keys/key-types.ts';
 import type { Taken } from '../choosing/applicability.ts';
 import type { CallArgument } from '../choosing/call-arguments.ts';
 import type { Application } from '../choosing/choice.ts';

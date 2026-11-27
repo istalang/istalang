@@ -12,22 +12,22 @@
  *   meeting that constraint, so its keys and fields are known there as a constrained parameter's.
  */
 
-import type { Entity } from '../../../binder/entities/index.ts';
+import type { Entity } from '../../../../binder/entities/index.ts';
 import type {
   AliasDeclaration,
   TypeAliasDeclaration,
-} from '../../../syntax/declarations/type-declarations.ts';
-import type { SyntaxNode } from '../../../syntax/tree/index.ts';
-import type { Identifier } from '../../../syntax/tree/node.ts';
-import type { InferType, NamedType } from '../../../syntax/types/index.ts';
-import { matchPlaceOf } from '../../../syntax/types/type-matches.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { aliasedAs } from '../type/alias-uses.ts';
-import { ownAssociatedType } from '../type/computed-types.ts';
-import { type NominalDeclaration, parameterType, type Type } from '../type/index.ts';
-import { errorType } from '../type/primitives.ts';
+} from '../../../../syntax/declarations/type-declarations.ts';
+import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
+import type { Identifier } from '../../../../syntax/tree/node.ts';
+import type { InferType, NamedType } from '../../../../syntax/types/index.ts';
+import { matchPlaceOf } from '../../../../syntax/types/type-matches.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { aliasedAs } from '../../type/alias-uses.ts';
+import { ownAssociatedType } from '../../type/computed-types.ts';
+import { type NominalDeclaration, parameterType, type Type } from '../../type/index.ts';
+import { errorType } from '../../type/primitives.ts';
+import { reportWritten, type Written } from '../written.ts';
 import { matchUse, structCaseOf } from './type-match.ts';
-import { reportWritten, type Written } from './written.ts';
 
 /**
  * The unreduced use `node` writes of a type `match` alias inside a type `match`, given the

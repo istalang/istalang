@@ -20,11 +20,11 @@
  * - The prelude's `Fn<Args, Result, Kind, Send>` names the function type it is, built through the
  *   one constructor (`fnType`), its `Args` a tuple or a pack, reported otherwise.
  * - Fields, of a struct, an enum's variant or an anonymous struct type, resolve in the module
- *   writing them (declared-fields.ts).
+ *   writing them (keys/declared-fields.ts).
  * - A path past the type it names reaches its associated types, `T.Data`, and so does `.Name` after
  *   type arguments, `Field<Int>.Data` (§5.2); either reduces through `TypeRules`.
  * - A `{…}` type is a shape (§5.2), or a mapped struct type, and `keyof(S)` and `S[K]` are key
- *   types (key-types.ts).
+ *   types (keys/key-types.ts).
  * - A trait names no type of its own; after `any` it names the traits of one (§8.2).
  * - A recursive alias's group closes from its bodies resolved apart (`resolveClosing`): a node
  *   writing a use of the group resolves afresh, that use a placeholder, and reports and notes
@@ -62,21 +62,21 @@ import { simpleMark } from '../type/mark-orders.ts';
 import { errorType, noneType, unitType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';
 import { anyGroupingOf } from './any-grouping.ts';
-import { isFnType, typeOfEntity } from './entity-types.ts';
-import { fieldWritten, keysWritten, structWritten } from './key-types.ts';
-import { operatorSpelling, writtenUnion } from './literal-key.ts';
-import { namedPathOf } from './named-paths.ts';
-import { patternCoverOf } from './pattern-forms.ts';
-import { constrainArguments, noteConstraints, typeArgumentsFor } from './type-arguments.ts';
-import { type PassResolution, reportWritten, type Written } from './written.ts';
-import { writtenLiteral } from './written-literals.ts';
+import { fieldWritten, keysWritten, structWritten } from './keys/key-types.ts';
+import { operatorSpelling, writtenUnion } from './keys/literal-key.ts';
 import {
   asWrittenInMatch,
   inCasePattern,
   inferWritten,
   unreducedAssociated,
   unreducedUse,
-} from './written-matches.ts';
+} from './matches/written-matches.ts';
+import { isFnType, typeOfEntity } from './names/entity-types.ts';
+import { namedPathOf } from './names/named-paths.ts';
+import { patternCoverOf } from './patterns/pattern-forms.ts';
+import { constrainArguments, noteConstraints, typeArgumentsFor } from './type-arguments.ts';
+import { type PassResolution, reportWritten, type Written } from './written.ts';
+import { writtenLiteral } from './written-literals.ts';
 
 interface Resolution extends Written {
   /** The group whose bodies are closing, its uses placeholders; undefined anywhere else. */
@@ -351,8 +351,8 @@ function writtenAny(resolution: Resolution, node: AnyTypeNode): Type {
 
 /**
  * The difference `node` writes (§4.2): the values of its left side a test of its right side
- * refuses, the right side covering what a type pattern written alike covers of the left side
- * (Rule 6, pattern-forms.ts); the error type where it covers none, reported as it says why.
+ * refuses, the right side covering what a type pattern written alike covers of the left side (Rule
+ * 6, patterns/pattern-forms.ts); the error type where it covers none, reported as it says why.
  */
 function differenceTypeOf(resolution: Resolution, node: DifferenceType): Type {
   const of = resolve(resolution, node.of);

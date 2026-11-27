@@ -6,7 +6,7 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import { typeParametersOf } from '../../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { declaredOwnerOf } from '../../../types/written/named-types.ts';
+import { declaredOwnerOf } from '../../../types/written/names/static-owners.ts';
 import { sameAliasSignature } from './alias-signatures.ts';
 
 export function functionAliases(checker: CheckerContext): CheckerContext['functionAliasOf'] {

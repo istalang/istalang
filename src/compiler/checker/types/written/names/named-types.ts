@@ -1,9 +1,9 @@
 /**
  * What a name in value position names, where the binder alone can't tell (§5.2, §8.2, §5.3): a
  * type, as a static function's owner or a conversion's target, and as what a pattern names
- * (pattern-types.ts reads it here); a variant, which a bare name picks by the enum expected, in a
- * pattern alike; or a struct without fields, the one type a bare name makes a value of. And what
- * static functions on a type are declared on (§6.2, §4.6). Its static functions
+ * (../patterns/pattern-types.ts reads it here); a variant, which a bare name picks by the enum
+ * expected, in a pattern alike; or a struct without fields, the one type a bare name makes a value
+ * of. And what static functions on a type are declared on (§6.2, §4.6). Its static functions
  * (constructs/declarations/functions/statics.ts, constructs/declarations/functions/clashes.ts,
  * resolution/choosing/candidates.ts) and the editor's completion read the same rules here, so what
  * a name may name and what it then means can't drift apart.
@@ -15,33 +15,31 @@
  *   its parameters make, keyed by them, so its static functions are reached through it.
  */
 
-import { staticName } from '../../../../foundation/language/names/static-names.ts';
-import type { PrimitiveName } from '../../../../foundation/language/primitives.ts';
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { Entity } from '../../../binder/entities/index.ts';
-import type { VariantNaming, VariantsEntity } from '../../../binder/entities/types.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { StructDeclaration } from '../../../syntax/declarations/structs.ts';
-import type { EnumDeclaration, Variant } from '../../../syntax/declarations/type-declarations.ts';
-import type { Index, MemberAccess } from '../../../syntax/expressions/access/index.ts';
-import type { Expression } from '../../../syntax/expressions/index.ts';
-import type { Identifier } from '../../../syntax/tree/node.ts';
-import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type { Checker } from '../../check.ts';
-import type { CheckedModule, CheckerContext } from '../../contexts/context.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { optionalInner } from '../identity/identity.ts';
-import { type ShapeKey, typeKeys } from '../identity/type-keys.ts';
-import { unfolded } from '../type/computed-types.ts';
+import { staticName } from '../../../../../foundation/language/names/static-names.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import type { Entity } from '../../../../binder/entities/index.ts';
+import type { VariantNaming, VariantsEntity } from '../../../../binder/entities/types.ts';
+import type { StructDeclaration } from '../../../../syntax/declarations/structs.ts';
+import type {
+  EnumDeclaration,
+  Variant,
+} from '../../../../syntax/declarations/type-declarations.ts';
+import type { Index, MemberAccess } from '../../../../syntax/expressions/access/index.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
+import type { Identifier } from '../../../../syntax/tree/node.ts';
+import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
+import type { Checker } from '../../../check.ts';
+import type { CheckedModule, CheckerContext } from '../../../contexts/context.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { unfolded } from '../../type/computed-types.ts';
 import {
   isNominalEntity,
   membersOf,
   type NominalDeclaration,
   type NominalEntity,
   type Type,
-} from '../type/index.ts';
-import { errorType, expectsError } from '../type/primitives.ts';
+} from '../../type/index.ts';
+import { errorType, expectsError } from '../../type/primitives.ts';
 import { typeOfEntity } from './entity-types.ts';
 
 export type Aliases = Pick<Checker, 'aliasedType' | 'typeRules' | 'wellKnownEntity' | 'bindings'>;
@@ -64,53 +62,6 @@ export function nominalEntityOf(
  */
 export function entityType(checker: Aliases, entity: Entity | undefined): Type | undefined {
   return entity === undefined ? undefined : typeOfEntity(checker, entity, () => []);
-}
-
-/**
- * What `T?`'s static functions are declared on (§19.1, §4.6): every optional, whatever its `T`, as
- * an alias of `T | None` declares them, such as the prelude's `Optional`.
- */
-const optionalOwner = 'T?';
-
-/**
- * What static functions are declared on (§6.2, §4.6): a nominal type's declaration, a primitive's
- * name, a shape's or a recursive type's key, which no primitive's name is, or every optional.
- */
-export type StaticOwner = NominalDeclaration | PrimitiveName | ShapeKey | typeof optionalOwner;
-
-/**
- * What static functions on `type` are declared on; undefined for a type that has none, which is any
- * other: none is declared on a type parameter, an `any` type, a meet or a difference.
- */
-export function staticOwnerOf(type: Type | undefined): StaticOwner | undefined {
-  switch (type?.kind) {
-    case 'primitive':
-      return type.name;
-    case 'nominal':
-      return type.entity.declaration;
-    case 'anonymous':
-      return typeKeys.shapeKey(type);
-    case 'recursive':
-      return typeKeys.typeKey(type) as ShapeKey;
-    case 'union':
-      return optionalInner(type) === undefined ? undefined : optionalOwner;
-    default:
-      return undefined;
-  }
-}
-
-/**
- * What the static function `declaration` of `module` is declared on: the type its owner names, an
- * alias the type it stands for; undefined for any other function, or an owner with none.
- */
-export function declaredOwnerOf(
-  checker: Pick<Checker, 'aliasedType' | 'typeRules' | 'bindings' | 'wellKnownEntity'>,
-  module: ModuleId,
-  declaration: FunctionDeclaration,
-): StaticOwner | undefined {
-  return declaration.owner === undefined
-    ? undefined
-    : staticOwnerOf(entityType(checker, checker.bindings.entityOf(module, declaration.owner)));
 }
 
 /**

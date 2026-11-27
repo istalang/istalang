@@ -42,7 +42,7 @@ import {
   chooseVariant,
   enumsExpected,
   nominalEntityOf,
-} from '../../../types/written/named-types.ts';
+} from '../../../types/written/names/named-types.ts';
 import { checkFunctionValue } from '../../closures/function-values.ts';
 
 /**

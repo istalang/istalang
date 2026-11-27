@@ -1,8 +1,8 @@
 /**
  * Static functions by the type they are declared on (§6.2): `fn Duration.zero()` belongs to
  * `Duration`, not to an overload set of `zero`. Each module's are indexed once, by what their owner
- * names where it is written, as types/written/named-types.ts keys it: an alias's owner is the type
- * it stands for, a shape among them (§4.6).
+ * names where it is written, as types/written/names/named-types.ts keys it: an alias's owner is the
+ * type it stands for, a shape among them (§4.6).
  */
 
 import { sameEntries, sameItems } from '../../../../../foundation/structures/equality.ts';
@@ -14,7 +14,7 @@ import {
   type FunctionDeclaration,
 } from '../../../../syntax/declarations/functions.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
-import { declaredOwnerOf, type StaticOwner } from '../../../types/written/named-types.ts';
+import { declaredOwnerOf, type StaticOwner } from '../../../types/written/names/static-owners.ts';
 
 export class StaticFunctions {
   readonly #checker: CheckerContext;

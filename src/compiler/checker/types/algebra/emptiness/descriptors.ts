@@ -1,7 +1,7 @@
 /**
  * Each type's descriptor (proposal 21, Rule 1): the type as a union of clauses, each the values of
  * every positive atom that are of none of its negative types. Derived from the type's normal form,
- * never stored in it, memoized per type object, as type keys are (../identity/type-keys.ts).
+ * never stored in it, memoized per type object, as type keys are (../../identity/type-keys.ts).
  *
  * - An atom is a type no question splits further: a primitive or a literal (`Bool` reads as
  *   `true | false`), a tuple, a shape, a nominal type, a function type, an `any` type, a type
@@ -15,16 +15,16 @@
  * - Atoms of one component can hold one another, atoms of two never: the component is the base of
  *   a primitive or literal, a tuple's arity, a shape's field names, a nominal type's declaration,
  *   or being a function. An `any` type, an open type and the error type have none.
- * - A union's members and a meet's parts are read in identity-key order (keys.ts), so two
+ * - A union's members and a meet's parts are read in identity-key order (../keys.ts), so two
  *   spellings of one type have one descriptor.
  * - A descriptor over `mostClauses` clauses is none: its question is past the budget (Rule 2).
  */
 
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { unfoldRecursive } from '../type/computed-types.ts';
-import type { LiteralType, NominalEntity, PrimitiveType, Type } from '../type/index.ts';
-import { literalBase, literalType } from '../type/literals.ts';
-import { canonical } from './keys.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import { unfoldRecursive } from '../../type/computed-types.ts';
+import type { LiteralType, NominalEntity, PrimitiveType, Type } from '../../type/index.ts';
+import { literalBase, literalType } from '../../type/literals.ts';
+import { canonical } from '../keys.ts';
 
 /** The values of every atom of `pos` that are of no type of `neg`. */
 export interface Clause {

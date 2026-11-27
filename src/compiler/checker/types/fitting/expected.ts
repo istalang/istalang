@@ -18,7 +18,7 @@
  *   expected type is, a tuple's element types, a collection's item or entry types, a function's
  *   parameters.
  * - A bare variant may be of an enum among the expected union's members: the checker chooses
- *   among them, and completion offers them (../written/named-types.ts `enumsExpected`).
+ *   among them, and completion offers them (../written/names/named-types.ts `enumsExpected`).
  * - A value named without type arguments, a fieldless generic struct or a bare variant, takes them
  *   from the expected type, else from its declaration's defaults (`expectedNominal`).
  */
@@ -42,7 +42,7 @@ import {
 } from '../type/index.ts';
 import { errorType, expectsError } from '../type/primitives.ts';
 import { arrayElement, wellKnownArguments } from '../type/well-known.ts';
-import { candidatesOf } from '../written/named-types.ts';
+import { candidatesOf } from '../written/names/named-types.ts';
 import { constrainArguments, typeArgumentsFor } from '../written/type-arguments.ts';
 
 /**

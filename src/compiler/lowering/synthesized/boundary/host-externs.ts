@@ -26,7 +26,7 @@ import { type FunctionInstance, substitutionOf } from '../../../checker/surface/
 import type { AwaitedType } from '../../../checker/types/type/futures.ts';
 import { awaitedOf, futureOf } from '../../../checker/types/type/futures.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
-import { entityType } from '../../../checker/types/written/named-types.ts';
+import { entityType } from '../../../checker/types/written/names/named-types.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { ExternConstantDeclaration } from '../../../syntax/declarations/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';

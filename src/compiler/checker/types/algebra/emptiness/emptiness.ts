@@ -1,7 +1,7 @@
 /**
  * Emptiness, the algebra's one primitive (proposal 21, Rule 1): whether no value is a value of
  * every positive type and of no negative one, for every instantiation of the type parameters they
- * hold. Every other question is one of these (index.ts).
+ * hold. Every other question is one of these (../index.ts).
  *
  * - The positives are read as their descriptors (descriptors.ts), the negatives split only as far
  *   as a clause needs: a union into its members, a meet into one branch per part, a difference
@@ -17,14 +17,14 @@
  *   that decides nothing its question isn't decided yet (`pendingAnswer`).
  * - Recursion has one guard, this question's: a clause asked again inside itself is assumed empty,
  *   which, for types meaning their finite values, is exact. What is decided under an assumption
- *   still open isn't kept: only a whole question's answer is (questions.ts).
+ *   still open isn't kept: only a whole question's answer is (../questions.ts).
  * - Input size gates a question before search (measures.ts). Admitted types can still expand
  *   past the descriptor limit (descriptors.ts), or their search can run out of reads or nesting
  *   depth. Each limit can leave a question undecided with `budgetAnswer` (Rule 2).
  */
 
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { typeKeys } from '../identity/type-keys.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import { typeKeys } from '../../identity/type-keys.ts';
 import {
   type Answer,
   budgetAnswer,
@@ -36,15 +36,15 @@ import {
   someAnswer,
   someAsked,
   yesAnswer,
-} from '../type/answers.ts';
-import { isComputed, unfoldRecursive } from '../type/computed-types.ts';
-import type { AnyType, Type } from '../type/index.ts';
-import { literalType } from '../type/literals.ts';
-import type { AlgebraRules, Question } from './algebra-rules.ts';
+} from '../../type/answers.ts';
+import { isComputed, unfoldRecursive } from '../../type/computed-types.ts';
+import type { AnyType, Type } from '../../type/index.ts';
+import { literalType } from '../../type/literals.ts';
+import type { AlgebraRules, Question } from '../algebra-rules.ts';
+import { canonical, clauseKey } from '../keys.ts';
 import { basicEmpty } from './basic-sets.ts';
 import { functionEmpty, nominalEmpty, productEmpty } from './components.ts';
 import { type Component, componentOf, descriptorOf, productOf } from './descriptors.ts';
-import { canonical, clauseKey } from './keys.ts';
 import { withinBudget } from './measures.ts';
 
 /** Read allowance shared by every branch, including repeated visits to the same types. */

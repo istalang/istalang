@@ -24,7 +24,7 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { type Substitution, substitute, substitutionFor } from '../parts/substitution.ts';
 import type { OpenKey, ParameterKey, Type } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
-import { checkKeyArguments } from './key-types.ts';
+import { checkKeyArguments } from './keys/key-types.ts';
 import { reportWritten, type Written } from './written.ts';
 
 /**

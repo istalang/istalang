@@ -88,9 +88,9 @@ import type {
 } from '../../types/type/struct-constraint-model.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { cellTypeOf } from '../../types/type/well-known.ts';
-import { literalKey } from '../../types/written/literal-key.ts';
-import type { StaticOwner } from '../../types/written/named-types.ts';
-import type { TypeMatchQueries } from '../../types/written/type-match.ts';
+import { literalKey } from '../../types/written/keys/literal-key.ts';
+import type { TypeMatchQueries } from '../../types/written/matches/type-match.ts';
+import type { StaticOwner } from '../../types/written/names/static-owners.ts';
 import { BodyChecker } from '../body/body-checker/index.ts';
 import type { BodyRoots } from '../body/body-checker/roots.ts';
 import type { BodyKind } from '../body/body-kinds.ts';

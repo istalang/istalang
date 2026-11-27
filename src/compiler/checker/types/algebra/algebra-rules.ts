@@ -3,9 +3,9 @@
  *
  * - The algebra reads declarations only through the seam (../type/type-rules.ts), each function
  *   taking the part of it it reads; these are the members the questions read.
- * - A question carries its own coinductive guard and budget (emptiness.ts), so what a part of it
- *   asks of the parts of a type (a tuple's items, a nominal type's arguments, a function's
- *   parameters) is asked under both, never as a question of its own.
+ * - A question carries its own coinductive guard and budget (emptiness/emptiness.ts), so what a
+ *   part of it asks of the parts of a type (a tuple's items, a nominal type's arguments, a
+ *   function's parameters) is asked under both, never as a question of its own.
  */
 
 import type { Answer } from '../type/answers.ts';
