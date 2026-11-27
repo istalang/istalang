@@ -19,9 +19,6 @@
  * checker, folders are layers too (below), and later phases read only its surface.
  */
 
-import { readFileSync } from 'node:fs';
-import { parse } from 'jsonc-parser';
-
 /**
  * Beneath every other layer: the language's fixed vocabulary and its `==` (`foundation/language/`),
  * and the generic structures every phase builds on (`foundation/structures/`: kind tables, memo,
@@ -178,18 +175,76 @@ const checkerLayers = [
 ];
 
 /**
- * What later phases may import of the checker: its entry and the models its surface names. tsm.json
- * lists them once, among the cohesion contracts: every checker contract outside contexts/, which
- * stay the checker's own.
+ * What later phases may import of the checker, its one home: its entry, the checked models in
+ * surface/ (a surface/ file not listed is a checker-internal type those models name), and the
+ * type-model files they name, which lowering reads module by module (architecture.md, Layers).
  */
-const checkerRoot = 'src/compiler/checker/';
-const checkerSurface = parse(readFileSync(new URL('tsm.json', import.meta.url), 'utf8'))
-  .cohesion.contract.filter((path) => path.startsWith(checkerRoot))
-  .map((path) => path.slice(checkerRoot.length))
-  .filter((path) => !path.startsWith('contexts/'));
-if (checkerSurface.some((path) => path.includes('*'))) {
-  throw new Error('tsm.json: list each checker surface contract as a plain path, not a glob');
-}
+const checkerSurface = [
+  // The entry.
+  'check.ts',
+  // The checked models.
+  'surface/body/checked-body.ts',
+  'surface/body/checked-fit.ts',
+  'surface/body/checked-function.ts',
+  'surface/body/equality-fit.ts',
+  'surface/calls/call-bindings.ts',
+  'surface/calls/resolved-call.ts',
+  'surface/calls/wait-calls.ts',
+  'surface/calls/witness-closing.ts',
+  'surface/declared/checked-annotation.ts',
+  'surface/declared/checked-layout.ts',
+  'surface/declared/constant-form.ts',
+  'surface/declared/host-externs.ts',
+  'surface/declared/json-form.ts',
+  'surface/declared/literal-forms.ts',
+  'surface/denotation.ts',
+  'surface/fields/checked-field.ts',
+  'surface/fields/checked-keys.ts',
+  'surface/fields/named-variants.ts',
+  'surface/fields/struct-items.ts',
+  'surface/flow/flow-graph.ts',
+  'surface/flow/flow-ir.ts',
+  'surface/patterns/checked-pattern.ts',
+  'surface/patterns/checked-steps.ts',
+  'surface/patterns/checked-tests.ts',
+  // The type model the checked models name.
+  'resolution/choosing/binding/binding.ts',
+  'types/algebra/index.ts',
+  'types/algebra/layout.ts',
+  'types/fitting/conversion-parts.ts',
+  'types/fitting/expected.ts',
+  'types/fitting/fit/index.ts',
+  'types/fitting/producer.ts',
+  'types/fitting/unwrapped.ts',
+  'types/identity/folding.ts',
+  'types/identity/identity.ts',
+  'types/identity/type-keys.ts',
+  'types/identity/unfolding-pairs.ts',
+  'types/marks/function-kinds.ts',
+  'types/marks/marks.ts',
+  'types/parts/substitution.ts',
+  'types/parts/type-parts.ts',
+  'types/text/type-text.ts',
+  'types/type/alias-uses.ts',
+  'types/type/answers.ts',
+  'types/type/computed-types.ts',
+  'types/type/fields/field-order.ts',
+  'types/type/fields/field-projections.ts',
+  'types/type/functions/function-qualifiers.ts',
+  'types/type/functions/function-types.ts',
+  'types/type/functions/futures.ts',
+  'types/type/index.ts',
+  'types/type/literals.ts',
+  'types/type/mark-orders.ts',
+  'types/type/primitives.ts',
+  'types/type/tuples.ts',
+  'types/type/type-rules.ts',
+  'types/type/well-known.ts',
+  'types/written/any-grouping.ts',
+  'types/written/names/named-types.ts',
+  'types/written/names/static-owners.ts',
+  'types/written/patterns/pattern-types.ts',
+];
 
 /** A layer's modules: its folder, less the folders of the layers inside it. */
 const layerModules = (layer) => {

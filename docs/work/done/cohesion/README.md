@@ -43,9 +43,9 @@ A hit is fixed by a move, merge, split or regroup, or it is encoded in `tsm.json
 | tests, test kits, sweeps, benches, `test/`, `scripts/` | `exclude` |
 
 Rules for editing it:
-- Add an entry only when a scan shows the hit it covers; an entry that no hit needs is dead (remove it, rescan, and the scan stays clean).
+- Add an entry only when a scan shows the hit it covers. The scan itself reports an entry that decides nothing (`unneeded entries`) as a violation; remove such entries one at a time and rescan, since two overlapping entries can each look unneeded alone.
 - Prefer a fix to an entry. A `unit` or a folder-wide glob turns per-export detection off inside it, so it must not hide a misplacement a regroup made.
-- `.dependency-cruiser.mjs` reads the checker's surface list from the checker contracts here: one list, two tools. A checker contract is dead only when both the scan and `depcruise src` stay clean without it.
+- What later phases may import of the checker is `checkerSurface` in `.dependency-cruiser.mjs`, not a `tsm.json` list: a contract here says only that the scan needs it.
 - `tsm move`, `move-symbol` and `merge` rewrite the paths in `tsm.json`; never hand-edit a path there.
 
 ## Before and after
