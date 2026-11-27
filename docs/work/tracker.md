@@ -221,6 +221,7 @@ DRY, double standards, cohesion, layering, dead or misplaced code.
 | Q154 | `encloses` is written twice: over `Span` in `foundation/text/span.ts`, and over `AnchoredSpan` in `syntax/tree/span-order.ts`. The second could compare through the first after its one-segment check. | small | none; can be done now | cohesion 2 phase 1 |
 | Q155 | `Lifetimes.owned` (`src/runtime/run/holders/lifetimes.ts`) clears four value-keyed caches by hand (`#values.forget`, `forgetDepth`, `forgetPlainOf`, `written.forget`): a new cache keyed by a value must remember to join that list. Key them so a value changed in place gets a new key, or give the caches one registry the change notifies. | medium | none; can be done now | cohesion 2 phase 5 |
 | Q156 | Two depcruise rules guarded runtime invariants and were dropped because their files no longer exist: only a commit and a live run walk held state for what is held, and one module writes a register raw. Decide whether today's runtime needs rules for them, over today's files. | small | none; can be done now | cohesion 2 phase 5 |
+| Q157 | The archify diagrams name files that no longer exist: `docs/arch/diagrams/toolchain/runtime-map.architecture.json` (`wake.ts`, `live-run.ts`, `interpreter/`) and `toolchain.archify.md` (`runtime/scheduler/wake.ts`, `checker/rules/flow/forward.ts`, `runtime/interpreter/instructions.ts`). Redraw them over today's runtime and checker. | small | none; can be done now | cohesion 2 phase 6 review |
 
 ### Behaviour and correctness (B)
 
