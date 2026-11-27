@@ -9,10 +9,7 @@
  */
 
 import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
-import type {
-  FieldHeader,
-  FieldLoopHeader,
-} from '../../../syntax/expressions/collections/index.ts';
+import type { FieldHeader, FieldLoopHeader } from '../../../syntax/expressions/collections.ts';
 import type { BodyContext, CheckedPasses } from '../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { FieldPassType } from '../../contexts/passes/passes.ts';

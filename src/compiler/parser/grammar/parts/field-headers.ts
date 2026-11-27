@@ -10,10 +10,7 @@
  */
 
 import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
-import type {
-  FieldHeader,
-  FieldLoopHeader,
-} from '../../../syntax/expressions/collections/index.ts';
+import type { FieldHeader, FieldLoopHeader } from '../../../syntax/expressions/collections.ts';
 import type { Pattern } from '../../../syntax/patterns/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';

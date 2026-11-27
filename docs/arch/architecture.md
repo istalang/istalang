@@ -50,7 +50,7 @@ src/
                         annotations they carry (items.ts); a folder per construct, each holding its nodes with their
                         readings beside them, mirroring checker/constructs/: expressions/ (access/: places and optional
                         chains; calls/: calls, their arguments and trailing lambda; closures/: lambdas and parameters,
-                        a name, a pattern or both; collections/, control/, indented-values/ with what an indented
+                        a name, a pattern or both; collections.ts, control/, indented-values/ with what an indented
                         value's entries say it builds, literals/, operators/: the one operator table with precedence,
                         comparisons, assignments and calling operators derived from it; structs/), declarations/ (the
                         function a declaration's fields read as and a variant's constructor: field-defaults.ts; the

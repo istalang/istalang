@@ -23,7 +23,7 @@
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
-import type { FieldLoopHeader } from '../../../syntax/expressions/collections/index.ts';
+import type { FieldLoopHeader } from '../../../syntax/expressions/collections.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';

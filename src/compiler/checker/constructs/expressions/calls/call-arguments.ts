@@ -5,7 +5,7 @@
  */
 
 import type { CallArgument } from '../../../../syntax/expressions/calls/index.ts';
-import type { Spread } from '../../../../syntax/expressions/collections/index.ts';
+import type { Spread } from '../../../../syntax/expressions/collections.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';

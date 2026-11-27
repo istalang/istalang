@@ -13,7 +13,7 @@ import type {
 } from '../../syntax/declarations/index.ts';
 import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';
 import type { Parameter } from '../../syntax/expressions/closures/parameters.ts';
-import type { Comprehension, FieldHeader } from '../../syntax/expressions/collections/index.ts';
+import type { Comprehension, FieldHeader } from '../../syntax/expressions/collections.ts';
 import type { SelectCase } from '../../syntax/expressions/control/select.ts';
 import type { AsPattern, NamePattern, RestPattern } from '../../syntax/patterns/index.ts';
 import type { BindFieldPattern } from '../../syntax/patterns/structs.ts';

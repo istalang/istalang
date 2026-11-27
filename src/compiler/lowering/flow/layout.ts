@@ -15,7 +15,7 @@ import { nodesReachedFrom } from '../../../foundation/structures/graphs/reachabl
 import { addToGroup } from '../../../foundation/structures/groups.ts';
 import { successorsOf } from '../../checker/surface/flow/flow-graph.ts';
 import type { BlockId, FlowBlock, FlowFunction } from '../../checker/surface/flow/flow-ir.ts';
-import type { FieldLoopHeader } from '../../syntax/expressions/collections/index.ts';
+import type { FieldLoopHeader } from '../../syntax/expressions/collections.ts';
 import type { FieldPassStep } from '../tables/instances/index.ts';
 
 /** A field loop's pass a block is written in: its field, its loop's top, and what follows it. */

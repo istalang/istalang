@@ -15,7 +15,7 @@
  * its body's first statement, still sees them.
  */
 
-import type { Comprehension } from '../../syntax/expressions/collections/index.ts';
+import type { Comprehension } from '../../syntax/expressions/collections.ts';
 import type { ConditionalBranch } from '../../syntax/expressions/control/index.ts';
 import type { MatchCase } from '../../syntax/expressions/control/match.ts';
 import type { SelectCase } from '../../syntax/expressions/control/select.ts';

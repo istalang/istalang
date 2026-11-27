@@ -10,7 +10,7 @@ import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
 import { argumentValue } from '../../../syntax/expressions/calls/arguments.ts';
 import type { Call, TypeApplication } from '../../../syntax/expressions/calls/index.ts';
 import { writtenArgumentsOf } from '../../../syntax/expressions/calls/readings.ts';
-import type { Spread } from '../../../syntax/expressions/collections/index.ts';
+import type { Spread } from '../../../syntax/expressions/collections.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { StructLiteral } from '../../../syntax/expressions/structs/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';

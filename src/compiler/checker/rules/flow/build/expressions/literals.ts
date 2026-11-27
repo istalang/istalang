@@ -19,7 +19,7 @@ import type {
   MapEntry,
   MapLiteral,
   Spread,
-} from '../../../../../syntax/expressions/collections/index.ts';
+} from '../../../../../syntax/expressions/collections.ts';
 import type { Expression } from '../../../../../syntax/expressions/index.ts';
 import type {
   FieldsLiteral,

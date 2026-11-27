@@ -17,7 +17,7 @@ import type {
   Comprehension,
   FieldHeader,
   Spread,
-} from '../../../../syntax/expressions/collections/index.ts';
+} from '../../../../syntax/expressions/collections.ts';
 import type { For, Loop } from '../../../../syntax/statements/loops.ts';
 import type { OverFields } from '../../../../syntax/statements/readings.ts';
 import type { FieldPass } from '../../../contexts/body/checked-iteration.ts';

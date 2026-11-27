@@ -18,7 +18,7 @@
 
 import { iterateFunction } from '../../../../foundation/language/well-known/implicit-calls.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
-import type { Comprehension } from '../../../syntax/expressions/collections/index.ts';
+import type { Comprehension } from '../../../syntax/expressions/collections.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { For } from '../../../syntax/statements/loops.ts';
 import type { Checker } from '../../check.ts';

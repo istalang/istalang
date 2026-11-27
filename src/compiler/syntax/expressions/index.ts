@@ -36,7 +36,7 @@ import type {
   MapEntry,
   MapLiteral,
   Spread,
-} from './collections/index.ts';
+} from './collections.ts';
 import type { Await, ConditionalBranch, ElseClause, If, Propagate } from './control/index.ts';
 import type { Is, IsNot, Match, MatchCase } from './control/match.ts';
 import type { Select, SelectCase } from './control/select.ts';

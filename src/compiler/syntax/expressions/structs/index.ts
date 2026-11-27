@@ -5,7 +5,7 @@
 
 import type { Identifier, Invalid, NodeOf } from '../../tree/node.ts';
 import type { NamedType } from '../../types/index.ts';
-import type { FieldLoopHeader, Spread } from '../collections/index.ts';
+import type { FieldLoopHeader, Spread } from '../collections.ts';
 import type { Expression } from '../index.ts';
 
 /** `Pair{…}`, `m.Pair<Int>{…}`, or `struct{…}` when `type` is undefined. */

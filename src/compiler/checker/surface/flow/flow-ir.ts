@@ -28,7 +28,7 @@
  */
 
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
-import type { FieldLoopHeader } from '../../../syntax/expressions/collections/index.ts';
+import type { FieldLoopHeader } from '../../../syntax/expressions/collections.ts';
 import type { Await } from '../../../syntax/expressions/control/index.ts';
 import type { Select } from '../../../syntax/expressions/control/select.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
