@@ -30,7 +30,6 @@ import {
   substitute,
   substitutionFor,
 } from '../../parts/substitution.ts';
-import { mapChildren } from '../../parts/type-parts.ts';
 import type { DeclaredAliasUse } from '../../type/alias-uses.ts';
 import type { MatchType } from '../../type/computed-types.ts';
 import type {
@@ -170,13 +169,4 @@ export function structCaseOf(
     child = parent;
   }
   return undefined;
-}
-
-/**
- * `type` built again by `rules` at every level, each type in it computed from others reduced as far
- * as its parts allow: what a case's type, resolved with the uses in it unreduced, becomes once a
- * use of its alias picks it.
- */
-export function rebuilt(type: Type, rules: TypeRules): Type {
-  return mapChildren(type, (child) => rebuilt(child, rules), rules);
 }

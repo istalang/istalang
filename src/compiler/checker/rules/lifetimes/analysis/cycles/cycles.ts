@@ -12,11 +12,11 @@
 
 import { lessRelevant } from '../../../../types/traits/derived/sendability.ts';
 import type { Type } from '../../../../types/type/index.ts';
-import type { NodeId } from '../../reach/reach-state.ts';
 import { decidingType } from '../../summaries/escaping.ts';
 import type { TypedCycle } from '../../summaries/summary.ts';
 import type { BodyAnalysis, Holder } from '../body.ts';
 import type { FlowState } from '../state/flow-state.ts';
+import type { NodeId } from '../state/node-numbering.ts';
 
 /** The cycle writing `value` into `holder` closes, by types. */
 export function cycleOf(

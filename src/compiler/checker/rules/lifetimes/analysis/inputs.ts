@@ -15,9 +15,9 @@
  */
 
 import { type Input, inputKey } from '../input.ts';
-import type { NodeId } from '../reach/reach-state.ts';
 import type { BodyAnalysis } from './body.ts';
 import type { FlowState } from './state/flow-state.ts';
+import type { NodeId } from './state/node-numbering.ts';
 import type { Nodes } from './state/nodes.ts';
 
 /** An input, or a part of one, and the node standing for it now. */

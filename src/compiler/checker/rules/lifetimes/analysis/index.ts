@@ -25,7 +25,6 @@ import type { Type } from '../../../types/type/index.ts';
 import { type ForwardRule, reachedBlocks, runForward } from '../../flow/solve.ts';
 import type { Violation } from '../findings/finding.ts';
 import { type InvocationResult, inputKey } from '../input.ts';
-import { type Allowed, type NodeId, ReachState } from '../reach/reach-state.ts';
 import type { CallSummary } from '../summaries/producer.ts';
 import { mayAlias, mayReach, mayShare } from '../type-facts/type-reach.ts';
 import { type AnalysisContext, BodyAnalysis } from './body.ts';
@@ -33,7 +32,9 @@ import type { ReachPairs } from './cycles/reach-pairs.ts';
 import { isInputRooted } from './inputs.ts';
 import { runOperation } from './operations.ts';
 import { clonedState, type FlowState, joinedStates } from './state/flow-state.ts';
+import type { NodeId } from './state/node-numbering.ts';
 import { type InputSlot, Nodes } from './state/nodes.ts';
+import { type Allowed, ReachState } from './state/reach-state.ts';
 import { type Ends, type Return, summarize } from './summarize.ts';
 
 export interface Analysis {

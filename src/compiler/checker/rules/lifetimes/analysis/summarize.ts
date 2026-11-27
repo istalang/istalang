@@ -15,7 +15,6 @@
 
 import type { ValueId } from '../../../surface/flow/flow-ir.ts';
 import { type Input, inputKey, sameInput } from '../input.ts';
-import type { NodeId } from '../reach/reach-state.ts';
 import {
   type Effect,
   type GivenValue,
@@ -26,6 +25,7 @@ import {
 import type { BodyAnalysis } from './body.ts';
 import { apart, type Candidate, candidatesIn } from './inputs.ts';
 import { type FlowState, type Given, joinedStates } from './state/flow-state.ts';
+import type { NodeId } from './state/node-numbering.ts';
 import type { InputSlot } from './state/nodes.ts';
 
 /** A state where the function returns, and the value it returns there. */

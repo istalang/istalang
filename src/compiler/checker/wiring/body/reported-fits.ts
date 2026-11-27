@@ -9,10 +9,10 @@
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
-import { bodySite } from '../../contexts/use-site.ts';
+import { bodySite, type UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { explainedCaptures } from '../../resolution/applying/captured-sends.ts';
-import { reportUnmet } from '../../resolution/conformance/trait-objects.ts';
+import { meets } from '../../resolution/conformance/witnesses/root-goals.ts';
 import type { FitStep, ValueSite } from '../../surface/body/checked-fit.ts';
 import { isValueExpression } from '../../surface/body/checked-fit.ts';
 import {
@@ -22,7 +22,9 @@ import {
   producedAgainst,
 } from '../../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
-import type { Type } from '../../types/type/index.ts';
+import { constraintOn } from '../../types/parts/substitution.ts';
+import { constraintText, typeText } from '../../types/text/type-text.ts';
+import type { AnyType, Type } from '../../types/type/index.ts';
 import { budgetHolding } from '../../types/type/type-rules.ts';
 
 /**
@@ -69,4 +71,35 @@ function reportMisfit(
   ) {
     context.report(misfitOf(checker.fitting, at, producer, expected));
   }
+}
+
+/**
+ * Reports at `site` the first constraint of `target` that `found`, or a member of it, doesn't meet;
+ * whether there was one. An `any` type meeting none is left to read as the misfit it is, a type of
+ * traits it doesn't have; meeting several, none closer, it is as ambiguous as any type.
+ */
+function reportUnmet(site: UseSite, found: Type, target: AnyType): boolean {
+  if (found.kind === 'union') {
+    return found.members.some((member) => reportUnmet(site, member, target));
+  }
+  return target.constraints.some((constraint) => {
+    const own = constraintOn(constraint, found, site.checker.typeRules);
+    const met = site.checker.fitting.metInstantiation(found, own);
+    switch (met.kind) {
+      case 'met':
+        return false;
+      case 'several':
+        site.report((at) =>
+          checkerDiagnostics.severalInstantiations(
+            at,
+            typeText(found),
+            met.fitting.map(constraintText),
+            constraintText(own),
+          ),
+        );
+        return true;
+      default:
+        return found.kind !== 'any' && !meets(site, found, own);
+    }
+  });
 }

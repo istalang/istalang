@@ -1,6 +1,6 @@
 /**
  * The analysis's state at a point (design.md §5.2): the reach relations
- * (../../reach/reach-state.ts), which temporaries name a variable's or a path's value, so a read
+ * (reach-state.ts), which temporaries name a variable's or a path's value, so a read
  * through them names that path, and which nodes hold a function the body can tell the calls of
  * (`KnownFunction`), and which hold a future whose value is known apart from what the future holds
  * (`Given`).
@@ -11,11 +11,12 @@
  */
 
 import type { FlowFunction, ValueId } from '../../../../surface/flow/flow-ir.ts';
-import type { NodeId, ReachState } from '../../reach/reach-state.ts';
 import type { ResultRelation, Summary } from '../../summaries/summary.ts';
 import { isInputRooted } from '../inputs.ts';
 import { relateByTypes } from '../unseen.ts';
+import type { NodeId } from './node-numbering.ts';
 import type { Nodes } from './nodes.ts';
+import type { ReachState } from './reach-state.ts';
 
 /** A closure this body made: its function, what it does, and the nodes it captured. */
 export interface MadeClosure {

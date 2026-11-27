@@ -11,9 +11,9 @@
  */
 
 import type { Place } from '../../../../surface/flow/flow-ir.ts';
-import type { NodeId } from '../../reach/reach-state.ts';
 import type { BodyAnalysis, Holder } from '../body.ts';
 import type { FlowState } from './flow-state.ts';
+import type { NodeId } from './node-numbering.ts';
 import { readKindOf } from './paths.ts';
 
 /** What owns a place: a handle's or cell's object, a reference parameter, or a variable. */

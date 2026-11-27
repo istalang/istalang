@@ -7,9 +7,9 @@
 import { isKeyedFit, type WrittenFit } from '../../../../surface/body/checked-fit.ts';
 import { isExact } from '../../../../types/fitting/fit/index.ts';
 import { inputKey } from '../../input.ts';
-import type { NodeId } from '../../reach/reach-state.ts';
 import type { BodyAnalysis } from '../body.ts';
 import type { At, Bound } from './bindings.ts';
+import type { NodeId } from './node-numbering.ts';
 import { carryPaths, endPathsFrom, endPathsThrough } from './paths.ts';
 
 type Change =
