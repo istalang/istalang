@@ -4,14 +4,11 @@
  * (constructs/patterns/walk/index.ts).
  */
 
-import type {
-  Comprehension,
-  Expression,
-  FieldHeader,
-  SelectCase,
-} from '../../syntax/expressions/index.ts';
-import type { Relation } from '../../syntax/expressions/operators.ts';
-import type { Parameter } from '../../syntax/expressions/parameters.ts';
+import type { Parameter } from '../../syntax/expressions/closures/parameters.ts';
+import type { Comprehension, FieldHeader } from '../../syntax/expressions/collections/index.ts';
+import type { SelectCase } from '../../syntax/expressions/control/select.ts';
+import type { Expression } from '../../syntax/expressions/index.ts';
+import type { Relation } from '../../syntax/expressions/operators/index.ts';
 import type {
   ArrayPattern,
   CompareFieldPattern,

@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { invalidPrograms, runPrograms } from '../../../../../test/corpus/programs.ts';
 import { slowTestTimeout } from '../../../../../test/timeouts.ts';
 import { checkProgram } from '../../../../compiler/checker/check.ts';
-import type { FieldsLiteral } from '../../../../compiler/syntax/expressions/index.ts';
+import type { FieldsLiteral } from '../../../../compiler/syntax/expressions/structs/index.ts';
 import { nodesUnder } from '../../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
 import { type MainProgram, mainProgram, programAt } from '../../language-service.test-kit.ts';

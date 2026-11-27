@@ -22,15 +22,16 @@
  */
 
 import { casedAsType } from '../../../../foundation/language/naming.ts';
-import type { Call } from '../../../syntax/expressions/calls.ts';
-import type { Expression } from '../../../syntax/expressions/index.ts';
-import { type BlockLambda, blockLambda, type Lambda } from '../../../syntax/expressions/lambdas.ts';
-import { operatorLevels } from '../../../syntax/expressions/operators.ts';
+import { qualifiedPath } from '../../../syntax/expressions/access/index.ts';
+import type { Call } from '../../../syntax/expressions/calls/index.ts';
+import { canTakeTrailing, isCamelHead } from '../../../syntax/expressions/calls/readings.ts';
 import {
-  canTakeTrailing,
-  isCamelHead,
-  qualifiedPath,
-} from '../../../syntax/expressions/readings.ts';
+  type BlockLambda,
+  blockLambda,
+  type Lambda,
+} from '../../../syntax/expressions/closures/lambdas.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
+import { operatorLevels } from '../../../syntax/expressions/operators/precedence.ts';
 import { clauseWordsAfterOperand } from '../../../syntax/tokens/grammar-words.ts';
 import { bodyChildrenOf, type SyntaxNode } from '../../../syntax/tree/index.ts';
 import { isMissingName } from '../../../syntax/tree/node.ts';

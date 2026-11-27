@@ -6,10 +6,12 @@
  * whether the function takes one, and which parameter it fills, is the checker's to say.
  */
 
-import type { Identifier, NodeOf } from '../tree/node.ts';
-import type { TypeNode } from '../types/index.ts';
-import type { Expression, MemberAccess, Spread } from './index.ts';
-import type { Lambda } from './lambdas.ts';
+import type { Identifier, NodeOf } from '../../tree/node.ts';
+import type { TypeNode } from '../../types/index.ts';
+import type { MemberAccess } from '../access/index.ts';
+import type { Lambda } from '../closures/lambdas.ts';
+import type { Spread } from '../collections/index.ts';
+import type { Expression } from '../index.ts';
 
 /**
  * `f(…)`, or `f?.(…)` when `isOptional`, calling the function inside an optional (§10.4). Type

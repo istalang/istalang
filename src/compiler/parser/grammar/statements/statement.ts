@@ -18,7 +18,7 @@
  */
 
 import type { Expression } from '../../../syntax/expressions/index.ts';
-import { isAssignmentOperator } from '../../../syntax/expressions/operators.ts';
+import { isAssignmentOperator } from '../../../syntax/expressions/operators/assignments.ts';
 import type { Statement } from '../../../syntax/statements/index.ts';
 import { destructures, isTarget } from '../../../syntax/statements/targets.ts';
 import type { StatementWord } from '../../../syntax/tokens/grammar-words.ts';

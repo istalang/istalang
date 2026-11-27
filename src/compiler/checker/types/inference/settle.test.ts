@@ -12,7 +12,7 @@ import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { checkedAfterStd, compiledDefinition, diagnosedAt } from '../../../compile.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
-import type { Call } from '../../../syntax/expressions/calls.ts';
+import type { Call } from '../../../syntax/expressions/calls/index.ts';
 import { nodesUnder } from '../../../syntax/tree/index.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { checkedMain } from '../../lookup/lookup.test-kit.ts';

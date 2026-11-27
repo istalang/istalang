@@ -19,7 +19,7 @@
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Expression } from '../../syntax/expressions/index.ts';
-import { isItemsLiteral } from '../../syntax/expressions/readings.ts';
+import { isItemsLiteral } from '../../syntax/expressions/index.ts';
 import type { Block } from '../../syntax/statements/index.ts';
 import { tailExpressionOf, tailNodeOf } from '../../syntax/statements/readings.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';

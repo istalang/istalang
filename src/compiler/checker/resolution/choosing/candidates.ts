@@ -42,8 +42,8 @@ import type {
   TypeParameter,
 } from '../../../syntax/declarations/index.ts';
 import { isMethod } from '../../../syntax/declarations/methods.ts';
+import { isPlace } from '../../../syntax/expressions/access/places.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
-import { isPlace } from '../../../syntax/expressions/places.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { anyTypesIn, computedTypesIn, meetsIn, openKeysIn } from '../../types/parts/type-parts.ts';
 import type { Requirement } from '../../types/traits/constraints.ts';

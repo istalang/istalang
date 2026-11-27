@@ -30,8 +30,8 @@ import type {
   FunctionDeclaration,
   Module,
 } from '../declarations/index.ts';
+import type { Lambda } from '../expressions/closures/lambdas.ts';
 import type { Expression, ExpressionPart } from '../expressions/index.ts';
-import type { Lambda } from '../expressions/lambdas.ts';
 import type { Annotation } from '../items.ts';
 import type { Pattern, PatternPart } from '../patterns.ts';
 import type { Block, Statement } from '../statements/index.ts';

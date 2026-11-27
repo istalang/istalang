@@ -16,7 +16,7 @@
  * the parameter's type where they fit it and its own type doesn't (§6.2).
  */
 
-import type { Tuple, TupleElement } from '../../../../syntax/expressions/index.ts';
+import type { Tuple, TupleElement } from '../../../../syntax/expressions/literals/tuples.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { insideOptional } from '../../../resolution/calls/inside-optional.ts';

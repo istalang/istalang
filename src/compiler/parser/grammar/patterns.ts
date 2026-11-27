@@ -22,13 +22,10 @@
  */
 
 import { isUnnamed } from '../../../foundation/language/naming.ts';
-import { givenOutOfOrder } from '../../syntax/expressions/arguments.ts';
-import {
-  binaryOperators,
-  isComparisonOperator,
-  operatorLevels,
-  tighterLevel,
-} from '../../syntax/expressions/operators.ts';
+import { givenOutOfOrder } from '../../syntax/expressions/calls/arguments.ts';
+import { isComparisonOperator } from '../../syntax/expressions/operators/comparisons.ts';
+import { binaryOperators } from '../../syntax/expressions/operators/index.ts';
+import { operatorLevels, tighterLevel } from '../../syntax/expressions/operators/precedence.ts';
 import type {
   LiteralPattern,
   Pattern,

@@ -8,8 +8,8 @@
 import { boundTypeEntity, type VariantEntity } from '../../binder/entities.ts';
 import { constructedVariant } from '../../syntax/declarations/field-defaults.ts';
 import { type FunctionDeclaration, typeParametersOf } from '../../syntax/declarations/index.ts';
+import { calledName } from '../../syntax/expressions/calls/readings.ts';
 import type { Expression } from '../../syntax/expressions/index.ts';
-import { calledName } from '../../syntax/expressions/readings.ts';
 import type { Checker, VariantMember } from '../check.ts';
 import { sameNormalForm } from '../types/identity/identity.ts';
 import { outerLayoutOf } from '../types/type/computed-types.ts';

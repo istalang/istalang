@@ -22,8 +22,9 @@ import {
   type ChainStep,
   chainStepOf,
   isOptionalStep,
-} from '../../../../syntax/expressions/chains.ts';
-import type { Binary, Expression } from '../../../../syntax/expressions/index.ts';
+} from '../../../../syntax/expressions/access/chains.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
+import type { Binary } from '../../../../syntax/expressions/operators/nodes.ts';
 import type { BodyContext, Chains } from '../../../contexts/body-context.ts';
 import type { Pass, Passes, PassTable } from '../../../contexts/passes.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';

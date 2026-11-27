@@ -38,7 +38,7 @@ import type {
 import { persistenceOf } from '../../checker/types/type/mark-orders.ts';
 import { literalText } from '../../checker/types/type/primitives.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
-import type { Parameter } from '../../syntax/expressions/parameters.ts';
+import type { Parameter } from '../../syntax/expressions/closures/parameters.ts';
 import type { VariableDeclaration } from '../../syntax/statements/index.ts';
 import type { LoweringChecker } from '../declared-types.ts';
 import { declaredNameOf, qualifiedNameOf, tableKey } from './names.ts';

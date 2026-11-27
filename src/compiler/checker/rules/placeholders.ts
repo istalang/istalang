@@ -6,7 +6,7 @@
  */
 
 import type { Expression } from '../../syntax/expressions/index.ts';
-import { unparenthesized } from '../../syntax/expressions/readings.ts';
+import { unparenthesized } from '../../syntax/expressions/index.ts';
 import type { BodyContext } from '../contexts/body-context.ts';
 import { isExact } from '../types/fitting/fit/index.ts';
 import { numericEvidence } from '../types/fitting/producer.ts';

@@ -22,9 +22,9 @@
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { directFunction } from '../../../binder/function-names.ts';
+import { endsInTrailingLambda } from '../../../syntax/expressions/calls/readings.ts';
+import { isBlockLambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
-import { isBlockLambda } from '../../../syntax/expressions/lambdas.ts';
-import { endsInTrailingLambda } from '../../../syntax/expressions/readings.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';

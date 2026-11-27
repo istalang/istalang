@@ -11,9 +11,10 @@
  */
 
 import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
-import type { Expression, Unary } from './expressions/index.ts';
+import type { Expression } from './expressions/index.ts';
 import type { Literal } from './expressions/literals/literals.ts';
-import type { ComparisonOperator } from './expressions/operators.ts';
+import type { ComparisonOperator } from './expressions/operators/comparisons.ts';
+import type { Unary } from './expressions/operators/nodes.ts';
 import type { Identifier, Invalid, Missing, NodeOf, QualifiedName } from './tree/node.ts';
 import type { AnyType, NamedType, TypeNode } from './types/index.ts';
 

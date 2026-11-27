@@ -30,7 +30,9 @@ interface BooleanLiteral extends NodeOf<'BooleanLiteral'> {
 
 type NoneLiteral = NodeOf<'NoneLiteral'>;
 
-/** A regex is syntactic sugar for its std struct. Its effective pattern includes the inline flags. */
+/**
+ * A regex is syntactic sugar for its std struct. Its effective pattern includes the inline flags.
+ */
 export interface RegexLiteral extends NodeOf<'RegexLiteral'> {
   readonly pattern: string;
 }

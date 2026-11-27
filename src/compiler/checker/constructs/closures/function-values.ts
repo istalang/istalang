@@ -18,8 +18,8 @@
  *   type or enum.
  */
 
-import type { TypeApplication } from '../../../syntax/expressions/calls.ts';
-import { qualifiedPath } from '../../../syntax/expressions/readings.ts';
+import { qualifiedPath } from '../../../syntax/expressions/access/index.ts';
+import type { TypeApplication } from '../../../syntax/expressions/calls/index.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import { bodySite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';

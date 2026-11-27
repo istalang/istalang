@@ -11,8 +11,8 @@
  * also reads: an `else` can't continue a body standing inside any of them.
  */
 
-import type { Call } from '../../compiler/syntax/expressions/calls.ts';
-import type { Lambda } from '../../compiler/syntax/expressions/lambdas.ts';
+import type { Call } from '../../compiler/syntax/expressions/calls/index.ts';
+import type { Lambda } from '../../compiler/syntax/expressions/closures/lambdas.ts';
 import { childrenOf, type SyntaxNode, type SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 
 /**

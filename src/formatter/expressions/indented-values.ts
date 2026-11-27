@@ -16,7 +16,7 @@ import type {
   IndentedItem,
   IndentedValue,
   QuotedEntry,
-} from '../../compiler/syntax/expressions/index.ts';
+} from '../../compiler/syntax/expressions/indented-values/index.ts';
 import type { SyntaxNode } from '../../compiler/syntax/tree/index.ts';
 import type { Printer, Printers } from '../printer.ts';
 import { entryRows, lineOf } from './entry-rows.ts';

@@ -9,9 +9,10 @@
  * takes the second.
  */
 
-import type { Call } from '../../../syntax/expressions/calls.ts';
-import type { Expression, MemberAccess } from '../../../syntax/expressions/index.ts';
-import { unparenthesized } from '../../../syntax/expressions/readings.ts';
+import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
+import type { Call } from '../../../syntax/expressions/calls/index.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
+import { unparenthesized } from '../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import type { Variants } from '../../contexts/narrowing.ts';
 import type { WrittenArgument } from '../../resolution/calls/resolve/index.ts';

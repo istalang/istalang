@@ -1,6 +1,6 @@
 /**
  * Indented values (§3.2), each the brace or bracket literal its entries say it builds
- * (syntax/expressions/literals/indented-values.ts), checked and typed as that literal is where it
+ * (syntax/expressions/indented-values/forms.ts), checked and typed as that literal is where it
  * stands, so every rule of literals keeps its one home: `T{…}`, `new T{…}` or `struct{…}` of a
  * struct's entries; `["key": value, …]` of a map's quoted keys and spreads; `[…]` of an array's
  * items.
@@ -11,14 +11,7 @@
  *   still read them.
  */
 
-import type {
-  ArrayLiteral,
-  IndentedEntry,
-  IndentedValue,
-  MapLiteral,
-  NewStructLiteral,
-  StructLiteral,
-} from '../../syntax/expressions/index.ts';
+import type { ArrayLiteral, MapLiteral } from '../../syntax/expressions/collections/index.ts';
 import {
   entriesLeftOut,
   formOf,
@@ -26,7 +19,12 @@ import {
   isMapItem,
   type LiteralForm,
   structItemsOf,
-} from '../../syntax/expressions/literals/indented-values.ts';
+} from '../../syntax/expressions/indented-values/forms.ts';
+import type {
+  IndentedEntry,
+  IndentedValue,
+} from '../../syntax/expressions/indented-values/index.ts';
+import type { NewStructLiteral, StructLiteral } from '../../syntax/expressions/structs/index.ts';
 import type { BodyContext } from '../contexts/body-context.ts';
 import { synthesized } from '../contexts/synthesized.ts';
 import type { Desugar } from './index.ts';

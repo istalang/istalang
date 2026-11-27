@@ -7,7 +7,7 @@ import { memo } from '../../foundation/structures/memo.ts';
 import type { ModuleId } from '../program/program.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/index.ts';
 import type { ImportItem } from '../syntax/declarations/module-directives.ts';
-import type { BlockLambda, Lambda } from '../syntax/expressions/lambdas.ts';
+import type { BlockLambda, Lambda } from '../syntax/expressions/closures/lambdas.ts';
 import type { Identifier, NodeOf } from '../syntax/tree/node.ts';
 import type {
   Entity,

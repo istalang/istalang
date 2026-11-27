@@ -6,7 +6,7 @@
  */
 
 import type { Handlers } from '../../../../foundation/structures/kind-table.ts';
-import type { Reference } from '../../../syntax/expressions/calls.ts';
+import type { Reference } from '../../../syntax/expressions/calls/index.ts';
 import type { Upcast } from '../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import type { CoreExpression } from '../../surface/checked-body.ts';

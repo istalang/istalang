@@ -1,7 +1,7 @@
 /**
  * Operators as calls (§10.2): `a + b` calls `op_add(a, b)`. Which function an operator calls is its
- * entry's in syntax/expressions/operators.ts; the orderings and `in`, which call `op_compare` and
- * `includes`, are the language's implicit calls (resolution/applying/implicit.ts).
+ * entry's in syntax/expressions/operators/index.ts; the orderings and `in`, which call `op_compare`
+ * and `includes`, are the language's implicit calls (resolution/applying/implicit.ts).
  *
  * An operator's function is found like any call's: by its name where the operator is written, the
  * prelude's included, which declares the operators on primitives as externs; through the modules
@@ -10,14 +10,16 @@
  */
 
 import type { Expression } from '../../../syntax/expressions/index.ts';
+import type {
+  CallingBinaryOperator,
+  CallingUnaryOperator,
+} from '../../../syntax/expressions/operators/calling.ts';
 import {
   type BinaryOperator,
   binaryOperators,
-  type CallingBinaryOperator,
-  type CallingUnaryOperator,
   type UnaryOperator,
   unaryOperators,
-} from '../../../syntax/expressions/operators.ts';
+} from '../../../syntax/expressions/operators/index.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import type { ResolvedSite } from '../../surface/resolved-call.ts';
 import type { Type } from '../../types/type/index.ts';

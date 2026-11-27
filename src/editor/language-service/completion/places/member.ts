@@ -27,9 +27,11 @@ import {
 import { directFunction } from '../../../../compiler/binder/function-names.ts';
 import type { Checker } from '../../../../compiler/checker/check.ts';
 import type { Type } from '../../../../compiler/checker/types/type/index.ts';
-import { chainStepOf } from '../../../../compiler/syntax/expressions/chains.ts';
-import type { Expression, MemberAccess } from '../../../../compiler/syntax/expressions/index.ts';
-import { callOfCallee, qualifiedPath } from '../../../../compiler/syntax/expressions/readings.ts';
+import { chainStepOf } from '../../../../compiler/syntax/expressions/access/chains.ts';
+import type { MemberAccess } from '../../../../compiler/syntax/expressions/access/index.ts';
+import { qualifiedPath } from '../../../../compiler/syntax/expressions/access/index.ts';
+import { callOfCallee } from '../../../../compiler/syntax/expressions/calls/readings.ts';
+import type { Expression } from '../../../../compiler/syntax/expressions/index.ts';
 import type { NamePattern } from '../../../../compiler/syntax/patterns.ts';
 import {
   ancestorsOf,

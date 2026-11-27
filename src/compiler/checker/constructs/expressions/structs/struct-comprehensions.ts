@@ -21,8 +21,8 @@ import type {
   FieldsLiteral,
   StructComprehension,
   StructLiteral,
-} from '../../../../syntax/expressions/index.ts';
-import { itemValue } from '../../../../syntax/expressions/readings.ts';
+} from '../../../../syntax/expressions/structs/index.ts';
+import { itemValue } from '../../../../syntax/expressions/structs/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext, CheckedPasses } from '../../../contexts/body-context.ts';
 import type { FieldPassType } from '../../../contexts/passes.ts';

@@ -21,8 +21,8 @@ import {
   isDeclaredStruct,
   typeParametersOf,
 } from '../../../../syntax/declarations/index.ts';
-import type { FieldsLiteral, StructLiteral } from '../../../../syntax/expressions/index.ts';
-import { itemValue } from '../../../../syntax/expressions/readings.ts';
+import type { FieldsLiteral, StructLiteral } from '../../../../syntax/expressions/structs/index.ts';
+import { itemValue } from '../../../../syntax/expressions/structs/index.ts';
 import { lastName } from '../../../../syntax/tree/node.ts';
 import type { NamedType } from '../../../../syntax/types/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';

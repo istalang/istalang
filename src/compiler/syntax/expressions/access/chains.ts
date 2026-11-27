@@ -1,12 +1,13 @@
 /**
- * Optional chains as the syntax shows them (§10.4): which expressions are links, the step each takes,
- * and whether one reads through an optional. Whether a link really is one is the checker's to say
- * (a call through a namespace has a link's shape and never is), so this module only reads shapes.
+ * Optional chains as the syntax shows them (§10.4): which expressions are links, the step each
+ * takes, and whether one reads through an optional. Whether a link really is one is the checker's
+ * to say (a call through a namespace has a link's shape and never is), so this module only reads
+ * shapes.
  */
 
-import type { Call } from './calls.ts';
-import type { Expression } from './index.ts';
-import { calledName } from './readings.ts';
+import type { Call } from '../calls/index.ts';
+import { calledName } from '../calls/readings.ts';
+import type { Expression } from '../index.ts';
 
 /**
  * The forms of a link of an optional chain (§10.4), each with its operator taking the step on the
@@ -34,7 +35,9 @@ export function linkOperator(form: Exclude<LinkForm, '('>, isOptional: boolean):
   return isOptional ? optionalOperatorOf(form) : form;
 }
 
-/** The step a link of an optional chain takes (§10.4): what it works on, and with which operator. */
+/**
+ * The step a link of an optional chain takes (§10.4): what it works on, and with which operator.
+ */
 export interface ChainStep {
   readonly target: Expression;
   readonly operator: ChainOperator;

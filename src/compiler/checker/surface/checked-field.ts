@@ -13,8 +13,9 @@
 import { distinctItems } from '../../../foundation/structures/equality.ts';
 import type { ModuleId } from '../../program/program.ts';
 import type { SharedStructDeclaration } from '../../syntax/declarations/index.ts';
-import type { Expression, Index, MemberAccess } from '../../syntax/expressions/index.ts';
-import { unparenthesized } from '../../syntax/expressions/readings.ts';
+import type { Index, MemberAccess } from '../../syntax/expressions/access/index.ts';
+import type { Expression } from '../../syntax/expressions/index.ts';
+import { unparenthesized } from '../../syntax/expressions/index.ts';
 import type { FieldDeclaration } from '../../syntax/types/index.ts';
 import type { Checker } from '../check.ts';
 import type { KeysUse } from '../types/type/alias-uses.ts';

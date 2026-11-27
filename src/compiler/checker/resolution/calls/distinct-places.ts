@@ -4,8 +4,8 @@
  */
 
 import type { VariableEntity } from '../../../binder/entities.ts';
+import { type PlaceStep, placePath } from '../../../syntax/expressions/access/places.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
-import { type PlaceStep, placePath } from '../../../syntax/expressions/places.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { AssignedPart } from '../../surface/checked-fit.ts';

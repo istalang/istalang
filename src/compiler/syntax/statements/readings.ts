@@ -4,8 +4,10 @@
  * field, and whether a transient declaration leads its function's body.
  */
 
-import type { Expression, FieldComprehension, StructComprehension } from '../expressions/index.ts';
-import { unparenthesized } from '../expressions/readings.ts';
+import type { FieldComprehension } from '../expressions/collections/index.ts';
+import type { Expression } from '../expressions/index.ts';
+import { unparenthesized } from '../expressions/index.ts';
+import type { StructComprehension } from '../expressions/structs/index.ts';
 import type { SyntaxNode } from '../tree/index.ts';
 import type { Identifier, NodeOf } from '../tree/node.ts';
 import type { Block, Drop, FieldLoop } from './index.ts';

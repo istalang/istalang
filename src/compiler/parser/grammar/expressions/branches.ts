@@ -15,13 +15,10 @@
  * `await`, which is the checker's to judge.
  */
 
-import type {
-  ConditionalBranch,
-  ElseClause,
-  Expression,
-  MatchCase,
-  SelectCase,
-} from '../../../syntax/expressions/index.ts';
+import type { ConditionalBranch, ElseClause } from '../../../syntax/expressions/control/index.ts';
+import type { MatchCase } from '../../../syntax/expressions/control/match.ts';
+import type { SelectCase } from '../../../syntax/expressions/control/select.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import { parseBody } from '../../layout/bodies.ts';

@@ -16,8 +16,10 @@
  */
 
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
-import type { Expression, Select, SelectCase } from '../../../../syntax/expressions/index.ts';
-import { selectCasesOf, unparenthesized } from '../../../../syntax/expressions/readings.ts';
+import type { Select, SelectCase } from '../../../../syntax/expressions/control/select.ts';
+import { selectCasesOf } from '../../../../syntax/expressions/control/select.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
+import { unparenthesized } from '../../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { checkDiscarded } from '../../../rules/disposal/must-use.ts';

@@ -13,7 +13,10 @@
  * struct with no fields gives no element, so an array of `Never` with nothing expected.
  */
 
-import type { Comprehension, FieldComprehension } from '../../../../syntax/expressions/index.ts';
+import type {
+  Comprehension,
+  FieldComprehension,
+} from '../../../../syntax/expressions/collections/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {

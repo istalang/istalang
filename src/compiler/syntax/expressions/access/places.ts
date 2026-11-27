@@ -3,9 +3,11 @@
  * the syntax alone.
  */
 
+import type { Expression } from '../index.ts';
+import { unparenthesized } from '../index.ts';
+import type { TupleElement } from '../literals/tuples.ts';
 import { isOptionallyChained } from './chains.ts';
-import type { Expression, Index, MemberAccess, TupleElement } from './index.ts';
-import { unparenthesized } from './readings.ts';
+import type { Index, MemberAccess } from './index.ts';
 
 /** A field, a tuple element or an indexed element read off a place (§7.3, §10.2). */
 export type PlaceStep = MemberAccess | TupleElement | Index;

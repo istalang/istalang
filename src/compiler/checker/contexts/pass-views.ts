@@ -6,7 +6,7 @@
  * fields, checked nothing, so its nodes are read as the body around it reads them.
  */
 
-import type { FieldLoopHeader } from '../../syntax/expressions/index.ts';
+import type { FieldLoopHeader } from '../../syntax/expressions/collections/index.ts';
 import { isOverFields, passedParts } from '../../syntax/statements/readings.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { CheckedBody } from '../surface/checked-body.ts';

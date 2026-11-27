@@ -9,7 +9,7 @@
 
 import { localFunctionOf } from '../../../binder/entities.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
-import { unparenthesized } from '../../../syntax/expressions/readings.ts';
+import { unparenthesized } from '../../../syntax/expressions/index.ts';
 import { tailExpressionOf } from '../../../syntax/statements/readings.ts';
 import type { BodyContext } from '../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';

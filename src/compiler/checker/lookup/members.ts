@@ -21,7 +21,7 @@
 import { uniqueFunctions } from '../../binder/function-names.ts';
 import type { ModuleId } from '../../program/program.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
-import type { MemberAccess } from '../../syntax/expressions/index.ts';
+import type { MemberAccess } from '../../syntax/expressions/access/index.ts';
 import type { CheckerContext } from '../contexts/context.ts';
 import {
   type Candidate,

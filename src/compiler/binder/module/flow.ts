@@ -15,13 +15,11 @@
  * still sees them.
  */
 
-import type {
-  Comprehension,
-  ConditionalBranch,
-  Expression,
-  MatchCase,
-  SelectCase,
-} from '../../syntax/expressions/index.ts';
+import type { Comprehension } from '../../syntax/expressions/collections/index.ts';
+import type { ConditionalBranch } from '../../syntax/expressions/control/index.ts';
+import type { MatchCase } from '../../syntax/expressions/control/match.ts';
+import type { SelectCase } from '../../syntax/expressions/control/select.ts';
+import type { Expression } from '../../syntax/expressions/index.ts';
 import type { For, While } from '../../syntax/statements/index.ts';
 import type { OverFields } from '../../syntax/statements/readings.ts';
 import { type AnchoredSpan, endOf } from '../../syntax/tree/positions.ts';

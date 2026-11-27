@@ -7,7 +7,8 @@
  *   where the `is` is always false.
  */
 
-import type { Is, IsNot, Unary } from '../../syntax/expressions/index.ts';
+import type { Is, IsNot } from '../../syntax/expressions/control/match.ts';
+import type { Unary } from '../../syntax/expressions/operators/nodes.ts';
 import {
   decidedWording,
   writesElse,

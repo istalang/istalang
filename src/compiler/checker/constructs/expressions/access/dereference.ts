@@ -7,8 +7,8 @@
  * chain, as a prefix operator does.
  */
 
-import { chainStepOf } from '../../../../syntax/expressions/chains.ts';
-import type { Dereference } from '../../../../syntax/expressions/index.ts';
+import { chainStepOf } from '../../../../syntax/expressions/access/chains.ts';
+import type { Dereference } from '../../../../syntax/expressions/access/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { insideOptional } from '../../../resolution/calls/inside-optional.ts';

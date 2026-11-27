@@ -7,7 +7,8 @@
 
 import { wellKnown } from '../../../foundation/language/well-known/index.ts';
 import { rangeEndLayout } from '../../../foundation/language/well-known/variants.ts';
-import type { Expression, Range } from '../../syntax/expressions/index.ts';
+import type { Expression } from '../../syntax/expressions/index.ts';
+import type { Range } from '../../syntax/expressions/operators/nodes.ts';
 import { endOf, startOf } from '../../syntax/tree/positions.ts';
 import { bound, type Origin, synthesized } from '../contexts/synthesized.ts';
 import { intType } from '../types/type/primitives.ts';

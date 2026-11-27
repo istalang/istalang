@@ -12,7 +12,7 @@
  *   one already.
  */
 
-import { chainStepOf, isOptionalStep } from '../../../../syntax/expressions/chains.ts';
+import { chainStepOf, isOptionalStep } from '../../../../syntax/expressions/access/chains.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { unitForm } from '../../../surface/constant-form.ts';
 import type { BlockId, ValueId } from '../../../surface/flow-ir.ts';

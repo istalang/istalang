@@ -25,9 +25,11 @@
 
 import type { VariableEntity } from '../../../binder/entities.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
-import type { Expression, MemberAccess, TupleElement } from '../../../syntax/expressions/index.ts';
-import type { Lambda } from '../../../syntax/expressions/lambdas.ts';
-import { unparenthesized } from '../../../syntax/expressions/readings.ts';
+import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
+import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
+import { unparenthesized } from '../../../syntax/expressions/index.ts';
+import type { TupleElement } from '../../../syntax/expressions/literals/tuples.ts';
 import type { Loop } from '../../../syntax/statements/index.ts';
 import { nestsFunction, type SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';

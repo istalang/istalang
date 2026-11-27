@@ -20,20 +20,18 @@
  * A construct giving a value gives it through a temporary each path copies its value into.
  */
 
-import { type Comparison, isComparison } from '../../../../syntax/expressions/comparisons.ts';
-import type {
-  Await,
-  Binary,
-  Expression,
-  If,
-  Is,
-  Match,
-  Select,
-  SelectCase,
-  Unary,
-} from '../../../../syntax/expressions/index.ts';
-import { binaryOperators, unaryOperators } from '../../../../syntax/expressions/operators.ts';
-import { casesOf, selectCasesOf } from '../../../../syntax/expressions/readings.ts';
+import type { Await, If } from '../../../../syntax/expressions/control/index.ts';
+import type { Is, Match } from '../../../../syntax/expressions/control/match.ts';
+import { casesOf } from '../../../../syntax/expressions/control/match.ts';
+import type { Select, SelectCase } from '../../../../syntax/expressions/control/select.ts';
+import { selectCasesOf } from '../../../../syntax/expressions/control/select.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
+import {
+  type Comparison,
+  isComparison,
+} from '../../../../syntax/expressions/operators/comparisons.ts';
+import { binaryOperators, unaryOperators } from '../../../../syntax/expressions/operators/index.ts';
+import type { Binary, Unary } from '../../../../syntax/expressions/operators/nodes.ts';
 import type { Block } from '../../../../syntax/statements/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import { unitForm } from '../../../surface/constant-form.ts';

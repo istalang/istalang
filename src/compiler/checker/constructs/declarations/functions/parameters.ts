@@ -15,12 +15,12 @@
 import type { EntryTable } from '../../../../../foundation/structures/entries/index.ts';
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/index.ts';
-import type { Expression } from '../../../../syntax/expressions/index.ts';
 import {
   defaultValuesOf,
   writesType,
   writtenByReference,
-} from '../../../../syntax/expressions/parameters.ts';
+} from '../../../../syntax/expressions/closures/parameters.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { SignatureParameter } from '../../../check.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';

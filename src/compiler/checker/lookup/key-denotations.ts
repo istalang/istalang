@@ -18,9 +18,9 @@ import { wellKnown } from '../../../foundation/language/well-known/index.ts';
 import { declarationOrigins } from '../../binder/function-names.ts';
 import type { ModuleId } from '../../program/program.ts';
 import { type TypeParameters, typeParametersOf } from '../../syntax/declarations/index.ts';
-import type { Call } from '../../syntax/expressions/calls.ts';
-import { literalNaming } from '../../syntax/expressions/literals/built-types.ts';
+import type { Call } from '../../syntax/expressions/calls/index.ts';
 import type { StringLiteral } from '../../syntax/expressions/literals/literals.ts';
+import { literalNaming } from '../../syntax/expressions/structs/built-types.ts';
 import {
   ancestorsOf,
   parentOf,

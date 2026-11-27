@@ -13,7 +13,7 @@ import { sameItems } from '../../../../foundation/structures/equality.ts';
 import { cyclicEdges } from '../../../../foundation/structures/strongly-connected.ts';
 import { isFieldsFunction } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
-import { defaultValuesOf } from '../../../syntax/expressions/parameters.ts';
+import { defaultValuesOf } from '../../../syntax/expressions/closures/parameters.ts';
 import type { Analysis } from './analysis/index.ts';
 import { type DefaultsFound, noDefaults } from './declared.ts';
 import { emptySummary, sameSummary } from './summary.ts';

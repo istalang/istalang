@@ -29,11 +29,11 @@
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import type {
   ArrayLiteral,
-  Expression,
   MapEntry,
   MapLiteral,
   Spread,
-} from '../../../../syntax/expressions/index.ts';
+} from '../../../../syntax/expressions/collections/index.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Invalid } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext, CollectionRecord } from '../../../contexts/body-context.ts';

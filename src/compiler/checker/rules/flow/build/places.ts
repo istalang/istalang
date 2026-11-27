@@ -13,8 +13,9 @@
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import type { Expression, Index } from '../../../../syntax/expressions/index.ts';
-import { type PlaceStep, placePath } from '../../../../syntax/expressions/places.ts';
+import type { Index } from '../../../../syntax/expressions/access/index.ts';
+import { type PlaceStep, placePath } from '../../../../syntax/expressions/access/places.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { FieldRead } from '../../../surface/checked-field.ts';
 import type { Argument, Part, Place, ValueId } from '../../../surface/flow-ir.ts';
 import { errorType } from '../../../types/type/primitives.ts';

@@ -25,7 +25,7 @@ import {
   functionWords,
   typeParametersOf,
 } from '../../../compiler/syntax/declarations/index.ts';
-import { patternNamedType } from '../../../compiler/syntax/expressions/parameters.ts';
+import { patternNamedType } from '../../../compiler/syntax/expressions/closures/parameters.ts';
 import type { Pattern } from '../../../compiler/syntax/patterns.ts';
 import { awaits, modifiersText } from '../../../compiler/syntax/tokens/modifiers.ts';
 import type { SyntaxTree } from '../../../compiler/syntax/tree/index.ts';

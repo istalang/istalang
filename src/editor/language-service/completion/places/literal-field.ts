@@ -20,12 +20,14 @@ import { itemField } from '../../../../compiler/checker/surface/struct-items.ts'
 import type { FieldMember, Type } from '../../../../compiler/checker/types/type/index.ts';
 import { membersOf } from '../../../../compiler/checker/types/type/index.ts';
 import type {
-  FieldItem,
-  FieldsLiteral,
   IndentedEntry,
   IndentedValue,
-} from '../../../../compiler/syntax/expressions/index.ts';
-import { itemName } from '../../../../compiler/syntax/expressions/readings.ts';
+} from '../../../../compiler/syntax/expressions/indented-values/index.ts';
+import type {
+  FieldItem,
+  FieldsLiteral,
+} from '../../../../compiler/syntax/expressions/structs/index.ts';
+import { itemName } from '../../../../compiler/syntax/expressions/structs/index.ts';
 import type { Token } from '../../../../compiler/syntax/tokens/index.ts';
 import {
   childrenOf,

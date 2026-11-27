@@ -26,7 +26,8 @@ import type {
   StructDeclaration,
   Variant,
 } from '../../../syntax/declarations/index.ts';
-import type { Expression, Index, MemberAccess } from '../../../syntax/expressions/index.ts';
+import type { Index, MemberAccess } from '../../../syntax/expressions/access/index.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { Checker } from '../../check.ts';

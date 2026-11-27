@@ -6,8 +6,8 @@
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { Unary } from '../../../syntax/expressions/index.ts';
 import type { Literal } from '../../../syntax/expressions/literals/literals.ts';
+import type { Unary } from '../../../syntax/expressions/operators/nodes.ts';
 import type { CursorKind, CursorToken } from '../../cursor/index.ts';
 import type { Parser } from '../../parser.ts';
 

@@ -11,15 +11,15 @@
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import type { VariableOwner } from '../../../binder/entities.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
-import type { TypeApplication } from '../../../syntax/expressions/calls.ts';
+import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
+import type { TypeApplication } from '../../../syntax/expressions/calls/index.ts';
+import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type {
   ArrayLiteral,
-  Expression,
   MapLiteral,
-  MemberAccess,
   Spread,
-} from '../../../syntax/expressions/index.ts';
-import type { Lambda } from '../../../syntax/expressions/lambdas.ts';
+} from '../../../syntax/expressions/collections/index.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
 import { defaultFloat, signedNumberOf } from '../../../syntax/expressions/literals/numbers.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';

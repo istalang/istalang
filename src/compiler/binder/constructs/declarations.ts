@@ -38,8 +38,8 @@ import {
   typeParametersOf,
   type Variant,
 } from '../../syntax/declarations/index.ts';
-import { isBlockLambda, type Lambda } from '../../syntax/expressions/lambdas.ts';
-import type { Parameter } from '../../syntax/expressions/parameters.ts';
+import { isBlockLambda, type Lambda } from '../../syntax/expressions/closures/lambdas.ts';
+import type { Parameter } from '../../syntax/expressions/closures/parameters.ts';
 import { bodyOf, type SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Invalid } from '../../syntax/tree/node.ts';
 import { endOf } from '../../syntax/tree/positions.ts';

@@ -10,7 +10,7 @@
  */
 
 import { isDefaultOf } from '../../../../../compiler/syntax/declarations/index.ts';
-import { isBlockLambda } from '../../../../../compiler/syntax/expressions/lambdas.ts';
+import { isBlockLambda } from '../../../../../compiler/syntax/expressions/closures/lambdas.ts';
 import type { Loop } from '../../../../../compiler/syntax/statements/index.ts';
 import { leadsFunctionBody } from '../../../../../compiler/syntax/statements/readings.ts';
 import { awaits } from '../../../../../compiler/syntax/tokens/modifiers.ts';

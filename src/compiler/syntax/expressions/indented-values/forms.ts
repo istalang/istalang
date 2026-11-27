@@ -11,16 +11,11 @@
  *   comprehension.
  */
 
-import type {
-  Expression,
-  IndentedEntry,
-  IndentedItem,
-  IndentedValue,
-  QuotedEntry,
-  Spread,
-  StructLiteral,
-} from '../index.ts';
-import { isItemsLiteral, unparenthesized } from '../readings.ts';
+import type { Spread } from '../collections/index.ts';
+import type { Expression } from '../index.ts';
+import { isItemsLiteral, unparenthesized } from '../index.ts';
+import type { StructLiteral } from '../structs/index.ts';
+import type { IndentedEntry, IndentedItem, IndentedValue, QuotedEntry } from './index.ts';
 
 /** What an indented value builds. */
 export type LiteralForm = 'struct' | 'map' | 'array';

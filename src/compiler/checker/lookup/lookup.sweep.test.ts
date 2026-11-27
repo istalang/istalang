@@ -14,7 +14,7 @@ import { idOf } from '../../program/program.test-kit.ts';
 import type { ModuleId } from '../../program/program.ts';
 import { constructedVariant } from '../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/index.ts';
-import { callOfCallee } from '../../syntax/expressions/readings.ts';
+import { callOfCallee } from '../../syntax/expressions/calls/readings.ts';
 import {
   ancestorsOf,
   nodesUnder,

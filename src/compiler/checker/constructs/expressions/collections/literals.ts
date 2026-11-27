@@ -14,7 +14,11 @@
  */
 
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
-import type { ArrayLiteral, MapLiteral, Spread } from '../../../../syntax/expressions/index.ts';
+import type {
+  ArrayLiteral,
+  MapLiteral,
+  Spread,
+} from '../../../../syntax/expressions/collections/index.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { Produced } from '../../../rules/agreement.ts';

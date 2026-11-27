@@ -1,10 +1,10 @@
 /**
  * Operator expressions (§10.2).
  *
- * - An operator's meaning (syntax/expressions/operators.ts) decides how it is checked. Arithmetic,
- *   negation, the orderings and `in` call functions (resolution/calls/operators.ts); an ordering is
- *   `Bool` whatever `op_compare` returns, since lowering turns its int into the relation. `item in c`
- *   calls `includes(c, item)`, which must give a `Bool`.
+ * - An operator's meaning (syntax/expressions/operators/index.ts) decides how it is checked.
+ *   Arithmetic, negation, the orderings and `in` call functions (resolution/calls/operators.ts); an
+ *   ordering is `Bool` whatever `op_compare` returns, since lowering turns its int into the
+ *   relation. `item in c` calls `includes(c, item)`, which must give a `Bool`.
  * - An ordering's `op_compare` and a membership's `includes` are implicit calls, made at the right
  *   operand. A chain `a < b == c` is sugar for its links
  *   (checker/desugaring/chained-comparisons.ts).
@@ -20,13 +20,17 @@
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import { type Comparison, isComparison } from '../../../../syntax/expressions/comparisons.ts';
-import type { Binary, Expression, Unary } from '../../../../syntax/expressions/index.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
+import { isImplicitOperator } from '../../../../syntax/expressions/operators/calling.ts';
+import {
+  type Comparison,
+  isComparison,
+} from '../../../../syntax/expressions/operators/comparisons.ts';
 import {
   type BinaryMeaning,
   binaryOperators,
-  isImplicitOperator,
-} from '../../../../syntax/expressions/operators.ts';
+} from '../../../../syntax/expressions/operators/index.ts';
+import type { Binary, Unary } from '../../../../syntax/expressions/operators/nodes.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';

@@ -4,7 +4,7 @@
  */
 
 import { resultVariants } from '../../../../../foundation/language/well-known/variants.ts';
-import type { Propagate } from '../../../../syntax/expressions/index.ts';
+import type { Propagate } from '../../../../syntax/expressions/control/index.ts';
 import { unitForm } from '../../../surface/constant-form.ts';
 import type { BlockId, ValueId } from '../../../surface/flow-ir.ts';
 import { resultPartsOf } from '../../../types/type/well-known.ts';

@@ -27,7 +27,7 @@ import type {
 import { waitCaseOf } from '../../checker/surface/wait-calls.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import { intType } from '../../checker/types/type/primitives.ts';
-import { selectCasesOf } from '../../syntax/expressions/readings.ts';
+import { selectCasesOf } from '../../syntax/expressions/control/select.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { type ClosedCall, calledParameters } from '../calls/closed-calls.ts';
 import {

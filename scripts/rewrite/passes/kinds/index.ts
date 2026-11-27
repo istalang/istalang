@@ -14,7 +14,7 @@
  */
 
 import type { FunctionDeclaration } from '../../../../src/compiler/syntax/declarations/index.ts';
-import type { Lambda } from '../../../../src/compiler/syntax/expressions/lambdas.ts';
+import type { Lambda } from '../../../../src/compiler/syntax/expressions/closures/lambdas.ts';
 import {
   awaits,
   type FunctionQualifiers,

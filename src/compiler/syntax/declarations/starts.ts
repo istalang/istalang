@@ -7,7 +7,7 @@
 
 import { isMainShaped, type StartShape } from '../../../foundation/language/starts.ts';
 import { entryFunction } from '../../../foundation/language/well-known/index.ts';
-import { writtenByReference } from '../expressions/parameters.ts';
+import { writtenByReference } from '../expressions/closures/parameters.ts';
 import { awaits } from '../tokens/modifiers.ts';
 import { type FunctionDeclaration, typeParametersOf } from './index.ts';
 

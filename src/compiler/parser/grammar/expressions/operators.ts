@@ -1,6 +1,6 @@
 /**
  * Operator parselets: prefix, binary, `is`, `as` and ranges, at the levels of
- * syntax/expressions/operators.ts.
+ * syntax/expressions/operators/index.ts.
  *
  * A prefix operator's operand parses at the operator's own level, so `not not a` and `- -a` nest. A
  * prefix operator that binds more loosely than the operand position it stands in (`a == not b`, `a
@@ -10,21 +10,24 @@
  * `a..`; `..=` always needs one.
  */
 
-import type { Reference } from '../../../syntax/expressions/calls.ts';
-import type { ChainedComparison, Expression, Range } from '../../../syntax/expressions/index.ts';
+import type { Reference } from '../../../syntax/expressions/calls/index.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
+import { isChainingOperator } from '../../../syntax/expressions/operators/comparisons.ts';
 import {
   type BinaryOperator,
   type BinaryOperatorEntry,
   binaryOperators,
+  type UnaryOperator,
+  unaryOperators,
+} from '../../../syntax/expressions/operators/index.ts';
+import type { ChainedComparison, Range } from '../../../syntax/expressions/operators/nodes.ts';
+import {
   bindingPower,
-  isChainingOperator,
   operatorLevels,
   type PrecedenceLevel,
   rightOperandLevel,
   tighterLevel,
-  type UnaryOperator,
-  unaryOperators,
-} from '../../../syntax/expressions/operators.ts';
+} from '../../../syntax/expressions/operators/precedence.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import { continues } from '../../layout/item-breaks.ts';
 import type { Parser } from '../../parser.ts';

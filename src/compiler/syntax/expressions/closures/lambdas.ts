@@ -10,13 +10,13 @@
  *   one call, whose form the printers and one diagnostic's wording keep.
  */
 
-import type { Block } from '../statements/index.ts';
-import { type FunctionQualifiers, unqualified } from '../tokens/modifiers.ts';
-import { bodyChildrenOf, type SyntaxNode } from '../tree/index.ts';
-import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
-import type { AnchoredSpan } from '../tree/positions.ts';
-import type { TypeNode } from '../types/index.ts';
-import type { Expression } from './index.ts';
+import type { Block } from '../../statements/index.ts';
+import { type FunctionQualifiers, unqualified } from '../../tokens/modifiers.ts';
+import { bodyChildrenOf, type SyntaxNode } from '../../tree/index.ts';
+import type { Identifier, Invalid, NodeOf } from '../../tree/node.ts';
+import type { AnchoredSpan } from '../../tree/positions.ts';
+import type { TypeNode } from '../../types/index.ts';
+import type { Expression } from '../index.ts';
 import type { Parameter } from './parameters.ts';
 
 /** `fn(x): x * 2`, `async fn(msg): …`, and `fn f(n): …`, whose name is visible only inside. */

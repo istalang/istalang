@@ -20,7 +20,8 @@
  */
 
 import type { Entity, VariableEntity, VariableOwner } from '../../../binder/entities.ts';
-import type { Expression, MemberAccess } from '../../../syntax/expressions/index.ts';
+import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { PathStep, ValuePath } from '../../contexts/narrowing.ts';
 import { originOf } from '../../contexts/synthesized.ts';

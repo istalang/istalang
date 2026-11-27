@@ -16,8 +16,9 @@
  */
 
 import type { FunctionDeclaration } from '../../../syntax/declarations/index.ts';
-import type { Expression, MemberAccess } from '../../../syntax/expressions/index.ts';
-import { unparenthesized } from '../../../syntax/expressions/readings.ts';
+import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
+import type { Expression } from '../../../syntax/expressions/index.ts';
+import { unparenthesized } from '../../../syntax/expressions/index.ts';
 import type { Block, Loop } from '../../../syntax/statements/index.ts';
 import { destructures, targetParts } from '../../../syntax/statements/targets.ts';
 import { fieldChildrenOf, nestsFunction, type SyntaxNode } from '../../../syntax/tree/index.ts';
