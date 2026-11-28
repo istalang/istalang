@@ -12,16 +12,21 @@
  * - The project's packages are laid out by its files as the editor has them (`editorView`): its
  *   manifest and lockfile, open or not, decide them, and they place every open document, a
  *   dependency's vendored file among them. That view is derived once per set of open texts, which
- *   the program and the documents (locations.ts) both read, so they never disagree.
+ *   the program and the documents (locations.ts) both read, so they never disagree. Its layout is
+ *   read again only when the root's manifest or lockfile reads otherwise, as nothing else the
+ *   editor changes moves a package: `ista vendor` rewrites the lockfile, and what else changes in
+ *   `vendor/` is `ista verify`'s to find.
  *
  * Sources are found again on every build, so files made or deleted outside the editor are seen at
  * the next edit.
  */
 
+import { join } from 'node:path';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import type { LocatedModule } from '../../compiler/program/program.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { fileOfModule, type ProjectPlace } from '../../project/file-loader.ts';
+import { lockFileName, manifestFileName } from '../../project/package-root.ts';
 import { packageLayoutOf } from '../../project/packages/layout-reading.ts';
 import { noPackages, type PackageLayout } from '../../project/packages/package-layout.ts';
 import { loadProject } from '../../project/project.ts';
@@ -49,10 +54,28 @@ export function editorView(root: string, open: OpenTexts): EditorView {
   const byRoot = memo(views, open, () => new Map<string, EditorView>());
   return memo(byRoot, root, () => {
     const own = openFilesOf(open, { root, cwd: root, packages: noPackages });
-    const packages = packageLayoutOf(root, overlaidFiles(own));
+    const packages = layoutOf(root, overlaidFiles(own));
     const texts = openFilesOf(open, { root, cwd: root, packages });
     return { files: overlaidFiles(texts), packages, openFiles: [...texts.keys()] };
   });
+}
+
+/** Each root's layout, with the texts of the manifest and lockfile it was read from. */
+const layouts = new Map<string, { readonly texts: string; readonly packages: PackageLayout }>();
+
+/** The packages `files` lay out at `root`, read again only when its manifest or lockfile changes. */
+function layoutOf(root: string, files: ProjectFiles): PackageLayout {
+  const texts = [manifestFileName, lockFileName]
+    .map((name) => join(root, name))
+    .map((file) => (files.isFile(file) ? files.read(file) : '\0none'))
+    .join('\0');
+  const kept = layouts.get(root);
+  if (kept?.texts === texts) {
+    return kept.packages;
+  }
+  const packages = packageLayoutOf(root, files);
+  layouts.set(root, { texts, packages });
+  return packages;
 }
 
 /** The open texts that `place` puts in files, by file. */

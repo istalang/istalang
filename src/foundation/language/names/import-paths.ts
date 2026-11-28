@@ -30,7 +30,7 @@ import {
   rootCopy,
   stdCopy,
 } from './package-paths.ts';
-import { isPathSegment } from './path-segments.ts';
+import { isPathSegment, normalPathOf, pathParts } from './path-segments.ts';
 
 /** A path in its normal form, every `.` and `..` resolved. */
 export type ImportPath =
@@ -55,39 +55,13 @@ export function importPathOf(text: string): ImportPath | undefined {
   if (!(absolute || relativeStart.test(text))) {
     return;
   }
-  const body = absolute ? text.slice(1) : text;
-  const parts = body === '' ? [] : body.split('/');
-  // One trailing `/` ends a folder; any other empty part is an empty segment, which no path holds.
-  if (parts.length > 1 && parts.at(-1) === '') {
-    parts.pop();
-  }
-  const normal = normalized(parts);
+  const normal = normalPathOf(pathParts(absolute ? text.slice(1) : text), isPathSegment);
   if (normal === undefined || (absolute && normal.climbs > 0)) {
     return;
   }
   return absolute
     ? { kind: 'absolute', segments: normal.segments }
     : { kind: 'relative', ...normal };
-}
-
-/**
- * `parts` with each `.` dropped and each `..` taking back the segment before it, or counted as a
- * climb where there is none; undefined at a part no segment is.
- */
-function normalized(parts: readonly string[]): Omit<RelativePath, 'kind'> | undefined {
-  const segments: string[] = [];
-  let climbs = 0;
-  for (const part of parts) {
-    if (part === '..') {
-      climbs += segments.pop() === undefined ? 1 : 0;
-    } else if (part !== '.') {
-      if (!isPathSegment(part)) {
-        return;
-      }
-      segments.push(part);
-    }
-  }
-  return { climbs, segments };
 }
 
 /** How `path` is written in its normal form. */
@@ -136,8 +110,8 @@ export function modulePlaceOf(text: string): ModulePlace | undefined {
   return { copy: copyIn(chain.outer ?? rootCopy, mount), path: rest };
 }
 
-/** The fixed root `root` names, as a copy: `/std` or `/pkg`; undefined for a mount's root. */
-function fixedRootOf(root: string): CopyPath | undefined {
+/** The fixed root the segment `root` names, as a copy: `/std` or `/pkg`; undefined for a mount's. */
+export function fixedRootOf(root: string): CopyPath | undefined {
   const spelled = `/${root}`;
   return [stdCopy, rootCopy].find((copy) => copy === spelled);
 }

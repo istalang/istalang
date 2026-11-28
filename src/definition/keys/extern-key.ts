@@ -12,8 +12,9 @@
  * - Lowering builds keys from declarations, and natives from their own tables, both through
  *   `externKey`, so the two can't drift apart. A natives table spells its types with the builders
  *   in native-keys.ts.
- * - A rest parameter is spelled with its `...`, `log(String, ...prelude.Array<String>)`: its host
- *   function takes the array the call collects (§6.1, §17.3). No std native takes one.
+ * - A rest parameter is spelled with its `...`, as in
+ *   `/pkg/audit.log(String, .../std/prelude.Array<String>)`: its host function takes the array the
+ *   call collects (§6.1, §17.3). No std native takes one.
  * - An extern constant has no parameters to tell overloads apart, so its key is its qualified
  *   name alone: `/pkg/purchase.approvalDeadline` (§17.3).
  */

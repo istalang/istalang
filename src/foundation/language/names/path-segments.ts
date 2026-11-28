@@ -29,3 +29,39 @@ const toolchainRoot = '/ista';
 export const reservedRoots: ReadonlySet<string> = new Set(
   [stdRoot, packageRoot, toolchainRoot].map((root) => root.slice(1)),
 );
+
+/** A path in its normal form: how many folders it climbs, then its segments. */
+export interface NormalPath {
+  readonly climbs: number;
+  readonly segments: readonly string[];
+}
+
+/** `text`'s parts between its `/`s, one trailing `/` dropped, as it ends a folder; none for ``. */
+export function pathParts(text: string): readonly string[] {
+  const written = text.length > 1 && text.endsWith('/') ? text.slice(0, -1) : text;
+  return written === '' ? [] : written.split('/');
+}
+
+/**
+ * `parts` read by position: each `.` dropped, each `..` taking back the segment before it or
+ * counted as a climb where there is none; undefined at a part `isSegment` refuses, which an empty
+ * part always is. Import paths and package folders differ only in what a segment may hold.
+ */
+export function normalPathOf(
+  parts: readonly string[],
+  isSegment: (part: string) => boolean,
+): NormalPath | undefined {
+  const segments: string[] = [];
+  let climbs = 0;
+  for (const part of parts) {
+    if (part === '..') {
+      climbs += segments.pop() === undefined ? 1 : 0;
+    } else if (part !== '.') {
+      if (part === '' || !isSegment(part)) {
+        return;
+      }
+      segments.push(part);
+    }
+  }
+  return { climbs, segments };
+}

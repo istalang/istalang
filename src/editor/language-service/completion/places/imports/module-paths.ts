@@ -30,6 +30,7 @@ import {
 } from '../../../../../compiler/program/modules.ts';
 import type { Program } from '../../../../../compiler/program/program.ts';
 import {
+  fixedRootOf,
   type ImportPath,
   importPathOf,
   type ModulePlace,
@@ -37,6 +38,7 @@ import {
   placeOfImport,
   resolvedImportPath,
 } from '../../../../../foundation/language/names/import-paths.ts';
+import { type Mount, mountParts } from '../../../../../foundation/language/names/package-paths.ts';
 import { packageRoot, stdRoot } from '../../../../../foundation/language/names/path-segments.ts';
 import { languageModules } from '../../../../../foundation/language/well-known/index.ts';
 import type { Candidate } from '../../candidate.ts';
@@ -59,7 +61,7 @@ export function modulePathsAt(cursor: Cursor, written: string): readonly Candida
   if (folder.kind === 'absolute' && root === undefined) {
     return rootsFor(cursor);
   }
-  if (root !== undefined && below.length === 0 && !isFixedRoot(root)) {
+  if (root !== undefined && below.length === 0 && fixedRootOf(root) === undefined) {
     return mountedUnder(cursor.checker.program, cursor.module, root);
   }
   const place = placeOf(cursor.checker.program, cursor.module, folder);
@@ -70,12 +72,8 @@ function next(name: string, to: 'module' | 'folder'): Candidate {
   return { name, subject: { kind: 'modulePath', to } };
 }
 
-function isFixedRoot(root: string): boolean {
-  return `/${root}` === packageRoot || `/${root}` === stdRoot;
-}
-
 /** The mounts `importer`'s package links (`/lib/forms`). */
-function mountsOf(program: Program, importer: ModuleId): readonly string[] {
+function mountsOf(program: Program, importer: ModuleId): readonly Mount[] {
   return [...(program.mounts.get(packageOfModule(importer))?.keys() ?? [])];
 }
 
@@ -86,9 +84,7 @@ function rootsFor(cursor: Cursor): readonly Candidate[] {
   const roots = [
     ...(places.some(({ copy }) => copy === own) ? [packageRoot] : []),
     ...(places.some(({ copy }) => copy === stdRoot) ? [stdRoot] : []),
-    ...mountsOf(cursor.checker.program, cursor.module).map((mount) =>
-      mount.split('/', 2).join('/'),
-    ),
+    ...mountsOf(cursor.checker.program, cursor.module).map((mount) => `/${mountParts(mount).root}`),
   ];
   return [...new Set(roots)].map((root) => next(`${root.slice(1)}/`, 'folder'));
 }
@@ -96,8 +92,8 @@ function rootsFor(cursor: Cursor): readonly Candidate[] {
 /** The names `importer`'s package mounts under `root`, each a folder of a copy's modules. */
 function mountedUnder(program: Program, importer: ModuleId, root: string): readonly Candidate[] {
   return mountsOf(program, importer).flatMap((mount) => {
-    const [, mountRoot, name] = mount.split('/');
-    return mountRoot === root && name !== undefined ? [next(`${name}/`, 'folder')] : [];
+    const parts = mountParts(mount);
+    return parts.root === root ? [next(`${parts.name}/`, 'folder')] : [];
   });
 }
 

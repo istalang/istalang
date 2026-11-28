@@ -16,6 +16,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { externHeadsOf } from '../../../../compiler/program/extern-heads.ts';
+import { projectPathOf } from '../../../../compiler/program/module-ids.ts';
 import { programModule } from '../../../../compiler/program/modules.ts';
 import type { Program } from '../../../../compiler/program/program.ts';
 import { formatText } from '../../../../formatter/format.ts';
@@ -27,7 +28,6 @@ import {
   linkKeyOf,
   mountsOf,
 } from '../../../../foundation/language/names/package-paths.ts';
-import { packageRoot } from '../../../../foundation/language/names/path-segments.ts';
 import { applyEdits } from '../../../../foundation/text/edits.ts';
 import { type PackageGraph, resolveGraph } from '../../../../packages/graph/graph.ts';
 import { lockOf } from '../../../../packages/graph/lock-state.ts';
@@ -254,13 +254,12 @@ function listExterns(
     const copies = [...lock].flatMap(([copy, locked]) =>
       packageFolderOf(locked) === folder ? [copy] : [],
     );
-    const heads = [...program.modules.keys()].flatMap((module) =>
-      module.startsWith(`${packageRoot}/`)
-        ? externHeadsOf(program, module).map(
-            (head) => `  ${module.slice(packageRoot.length + 1)}: ${head}`,
-          )
-        : [],
-    );
+    const heads = [...program.modules.keys()].flatMap((module) => {
+      const path = projectPathOf(module);
+      return path === undefined
+        ? []
+        : externHeadsOf(program, module).map((head) => `  ${path}: ${head}`);
+    });
     if (heads.length > 0) {
       environment.write(
         `${copies.join(', ')} declares what its host must provide:\n${heads.join('\n')}\n`,
