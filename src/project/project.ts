@@ -171,6 +171,7 @@ export function loadProject(
   { files = diskFiles, root, std, previous, buffers = [] }: ProjectOptions = {},
 ): Project {
   const place = { root: root ?? packageRootOf(cwd, files), cwd: resolve(cwd) };
+  const loader = fileLoader(place, files);
   const roots = paths.map((path) => ({
     path,
     found: fileModuleOf(resolve(cwd, path), place, files),
@@ -181,8 +182,15 @@ export function loadProject(
         ...roots.flatMap(({ found }) => (typeof found === 'string' ? [] : [found])),
         ...buffers,
       ],
-      ...stdEnvironment([fileLoader(place, files)], std),
-      constantChecks: [manifestCheck(rootManifest, toolchainVersion()), lockCheck(rootLock)],
+      ...stdEnvironment([loader], std),
+      constantChecks: [
+        manifestCheck(
+          rootManifest,
+          toolchainVersion(),
+          (path) => loader(path, rootManifest) !== undefined,
+        ),
+        lockCheck(rootLock),
+      ],
     },
     previous,
   );

@@ -63,10 +63,6 @@ export const packageDiagnostics = defineDiagnostics('packages', {
     code: 6012,
     message: (path: string) => `'${path}' names no package copy.`,
   },
-  duplicateLinkKey: {
-    code: 6019,
-    message: (key: string) => `'${key}' is linked twice: a trailing '/' leaves a key the same.`,
-  },
   chainedKeyInDependency: {
     code: 6013,
     message: (key: string) =>
@@ -94,5 +90,13 @@ export const packageDiagnostics = defineDiagnostics('packages', {
     code: 6018,
     message: (key: string, chain: readonly string[]) =>
       `'${key}' links back to a package already on its chain: ${chain.join(' → ')}.`,
+  },
+  duplicateLinkKey: {
+    code: 6019,
+    message: (key: string) => `'${key}' is linked twice: a trailing '/' leaves a key the same.`,
+  },
+  missingProgramEntry: {
+    code: 6020,
+    message: (entry: string) => `No module of this package is named '${entry}'.`,
   },
 });

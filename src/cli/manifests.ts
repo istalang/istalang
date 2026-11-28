@@ -8,8 +8,9 @@
  */
 
 import { join } from 'node:path';
-import { constantReadingOf } from '../compiler/compile.ts';
+import { constantReadingOf, diagnoseModule } from '../compiler/compile.ts';
 import type { Program } from '../compiler/program/program.ts';
+import { isError } from '../foundation/diagnostics/diagnostic.ts';
 import type { Lock } from '../packages/lock.ts';
 import type { Manifest } from '../packages/manifest.ts';
 import {
@@ -36,10 +37,15 @@ export function readManifest(root: string, files: ProjectFiles = diskFiles): Sch
     return { kind: 'none' };
   }
   const { program } = loadProject(root, [file], { root, files });
-  const toolchain = toolchainVersion();
+  if (diagnoseModule(program, rootManifest).diagnostics.some(isError)) {
+    return { kind: 'invalid', program };
+  }
   return readOf(
     program,
-    manifestOfReading(constantReadingOf(program, rootManifest, manifestConstant), toolchain),
+    manifestOfReading(
+      constantReadingOf(program, rootManifest, manifestConstant),
+      toolchainVersion(),
+    ),
   );
 }
 

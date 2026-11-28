@@ -7,6 +7,7 @@
 
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { readManifest } from '../../cli/manifests.ts';
 import { constantReadingOf, diagnoseModule } from '../../compiler/compile.ts';
 import {
   type Reported,
@@ -17,12 +18,11 @@ import {
 import { textOf } from '../../foundation/text/span.ts';
 import { tempProject } from '../../project/project.test-kit.ts';
 import { loadProject, rootManifest } from '../../project/project.ts';
-import { toolchainVersion } from '../../project/toolchain-version.ts';
 import { linkProblemOf } from '../graph/link-errors.ts';
 import { key } from '../graph/packages.test-kit.ts';
 import { rootCopy } from '../paths.ts';
 import { packageDiagnostics } from './diagnostics.ts';
-import { manifestConstant, manifestOfReading } from './manifest-check.ts';
+import { manifestConstant } from './manifest-check.ts';
 
 /** A manifest's text: the schema imported, then `body` as the lines of `const package`. */
 function manifestText(...body: string[]): string {
@@ -41,9 +41,18 @@ const required = [
   'license: "MIT"',
 ];
 
+/** A project whose manifest is `text`, beside the modules `/pkg/main` and `/pkg/tools/reindex`. */
+function manifestProject(text: string): string {
+  return tempProject({
+    'package.ista': text,
+    'main.ista': 'fn f() -> Int: 1\n',
+    'tools/reindex.ista': 'fn g() -> Int: 1\n',
+  });
+}
+
 /** The program of a project whose manifest is `text`, rooted at the manifest. */
 function manifestProgram(text: string) {
-  const root = tempProject({ 'package.ista': text, 'main.ista': 'fn f() -> Int: 1\n' });
+  const root = manifestProject(text);
   return loadProject(root, [join(root, 'package.ista')]).program;
 }
 
@@ -66,13 +75,12 @@ describe('a manifest', () => {
       '  "/mono/shared": Source.Path(dir: "../shared")',
       '  "/lib/router:/lib/forms": Source.Symlink(path: "/lib/forms")',
     );
-    const program = manifestProgram(text);
+    const root = manifestProject(text);
+    const { program } = loadProject(root, [join(root, 'package.ista')]);
     const { source, diagnostics } = diagnoseModule(program, rootManifest);
     expect(reportedIn(source, diagnostics)).toEqual(reportedNothing);
-    const manifest = manifestOfReading(
-      constantReadingOf(program, rootManifest, manifestConstant),
-      toolchainVersion(),
-    );
+    const read = readManifest(root);
+    const manifest = read.kind === 'read' ? read.value : undefined;
     expect(manifest?.homepage).toBe('https://acme.example');
     expect(manifest?.programs).toEqual(
       new Map([
@@ -90,11 +98,8 @@ describe('a manifest', () => {
   });
 
   it('reads `none` for a homepage left out, and no programs or links', () => {
-    const program = manifestProgram(manifestText(...required));
-    const manifest = manifestOfReading(
-      constantReadingOf(program, rootManifest, manifestConstant),
-      toolchainVersion(),
-    );
+    const read = readManifest(manifestProject(manifestText(...required)));
+    const manifest = read.kind === 'read' ? read.value : undefined;
     expect(manifest).toMatchObject({ homepage: undefined, programs: new Map(), links: new Map() });
   });
 
@@ -122,6 +127,11 @@ describe('a manifest', () => {
       codes: [6006, 6006, 6007, 6007],
       spanTexts: ['"tools/reindex"', '"main.ista"', '"tools/seed"', '"/std/json"'],
     });
+  });
+
+  it('reports, once its values are right, an entry naming no module of the package', () => {
+    const text = manifestText(...required, 'programs:', '  "gone": "/pkg/tools/gone"');
+    expect(reported(text)).toEqual(reportedOnce(6020, '"/pkg/tools/gone"'));
   });
 
   it('reports a link written twice under keys alike once normalized, and an empty program name', () => {

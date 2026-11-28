@@ -100,12 +100,21 @@ function toolchainRange(fields: Fields, toolchain: string): string | undefined {
       );
 }
 
+/** The path to the entry of the program `name` in a manifest's data. */
+export function programEntryPath(name: string): DataPath {
+  return [
+    { kind: 'field', name: 'programs' },
+    { kind: 'entry', key: name },
+  ];
+}
+
 function programs(fields: Fields): ReadonlyMap<string, string> {
   const { decoding } = fields;
   return new Map(
     decoding
       .entries(fields.data('programs'), fields.pathOf('programs'))
-      .flatMap(({ key, value, path, keyPath }) => {
+      .flatMap(({ key, value, keyPath }) => {
+        const path = programEntryPath(key);
         if (!isProgramName(key)) {
           decoding.report(keyPath, (span) => packageDiagnostics.invalidProgramName(span, key));
           return [];

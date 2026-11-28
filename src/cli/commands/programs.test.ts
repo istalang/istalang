@@ -76,6 +76,14 @@ describe('ista run', () => {
     });
   });
 
+  it('reports a program whose entry names no module as a problem of the manifest', async () => {
+    const root = project({ ...tools, 'package.ista': manifest({ gone: '/pkg/tools/gone' }) });
+    const run = await ista(root, 'run', 'gone');
+    expect(run.code).toBe(1);
+    expect(run.err).toContain('error 6020');
+    expect((await ista(root, 'check')).out).toContain('error 6020');
+  });
+
   it('reports a manifest with problems, running nothing', async () => {
     const root = project({ ...tools, 'package.ista': manifest().replace('1.2.3', 'one') });
     const run = await ista(root, 'run', 'reindex');

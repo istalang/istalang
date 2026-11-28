@@ -129,4 +129,30 @@ describe('the diagnostics an open document gets', () => {
     expect(expected.map(({ code }) => code)).toEqual([6002, 6003]);
     expect(await published).toEqual(expected);
   });
+
+  it('report a program entry naming no module on the manifest, until the module is opened', async () => {
+    const manifest = [
+      "import Package from '/std/package'",
+      'const package = Package:',
+      '  name: "github.com/acme/tools"',
+      '  version: "1.0.0"',
+      '  ista: "*"',
+      '  license: "MIT"',
+      '  programs:',
+      '    "reindex": "/pkg/tools/reindex"',
+      '',
+    ].join('\n');
+    const root = tempProject({ 'package.ista': manifest });
+    const uri = fileUriOf(join(root, 'package.ista'));
+    const client = await connectedClient(root);
+    const missing = client.nextDiagnostics(uri);
+    await client.open(uri, manifest);
+    expect((await missing).map(({ code }) => code)).toEqual([6020]);
+    const found = client.nextDiagnostics(uri);
+    await client.open(
+      fileUriOf(join(root, 'tools', 'reindex.ista')),
+      'live async fn main() -> Int: 1\n',
+    );
+    expect(await found).toEqual([]);
+  });
 });
