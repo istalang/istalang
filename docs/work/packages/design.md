@@ -107,11 +107,12 @@ withoutSharing(root); sharingOf(unsharedGraph, root) → { kind: 'shared'; links
 ## C4. Manifest and lock (K4, shipped `29baf2d25`)
 
 - **Schema:** `src/stdlib/package/package.ista` holds it. `packages/schema/schema-text.ts`
-  `schemaModuleText` is the one writer of `/std/package` source, and `lock-text.ts` `lockText`
-  writes the lock.
+  `schemaModuleText` is the one writer of `/std/package` source.
+- **Codec (merge fixes):** `packages/schema/codec/` has one module per schema type, each reader beside
+  its writer: `manifest.ts` (`decodeManifest`, `manifestText`), `lock.ts` (`decodeLock`, `lockText`)
+  and `source.ts` (`sourceOf`, `sourceValue`). Reading is over `ConstantData`; writing is over
+  `WrittenValue`, which also names each struct's and variant's type for the written imports.
 - **Decoding:**
-  - `packages/schema/codec.ts` holds `decodeManifest(data, toolchain)` and `decodeLock`, over
-    `ConstantData` (`foundation/language/values/constant-data.ts`).
   - `manifest-check.ts` holds `manifestCheck` and `lockCheck`.
   - `graph/link-errors.ts` `linkProblemOf` turns a `GraphError` into a problem at its link's key.
 - **Validation has one home:** `ProgramOptions.constantChecks` runs it, and `diagnoseModule`
