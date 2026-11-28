@@ -61,7 +61,7 @@ Top-level folders are toolchain features. Their layers and contracts are in `doc
   - `vscode-client/`: the VS Code extension's client of `ista lsp`: `extension.ts` activates it and serves the `std:` documents, `server-command.ts` picks the `ista lsp` process a workspace runs. It imports of the server only `editor/lsp/client-protocol.ts`.
 - `cli/`: the `ista` app. `cli.ts` is its composition root, `compile-entry.ts` compiles the program `run` and `build` take, `host-module.ts` loads the host externs of `run --host`, `report.ts` renders diagnostics, and `commands/` holds one module per subcommand.
 
-Use a phase or feature folder only through its entry module. Upward imports and import cycles fail lint. Layers are an allow-list in `.dependency-cruiser.mjs`: a new folder can import nothing until you list it there.
+Use a phase or feature folder only through its entry module. Upward imports and import cycles fail lint. Layers are an allow-list in `dependency-layers.mjs`, which `.dependency-cruiser.mjs` builds its rules from: a new folder can import nothing until you list it there.
 
 ## Reuse index (`docs/reuse/`)
 
