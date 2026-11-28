@@ -3,9 +3,9 @@
  * one line or on touching lines show as one hunk, so a rewrite spanning lines reads whole.
  */
 
+import type { Edit } from '../../src/foundation/text/edits.ts';
+import { applyEdits, inTextOrder } from '../../src/foundation/text/edits.ts';
 import { LineMap, splitLines } from '../../src/foundation/text/line-map.ts';
-import { applyEdits, inTextOrder } from './edits.ts';
-import type { Edit } from './pass.ts';
 
 export interface Hunk {
   /** The one-based line the hunk starts on. */

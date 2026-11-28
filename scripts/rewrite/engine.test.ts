@@ -4,10 +4,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { applyEdits, insertion } from '../../src/foundation/text/edits.ts';
 import { textOf } from '../../src/foundation/text/span.ts';
-import { applyEdits } from './edits.ts';
 import { rewriteFile, rewritesOf } from './engine.ts';
-import { insertion, type Pass } from './pass.ts';
+import type { Pass } from './pass.ts';
 import { embedIsta } from './sources/ista-file.ts';
 import { embedTypeScript } from './sources/typescript/index.ts';
 

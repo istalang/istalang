@@ -6,9 +6,9 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { applyEdits } from '../../edits.ts';
+import type { Edit } from '../../../../src/foundation/text/edits.ts';
+import { applyEdits } from '../../../../src/foundation/text/edits.ts';
 import { type Embedding, fileEditOf } from '../../embedding.ts';
-import type { Edit } from '../../pass.ts';
 import { spell } from './escapes.ts';
 import { embedTypeScript } from './index.ts';
 

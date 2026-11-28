@@ -9,10 +9,10 @@
  * and checking it on every source rewritten holds each pass to that on real code.
  */
 
+import { applyEdits, type Edit } from '../../src/foundation/text/edits.ts';
 import { LineMap } from '../../src/foundation/text/line-map.ts';
-import { applyEdits } from './edits.ts';
 import { type Embed, type Embedding, fileEditOf, type Skipped } from './embedding.ts';
-import { type Edit, type Pass, type Rewrite, readIsta } from './pass.ts';
+import { type Pass, type Rewrite, readIsta } from './pass.ts';
 
 /** A rewrite made in a file, by its file edits. */
 interface Applied {

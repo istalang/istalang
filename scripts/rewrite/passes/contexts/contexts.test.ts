@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { applyEdits } from '../../edits.ts';
+import { applyEdits } from '../../../../src/foundation/text/edits.ts';
 import { readIsta } from '../../pass.ts';
 import { contexts } from './index.ts';
 

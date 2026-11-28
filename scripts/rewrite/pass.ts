@@ -15,20 +15,14 @@
 import { parse, scan } from '../../src/compiler/parser/parse.ts';
 import type { Token } from '../../src/compiler/syntax/tokens/index.ts';
 import type { SyntaxTree } from '../../src/compiler/syntax/tree/index.ts';
+import type { Edit } from '../../src/foundation/text/edits.ts';
 import { createSourceText, type SourceText } from '../../src/foundation/text/source-text.ts';
-import type { Span } from '../../src/foundation/text/span.ts';
 
 /** An Istalang source as a pass reads it. */
 export interface IstaSource {
   readonly source: SourceText;
   readonly tokens: readonly Token[];
   readonly tree: SyntaxTree;
-}
-
-/** Replaces the text under `span` with `text`; an empty span inserts. */
-export interface Edit {
-  readonly span: Span;
-  readonly text: string;
 }
 
 /** The edits of one change, which apply together or not at all. */
@@ -44,9 +38,4 @@ export function readIsta(path: string, text: string): IstaSource {
   const source = createSourceText(path, text);
   const scanned = scan(source);
   return { source, tokens: scanned.tokens, tree: parse(source, scanned) };
-}
-
-/** The edit inserting `text` at `offset`. */
-export function insertion(offset: number, text: string): Edit {
-  return { span: { start: offset, end: offset }, text };
 }

@@ -28,7 +28,8 @@ import type {
   NamedType,
   TypeNode,
 } from '../../../../src/compiler/syntax/types/index.ts';
-import { type Edit, type IstaSource, insertion, type Pass, type Rewrite } from '../../pass.ts';
+import { type Edit, insertion } from '../../../../src/foundation/text/edits.ts';
+import type { IstaSource, Pass, Rewrite } from '../../pass.ts';
 
 const kindWord = 'ista';
 

@@ -1,14 +1,26 @@
 /**
- * Applying edits to a text: the one place that orders them and refuses overlapping ones, for an
- * Istalang source's text and for a file's alike.
+ * Edits to a text by span: the one place that orders them and refuses overlapping ones, for an
+ * Istalang source's text and for a file's alike (the rewrite scripts, the package manager's
+ * manifest edits).
  *
  * Edits are ordered by where they start, an insertion before a replacement starting where it
- * does. Insertions at one offset keep the order they are given in, which a pass decides, as when
- * two nested rewrites close at one point. Two edits replacing text they share have no order that
- * means anything, so they are a pass's error and throw.
+ * does. Insertions at one offset keep the order they are given in, which their maker decides, as
+ * when two nested rewrites close at one point. Two edits replacing text they share have no order
+ * that means anything, so they are their maker's error and throw.
  */
 
-import type { Edit } from './pass.ts';
+import type { Span } from './span.ts';
+
+/** Replaces the text under `span` with `text`; an empty span inserts. */
+export interface Edit {
+  readonly span: Span;
+  readonly text: string;
+}
+
+/** The edit inserting `text` at `offset`. */
+export function insertion(offset: number, text: string): Edit {
+  return { span: { start: offset, end: offset }, text };
+}
 
 /** `edits` in text order; throws on two that overlap. */
 export function inTextOrder(edits: readonly Edit[]): readonly Edit[] {
