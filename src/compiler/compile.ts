@@ -16,6 +16,7 @@ import {
   type Diagnostic,
   isError,
 } from '../foundation/diagnostics/diagnostic.ts';
+import type { DataPath } from '../foundation/language/values/constant-data.ts';
 import { entryFunction } from '../foundation/language/well-known/index.ts';
 import { memo } from '../foundation/structures/memo/index.ts';
 import type { SourceText } from '../foundation/text/source-text.ts';
@@ -23,14 +24,22 @@ import type { Span } from '../foundation/text/span.ts';
 import { aliasReplacementsOf } from './alias-rewrites/index.ts';
 import { bindProgram } from './binder/bind.ts';
 import { type Checker, checkProgram } from './checker/check.ts';
+import { dataOf } from './checker/surface/declared/constant-data.ts';
 import { anyGroupingsIn } from './checker/types/written/any-grouping.ts';
 import { lower, lowerTests, type Suite } from './lowering/lower.ts';
+import type { ConstantReading } from './program/constant-checks.ts';
 import type { ModuleId } from './program/module-ids.ts';
 import { programModule } from './program/modules.ts';
 import type { Program } from './program/program.ts';
 import { literalDiagnostics } from './program/std-literals.ts';
 import { isMain } from './syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from './syntax/declarations/functions.ts';
+import { writtenPart } from './syntax/expressions/literals/written-parts.ts';
+import { targetNames } from './syntax/patterns/readings.ts';
+import type { VariableDeclaration } from './syntax/statements/index.ts';
+import type { SyntaxTree } from './syntax/tree/index.ts';
+import type { Identifier } from './syntax/tree/node.ts';
+import { spanIn } from './syntax/tree/positions.ts';
 import type { AnyGroupings } from './syntax/types/constraints.ts';
 
 export interface ModuleDiagnostics {
@@ -68,6 +77,9 @@ export function diagnoseModule(program: Program, id: ModuleId): ModuleDiagnostic
         ...diagnostics,
         ...bindProgram(program).diagnosticsOf(id),
         ...(isStd ? [] : checkProgram(program).diagnosticsOf(id)),
+        ...program.constantChecks.flatMap((check) =>
+          check.module === id ? check.check(constantReadingOf(program, id, check.constant)) : [],
+        ),
       ].sort(compareDiagnostics),
     };
   });
@@ -156,6 +168,52 @@ export function suitesOf(program: Program, checker: Checker): readonly Suite[] {
             : [];
         }),
   );
+}
+
+/**
+ * The top-level constant `name` of module `module` as plain data, with where each part of it is
+ * written and what the module imports: what a constant check (program/constant-checks.ts) and an
+ * app reading a constant, such as a package's manifest, see.
+ */
+export function constantReadingOf(
+  program: Program,
+  module: ModuleId,
+  name: string,
+): ConstantReading {
+  const { tree, directiveTargets } = programModule(program, module);
+  const imports = [...directiveTargets].map(([directive, target]) => ({
+    target,
+    span: spanIn(tree, directive.path.span),
+  }));
+  const start = { start: 0, end: 0 };
+  const declared = topLevelConstant(tree, name);
+  if (declared === undefined) {
+    return { value: { kind: 'undeclared' }, imports, start };
+  }
+  const checker = checkProgram(program);
+  const form = checker.constantNamed(module, declared.name)?.form;
+  if (form === undefined) {
+    return { value: { kind: 'uncomputed' }, imports, start };
+  }
+  const spanOf = (path: DataPath) =>
+    spanIn(tree, writtenPart(declared.declaration.initializer, path).span);
+  return { value: { kind: 'computed', data: dataOf(form, checker), spanOf }, imports, start };
+}
+
+/** The top-level `const` of `tree` binding `name`, with the name it binds. */
+function topLevelConstant(
+  tree: SyntaxTree,
+  name: string,
+): { readonly declaration: VariableDeclaration; readonly name: Identifier } | undefined {
+  for (const item of tree.root.items) {
+    if (item.kind === 'VariableDeclaration' && !item.isMutable) {
+      const bound = item.targets.flatMap(targetNames).find(({ text }) => text === name);
+      if (bound !== undefined) {
+        return { declaration: item, name: bound };
+      }
+    }
+  }
+  return undefined;
 }
 
 /** Whether any module of `program` has an error. */

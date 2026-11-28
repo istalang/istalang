@@ -1,7 +1,7 @@
 /**
  * The diagnostics a language server publishes for an open document, as `ista check` would report
- * them: after each change, after a change to an imported module, cleared on close, and none once
- * the client shut the server down. Every corpus module's is diagnostics.sweep.test.ts's.
+ * them: after each change, after a change to an imported module, a manifest's too, cleared on close,
+ * and none once the client shut the server down. Every corpus module's is diagnostics.sweep.test.ts's.
  */
 
 import { join } from 'node:path';
@@ -107,5 +107,26 @@ describe('the diagnostics an open document gets', () => {
     const cleared = client.nextDiagnostics(uri);
     await client.close(uri);
     expect(await cleared).toEqual([]);
+  });
+
+  it("report a manifest's values its types can't check, as ista check does", async () => {
+    const manifest = [
+      "import Package from '/std/package'",
+      'const package = Package:',
+      '  name: "acme"',
+      '  version: "one"',
+      '  ista: "*"',
+      '  license: "MIT"',
+      '',
+    ].join('\n');
+    const root = tempProject({ 'package.ista': manifest, 'main.ista': '' });
+    const file = join(root, 'package.ista');
+    const uri = fileUriOf(file);
+    const client = await connectedClient(root);
+    const published = client.nextDiagnostics(uri);
+    await client.open(uri, manifest);
+    const expected = checked(projectProgram(root), file, root);
+    expect(expected.map(({ code }) => code)).toEqual([6002, 6003]);
+    expect(await published).toEqual(expected);
   });
 });

@@ -1,21 +1,56 @@
 /**
- * The program a command runs or builds (§17.1): the one rooted at the entry module, compiled once it
- * checks clean, which needs a `live async fn main()` there, and encoded. Diagnostics, warnings
- * included, go to the error stream as `check` renders them; what stopped it is an exit code.
+ * The program a command runs or builds (§17.1, proposal 18): the one rooted at the entry module,
+ * compiled once it checks clean, which needs a `live async fn main()` there, and encoded. An entry is
+ * named as a program of the package the toolchain runs in (its manifest's `programs`, `main` by
+ * default), or as a file's path, `.ista` implied, whose package is the nearest manifest above it.
+ * Diagnostics, warnings included, go to the error stream as `check` renders them; what stopped it is
+ * an exit code.
  */
 
+import { dirname, relative, resolve } from 'node:path';
 import { compileProgram, diagnose } from '../compiler/compile.ts';
+import { moduleIdOf } from '../compiler/program/module-ids.ts';
 import { type EncodedDefinition, encodeDefinition } from '../definition/definition.ts';
+import { packageRoot } from '../foundation/language/names/path-segments.ts';
+import { isProgramName } from '../packages/manifest.ts';
+import { fileOfModule } from '../project/file-loader.ts';
+import { packageRootOf } from '../project/package-root.ts';
 import { loadProject } from '../project/project.ts';
 import { type CliEnvironment, type ExitCode, exitCodes } from './command.ts';
+import { readManifest } from './manifests.ts';
 import { reportDiagnostics, reportUnloadable } from './report.ts';
 
-/** The encoded Definition of the program rooted at `entry`, or the exit code for why there is none. */
+/** The program `ista run` and `ista build` take when none is named. */
+const defaultProgram = 'main';
+
+/**
+ * The entry module of the program `name`, as `programs` (a manifest's) gives it: `main` is
+ * `/pkg/main` unless the manifest names it, so a package with no manifest still runs its `main`.
+ */
+function programEntryOf(programs: ReadonlyMap<string, string>, name: string): string | undefined {
+  return programs.get(name) ?? (name === defaultProgram ? `${packageRoot}/main` : undefined);
+}
+
+/** A command's exit code for why it has nothing to compile. */
+interface Stopped {
+  readonly exit: ExitCode;
+}
+
+/**
+ * The encoded Definition of the program `entry` names (the default program when it names none), or
+ * the exit code for why there is none.
+ */
 export function compiledEntry(
   environment: CliEnvironment,
-  entry: string,
-): { readonly encoded: EncodedDefinition } | { readonly exit: ExitCode } {
-  const { program, unloadable } = loadProject(environment.cwd, [entry]);
+  entry: string | undefined,
+): { readonly encoded: EncodedDefinition } | Stopped {
+  const located = entryFileOf(environment, entry);
+  if ('exit' in located) {
+    return located;
+  }
+  const { program, unloadable } = loadProject(environment.cwd, [located.path], {
+    root: located.root,
+  });
   const [root] = program.roots;
   if (root === undefined) {
     reportUnloadable(unloadable, environment.writeError);
@@ -27,7 +62,7 @@ export function compiledEntry(
     case 'failed':
       return { exit: exitCodes.problems };
     case 'noMain':
-      environment.writeError(`ista: ${entry} declares no 'live async fn main()'.\n`);
+      environment.writeError(`ista: ${located.path} declares no 'live async fn main()'.\n`);
       return { exit: exitCodes.problems };
     case 'compiled':
       return { encoded: encodeDefinition(compilation.definition) };
@@ -36,4 +71,38 @@ export function compiledEntry(
       return unhandled;
     }
   }
+}
+
+/**
+ * The file `entry` names, as a path from `environment.cwd` that messages show, and its package's
+ * root; or why it names none.
+ */
+function entryFileOf(
+  environment: CliEnvironment,
+  entry: string | undefined,
+): { readonly path: string; readonly root: string } | Stopped {
+  const { cwd } = environment;
+  if (entry !== undefined && !isProgramName(entry)) {
+    const path = entry.endsWith('.ista') ? entry : `${entry}.ista`;
+    return { path, root: packageRootOf(dirname(resolve(cwd, path))) };
+  }
+  const root = packageRootOf(cwd);
+  const read = readManifest(root);
+  if (read.kind === 'invalid') {
+    reportDiagnostics(diagnose(read.program), environment.writeError);
+    return { exit: exitCodes.problems };
+  }
+  const programs = read.kind === 'read' ? read.value.programs : new Map<string, string>();
+  const name = entry ?? defaultProgram;
+  const module = programEntryOf(programs, name);
+  const id = module === undefined ? undefined : moduleIdOf(module);
+  const file = id === undefined ? undefined : fileOfModule(id, root);
+  if (file === undefined) {
+    const named = [...programs.keys()];
+    environment.writeError(
+      `ista: no program is named '${name}'${named.length === 0 ? '' : `; the package's are ${named.join(', ')}`}.\n`,
+    );
+    return { exit: exitCodes.couldNotRun };
+  }
+  return { path: relative(cwd, file), root };
 }

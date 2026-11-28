@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-11-27
+last_updated: 2026-11-28
 tags: [reuse, syntax, ast, scanner, parser, operators]
 ---
 
@@ -83,6 +83,8 @@ tags: [reuse, syntax, ast, scanner, parser, operators]
 - decompose or validate an assignment target → `destructuringOf`, `destructures`, `targetParts`, `isTarget` (`src/compiler/syntax/statements/targets.ts`)
 - check whether an assignment target is `_` → `isUnnamedTarget` (`src/compiler/syntax/statements/targets.ts`)
 - get the identifier inside `drop x` or a `Block`'s tail expression/node, or ask whether a transient declaration leads its function's body (§7.1) → `droppedName`, `tailExpressionOf`, `tailNodeOf`, `leadsFunctionBody` (`src/compiler/syntax/statements/readings.ts`)
+- find the expression that writes a part of a literal value (a field, a map entry's value or key, an item, a variant call's argument), the nearest written one otherwise → `writtenPart` (`src/compiler/syntax/expressions/literals/written-parts.ts`)
+- spell a String as a double-quoted literal, every character escaped as the scanner reads it back → `stringLiteralOf` (`src/foundation/language/string-literals.ts`)
 
 ## One-way rules
 

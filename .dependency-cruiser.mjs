@@ -78,9 +78,9 @@ const layers = {
   ],
   stdlib: ['foundation/text', 'compiler/program', 'definition', 'runtime'],
   formatter: [...syntaxDependencies, 'compiler/parser'],
-  // Packages are pure: manifests arrive decoded, and the I/O around them is the apps' and project's.
-  packages: [],
-  project: ['foundation/text', 'foundation/diagnostics', 'compiler/program', 'stdlib'],
+  // Pure: manifests arrive as data the compiler read (constant checks); I/O is the apps' and project's.
+  packages: ['foundation/text', 'foundation/diagnostics', 'compiler/program', 'formatter'],
+  project: ['foundation/text', 'foundation/diagnostics', 'compiler/program', 'stdlib', 'packages'],
   'editor/language-service': [
     'foundation/text',
     'foundation/diagnostics',
@@ -114,6 +114,7 @@ const layers = {
     'runtime',
     'formatter',
     'project',
+    'packages',
     'editor/lsp',
   ],
   // The VS Code client, bundled on its own into the extension (.vscode/extensions/ista): of the
@@ -195,6 +196,7 @@ const checkerSurface = [
   'surface/calls/witness-closing.ts',
   'surface/declared/checked-annotation.ts',
   'surface/declared/checked-layout.ts',
+  'surface/declared/constant-data.ts',
   'surface/declared/constant-form.ts',
   'surface/declared/host-externs.ts',
   'surface/declared/json-form.ts',

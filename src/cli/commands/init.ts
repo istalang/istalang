@@ -1,0 +1,93 @@
+/**
+ * `ista init`: make the directory `ista` runs in a package (proposal 18) by writing its manifest,
+ * `package.ista`: named by the Git remote `origin` when it has one, versioned `0.1.0`, building
+ * with the running toolchain's caret range, and `license` to fill in. A name the remote can't give
+ * is a placeholder under `example.com`, so the manifest checks clean until it is edited.
+ *
+ * Exit codes: 0 when the manifest is written; 2 when there is one already, or it can't be written.
+ */
+
+import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { packageNameOfRemote } from '../../packages/manifest.ts';
+import { manifestConstant } from '../../packages/schema/manifest-check.ts';
+import { schemaModuleText, writtenString } from '../../packages/schema/schema-text.ts';
+import { isSystemError } from '../../project/errno.ts';
+import { manifestFileName } from '../../project/package-root.ts';
+import { toolchainVersion } from '../../project/toolchain-version.ts';
+import {
+  type CliEnvironment,
+  type CommandDefinition,
+  type ExitCode,
+  exitCodes,
+} from '../command.ts';
+
+export const defineInitCommand: CommandDefinition = (cli, { environment, exitWith }) => {
+  cli
+    .command('init')
+    .description('make this directory a package by writing its package.ista')
+    .action(() => {
+      exitWith(init(environment));
+    });
+};
+
+function init(environment: CliEnvironment): ExitCode {
+  const file = join(environment.cwd, manifestFileName);
+  try {
+    writeFileSync(file, starterManifest(environment.cwd), { flag: 'wx' });
+  } catch (error) {
+    environment.writeError(
+      isSystemError(error) && error.code === 'EEXIST'
+        ? `ista: ${manifestFileName} is here already.\n`
+        : `ista: can't write ${file}: ${String(error)}\n`,
+    );
+    return exitCodes.couldNotRun;
+  }
+  environment.write(`Wrote ${manifestFileName}.\n`);
+  return exitCodes.clean;
+}
+
+/** The manifest `ista init` writes for the package at `directory`, formatted. */
+function starterManifest(directory: string): string {
+  const [major, minor] = toolchainVersion().split('.');
+  const fields = [
+    ['name', nameOf(directory)],
+    ['version', '0.1.0'],
+    ['ista', `^${major}.${minor}`],
+    ['license', 'UNLICENSED'],
+  ] as const;
+  return schemaModuleText(manifestConstant, {
+    kind: 'struct',
+    type: 'Package',
+    fields: fields.map(([field, value]) => [field, writtenString(value)]),
+  });
+}
+
+/** The package's name: its Git remote's, else a placeholder from the directory's name. */
+function nameOf(directory: string): string {
+  return packageNameOfRemote(originOf(directory) ?? '') ?? placeholderName(directory);
+}
+
+/** The URL of the Git remote `origin` of `directory`'s repository; undefined without one. */
+function originOf(directory: string): string | undefined {
+  try {
+    return execFileSync('git', ['remote', 'get-url', 'origin'], {
+      cwd: directory,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    return undefined;
+  }
+}
+
+/** A run of characters no name segment holds, and dashes leading a segment. */
+const unnamed = /[^A-Za-z0-9_-]+/gu;
+const leadingDashes = /^-+/u;
+
+/** `example.com/your-name/<directory>`, the directory's name made a path segment. */
+function placeholderName(directory: string): string {
+  const segment = basename(directory).replaceAll(unnamed, '-').replace(leadingDashes, '');
+  return `example.com/your-name/${segment === '' ? 'package' : segment}`;
+}

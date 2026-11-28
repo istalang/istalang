@@ -6,7 +6,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { key } from './packages.test-kit.ts';
+import { key } from './graph/packages.test-kit.ts';
 import {
   type CopyPath,
   copyAt,

@@ -1,0 +1,62 @@
+/**
+ * A constant's form as plain data (foundation/language/values/constant-data.ts), what tooling reads
+ * of a module's constant. Struct fields come laid out, and variant fields in declaration order, so
+ * each is named here, once, from the type the form was built as; a union's member is the value it
+ * holds. Decimals and functions have no plain spelling and read as opaque.
+ */
+
+import type { ConstantData } from '../../../../foundation/language/values/constant-data.ts';
+import type { Checker } from '../../check.ts';
+import { namedValues } from '../../types/type/fields/field-order.ts';
+import type { ConstantForm } from './constant-form.ts';
+
+/** What reading a form needs of the checker: the names of a struct's and a variant's fields. */
+type FieldNames = Pick<Checker, 'fieldsOf' | 'variantsOf'>;
+
+/** `form` as plain data, its fields named by `checker`. */
+export function dataOf(form: ConstantForm, checker: FieldNames): ConstantData {
+  switch (form.kind) {
+    case 'primitive':
+      return { kind: 'primitive', value: form.value };
+    case 'struct':
+      return {
+        kind: 'struct',
+        fields: dataByName(namedValues(checker.fieldsOf(form.type) ?? [], form.fields), checker),
+      };
+    case 'variant': {
+      const variant = checker.variantsOf(form.type)?.find(({ name }) => name === form.name);
+      return {
+        kind: 'variant',
+        name: form.name,
+        fields: dataByName(namedValues(variant?.fields ?? [], form.fields), checker),
+      };
+    }
+    case 'tuple':
+    case 'array':
+      return {
+        kind: form.kind,
+        elements: form.elements.map((element) => dataOf(element, checker)),
+      };
+    case 'map':
+      return {
+        kind: 'map',
+        entries: form.entries.map(([key, value]) => [dataOf(key, checker), dataOf(value, checker)]),
+      };
+    case 'member':
+      return dataOf(form.value, checker);
+    case 'decimal':
+    case 'function':
+      return { kind: 'opaque' };
+    default: {
+      const unhandled: never = form;
+      return unhandled;
+    }
+  }
+}
+
+function dataByName(
+  named: ReadonlyMap<string, ConstantForm>,
+  checker: FieldNames,
+): ReadonlyMap<string, ConstantData> {
+  return new Map([...named].map(([name, value]) => [name, dataOf(value, checker)]));
+}

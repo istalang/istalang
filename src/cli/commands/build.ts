@@ -1,6 +1,6 @@
 /**
- * `ista build <entry> --out <file>`: compile the program rooted at `entry` to one JavaScript ES
- * module, which imports the runtime library as `istalang/live` and default-exports the program a
+ * `ista build [entry] --out <file>`: compile the program `entry` names, a program of the package or
+ * a file's path (compile-entry.ts), to one JavaScript ES module, which imports the runtime library as `istalang/live` and default-exports the program a
  * host starts (live/program.ts): its Definition's text and the code compiled from it, so starting
  * it compiles nothing. It runs in a browser or Node, its ista code too, the contexts it calls kept
  * in memory for the run.
@@ -31,14 +31,18 @@ export const defineBuildCommand: CommandDefinition = (cli, { environment, exitWi
   cli
     .command('build')
     .description("compile a program's live and simple code to a JavaScript module")
-    .argument('<entry>', 'the module declaring main')
+    .argument('[entry]', "a program of the package (default: main), or a file's path")
     .requiredOption('--out <file>', 'the JavaScript module to write')
-    .action((entry: string, options: BuildOptions) => {
+    .action((entry: string | undefined, options: BuildOptions) => {
       exitWith(build(entry, options, environment));
     });
 };
 
-function build(entry: string, options: BuildOptions, environment: CliEnvironment): ExitCode {
+function build(
+  entry: string | undefined,
+  options: BuildOptions,
+  environment: CliEnvironment,
+): ExitCode {
   const compiled = compiledEntry(environment, entry);
   if ('exit' in compiled) {
     return compiled.exit;

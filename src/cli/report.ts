@@ -36,6 +36,8 @@ export function reportUnloadable(
 const unloadableMessages = {
   missing: (path) => `no such file: ${path}`,
   outside: (path) => `${path} lies outside the project, so no import path names it`,
+  lockfile: (path) => `${path} is the lockfile, which the toolchain reads but no program holds`,
+  nested: (path) => `${path} belongs to a package of its own, whose folder holds a package.ista`,
   unnamed: (path) =>
     `${path} is no module: a path segment holds letters, digits, '_', '-' and '.', never first or last`,
 } satisfies Record<Unloadable['reason'], (path: string) => string>;

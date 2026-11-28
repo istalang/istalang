@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-11-27
+last_updated: 2026-11-28
 tags: [reuse, values, equality, maps, json, natives, runtime]
 ---
 
@@ -30,6 +30,7 @@ tags: [reuse, values, equality, maps, json, natives, runtime]
 - compare runtime `Value`s with `==` or build a `MapValue` → the run's `values` (`Run.values`, a native's `context.values`), the one `valueSemanticsOf(functions)` per program (`src/definition/values/equality.ts`): `equal`, `mapOf`; a map whose keys hold no closure, built outside a program (a JSON object's, a regex's named groups) → `closureFreeMap`
 - look up an entry in a runtime `MapValue`, or build one → `entryPosition`, `entryValue`, `mapOf`; set or delete an entry of a map nothing else holds, keeping its table → `setEntryInPlace`, `deleteEntryInPlace`; copy a map with its table → `copiedMap`; forget what was derived from a value changed in place → `forget`, all of the program's `RuntimeValues` (`src/definition/values/equality.ts`), and `forgetDepth` (`src/definition/values/depth.ts`)
 - compute a module constant or annotation, including constituent struct and enum defaults → `computeConstant` (`src/compiler/checker/rules/computation/index.ts`)
+- a compile-time constant's value as plain data for tooling, its struct and variant fields named, and a path to one of its parts → `ConstantData`, `DataPath`, `DataStep` (`src/foundation/language/values/constant-data.ts`), made from a form by `dataOf` (`src/compiler/checker/surface/declared/constant-data.ts`)
 - compare compile-time `ConstantForm`s with `==` or build constant maps → `formSemantics` (`src/compiler/checker/surface/declared/constant-form.ts`)
 - tell whether a constant computed again has the form lowering emits alike (map order and lambdas by identity) → `sameForm` (`src/compiler/checker/surface/declared/constant-form.ts`)
 - define `==` and structural map hashing over a value representation → `ValueSemantics` (`src/foundation/language/values/index.ts`)

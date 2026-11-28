@@ -10,6 +10,7 @@
 
 import { Command, CommanderError } from 'commander';
 import { isSystemError } from '../project/errno.ts';
+import { toolchainVersion } from '../project/toolchain-version.ts';
 import {
   type CliEnvironment,
   type CommandDefinition,
@@ -19,15 +20,16 @@ import {
 import { defineBuildCommand } from './commands/build.ts';
 import { defineCheckCommand } from './commands/check.ts';
 import { defineFmtCommand } from './commands/fmt.ts';
+import { defineInitCommand } from './commands/init.ts';
 import { defineLspCommand } from './commands/lsp.ts';
 import { defineRunCommand } from './commands/run.ts';
 import { defineTestCommand } from './commands/test.ts';
-import { packageVersion } from './package-version.ts';
 
 const commands: readonly CommandDefinition[] = [
   defineBuildCommand,
   defineCheckCommand,
   defineFmtCommand,
+  defineInitCommand,
   defineLspCommand,
   defineRunCommand,
   defineTestCommand,
@@ -41,7 +43,7 @@ export async function runCli(
   let exitCode: ExitCode = exitCodes.clean;
   const cli = new Command('ista')
     .description('Toolchain for Istalang')
-    .version(packageVersion())
+    .version(toolchainVersion())
     .exitOverride()
     .configureOutput({
       writeOut: (text) => environment.write(text),

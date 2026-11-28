@@ -12,6 +12,7 @@ export const codeBlocks = {
   program: 3000,
   binder: 4000,
   checker: 5000,
+  packages: 6000,
 } as const;
 
 export type DiagnosticPhase = keyof typeof codeBlocks;

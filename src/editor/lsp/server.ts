@@ -15,6 +15,7 @@ import {
   type ServerCapabilities,
   TextDocumentSyncKind,
 } from 'vscode-languageserver/node';
+import { packageRootOf } from '../../project/package-root.ts';
 import { Workspace } from '../language-service/workspace.ts';
 import { diagnosticsPublisher } from './diagnostics.ts';
 import { projectDocuments, type ServedProject } from './locations.ts';
@@ -71,9 +72,10 @@ export function serveLanguage(connection: Connection, cwd: string): void {
   connection.listen();
 }
 
+/** The root of the package the client's first workspace folder lies in (package-root.ts), else `cwd`'s. */
 function projectRootOf(params: InitializeParams, cwd: string): string {
   const uri = params.workspaceFolders?.[0]?.uri ?? params.rootUri;
-  return uri === undefined || uri === null ? cwd : fileURLToPath(uri);
+  return packageRootOf(uri === undefined || uri === null ? cwd : fileURLToPath(uri));
 }
 
 /**

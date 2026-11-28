@@ -40,7 +40,7 @@ const project = [
 const modules = project.filter((name) => !name.includes(' '));
 const fileOf = (name: string) => `/p/${name}.ista`;
 
-const loaders = [stdlibLoader(), fileLoader(root, filesWith('tools', ''))];
+const loaders = [stdlibLoader(), fileLoader({ root, cwd: root }, filesWith('tools', ''))];
 
 /** The project's files, `importer`'s holding `importerText`. */
 function filesWith(importer: string, importerText: string): ProjectFiles {
@@ -69,8 +69,8 @@ function offeredAt(
   const files = filesWith(importer, text);
   previous = buildProgram(
     {
-      roots: modules.flatMap((name) => locateFile(fileOf(name), root, files) ?? []),
-      ...stdEnvironment([fileLoader(root, files)]),
+      roots: modules.flatMap((name) => locateFile(fileOf(name), { root, cwd: root }, files) ?? []),
+      ...stdEnvironment([fileLoader({ root, cwd: root }, files)]),
     },
     previous,
   );

@@ -21,11 +21,9 @@
  */
 
 import { rcompare, satisfies } from 'semver';
-import { compareOrdered } from '../foundation/language/values/order.ts';
-import { unreachable } from '../foundation/structures/unreachable.ts';
-import { type Copy, type PackageGraph, resolveGraph } from './graph.ts';
-import type { GraphError } from './link-errors.ts';
-import type { Manifest, Source, SymlinkSource } from './manifest.ts';
+import { compareOrdered } from '../../foundation/language/values/order.ts';
+import { unreachable } from '../../foundation/structures/unreachable.ts';
+import type { Manifest, Source, SymlinkSource } from '../manifest.ts';
 import {
   type CopyPath,
   copyAt,
@@ -35,7 +33,9 @@ import {
   type LinkKey,
   mountsOf,
   rootCopy,
-} from './paths.ts';
+} from '../paths.ts';
+import { type Copy, type PackageGraph, resolveGraph } from './graph.ts';
+import type { GraphError } from './link-errors.ts';
 
 /** A copy that sharing renames: its functions take the name of the copy it now is. */
 interface Rename {

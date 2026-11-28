@@ -9,7 +9,7 @@ import type { Readable, Writable } from 'node:stream';
 import type { Command } from 'commander';
 
 export interface CliEnvironment {
-  /** The directory `ista` runs in, used as the project root. */
+  /** The directory `ista` runs in, from which the package root is found (project/package-root.ts). */
   readonly cwd: string;
   readonly write: (text: string) => void;
   readonly writeError: (text: string) => void;

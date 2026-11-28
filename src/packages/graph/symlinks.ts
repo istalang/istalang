@@ -8,8 +8,8 @@
  * leading into either is left unresolved without a second error, so each fault reads once.
  */
 
+import { type CopyPath, copyIn, type LinkKey, mountsOf } from '../paths.ts';
 import type { GraphError, LinkSite } from './link-errors.ts';
-import { type CopyPath, copyIn, type LinkKey, mountsOf } from './paths.ts';
 
 /** A path a symlink gives, waiting to be made canonical. */
 export interface Symlink {

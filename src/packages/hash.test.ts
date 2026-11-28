@@ -8,9 +8,9 @@ import { createHash } from 'node:crypto';
 import { utf8ToBytes } from '@noble/hashes/utils.js';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { manifest } from './graph/packages.test-kit.ts';
 import { contentHash, type PackageFile, vendorFolderOf } from './hash.ts';
 import type { PinnedGit } from './lock.ts';
-import { manifest } from './packages.test-kit.ts';
 
 const lowercaseSha256 = /^[0-9a-f]{64}$/u;
 
