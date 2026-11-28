@@ -24,10 +24,10 @@ import { relative, resolve, sep } from 'node:path';
 import { importedModuleId, type ModuleId, moduleIdOf } from '../compiler/program/module-ids.ts';
 import type { LocatedModule, ModuleLoader } from '../compiler/program/program.ts';
 import { modulePlaceOf } from '../foundation/language/names/import-paths.ts';
-import { packageRoot } from '../foundation/language/names/path-segments.ts';
+import { rootCopy } from '../foundation/language/names/package-paths.ts';
 import { isTestModulePath } from '../foundation/language/well-known/testing.ts';
 import { memo } from '../foundation/structures/memo/index.ts';
-import { copyHolding, noPackages, type PackageLayout } from './package-layout.ts';
+import { copyHolding, type PackageLayout } from './package-layout.ts';
 import { holdsManifestIn, packageFileOf } from './package-root.ts';
 import { diskFiles, type ProjectFiles, slashedPath } from './project-files.ts';
 
@@ -36,17 +36,17 @@ export const sourceExtension = '.ista';
 /**
  * Where a project's files are: its package root, `/pkg`; the directory labels are relative to, the
  * one the toolchain runs in, so a diagnostic's path opens from there; and the copies of the
- * packages it depends on, none unless given.
+ * packages it depends on (`noPackages` for a project without any).
  */
 export interface ProjectPlace {
   readonly root: string;
   readonly cwd: string;
-  readonly packages?: PackageLayout;
+  readonly packages: PackageLayout;
 }
 
 /** The loader of the `files` of the project at `place`. */
 export function fileLoader(place: ProjectPlace, files: ProjectFiles = diskFiles): ModuleLoader {
-  const { mounts } = place.packages ?? noPackages;
+  const { mounts } = place.packages;
   return (path, importer) => {
     const id = importedModuleId(path, importer, mounts);
     const where = id === undefined ? undefined : whereIs(id, place);
@@ -85,7 +85,7 @@ export function fileModuleOf(
   if (!files.isFile(file)) {
     return 'missing';
   }
-  const held = copyHolding(file, place.root, packageRoot, place.packages ?? noPackages);
+  const held = copyHolding(file, place.root, place.packages);
   if (held === undefined) {
     return 'outside';
   }
@@ -138,7 +138,7 @@ function moduleIdIn(copy: string, path: string): ModuleId | undefined {
 
 /** The id of the module in `file`, an absolute path, in the project at `place`; undefined for none. */
 export function moduleIdOfFile(file: string, place: ProjectPlace): ModuleId | undefined {
-  const held = copyHolding(file, place.root, packageRoot, place.packages ?? noPackages);
+  const held = copyHolding(file, place.root, place.packages);
   return held === undefined ? undefined : moduleIdIn(held.copy, held.path);
 }
 
@@ -149,7 +149,7 @@ function whereIs(id: ModuleId, place: ProjectPlace): ModuleFile | undefined {
     return;
   }
   const folder =
-    location.copy === packageRoot ? place.root : place.packages?.folders.get(location.copy);
+    location.copy === rootCopy ? place.root : place.packages.folders.get(location.copy);
   return folder === undefined
     ? undefined
     : { folder, file: `${resolve(folder, ...location.path)}${sourceExtension}` };

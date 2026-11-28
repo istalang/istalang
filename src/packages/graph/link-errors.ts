@@ -5,7 +5,7 @@
  * the copies the reader must follow to see the loop.
  */
 
-import type { CopyPath, LinkKey } from '../paths.ts';
+import type { CopyPath, LinkKey } from '../../foundation/language/names/package-paths.ts';
 import type { Problem } from '../schema/data-decoding.ts';
 import { packageDiagnostics } from '../schema/diagnostics.ts';
 

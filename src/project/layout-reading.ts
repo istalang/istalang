@@ -13,12 +13,20 @@
  *   packages; an unreadable lockfile reads as an empty one.
  */
 
+import {
+  type CopyPath,
+  copyIn,
+  keyAt,
+  type LinkKey,
+  type Mount,
+  mountsOf,
+  rootCopy,
+} from '../foundation/language/names/package-paths.ts';
 import { copyOf, type PackageGraph, resolveGraph } from '../packages/graph/graph.ts';
 import { type GraphError, linkProblemOf } from '../packages/graph/link-errors.ts';
 import { staleEntriesOf } from '../packages/graph/lock-state.ts';
 import type { Lock } from '../packages/lock.ts';
 import type { Manifest } from '../packages/manifest.ts';
-import { type CopyPath, type LinkKey, mountsOf, rootCopy } from '../packages/paths.ts';
 import type { Problem } from '../packages/schema/data-decoding.ts';
 import { packageDiagnostics } from '../packages/schema/diagnostics.ts';
 import { declaredLock, declaredManifest } from './manifests.ts';
@@ -78,7 +86,7 @@ function problemOf(error: GraphError): Problem {
     return problem;
   }
   return {
-    path: linksPath(through as string as LinkKey),
+    path: linksPath(keyAt(copyIn(rootCopy, through))),
     diagnostic: (span) =>
       packageDiagnostics.dependencyLinkProblem(span, writtenIn, problem.diagnostic(span).message),
   };
@@ -86,7 +94,7 @@ function problemOf(error: GraphError): Problem {
 
 /** The layout of `graph`'s copies, each in the folder its entry of `lock` vendors it in. */
 function layoutOf(root: string, graph: PackageGraph, lock: Lock): PackageLayout {
-  const folders = new Map<string, string>();
+  const folders = new Map<CopyPath, string>();
   for (const [copy, entry] of lock) {
     if (graph.copies.has(copy)) {
       folders.set(copy, vendoredFolderOf(root, entry));
@@ -97,17 +105,17 @@ function layoutOf(root: string, graph: PackageGraph, lock: Lock): PackageLayout 
     ...[...graph.copies].map(([copy, { manifest }]): [CopyPath, Manifest] => [copy, manifest]),
   ];
   const mounts = new Map(
-    manifests.map(([copy, manifest]) => [copy as string, mountsIn(graph, copy, manifest)]),
+    manifests.map(([copy, manifest]) => [copy, mountsIn(graph, copy, manifest)] as const),
   );
-  const labels = new Map(
-    manifests.map(([copy, { name, version }]) => [copy as string, `${name} ${version}`]),
+  const identities = new Map(
+    manifests.map(([copy, { name, version }]) => [copy, { name, version }] as const),
   );
-  return { folders, mounts, labels, problems: [] };
+  return { folders, mounts, identities, problems: [] };
 }
 
 /** The copy each of `manifest`'s own links gives `copy`, by its mount. */
-function mountsIn(graph: PackageGraph, copy: CopyPath, manifest: Manifest): Map<string, string> {
-  const mounts = new Map<string, string>();
+function mountsIn(graph: PackageGraph, copy: CopyPath, manifest: Manifest): Map<Mount, CopyPath> {
+  const mounts = new Map<Mount, CopyPath>();
   for (const key of manifest.links.keys()) {
     const [mount, ...chained] = mountsOf(key);
     const target =

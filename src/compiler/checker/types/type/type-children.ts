@@ -18,7 +18,7 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { RecursiveGraph } from './computed-types.ts';
 import { functionSlots, orderedSlots } from './functions/function-slots.ts';
 import { functionType } from './functions/function-types.ts';
-import type { ParameterKey, Type } from './index.ts';
+import type { NominalType, ParameterKey, Type } from './index.ts';
 
 /** Each graph's parts, which never change: a graph is immutable. */
 const graphPartsOf = new WeakMap<RecursiveGraph, readonly Type[]>();
@@ -233,4 +233,10 @@ export function holdsRecursion(type: Type): boolean {
 /** Whether `type` is built from no other type. */
 export function isLeafType(type: Type): boolean {
   return typeChildren(type).length === 0;
+}
+
+/** The nominal types `type` is or is built from, outermost first. */
+export function nominalsIn(type: Type): readonly NominalType[] {
+  const inner = typeChildren(type).flatMap(nominalsIn);
+  return type.kind === 'nominal' ? [type, ...inner] : inner;
 }

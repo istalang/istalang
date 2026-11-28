@@ -20,6 +20,7 @@ import {
 } from '../../../../../compiler/program/program.ts';
 import { moduleIdIn } from '../../../../../project/file-loader.test-kit.ts';
 import { fileLoader, locateFile } from '../../../../../project/file-loader.ts';
+import { noPackages } from '../../../../../project/package-layout.ts';
 import type { ProjectFiles } from '../../../../../project/project-files.ts';
 import {
   importableStdModules,
@@ -41,7 +42,10 @@ const project = [
 const modules = project.filter((name) => !name.includes(' '));
 const fileOf = (name: string) => `/p/${name}.ista`;
 
-const loaders = [stdlibLoader(), fileLoader({ root, cwd: root }, filesWith('tools', ''))];
+const loaders = [
+  stdlibLoader(),
+  fileLoader({ root, cwd: root, packages: noPackages }, filesWith('tools', '')),
+];
 
 /** The project's files, `importer`'s holding `importerText`. */
 function filesWith(importer: string, importerText: string): ProjectFiles {
@@ -70,8 +74,10 @@ function offeredAt(
   const files = filesWith(importer, text);
   previous = buildProgram(
     {
-      roots: modules.flatMap((name) => locateFile(fileOf(name), { root, cwd: root }, files) ?? []),
-      ...stdEnvironment([fileLoader({ root, cwd: root }, files)]),
+      roots: modules.flatMap(
+        (name) => locateFile(fileOf(name), { root, cwd: root, packages: noPackages }, files) ?? [],
+      ),
+      ...stdEnvironment([fileLoader({ root, cwd: root, packages: noPackages }, files)]),
     },
     previous,
   );

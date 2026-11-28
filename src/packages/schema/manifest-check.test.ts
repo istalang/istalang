@@ -13,6 +13,7 @@ import {
   reportedIn,
   reportedOnce,
 } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
+import { rootCopy } from '../../foundation/language/names/package-paths.ts';
 import { textOf } from '../../foundation/text/span.ts';
 import { readManifest } from '../../project/manifests.ts';
 import { rootManifest } from '../../project/package-root.ts';
@@ -20,7 +21,6 @@ import { tempProject } from '../../project/project.test-kit.ts';
 import { loadProject } from '../../project/project.ts';
 import { linkProblemOf } from '../graph/link-errors.ts';
 import { key } from '../graph/packages.test-kit.ts';
-import { rootCopy } from '../paths.ts';
 import { packageDiagnostics } from './diagnostics.ts';
 import { manifestConstant } from './manifest-check.ts';
 

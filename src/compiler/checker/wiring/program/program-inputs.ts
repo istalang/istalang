@@ -198,19 +198,19 @@ const sameFunctions = sameItems<NamedFunction>(
     a.declaration === b.declaration && a.name === b.name && sameNameOrigins(a.origins, b.origins),
 );
 
-/** What checking reads of the packages modules belong to: private access, and their labels. */
+/** What checking reads of the packages modules belong to: private access, and which they are. */
 function packageInputs(
   entries: Entries<CheckerNote>,
   program: Program,
-): Pick<ProgramInputs, 'mayNamePrivate' | 'packageLabelOf'> {
+): Pick<ProgramInputs, 'mayNamePrivate' | 'packageOf'> {
   return {
     mayNamePrivate: entries.input({
       name: 'private name access',
       read: (reader: ModuleId, owner: ModuleId) => mayNamePrivate(program, reader, owner),
     }),
-    packageLabelOf: entries.input({
-      name: 'package label',
-      read: (module: ModuleId) => program.packageLabels.get(packageOfModule(module)),
+    packageOf: entries.input({
+      name: 'package of',
+      read: (module: ModuleId) => program.packages.get(packageOfModule(module)),
     }),
   };
 }

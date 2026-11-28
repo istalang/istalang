@@ -15,7 +15,6 @@
 
 import { selfType } from '../../../../foundation/language/well-known/index.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
-import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { RestPattern } from '../../../syntax/patterns/index.ts';
@@ -43,7 +42,7 @@ import {
 import { literalText } from '../type/literals.ts';
 import { isPrimitive } from '../type/primitives.ts';
 import { holdsRecursion } from '../type/type-children.ts';
-import { type PackageLabels, qualifiedSharing, type SharedNameReading } from './shared-names.ts';
+import { type PackagesOf, type SharedNameReading, sharedNameReadings } from './shared-names.ts';
 
 /** The unlabelled recursive types being printed as their bodies, each `…` where reached again. */
 const printing = new Set<RecursiveType>();
@@ -55,41 +54,31 @@ const printing = new Set<RecursiveType>();
 let together: Map<string, object[]> | undefined;
 
 /**
- * The nominal types printed so far by each name, while `typeTextsTogether` looks for names two of
- * them share; undefined otherwise.
- */
-let printedByName: Map<string, Set<NominalEntity>> | undefined;
-
-/**
  * How each nominal type whose name another type spelled together shares reads instead of its name
  * alone (`typeTextsTogether`); undefined while a type is spelled alone.
  */
 let qualified: ReadonlyMap<NominalEntity, SharedNameReading> | undefined;
 
-const noLabels: PackageLabels = () => undefined;
+const noPackages: PackagesOf = () => undefined;
 
 /**
  * `types` spelled for one message, each as `typeText` spells it, but for distinct types of one
  * name among what they print. Each type parameter after the first to print is primed (`T'`, `T''`),
  * as no name is written so, and the message tells them apart, a call's parameter from its
- * caller's; each nominal type reads with its module's path, and with its package's label
- * (`labelOf`) where the types sharing its name lie in more than one package copy.
+ * caller's; each nominal type another of them shares a name with reads with its module's path,
+ * and with its package's name and version (`packageOf`) where they lie in more than one package
+ * copy (shared-names.ts).
  */
 export function typeTextsTogether(
   types: readonly Type[],
-  labelOf: PackageLabels = noLabels,
+  packageOf: PackagesOf = noPackages,
 ): readonly string[] {
-  printedByName = new Map();
   together = new Map();
+  qualified = sharedNameReadings(types, packageOf);
   try {
-    types.forEach(typeText);
-    qualified = qualifiedSharing(printedByName, labelOf);
-    printedByName = undefined;
-    together = new Map();
     return types.map(typeText);
   } finally {
     together = undefined;
-    printedByName = undefined;
     qualified = undefined;
   }
 }
@@ -306,9 +295,6 @@ export function constraintText({ trait, arguments: typeArguments }: Constraint):
 function nominalTypeText(type: NominalType): string {
   const { entity } = type;
   const name = entity.declaration.name.text;
-  if (printedByName !== undefined) {
-    memo(printedByName, name, () => new Set<NominalEntity>()).add(entity);
-  }
   const reads = qualified?.get(entity);
   const text = parameterizedText(reads?.name ?? name, type.arguments);
   return reads?.label === undefined ? text : `${text} (${reads.label})`;

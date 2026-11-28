@@ -4,9 +4,9 @@
  * (foundation/language/values/constant-data.ts), already typed by the compiler, so decoding checks
  * only what the types can't state: a semver version, a Git name, a link key's form, a program's
  * name and entry. Each problem names the path of the part that is wrong, for the check to place at
- * the code that wrote it (manifest-check.ts). Names, versions and keys are built
- * through their own constructors (../manifest.ts, ../paths.ts), so a decoded value holds only
- * canonical forms.
+ * the code that wrote it (manifest-check.ts). Names, versions and keys are built through their own
+ * constructors (../manifest.ts, ../../foundation/language/names/package-paths.ts), so a decoded
+ * value holds only canonical forms.
  */
 
 import { satisfies, validRange } from 'semver';
@@ -16,6 +16,12 @@ import {
   modulePlaceOf,
   spelledImportPath,
 } from '../../foundation/language/names/import-paths.ts';
+import {
+  type CopyPath,
+  copyAt,
+  type LinkKey,
+  linkKeyOf,
+} from '../../foundation/language/names/package-paths.ts';
 import { packageRoot } from '../../foundation/language/names/path-segments.ts';
 import type { ConstantData, DataPath } from '../../foundation/language/values/constant-data.ts';
 import type { Span } from '../../foundation/text/span.ts';
@@ -30,7 +36,6 @@ import {
   type Version,
   versionOf,
 } from '../manifest.ts';
-import { type CopyPath, copyAt, type LinkKey, linkKeyOf } from '../paths.ts';
 import { type Decoded, Decoding, type Fields } from './data-decoding.ts';
 import { packageDiagnostics } from './diagnostics.ts';
 

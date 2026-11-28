@@ -21,7 +21,16 @@
  *   importer's folder, and absolute stays absolute, in its normal form.
  */
 
-import { chainSeparator, isPathSegment, mountOf, packageRoot, stdRoot } from './path-segments.ts';
+import {
+  type CopyPath,
+  chainOf,
+  copyIn,
+  type Mount,
+  mountOf,
+  rootCopy,
+  stdCopy,
+} from './package-paths.ts';
+import { isPathSegment } from './path-segments.ts';
 
 /** A path in its normal form, every `.` and `..` resolved. */
 export type ImportPath =
@@ -95,7 +104,7 @@ export function spelledImportPath(path: ImportPath): string {
  * a chain of them, and its path in that copy, empty for the copy's own folder.
  */
 export interface ModulePlace {
-  readonly copy: string;
+  readonly copy: CopyPath;
   readonly path: readonly string[];
 }
 
@@ -110,35 +119,33 @@ export function spelledModulePlace({ copy, path }: ModulePlace): string {
  * (an editor's unsaved buffer) included.
  */
 export function modulePlaceOf(text: string): ModulePlace | undefined {
-  const chain = text.split(chainSeparator);
-  const last = chain.pop() ?? '';
-  const outer: string[] = [];
-  for (const part of chain) {
-    const reading = mountOf(part);
-    if (reading.kind !== 'mount' || reading.mount !== part) {
-      return;
-    }
-    outer.push(part);
-  }
-  const path = importPathOf(last);
-  if (path?.kind !== 'absolute' || spelledImportPath(path) !== last) {
+  const chain = chainOf(text);
+  const path = chain === undefined ? undefined : importPathOf(chain.last);
+  if (chain === undefined || path?.kind !== 'absolute' || spelledImportPath(path) !== chain.last) {
     return;
   }
   const [root, name, ...rest] = path.segments;
   const fixed = root === undefined ? undefined : fixedRootOf(root);
   if (fixed !== undefined) {
-    return outer.length === 0 ? { copy: fixed, path: path.segments.slice(1) } : undefined;
+    return chain.outer === undefined ? { copy: fixed, path: path.segments.slice(1) } : undefined;
   }
-  const mount = name === undefined ? undefined : mountOf(`/${root}/${name}`);
-  return mount?.kind === 'mount'
-    ? { copy: [...outer, mount.mount].join(chainSeparator), path: rest }
-    : undefined;
+  const mount = mountNamed(root, name);
+  if (mount === undefined) {
+    return;
+  }
+  return { copy: copyIn(chain.outer ?? rootCopy, mount), path: rest };
 }
 
 /** The fixed root `root` names, as a copy: `/std` or `/pkg`; undefined for a mount's root. */
-function fixedRootOf(root: string): string | undefined {
+function fixedRootOf(root: string): CopyPath | undefined {
   const spelled = `/${root}`;
-  return spelled === stdRoot || spelled === packageRoot ? spelled : undefined;
+  return [stdCopy, rootCopy].find((copy) => copy === spelled);
+}
+
+/** The mount `/<root>/<name>`; undefined where the two segments make none. */
+function mountNamed(root: string | undefined, name: string | undefined): Mount | undefined {
+  const mount = root === undefined || name === undefined ? undefined : mountOf(`/${root}/${name}`);
+  return typeof mount === 'string' ? mount : undefined;
 }
 
 /**
@@ -151,8 +158,8 @@ export type ResolvedImport =
   | {
       readonly kind: 'mount';
       /** The copy whose mount it goes through: the importer's. */
-      readonly from: string;
-      readonly mount: string;
+      readonly from: CopyPath;
+      readonly mount: Mount;
       readonly path: readonly string[];
     };
 
@@ -180,13 +187,13 @@ export function resolvedImportPath(importer: string, path: ImportPath): Resolved
   }
   const fixed = fixedRootOf(root);
   if (fixed !== undefined) {
-    const copy = fixed === packageRoot ? (from?.copy ?? packageRoot) : fixed;
+    const copy = fixed === rootCopy ? (from?.copy ?? rootCopy) : fixed;
     return { kind: 'place', copy, path: path.segments.slice(1) };
   }
-  const mount = name === undefined ? undefined : mountOf(`/${root}/${name}`);
-  return mount?.kind === 'mount'
-    ? { kind: 'mount', from: from?.copy ?? packageRoot, mount: mount.mount, path: rest }
-    : undefined;
+  const mount = mountNamed(root, name);
+  return mount === undefined
+    ? undefined
+    : { kind: 'mount', from: from?.copy ?? rootCopy, mount, path: rest };
 }
 
 /**
@@ -227,4 +234,29 @@ function relativePath(from: readonly string[], target: readonly string[]): Impor
     shared += 1;
   }
   return { kind: 'relative', climbs: folder.length - shared, segments: target.slice(shared) };
+}
+
+/**
+ * The mounts of each copy of a package a program holds: by the copy (`/pkg`, `/lib/a`), each mount
+ * its package links (`/lib/forms`) with the copy that link gives, symlinks followed. Only the
+ * packages' manifests can say them; a program with no packages has none.
+ */
+export type PackageMounts = ReadonlyMap<CopyPath, ReadonlyMap<Mount, CopyPath>>;
+
+/** The mounts of a program with no packages. */
+export const noMounts: PackageMounts = new Map();
+
+/**
+ * The place a resolved import names, through the mounts `mounts` give where it goes through one;
+ * undefined where the importer's package links nothing at that mount.
+ */
+export function placeOfImport(
+  target: ResolvedImport,
+  mounts: PackageMounts,
+): ModulePlace | undefined {
+  if (target.kind === 'place') {
+    return target;
+  }
+  const copy = mounts.get(target.from)?.get(target.mount);
+  return copy === undefined ? undefined : { copy, path: target.path };
 }

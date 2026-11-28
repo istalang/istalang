@@ -74,6 +74,11 @@ export class Workspace {
     return [...this.#open.keys()];
   }
 
+  /** The open texts as they stand now: a map replaced, never changed, on every edit. */
+  get openTexts(): OpenTexts {
+    return this.#open;
+  }
+
   /** The program of the open texts as they stand now, its checker made (see the banner). */
   get program(): Program {
     const program = this.#loaded();

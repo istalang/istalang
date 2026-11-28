@@ -6,7 +6,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { key } from './graph/packages.test-kit.ts';
+import { key } from '../../../packages/graph/packages.test-kit.ts';
 import {
   type CopyPath,
   copyAt,
@@ -16,7 +16,7 @@ import {
   linkKeyOf,
   mountsOf,
   rootCopy,
-} from './paths.ts';
+} from './package-paths.ts';
 
 const segment = fc.stringMatching(/^[A-Za-z0-9_-]{1,8}$/u);
 const mountText = fc

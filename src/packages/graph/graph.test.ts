@@ -7,8 +7,12 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import {
+  type CopyPath,
+  mountsOf,
+  rootCopy,
+} from '../../foundation/language/names/package-paths.ts';
 import type { Manifest, Source } from '../manifest.ts';
-import { type CopyPath, mountsOf, rootCopy } from '../paths.ts';
 import { copyOf, type Known, type Resolution, resolveGraph } from './graph.ts';
 import {
   folder,

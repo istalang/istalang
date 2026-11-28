@@ -26,33 +26,6 @@ export const packageRoot = '/pkg';
 const toolchainRoot = '/ista';
 
 /** The roots no manifest may mount a package under, by their one segment. */
-const reservedRoots: ReadonlySet<string> = new Set(
+export const reservedRoots: ReadonlySet<string> = new Set(
   [stdRoot, packageRoot, toolchainRoot].map((root) => root.slice(1)),
 );
-
-/** What joins a copy of a package to the mount of a package nested in it: `/lib/a:/lib/b`. */
-export const chainSeparator = ':';
-
-/** A text read as a mount: the mount, or why it is none. */
-export type MountReading =
-  | { readonly kind: 'mount'; readonly mount: string }
-  | { readonly kind: 'malformed' | 'reservedRoot' };
-
-/** `text` read as a mount, `/<root>/<name>` with a trailing `/` dropped, or why it is none. */
-export function mountOf(text: string): MountReading {
-  const parts = (text.endsWith('/') ? text.slice(0, -1) : text).split('/');
-  const [empty, root, name, ...rest] = parts;
-  if (
-    empty !== '' ||
-    root === undefined ||
-    name === undefined ||
-    rest.length > 0 ||
-    !isPathSegment(root) ||
-    !isPathSegment(name)
-  ) {
-    return { kind: 'malformed' };
-  }
-  return reservedRoots.has(root)
-    ? { kind: 'reservedRoot' }
-    : { kind: 'mount', mount: `/${root}/${name}` };
-}

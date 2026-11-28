@@ -6,6 +6,11 @@
  * until the graph resolves or is invalid.
  */
 
+import {
+  type CopyPath,
+  type LinkKey,
+  linkKeyOf,
+} from '../../foundation/language/names/package-paths.ts';
 import type { Pinned } from '../lock.ts';
 import {
   type FetchedSource,
@@ -14,7 +19,6 @@ import {
   type Source,
   versionOf,
 } from '../manifest.ts';
-import { type CopyPath, type LinkKey, linkKeyOf } from '../paths.ts';
 import { type Known, type KnownCopy, type Resolution, resolveGraph } from './graph.ts';
 
 /** `text` as a link key, which the test must spell correctly. */

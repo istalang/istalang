@@ -22,7 +22,6 @@ import type {
   DifferenceType,
   ErrorType,
   MeetType,
-  NominalType,
   OpenKey,
   Type,
   UnionType,
@@ -72,12 +71,6 @@ export function openKeysIn(type: Type): readonly OpenKey[] {
     }
     return [...mentioned];
   });
-}
-
-/** The nominal types `type` is or is built from, outermost first. */
-export function nominalsIn(type: Type): readonly NominalType[] {
-  const inner = typeChildren(type).flatMap(nominalsIn);
-  return type.kind === 'nominal' ? [type, ...inner] : inner;
 }
 
 /** The `any` types `type` is or is built from, outermost first. */

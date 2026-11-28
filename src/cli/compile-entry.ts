@@ -15,6 +15,7 @@ import { packageRoot } from '../foundation/language/names/path-segments.ts';
 import { isProgramName } from '../packages/manifest.ts';
 import { fileOfModule } from '../project/file-loader.ts';
 import { readManifest } from '../project/manifests.ts';
+import { noPackages } from '../project/package-layout.ts';
 import { packageRootOf } from '../project/package-root.ts';
 import { loadProject } from '../project/project.ts';
 import { type CliEnvironment, type ExitCode, exitCodes } from './command.ts';
@@ -96,7 +97,7 @@ function entryFileOf(
   const name = entry ?? defaultProgram;
   const module = programEntryOf(programs, name);
   const id = module === undefined ? undefined : moduleIdOf(module);
-  const file = id === undefined ? undefined : fileOfModule(id, { root, cwd });
+  const file = id === undefined ? undefined : fileOfModule(id, { root, cwd, packages: noPackages });
   if (file === undefined) {
     const named = [...programs.keys()];
     environment.writeError(

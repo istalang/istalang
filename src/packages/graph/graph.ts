@@ -34,7 +34,7 @@ import {
   type Mount,
   mountsOf,
   rootCopy,
-} from '../paths.ts';
+} from '../../foundation/language/names/package-paths.ts';
 import type { GraphError, LinkSite } from './link-errors.ts';
 import { resolveSymlinks, type Symlink } from './symlinks.ts';
 

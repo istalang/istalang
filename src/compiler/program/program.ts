@@ -25,6 +25,8 @@
  */
 
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
+import { noMounts, type PackageMounts } from '../../foundation/language/names/import-paths.ts';
+import type { CopyPath } from '../../foundation/language/names/package-paths.ts';
 import type { LanguageModule } from '../../foundation/language/well-known/index.ts';
 import { createSourceText, type SourceText } from '../../foundation/text/source-text.ts';
 import { parse, scan } from '../parser/parse.ts';
@@ -37,7 +39,7 @@ import type { SyntaxTree } from '../syntax/tree/index.ts';
 import { type AnchoredSpan, diagnosticIn } from '../syntax/tree/positions.ts';
 import type { ConstantCheck } from './constant-checks.ts';
 import { programDiagnostics } from './diagnostics.ts';
-import { isStdModuleId, type ModuleId, noMounts, type PackageMounts } from './module-ids.ts';
+import { isStdModuleId, type ModuleId } from './module-ids.ts';
 import type { StdLiterals } from './std-literals.ts';
 
 /** A module a loader found, not yet read. */
@@ -93,10 +95,16 @@ export interface Program {
   /** The mounts of each package copy the program holds, which its loaders resolved imports by. */
   readonly mounts: PackageMounts;
   /**
-   * The package name and version of each package copy, by copy path (`/lib/forms`), which tell two
-   * copies of one package apart where a message names both.
+   * The package each package copy is a copy of, by copy path (`/lib/forms`), which tells two copies
+   * of one package apart where a message names both.
    */
-  readonly packageLabels: ReadonlyMap<string, string>;
+  readonly packages: ReadonlyMap<CopyPath, PackageIdentity>;
+}
+
+/** A package, as its manifest names it: `github.com/owner/forms`, `1.7.0`. */
+export interface PackageIdentity {
+  readonly name: string;
+  readonly version: string;
 }
 
 export interface ProgramOptions {
@@ -118,8 +126,8 @@ export interface ProgramOptions {
   readonly constantChecks?: readonly ConstantCheck[];
   /** The mounts its packages' manifests give (module-ids.ts), none by default. */
   readonly mounts?: PackageMounts;
-  /** The name and version of each package copy, none by default. */
-  readonly packageLabels?: ReadonlyMap<string, string>;
+  /** The package each package copy is a copy of, none by default. */
+  readonly packages?: ReadonlyMap<CopyPath, PackageIdentity>;
 }
 
 /** Loads the modules reachable from the roots, reusing what an edit left alike of `previous`. */
@@ -152,7 +160,7 @@ export function buildProgram(options: ProgramOptions, previous?: Program): Progr
     modules,
     constantChecks: options.constantChecks ?? [],
     mounts: options.mounts ?? noMounts,
-    packageLabels: options.packageLabels ?? new Map(),
+    packages: options.packages ?? new Map(),
   };
 }
 

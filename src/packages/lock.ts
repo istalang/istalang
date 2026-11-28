@@ -6,8 +6,8 @@
  * manager's reuse of pins both ask it, and whether two sources are one, which sharing asks too.
  */
 
+import type { CopyPath } from '../foundation/language/names/package-paths.ts';
 import type { FetchedSource, PackageName, Source, Version } from './manifest.ts';
-import type { CopyPath } from './paths.ts';
 
 /** A Git source pinned to a commit and its vendored content's hash. */
 export interface PinnedGit {

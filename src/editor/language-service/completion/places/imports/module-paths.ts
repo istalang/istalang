@@ -34,6 +34,7 @@ import {
   importPathOf,
   type ModulePlace,
   modulePlaceOf,
+  placeOfImport,
   resolvedImportPath,
 } from '../../../../../foundation/language/names/import-paths.ts';
 import { packageRoot, stdRoot } from '../../../../../foundation/language/names/path-segments.ts';
@@ -110,11 +111,7 @@ function placeOf(
   folder: ImportPath,
 ): ModulePlace | undefined {
   const target = resolvedImportPath(importer, folder);
-  if (target === undefined || target.kind === 'place') {
-    return target;
-  }
-  const copy = program.mounts.get(target.from)?.get(target.mount);
-  return copy === undefined ? undefined : { copy, path: target.path };
+  return target === undefined ? undefined : placeOfImport(target, program.mounts);
 }
 
 /** What the modules at `places` go on with from `folder`, by one segment, each name once. */

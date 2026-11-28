@@ -61,7 +61,7 @@ describe('importPathOf', () => {
 function spelledResolved(target: ResolvedImport): string {
   return target.kind === 'place'
     ? spelledModulePlace(target)
-    : `${target.from} through ${spelledModulePlace({ copy: target.mount, path: target.path })}`;
+    : `${target.from} through ${[target.mount, ...target.path].join('/')}`;
 }
 
 function resolvedText(importer: string, text: string): string | undefined {

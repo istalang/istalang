@@ -7,7 +7,7 @@
  */
 
 import { parse } from 'semver';
-import type { LinkKey } from './paths.ts';
+import type { LinkKey } from '../foundation/language/names/package-paths.ts';
 
 declare const packageNameBrand: unique symbol;
 declare const versionBrand: unique symbol;

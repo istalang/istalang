@@ -18,7 +18,7 @@ import { projectDocuments } from './locations.ts';
 
 /** What `ista check` reports in `file` of `program`, as a client receives it. */
 export function checked(program: Program, file: string, root: string) {
-  const { uriOf } = projectDocuments(root);
+  const { uriOf } = projectDocuments(root, () => new Map());
   const { source, diagnostics } = diagnoseModule(program, moduleIdIn(file, root));
   return diagnostics.map(({ span, severity, code, message, related }) => ({
     range: rangeIn(source, span),

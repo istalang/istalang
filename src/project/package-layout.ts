@@ -12,17 +12,19 @@
  */
 
 import { isAbsolute, relative, sep } from 'node:path';
-import { noMounts, type PackageMounts } from '../compiler/program/module-ids.ts';
+import type { PackageIdentity } from '../compiler/program/program.ts';
+import { noMounts, type PackageMounts } from '../foundation/language/names/import-paths.ts';
+import { type CopyPath, rootCopy } from '../foundation/language/names/package-paths.ts';
 import type { Problem } from '../packages/schema/data-decoding.ts';
 
 /** The package copies of a project beyond its root's own. */
 export interface PackageLayout {
   /** The folder of each dependency's copy, by copy path, in the lock's order. */
-  readonly folders: ReadonlyMap<string, string>;
+  readonly folders: ReadonlyMap<CopyPath, string>;
   /** The mounts each copy's manifest links, the root's (`/pkg`) included. */
   readonly mounts: PackageMounts;
-  /** Each copy's package name and version (`github.com/owner/forms 1.7.0`), by copy path. */
-  readonly labels: ReadonlyMap<string, string>;
+  /** The package each copy is a copy of, by copy path, the root's included. */
+  readonly identities: ReadonlyMap<CopyPath, PackageIdentity>;
   /** What is wrong with the packages, as problems of the root's manifest. */
   readonly problems: readonly Problem[];
 }
@@ -31,21 +33,21 @@ export interface PackageLayout {
 export const noPackages: PackageLayout = {
   folders: new Map(),
   mounts: noMounts,
-  labels: new Map(),
+  identities: new Map(),
   problems: [],
 };
 
 /**
- * The copy among `layout`'s, or `rootCopy` at `root`, whose folder holds `file` most closely, and
- * the file's path from there; undefined for a file under none.
+ * The copy whose folder holds `file` most closely, among the root's own at `root` and `layout`'s,
+ * the first in the lock's order where several share one, and the file's path from there; undefined
+ * for a file under none.
  */
 export function copyHolding(
   file: string,
   root: string,
-  rootCopy: string,
   layout: PackageLayout,
-): { readonly copy: string; readonly folder: string; readonly path: string } | undefined {
-  let held: { readonly copy: string; readonly folder: string; readonly path: string } | undefined;
+): { readonly copy: CopyPath; readonly folder: string; readonly path: string } | undefined {
+  let held: { readonly copy: CopyPath; readonly folder: string; readonly path: string } | undefined;
   for (const [copy, folder] of [[rootCopy, root] as const, ...layout.folders]) {
     const path = relative(folder, file);
     const inside =

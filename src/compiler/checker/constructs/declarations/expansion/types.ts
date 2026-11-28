@@ -40,8 +40,8 @@ import type { DeclaredField, Field } from '../../../../syntax/declarations/field
 import { typeParametersOf } from '../../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { nominalsIn } from '../../../types/parts/type-parts.ts';
 import type { FieldMember, ParameterKey, Type } from '../../../types/type/index.ts';
+import { nominalsIn } from '../../../types/type/type-children.ts';
 import { type ArgumentEdge, argumentEdges, endlessEdgesFrom, growingEdgesFrom } from './edges.ts';
 
 interface FieldEdge extends ArgumentEdge {
