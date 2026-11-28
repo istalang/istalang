@@ -55,6 +55,11 @@ Behaviour: [proposal 18](../../proposals/18-packages.md). Evidence: [audit](audi
   - `/pkg` means the importer's own package, and `.`/`..` normalize before it is substituted. So
     inside a mounted package `/pkg/../lib/y` is that package's own mount `/lib/y`, as §13.1 reads.
   - `module-ids.ts` `importedModuleId(path, importer)` is shared by every loader.
+- **Shipped by K5 (`b7bc6cc47`…`82fa1f68c`):** a canonical id is copy plus path. `import-paths.ts`
+  holds `modulePlaceOf`, `ResolvedImport` (place or mount), `placeOfImport` and `PackageMounts`, and
+  `importedModuleId(path, importer, mounts)` serves every loader and completion. The `Mount`,
+  `LinkKey` and `CopyPath` brands, `mountOf`, `linkKeyOf` and `chainOf` live in
+  `foundation/language/names/package-paths.ts`, so module ids and the graph share them.
 - **Unloadable files:** `fileModuleOf(file, root)` gives a `LocatedModule`, or a `NoModule` of
   `missing`, `outside` or `unnamed`. A project file that no segment can name fails the command with
   "… is no module".
@@ -64,7 +69,7 @@ Behaviour: [proposal 18](../../proposals/18-packages.md). Evidence: [audit](audi
 Shipped by K3 (`6941a7784`; K4 grouped the files into `src/packages/graph/` and `schema/`); the code is the authority, summarized here:
 
 ```ts
-// paths.ts: Mount, LinkKey, CopyPath (brands); linkKeyOf(text) → {kind:'key', key} | {kind:'malformed' | 'reservedRoot'}
+// foundation/language/names/package-paths.ts (moved by K5): Mount, LinkKey, CopyPath (brands); linkKeyOf(text) → {kind:'key', key} | {kind:'malformed' | 'reservedRoot'}
 // manifest.ts: Manifest { name: PackageName, version: Version, …, links: Map<LinkKey, Source> }; packageNameOf, versionOf
 // lock.ts: Pinned, Locked, Lock; pins(pinned, source), sameLocked, fetchedIdentityOf
 type Known = ReadonlyMap<CopyPath, { manifest: Manifest; pinned: Pinned }>
@@ -77,7 +82,7 @@ copyOf(graph, importer: CopyPath, mount: Mount): CopyPath | undefined
 type GraphError = { kind: 'chainedKeyInDependency' | 'staleOverride' | 'danglingSymlink' | 'incompatibleSymlink'; site }
                 | { kind: 'symlinkCycle' | 'sourceCycle'; site; chain }
 lockOf(graph); staleEntriesOf(graph, lock) → { missing; extra; changed }
-contentHash(files); vendorFolderOf(gitPinnedLocked)
+contentHash(files); packageFolderOf(locked)
 withoutSharing(root); sharingOf(unsharedGraph, root) → { kind: 'shared'; links; renamed: {from, to}[] } | { kind: 'invalid'; errors }
 ```
 
@@ -116,18 +121,22 @@ withoutSharing(root); sharingOf(unsharedGraph, root) → { kind: 'shared'; links
 - **Layout:** `project/package-root.ts` is its one home: `packageRootOf`, `packageFileOf` (own,
   lockfile or nested) and `holdsManifestIn`, used by the scan and the loader. It also holds
   `rootManifest`, `rootLock` and `toolchainVersion`.
-- **Readers:** `cli/manifests.ts` holds `readManifest(root)` and `readLock(root)`, which return
-  `none`, `read` or `invalid`. K5 moves `readLock` beside the loader when the loader needs it.
+- **Readers:** `project/packages/manifests.ts` (moved by K5) holds `readManifest(root)` and
+  `readLock(root)`, which return `none`, `read` (with its `program`) or `invalid`, and the
+  decode-only `declaredManifest`/`declaredLock`.
 - **Programs:** `cli/compile-entry.ts` takes a program name, `main`, or a file rooted at its nearest
   manifest.
-- **For K5:**
-  - the lockfile is validated (`lockCheck`) in `ista check` and the language server too, beside the
-    stale-lock error;
-  - `packageFileOf` and `import-paths` `packageOf` gain mounts.
-- **For K6:**
-  - `manifestEdits` is K6's, built on `schemaModuleText`/`WrittenValue` plus the span edits it
-    moves into `src`;
-  - the lock is written with `lockText`.
+- **Loader (K5):** `project/packages/package-layout.ts` `packageLayoutOf(root, files)` resolves the
+  root's links over the lock and `vendor/` into each copy's folder and vendored files, the mounts,
+  identities (`PackageIdentity {name, version}`) and problems. A copy serves exactly its vendored set
+  (`project/vendor/package-files.ts`, the one walk K6's commands share); `project/vendor/vendored.ts`
+  holds `vendoredKnown`, `vendoredFolderOf`, `isIntact`, `vendoredHash`. The manifest and lockfile are
+  always roots, so `lockCheck`, 6025 (stale lock, "run `ista vendor`") and 6026 (a dependency's link
+  problem, at the root's link to it) reach check, builds and the language server.
+- **Privacy (K5):** `isInternalModule` and `inOnePackage` (`compiler/program/modules.ts`); binder
+  4027 refuses an internal import path; private names reach only test modules of the same package.
+- **Two copies (K5):** `typeTextsTogether` qualifies nominal types sharing a name by module path, plus
+  `(name version)` when two are copies of one package.
 
 ## Ownership
 
@@ -136,8 +145,8 @@ withoutSharing(root); sharingOf(unsharedGraph, root) → { kind: 'shared'; links
 | `program/` module ids and their canonical spelling, `LocatedModule`, `lowering/tables/keys`, `definition/keys`, traces, `stdlib/` roles; architecture's `ModuleLoader` row | K1 |
 | `import-paths.ts`, `file-loader.ts`, `stdlib-loader.ts`, `package` stamping for `/std` and `/pkg`, formatter imports, completion paths, the rewrite pass; spec §13.1 paths, §12, §18 traces, §19.2, §4.1 and samples | K2 |
 | `src/packages/{paths,manifest,lock,hash}.ts`, `src/packages/graph/` | K3 |
-| `stdlib/package/`, `src/packages/schema/`, `constantChecks`, `project/package-root.ts`, `cli/manifests.ts`, root finding, nested packages, the importable manifest, refusing the lockfile, programs, `ista init`, depcruise; spec §17 | K4 |
-| mounts and `:` identities in the loader, lock and `vendor/` reading, the stale-lock error and lockfile validation in check and the language server, internal modules and test privacy, `endings` internal, the two-copies diagnostic, the language server's roots and shared folders, `project/vendor/` (`vendoredKnown`, `vendoredFolderOf`, and the file set and hash check the loader shares with K6's commands); spec §13.1 internal and test privacy | K5 |
+| `stdlib/package/`, `src/packages/schema/`, `constantChecks`, `project/package-root.ts`, root finding, nested packages, the importable manifest, refusing the lockfile, programs, `ista init`, depcruise; spec §17 | K4 |
+| `package-paths.ts`, mounts and `:` identities in `import-paths.ts` and the loader, `project/packages/`, lock and `vendor/` reading, the stale-lock error and lockfile validation in check and the language server, internal modules and test privacy, `endings` internal, the two-copies diagnostic, the language server's roots and shared folders, `project/vendor/` (`vendoredKnown`, `vendoredFolderOf`, and the file set and hash check the loader shares with K6's commands); spec §13.1 internal and test privacy | K5 |
 | span edits into `foundation/text/edits.ts`, `cli/commands/packages/` with `vendoring/` (fetch, write, prune, the git allow-list), `ista add/remove/update/vendor/verify`, sharing writes and rename warnings, the extern listing | K6 |
 | spec §13.2, `architecture.md`'s `packages/` line, the tracker, archiving the proposal | tech-lead, at the end |
 
