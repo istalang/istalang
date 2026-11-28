@@ -60,7 +60,7 @@ enum Source:
 - **`version`** comes only from the package's own manifest. A ref's spelling, tag, branch or commit, means nothing to versioning.
 - **`ista`** is the only version range anywhere: dependencies are never chosen by range.
 - **Checks.** A type error in a manifest is a compile error at its span, and so is each of these: a `version` that isn't semver, an `ista` that isn't a semver range or that excludes the running toolchain, a `name` that isn't a Git address, a link key that isn't a mount or a chained path or that lies under a reserved root (§13.1), a program name or entry that §17.1 doesn't allow, and an import from anywhere but `/std`. They are diagnostics of `/pkg/package`, so `ista check`, builds and the editor report them alike.
-- **Finding the root.** The toolchain's package is the nearest ancestor of its working directory that holds a manifest; the editor takes each file's nearest one. Without a manifest, the working directory is the root and there are no links. A folder under the root that holds its own manifest is a separate package.
+- **Finding the root.** The toolchain's package is the nearest ancestor of its working directory that holds a manifest; the editor takes each file's nearest package root, where a vendored or linked copy's folder belongs to the package that links it. Without a manifest, the working directory is the root and there are no links. A folder under the root that holds its own manifest is a separate package.
 
 ## Identity
 

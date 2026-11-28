@@ -6,7 +6,14 @@
  */
 
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
-import type { CopyPath, LinkKey } from '../../foundation/language/names/package-paths.ts';
+import {
+  type CopyPath,
+  copyIn,
+  keyAt,
+  type LinkKey,
+  mountsOf,
+  rootCopy,
+} from '../../foundation/language/names/package-paths.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import type { Problem } from '../schema/data-decoding.ts';
 import { packageDiagnostics } from '../schema/diagnostics.ts';
@@ -36,11 +43,7 @@ export type GraphError =
 
 /** `error` as a problem of the manifest of `error.site.writtenIn`, at its link's key. */
 export function linkProblemOf(error: GraphError): Problem {
-  const path = [
-    { kind: 'field', name: 'links' },
-    { kind: 'key', key: error.site.key },
-  ] as const;
-  return { path, diagnostic: (span) => linkDiagnosticOf(error, span) };
+  return { path: linksPath(error.site.key), diagnostic: (span) => linkDiagnosticOf(error, span) };
 }
 
 /** `error`'s diagnostic at `span`, the code that writes its link. */
@@ -53,4 +56,29 @@ function linkDiagnosticOf(error: GraphError, span: Span): Diagnostic {
     default:
       return packageDiagnostics[error.kind](span, key);
   }
+}
+
+/** The path of the root manifest's links, and of one of them. */
+export function linksPath(key?: LinkKey): Problem['path'] {
+  const links = { kind: 'field', name: 'links' } as const;
+  return key === undefined ? [links] : [links, { kind: 'key', key }];
+}
+
+/**
+ * `error` as a problem of the root's manifest: at its link where the root writes it, else at the
+ * root's link leading to the dependency whose manifest does. The loader and the package manager
+ * both report a graph's errors so.
+ */
+export function rootManifestProblemOf(error: GraphError): Problem {
+  const problem = linkProblemOf(error);
+  const { writtenIn } = error.site;
+  const [through] = mountsOf(writtenIn);
+  if (writtenIn === rootCopy || through === undefined) {
+    return problem;
+  }
+  return {
+    path: linksPath(keyAt(copyIn(rootCopy, through))),
+    diagnostic: (span) =>
+      packageDiagnostics.dependencyLinkProblem(span, writtenIn, problem.diagnostic(span).message),
+  };
 }

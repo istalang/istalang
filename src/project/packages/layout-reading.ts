@@ -23,7 +23,7 @@ import {
   rootCopy,
 } from '../../foundation/language/names/package-paths.ts';
 import { copyOf, type PackageGraph, resolveGraph } from '../../packages/graph/graph.ts';
-import { type GraphError, linkProblemOf } from '../../packages/graph/link-errors.ts';
+import { linksPath, rootManifestProblemOf } from '../../packages/graph/link-errors.ts';
 import { staleEntriesOf } from '../../packages/graph/lock-state.ts';
 import type { Lock } from '../../packages/lock.ts';
 import type { Manifest } from '../../packages/manifest.ts';
@@ -73,12 +73,6 @@ export function packageLayoutOf(root: string, files: ProjectFiles = diskFiles): 
   }
 }
 
-/** The path of the root manifest's links, and of one of them. */
-function linksPath(key?: LinkKey): Problem['path'] {
-  const links = { kind: 'field', name: 'links' } as const;
-  return key === undefined ? [links] : [links, { kind: 'key', key }];
-}
-
 /**
  * A project whose lock or `vendor/` doesn't match its manifests at `copies`: one problem at each
  * root link leading to stale copies, naming them, or at the links where none does (an entry the
@@ -120,25 +114,6 @@ function unreadableProblem(
     path: linksPath(rootLinkTo(root, copy)),
     diagnostic: (span) => packageDiagnostics.dependencyLinkProblem(span, copy, whyUnread(read)),
   });
-}
-
-/**
- * `error` as a problem of the root's manifest: at its link where the root writes it, else at the
- * root's link leading to the dependency whose manifest does. The loader and the package manager
- * both report a graph's errors so.
- */
-export function rootManifestProblemOf(error: GraphError): Problem {
-  const problem = linkProblemOf(error);
-  const { writtenIn } = error.site;
-  const [through] = mountsOf(writtenIn);
-  if (writtenIn === rootCopy || through === undefined) {
-    return problem;
-  }
-  return {
-    path: linksPath(keyAt(copyIn(rootCopy, through))),
-    diagnostic: (span) =>
-      packageDiagnostics.dependencyLinkProblem(span, writtenIn, problem.diagnostic(span).message),
-  };
 }
 
 /** The layout of `graph`'s copies, each in the folder its entry of `lock` vendors it in. */
