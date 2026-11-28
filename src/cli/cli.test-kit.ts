@@ -57,11 +57,22 @@ export async function istaWith(
 
 /**
  * Runs the built `ista` executable with `args` in `cwd`, as a process of its own: what only a real
- * process shows, such as its exit code once nothing is left to run.
+ * process shows, such as its exit code once nothing is left to run. `env` adds to the environment
+ * it inherits.
  */
 export function istaProcess(cwd: string, ...args: string[]): Run {
+  return istaProcessWith({}, cwd, ...args);
+}
+
+/** Runs the built `ista` as `istaProcess` does, with `env` added to its environment. */
+export function istaProcessWith(
+  env: Readonly<Record<string, string>>,
+  cwd: string,
+  ...args: string[]
+): Run {
   const run = spawnSync(process.execPath, [builtCli, ...args], {
     cwd,
+    env: { ...process.env, ...env },
     encoding: 'utf8',
     timeout: testTimeout,
   });
