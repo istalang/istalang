@@ -17,7 +17,7 @@ import { join } from 'node:path';
 import { type CopyPath, rootCopy } from '../../../../foundation/language/names/package-paths.ts';
 import type { KnownCopy, PackageGraph } from '../../../../packages/graph/graph.ts';
 import { resolveGraph } from '../../../../packages/graph/graph.ts';
-import { type GraphError, linkProblemOf } from '../../../../packages/graph/link-errors.ts';
+import { type GraphError, linkDiagnosticOf } from '../../../../packages/graph/link-errors.ts';
 import { type PackageFile, packageFolderOf } from '../../../../packages/hash.ts';
 import { type Lock, type PinnedGit, pins } from '../../../../packages/lock.ts';
 import type { FetchedSource, Manifest } from '../../../../packages/manifest.ts';
@@ -171,6 +171,6 @@ class Fetcher {
 export function graphErrorText(error: GraphError): string {
   const where =
     error.site.writtenIn === rootCopy ? 'package.ista' : `the manifest of ${error.site.writtenIn}`;
-  const { message } = linkProblemOf(error).diagnostic({ start: 0, end: 0 });
+  const { message } = linkDiagnosticOf(error, error.site);
   return `${where}: ${message}`;
 }
