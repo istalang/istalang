@@ -28,12 +28,12 @@ import {
 import { isError } from '../../foundation/diagnostics/diagnostic.ts';
 import type { Lock } from '../../packages/lock.ts';
 import type { Manifest } from '../../packages/manifest.ts';
+import { lockConstant } from '../../packages/schema/codec/lock.ts';
+import { manifestConstant } from '../../packages/schema/codec/manifest.ts';
 import {
   lockCheck,
-  lockConstant,
   lockOfReading,
   manifestCheck,
-  manifestConstant,
   manifestOfReading,
   type SchemaValue,
 } from '../../packages/schema/manifest-check.ts';

@@ -7,19 +7,19 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../test/timeouts.ts';
-import { diagnose } from '../../compiler/compile.ts';
-import { formatText } from '../../formatter/format.ts';
-import { reportedIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { copyAt } from '../../foundation/language/names/package-paths.ts';
-import { compareOrdered } from '../../foundation/language/values/order.ts';
-import { lockFileName, rootLock } from '../../project/package-root.ts';
-import { readLock } from '../../project/packages/manifests.ts';
-import { tempProject } from '../../project/project.test-kit.ts';
-import { key } from '../graph/packages.test-kit.ts';
-import type { Lock, Locked, Pinned } from '../lock.ts';
-import { packageNameOf, versionOf } from '../manifest.ts';
-import { lockText } from './lock-text.ts';
+import { slowTestTimeout } from '../../../../test/timeouts.ts';
+import { diagnose } from '../../../compiler/compile.ts';
+import { formatText } from '../../../formatter/format.ts';
+import { reportedIn } from '../../../foundation/diagnostics/diagnostic.test-kit.ts';
+import { copyAt } from '../../../foundation/language/names/package-paths.ts';
+import { compareOrdered } from '../../../foundation/language/values/order.ts';
+import { lockFileName, rootLock } from '../../../project/package-root.ts';
+import { readLock } from '../../../project/packages/manifests.ts';
+import { tempProject } from '../../../project/project.test-kit.ts';
+import { key } from '../../graph/packages.test-kit.ts';
+import type { Lock, Locked, Pinned } from '../../lock.ts';
+import { packageNameOf, versionOf } from '../../manifest.ts';
+import { lockText } from './lock.ts';
 
 const segment = fc.stringMatching(/^[A-Za-z0-9_-]{1,6}$/u);
 const mount = fc

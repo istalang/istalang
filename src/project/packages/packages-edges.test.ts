@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { diagnose } from '../../compiler/compile.ts';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import { packageNameOf, versionOf } from '../../packages/manifest.ts';
-import { lockText } from '../../packages/schema/lock-text.ts';
+import { lockText } from '../../packages/schema/codec/lock.ts';
 import { tempProject } from '../project.test-kit.ts';
 import { loadProject } from '../project.ts';
 import {

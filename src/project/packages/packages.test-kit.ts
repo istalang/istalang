@@ -15,7 +15,7 @@ import type { Span } from '../../foundation/text/span.ts';
 import { packageFolderOf } from '../../packages/hash.ts';
 import type { Lock, Locked } from '../../packages/lock.ts';
 import { packageNameOf, versionOf } from '../../packages/manifest.ts';
-import { lockText } from '../../packages/schema/lock-text.ts';
+import { lockText } from '../../packages/schema/codec/lock.ts';
 import { tempProject } from '../project.test-kit.ts';
 import { loadProject } from '../project.ts';
 

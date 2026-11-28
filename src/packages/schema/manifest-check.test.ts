@@ -21,8 +21,8 @@ import { tempProject } from '../../project/project.test-kit.ts';
 import { loadProject } from '../../project/project.ts';
 import { linkProblemOf } from '../graph/link-errors.ts';
 import { key } from '../graph/packages.test-kit.ts';
+import { manifestConstant } from './codec/manifest.ts';
 import { packageDiagnostics } from './diagnostics.ts';
-import { manifestConstant } from './manifest-check.ts';
 
 /** A manifest's text: the schema imported, then `body` as the lines of `const package`. */
 function manifestText(...body: string[]): string {

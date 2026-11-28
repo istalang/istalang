@@ -74,22 +74,3 @@ export function versionOf(text: string): Version | undefined {
   const build = parsed === null || parsed.build.length === 0 ? '' : `+${parsed.build.join('.')}`;
   return parsed !== null && `${parsed.version}${build}` === text ? (text as Version) : undefined;
 }
-
-/** `user@host:path`, the scp-like form Git takes for SSH. */
-const scpRemote = /^[^/@:]+@(?<host>[^/:]+):(?<path>.+)$/u;
-/** A URL's scheme and user, `https://` or `ssh://git@`. */
-const remoteScheme = /^[a-z+]+:\/\/(?:[^/@]+@)?/u;
-const trailingSlash = /\/$/u;
-const gitSuffix = /\.git$/u;
-
-/**
- * The package name a Git remote's URL gives (`https://github.com/o/r.git`, `git@github.com:o/r`,
- * `ssh://git@github.com/o/r`): its host and path, without a scheme, a user or `.git`; undefined
- * when that is no package name.
- */
-export function packageNameOfRemote(url: string): PackageName | undefined {
-  const scp = scpRemote.exec(url)?.groups;
-  const address =
-    scp?.host === undefined ? url.replace(remoteScheme, '') : `${scp.host}/${scp.path}`;
-  return packageNameOf(address.replace(trailingSlash, '').replace(gitSuffix, ''));
-}

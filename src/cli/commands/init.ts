@@ -12,9 +12,10 @@
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
-import { packageNameOfRemote } from '../../packages/manifest.ts';
-import { manifestConstant } from '../../packages/schema/manifest-check.ts';
-import { schemaModuleText, writtenString } from '../../packages/schema/schema-text.ts';
+import { unreachable } from '../../foundation/structures/unreachable.ts';
+import { packageNameOf, versionOf } from '../../packages/manifest.ts';
+import { packageNameOfRemote } from '../../packages/remote-urls.ts';
+import { manifestText } from '../../packages/schema/codec/manifest.ts';
 import { isSystemError } from '../../project/errno.ts';
 import { manifestFileName, packageRootOf } from '../../project/package-root.ts';
 import { toolchainVersion } from '../../project/toolchain-version.ts';
@@ -60,16 +61,17 @@ function init(environment: CliEnvironment): ExitCode {
 /** The manifest `ista init` writes for the package at `directory`, formatted. */
 function starterManifest(directory: string): string {
   const [major, minor] = toolchainVersion().split('.');
-  const fields = [
-    ['name', nameOf(directory)],
-    ['version', '0.1.0'],
-    ['ista', `^${major}.${minor}`],
-    ['license', 'UNLICENSED'],
-  ] as const;
-  return schemaModuleText(manifestConstant, {
-    kind: 'struct',
-    type: 'Package',
-    fields: fields.map(([field, value]) => [field, writtenString(value)]),
+  return manifestText({
+    name: packageNameOf(nameOf(directory)) ?? unreachable('A starter name is a package name.'),
+    version: versionOf('0.1.0') ?? unreachable('0.1.0 is a version.'),
+    ista: `^${major}.${minor}`,
+    license: 'UNLICENSED',
+    description: '',
+    authors: [],
+    keywords: [],
+    homepage: undefined,
+    programs: new Map(),
+    links: new Map(),
   });
 }
 

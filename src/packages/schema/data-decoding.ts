@@ -115,3 +115,17 @@ function fieldsOf(
   const data = (name: string) => fields.get(name);
   return { decoding, pathOf, data, string: (name) => decoding.string(data(name), pathOf(name)) };
 }
+
+/** The field `name` built by `build`, or reported by `invalid` where it builds none. */
+export function checked<Value>(
+  fields: Fields,
+  name: string,
+  build: (text: string) => Value | undefined,
+  invalid: (span: Span, text: string) => Diagnostic,
+): Value | undefined {
+  const text = fields.string(name);
+  const value = text === undefined ? undefined : build(text);
+  return value === undefined && text !== undefined
+    ? fields.decoding.report(fields.pathOf(name), (span) => invalid(span, text))
+    : value;
+}

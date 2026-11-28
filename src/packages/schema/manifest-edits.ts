@@ -31,8 +31,9 @@ import {
 } from '../../foundation/text/line-map.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import type { Source } from '../manifest.ts';
-import { manifestConstant } from './manifest-check.ts';
-import { writtenString, writtenValueText } from './schema-text.ts';
+import { manifestConstant } from './codec/manifest.ts';
+import { sourceValue } from './codec/source.ts';
+import { bareVariantText } from './schema-text.ts';
 
 /** The links to drop from a root manifest, and those to add, each by its key. */
 export interface LinkChange {
@@ -142,41 +143,7 @@ function entriesText(links: readonly (readonly [LinkKey, Source])[], indent: num
 }
 
 function entryText(key: LinkKey, source: Source, indent: number): string {
-  return `${' '.repeat(indent)}${stringLiteralOf(key)}: ${sourceText(source)}`;
-}
-
-/** `source` as a bare variant call, its optional `dir` left out when it is the default. */
-function sourceText(source: Source): string {
-  const [name, fields] = sourceFields(source);
-  return writtenValueText({
-    kind: 'variant',
-    type: undefined,
-    name,
-    fields: fields.map(([field, value]) => [field, writtenString(value)]),
-  });
-}
-
-/** The variant `source` is written as, and its fields. */
-function sourceFields(source: Source): readonly [string, readonly (readonly [string, string])[]] {
-  switch (source.kind) {
-    case 'git':
-      return [
-        'Git',
-        [
-          ['url', source.url],
-          ['ref', source.ref],
-          ...(source.dir === '' ? [] : ([['dir', source.dir]] as const)),
-        ],
-      ];
-    case 'path':
-      return ['Path', [['dir', source.dir]]];
-    case 'symlink':
-      return ['Symlink', [['path', source.path]]];
-    default: {
-      const unhandled: never = source;
-      return unhandled;
-    }
-  }
+  return `${' '.repeat(indent)}${stringLiteralOf(key)}: ${bareVariantText(sourceValue(source))}`;
 }
 
 /** The lines `span` covers, from the start of its first to the line break ending its last. */
