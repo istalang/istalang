@@ -92,6 +92,12 @@ withoutSharing(root); sharingOf(unsharedGraph, root) → { kind: 'shared'; links
   `foundation/language/names/path-segments.ts` alone, which K2 uses too.
 - **Each `GraphError`** becomes a diagnostic at its link's span. That mapping is K4's.
 - **Amendments** to C3 go to the tech-lead, who broadcasts them to K5 and K6.
+- **K6 shipped (`78e73e09f`, `4f2cb26be`):** a dependency's `Path` link is read against its parent's
+  pin (`packages/folders.ts`), as Git at the parent's commit with `dir` joined; climbing out is
+  `pathOutsideRepository`. `vendorFolderOf` became `packageFolderOf(locked)` for both pins, with
+  `vendorFolderName` the one home of `vendor`. `encodeLock` is `lockText`; `manifestEdits` is
+  `linkEdits(tree, change)` in `packages/schema/manifest-edits.ts`, which writes a new link as a bare
+  `Git(...)` and reports any other form for a hand edit.
 
 ## C4. Manifest and lock (K4, shipped `29baf2d25`)
 
@@ -131,8 +137,8 @@ withoutSharing(root); sharingOf(unsharedGraph, root) → { kind: 'shared'; links
 | `import-paths.ts`, `file-loader.ts`, `stdlib-loader.ts`, `package` stamping for `/std` and `/pkg`, formatter imports, completion paths, the rewrite pass; spec §13.1 paths, §12, §18 traces, §19.2, §4.1 and samples | K2 |
 | `src/packages/{paths,manifest,lock,hash}.ts`, `src/packages/graph/` | K3 |
 | `stdlib/package/`, `src/packages/schema/`, `constantChecks`, `project/package-root.ts`, `cli/manifests.ts`, root finding, nested packages, the importable manifest, refusing the lockfile, programs, `ista init`, depcruise; spec §17 | K4 |
-| mounts and `:` identities in the loader, lock and `vendor/` reading, the stale-lock error and lockfile validation in check and the language server, internal modules and test privacy, `endings` internal, the two-copies diagnostic, the language server's roots and shared folders; spec §13.1 internal and test privacy | K5 |
-| span edits into `src`, `project/vendor/` (fetch, write, prune), `ista add/remove/update/vendor/verify`, sharing writes and rename warnings, the extern listing | K6 |
+| mounts and `:` identities in the loader, lock and `vendor/` reading, the stale-lock error and lockfile validation in check and the language server, internal modules and test privacy, `endings` internal, the two-copies diagnostic, the language server's roots and shared folders, `project/vendor/` (`vendoredKnown`, `vendoredFolderOf`, and the file set and hash check the loader shares with K6's commands); spec §13.1 internal and test privacy | K5 |
+| span edits into `foundation/text/edits.ts`, `cli/commands/packages/` with `vendoring/` (fetch, write, prune, the git allow-list), `ista add/remove/update/vendor/verify`, sharing writes and rename warnings, the extern listing | K6 |
 | spec §13.2, `architecture.md`'s `packages/` line, the tracker, archiving the proposal | tech-lead, at the end |
 
 Every phase updates the `docs/reuse` and `architecture.md` lines of the units it adds or changes, in
