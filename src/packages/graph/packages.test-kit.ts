@@ -26,9 +26,14 @@ export function key(text: string): LinkKey {
   return reading.key;
 }
 
-/** A Git source. */
-export function git(url: string, ref = 'main'): Source {
-  return { kind: 'git', url, ref, dir: '' };
+/** A Git source, its package in `dir` of the repository. */
+export function git(url: string, ref = 'main', dir = ''): Source {
+  return { kind: 'git', url, ref, dir };
+}
+
+/** A folder of the root's repository. */
+export function folder(dir: string): Source {
+  return { kind: 'path', dir };
 }
 
 /** A symlink to `path`. */
@@ -61,7 +66,7 @@ export function manifest(
   };
 }
 
-/** The packages a registry holds, by `url#ref`. */
+/** The packages a registry holds, by `url#ref`, `url#ref:dir` for a folder, or a root folder. */
 export type Registry = ReadonlyMap<string, Manifest>;
 
 /** What fetching `source` pins. */
@@ -77,7 +82,10 @@ function pinOf(source: FetchedSource): Pinned {
 
 /** The manifest the registry holds for `source`. */
 function fetchFrom(registry: Registry, source: FetchedSource): Manifest {
-  const found = registry.get(source.kind === 'git' ? `${source.url}#${source.ref}` : source.dir);
+  const place = source.kind === 'git' ? `${source.url}#${source.ref}` : source.dir;
+  const found = registry.get(
+    source.kind === 'git' && source.dir !== '' ? `${place}:${source.dir}` : place,
+  );
   if (found === undefined) {
     throw new Error(`nothing to fetch at ${JSON.stringify(source)}`);
   }

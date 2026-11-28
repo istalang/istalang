@@ -22,7 +22,8 @@ export type GraphError =
         | 'chainedKeyInDependency'
         | 'staleOverride'
         | 'danglingSymlink'
-        | 'incompatibleSymlink';
+        | 'incompatibleSymlink'
+        | 'pathOutsideRepository';
       readonly site: LinkSite;
     }
   | {

@@ -11,12 +11,19 @@
  * the walk first. Those that depend on the whole graph (stale overrides, symlinks) are judged once
  * nothing is missing.
  *
+ * A dependency's `Path` link names a folder of that dependency's own repository, so the walk reads
+ * it against the dependency's pin before anything else: a Git pin gives the same repository at its
+ * commit, the folder joined, and a folder of the root gives that folder joined. Copies, fetches and
+ * the lock therefore only ever see sources a driver can fetch, and a folder climbing out of its
+ * repository is an error at its link.
+ *
  * Every output is sorted by copy path, so it depends on the manifests alone, never on the order
  * their links were written or fetched in.
  */
 
 import { compareOrdered } from '../../foundation/language/values/order.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
+import { joinedFolder, repositoryFolderOf } from '../folders.ts';
 import { fetchedIdentityOf, type Pinned, pins } from '../lock.ts';
 import type { FetchedSource, Manifest, Source } from '../manifest.ts';
 import {
@@ -74,6 +81,8 @@ interface Override {
 interface Visit {
   readonly copy: CopyPath;
   readonly manifest: Manifest;
+  /** What this copy was fetched as; the root has no pin. */
+  readonly pinned: Pinned | undefined;
   /** The copies from the root down to this one, with what each fetched. */
   readonly trail: readonly { readonly copy: CopyPath; readonly identity: string }[];
 }
@@ -131,7 +140,7 @@ class Walk {
   }
 
   run(root: Manifest): Walked {
-    this.#pending.push({ copy: rootCopy, manifest: root, trail: [] });
+    this.#pending.push({ copy: rootCopy, manifest: root, pinned: undefined, trail: [] });
     for (let visit = this.#pending.pop(); visit !== undefined; visit = this.#pending.pop()) {
       for (const [key, written] of visit.manifest.links) {
         this.#follow(visit, key, written);
@@ -156,9 +165,15 @@ class Walk {
     }
     const copy = copyIn(visit.copy, mount ?? unreachable('a link key names a mount'));
     const own = { source: written, site: { writtenIn: visit.copy, key } };
-    const { source, site } = this.#linkAt(copy, own);
-    if (source.kind === 'symlink') {
-      this.#symlinks.set(copy, { target: source.path, site });
+    const link = this.#linkAt(copy, own);
+    const { site } = link;
+    if (link.source.kind === 'symlink') {
+      this.#symlinks.set(copy, { target: link.source.path, site });
+      return;
+    }
+    const source = link === own ? withinParent(visit.pinned, link.source) : link.source;
+    if (source === undefined) {
+      this.#errors.push({ kind: 'pathOutsideRepository', site });
       return;
     }
     const entry = this.#known.get(copy);
@@ -189,8 +204,31 @@ class Walk {
     }
     this.#copies.set(copy, reached);
     const trail = [...visit.trail, { copy, identity }];
-    this.#pending.push({ copy, manifest: reached.manifest, trail });
+    this.#pending.push({ copy, manifest: reached.manifest, pinned: reached.pinned, trail });
   }
+}
+
+/**
+ * The source a link `parent` writes stands for: a `Path` link read against its parent's pin, as
+ * its repository at the pinned commit or as the root's folder, the folder joined; undefined when
+ * the folder climbs out of the repository. The root's own links stand as written.
+ */
+function withinParent(
+  parent: Pinned | undefined,
+  source: FetchedSource,
+): FetchedSource | undefined {
+  if (parent === undefined || source.kind !== 'path') {
+    return source;
+  }
+  if (parent.kind === 'path') {
+    const dir = joinedFolder(parent.dir, source.dir);
+    return dir === undefined ? undefined : { kind: 'path', dir };
+  }
+  const dir = joinedFolder(parent.dir, source.dir);
+  const inside = dir === undefined ? undefined : repositoryFolderOf(dir);
+  return inside === undefined
+    ? undefined
+    : { kind: 'git', url: parent.url, ref: parent.commit, dir: inside };
 }
 
 /** The copy `importer`'s link at `mount` names, symlinks followed; undefined if it has none. */

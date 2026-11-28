@@ -15,6 +15,7 @@ import { importPathOf, isModulePath } from '../../foundation/language/names/impo
 import { packageRoot } from '../../foundation/language/names/path-segments.ts';
 import type { ConstantData, DataPath } from '../../foundation/language/values/constant-data.ts';
 import type { Span } from '../../foundation/text/span.ts';
+import { joinedFolder, repositoryFolderOf } from '../folders.ts';
 import type { Lock, Locked, Pinned } from '../lock.ts';
 import {
   isProgramName,
@@ -80,6 +81,24 @@ function checked<Value>(
   return value === undefined && text !== undefined
     ? fields.decoding.report(fields.pathOf(name), (span) => invalid(span, text))
     : value;
+}
+
+/** A `Path` source's folder: relative to the manifest's own folder, in its normal form. */
+function localFolderOf(dir: string): string | undefined {
+  return joinedFolder('', dir);
+}
+
+const fullCommit = /^[0-9a-f]{40}$/u;
+const sha256Hex = /^[0-9a-f]{64}$/u;
+
+/** A pin's commit: a full commit name, so a pin never moves as a branch would. */
+function fullCommitOf(text: string): string | undefined {
+  return fullCommit.test(text) ? text : undefined;
+}
+
+/** A pin's content hash, as `contentHash` writes one. */
+function contentHashOf(text: string): string | undefined {
+  return sha256Hex.test(text) ? text : undefined;
 }
 
 function toolchainRange(fields: Fields, toolchain: string): string | undefined {
@@ -182,13 +201,13 @@ function sourceOf(decoding: Decoding, data: ConstantData, path: DataPath): Sourc
     case 'Git': {
       const url = fields.string('url');
       const ref = fields.string('ref');
-      const dir = fields.string('dir');
+      const dir = checked(fields, 'dir', repositoryFolderOf, packageDiagnostics.invalidFolder);
       return url === undefined || ref === undefined || dir === undefined
         ? undefined
         : { kind: 'git', url, ref, dir };
     }
     case 'Path': {
-      const dir = fields.string('dir');
+      const dir = checked(fields, 'dir', localFolderOf, packageDiagnostics.invalidFolder);
       return dir === undefined ? undefined : { kind: 'path', dir };
     }
     case 'Symlink': {
@@ -260,9 +279,10 @@ function pinnedOf(decoding: Decoding, data: ConstantData, path: DataPath): Pinne
   }
   switch (data.name) {
     case 'Git': {
-      const [url, ref, dir, commit, hash] = ['url', 'ref', 'dir', 'commit', 'hash'].map((name) =>
-        fields.string(name),
-      );
+      const [url, ref] = ['url', 'ref'].map((name) => fields.string(name));
+      const dir = checked(fields, 'dir', repositoryFolderOf, packageDiagnostics.invalidFolder);
+      const commit = checked(fields, 'commit', fullCommitOf, packageDiagnostics.invalidCommit);
+      const hash = checked(fields, 'hash', contentHashOf, packageDiagnostics.invalidHash);
       return url === undefined ||
         ref === undefined ||
         dir === undefined ||
@@ -272,7 +292,7 @@ function pinnedOf(decoding: Decoding, data: ConstantData, path: DataPath): Pinne
         : { kind: 'git', url, ref, dir, commit, hash };
     }
     case 'Path': {
-      const dir = fields.string('dir');
+      const dir = checked(fields, 'dir', localFolderOf, packageDiagnostics.invalidFolder);
       return dir === undefined ? undefined : { kind: 'path', dir };
     }
     default:
