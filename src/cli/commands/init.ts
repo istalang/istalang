@@ -2,19 +2,21 @@
  * `ista init`: make the directory `ista` runs in a package (proposal 18) by writing its manifest,
  * `package.ista`: named by the Git remote `origin` when it has one, versioned `0.1.0`, building
  * with the running toolchain's caret range, and `license` to fill in. A name the remote can't give
- * is a placeholder under `example.com`, so the manifest checks clean until it is edited.
+ * is a placeholder under `example.com`, so the manifest checks clean until it is edited. Inside
+ * another package it still writes one, as asked, and warns that the folder leaves that package:
+ * a folder holding its own manifest is a package of its own (project/package-root.ts).
  *
  * Exit codes: 0 when the manifest is written; 2 when there is one already, or it can't be written.
  */
 
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { packageNameOfRemote } from '../../packages/manifest.ts';
 import { manifestConstant } from '../../packages/schema/manifest-check.ts';
 import { schemaModuleText, writtenString } from '../../packages/schema/schema-text.ts';
 import { isSystemError } from '../../project/errno.ts';
-import { manifestFileName } from '../../project/package-root.ts';
+import { manifestFileName, packageRootOf } from '../../project/package-root.ts';
 import { toolchainVersion } from '../../project/toolchain-version.ts';
 import {
   type CliEnvironment,
@@ -33,7 +35,9 @@ export const defineInitCommand: CommandDefinition = (cli, { environment, exitWit
 };
 
 function init(environment: CliEnvironment): ExitCode {
-  const file = join(environment.cwd, manifestFileName);
+  const { cwd } = environment;
+  const file = join(cwd, manifestFileName);
+  const enclosing = packageRootOf(cwd);
   try {
     writeFileSync(file, starterManifest(environment.cwd), { flag: 'wx' });
   } catch (error) {
@@ -43,6 +47,11 @@ function init(environment: CliEnvironment): ExitCode {
         : `ista: can't write ${file}: ${String(error)}\n`,
     );
     return exitCodes.couldNotRun;
+  }
+  if (enclosing !== resolve(cwd)) {
+    environment.writeError(
+      `ista: warning: this folder lay in the package at ${enclosing}; it is a package of its own now, so that package leaves it out.\n`,
+    );
   }
   environment.write(`Wrote ${manifestFileName}.\n`);
   return exitCodes.clean;

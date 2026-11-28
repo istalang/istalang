@@ -10,11 +10,11 @@
 import type { ConstantCheck, ConstantReading } from '../../compiler/program/constant-checks.ts';
 import { isStdModuleId, type ModuleId } from '../../compiler/program/module-ids.ts';
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
-import type { ConstantData } from '../../foundation/language/values/constant-data.ts';
+import type { ConstantData, DataPath } from '../../foundation/language/values/constant-data.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import type { Lock } from '../lock.ts';
 import type { Manifest } from '../manifest.ts';
-import { decodeLock, decodeManifest } from './codec.ts';
+import { decodeLock, decodeManifest, programEntryPath } from './codec.ts';
 import type { Decoded } from './data-decoding.ts';
 import { packageDiagnostics } from './diagnostics.ts';
 
@@ -48,9 +48,23 @@ const lockModule: SchemaModule<Lock> = {
   undeclared: packageDiagnostics.noLock,
 };
 
-/** The check of the manifest `module`, for a toolchain at `toolchain`, its running version. */
-export function manifestCheck(module: ModuleId, toolchain: string): ConstantCheck {
-  return schemaCheck(module, manifestModule(toolchain));
+/**
+ * The check of the manifest `module`, for a toolchain at `toolchain`, its running version: its
+ * values, and beyond them each program's entry against the package's modules (`isModule`, whether
+ * the package's loader finds a module at a path), which no data alone can say.
+ */
+export function manifestCheck(
+  module: ModuleId,
+  toolchain: string,
+  isModule: (path: string) => boolean,
+): ConstantCheck {
+  return schemaCheck(module, manifestModule(toolchain), (manifest, spanOf) =>
+    [...manifest.programs].flatMap(([name, entry]) =>
+      isModule(entry)
+        ? []
+        : [packageDiagnostics.missingProgramEntry(spanOf(programEntryPath(name)), entry)],
+    ),
+  );
 }
 
 /** The manifest a reading of `const package` states; undefined when its diagnostics say why not. */
@@ -63,7 +77,7 @@ export function manifestOfReading(
 
 /** The check of the lockfile, read as the module `module`. */
 export function lockCheck(module: ModuleId): ConstantCheck {
-  return schemaCheck(module, lockModule);
+  return schemaCheck(module, lockModule, () => []);
 }
 
 /** The lock a reading of `const lock` states; undefined when its diagnostics say why not. */
@@ -71,7 +85,14 @@ export function lockOfReading(reading: ConstantReading): Lock | undefined {
   return decodedValueOf(reading, lockModule);
 }
 
-function schemaCheck<Value>(module: ModuleId, schema: SchemaModule<Value>): ConstantCheck {
+/** What is wrong with a decoded value beyond its data, its parts placed by `spanOf`. */
+type Beyond<Value> = (value: Value, spanOf: (path: DataPath) => Span) => readonly Diagnostic[];
+
+function schemaCheck<Value>(
+  module: ModuleId,
+  schema: SchemaModule<Value>,
+  beyond: Beyond<Value>,
+): ConstantCheck {
   return {
     module,
     constant: schema.constant,
@@ -79,7 +100,7 @@ function schemaCheck<Value>(module: ModuleId, schema: SchemaModule<Value>): Cons
       ...reading.imports.flatMap(({ target, span }) =>
         isStdModuleId(target) ? [] : [packageDiagnostics.nonStdImport(span, target)],
       ),
-      ...valueDiagnostics(reading, schema),
+      ...valueDiagnostics(reading, schema, beyond),
     ],
   };
 }
@@ -98,6 +119,7 @@ function decodedValueOf<Value>(
 function valueDiagnostics<Value>(
   { value, start }: ConstantReading,
   { decode, undeclared }: SchemaModule<Value>,
+  beyond: Beyond<Value>,
 ): readonly Diagnostic[] {
   switch (value.kind) {
     case 'undeclared':
@@ -107,7 +129,7 @@ function valueDiagnostics<Value>(
     case 'computed': {
       const decoded = decode(value.data);
       return decoded.kind === 'decoded'
-        ? []
+        ? beyond(decoded.value, value.spanOf)
         : decoded.problems.map(({ path, diagnostic }) => diagnostic(value.spanOf(path)));
     }
     default: {

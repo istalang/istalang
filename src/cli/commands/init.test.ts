@@ -36,6 +36,19 @@ describe('ista init', () => {
     expect(nameIn(root)).toBe('github.com/acme/billing');
   });
 
+  it('warns, writing it all the same, that a folder inside a package leaves that package', async () => {
+    const root = project({
+      'package.ista': "import Package from '/std/package'\n",
+      'tools/a.ista': '',
+    });
+    const run = await ista(join(root, 'tools'), 'init');
+    expect(run.code).toBe(0);
+    expect(run.err).toBe(
+      `ista: warning: this folder lay in the package at ${root}; it is a package of its own now, so that package leaves it out.\n`,
+    );
+    expect(nameIn(join(root, 'tools'))).toMatch(placeholder);
+  });
+
   it('leaves a manifest already there alone', async () => {
     const root = project({ 'package.ista': 'kept\n' });
     expect((await ista(root, 'init')).code).toBe(2);
