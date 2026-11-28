@@ -5,18 +5,19 @@
  * manifest of its own, belongs to the package that links it.
  */
 
+import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { packageFolderOf } from '../../packages/hash.ts';
-import { packageNameOf, versionOf } from '../../packages/manifest.ts';
-import { lockText } from '../../packages/schema/codec/lock.ts';
 import {
   app,
   dependencies,
   forms,
   lockedOf,
+  lockTextOf,
   manifest as packageManifest,
+  pathLockedOf,
   project,
 } from '../../project/packages/packages.test-kit.ts';
 import { tempProject } from '../../project/project.test-kit.ts';
@@ -85,18 +86,9 @@ describe("a copy's folder", () => {
   });
 
   it("of a Path package the root links in its own tree belongs to the root, as that link's copy", () => {
-    const lock = lockText(
-      new Map([
-        [
-          '/mono/shared',
-          {
-            name: packageNameOf('github.com/acme/shared'),
-            version: versionOf('0.1.0'),
-            source: { kind: 'path', dir: 'shared' },
-          },
-        ],
-      ]) as never,
-    );
+    const lock = lockTextOf([
+      ['/mono/shared', pathLockedOf('github.com/acme/shared', '0.1.0', 'shared')],
+    ]);
     const root = tempProject({
       'package.ista': packageManifest(
         'github.com/acme/app',
@@ -112,5 +104,48 @@ describe("a copy's folder", () => {
     const served = projects.of(uri);
     expect(served).toBe(projects.of(pathToFileURL(join(root, 'package.ista')).href));
     expect(served.documents.moduleOf(uri)).toBe('/mono/shared/util');
+  });
+
+  it("of a Path package beside the workspace folder's belongs to the root that links it", () => {
+    const shared = '"/mono/shared": Source.Path(dir: "../shared")';
+    const outer = tempProject({
+      'app/package.ista': packageManifest('github.com/acme/app', '1.0.0', shared),
+      'app/package-lock.ista': lockTextOf([
+        ['/mono/shared', pathLockedOf('github.com/acme/shared', '0.1.0', '../shared')],
+      ]),
+      'shared/package.ista': packageManifest('github.com/acme/shared', '0.1.0'),
+      'shared/util.ista': 'fn u() -> Int: 1\n',
+    });
+    const root = join(outer, 'app');
+    const projects = servedProjects(root);
+    const uri = pathToFileURL(join(outer, 'shared/util.ista')).href;
+    expect(projects.of(uri).documents.moduleOf(uri)).toBe('/mono/shared/util');
+    expect(projects.of(uri)).toBe(projects.of(pathToFileURL(join(root, 'package.ista')).href));
+  });
+
+  it('is asked of the packages above it without making a project for any of them', () => {
+    const root = project(app(''), dependencies);
+    const projects = servedProjects(root);
+    const folder = packageFolderOf(lockedOf(forms('/lib/forms', '1.7.0', 'b')));
+    projects.of(pathToFileURL(join(root, folder, 'form.ista')).href);
+    expect(projects.all()).toHaveLength(1);
+  });
+
+  it('is asked again once a manifest that decided it reads otherwise', () => {
+    const shared = '"/mono/shared": Source.Path(dir: "shared")';
+    const root = tempProject({
+      'package.ista': packageManifest('github.com/acme/app', '1.0.0', shared),
+      'package-lock.ista': lockTextOf([
+        ['/mono/shared', pathLockedOf('github.com/acme/shared', '0.1.0', 'shared')],
+      ]),
+      'shared/package.ista': packageManifest('github.com/acme/shared', '0.1.0'),
+      'shared/util.ista': 'fn u() -> Int: 1\n',
+    });
+    const projects = servedProjects(root);
+    const uri = pathToFileURL(join(root, 'shared/util.ista')).href;
+    expect(projects.of(uri).documents.moduleOf(uri)).toBe('/mono/shared/util');
+    writeFileSync(join(root, 'package.ista'), packageManifest('github.com/acme/app', '1.0.0'));
+    rmSync(join(root, 'package-lock.ista'));
+    expect(projects.of(uri).documents.moduleOf(uri)).toBe('/pkg/util');
   });
 });

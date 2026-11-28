@@ -9,8 +9,6 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { diagnose } from '../../compiler/compile.ts';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
-import { packageNameOf, versionOf } from '../../packages/manifest.ts';
-import { lockText } from '../../packages/schema/codec/lock.ts';
 import { tempProject } from '../project.test-kit.ts';
 import { loadProject } from '../project.ts';
 import {
@@ -21,8 +19,10 @@ import {
   e,
   forms,
   gitLink,
+  lockTextOf,
   manifest,
   messagesOf,
+  pathLockedOf,
   project,
 } from './packages.test-kit.ts';
 
@@ -288,18 +288,7 @@ describe('a dependency’s own paths', () => {
 
 describe('a root package of the project’s own repository', () => {
   const lockOf = (dir: string) =>
-    lockText(
-      new Map([
-        [
-          '/mono/shared',
-          {
-            name: packageNameOf('github.com/acme/shared'),
-            version: versionOf('0.1.0'),
-            source: { kind: 'path', dir },
-          },
-        ],
-      ]) as never,
-    );
+    lockTextOf([['/mono/shared', pathLockedOf('github.com/acme/shared', '0.1.0', dir)]]);
   const sharedFiles = {
     'shared/package.ista': manifest('github.com/acme/shared', '0.1.0'),
     'shared/util.ista': 'fn u() -> Int: 1\n',

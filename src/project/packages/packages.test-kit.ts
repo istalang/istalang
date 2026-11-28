@@ -69,6 +69,21 @@ export function lockedOf({
   } as Locked & { readonly source: { readonly kind: 'git' } };
 }
 
+/** The lock entry of a root's own `Path` package `name` at `version`, in its folder `dir`. */
+export function pathLockedOf(name: string, version: string, dir: string): Locked {
+  return {
+    name: packageNameOf(name) ?? unreachable(`${name} is no package name`),
+    version: versionOf(version) ?? unreachable(`${version} is no version`),
+    source: { kind: 'path', dir },
+  };
+}
+
+/** The lockfile's text pinning `entries`, each by the copy path written as its key. */
+export function lockTextOf(entries: readonly (readonly [string, Locked])[]): string {
+  const lock: Lock = new Map(entries.map(([copy, locked]) => [copy as CopyPath, locked]));
+  return lockText(lock);
+}
+
 /**
  * A project: the root's manifest and files, `vendored` in `vendor/`, and the lock pinning them.
  */
@@ -89,8 +104,7 @@ export function project(
       files[`${folder}/${path}`] = text;
     }
   }
-  const lock: Lock = new Map(locked.map((each) => [each.copy as CopyPath, lockedOf(each)]));
-  files['package-lock.ista'] = lockText(lock);
+  files['package-lock.ista'] = lockTextOf(locked.map((each) => [each.copy, lockedOf(each)]));
   return tempProject(files);
 }
 

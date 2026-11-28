@@ -11,11 +11,10 @@
  *
  * - The project's packages are laid out by its files as the editor has them (`editorView`): its
  *   manifest and lockfile, open or not, decide them, and they place every open document, a
- *   dependency's vendored file among them. That view is derived once per set of open texts, which
- *   the program and the documents (locations.ts) both read, so they never disagree. Its layout is
- *   read again only when the root's manifest or lockfile reads otherwise, as nothing else the
- *   editor changes moves a package: `ista vendor` rewrites the lockfile, and what else changes in
- *   `vendor/` is `ista verify`'s to find.
+ *   dependency's vendored file among them. The program and the documents (locations.ts) both read
+ *   that view, so they never disagree. Its layout is read again only when the root's manifest or
+ *   lockfile reads otherwise, which every view asks, as nothing else moves a package: `ista
+ *   vendor` rewrites the lockfile, and what else changes in `vendor/` is `ista verify`'s to find.
  *
  * Sources are found again on every build, so files made or deleted outside the editor are seen at
  * the next edit.
@@ -42,19 +41,25 @@ interface EditorView {
   readonly openFiles: readonly string[];
 }
 
-/** Each set of open texts' view, by project root: the texts are replaced, never changed, on an edit. */
-const views = new WeakMap<OpenTexts, Map<string, EditorView>>();
+/** The root package's own open texts, by set of open texts and root: they place no copy's. */
+const ownTexts = new WeakMap<OpenTexts, Map<string, ReadonlyMap<string, string>>>();
+
+/** Each set of open texts' view, by the layout placing it: texts and layouts are replaced, never changed. */
+const views = new WeakMap<OpenTexts, WeakMap<PackageLayout, EditorView>>();
 
 /**
  * The project at `root` as the editor has it, `open` laid over its files. The root package's own
  * documents are placed first, as they alone can change which packages there are; the packages
- * those files lay out then place every document.
+ * those files lay out (kept while its manifest and lockfile read alike) then place every document.
  */
 export function editorView(root: string, open: OpenTexts): EditorView {
-  const byRoot = memo(views, open, () => new Map<string, EditorView>());
-  return memo(byRoot, root, () => {
-    const own = openFilesOf(open, { root, cwd: root, packages: noPackages });
-    const packages = layoutOf(root, overlaidFiles(own));
+  const byRoot = memo(ownTexts, open, () => new Map<string, ReadonlyMap<string, string>>());
+  const own = memo(byRoot, root, () =>
+    openFilesOf(open, { root, cwd: root, packages: noPackages }),
+  );
+  const packages = layoutOf(root, overlaidFiles(own));
+  const byLayout = memo(views, open, () => new WeakMap<PackageLayout, EditorView>());
+  return memo(byLayout, packages, () => {
     const texts = openFilesOf(open, { root, cwd: root, packages });
     return { files: overlaidFiles(texts), packages, openFiles: [...texts.keys()] };
   });
@@ -65,10 +70,7 @@ const layouts = new Map<string, { readonly texts: string; readonly packages: Pac
 
 /** The packages `files` lay out at `root`, read again only when its manifest or lockfile changes. */
 function layoutOf(root: string, files: ProjectFiles): PackageLayout {
-  const texts = [manifestFileName, lockFileName]
-    .map((name) => join(root, name))
-    .map((file) => (files.isFile(file) ? files.read(file) : '\0none'))
-    .join('\0');
+  const texts = layoutTextsOf(root, files);
   const kept = layouts.get(root);
   if (kept?.texts === texts) {
     return kept.packages;
@@ -76,6 +78,17 @@ function layoutOf(root: string, files: ProjectFiles): PackageLayout {
   const packages = packageLayoutOf(root, files);
   layouts.set(root, { texts, packages });
   return packages;
+}
+
+/**
+ * What decides the packages at `root`, as `files` hold it: its manifest's and lockfile's texts,
+ * one string, so two readings lay out alike when they are equal.
+ */
+export function layoutTextsOf(root: string, files: ProjectFiles): string {
+  return [manifestFileName, lockFileName]
+    .map((name) => join(root, name))
+    .map((file) => (files.isFile(file) ? files.read(file) : '\0none'))
+    .join('\0');
 }
 
 /** The open texts that `place` puts in files, by file. */
