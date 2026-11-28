@@ -36,13 +36,16 @@ const reservedName = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/iu;
 /** A character some platform won't hold in a file name, or reads as more than a name; controls too. */
 const unwritable = /[<>:"|?*\\]/u;
 
-/** The vendored files of the package folder `folder` (project/vendor/package-files.ts); refused when it holds a symbolic link. */
-export function plainPackageFilesIn(folder: string): readonly PackageFile[] {
+/** Why a package holding the symbolic link `link` is refused. */
+export function linkRefusal(link: string): string {
+  return `${link} is a symbolic link; a package is vendored as plain files.`;
+}
+
+/** The vendored files of `folder` (project/vendor/package-files.ts); refused for a symbolic link. */
+function plainPackageFilesIn(folder: string): readonly PackageFile[] {
   const walked = packageFilesIn(folder);
   if (walked.kind === 'linked') {
-    throw new PackageError(
-      `${walked.link} is a symbolic link; a package is vendored as plain files.`,
-    );
+    throw new PackageError(linkRefusal(walked.link));
   }
   return walked.value;
 }
@@ -55,9 +58,7 @@ export function stagedPackage(fetched: FetchedCommit, dir: string): StagedPackag
   refuseCollisions(candidates);
   const linked = candidates.find((entry) => entry.mode === symlinkMode);
   if (linked !== undefined) {
-    throw new PackageError(
-      `${linked.path} is a symbolic link; a package is vendored as plain files.`,
-    );
+    throw new PackageError(linkRefusal(linked.path));
   }
   const folder = mkdtempSync(join(tmpdir(), 'ista-package-'));
   try {

@@ -10,8 +10,9 @@
  * - A copy whose folder holds no readable manifest, or that its driver doesn't admit, is left out,
  *   so resolving asks for it again (`needs`): the loader reports that as a lock that doesn't match,
  *   and the package manager fetches it. The loader admits what is there; the package manager only
- *   what is intact (`isIntact`: a fetched copy that still hashes to its entry, a `Path` folder that
- *   is there), so `ista vendor` repairs what `ista verify` finds.
+ *   what is intact (`vendoredStateOf`: a fetched copy that still hashes to its entry, a `Path`
+ *   folder that is there), the judgement `ista verify` reports too, so `ista vendor` repairs what
+ *   `ista verify` finds.
  */
 
 import { existsSync } from 'node:fs';
@@ -85,14 +86,36 @@ export function vendoredHash(root: string, folder: string): string | undefined {
 }
 
 /** Whether `folder`, relative to `root`, is there. */
-export function isVendored(root: string, folder: string): boolean {
+function isVendored(root: string, folder: string): boolean {
   return existsSync(folderPathOf(root, folder));
 }
 
-/** Whether `locked`'s folder still holds what the lock recorded: its hash, or for a `Path`, itself. */
-export function isIntact(root: string, locked: Locked): boolean {
+/** How a lock entry's folder stands against the entry: the one judgement the loader and `verify` share. */
+export type VendoredState =
+  | { readonly kind: 'missing' | 'differs' | 'intact' }
+  | { readonly kind: 'linked'; readonly link: string };
+
+/**
+ * How `locked`'s folder stands: missing, holding a symbolic link, holding files that don't hash to
+ * the entry, or intact. A root's own `Path` folder is intact when it is there: the lock records no
+ * hash of it.
+ */
+export function vendoredStateOf(root: string, locked: Locked): VendoredState {
   const folder = packageFolderOf(locked);
-  return locked.source.kind === 'git'
-    ? vendoredHash(root, folder) === locked.source.hash
-    : isVendored(root, folder);
+  if (!isVendored(root, folder)) {
+    return { kind: 'missing' };
+  }
+  if (locked.source.kind !== 'git') {
+    return { kind: 'intact' };
+  }
+  const walked = packageFilesIn(folderPathOf(root, folder));
+  if (walked.kind === 'linked') {
+    return walked;
+  }
+  return { kind: contentHash(walked.value) === locked.source.hash ? 'intact' : 'differs' };
+}
+
+/** Whether `locked`'s folder still holds what the lock recorded. */
+export function isIntact(root: string, locked: Locked): boolean {
+  return vendoredStateOf(root, locked).kind === 'intact';
 }
