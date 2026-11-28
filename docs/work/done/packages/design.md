@@ -1,7 +1,7 @@
 ---
 description: P18 packages design — the shared contracts phases code against (module identity, package membership, the package graph, the manifest codec and seam, vendor layout) and who owns each file; read before implementing or examining a packages phase
 owner: tech-lead
-status: active
+status: done
 applies_to: istalang
 last_verified: 2026-11-28
 last_updated: 2026-11-28
@@ -10,7 +10,7 @@ tags: [proposal-18, packages, design, contract]
 
 # Packages design
 
-Behaviour: [proposal 18](../../proposals/done/18-packages.md). Evidence: [audit](audit.md), `research-raw/`,
+Behaviour: [proposal 18](../../../proposals/done/18-packages.md). Evidence: [audit](audit.md), `research-raw/`,
 [plan review](plan-review.md).
 
 ## C1. Module identity (K1, K2)

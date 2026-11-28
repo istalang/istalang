@@ -1,7 +1,7 @@
 ---
 description: audit of proposal 18 (packages) against the current spec and code, 2026-11-27 — every gap, contradiction and stale part, with the fix or the decision it needs; read before revising proposal 18 or planning packages
 owner: tech-lead
-status: active
+status: done
 applies_to: istalang
 last_verified: 2026-11-27
 last_updated: 2026-11-27

@@ -1,7 +1,7 @@
 ---
 description: QA report of packages K2 (import paths, migration) — read when changing import paths or the import-paths rewrite pass
 owner: tech-lead
-status: active
+status: done
 applies_to: istalang
 last_verified: 2026-11-28
 last_updated: 2026-11-28

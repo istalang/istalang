@@ -1,7 +1,7 @@
 ---
 description: QA of packages K6 against its acceptance, with its re-check — read when changing the package-manager commands or their tests
 owner: tech-lead
-status: active
+status: done
 applies_to: istalang
 last_verified: 2026-11-28
 last_updated: 2026-11-28

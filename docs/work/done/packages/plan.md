@@ -1,7 +1,7 @@
 ---
 description: P18 packages — process, phases, waves and gates; read before forking or examining a packages phase
 owner: tech-lead
-status: active             # approved 2026-11-28
+status: done               # approved 2026-11-28, merged 2026-11-28
 applies_to: istalang
 last_verified: 2026-11-28
 last_updated: 2026-11-28
@@ -10,7 +10,7 @@ tags: [proposal-18, packages, planning]
 
 # Packages plan
 
-Contract: [proposal 18](../../proposals/done/18-packages.md), audited in [audit.md](audit.md). Design and
+Contract: [proposal 18](../../../proposals/done/18-packages.md), audited in [audit.md](audit.md). Design and
 ownership: [design.md](design.md). Scope and acceptance: [phases.md](phases.md). The plan review is
 in [plan-review.md](plan-review.md).
 

@@ -1,7 +1,7 @@
 ---
 description: cold plan review of P18 packages (proposal 18, plan.md, phases.md, design.md) against spec and code at 3aaaefff8 — read before revising the packages plan or contracts
 owner: tech-lead
-status: active
+status: done
 applies_to: istalang
 last_verified: 2026-11-27
 last_updated: 2026-11-27

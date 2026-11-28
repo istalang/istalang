@@ -1,7 +1,7 @@
 ---
 description: P18 packages phase briefs — scope and falsifiable acceptance per phase; read when implementing or examining a packages phase
 owner: tech-lead
-status: active
+status: done
 applies_to: istalang
 last_verified: 2026-11-28
 last_updated: 2026-11-28
@@ -10,7 +10,7 @@ tags: [proposal-18, packages, planning]
 
 # Packages phase briefs
 
-Contracts and ownership: [design.md](design.md). Behaviour: [proposal 18](../../proposals/done/18-packages.md).
+Contracts and ownership: [design.md](design.md). Behaviour: [proposal 18](../../../proposals/done/18-packages.md).
 
 | Phase | Scope | Acceptance |
 | --- | --- | --- |

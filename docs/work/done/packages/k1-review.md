@@ -1,7 +1,7 @@
 ---
 description: P18 packages K1 phase review (module ids as canonical paths) — read before fixing K1 or starting K2
 owner: tech-lead
-status: active
+status: done
 applies_to: istalang
 last_verified: 2026-11-28
 last_updated: 2026-11-28

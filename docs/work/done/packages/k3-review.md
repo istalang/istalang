@@ -1,7 +1,7 @@
 ---
 description: cold phase review of packages K3 (pure package graph, sharing, hash) — read when changing src/packages/
 owner: tech-lead
-status: active
+status: done
 applies_to: istalang
 last_verified: 2026-11-28
 last_updated: 2026-11-28

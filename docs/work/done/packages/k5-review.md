@@ -1,7 +1,7 @@
 ---
 description: cold phase review of packages K5 (the loader over packages, internal modules, test privacy, two-copies message) — read when changing module places, mounts, the package layout or privacy
 owner: tech-lead
-status: active
+status: done
 applies_to: istalang
 last_verified: 2026-11-28
 last_updated: 2026-11-28

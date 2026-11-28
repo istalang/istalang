@@ -1,7 +1,7 @@
 ---
 description: security review of packages K6 (git transports, fetched trees, vendor trust, hashing) with its re-check — read before changing fetching, vendoring or the git allow-list
 owner: tech-lead
-status: active
+status: done
 applies_to: istalang
 last_verified: 2026-11-28
 last_updated: 2026-11-28

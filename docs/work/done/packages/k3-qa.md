@@ -1,7 +1,7 @@
 ---
 description: QA report of packages K3 (pure package graph, sharing, hash) — read when changing src/packages/ graph or sharing
 owner: tech-lead
-status: active
+status: done
 applies_to: istalang
 last_verified: 2026-11-28
 last_updated: 2026-11-28

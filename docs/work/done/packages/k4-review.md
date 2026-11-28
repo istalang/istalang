@@ -1,7 +1,7 @@
 ---
 description: cold phase review of packages K4 (manifest and lockfile schema, validation, package layout, programs, ista init) with its re-checks — read when changing src/packages/schema/, project/package-root.ts or the CLI's manifest reading
 owner: tech-lead
-status: active
+status: done
 applies_to: istalang
 last_verified: 2026-11-28
 last_updated: 2026-11-28

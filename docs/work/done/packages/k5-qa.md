@@ -1,7 +1,7 @@
 ---
 description: QA report of packages K5 (the loader over vendored packages, internal modules, stale lock, editor documents) — read when changing how dependencies load
 owner: tech-lead
-status: active
+status: done
 applies_to: istalang
 last_verified: 2026-11-28
 last_updated: 2026-11-28
