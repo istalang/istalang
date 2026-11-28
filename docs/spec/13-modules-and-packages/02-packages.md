@@ -79,7 +79,7 @@ A module's one name is its canonical path as the root package sees it: `/pkg/bil
 - **Symlinks share.** `Source.Symlink` makes a path the same copy as another, so their types pass between the packages that import them, and it takes its target's identity. Chains resolve; a cycle, or a target that names no package, is an error. A dependency's symlinks resolve inside its own namespace, so a library can make its own dependencies share.
 - **The package manager writes the sharing.** `ista add` and `ista update` symlink the copies of one `name` that are compatible by caret rules (the same major; for 0.x the same minor, for 0.0.x the same patch) to one copy: the highest version, and among equals the shallowest. A root mount at a lower version than a deep copy is never shared away. The symlinks go into the root's manifest, where they can be reviewed and edited; the compiler applies no such policy.
 - **Sharing renames, so it is printed.** A new symlink makes a deep copy take its target's identity, which renames its functions: `add` and `update` print each shared copy's old and new path, with no prompt.
-- **An incompatible symlink**, to a package of another major, is an error, and nothing rewrites it.
+- **An incompatible symlink**, to another package or another major, is an error, and nothing rewrites it. `ista add`, `ista update` and `ista vendor` judge every symlink, fetching what it replaces to read its version. A symlink written by hand leaves the lock stale, so every build stops at "run `ista vendor`" until `vendor` has judged it: builds stay offline.
 
 ## The lockfile
 

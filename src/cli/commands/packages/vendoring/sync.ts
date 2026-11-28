@@ -8,9 +8,11 @@
  * must read back as a manifest, the graph must resolve, the sharing must hold. Then the manifest,
  * the fetched packages, the lock and the prune are written, so a refused command leaves
  * `package.ista`, the lock and `vendor/` as they were. Sharing is judged on the graph without the
- * sharing symlinks, so every deep copy shows its own version; the shared graph then follows from
- * it with nothing more to fetch. Every rename sharing makes is printed, since it renames that
- * copy's functions in running work.
+ * sharing symlinks, so every deep copy shows its own version, by every command: a symlink written
+ * by hand to an incompatible copy is refused by whichever command meets it first, and the shared
+ * graph then follows with nothing more to fetch; the copies a symlink replaces are fetched to be
+ * judged, never vendored. Every rename sharing writes is printed, since it renames that copy's
+ * functions in running work.
  */
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -59,7 +61,7 @@ export interface PackageChange {
   readonly links?: (manifest: Manifest) => LinkChange;
   /** The copies whose refs resolve afresh rather than keep their pinned commits. */
   readonly refreshed: (copy: CopyPath) => boolean;
-  /** Whether to write the sharing symlinks. */
+  /** Whether to write the sharing symlinks the graph calls for; those written are judged always. */
   readonly share: boolean;
 }
 
@@ -90,16 +92,14 @@ export function syncPackages(environment: CliEnvironment, change: PackageChange)
     const read = rootPackage(environment.cwd);
     const edited =
       change.links === undefined ? read : editedLinks(read, change.links(read.manifest));
-    const unshared = change.share ? withoutSharing(edited.manifest) : edited.manifest;
+    const unshared = withoutSharing(edited.manifest);
     const resolved = resolvePackages({
       ...edited,
       manifest: unshared,
       refreshed: change.refreshed,
       localRepositories: environment.localRepositories,
     });
-    const settled = change.share
-      ? shared(edited, resolved.graph)
-      : { root: edited, graph: resolved.graph, renamed: [] };
+    const settled = shared(edited, resolved.graph, change.share);
     writeOutcome(environment, {
       read,
       final: settled.root,
@@ -168,18 +168,21 @@ function editedLinks(read: RootPackage, change: LinkChange): RootPackage {
   return { ...read, manifest: reread.value, program: reread.program };
 }
 
-/** `read` with the sharing its unshared graph calls for, the graph it makes, and its renames. */
-function shared(read: RootPackage, unshared: PackageGraph) {
+/**
+ * `read`'s graph with its sharing symlinks, each judged compatible with the copy it replaces, and
+ * with the sharing its unshared graph calls for written too when `writes`: the graph and renames.
+ */
+function shared(read: RootPackage, unshared: PackageGraph, writes: boolean) {
   const sharing = sharingOf(unshared, read.manifest);
   if (sharing.kind === 'invalid') {
     throw new PackageError(sharing.errors.map(graphErrorText).join('\n'));
   }
-  const root = editedLinks(read, sharingChange(read.manifest, sharing.links));
+  const root = writes ? editedLinks(read, sharingChange(read.manifest, sharing.links)) : read;
   const resolution = resolveGraph(root.manifest, unshared.copies);
   if (resolution.kind !== 'resolved') {
     throw new PackageError(`the shared links no longer resolve; edit ${manifestFileName} by hand.`);
   }
-  return { root, graph: resolution.graph, renamed: sharing.renamed };
+  return { root, graph: resolution.graph, renamed: writes ? sharing.renamed : [] };
 }
 
 /** The link change that makes `manifest`'s sharing symlinks `wanted`. */
