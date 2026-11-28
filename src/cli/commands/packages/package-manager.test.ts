@@ -166,6 +166,21 @@ describe('ista add', () => {
 });
 
 describe('ista update and vendor', () => {
+  it('reports a link the graph refuses at its file and line', async () => {
+    const router = testRepository(packageFiles('github.com/owner/router', '1.0.0'));
+    const root = tempProject({
+      'package.ista': manifest(
+        'github.com/acme/app',
+        '0.1.0',
+        `"/lib/router": Git(url: "${router.url}", ref: "main")`,
+        '"/lib/router:/lib/forms": Symlink(path: "/lib/router")',
+      ),
+    });
+    const run = await ista(root, 'vendor');
+    expect(run.code).toBe(1);
+    expect(run.err).toContain('package.ista:9:5: error 6014');
+  });
+
   it('refuses a hand-written symlink to an incompatible copy', async () => {
     const forms = testRepository(packageFiles('github.com/owner/forms', '1.4.0'));
     forms.tag('v1.4.0');

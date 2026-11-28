@@ -7,6 +7,7 @@
 
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import type { CopyPath, LinkKey } from '../../foundation/language/names/package-paths.ts';
+import type { Span } from '../../foundation/text/span.ts';
 import type { Problem } from '../schema/data-decoding.ts';
 import { packageDiagnostics } from '../schema/diagnostics.ts';
 
@@ -42,17 +43,14 @@ export function linkProblemOf(error: GraphError): Problem {
   return { path, diagnostic: (span) => linkDiagnosticOf(error, span) };
 }
 
-/**
- * `error`'s diagnostic at `where`: a span in its manifest, or the link site itself where no
- * manifest's text is at hand, as the package manager reports what it resolved.
- */
-export function linkDiagnosticOf<Where>(error: GraphError, where: Where): Diagnostic<Where> {
+/** `error`'s diagnostic at `span`, the code that writes its link. */
+function linkDiagnosticOf(error: GraphError, span: Span): Diagnostic {
   const { key } = error.site;
   switch (error.kind) {
     case 'symlinkCycle':
     case 'sourceCycle':
-      return packageDiagnostics[error.kind](where, key, error.chain);
+      return packageDiagnostics[error.kind](span, key, error.chain);
     default:
-      return packageDiagnostics[error.kind](where, key);
+      return packageDiagnostics[error.kind](span, key);
   }
 }

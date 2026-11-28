@@ -30,6 +30,7 @@ import type { Lock } from '../../packages/lock.ts';
 import type { Manifest } from '../../packages/manifest.ts';
 import { lockConstant } from '../../packages/schema/codec/lock.ts';
 import { manifestConstant } from '../../packages/schema/codec/manifest.ts';
+import type { Problem } from '../../packages/schema/data-decoding.ts';
 import {
   lockCheck,
   lockOfReading,
@@ -50,8 +51,15 @@ export type SchemaRead<Value> =
   | { readonly kind: 'read'; readonly value: Value; readonly program: Program }
   | { readonly kind: 'invalid'; readonly program: Program };
 
-/** The manifest of the package at `root`. */
-export function readManifest(root: string, files: ProjectFiles = diskFiles): SchemaRead<Manifest> {
+/**
+ * The manifest of the package at `root`, with `links`, what resolving its links found wrong,
+ * reported among its own problems.
+ */
+export function readManifest(
+  root: string,
+  files: ProjectFiles = diskFiles,
+  links: readonly Problem[] = [],
+): SchemaRead<Manifest> {
   const file = join(root, manifestFileName);
   const place = { root, cwd: root, packages: noPackages };
   const manifest = files.isFile(file) ? locateFile(file, place, files) : undefined;
@@ -64,6 +72,7 @@ export function readManifest(root: string, files: ProjectFiles = diskFiles): Sch
       rootManifest,
       toolchainVersion(),
       (path) => loader(path, rootManifest) !== undefined,
+      links,
     ),
   ]);
   if (diagnoseModule(program, rootManifest).diagnostics.some(isError)) {

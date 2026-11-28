@@ -48,11 +48,11 @@ import {
 } from '../../../../project/package-root.ts';
 import { readLock, readManifest } from '../../../../project/packages/manifests.ts';
 import { loadProject } from '../../../../project/project.ts';
-import { overlaidFiles } from '../../../../project/project-files.ts';
+import { diskFiles, overlaidFiles, type ProjectFiles } from '../../../../project/project-files.ts';
 import { findSources } from '../../../../project/sources.ts';
 import { type CliEnvironment, type ExitCode, exitCodes } from '../../../command.ts';
 import { PackageError, reportingPackageErrors } from './package-error.ts';
-import { graphErrorText, type PendingPackage, resolvePackages } from './resolve.ts';
+import { linksRefusal, type PendingPackage, resolvePackages } from './resolve.ts';
 import { pruneVendor, vendorPackage } from './vendor-folders.ts';
 
 /** What one command asks of the packages. */
@@ -71,6 +71,8 @@ interface RootPackage {
   readonly manifest: Manifest;
   /** The program the manifest was read in, whose tree edits go by. */
   readonly program: Program;
+  /** Where its texts come from: the disk, with the manifest edited in memory over it. */
+  readonly files: ProjectFiles;
   readonly lock: Lock;
 }
 
@@ -135,6 +137,7 @@ function rootPackage(cwd: string): RootPackage {
     root,
     manifest: manifest.value,
     program: manifest.program,
+    files: diskFiles,
     lock: lock.kind === 'read' ? lock.value : new Map(),
   };
 }
@@ -152,12 +155,12 @@ function editedLinks(read: RootPackage, change: LinkChange): RootPackage {
     });
   }
   const text = formatText(applyEdits(tree.source.text, edits.edits));
-  const file = join(read.root, manifestFileName);
-  const reread =
+  const files =
     text === undefined
       ? undefined
-      : readManifest(read.root, overlaidFiles(new Map([[file, text]])));
-  if (reread?.kind !== 'read') {
+      : overlaidFiles(new Map([[join(read.root, manifestFileName), text]]), read.files);
+  const reread = files === undefined ? undefined : readManifest(read.root, files);
+  if (files === undefined || reread?.kind !== 'read') {
     throw new PackageError(
       `the edited ${manifestFileName} doesn't read back; it is left as it was.`,
       {
@@ -165,7 +168,12 @@ function editedLinks(read: RootPackage, change: LinkChange): RootPackage {
       },
     );
   }
-  return { ...read, manifest: reread.value, program: reread.program };
+  return {
+    ...read,
+    manifest: reread.value,
+    program: reread.program,
+    files,
+  };
 }
 
 /**
@@ -175,7 +183,7 @@ function editedLinks(read: RootPackage, change: LinkChange): RootPackage {
 function shared(read: RootPackage, unshared: PackageGraph, writes: boolean) {
   const sharing = sharingOf(unshared, read.manifest);
   if (sharing.kind === 'invalid') {
-    throw new PackageError(sharing.errors.map(graphErrorText).join('\n'));
+    throw linksRefusal(read, sharing.errors);
   }
   const root = writes ? editedLinks(read, sharingChange(read.manifest, sharing.links)) : read;
   const resolution = resolveGraph(root.manifest, unshared.copies);

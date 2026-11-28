@@ -4,7 +4,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import process from 'node:process';
+import process, { env } from 'node:process';
 import { PassThrough, Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { testTimeout } from '../../test/timeouts.ts';
@@ -66,13 +66,13 @@ export function istaProcess(cwd: string, ...args: string[]): Run {
 
 /** Runs the built `ista` as `istaProcess` does, with `env` added to its environment. */
 export function istaProcessWith(
-  env: Readonly<Record<string, string>>,
+  added: Readonly<Record<string, string>>,
   cwd: string,
   ...args: string[]
 ): Run {
   const run = spawnSync(process.execPath, [builtCli, ...args], {
     cwd,
-    env: { ...process.env, ...env },
+    env: { ...env, ...added },
     encoding: 'utf8',
     timeout: testTimeout,
   });
