@@ -18,4 +18,5 @@ process.exitCode = await runCli(process.argv.slice(2), {
     });
   }),
   stdio: { input: process.stdin, output: process.stdout },
+  localRepositories: false,
 });

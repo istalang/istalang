@@ -23,7 +23,8 @@ export type WrittenValue =
   | { readonly kind: 'struct'; readonly type: SchemaType; readonly fields: WrittenFields }
   | {
       readonly kind: 'variant';
-      readonly type: SchemaType;
+      /** Its enum, or undefined for a variant named bare, where its enum is the type expected. */
+      readonly type: SchemaType | undefined;
       readonly name: string;
       readonly fields: WrittenFields;
     }
@@ -37,6 +38,11 @@ export function schemaModuleText(
   const types = [...new Set(typesIn(value))].sort(compareOrdered);
   const text = `import ${types.join(', ')} from '/std/package'\n\nconst ${constant} = ${valueText(value, '')}\n`;
   return formatText(text) ?? unreachable('A schema module written from values parses.');
+}
+
+/** `value` as source on one line, for an edit to place among a module's own lines. */
+export function writtenValueText(value: Exclude<WrittenValue, { kind: 'struct' | 'map' }>): string {
+  return valueText(value, '');
 }
 
 /** `text` as the schema writes a String. */
@@ -53,7 +59,8 @@ function valueText(value: WrittenValue, indent: string): string {
       return `${value.type}:${blockText(value.fields, `${indent}  `, (name) => name)}`;
     case 'variant': {
       const given = value.fields.map(([name, field]) => `${name}: ${valueText(field, indent)}`);
-      return `${value.type}.${value.name}(${given.join(', ')})`;
+      const qualifier = value.type === undefined ? '' : `${value.type}.`;
+      return `${qualifier}${value.name}(${given.join(', ')})`;
     }
     case 'map':
       return value.entries.length === 0
@@ -83,7 +90,10 @@ function typesIn(value: WrittenValue): readonly SchemaType[] {
       return [];
     case 'struct':
     case 'variant':
-      return [value.type, ...value.fields.flatMap(([, field]) => typesIn(field))];
+      return [
+        ...(value.type === undefined ? [] : [value.type]),
+        ...value.fields.flatMap(([, field]) => typesIn(field)),
+      ];
     case 'map':
       return value.entries.flatMap(([, entry]) => typesIn(entry));
     default: {

@@ -9,7 +9,7 @@ import { utf8ToBytes } from '@noble/hashes/utils.js';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { manifest } from './graph/packages.test-kit.ts';
-import { contentHash, type PackageFile, vendorFolderOf } from './hash.ts';
+import { contentHash, type PackageFile, packageFolderOf } from './hash.ts';
 import type { PinnedGit } from './lock.ts';
 
 const lowercaseSha256 = /^[0-9a-f]{64}$/u;
@@ -71,8 +71,8 @@ describe('contentHash', () => {
   });
 });
 
-describe('vendorFolderOf', () => {
-  it('names the folder by name, version and the start of the hash', () => {
+describe('packageFolderOf', () => {
+  it("names a fetched copy's folder by name, version and the start of the hash", () => {
     const { name, version } = manifest('github.com/owner/forms', '1.4.0');
     const source: PinnedGit = {
       kind: 'git',
@@ -82,8 +82,15 @@ describe('vendorFolderOf', () => {
       commit: 'c',
       hash: '0123456789abcdef',
     };
-    expect(vendorFolderOf({ name, version, source })).toBe(
+    expect(packageFolderOf({ name, version, source })).toBe(
       'vendor/github.com/owner/forms@1.4.0-01234567',
+    );
+  });
+
+  it("names a root folder package's folder where it lies", () => {
+    const { name, version } = manifest('github.com/owner/forms', '1.4.0');
+    expect(packageFolderOf({ name, version, source: { kind: 'path', dir: '../shared' } })).toBe(
+      '../shared',
     );
   });
 });

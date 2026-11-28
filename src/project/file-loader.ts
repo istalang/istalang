@@ -26,7 +26,7 @@ import { packageRoot } from '../foundation/language/names/path-segments.ts';
 import { isTestModulePath } from '../foundation/language/well-known/testing.ts';
 import { memo } from '../foundation/structures/memo/index.ts';
 import { holdsManifestIn, packageFileOf } from './package-root.ts';
-import { diskFiles, type ProjectFiles } from './project-files.ts';
+import { diskFiles, type ProjectFiles, slashedPath } from './project-files.ts';
 
 export const sourceExtension = '.ista';
 
@@ -105,7 +105,7 @@ function namesOf(file: string, { root, cwd }: ProjectPlace): ModuleNames | undef
 /** The id of the module in `file`, an absolute path, in the project at `root`; undefined for none. */
 export function moduleIdOfFile(file: string, root: string): ModuleId | undefined {
   const path = relative(root, file);
-  return moduleIdOf(`${packageRoot}/${withoutExtension(path.split(sep).join('/'))}`);
+  return moduleIdOf(`${packageRoot}/${withoutExtension(slashedPath(path))}`);
 }
 
 /**

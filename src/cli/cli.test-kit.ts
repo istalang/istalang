@@ -9,6 +9,7 @@ import { PassThrough, Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { testTimeout } from '../../test/timeouts.ts';
 import { runCli } from './cli.ts';
+import type { CliEnvironment } from './command.ts';
 
 /** The built `ista` executable, which the test setup builds before any test runs. */
 export const builtCli = fileURLToPath(new URL('../../dist/cli/main.js', import.meta.url));
@@ -25,7 +26,17 @@ export interface Run {
  * Runs `ista` with `args` in `cwd`, in-process. What it runs is held to the static lifetimes by
  * the ownership verifier, which validates every Definition it compiles.
  */
-export async function ista(cwd: string, ...args: string[]): Promise<Run> {
+export function ista(cwd: string, ...args: string[]): Promise<Run> {
+  // The package manager's tests reach their repositories on disk at any depth.
+  return istaWith({ localRepositories: true }, cwd, ...args);
+}
+
+/** Runs `ista` as `ista` does, with the environment's package-manager trust as `options` say. */
+export async function istaWith(
+  options: Pick<CliEnvironment, 'localRepositories'>,
+  cwd: string,
+  ...args: string[]
+): Promise<Run> {
   let out = '';
   let err = '';
   const code = await runCli(args, {
@@ -39,6 +50,7 @@ export async function ista(cwd: string, ...args: string[]): Promise<Run> {
     // A test's process always has work left, so its host's promises are never given up on.
     idle: new Promise(() => undefined),
     stdio: { input: Readable.from([]), output: new PassThrough() },
+    ...options,
   });
   return { code, out, err };
 }

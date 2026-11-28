@@ -16,7 +16,7 @@ import { packageRoot } from '../../foundation/language/names/path-segments.ts';
 import type { ConstantData, DataPath } from '../../foundation/language/values/constant-data.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import { joinedFolder, repositoryFolderOf } from '../folders.ts';
-import type { Lock, Locked, Pinned } from '../lock.ts';
+import { isFullCommit, type Lock, type Locked, type Pinned } from '../lock.ts';
 import {
   isProgramName,
   type Manifest,
@@ -88,12 +88,11 @@ function localFolderOf(dir: string): string | undefined {
   return joinedFolder('', dir);
 }
 
-const fullCommit = /^[0-9a-f]{40}$/u;
 const sha256Hex = /^[0-9a-f]{64}$/u;
 
 /** A pin's commit: a full commit name, so a pin never moves as a branch would. */
 function fullCommitOf(text: string): string | undefined {
-  return fullCommit.test(text) ? text : undefined;
+  return isFullCommit(text) ? text : undefined;
 }
 
 /** A pin's content hash, as `contentHash` writes one. */

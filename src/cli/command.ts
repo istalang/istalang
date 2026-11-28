@@ -23,6 +23,11 @@ export interface CliEnvironment {
    * Every other command writes text through `write`.
    */
   readonly stdio: { readonly input: Readable; readonly output: Writable };
+  /**
+   * Whether a dependency's manifest may name a local repository (`file://`), as the package manager
+   * otherwise allows only for repositories the root names: tests reach every one they make that way.
+   */
+  readonly localRepositories: boolean;
 }
 
 /** What a command's exit code says. */

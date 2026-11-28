@@ -22,17 +22,27 @@ import { defineCheckCommand } from './commands/check.ts';
 import { defineFmtCommand } from './commands/fmt.ts';
 import { defineInitCommand } from './commands/init.ts';
 import { defineLspCommand } from './commands/lsp.ts';
+import { defineAddCommand } from './commands/packages/add.ts';
+import { defineRemoveCommand } from './commands/packages/remove.ts';
+import { defineUpdateCommand } from './commands/packages/update.ts';
+import { defineVendorCommand } from './commands/packages/vendor.ts';
+import { defineVerifyCommand } from './commands/packages/verify.ts';
 import { defineRunCommand } from './commands/run.ts';
 import { defineTestCommand } from './commands/test.ts';
 
 const commands: readonly CommandDefinition[] = [
+  defineAddCommand,
   defineBuildCommand,
   defineCheckCommand,
   defineFmtCommand,
   defineInitCommand,
   defineLspCommand,
+  defineRemoveCommand,
   defineRunCommand,
   defineTestCommand,
+  defineUpdateCommand,
+  defineVendorCommand,
+  defineVerifyCommand,
 ];
 
 /** Runs `ista` with `args` (without the node and script paths); resolves to the exit code. */

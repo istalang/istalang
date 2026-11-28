@@ -8,6 +8,7 @@
  */
 
 import { readFileSync, type Stats, statSync } from 'node:fs';
+import { sep } from 'node:path';
 import { isSystemError } from './errno.ts';
 
 /** The files of a project, by absolute path. */
@@ -47,4 +48,9 @@ export function overlaidFiles(
     isFile: (path) => open.has(path) || files.isFile(path),
     read: (path) => open.get(path) ?? files.read(path),
   };
+}
+
+/** A relative path written with `/`, as module ids and package files are, whatever the platform's separator. */
+export function slashedPath(path: string): string {
+  return path.split(sep).join('/');
 }

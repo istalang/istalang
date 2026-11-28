@@ -127,16 +127,11 @@
       "src/compiler/binder/entities/types.ts",
       // Namespace entities.
       "src/compiler/binder/entities/namespaces.ts",
-      // The formatter's entry, the `istalang/formatter` API: whoever writes source formats it there.
-      "src/formatter/format.ts",
-      // The package model (proposal 18): names, versions and sources with their constructors, the
-      // lock and its pins' identity, and the paths that name copies. The graph, the schema codec and
-      // the package manager read it; each rule stays beside the type it builds or compares.
-      "src/packages/manifest.ts",
-      "src/packages/lock.ts",
-      "src/packages/paths.ts",
       // The loading core's entry and its one seam (ModuleLoader).
       "src/compiler/program/program.ts",
+      // What a module asks of its host, read from its tree: apps reach trees only through the
+      // program layer (depcruise), so the package manager's reading lives here.
+      "src/compiler/program/extern-heads.ts",
       // A module's identity.
       "src/compiler/program/module-ids.ts",
       // What a Program answers of a module: roles and privacy (§13.1).
@@ -196,6 +191,9 @@
       "src/editor/language-service/workspace.ts"
     ],
     "unit": [
+      // The package system's pure core (proposal 18), one feature kept whole beneath its two
+      // drivers: the loader (project/) and the package manager (cli/commands/packages/).
+      "src/packages",
       // Readings over nodes whose users span phases: one rule each, judged as one module.
       // `writesType`, `patternNamedType` and `typingPattern` are one reading of a parameter's
       // pattern (§6.1), beside the `Parameter` node every phase reads.
@@ -405,9 +403,6 @@
       // The call around a cursor and the parameter an argument gives, read alike by signature help
       // and completion.
       "src/editor/language-service/signatures/call-at.ts",
-      // The `ProjectFiles` seam with both its implementations: `overlaidFiles` lays open documents
-      // over `diskFiles`, which reads through `statOnDisk`.
-      "src/project/project-files.ts",
       // The layer every printer table prints through: bodies.ts builds on brackets, item-lines and
       // lists, which the printers also call.
       "src/formatter/layout/",
