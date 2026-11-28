@@ -8,7 +8,8 @@
  */
 
 import { diagnose } from '../../compiler/compile.ts';
-import { findProjectSources, loadProject } from '../../project/project.ts';
+import { loadProject } from '../../project/project.ts';
+import { findProjectSources } from '../../project/sources.ts';
 import {
   type CliEnvironment,
   type CommandDefinition,

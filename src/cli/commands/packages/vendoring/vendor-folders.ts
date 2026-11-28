@@ -26,28 +26,12 @@ import { dirname, join, relative } from 'node:path';
 import { compareOrdered } from '../../../../foundation/language/values/order.ts';
 import { contentHash, type PackageFile, vendorFolderName } from '../../../../packages/hash.ts';
 import { slashedPath } from '../../../../project/project-files.ts';
+import { packageFilesIn } from '../../../../project/vendor/package-files.ts';
+import { folderPathOf } from '../../../../project/vendor/vendored.ts';
 import { PackageError } from './package-error.ts';
-import { packageFilesIn } from './package-files.ts';
 
 /** A package folder's name ends in `@<version>-<hash>`; no folder between holds an `@`. */
 const packageFolderName = /@[^/]+-[0-9a-f]+$/u;
-
-/** Where `folder`, relative to `root` and written with `/`, lies on disk. */
-export function folderPathOf(root: string, folder: string): string {
-  return join(root, ...folder.split('/'));
-}
-
-/** Whether `folder`, relative to `root`, is there. */
-export function isVendored(root: string, folder: string): boolean {
-  return existsSync(folderPathOf(root, folder));
-}
-
-/** The hash of the vendored files at `folder`, relative to `root`; undefined when it is missing. */
-export function vendoredHash(root: string, folder: string): string | undefined {
-  return isVendored(root, folder)
-    ? contentHash(packageFilesIn(folderPathOf(root, folder)))
-    : undefined;
-}
 
 /** Vendors `files` at `folder` relative to `root`, in place of anything there. */
 export function vendorPackage(root: string, folder: string, files: readonly PackageFile[]): void {
@@ -119,4 +103,18 @@ function removeEmptyParents(folder: string, vendor: string): void {
     }
     rmdirSync(current);
   }
+}
+
+/**
+ * The hash of the vendored files at `folder`, relative to `root`; undefined when it is missing, or
+ * holds a symbolic link, which no hash a lock records can be of.
+ */
+export function vendoredHash(root: string, folder: string): string | undefined {
+  const walked = isVendored(root, folder) ? packageFilesIn(folderPathOf(root, folder)) : undefined;
+  return walked?.kind === 'vendored' ? contentHash(walked.value) : undefined;
+}
+
+/** Whether `folder`, relative to `root`, is there. */
+export function isVendored(root: string, folder: string): boolean {
+  return existsSync(folderPathOf(root, folder));
 }

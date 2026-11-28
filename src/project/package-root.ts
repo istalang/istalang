@@ -27,8 +27,8 @@ export const lockFileName = `${lockModule}.ista`;
 export const rootManifest = projectModuleId(manifestModule);
 
 /**
- * The root's lockfile, as the module the lock reader (manifests.ts) loads it as; no import path
- * names it (file-loader.ts).
+ * The root's lockfile, as the module the lock reader (packages/manifests.ts) loads it as; no import
+ * path names it (file-loader.ts).
  */
 export const rootLock = projectModuleId(lockModule);
 

@@ -21,11 +21,6 @@
  * their links were written or fetched in.
  */
 
-import { compareOrdered } from '../../foundation/language/values/order.ts';
-import { unreachable } from '../../foundation/structures/unreachable.ts';
-import { joinedFolder, repositoryFolderOf } from '../folders.ts';
-import { fetchedIdentityOf, type Pinned, pins } from '../lock.ts';
-import type { FetchedSource, Manifest, Source } from '../manifest.ts';
 import {
   type CopyPath,
   copyAt,
@@ -35,6 +30,11 @@ import {
   mountsOf,
   rootCopy,
 } from '../../foundation/language/names/package-paths.ts';
+import { compareOrdered } from '../../foundation/language/values/order.ts';
+import { unreachable } from '../../foundation/structures/unreachable.ts';
+import { joinedFolder, repositoryFolderOf } from '../folders.ts';
+import { fetchedIdentityOf, type Pinned, pins } from '../lock.ts';
+import type { FetchedSource, Manifest, Source } from '../manifest.ts';
 import type { GraphError, LinkSite } from './link-errors.ts';
 import { resolveSymlinks, type Symlink } from './symlinks.ts';
 

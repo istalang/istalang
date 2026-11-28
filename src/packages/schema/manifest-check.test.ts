@@ -15,8 +15,8 @@ import {
 } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { rootCopy } from '../../foundation/language/names/package-paths.ts';
 import { textOf } from '../../foundation/text/span.ts';
-import { readManifest } from '../../project/manifests.ts';
 import { rootManifest } from '../../project/package-root.ts';
+import { readManifest } from '../../project/packages/manifests.ts';
 import { tempProject } from '../../project/project.test-kit.ts';
 import { loadProject } from '../../project/project.ts';
 import { linkProblemOf } from '../graph/link-errors.ts';

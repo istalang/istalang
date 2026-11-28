@@ -2,10 +2,11 @@
  * Loads the project's modules from disk, for import paths in the toolchain's syntax (§13.1,
  * foundation/language/names/import-paths.ts): a relative path goes from the importing module's
  * folder, an absolute one under `/pkg` from its package's root, and one under a mount from the
- * folder of the copy its package's manifest links there (package-layout.ts); any other names no
- * file here. A module's id is its canonical path: its copy (`/pkg` for the project root's) and its
- * file's path from that copy's folder (module-ids.ts), so the id and the place give back the file.
- * A file outside every copy's folder, or one whose name no path segment can hold, is no module.
+ * folder of the copy its package's manifest links there (packages/package-layout.ts); any other
+ * names no file here. A module's id is its canonical path: its copy (`/pkg` for the project root's)
+ * and its file's path from that copy's folder (module-ids.ts), so the id and the place give back
+ * the file. A file outside every copy's folder, or one whose name no path segment can hold, is no
+ * module.
  *
  * - An import names a module by its id, so a file in a folder two copies share (vendoring by
  *   content) loads once for each, as each copy's own module. A file named alone (a root an app
@@ -20,15 +21,15 @@
  *   from where it runs.
  */
 
-import { relative, resolve, sep } from 'node:path';
+import { relative, resolve } from 'node:path';
 import { importedModuleId, type ModuleId, moduleIdOf } from '../compiler/program/module-ids.ts';
 import type { LocatedModule, ModuleLoader } from '../compiler/program/program.ts';
 import { modulePlaceOf } from '../foundation/language/names/import-paths.ts';
 import { rootCopy } from '../foundation/language/names/package-paths.ts';
 import { isTestModulePath } from '../foundation/language/well-known/testing.ts';
 import { memo } from '../foundation/structures/memo/index.ts';
-import { copyHolding, type PackageLayout } from './package-layout.ts';
 import { holdsManifestIn, packageFileOf } from './package-root.ts';
+import { copyHolding, type PackageLayout } from './packages/package-layout.ts';
 import { diskFiles, type ProjectFiles, slashedPath } from './project-files.ts';
 
 export const sourceExtension = '.ista';
@@ -71,10 +72,11 @@ export function locateFile(
 /**
  * Why a file holds no module of the project: no file is there, it lies outside the project, its
  * name holds what no path segment does (§13.1), so no import could name it, it is the root's
- * lockfile, which the toolchain reads but no program holds, or it belongs to a package nested in
- * this one (package-root.ts).
+ * lockfile, which the toolchain reads but no program holds, it belongs to a package nested in this
+ * one (package-root.ts), or it lies in a dependency's folder but isn't one of the files that copy
+ * vendors (a test module, or a file `ista verify` would report).
  */
-export type NoModule = 'missing' | 'outside' | 'unnamed' | 'lockfile' | 'nested';
+export type NoModule = 'missing' | 'outside' | 'unnamed' | 'lockfile' | 'nested' | 'unvendored';
 
 /** The module in `file`, an absolute path, of the project at `place`, or why it holds none. */
 export function fileModuleOf(
@@ -90,26 +92,35 @@ export function fileModuleOf(
     return 'outside';
   }
   const id = moduleIdIn(held.copy, held.path);
-  return id === undefined ? 'unnamed' : moduleIn(id, { file, folder: held.folder }, place, files);
+  const where = id === undefined ? undefined : whereIs(id, place);
+  return id === undefined || where === undefined ? 'unnamed' : moduleIn(id, where, place, files);
 }
 
-/** Where a module's file is, and the folder of the copy holding it. */
+/**
+ * Where a module's file is: the file, the folder of the copy holding it, and for a dependency's
+ * copy the files it vendors, which alone it serves.
+ */
 interface ModuleFile {
   readonly file: string;
   readonly folder: string;
+  /** The file's `/`-separated path in its copy's folder. */
+  readonly path: string;
+  readonly vendored?: ReadonlySet<string>;
 }
 
 /** The module `id` in its file, which is there, or why that file is no module of its package. */
 function moduleIn(
   id: ModuleId,
-  { file, folder }: ModuleFile,
+  { file, folder, path, vendored }: ModuleFile,
   place: ProjectPlace,
   files: ProjectFiles,
-): LocatedModule | 'lockfile' | 'nested' {
+): LocatedModule | 'lockfile' | 'nested' | 'unvendored' {
+  const located = () => ({ ...namesOf(id, file, place.cwd), read: () => files.read(file) });
+  if (vendored !== undefined) {
+    return vendored.has(path) ? located() : 'unvendored';
+  }
   const belongs = packageFileOf(file, folder, holdsManifestIn(files));
-  return belongs === 'own'
-    ? { ...namesOf(id, file, place.cwd), read: () => files.read(file) }
-    : belongs;
+  return belongs === 'own' ? located() : belongs;
 }
 
 /** What a located module is called, which its id, its file and where the toolchain runs decide. */
@@ -145,14 +156,21 @@ export function moduleIdOfFile(file: string, place: ProjectPlace): ModuleId | un
 /** Where the file of the module `id` is at `place`; undefined for a module of no copy it has. */
 function whereIs(id: ModuleId, place: ProjectPlace): ModuleFile | undefined {
   const location = modulePlaceOf(id);
-  if (location === undefined) {
+  const copy =
+    location === undefined || location.copy === rootCopy
+      ? undefined
+      : place.packages.copies.get(location.copy);
+  const folder = location?.copy === rootCopy ? place.root : copy?.folder;
+  if (location === undefined || folder === undefined) {
     return;
   }
-  const folder =
-    location.copy === rootCopy ? place.root : place.packages.folders.get(location.copy);
-  return folder === undefined
-    ? undefined
-    : { folder, file: `${resolve(folder, ...location.path)}${sourceExtension}` };
+  const path = `${location.path.join('/')}${sourceExtension}`;
+  return {
+    folder,
+    path,
+    file: `${resolve(folder, ...location.path)}${sourceExtension}`,
+    ...(copy === undefined ? {} : { vendored: copy.files }),
+  };
 }
 
 /**

@@ -11,7 +11,7 @@ import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { diagnose } from '../../compiler/compile.ts';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
-import { vendorFolderOf } from '../../packages/hash.ts';
+import { packageFolderOf } from '../../packages/hash.ts';
 import {
   app,
   d,
@@ -21,7 +21,7 @@ import {
   gitLink,
   lockedOf,
   project,
-} from '../../project/packages.test-kit.ts';
+} from '../../project/packages/packages.test-kit.ts';
 import { projectDocuments } from './locations.ts';
 import { projectProgramLoader } from './project-loader.ts';
 
@@ -48,7 +48,7 @@ describe('a vendored file in the editor', () => {
     const root = project(app(mixes), twins);
     const sharedFile = join(
       root,
-      vendorFolderOf(lockedOf(forms('/lib/forms', '1.7.0', 'b'))),
+      packageFolderOf(lockedOf(forms('/lib/forms', '1.7.0', 'b'))),
       'form.ista',
     );
     return { root, documents: projectDocuments(root, () => new Map()), sharedFile };
@@ -78,7 +78,7 @@ describe('a vendored file in the editor', () => {
 
   it("is a dependency's own file, the document of the module at its canonical path", () => {
     const { root, documents } = twinned();
-    const api = join(root, vendorFolderOf(lockedOf(d)), 'api.ista');
+    const api = join(root, packageFolderOf(lockedOf(d)), 'api.ista');
     expect(documents.moduleOf(pathToFileURL(api).href)).toBe('/lib/d/api');
     expect(documents.uriOf('/lib/d/api' as ModuleId)).toBe(pathToFileURL(api).href);
   });

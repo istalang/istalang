@@ -13,7 +13,8 @@ import { lineMapOf } from '../../foundation/text/line-map.ts';
 import type { SourceText } from '../../foundation/text/source-text.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import { moduleIdIn } from '../../project/file-loader.test-kit.ts';
-import { findProjectSources, loadProject } from '../../project/project.ts';
+import { loadProject } from '../../project/project.ts';
+import { findProjectSources } from '../../project/sources.ts';
 import { projectDocuments } from './locations.ts';
 
 /** What `ista check` reports in `file` of `program`, as a client receives it. */

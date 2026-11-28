@@ -20,6 +20,7 @@ import type { FieldInitializer } from '../../compiler/syntax/expressions/structs
 import { topLevelConstant } from '../../compiler/syntax/statements/top-level-constants.ts';
 import type { SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../compiler/syntax/tree/positions.ts';
+import { type LinkKey, linkKeyOf } from '../../foundation/language/names/package-paths.ts';
 import { stringLiteralOf } from '../../foundation/language/string-literals.ts';
 import { type Edit, insertion } from '../../foundation/text/edits.ts';
 import {
@@ -30,7 +31,6 @@ import {
 } from '../../foundation/text/line-map.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import type { Source } from '../manifest.ts';
-import { type LinkKey, linkKeyOf } from '../paths.ts';
 import { manifestConstant } from './manifest-check.ts';
 import { writtenString, writtenValueText } from './schema-text.ts';
 

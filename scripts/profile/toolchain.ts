@@ -25,8 +25,9 @@ import { semanticTokensOf } from '../../src/editor/language-service/semantic-tok
 import { Workspace } from '../../src/editor/language-service/workspace.ts';
 import { formatSource } from '../../src/formatter/format.ts';
 import { createSourceText } from '../../src/foundation/text/source-text.ts';
-import { findProjectSources, findSources, loadProject } from '../../src/project/project.ts';
+import { loadProject } from '../../src/project/project.ts';
 import { diskFiles } from '../../src/project/project-files.ts';
+import { findProjectSources, findSources } from '../../src/project/sources.ts';
 import { ManualClock } from '../../src/runtime/clock.ts';
 import { runTests } from '../../src/runtime/testing/run-tests.ts';
 import { stdNatives } from '../../src/stdlib/natives.ts';

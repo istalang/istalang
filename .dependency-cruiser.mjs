@@ -250,6 +250,7 @@ const checkerSurface = [
   'types/type/mark-orders.ts',
   'types/type/primitives.ts',
   'types/type/tuples.ts',
+  'types/type/type-children.ts',
   'types/type/type-rules.ts',
   'types/type/well-known.ts',
   'types/written/any-grouping.ts',

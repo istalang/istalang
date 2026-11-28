@@ -10,7 +10,8 @@ import { diagnose } from '../compiler/compile.ts';
 import { programDiagnostics } from '../compiler/program/diagnostics.ts';
 import { packageRootOf } from './package-root.ts';
 import { tempProject } from './project.test-kit.ts';
-import { findProjectSources, loadProject } from './project.ts';
+import { loadProject } from './project.ts';
+import { findProjectSources } from './sources.ts';
 
 const manifest = "import Package from '/std/package'\n";
 

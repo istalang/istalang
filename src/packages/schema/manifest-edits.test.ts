@@ -6,10 +6,10 @@
 import { describe, expect, it } from 'vitest';
 import { parse, scan } from '../../compiler/parser/parse.ts';
 import { formatText } from '../../formatter/format.ts';
+import { type LinkKey, linkKeyOf } from '../../foundation/language/names/package-paths.ts';
 import { applyEdits } from '../../foundation/text/edits.ts';
 import { createSourceText } from '../../foundation/text/source-text.ts';
 import type { Source } from '../manifest.ts';
-import { type LinkKey, linkKeyOf } from '../paths.ts';
 import { type LinkChange, linkEdits } from './manifest-edits.ts';
 
 function key(text: string): LinkKey {

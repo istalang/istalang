@@ -19,7 +19,8 @@ import { relative, resolve } from 'node:path';
 import { formattingOf } from '../../compiler/compile.ts';
 import { programModule } from '../../compiler/program/modules.ts';
 import { formatCheckedModule } from '../../formatter/format.ts';
-import { findProjectSources, loadProject } from '../../project/project.ts';
+import { loadProject } from '../../project/project.ts';
+import { findProjectSources } from '../../project/sources.ts';
 import {
   type CliEnvironment,
   type CommandDefinition,

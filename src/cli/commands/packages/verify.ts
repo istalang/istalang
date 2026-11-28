@@ -8,20 +8,21 @@
  * Exit codes: 0 when `vendor/` matches the lock; 1 when it doesn't, or the lock doesn't read.
  */
 
+import type { CopyPath } from '../../../foundation/language/names/package-paths.ts';
 import { contentHash, packageFolderOf } from '../../../packages/hash.ts';
 import type { Locked } from '../../../packages/lock.ts';
-import type { CopyPath } from '../../../packages/paths.ts';
 import { lockFileName, packageRootOf } from '../../../project/package-root.ts';
+import { readLock, readManifest } from '../../../project/packages/manifests.ts';
+import { folderPathOf } from '../../../project/vendor/vendored.ts';
 import {
   type CliEnvironment,
   type CommandDefinition,
   type ExitCode,
   exitCodes,
 } from '../../command.ts';
-import { readLock, readManifest } from '../../manifests.ts';
 import { PackageError, reportingPackageErrors } from './vendoring/package-error.ts';
-import { packageFilesIn } from './vendoring/package-files.ts';
-import { folderPathOf, isVendored, vendoredFolders } from './vendoring/vendor-folders.ts';
+import { plainPackageFilesIn } from './vendoring/package-files.ts';
+import { isVendored, vendoredFolders } from './vendoring/vendor-folders.ts';
 
 export const defineVerifyCommand: CommandDefinition = (cli, { environment, exitWith }) => {
   cli
@@ -70,7 +71,7 @@ function problemsOf(
   }
   try {
     const path = folderPathOf(root, folder);
-    const files = packageFilesIn(path);
+    const files = plainPackageFilesIn(path);
     const manifest = readManifest(path);
     const named =
       manifest.kind === 'read' &&

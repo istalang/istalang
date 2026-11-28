@@ -14,14 +14,16 @@
  */
 
 import { join } from 'node:path';
-import type { Known, KnownCopy, PackageGraph } from '../../../../packages/graph/graph.ts';
+import { type CopyPath, rootCopy } from '../../../../foundation/language/names/package-paths.ts';
+import type { KnownCopy, PackageGraph } from '../../../../packages/graph/graph.ts';
 import { resolveGraph } from '../../../../packages/graph/graph.ts';
 import { type GraphError, linkProblemOf } from '../../../../packages/graph/link-errors.ts';
 import { type PackageFile, packageFolderOf } from '../../../../packages/hash.ts';
-import { type Lock, type PinnedGit, pins } from '../../../../packages/lock.ts';
+import { type Lock, type Locked, type PinnedGit, pins } from '../../../../packages/lock.ts';
 import type { FetchedSource, Manifest } from '../../../../packages/manifest.ts';
-import { type CopyPath, rootCopy } from '../../../../packages/paths.ts';
-import { readManifest } from '../../../manifests.ts';
+import { readManifest } from '../../../../project/packages/manifests.ts';
+import { diskFiles } from '../../../../project/project-files.ts';
+import { vendoredKnown } from '../../../../project/vendor/vendored.ts';
 import { commitOf, fetchCommit, type Remote } from './git.ts';
 import { PackageError } from './package-error.ts';
 import { stagedPackage } from './package-files.ts';
@@ -51,7 +53,14 @@ export interface ResolveRequest {
 
 /** `request`'s graph, every copy it reaches fetched and vendored; a PackageError when it can't be. */
 export function resolvePackages(request: ResolveRequest): Resolved {
-  const known = new Map<CopyPath, KnownCopy>(vendoredKnown(request));
+  const known = new Map<CopyPath, KnownCopy>(
+    vendoredKnown(
+      request.root,
+      request.lock,
+      diskFiles,
+      (copy, locked) => !request.refreshed(copy) && isIntact(request.root, locked),
+    ),
+  );
   const fetcher = new Fetcher(request);
   for (;;) {
     const resolution = resolveGraph(request.manifest, known);
@@ -71,23 +80,6 @@ export function resolvePackages(request: ResolveRequest): Resolved {
       }
     }
   }
-}
-
-/** The copies the lock pins whose folders still hold what it recorded, their manifests read. */
-function vendoredKnown({ root, lock, refreshed }: ResolveRequest): Known {
-  const known = new Map<CopyPath, KnownCopy>();
-  for (const [copy, locked] of lock) {
-    const folder = packageFolderOf(locked);
-    const intact =
-      locked.source.kind === 'git'
-        ? vendoredHash(root, folder) === locked.source.hash
-        : isVendored(root, folder);
-    const read = refreshed(copy) || !intact ? undefined : readManifest(join(root, folder));
-    if (read?.kind === 'read') {
-      known.set(copy, { manifest: read.value, pinned: locked.source });
-    }
-  }
-  return known;
 }
 
 /** Fetches copies for one run, each repository commit once. */
@@ -182,4 +174,12 @@ export function graphErrorText(error: GraphError): string {
     error.site.writtenIn === rootCopy ? 'package.ista' : `the manifest of ${error.site.writtenIn}`;
   const { message } = linkProblemOf(error).diagnostic({ start: 0, end: 0 });
   return `${where}: ${message}`;
+}
+
+/** Whether `locked`'s folder still holds what the lock recorded: its hash, or for a `Path`, itself. */
+function isIntact(root: string, locked: Locked): boolean {
+  const folder = packageFolderOf(locked);
+  return locked.source.kind === 'git'
+    ? vendoredHash(root, folder) === locked.source.hash
+    : isVendored(root, folder);
 }

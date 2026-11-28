@@ -22,10 +22,11 @@ import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import type { LocatedModule } from '../../compiler/program/program.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { fileOfModule, type ProjectPlace } from '../../project/file-loader.ts';
-import { packageLayoutOf } from '../../project/layout-reading.ts';
-import { noPackages, type PackageLayout } from '../../project/package-layout.ts';
-import { findProjectSources, loadProject } from '../../project/project.ts';
+import { packageLayoutOf } from '../../project/packages/layout-reading.ts';
+import { noPackages, type PackageLayout } from '../../project/packages/package-layout.ts';
+import { loadProject } from '../../project/project.ts';
 import { overlaidFiles, type ProjectFiles } from '../../project/project-files.ts';
+import { findProjectSources } from '../../project/sources.ts';
 import type { OpenTexts, ProgramLoader } from '../language-service/workspace.ts';
 
 /** The project's files as the editor has them, and the packages they lay out. */

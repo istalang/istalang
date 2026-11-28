@@ -7,7 +7,7 @@
  * resolved; 2 when the manifest can't be used as asked.
  */
 
-import { copyAt, type LinkKey } from '../../../packages/paths.ts';
+import { copyAt, type LinkKey } from '../../../foundation/language/names/package-paths.ts';
 import type { CommandDefinition } from '../../command.ts';
 import { PackageError } from './vendoring/package-error.ts';
 import { copiesAt, mountKeyOf, syncPackages } from './vendoring/sync.ts';

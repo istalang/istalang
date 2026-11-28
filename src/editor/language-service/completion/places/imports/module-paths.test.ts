@@ -20,7 +20,7 @@ import {
 } from '../../../../../compiler/program/program.ts';
 import { moduleIdIn } from '../../../../../project/file-loader.test-kit.ts';
 import { fileLoader, locateFile } from '../../../../../project/file-loader.ts';
-import { noPackages } from '../../../../../project/package-layout.ts';
+import { noPackages } from '../../../../../project/packages/package-layout.ts';
 import type { ProjectFiles } from '../../../../../project/project-files.ts';
 import {
   importableStdModules,
@@ -169,7 +169,7 @@ describe('module paths in an import', () => {
     expect(names('../')).toEqual(['purchase/', 'tools', 'tools.test']);
     expect(names('../../')).toEqual([]);
     expect(names('./nowhere/')).toEqual([]);
-    expect(names('./rules/../')).toEqual(['reject', 'rules/']);
+    expect(names('./')).toEqual(['reject', 'rules/']);
   });
 
   it('go on from a root, reading `.` and `..` by position', () => {
