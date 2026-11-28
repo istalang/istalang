@@ -3,7 +3,7 @@
 # through K.Key.default(), and contextual `type: X` field), plus struct constraints (§8.1) across
 # all 5 table forms and reading/writing named fields in generic code.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 trait Keyed:
   type Key is Stringable & Default

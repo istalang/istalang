@@ -4,7 +4,7 @@
 # An Instance<T> is what spawn gives (§17.1): its result() copies the outcome out, so T must be
 # sendable, and as a handle it never crosses to the host.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 extern fn report(instance: Instance<Int>)
 

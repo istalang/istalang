@@ -65,7 +65,7 @@ describe('a rest over a struct whose fields are known', () => {
 
   it('is a shape: equal to the literal of its fields, sent as JSON, and taken by a loop target', async () => {
     const declarations = [
-      "import * as json from 'json'",
+      "import * as json from '/std/json'",
       'struct Settings { retries: Int, region: String, debug: Bool }',
       'const struct{debug, ...base} = Settings{retries: 2, region: "eu", debug: true}',
       'fn total(xs: Array<Settings>) -> Int:',

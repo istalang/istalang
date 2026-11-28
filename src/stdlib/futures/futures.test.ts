@@ -76,8 +76,8 @@ type Scenario = keyof typeof scenarios;
 
 const text = compiledEncoded(
   [
-    "import * as futures from 'futures'",
-    "import * as time from 'time'",
+    "import * as futures from '/std/futures'",
+    "import * as time from '/std/time'",
     'type Outcome = Result<Int, String>',
     'live async fn after<T>(delay: time.Duration, value: T) -> T:',
     '  await time.delay(delay)',
@@ -89,7 +89,7 @@ const text = compiledEncoded(
         ? [`live async fn ${name}() -> Bool: ${body}`]
         : [`live async fn ${name}() -> Bool:`, ...body],
     ),
-    "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): 0",
+    "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): 0",
   ].join('\n'),
 );
 
@@ -103,8 +103,8 @@ describe('futures over two kinds', () => {
   it('is an inference error, one K taking one kind', () => {
     const call = 'futures.first([time.delay<"live">(1ms), time.delay<"ista">(1ms)])';
     const mixed = [
-      "import * as futures from 'futures'",
-      "import * as time from 'time'",
+      "import * as futures from '/std/futures'",
+      "import * as time from '/std/time'",
       'live async fn mixed() -> (Int, Unit):',
       `  await ${call}`,
     ].join('\n');

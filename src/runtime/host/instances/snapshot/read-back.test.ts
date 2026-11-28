@@ -20,8 +20,8 @@ type PersistedExecution = Extract<PersistedObject, { readonly kind: 'execution' 
 /** A program whose spawned instance `p/1` commits waiting on a timer. */
 const waitingProgram = compiledEncoded(
   lines(
-    "import * as runtime from 'runtime'",
-    "import * as time from 'time'",
+    "import * as runtime from '/std/runtime'",
+    "import * as time from '/std/time'",
     'ista async fn child() -> Int:',
     '  await time.delay(10ms)',
     '  1',

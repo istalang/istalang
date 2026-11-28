@@ -13,7 +13,7 @@ import { type Definition, tables } from './tables/index.ts';
 import { validationIssues } from './validation/index.ts';
 
 const program = mainDefinition(`
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Money:
   cents: Int

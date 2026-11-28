@@ -2,7 +2,7 @@
 # `Array` and `Map` satisfy `Default` (§19.3), so generic code asking for one gets it empty; the
 # type argument of `Array.default<T>()` comes from the `Self` it must give (§8.4).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 fn empty<T is Default>() -> T: T.default()
 

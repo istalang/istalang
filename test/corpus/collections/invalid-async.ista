@@ -2,7 +2,7 @@
 # A collection runs its `op_index` and `op_setIndex` at once, inside the place or literal that needs
 # them, so neither may be async (§10.2).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Bag { values: Map<String, Int> }
 

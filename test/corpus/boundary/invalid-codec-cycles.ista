@@ -8,7 +8,7 @@
 # B133): `A` lacks one for its `u`, so `B`, holding an `A?`, lacks one too, whether `A` or `B` is
 # asked first, and after a silent probe of `A`. `C` and `D` hold each other and nothing failing,
 # so both cross.
-import Decodable, Encodable from 'json'
+import Decodable, Encodable from '/std/json'
 
 struct A { b: B, u: Int | String }
 struct B { a: A? }

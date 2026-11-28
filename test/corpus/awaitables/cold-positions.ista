@@ -2,9 +2,9 @@
 # A wait holds the futures its `Resolver.at` ones are registered on (§16): the calls `onAwait` starts
 # through positions run on, the first to resolve deciding at its position (§15.2).
 
-import * as futures from 'futures'
-import * as runtime from 'runtime'
-import * as time from 'time'
+import * as futures from '/std/futures'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
 
 ista async fn later(value: Int) -> Int:
   await runtime.commit()

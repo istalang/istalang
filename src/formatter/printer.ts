@@ -15,10 +15,15 @@ import type { Handlers } from '../foundation/structures/kind-table.ts';
 import type { Span } from '../foundation/text/span.ts';
 import type { PlacedComment } from './comments/comments.ts';
 
-/** Both maps refer to identifiers and type nodes in the original syntax tree. */
+/**
+ * What checking knows that printing a module uses: its maps refer to identifiers and type nodes in
+ * the original syntax tree, and the module's path is what its relative imports are simplified from.
+ */
 export interface FormattingFacts {
   readonly anyGroupings: AnyGroupings;
   readonly replacements?: ReadonlyMap<Identifier, string>;
+  /** The canonical path of the module printed. */
+  readonly module?: string;
 }
 
 export interface Printer {

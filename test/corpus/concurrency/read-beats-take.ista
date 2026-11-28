@@ -2,7 +2,7 @@
 # A value's reads are served before its take and resolve as one event (§15.1), so a `select` whose read
 # case wins cancels its take case before the take is served: the value stays in the slot.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 ista async fn fill(s: Slot<Int>):
   await runtime.commit()

@@ -2,7 +2,7 @@
 # Several futures may register one resolver, the first to resolve deciding it (§15.2); resolving it
 # after does nothing.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Delegated:
   inner: Future<Int, "ista">

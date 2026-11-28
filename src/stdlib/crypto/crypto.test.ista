@@ -1,8 +1,8 @@
 # The crypto module (spec §19.2), against published test vectors: FIPS 180's for SHA, RFC 4231's
 # and RFC 2202's for HMAC, and RFC 4648's for the encodings.
 
-import * as crypto, Encoding, Hash from 'crypto'
-import assert, assertEq, group, Suite, Test, test from 'testing'
+import * as crypto, Encoding, Hash from '/std/crypto'
+import assert, assertEq, group, Suite, Test, test from '/std/testing'
 
 const jefe = "Jefe"
 const jefeData = "what do ya want for nothing?"

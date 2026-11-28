@@ -12,7 +12,7 @@
 # one's, waits on its default; a cycle through several such fields is cut at each. A default
 # whose code walks a value of such a type meets it cut.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Phantom<T> { n: Int }
 

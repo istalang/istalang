@@ -85,7 +85,7 @@ describe('endless instantiation', () => {
 
   it("never forms where a codec would spawn: an ista one meets no codec's requirement (§9.3)", () => {
     const main = [
-      "import Json from 'json'\nimport * as runtime from 'runtime'",
+      "import Json from '/std/json'\nimport * as runtime from '/std/runtime'",
       'struct Box<T> { value: T }',
       'fn leaf<T is Sendable>(x: T) -> Box<T>: Box{value: x}',
       'ista fn toJson<T is Sendable>(self: Box<T>) -> Json:',
@@ -99,7 +99,7 @@ describe('endless instantiation', () => {
 
   it("checks no body a module's own generic functions don't reach", () => {
     const program = stdProgramOf({
-      main: "import helper from 'lib'\nfn useIt() -> Int: helper()",
+      main: "import helper from '/pkg/lib'\nfn useIt() -> Int: helper()",
       lib: 'fn helper() -> Int: 1\nfn grow<T>(x: T) -> Int:\n  grow([x])',
     });
     const checker = checkProgram(program);

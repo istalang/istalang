@@ -3,8 +3,8 @@
 # Duration are ISO 8601 (§19.2), and parse reads back what toString writes, failing with a Result
 # whose Error has code parse.
 
-import * as runtime from 'runtime'
-import * as time from 'time'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
 
 fn read(parsed: Result<Int>) -> String:
   match parsed:

@@ -10,7 +10,7 @@ import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { checkedApart } from '../../check.test-kit.ts';
 import { answered, checkedRevision, everyModule } from '../../revisions.test-kit.ts';
 
-const header = "import E, L, Box, Pt, Num from 'lib'\n";
+const header = "import E, L, Box, Pt, Num from '/pkg/lib'\n";
 
 const library = [
   'enum E { A, B(n: Int), C(s: String, ok: Bool) }',

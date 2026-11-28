@@ -6,7 +6,7 @@
 # an async callee's future forwarded as is and a value made a future where one is taken. A call
 # through `?.` reads its receiver when it runs, or gives `none`.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct User { id: Int }
 

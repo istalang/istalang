@@ -4,7 +4,7 @@
 # but never from a shape into a struct, and never for a struct with an annotated field, whose shape
 # would drop what the annotation says.
 
-import JsonName from 'json'
+import JsonName from '/std/json'
 
 type Point = { x: Int, y: Int }
 struct Pixel { x: Int, y: Int }

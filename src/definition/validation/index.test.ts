@@ -16,7 +16,7 @@ describe('the call rule over the purpose', () => {
     const compiled = compileTests(
       stdProgramOf({
         'main.test.ista': [
-          "import Suite, Test, test from 'testing'",
+          "import Suite, Test, test from '/std/testing'",
           'fn passes() -> Unit: ()',
           '@Suite{"s"}',
           'fn suite() -> Array<Test>: [test("t", passes)]',

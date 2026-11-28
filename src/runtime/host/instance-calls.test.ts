@@ -13,8 +13,8 @@ import { snapshotFormat } from './instances/snapshot/format.ts';
 /** A program whose live run `x` spawns `x/1`, which pings its host once its timer is due. */
 const pinging = compiledEncoded(
   lines(
-    "import * as time from 'time'",
-    "import * as runtime from 'runtime'",
+    "import * as time from '/std/time'",
+    "import * as runtime from '/std/runtime'",
     'extern fn ping() -> Int',
     'ista async fn child() -> Int:',
     '  await time.delay(1ms)',

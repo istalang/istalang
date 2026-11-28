@@ -67,13 +67,13 @@ describe('the diagnostics an open document gets', () => {
   it('follow a change to a module they import', async () => {
     const root = tempProject({
       'lib.ista': 'fn helper() -> Int: 1\n',
-      'main.ista': "import helper from 'lib'\n\nfn main() -> Int: helper()\n",
+      'main.ista': "import helper from '/pkg/lib'\n\nfn main() -> Int: helper()\n",
     });
     const client = await connectedClient(root);
     const main = fileUriOf(join(root, 'main.ista'));
     const lib = fileUriOf(join(root, 'lib.ista'));
     const clean = client.nextDiagnostics(main);
-    await client.open(main, "import helper from 'lib'\n\nfn main() -> Int: helper()\n");
+    await client.open(main, "import helper from '/pkg/lib'\n\nfn main() -> Int: helper()\n");
     await client.open(lib, 'fn helper() -> Int: 1\n');
     expect(await clean).toEqual([]);
     const afterRename = client.nextDiagnostics(main);

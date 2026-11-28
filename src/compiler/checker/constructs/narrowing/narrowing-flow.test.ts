@@ -154,11 +154,11 @@ describe('a constant of another module narrows as a constant of this one', () =>
 
   /** What `main` gives, written as the lines under its head, with `./lib` beside it. */
   const importing = (imports: string, ...body: readonly string[]): Promise<unknown> =>
-    givesImporting(`import ${imports} from './lib'`, { './lib': lib }, body);
+    givesImporting(`import ${imports} from './lib'`, { lib }, body);
 
   it("through its module's namespace", async () => {
     expect(
-      await givesImporting("import * as lib from './lib'", { './lib': lib }, [
+      await givesImporting("import * as lib from './lib'", { lib }, [
         'const a = if lib.limit != none: `${lib.limit + 1}` else: "n"',
         'a + `${lib.limit ?? 0}`',
       ]),

@@ -22,8 +22,8 @@ const declared = 'fn Bag.default() -> Bag: Bag{n: 0}';
 /** What is reported for a map literal of `Bag` and a skipped `Bag` field, beside `inMain`. */
 function reportedWith(inBag: string, inMain: string): readonly Diagnostic<Span, string>[] {
   const main = [
-    "import JsonSkip from 'json'",
-    "import Bag from 'bag.ista'",
+    "import JsonSkip from '/std/json'",
+    "import Bag from '/pkg/bag.ista'",
     inMain,
     'struct Shelf { bag: Bag @JsonSkip }',
     'fn filled() -> Bag: [1: 1]',

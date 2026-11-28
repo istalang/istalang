@@ -5,8 +5,8 @@
 # node's, and nothing here waits. The generator adds answered() to every stored field without a
 # default or computed value; required() is the schema's `required`: non-empty.
 
-import * as regex from 'regex'
-import replaceAll from 'strings'
+import * as regex from '/std/regex'
+import replaceAll from '/std/strings'
 
 type Check<T> = inert fn(T?) -> String?
 

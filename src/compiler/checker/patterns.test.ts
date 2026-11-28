@@ -145,7 +145,7 @@ describe("'?' on a Result", () => {
       'fn twice(text: String):',
       '  const n = parse(text)?',
       '  Result.Ok(n * 2)',
-      "import * as runtime from 'runtime'\nlive async fn main() -> Result<Int>: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Result<Int>:",
+      "import * as runtime from '/std/runtime'\nlive async fn main() -> Result<Int>: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Result<Int>:",
       '  const n = (await later())?',
       '  Ok(n)',
       'ista async fn later() -> Result<Int>: parse("1")',

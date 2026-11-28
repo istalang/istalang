@@ -4,7 +4,7 @@
 # place it is read into; one no use bounds is `Never` where its type stays in its function. A
 # holder's mark is the least its uses allow: an ista `work` makes it an ista holder.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 fn takes(a: Array<Int | String>) -> Int: a.length()
 

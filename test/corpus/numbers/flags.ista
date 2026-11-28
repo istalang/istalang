@@ -1,7 +1,7 @@
 # outcome: [3,2,true]
 # A program's own type takes the bitwise operators through `Bitwise` (§10.2), as a set of flags.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Flags { bits: Int }
 

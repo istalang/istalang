@@ -2,7 +2,7 @@
 # Ranges (§3.1, §19.3, §10.2): half-open and inclusive, open at either end when slicing, bounded
 # iteration, and replacing a span of an array with an array of another length.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 fn show(xs: Array<Int>) -> String:
   "[" + [for x in xs: String(x)].join(", ") + "]"

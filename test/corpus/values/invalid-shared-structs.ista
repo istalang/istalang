@@ -11,7 +11,7 @@
 # does compile time compute one into a top-level const, by itself or as a field's default (§5.1).
 # A value read through `?->` is a copy, so a method taking `&self` isn't called through it (§10.4).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Tally { count: Int }
 

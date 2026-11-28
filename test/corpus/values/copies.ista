@@ -5,7 +5,7 @@
 # variable leaves the copy as it was at the call; nested tuples copy deeply; top-level constants
 # destructure into constants of their own.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct P { x: Int, y: Int }
 

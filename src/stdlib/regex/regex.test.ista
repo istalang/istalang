@@ -1,10 +1,10 @@
 # The regex module (spec §19.2). Positions count code points, so the groups that give one check a
 # string holding a code point beyond UTF-16's first plane ("😀" is one code point, two UTF-16 units).
 
-import * as json from 'json'
-import * as regex, Match, Regex from 'regex'
-import repeat from 'strings'
-import assert, assertEq, expectPanic, group, Suite, Test, test from 'testing'
+import * as json from '/std/json'
+import * as regex, Match, Regex from '/std/regex'
+import repeat from '/std/strings'
+import assert, assertEq, expectPanic, group, Suite, Test, test from '/std/testing'
 
 # Whether `pattern` parses: its Err's message, or "ok".
 fn parsed(pattern: String) -> String:

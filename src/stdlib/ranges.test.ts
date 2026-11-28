@@ -79,8 +79,8 @@ describe('a range', () => {
 it('restores range cursors and a host-returned inclusive range in a fresh runtime', async () => {
   const program = compiledEncoded(
     [
-      "import * as runtime from 'runtime'",
-      "import * as time from 'time'",
+      "import * as runtime from '/std/runtime'",
+      "import * as time from '/std/time'",
       'extern fn echo(value: Range) -> Range',
       'const throughLast = 0..=-1',
       'ista async fn child() -> Bool:',

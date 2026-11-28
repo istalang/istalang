@@ -3,8 +3,8 @@
 # nothing alive; it answers through `deref()` while the inbox lives, and its `disposed()` resolves
 # once the owner releases the inbox, at the end of the block that holds it.
 
-import * as runtime from 'runtime'
-import Inbox from 'inbox'
+import * as runtime from '/std/runtime'
+import Inbox from '/std/inbox'
 
 struct Status { text: String }
 

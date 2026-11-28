@@ -6,7 +6,7 @@ import { startToEnd, testRuntime } from '../../../../runtime/runtime.test-kit.ts
 import { compiledEncoded } from '../../../compile.test-kit.ts';
 import { reported } from '../../check.test-kit.ts';
 
-const declarations = `import Decimal from 'decimal'
+const declarations = `import Decimal from '/std/decimal'
 fn pick<T>(a: T, b: T, c: T) -> T: b
 fn decimalValue(x: Decimal): ()
 fn decimals(x: Array<Decimal>): ()
@@ -207,7 +207,7 @@ it.each([
   ['Array<Array<Float>>', 'Array<Array<Decimal>>', '[[1.5], [2]]'],
   ['Map<String, Float>', 'Map<String, Decimal>', '["v": 1.5]'],
 ])('prefers default numeric leaves for %s', async (base, converted, argument) => {
-  const source = `import Decimal from 'decimal'
+  const source = `import Decimal from '/std/decimal'
 fn pick(xs: ${base}) -> Int: 1
 fn pick(xs: ${converted}) -> Int: 2
 live async fn main() -> Int: pick(${argument})`;
@@ -229,7 +229,7 @@ it.each(['[[1], [d], []]', '[[], [1], [d]]', '[[d], [], [1]]'])(
 );
 
 it('keeps incomparable numeric leaf preferences ambiguous', () => {
-  const source = `import Decimal from 'decimal'
+  const source = `import Decimal from '/std/decimal'
 fn pick(xs: (Float, Float)) -> Int: 1
 fn pick(xs: (Int, Decimal)) -> Int: 2
 fn f() -> Int: pick((1, 1.5))`;
@@ -241,7 +241,7 @@ it.each([
   ['n: Float, xs: Array<Float>', 'n: Int, xs: Array<Decimal>', '1, [1.5]'],
   ['x: (Int, Decimal)', 'x: (Float, Float)', '(1, 1.5)'],
 ])('reports tied numeric constructions for %s and %s', (a, b, args) => {
-  const source = `import Decimal from 'decimal'
+  const source = `import Decimal from '/std/decimal'
 fn pick(${a}) -> Int: 1
 fn pick(${b}) -> Int: 2
 fn f() -> Int: pick(${args})`;
@@ -298,7 +298,7 @@ fn f(k: "a") -> "a":
 });
 
 it('uses the expected numeric representation for both nullish paths', async () => {
-  const source = `import Decimal from 'decimal'
+  const source = `import Decimal from '/std/decimal'
 fn f(x: 2?) -> Decimal: x ?? 1.234567890123456789
 live async fn main() -> Bool: f(2).toString() == "2" and f(none).toString() == "1.234567890123456789"`;
   expect(await startToEnd(testRuntime(), compiledEncoded(source))).toEqual({

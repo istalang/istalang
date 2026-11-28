@@ -18,7 +18,7 @@ struct Db:
 fn query(self: Db, parts: Array<String>, ...values: Array<Int>) -> String:
   self.prefix + parts.join("$")
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
   const id = 7

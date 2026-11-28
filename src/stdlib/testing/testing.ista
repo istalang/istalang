@@ -22,10 +22,10 @@
 # isn't one: `mock(time.now, clock.now)`. A field default sees the fields before it, so each fake
 # is built as a literal, and its state is a shared struct its copies share.
 
-import * as json, Encodable from 'json'
-import * as time, Duration, Time from 'time'
-import Inbox, Revertible from 'inbox'
-import Keeps from 'lifetimes'
+import * as json, Encodable from '/std/json'
+import * as time, Duration, Time from '/std/time'
+import Inbox, Revertible from '/std/inbox'
+import Keeps from '/std/lifetimes'
 
 # Marks a function returning a suite's tests: `@Suite{"purchase approval"}`.
 struct Suite { title: String }

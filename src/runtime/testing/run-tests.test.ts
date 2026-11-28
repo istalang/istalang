@@ -338,7 +338,7 @@ fn failing() -> Array<Test>: [test("unmocked", unmocked), test("forever", foreve
 
   it('fails on a job it delegates, which no runtime serves in a test, saying where and why', async () => {
     const source = testModule(`
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 extern live fn charge(id: String) -> Int
 
 ista async fn pays() -> Int: await runtime.delegate charge("o1")
@@ -358,7 +358,7 @@ fn suite() -> Array<Test>: [test("pays", paid)]
 
   it('passes a test whose job loses a select, which withdraws it before any runtime serves it', async () => {
     const source = testModule(`
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 extern live async fn receiveVerdict(id: String) -> String
 
 ista async fn approve(id: String) -> String:

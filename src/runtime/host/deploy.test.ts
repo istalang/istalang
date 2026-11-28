@@ -13,8 +13,8 @@ import { recordingStore, startToEnd, testRuntime } from '../runtime.test-kit.ts'
 /** A program whose live `main` runs its ista body in the context named after the run. */
 const encoded = compiledEncoded(
   lines(
-    "import * as runtime from 'runtime'",
-    "import * as time from 'time'",
+    "import * as runtime from '/std/runtime'",
+    "import * as time from '/std/time'",
     'ista async fn waiting() -> Int:',
     '  await time.delay(1s)',
     '  2',

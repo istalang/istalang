@@ -3,7 +3,7 @@
 # later resolve of it does nothing, and its `onCancel` callback runs right after the waiter, before
 # an execution readied after (§15.1).
 
-import * as time from 'time'
+import * as time from '/std/time'
 
 struct Cold { value: Int }
 

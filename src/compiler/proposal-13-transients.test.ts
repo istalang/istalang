@@ -144,7 +144,7 @@ describe('transient variables: one value per outermost call', () => {
   it('starts afresh in a spawned instance, and survives a restore at every await', async () => {
     const source = testModule(
       lines(
-        "import * as runtime from 'runtime'",
+        "import * as runtime from '/std/runtime'",
         'ista async fn waiting(depth: Int) -> Int:',
         '  transient let level = 0',
         '  level += 1',

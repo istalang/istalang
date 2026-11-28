@@ -2,11 +2,11 @@
 # instances' arguments and the JSON written of a value never see a later change to another holder.
 # Each rule is its own function, and its test asserts what the old runtime's unit test did.
 
-import * as json, Json from 'json'
-import * as runtime from 'runtime'
-import * as time, Time from 'time'
-import Inbox from 'inbox'
-import assertEq, mock, Suite, Test, test from 'testing'
+import * as json, Json from '/std/json'
+import * as runtime from '/std/runtime'
+import * as time, Time from '/std/time'
+import Inbox from '/std/inbox'
+import assertEq, mock, Suite, Test, test from '/std/testing'
 
 struct Inner { items: Array<Int>, tags: Map<String, Int> }
 

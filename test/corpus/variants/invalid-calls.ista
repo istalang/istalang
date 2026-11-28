@@ -88,6 +88,6 @@ fn unexpected(v: Int, t: String) -> Node:
   _ = b
   Node.Group{t}
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main(): 0

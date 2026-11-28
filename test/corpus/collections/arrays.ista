@@ -2,7 +2,7 @@
 # Arrays (§3.1, §19.3): literals with spreads, indexing, `at` from the end, methods taking `&self`,
 # clamping range slices, and `==`-based search. Spreading an array copies it (§3.1).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 fn show(xs: Array<Int>) -> String:
   let text = "["

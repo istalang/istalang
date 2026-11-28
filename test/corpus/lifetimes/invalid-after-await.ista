@@ -3,7 +3,7 @@
 # allow (§16), so a write that would close a cycle through a disposable if it had is reported in
 # the function itself: here `b` may hold `a` by then, and `a` holds a lease.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 shared struct Lease { n: Int }
 

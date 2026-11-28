@@ -2,12 +2,13 @@
  * How the CLI shows a program's diagnostics: each rendered with its source excerpt, then one
  * summary line. Every command that compiles reports through here, so `check` and `run` read the
  * same, related locations included. `check` writes them as its output; `run` keeps its output for the outcome and writes them
- * to the error stream. A path the command line names that names no file is reported here too, so
- * every command words it alike.
+ * to the error stream. A path the command line names that loads no module is reported here too,
+ * with why, so every command words it alike.
  */
 
 import { isError } from '../foundation/diagnostics/diagnostic.ts';
 import { type Diagnosed, renderDiagnostics } from '../foundation/diagnostics/render.ts';
+import type { Unloadable } from '../project/project.ts';
 /** Writes every diagnostic of `results`, each module's by its id, through `write`; how many of them are errors. */
 export function reportDiagnostics(
   results: ReadonlyMap<string, Diagnosed>,
@@ -22,13 +23,22 @@ export function reportDiagnostics(
   return errors;
 }
 
-/** Writes, through `writeError`, each path a command line named that names no file, as given. */
-export function reportUnreadable(
-  paths: readonly string[],
+/** Writes, through `writeError`, each path a command line named that loads no module, and why. */
+export function reportUnloadable(
+  paths: readonly Unloadable[],
   writeError: (text: string) => void,
 ): void {
-  writeError(paths.map((path) => `ista: no such file: ${path}\n`).join(''));
+  writeError(
+    paths.map(({ path, reason }) => `ista: ${unloadableMessages[reason](path)}\n`).join(''),
+  );
 }
+
+const unloadableMessages = {
+  missing: (path) => `no such file: ${path}`,
+  outside: (path) => `${path} lies outside the project, so no import path names it`,
+  unnamed: (path) =>
+    `${path} is no module: a path segment holds letters, digits, '_', '-' and '.', never first or last`,
+} satisfies Record<Unloadable['reason'], (path: string) => string>;
 
 function summary(errors: number, warnings: number): string {
   const counted = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;

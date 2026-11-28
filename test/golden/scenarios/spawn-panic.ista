@@ -1,7 +1,7 @@
 # A segment that panics spawns nothing (§17.1): the child its code spawned before the panic is never
 # written, so the store keeps the panicked instance alone.
-import * as runtime from 'runtime'
-import * as time from 'time'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
 
 ista async fn child(n: Int) -> Int:
   await time.delay(10ms)

@@ -153,7 +153,7 @@ describe('a meet over a difference, read through both', () => {
 
   it('reads JSON as the difference its instance is, taking out what it takes out', async () => {
     const declarations = [
-      "import * as json from 'json'",
+      "import * as json from '/std/json'",
       'fn read<T>(text: String) -> String:',
       `  match json.parse<${type}>(text):`,
       '    case Ok(v): "read"',

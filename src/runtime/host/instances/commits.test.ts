@@ -18,8 +18,8 @@ describe('a panicked segment', () => {
     });
     const text = compiledEncoded(
       lines(
-        "import * as log from 'log'",
-        "import * as runtime from 'runtime'",
+        "import * as log from '/std/log'",
+        "import * as runtime from '/std/runtime'",
         'ista async fn child() -> Int: 1',
         'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
         'ista async fn _main() -> Int:',

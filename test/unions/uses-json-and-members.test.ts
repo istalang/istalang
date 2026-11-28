@@ -210,7 +210,7 @@ describe('JSON codecs for `T | None`, `T??`, and literal unions (§6, §17.4)', 
           'const nestedOpt: Int?? = 7',
           '`${j1}|${p1}|${pBad}|${j2}|${p2}|${p2Bad}|${json.stringify(optLit)}|${json.stringify(nestedOpt)}`',
         ].join('\n  '),
-        ["import * as json from 'json'", ...commonDecls],
+        ["import * as json from '/std/json'", ...commonDecls],
       ),
     ).toBe('"sent"|draft|err|-1|42|0|null|7');
   });
@@ -220,7 +220,7 @@ describe('JSON codecs for `T | None`, `T??`, and literal unions (§6, §17.4)', 
       await runMain(
         'String',
         'const n: None = none\n  `${json.stringify(n)}|${json.stringify(Wrapper{n: none})}`',
-        ["import * as json from 'json'", 'struct Wrapper { n: None }'],
+        ["import * as json from '/std/json'", 'struct Wrapper { n: None }'],
       ),
     ).toBe('null|{"n":null}');
   });
@@ -228,7 +228,7 @@ describe('JSON codecs for `T | None`, `T??`, and literal unions (§6, §17.4)', 
   it('refuses non-optional, non-literal unions as Encodable or Decodable', () => {
     expect(
       codesOf(
-        "import * as json from 'json'",
+        "import * as json from '/std/json'",
         ...commonDecls,
         'fn bad(u: Int | String, c: Contact):',
         '  _ = json.stringify(u)',
@@ -288,7 +288,7 @@ describe('extern keys, hover, completion, and formatter (notes 8, 10, 11)', () =
   it('keeps `prelude.Optional<T>` in extern keys for `T?` and `T | None`', () => {
     const def = definitionOf(
       'extern fn poll(id: String | None) -> Int?',
-      "import * as runtime from 'runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:",
+      "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:",
       '  poll("x") ?? 0',
     );
     const externs = def.functions.flatMap((fn) => (fn.kind === 'extern' ? [fn.key] : []));

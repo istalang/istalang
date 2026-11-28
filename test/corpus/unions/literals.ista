@@ -4,8 +4,8 @@
 # with == and != when either side fits the other's type, and parsing a < 1 > (b) and a < A | B > (b)
 # as generic calls while (a < 1) > b is a comparison.
 
-import * as runtime from 'runtime'
-import toUpperCase from 'strings'
+import * as runtime from '/std/runtime'
+import toUpperCase from '/std/strings'
 
 type Status = "draft" | "sent" | "failed"
 

@@ -4,7 +4,7 @@
 # building literals/lambdas/variants from the one member they fit, ? propagating an error into an
 # error union, and type-parameter inference against a union.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 type Status = "draft" | "sent" | "failed"
 type Point = { x: Int, y: Int }

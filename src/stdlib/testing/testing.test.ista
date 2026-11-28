@@ -3,15 +3,15 @@
 # `only` would skip every other test of the run, the whole standard library's, so the focus the
 # constructors give is read from the tests they build; the runner's own tests run focused tests.
 
-import * as json, Decodable, Encodable from 'json'
-import * as runtime from 'runtime'
-import * as time, Duration, Time from 'time'
+import * as json, Decodable, Encodable from '/std/json'
+import * as runtime from '/std/runtime'
+import * as time, Duration, Time from '/std/time'
 import (
   * as testing
   assert, assertEq, expectPanic, FakeClock, FakeQueue
   FakeReceipts, group, handle, idle, mock, only, Setup, setups
   skip, state, Suite, Test, test, withClock
-) from 'testing'
+) from '/std/testing'
 
 extern sendable struct Queue<T is Sendable>
 extern shared struct Sent

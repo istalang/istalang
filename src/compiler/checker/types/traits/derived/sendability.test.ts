@@ -270,7 +270,7 @@ describe('Inert', () => {
   ])('holds for a type parameter constrained `%s`: %s', (constraint, isInert) => {
     const parameter = constraint === '' ? 'T' : `T is ${constraint}`;
     const text = lines(
-      'import * as json from "json"',
+      'import * as json from "/std/json"',
       declarations,
       `fn main<${parameter}>(value: Env<T>): ()`,
     );

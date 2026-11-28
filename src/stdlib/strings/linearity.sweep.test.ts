@@ -26,9 +26,9 @@ const operations: Readonly<Record<string, (n: number) => string>> = {
 
 /** The program whose `main` gives what `expression` does. */
 function program(expression: string): EncodedDefinition {
-  return compiledEncoded(`import * as runtime from 'runtime'
-import * as strings from 'strings'
-import Decimal from 'decimal'
+  return compiledEncoded(`import * as runtime from '/std/runtime'
+import * as strings from '/std/strings'
+import Decimal from '/std/decimal'
 
 fn decimalText(text: String) -> String:
   match Decimal.parse(text):

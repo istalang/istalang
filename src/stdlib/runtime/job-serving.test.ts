@@ -27,7 +27,7 @@ describe('the loop serving jobs', () => {
     const program = compiledEncoded(
       lines(
         ...header,
-        "import * as time from 'time'",
+        "import * as time from '/std/time'",
         'extern fn ready() -> Bool',
         'extern live async fn retried()',
         'ista const done = Slot.create<String>()',

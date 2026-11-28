@@ -10,7 +10,7 @@
 # its target async (§18). A plain lambda's `return`s give the future's value, as its body does.
 # A rest overload clashes with another one when a call fits both alike (§6.3), and so do overloads
 # on the two spellings of one function type.
-import * as testing from 'testing'
+import * as testing from '/std/testing'
 
 fn plain() -> Int: 1
 ista async fn later() -> Int: 1

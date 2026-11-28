@@ -3,8 +3,8 @@
 # that doesn't wait, and at a `disposing()` case resuming as cleanup, a revertible message a losing
 # case sent is already retracted.
 
-import * as runtime from 'runtime'
-import Inbox from 'inbox'
+import * as runtime from '/std/runtime'
+import Inbox from '/std/inbox'
 
 ista async fn worker(a: Slot<Int>, log: Inbox<String>):
   await select:

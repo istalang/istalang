@@ -56,7 +56,7 @@ export function formBuilderEntry(): {
   const mainId = projectModuleId('main-entry');
   const mainLines = [
     "import * as sup from './supplier.gen'",
-    "import * as ord from './order.gen'\nimport * as runtime from 'runtime'",
+    "import * as ord from './order.gen'\nimport * as runtime from '/std/runtime'",
     'live async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:',
     '  const _f1 = sup.supplierForm',
     '  const _f2 = ord.orderForm',
@@ -108,7 +108,7 @@ export function programOf(
 export function everyStdProgram(): Program {
   const imports = Object.keys(stdModuleSources)
     .filter((name) => name !== languageModules.prelude)
-    .map((name) => `import * as ${name} from '${name}'`);
+    .map((name) => `import * as ${name} from '/std/${name}'`);
   return programOf('main', imports.join('\n'), false);
 }
 

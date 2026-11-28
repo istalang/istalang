@@ -47,7 +47,7 @@ describe('calls between kinds', () => {
 
   it('computes defaults in their function, of its kind', () => {
     const source = [
-      "import * as time from 'time'",
+      "import * as time from '/std/time'",
       'ista fn defaultId() -> Int: 1',
       'ista fn a(id: Int = defaultId()) -> Int: id',
       'live fn liveId() -> Int: 1',
@@ -129,7 +129,7 @@ describe('what code holds and makes', () => {
     ];
     expect(codesOf(...source)).toEqual([codes.kindsHeld.code]);
     expect(
-      codesOf("import Revertible from 'inbox'", 'live fn bad(r: Revertible<Int>): ()'),
+      codesOf("import Revertible from '/std/inbox'", 'live fn bad(r: Revertible<Int>): ()'),
     ).toEqual([codes.kindsHeld.code]);
   });
 
@@ -142,7 +142,7 @@ describe('what code holds and makes', () => {
 describe('requirements and overloads over kinds', () => {
   it("lets a type's own kind meet an unmarked requirement: a revertible send is disposable", () => {
     const source = [
-      "import Revertible from 'inbox'",
+      "import Revertible from '/std/inbox'",
       'ista fn weak(r: Revertible<Int>) -> WeakRef<Revertible<Int>>: WeakRef(r)',
     ];
     expect(codesOf(...source)).toEqual([]);
@@ -162,7 +162,7 @@ describe('function values and kinds', () => {
     const source = [
       'K async fn two<K in Persistence>() -> Int: 2',
       'fn takesLive(f: live async fn() -> Int): _ = f',
-      "import * as runtime from 'runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:",
+      "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:",
       '  takesLive(two)',
       '  0',
     ];

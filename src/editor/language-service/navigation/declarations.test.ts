@@ -28,7 +28,7 @@ function declaredAt(program: ReturnType<typeof navigable>['program'], use: NameP
 describe('the declarations a name denotes', () => {
   it('are declared where the declaring name stands, in another module too', () => {
     const { program, named } = navigable({
-      main: "import tally from 'lib'\nfn main() -> Int: tally(1)\n",
+      main: "import tally from '/pkg/lib'\nfn main() -> Int: tally(1)\n",
       lib: 'fn tally(x: Int) -> Int: x\n',
     });
     expect(declaredAt(program, named('main', 'tally', 1))).toEqual([
@@ -38,7 +38,7 @@ describe('the declarations a name denotes', () => {
 
   it("are the export's, at a renaming import's alias, its uses and its exported name", () => {
     const { program, named } = navigable({
-      main: "import (\n  tally as count\n) from 'lib'\nfn main() -> Int: count(1)\n",
+      main: "import (\n  tally as count\n) from '/pkg/lib'\nfn main() -> Int: count(1)\n",
       lib: 'fn tally(x: Int) -> Int: x\n',
     });
     const declaring = [placeOf(program, named('lib', 'tally'))];

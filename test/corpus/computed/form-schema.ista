@@ -3,7 +3,7 @@
 # Group<S> with struct constraint and mapped struct type { [F in keyof(S)]: S[F].Data }, field loop
 # indexing data[field], and the equivalent DataOf<D> recursive type match alias.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 trait FormNode:
   type Data

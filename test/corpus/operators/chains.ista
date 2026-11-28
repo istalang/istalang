@@ -4,7 +4,7 @@
 # goes through `Comparable`. Each link is checked as it would be alone, so an operand between two
 # converts for each on its own.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 fn ordered<T is Comparable>(low: T, middle: T, high: T) -> Bool:
   low <= middle < high

@@ -5,9 +5,9 @@
 # lost, so each one would be lost if that receive still waited. A future made outside the select,
 # held by its variable, survives losing and races again.
 
-import * as runtime from 'runtime'
-import * as time from 'time'
-import Inbox from 'inbox'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
+import Inbox from '/std/inbox'
 
 ista async fn produce(box: Inbox<Int>, ticks: Inbox<Unit>):
   for i in 0..5:

@@ -7,4 +7,4 @@ export function outcome(source: string, files: Readonly<Record<string, string>> 
   return startToEnd(testRuntime(), compiledEncoded(source, files));
 }
 
-export const decimal = "import Decimal from 'decimal'\n";
+export const decimal = "import Decimal from '/std/decimal'\n";

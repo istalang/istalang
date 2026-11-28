@@ -3,7 +3,7 @@
 # multi-key writes converting into each field's type, compound assignment across uniform keys, and
 # the Entry<S, K> / AnyEntry<S> pattern.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Settings { retries: Int, region: String }
 struct Counts { x: Int, y: Int }

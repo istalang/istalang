@@ -13,7 +13,7 @@ struct Pair { first: Int, second: Int }
 fn rename(user: Shared<User>, name: String):
   user->value.name = name
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
   const u = new Shared{value: User{name: "Ares", email: "a@x"}}

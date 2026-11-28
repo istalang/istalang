@@ -4,7 +4,7 @@
 # what the type it is made for has. A struct of sendable fields is Sendable without saying so
 # (§7.4).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Money { cents: Int }
 

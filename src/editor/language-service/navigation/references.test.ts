@@ -18,7 +18,7 @@ import { namesDenoting, referencesAt } from './references.ts';
 describe('the references of a declaration', () => {
   it('are every name of a field: declared, read, named in a literal, a pattern or a target, in any module', () => {
     const { program, named } = navigable({
-      main: "import Pair from 'lib'\nfn f(p: Pair) -> Int:\n  let q = Pair{first: p.first, second: 2}\n  q.first = 3\n  match q:\n    case Pair{first == 1}: 1\n    case _: 0\n",
+      main: "import Pair from '/pkg/lib'\nfn f(p: Pair) -> Int:\n  let q = Pair{first: p.first, second: 2}\n  q.first = 3\n  match q:\n    case Pair{first == 1}: 1\n    case _: 0\n",
       lib: 'struct Pair:\n  first: Int\n  second: Int\n',
     });
     const declaring = named('lib', 'first');
@@ -34,7 +34,7 @@ describe('the references of a declaration', () => {
 
   it("are an alias's own and its uses, apart from the export's", () => {
     const { program, named } = navigable({
-      main: "import tally as count, tally from 'lib'\nfn main() -> Int: count(1) + tally(2)\n",
+      main: "import tally as count, tally from '/pkg/lib'\nfn main() -> Int: count(1) + tally(2)\n",
       lib: 'fn tally(x: Int) -> Int: x\n',
     });
     const placesAt = (use: NamePlace) =>

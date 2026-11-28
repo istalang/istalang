@@ -4,7 +4,7 @@
 #
 #   ista run --host order-demo.host.mjs order-demo.ista
 
-import * as json from 'json'
+import * as json from '/std/json'
 import User from './forms/form'
 import Group from './forms/model'
 import orderForm, OrderModel, OrderParams, validateOrder from './order.gen'

@@ -8,7 +8,7 @@ import type { HostExterns } from '../../runtime/host/boundary/host-natives.ts';
 export const chargeKey = '/pkg/main.charge(String)';
 
 export const header = [
-  "import * as runtime from 'runtime'",
+  "import * as runtime from '/std/runtime'",
   'extern live async fn charge(id: String) -> String',
 ];
 

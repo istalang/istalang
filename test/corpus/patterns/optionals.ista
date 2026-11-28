@@ -27,7 +27,7 @@ fn roleOf(verdict: Verdict?) -> String:
 fn neverCalled() -> Int:
   panic("'??' evaluated its right side")
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 live async fn main() -> String: await runtime.run(runtime.id()) _main()
 ista async fn _main() -> String:

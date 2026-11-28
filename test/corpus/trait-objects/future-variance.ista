@@ -2,7 +2,7 @@
 # A trait whose function gives a future varies in what the future gives, whether the function is
 # async or a plain one giving a future, one type (§8.1, §6.4): a call through the `any` type
 # a wider argument stands for awaits the future and converts its value.
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 trait Started<T>:
   ista fn started(self: Self) -> Future<T, "ista">

@@ -1,8 +1,8 @@
 # The runtime module's `id`, `version` and `isolate` (spec §19.2, §17.1); `commit` is the corpus's.
 # `isolate`'s failing case is a panic it gives back as an `Err`.
 
-import * as runtime from 'runtime'
-import assert, assertEq, Suite, Test, test from 'testing'
+import * as runtime from '/std/runtime'
+import assert, assertEq, Suite, Test, test from '/std/testing'
 
 fn ownId() -> String: runtime.id()
 

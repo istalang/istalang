@@ -15,7 +15,7 @@ export async function mainOutcome(
   block: string,
   declarations: string,
 ): Promise<unknown> {
-  const program = `${declarations}\nimport * as runtime from 'runtime'
+  const program = `${declarations}\nimport * as runtime from '/std/runtime'
 live async fn main() -> ${result}: await runtime.run(runtime.id()) _main()
 ista async fn _main() -> ${result}:\n  ${block}`;
   const state = await startToEnd(testRuntime(), compiledEncoded(program));

@@ -3,7 +3,7 @@
 # error: 5025 at 23:3
 # Mixed errors from three slices in one module: a `match` missing a variant, a comprehension body
 # capturing a `&`, and an unused Result.
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 enum Shape { Circle(r: Int), Rect(w: Int, h: Int) }
 

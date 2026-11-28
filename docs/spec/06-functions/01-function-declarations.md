@@ -33,7 +33,7 @@ extern fn chargeCard(id: String, amount: Int) -> Result<String>  # implemented b
 **Parameter patterns.** A parameter may be a declaration target (§4.5) in place of its name: a pattern that can't fail, which takes its argument apart when the body is entered.
 
 ```ista
-import * as math from 'math'
+import * as math from '/std/math'
 
 type Point = { x: Float, y: Float }
 type Rect = { w: Int, h: Int }

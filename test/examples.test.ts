@@ -41,13 +41,13 @@ function exampleProject(name: string): Project {
   });
 }
 
-/** What example project `name` couldn't read, and the errors it reports. */
+/** What example project `name` couldn't load, and the errors it reports. */
 function checked(name: string) {
-  const { program, unreadable } = exampleProject(name);
-  return { unreadable, errors: renderDiagnostics(diagnose(program), isError) };
+  const { program, unloadable } = exampleProject(name);
+  return { unloadable, errors: renderDiagnostics(diagnose(program), isError) };
 }
 
-const clean = { unreadable: [], errors: [] };
+const clean = { unloadable: [], errors: [] };
 
 describe('the examples', () => {
   it.each(projects)('%s checks with no error', { timeout: slowTestTimeout }, (name) => {

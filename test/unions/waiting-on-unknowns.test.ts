@@ -149,7 +149,7 @@ describe('a meet or a difference over a type not known yet', () => {
   // B163 did not reproduce: lowering writes the codec of the instance's own type.
   it('reads JSON as the instance it is, not as its known part', async () => {
     const declarations = [
-      "import * as json from 'json'",
+      "import * as json from '/std/json'",
       'fn read<T>(text: String) -> String:',
       '  match json.parse<T & (Int, Int)>(text):',
       '    case Ok(v): "read"',

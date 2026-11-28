@@ -3,7 +3,7 @@
 # visitation on nominal structs and shapes, ...*shared, evaluation order of named fields before
 # struct comprehension, and ...rest in declaration targets, match cases, and constrained generics.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Misordered { z: Int, a: Int, m: Int }
 shared struct SharedCounters { b: Int, a: Int }

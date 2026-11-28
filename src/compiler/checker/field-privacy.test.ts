@@ -50,13 +50,15 @@ it.each([
   'type Key<K in keyof(Box)> = K\ntype N = Key<"_n">',
   'fn key<K in keyof(Box)>() -> Int: 0\nfn f() -> Int: key<"_n">()',
 ])('refuses a foreign nominal field name in %s', (use) => {
-  expect(reported(`import Box, Ref, Choice from 'lib'\n${use}`, { lib }).codes).toEqual([5031]);
+  expect(reported(`import Box, Ref, Choice from '/pkg/lib'\n${use}`, { lib }).codes).toEqual([
+    5031,
+  ]);
 });
 
 it('accepts structural keys, an omitted private field and a spread', () => {
   expect(
     reported(
-      `import Box, Choice from 'lib'
+      `import Box, Choice from '/pkg/lib'
 fn shape(b: Box) -> Int: { const s: { _n: Int } = b; s._n }
 fn made() -> Box: Box{}
 fn positional() -> Box: Box{2}
@@ -70,13 +72,14 @@ fn copied(b: Box) -> Box: Box{...b}`,
 });
 
 it('grants a test module access only through a direct import of the owner', () => {
-  const bridge = "export Box as Exposed from 'lib'\nimport Box from 'lib'\nfn make() -> Box: Box{}";
-  const test = "import Exposed, make from 'bridge'\nfn read(b: Exposed = make()) -> Int: b._n";
+  const bridge =
+    "export Box as Exposed from '/pkg/lib'\nimport Box from '/pkg/lib'\nfn make() -> Box: Box{}";
+  const test = "import Exposed, make from '/pkg/bridge'\nfn read(b: Exposed = make()) -> Int: b._n";
   const run = (direct: string) =>
     reportedAt('a.test.ista', { 'a.test.ista': test + direct, bridge, lib }).codes;
   expect(run('')).toEqual([5031]);
-  expect(run("\nexport Box from 'lib'")).toEqual([5031]);
-  expect(run("\nimport Box from 'lib'")).toEqual([]);
+  expect(run("\nexport Box from '/pkg/lib'")).toEqual([5031]);
+  expect(run("\nimport Box from '/pkg/lib'")).toEqual([]);
 });
 
 it.each([true, false])(
@@ -112,7 +115,7 @@ fn copy(r: Ref) -> {n: Int}: *r
 );
 
 it('distinguishes a literal naming a loop key from ordinary String comparison', () => {
-  const body = (compare: string) => `import Box from 'lib'
+  const body = (compare: string) => `import Box from '/pkg/lib'
 fn sees(b:Box) -> Bool:
   let seen = false
   for k, v in ...b:
@@ -128,13 +131,13 @@ it.each(['keyof(A) | keyof(B)', 'keyof(B) | keyof(A)'])(
   'accepts any accessible interpretation in %s',
   (union) => {
     const other = 'struct B { _n: Int = 1 }';
-    const own = `import B from 'b'
+    const own = `import B from '/pkg/b'
 struct A { _n: Int = 2 }
 fn key() -> ${union}: "_n"
 fn via() -> ${union}: {const k:keyof(A)="_n"; k}`;
     expect(reportedAt('a', { a: own, b: other }).codes).toEqual([]);
     expect(
-      reported(`import A from 'a'\nimport B from 'b'\nfn key() -> ${union}: "_n"`, {
+      reported(`import A from '/pkg/a'\nimport B from '/pkg/b'\nfn key() -> ${union}: "_n"`, {
         a: own,
         b: other,
       }).codes,
@@ -150,7 +153,9 @@ it.each([
   '"_n" | keyof(Box)',
   'keyof(Box) | keyof({ _n: Int })',
 ])('can supply text or a structural key in %s', (target) => {
-  expect(reported(`import Box from 'lib'\nfn f() -> ${target}: "_n"`, { lib }).codes).toEqual([]);
+  expect(reported(`import Box from '/pkg/lib'\nfn f() -> ${target}: "_n"`, { lib }).codes).toEqual(
+    [],
+  );
 });
 
 it.each([
@@ -185,7 +190,7 @@ type KeysWithNamedConstraint<S is struct { _n: Int }> = keyof(S)
 type MaybeKey<T> = T | Int`;
   expect(
     reported(
-      `import Box, Row, RowOf, MaybeKey, KeysWithNamedConstraint, Nested, Selected, SelectedRow from 'lib'
+      `import Box, Row, RowOf, MaybeKey, KeysWithNamedConstraint, Nested, Selected, SelectedRow from '/pkg/lib'
 fn f() -> ${target}: "_n"`,
       { lib: declarations },
     ).codes,
@@ -220,7 +225,7 @@ fn f() -> ${bound}: "name"`);
 
 it('rechecks an unchanged caller when an associated key switches between equal domains', () => {
   let previous: Program | undefined;
-  const main = `import Row from 'lib'
+  const main = `import Row from '/pkg/lib'
 fn key() -> Row.Key: "_n"`;
   for (const [owner, codes] of [
     ['Box', [5031]],
@@ -244,7 +249,7 @@ struct Row:
 });
 
 it('filters an accessible arm by its narrowed domain before deciding access', () => {
-  const source = `import Box from 'lib'
+  const source = `import Box from '/pkg/lib'
 struct Own { _n: Int, other: Int }
 fn key() -> (keyof(Own) - "_n") | keyof(Box): "_n"`;
   expect(reported(source, { lib }).codes).toEqual([5031]);
@@ -253,7 +258,7 @@ fn key() -> (keyof(Own) - "_n") | keyof(Box): "_n"`;
 it('reads the written member bound of a type argument only when it has one', () => {
   expect(
     reported(
-      `import Box from 'lib'
+      `import Box from '/pkg/lib'
 type Identity<T> = T
 type Name = Identity<keyof(Box) & "_n">`,
       { lib },
@@ -266,8 +271,9 @@ it.each(['("_n")', 'if flag: "_n" else: "tag"'])(
   (body) => {
     const foreign = 'struct Box { _n: Int, tag: Int }\ntype Nested = keyof(Box) | Array<Nested>';
     expect(
-      reported(`import Nested from 'lib'\nfn f(flag: Bool) -> Nested: ${body}`, { lib: foreign })
-        .codes,
+      reported(`import Nested from '/pkg/lib'\nfn f(flag: Bool) -> Nested: ${body}`, {
+        lib: foreign,
+      }).codes,
     ).toEqual([5031]);
   },
 );
@@ -292,7 +298,7 @@ it.each([
   ['Array<K?>', '["_n"]'],
 ])('checks literals against the inferred member bound in %s', (parameter, argument) => {
   const foreign = 'struct Box { _n: Int = 1, tag: Int = 2 }';
-  const source = `import Box from 'lib'
+  const source = `import Box from '/pkg/lib'
 type Maybe<T> = T | Int
 fn pick<S is struct, K in keyof(S)>(b: S, k: ${parameter}) -> Int: 0
 fn f() -> Int: pick(Box{}, ${argument})`;

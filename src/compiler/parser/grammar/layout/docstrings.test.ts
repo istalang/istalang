@@ -86,7 +86,7 @@ describe('triple quotes in expression position', () => {
 
 describe('triple quotes in a declaration list', () => {
   it.each([
-    ['after an import', lines("import * as t from 'time'", `${q3}Late.${q3}`)],
+    ['after an import', lines("import * as t from '/std/time'", `${q3}Late.${q3}`)],
     ['below a variable', lines('const x = 1', `    ${q3}No.${q3}`)],
   ])('is reported %s', (_, text) => {
     const quoted = text.replaceAll(q3, '"');

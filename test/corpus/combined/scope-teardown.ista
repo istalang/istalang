@@ -1,8 +1,8 @@
 # outcome: ["job 1","job 2","alive","worker disposing","defer2","defer1","scope 3"]
 # QA M3 (§7.1, §15.2, §16, §15.4): a function-local worker sees `disposing()` when `scope` returns, ahead of the defers (reverse creation order); the watcher kept in the same block dies with it, so `disposed()` never logs. `scope` waits for the worker to report both jobs, not for a time, so a slow machine can't reorder them.
-import * as runtime from 'runtime'
-import * as time from 'time'
-import Inbox, Revertible from 'inbox'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
+import Inbox, Revertible from '/std/inbox'
 
 ista async fn worker(log: Inbox<String>, jobs: Inbox<Int>, done: Inbox<Int>):
   while true:

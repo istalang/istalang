@@ -110,7 +110,7 @@ describe('the language service', () => {
       '  fn shown(self: Self) -> String',
       'trait Holds:',
       '  type Data is Shown & Encodable',
-      'import Encodable from "json"',
+      'import Encodable from "/std/json"',
     ];
     expect(
       hoverCodeAt(...traits, 'fn f<H is Holds>(d: H.Data):', '  const ‸a = d', '  _ = a'),

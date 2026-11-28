@@ -1,7 +1,7 @@
 # outcome: "13 true false"
 # Structs built with named fields, read by field, nested, and compared by value (§5.2, §10.2).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Point { x: Int, y: Int }
 

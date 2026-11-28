@@ -3,7 +3,7 @@
 # type that already meets Show, so whether Badge meets it is never decided, and is reported as a
 # search without end rather than as a function Badge lacks.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 trait Show { fn show(value: Self) -> String }
 

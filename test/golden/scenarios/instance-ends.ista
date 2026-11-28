@@ -1,7 +1,7 @@
 # Waiting for an instance's end (§17.1): a parent waits on its child's result, and an isolated panic
 # comes back to it as an `Err`.
-import * as runtime from 'runtime'
-import * as time from 'time'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
 
 ista async fn child(n: Int) -> Int:
   await time.delay(10ms)

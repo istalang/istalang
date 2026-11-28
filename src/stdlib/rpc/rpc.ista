@@ -11,7 +11,7 @@
 # method died with the call still queued. Replying lets go of the slot, so a reply is given once,
 # and that `dispose` then does nothing.
 
-import Inbox, Revertible from 'inbox'
+import Inbox, Revertible from '/std/inbox'
 
 shared struct Method<P, R>:
   _calls: Inbox<_Call<P, R>> = Inbox.create<_Call<P, R>>()

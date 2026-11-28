@@ -2,7 +2,7 @@
 # An awaitable keeps the work it starts alive by registering its resolver on it (§15.2, §16): a call
 # `onAwait` starts and registers the wait's resolver on runs to its end and decides the wait.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 shared struct Starts { count: Int }
 ista async fn work(starts: Starts, value: Int) -> Int:

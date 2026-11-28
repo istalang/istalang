@@ -139,7 +139,7 @@ describe('a trait implied by another', () => {
   it('meets Sendable through Encodable or Decodable, in an entry and in a case variable', () => {
     expect(
       codesOf(
-        "import Encodable, Decodable from 'json'",
+        "import Encodable, Decodable from '/std/json'",
         'fn needSendable<S is struct { a is Sendable }>(s: S): ()',
         'fn fromEncodable<S is struct { a is Encodable }>(s: S): needSendable(s)',
         'fn fromDecodable<S is struct { a is Decodable }>(s: S): needSendable(s)',
@@ -147,7 +147,7 @@ describe('a trait implied by another', () => {
     ).toEqual([]);
     expect(
       codesOf(
-        "import Encodable from 'json'",
+        "import Encodable from '/std/json'",
         'struct Box<T> { v: T }',
         'type UnboxSendable<D> = match D:',
         '  case Box<infer T is Sendable>: T',

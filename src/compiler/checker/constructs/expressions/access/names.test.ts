@@ -28,7 +28,7 @@ describe('a generic struct without fields named bare', () => {
   it('takes them through a namespace too', () => {
     const lib = 'struct Tag<T>\n';
     const text = lines(
-      "import * as lib from 'lib'",
+      "import * as lib from '/pkg/lib'",
       'fn takeTag(t: lib.Tag<Int>) -> Int: 1',
       'fn main() -> Int: takeTag(lib.Tag)',
     );

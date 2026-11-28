@@ -1,7 +1,7 @@
 # outcome: [[2,11],1]
 # A method taking `&self`, called through an `any` value, changes the value inside it (§7.3, §8.3).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 trait Counter:
   fn bump(self: &Self)

@@ -9,9 +9,9 @@
 # so argument-dependent lookup finds them wherever a Decimal is used (§13.1); so are `abs`, `floor`,
 # `ceil` and `round`, which `math` has for floats.
 
-import * as json from 'json'
-import * as math, Rounding from 'math'
-import indexOf, padStart, repeat, slice from 'strings'
+import * as json from '/std/json'
+import * as math, Rounding from '/std/math'
+import indexOf, padStart, repeat, slice from '/std/strings'
 
 extern struct Decimal
 

@@ -6,7 +6,7 @@
 # `?` propagates none or an Err only when the enclosing function can return it (§12).
 # A propagated error must fit the declared or inferred error type. A Result must be used.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Failure { reason: String }
 

@@ -1,4 +1,4 @@
-# contact-card@^1.ista — catalog form mounted by supplier.form.json, in the shape the generator
+# contact-card-v1.ista — catalog form mounted by supplier.form.json, in the shape the generator
 # gives a local def: a model, made from its type on its mount's graph, and a view built at its
 # mount's place.
 

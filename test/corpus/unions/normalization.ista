@@ -4,7 +4,7 @@
 # any member absorbed into it, nominal and shape kept apart, T? as T | None, T?? as T?, and collapse
 # after generic substitution.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 type Point = { x: Int, y: Int }
 struct Pixel { x: Int, y: Int }

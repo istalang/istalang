@@ -4,7 +4,7 @@
 # across an inner block.
 # Cleanups run newest first, after computing the return value.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 fn note(log: Shared<Array<String>>, text: String):
   log->value = [...log->value, text]

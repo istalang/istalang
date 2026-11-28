@@ -2,8 +2,8 @@
 # A literal type and a union of literals cross as JSON as their literals (§4.2, §17.4): written as their
 # base writes it, read back only as one of the literals, a field of `Status?` missing read as none.
 
-import * as json from 'json'
-import * as runtime from 'runtime'
+import * as json from '/std/json'
+import * as runtime from '/std/runtime'
 
 type Status = "draft" | "sent" | "failed"
 

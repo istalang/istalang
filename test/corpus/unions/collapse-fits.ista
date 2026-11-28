@@ -3,7 +3,7 @@
 # `T = String` is `String`, so a value of the literals goes in as their base, whether a function
 # gives it back or `?` passes its error on.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 fn wrap<T>(x: "draft" | "sent") -> T | "draft" | "sent": x
 fn wrapOne<T>(x: "sent") -> T | "sent": x

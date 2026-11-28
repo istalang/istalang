@@ -10,8 +10,8 @@ import { type Files, idOf } from '../program/program.test-kit.ts';
 import { checkProgram } from './check.ts';
 
 const original: Files = {
-  main: "import X from 'api'\nimport Foo as Other from 'other'\nfn use(x: X) -> Int: x.twice()\nfn own(x: X) -> Int: 1\n",
-  api: "export Foo as X from 'home'\n",
+  main: "import X from '/pkg/api'\nimport Foo as Other from '/pkg/other'\nfn use(x: X) -> Int: x.twice()\nfn own(x: X) -> Int: 1\n",
+  api: "export Foo as X from '/pkg/home'\n",
   home: 'struct Foo { n: Int }\nfn twice(self: Foo) -> Int: self.n * 2\n',
   other: 'struct Foo { n: Int }\n',
 };
@@ -42,7 +42,7 @@ const edits: Record<string, { files: Partial<Files>; reports: Record<string, num
     reports: { main: [5105] },
   },
   'the re-export points at another declaration': {
-    files: { api: "export Foo as X from 'other'\n" },
+    files: { api: "export Foo as X from '/pkg/other'\n" },
     reports: { main: [5214] },
   },
   'the re-export disappears': {
@@ -50,7 +50,7 @@ const edits: Record<string, { files: Partial<Files>; reports: Record<string, num
     reports: { main: [4009] },
   },
   'the re-export joins a cycle through its importer': {
-    files: { api: "export Foo as X from 'home'\nexport * from 'main'\n" },
+    files: { api: "export Foo as X from '/pkg/home'\nexport * from '/pkg/main'\n" },
     reports: {},
   },
   'the home is edited back to the original': { files: {}, reports: {} },

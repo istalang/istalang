@@ -2,7 +2,7 @@
 # A decided wait's value is held by the case that took it (§16): bound as `m` it lives until that
 # case's block ends, and is disposed then.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 shared struct Log { disposed: Int }
 shared struct Lease { log: Log }

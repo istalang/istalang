@@ -2,7 +2,7 @@
 # Type arguments inferred from the arguments, written explicitly, and taken from the type a call
 # is expected to have (§8.1).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Pair<A, B> { first: A, second: B }
 

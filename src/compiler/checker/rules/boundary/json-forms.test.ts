@@ -13,8 +13,8 @@ import { reported } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 
 const declarations = [
-  "import Encodable, Decodable, Json from 'json'",
-  "import * as time from 'time'",
+  "import Encodable, Decodable, Json from '/std/json'",
+  "import * as time from '/std/time'",
   'struct Point { x: Int }',
   'struct Tree { children: Array<Tree> }',
   'enum Shape:',
@@ -79,16 +79,16 @@ describe('a type crossing as JSON', () => {
 describe('a codec found only by import', () => {
   it('declares none, so the type still derives both', () => {
     const main = [
-      "import Encodable, Decodable from 'json'",
-      "import toJson from 'codecs.ista'",
+      "import Encodable, Decodable from '/std/json'",
+      "import toJson from '/pkg/codecs.ista'",
       'struct Point { x: Int }',
       'fn writes<T is Encodable>() -> Int: 1',
       'fn reads<T is Decodable>() -> Int: 1',
       'fn main() -> Int: writes<Point>() + reads<Point>()',
     ].join('\n');
     const codecs = [
-      "import Json from 'json'",
-      "import Point from 'main.ista'",
+      "import Json from '/std/json'",
+      "import Point from '/pkg/main.ista'",
       'fn toJson(self: Point) -> Json: none',
     ].join('\n');
     expect(reported(main, { 'codecs.ista': codecs }).codes).toEqual([]);
@@ -98,7 +98,7 @@ describe('a codec found only by import', () => {
 describe('a codec declared with another result', () => {
   it('is no codec, and says what it gives', () => {
     const main = [
-      "import Encodable from 'json'",
+      "import Encodable from '/std/json'",
       'struct Point { x: Int }',
       'fn toJson(self: Point) -> String: "point"',
       'fn writes<T is Encodable>() -> Int: 1',
@@ -116,7 +116,7 @@ describe('a codec declared with another result', () => {
 describe('a union crossing as JSON', () => {
   it('says which unions cross', () => {
     const main = [
-      "import Encodable from 'json'",
+      "import Encodable from '/std/json'",
       'fn writes<T is Encodable>() -> Int: 1',
       'fn main() -> Int: writes<Int | String>()',
     ].join('\n');
@@ -130,7 +130,7 @@ describe('a union crossing as JSON', () => {
 describe('a derived codec holding a type that fails (B133)', () => {
   /** `A` derives no codec, failing at `u` after `b` reaches it again through `B`. */
   const failing = [
-    "import Encodable from 'json'",
+    "import Encodable from '/std/json'",
     'struct A { b: B, u: Int | String }',
     'struct B { a: A? }',
     'fn writes<T is Encodable>() -> Int: 1',

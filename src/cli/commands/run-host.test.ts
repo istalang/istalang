@@ -24,7 +24,7 @@ const requestsFailed = /^panic: The host's \/pkg\/main\.receive rejected: no mor
 
 /** A program receiving an order from a host queue and charging it through the host. */
 const program = [
-  "import Decodable from 'json'\nimport * as runtime from 'runtime'",
+  "import Decodable from '/std/json'\nimport * as runtime from '/std/runtime'",
   'struct Order:',
   '  id: String',
   '  amount: Int',
@@ -234,7 +234,7 @@ describe('ista run --host', () => {
         '',
       ].join('\n'),
       'main.ista': [
-        "import * as limits from 'limits'\nimport * as runtime from 'runtime'",
+        "import * as limits from '/pkg/limits'\nimport * as runtime from '/std/runtime'",
         'live async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:',
         '  const band = limits.band',
         '  limits.floor + limits.ceiling + band.low + limits.band.low',
@@ -257,7 +257,7 @@ describe('ista run --host', () => {
         'extern fn note(text: String)',
         'extern fn lookup() -> Int?',
         'extern fn found() -> Found',
-        "import * as runtime from 'runtime'\nlive async fn main() -> Bool: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Bool:",
+        "import * as runtime from '/std/runtime'\nlive async fn main() -> Bool: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Bool:",
         '  note("a")',
         '  lookup() == none and found().name == none',
         '',
@@ -282,7 +282,7 @@ describe('ista run --host', () => {
     const root = project({
       'main.ista': [
         'extern live async fn later(name: String) -> String',
-        "import * as runtime from 'runtime'\nlive async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String:",
+        "import * as runtime from '/std/runtime'\nlive async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String:",
         '  const failing = runtime.delegate later("fail")',
         '  await runtime.delegate later("ok")',
         '',
@@ -319,7 +319,7 @@ describe('ista run --host', () => {
   it("runs spec §20.1's purchase in place, to the outcome its charge gives", async () => {
     const { run, ...logged } = await runSpec([
       ...specCode('20.1 Purchase approval', (code) => !code.includes('spawn purchase')),
-      "import * as runtime from 'runtime'\nlive async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String:",
+      "import * as runtime from '/std/runtime'\nlive async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String:",
       '    await purchase(PurchaseRequest{id: "p1", item: "laptop", amount: 900})',
     ]);
     expect(run).toEqual({ code: 0, out: '"paid: r-p1-900"\n', err: '' });
@@ -332,9 +332,9 @@ describe('ista run --host', () => {
         code.includes('extern sendable struct Queue'),
       ),
       ...specCode('20.3 Broadcast with expiry').map((code) =>
-        code.replace("import * as time from 'time'\n", ''),
+        code.replace("import * as time from '/std/time'\n", ''),
       ),
-      "import * as runtime from 'runtime'\nlive async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String:",
+      "import * as runtime from '/std/runtime'\nlive async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String:",
       '    await announce("hello", ["ann", "bob"], 10ms)',
       '    "done"',
     ]);

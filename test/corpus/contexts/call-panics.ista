@@ -2,8 +2,8 @@
 # A context call whose code panics answers with `Err` of the panic (§17.1): its message,
 # "no refunds for o/1", is 18 long.
 
-import * as runtime from 'runtime'
-import * as time from 'time'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
 
 struct Order { id: String, amount: Int }
 

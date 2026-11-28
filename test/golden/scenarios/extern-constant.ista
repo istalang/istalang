@@ -1,7 +1,7 @@
 # An extern constant is read once per instance and kept across its commits (§17.2), so a restart
 # doesn't read it again.
-import * as runtime from 'runtime'
-import * as time from 'time'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
 
 extern seed: Int
 

@@ -511,7 +511,10 @@ function mountNode(n: AnyNode, doc: FormDocument): MNode {
   return { k: 'mount', type: `Group<${alias}.Model>`, w: writers() };
 }
 const catalogAlias = (ref: string) => camel(ref.replace(/^catalog:/u, '').replace(/@.*$/u, ''));
-const catalogPath = (ref: string) => './catalog/' + ref.replace(/^catalog:/u, '');
+// A catalog form's major version is part of its module's name: `catalog:contact-card@^1` is
+// `./catalog/contact-card-v1`, as a path segment holds no `@` or `^`.
+const catalogPath = (ref: string) =>
+  './catalog/' + ref.replace(/^catalog:/u, '').replace(/@\^?(\d+)$/u, '-v$1');
 
 // ═══════════ Emitting a module ═══════════
 

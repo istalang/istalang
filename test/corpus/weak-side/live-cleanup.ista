@@ -3,7 +3,7 @@
 # (§16): it resumes at that case before the code that dropped it goes on, and stops at its next
 # await, still inside the disposal, its variables released, so its onExit callback runs then too.
 
-import * as time from 'time'
+import * as time from '/std/time'
 
 fn note(log: Shared<Array<String>>, text: String):
   log->value.push(text)

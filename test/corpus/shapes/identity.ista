@@ -3,7 +3,7 @@
 # `struct{…}` literal with nothing to take a type from has one, and the value behind a shared
 # struct is the shape of its fields (§5.4), which any value of that shape writes or spreads into.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 type Point = { x: Int, y: Int }
 

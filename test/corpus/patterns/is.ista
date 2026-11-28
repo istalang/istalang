@@ -27,7 +27,7 @@ fn countdown(start: Int) -> Int:
     current = if value > 1: value - 1 else: none
   steps
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 live async fn main() -> String: await runtime.run(runtime.id()) _main()
 ista async fn _main() -> String:
   (radius(Circle(7)) + "|" + radius(Square(2)) + "|" + classify(Ok(12))

@@ -28,7 +28,7 @@ fn copied() -> Error:
   const original = Error{message: "a", code: "b", trace: "given"}
   Error{...original, message: "kept"}
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 live async fn main() -> String: await runtime.run(runtime.id()) _main()
 ista async fn _main() -> String:
   _ = parse("four")

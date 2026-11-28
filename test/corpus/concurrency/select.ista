@@ -4,8 +4,8 @@
 # races again on every pass of a loop, and a case body may leave its function. The case bodies
 # agree on one type, which an expected type decides.
 
-import * as runtime from 'runtime'
-import * as time from 'time'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
 
 ista async fn priority() -> String:
   const a = Slot.create<Int>()

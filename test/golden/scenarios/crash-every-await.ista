@@ -1,8 +1,8 @@
 # A run whose every segment runs twice, the first run discarded, commits and shows what a normal
 # run does (§18): its outcome, and each log record once.
-import * as log from 'log'
-import * as runtime from 'runtime'
-import * as time from 'time'
+import * as log from '/std/log'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
 
 ista async fn _main() -> Int:
   let total = 0

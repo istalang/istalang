@@ -4,7 +4,7 @@
 # its type parameters take the requirement's own. So a generic requirement given a type argument
 # built from the caller's, met by a witness calling back, is reported at the call that grows it.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 trait Loop { fn step<U>(self: Self, u: U, n: Int) -> Int }
 

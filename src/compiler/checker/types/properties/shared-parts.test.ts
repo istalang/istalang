@@ -27,7 +27,7 @@ function sharing(kind: string, name: string, leaf = 'Int'): readonly string[] {
 describe('a value sharing its parts on every level', () => {
   it('is finite, sendable, a codec both ways and of no kind, found once per part', () => {
     const source = [
-      "import Decodable, Encodable from 'json'",
+      "import Decodable, Encodable from '/std/json'",
       ...sharing('struct', 'S'),
       'fn keep<T is Sendable & Encodable & Decodable & DataKind<"simple">>(t: T) -> Int: 0',
       'fn main(s: S0) -> Int: keep(s)',

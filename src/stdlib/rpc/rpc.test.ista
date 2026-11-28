@@ -1,9 +1,9 @@
 # The rpc module (spec §19.2): calls, their servers, calls let go without a reply and calls their
 # callers let go of.
 
-import * as rpc from 'rpc'
-import * as runtime from 'runtime'
-import assert, assertEq, Suite, Test, test from 'testing'
+import * as rpc from '/std/rpc'
+import * as runtime from '/std/runtime'
+import assert, assertEq, Suite, Test, test from '/std/testing'
 import runAndReRun from '../testing/re-runs.test'
 
 # Whether `reply` is the `Err` of a call let go without a reply.

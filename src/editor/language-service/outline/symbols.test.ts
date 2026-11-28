@@ -24,20 +24,20 @@ describe('the outline', () => {
 
   it('shows each name a destructuring constant binds, and what an import brings in under its module', () => {
     const tree = treeOf(
-      "import a, b from 'lib'",
-      'import * as m from "lib"',
+      "import a, b from '/pkg/lib'",
+      'import * as m from "/pkg/lib"',
       'const (x, (y, _)) = (1, (2, 3))',
     );
     expect(outline(symbolsOf(tree))).toEqual([
       [
-        'lib',
+        '/pkg/lib',
         'module',
         [
           ['a', 'imported'],
           ['b', 'imported'],
         ],
       ],
-      ['lib', 'module', [['m', 'namespace']]],
+      ['/pkg/lib', 'module', [['m', 'namespace']]],
       ['x', 'constant'],
       ['y', 'constant'],
     ]);

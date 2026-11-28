@@ -2,8 +2,8 @@
 # Values of any type meeting a trait, called through it (§8.2): each call runs the function its
 # value's own type meets the trait with, across a wait, through a generic function, a widening,
 # a map key, `String(x)` and an async requirement.
-import * as runtime from 'runtime'
-import * as time from 'time'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
 
 trait Named { fn name(self: Self) -> String }
 

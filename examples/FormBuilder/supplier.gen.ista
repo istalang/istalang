@@ -6,7 +6,7 @@
 # Expressions are pasted from the schema verbatim.
 
 import * as approvals from './approvals'
-import * as contactCard from './catalog/contact-card@^1'
+import * as contactCard from './catalog/contact-card-v1'
 import * as crm from './crm'
 import * as formsCatalog from './forms-catalog'
 import * as checks from './forms/checks'

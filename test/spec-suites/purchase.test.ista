@@ -10,7 +10,7 @@ import (
   * as testing
   assertEq, calls, FakeClock, FakeQueue, FakeReceipts, group
   handle, idle, Mock, mock, Suite, Test, test, withClock
-) from 'testing'
+) from '/std/testing'
 import (
   * as app
   Cancel, ChargeResult, Notice, PurchaseRequest, Queue

@@ -2,7 +2,7 @@
 # `==` on unions (§4.2): either side fits the other's type, a literal's value compares as its base, and
 # values of a union compare their members' types, then the values, so a union is a map key.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 type Status = "draft" | "sent"
 struct Email { to: String }

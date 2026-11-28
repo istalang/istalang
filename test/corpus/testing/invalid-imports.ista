@@ -2,8 +2,8 @@
 #
 # Only a test module may import the testing module (§18), so production code never installs a mock.
 
-import * as runtime from 'runtime'
-import mock from 'testing'
+import * as runtime from '/std/runtime'
+import mock from '/std/testing'
 
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main(): ()

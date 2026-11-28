@@ -9,7 +9,7 @@
 # of a function type is called as `x.f(…)` when no method shares its name, or as `(x.f)(…)`, and
 # through `?.` as a link of the chain; an async function value's call is awaited.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Op { run: fn(Int) -> Int }
 

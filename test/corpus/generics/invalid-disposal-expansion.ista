@@ -5,7 +5,7 @@
 # value whose type grows its own argument, or calling what makes one, is reported where each
 # value is made.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 shared struct Lease<T> { v: T }
 

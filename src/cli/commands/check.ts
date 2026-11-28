@@ -15,7 +15,7 @@ import {
   type ExitCode,
   exitCodes,
 } from '../command.ts';
-import { reportDiagnostics, reportUnreadable } from '../report.ts';
+import { reportDiagnostics, reportUnloadable } from '../report.ts';
 
 export const defineCheckCommand: CommandDefinition = (cli, { environment, exitWith }) => {
   cli
@@ -29,12 +29,12 @@ export const defineCheckCommand: CommandDefinition = (cli, { environment, exitWi
 
 function check(files: readonly string[], environment: CliEnvironment): ExitCode {
   const { cwd } = environment;
-  const { program, unreadable } = loadProject(
+  const { program, unloadable } = loadProject(
     cwd,
     files.length > 0 ? files : findProjectSources(cwd),
   );
-  if (unreadable.length > 0) {
-    reportUnreadable(unreadable, environment.writeError);
+  if (unloadable.length > 0) {
+    reportUnloadable(unloadable, environment.writeError);
     return exitCodes.couldNotRun;
   }
   return reportDiagnostics(diagnose(program), environment.write) > 0

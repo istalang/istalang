@@ -3,7 +3,7 @@
 # widen (§10.5, §14); under `[_]: Int` a member-parameter key reads and writes as an Int, every field
 # being one (§15.4).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct P { b: Int, a: Int }
 

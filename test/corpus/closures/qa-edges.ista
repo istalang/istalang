@@ -57,7 +57,7 @@ fn whileFresh() -> String:
     i += 1
   String(fs[0]()) + String(fs[2]())
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
   const o = Op{run: fn(n): n * 2, tag: "t"}

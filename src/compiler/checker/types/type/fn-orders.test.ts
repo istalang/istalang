@@ -217,7 +217,7 @@ ista fn bad(h: Holder<"simple">) -> Holder<"ista">: reuse(h)`;
   it('solves an undecided mark to the least at or below the caller, a caller K to K', () => {
     expect(
       reported(`
-import * as time from 'time'
+import * as time from '/std/time'
 M fn nothing<M in Mark>() -> Fn<(), Int, M>: fn() -> Int: 1
 ista async fn later() -> Int:
   const f = nothing()

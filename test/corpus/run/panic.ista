@@ -1,7 +1,7 @@
 # panic: Division by zero.
 # A bug panics the instance (§12); the trace names where each frame stood.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 fn ratio(a: Int, b: Int) -> Int: div(a, b)
 

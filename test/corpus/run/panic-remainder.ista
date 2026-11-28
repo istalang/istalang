@@ -1,7 +1,7 @@
 # panic: Division by zero.
 # `%` by zero is a bug like `div` by zero (§3.4, §12), unlike `/`, which gives an infinity or NaN.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 fn rest(a: Int, b: Int) -> Int: a % b
 

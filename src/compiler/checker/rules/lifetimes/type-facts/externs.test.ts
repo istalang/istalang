@@ -107,7 +107,7 @@ describe('what an extern function keeps', () => {
 function reportedInStd(text: string) {
   const sources = { ...stdModuleSources, extra: text };
   const program = programOf(
-    { 'main.ista': "import * as extra from 'extra'\n" },
+    { 'main.ista': "import * as extra from '/std/extra'\n" },
     { roles: stdRoles(sources), loaders: [stdlibLoader(sources)] },
   );
   const id = stdModuleId('extra');
@@ -118,7 +118,7 @@ function reportedInStd(text: string) {
 describe('where @Holds and @Keeps stand', () => {
   it('names only parameters the function has, each reported where it is spelled', () => {
     const text = lines(
-      "import Keeps from 'lifetimes'",
+      "import Keeps from '/std/lifetimes'",
       'extern shared struct Box<T>',
       '@Keeps{["self": ["nope"], "value": ["self", "nope"]]}',
       'extern ista fn stash<T>(self: Box<T>, value: T)',
@@ -131,7 +131,7 @@ describe('where @Holds and @Keeps stand', () => {
 
   it('is only the std: neither annotates a program, even on an extern', () => {
     const text = lines(
-      "import Holds, Keeps from 'lifetimes'",
+      "import Holds, Keeps from '/std/lifetimes'",
       '@Holds<()>',
       'extern struct Handle<T>',
       '@Keeps{["x": ["y"]]}',
@@ -142,7 +142,7 @@ describe('where @Holds and @Keeps stand', () => {
 
   it("is, for @Holds, only an extern struct, and for @Keeps any of the std's functions", () => {
     const text = lines(
-      "import Holds, Keeps from 'lifetimes'",
+      "import Holds, Keeps from '/std/lifetimes'",
       '@Holds<T>',
       'struct Box<T>:',
       '  item: T',

@@ -24,8 +24,8 @@ const modules = {
 /** The type entries' names of a program whose `main` calls `first`, then `second`. */
 function entryNames(first: string, second: string): readonly string[] {
   const main = [
-    "import FormTree from 'a.ista'",
-    "import CrmTree from 'b.ista'\nimport * as runtime from 'runtime'",
+    "import FormTree from '/pkg/a.ista'",
+    "import CrmTree from '/pkg/b.ista'\nimport * as runtime from '/std/runtime'",
     'fn fromForm(t: FormTree<Int>) -> Int: 1',
     'fn fromCrm(t: CrmTree<Int>) -> Int: 2',
     'live async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:',
@@ -185,7 +185,7 @@ fn viaGroup(x: Group<Sub>.Seen | true) -> String:
     case _: "seen"`;
 
 /** `json.Json`, and the same union through an alias of its own made optional. */
-const realiased = `import Json from "json"
+const realiased = `import Json from "/std/json"
 type MyJson = Bool | Int | Float | String | Array<MyJson?> | Map<String, MyJson?>
 fn viaJson(j: Json) -> String:
   match j:

@@ -3,9 +3,9 @@
 # is the corpus's. Berlin moves from +01:00 to +02:00 at 02:00 on 2026-03-29,
 # and back at 03:00 on 2026-10-25.
 
-import * as json from 'json'
-import * as time, DateTime, Duration, Time, Zone from 'time'
-import assert, assertEq, expectPanic, group, Suite, Test, test from 'testing'
+import * as json from '/std/json'
+import * as time, DateTime, Duration, Time, Zone from '/std/time'
+import assert, assertEq, expectPanic, group, Suite, Test, test from '/std/testing'
 
 # 2026-10-25T12:00:00.000Z
 const noon = Time{value: 1_792_929_600_000}

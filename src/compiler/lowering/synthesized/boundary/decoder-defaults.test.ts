@@ -4,7 +4,7 @@ import { readDefinition } from '../../../../definition/definition.ts';
 import { startToEnd, testRuntime } from '../../../../runtime/runtime.test-kit.ts';
 import { compiledEncoded } from '../../../compile.test-kit.ts';
 
-const lib = `import JsonSkip from 'json'
+const lib = `import JsonSkip from '/std/json'
 struct NoDefault { n: Int }
 struct Data<T>:
   z: T
@@ -45,8 +45,8 @@ it.each([
     '== Ok(Data<Int - 0>{z: 2})',
   ],
 ])('reads %s from a persisted Definition', async (_name, type, json, check) => {
-  const main = `import * as json from 'json'
-import Data, Choice, Guard from 'lib'
+  const main = `import * as json from '/std/json'
+import Data, Choice, Guard from '/pkg/lib'
 live async fn main() -> Bool:
   json.parse<${type}>(${JSON.stringify(json)}) ${check}`;
   const program = readDefinition(compiledEncoded(main, { lib }).bytes);
@@ -54,7 +54,7 @@ live async fn main() -> Bool:
 });
 
 it('reads a missing field through the nullable representation of a difference type', async () => {
-  const main = `import * as json from 'json'
+  const main = `import * as json from '/std/json'
 struct Item { n: (Int | None) - 0 }
 live async fn main() -> Bool:
   match json.parse<Item>("{}"):

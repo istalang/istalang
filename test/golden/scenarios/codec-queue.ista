@@ -1,4 +1,4 @@
 # A generic extern host-codecs.ista sends through, taking any encodable value.
-import Encodable from 'json'
+import Encodable from '/std/json'
 
 extern fn send<T is Encodable>(value: T)

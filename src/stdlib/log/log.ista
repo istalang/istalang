@@ -4,7 +4,7 @@
 # `write` is the module's one extern; the rest is code over it, so mocking `write` captures every
 # record (§18).
 
-import * as json, Encodable from 'json'
+import * as json, Encodable from '/std/json'
 
 enum Level { Debug, Info, Warn, Error }
 

@@ -37,7 +37,7 @@ import {
 
 const cursor = '‸';
 
-const fixture = `import * as time from 'time'
+const fixture = `import * as time from '/std/time'
 
 struct Pair:
   first: Int

@@ -23,7 +23,7 @@ describe('the data rule over a body', () => {
 
   it("gives a struct's defaults and a variant's constructor the kind of what they make", () => {
     const source = [
-      "import Inbox from 'inbox'",
+      "import Inbox from '/std/inbox'",
       'shared struct Box { inbox: Inbox<Int> = Inbox.create<Int>() }',
       'ista fn make() -> Box: new Box{}',
     ];
@@ -203,7 +203,7 @@ describe('the data rule beside layouts, passes and instantiations', () => {
     expect(
       codesOf(
         socket,
-        "import * as runtime from 'runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:",
+        "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:",
         '  const t = (1, none)',
         '  const _: (Int, Socket?) = t',
         '  0',
@@ -212,7 +212,7 @@ describe('the data rule beside layouts, passes and instantiations', () => {
     expect(
       codesOf(
         socket,
-        "import * as runtime from 'runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:",
+        "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:",
         '  const _: Socket = panic("boom")',
         '  0',
       ),
@@ -228,7 +228,7 @@ describe('the data rule beside layouts, passes and instantiations', () => {
         '  const x = T.default()',
         '  Phantom<T>{tag: 0}',
         'fn createAndDrop<P is Default>() -> P: P.default()',
-        "import * as runtime from 'runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: createAndDrop<Phantom<LiveResource>>().tag",
+        "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: createAndDrop<Phantom<LiveResource>>().tag",
       ),
     ).not.toEqual([]);
   });
@@ -332,7 +332,7 @@ describe('the data rule beside layouts, passes and instantiations', () => {
         '  const x = T.default()',
         '  0',
         'fn runSimple(f: fn() -> Int) -> Int: f()',
-        "import * as runtime from 'runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: runSimple createAndDrop<LiveResource>()",
+        "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: runSimple createAndDrop<LiveResource>()",
       ),
     ).not.toEqual([]);
     expect(
@@ -342,7 +342,7 @@ describe('the data rule beside layouts, passes and instantiations', () => {
         '  const xs: Array<T> = []',
         '  xs.length()',
         'fn runSimple(f: fn() -> Int) -> Int: f()',
-        "import * as runtime from 'runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: runSimple makeEmpty<Socket>()",
+        "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: runSimple makeEmpty<Socket>()",
       ),
     ).not.toEqual([]);
     expect(

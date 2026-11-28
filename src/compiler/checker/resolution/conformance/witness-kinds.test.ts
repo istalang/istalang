@@ -41,7 +41,7 @@ describe('a witness of a kind', () => {
   it('meets a requirement of the other kind for no type, whatever it holds', () => {
     expect(
       codesOf(
-        "import Inbox from 'inbox'",
+        "import Inbox from '/std/inbox'",
         'ista fn act(self: Inbox<Int>): ()',
         'trait LiveActs { live fn act(self: Self) }',
         'live fn via<T is LiveActs>(x: T): x.act()',

@@ -2,7 +2,7 @@
 # An or-pattern matches what any alternative matches, in a case, nested or under `is`, and every
 # alternative binds the same names, from whichever matched first (§11.3).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 enum Shape:
   Circle(radius: Int)

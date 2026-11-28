@@ -5,7 +5,7 @@
 # A generic body is checked once, against its constraints only (§8.1): `T` has no `cents`, and no
 # `<`. A type meets its constraints' fields and generic requirements exactly (§8.2).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Money { cents: Int }
 struct Cheap { price: Float }

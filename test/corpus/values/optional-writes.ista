@@ -3,7 +3,7 @@
 # own: a part a destructuring assignment writes, a compound assignment's result, the unit of a
 # bare `return`, and the unit of a block ending in a statement.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Pair { first: Int?, second: Int }
 

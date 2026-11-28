@@ -73,7 +73,7 @@ describe('a union meeting a trait through its members', () => {
     ]);
     expect(
       codesAfterNamed(
-        "import * as json from 'json'",
+        "import * as json from '/std/json'",
         'fn f(x: Int | String) -> String: json.stringify(x)',
       ),
     ).toEqual([notConforming.code]);
@@ -103,8 +103,11 @@ describe('a call on a union', () => {
       'fn hidden(self: Int) -> Int: 1',
       'fn hidden(self: Bool) -> Int: 2',
     ];
-    const between = ["import Hidden from 'hidden.ista'", 'struct Thing {}'];
-    const main = ["import Thing from 'between.ista'", 'fn f(x: Int | Bool) -> Int: x.hidden()'];
+    const between = ["import Hidden from '/pkg/hidden.ista'", 'struct Thing {}'];
+    const main = [
+      "import Thing from '/pkg/between.ista'",
+      'fn f(x: Int | Bool) -> Int: x.hidden()',
+    ];
     const others = { 'hidden.ista': hidden.join('\n'), 'between.ista': between.join('\n') };
     expect(
       reported(main.join('\n'), others).codes,
@@ -130,13 +133,16 @@ describe('a call on a union', () => {
       '  fn shown(self: Self) -> String',
       'fn shown(self: Int | String) -> String: "whole"',
     ];
-    const main = ["import Shown from 'shown.ista'", 'fn f(x: Int | String) -> String: x.shown()'];
+    const main = [
+      "import Shown from '/pkg/shown.ista'",
+      'fn f(x: Int | String) -> String: x.shown()',
+    ];
     expect(reported(main.join('\n'), { 'shown.ista': shown.join('\n') }).codes).toEqual([]);
   });
 
   it('calls a function taking the union whole before any trait', () => {
     const main = [
-      "import Email, Sms from 'named.ista'",
+      "import Email, Sms from '/pkg/named.ista'",
       'fn name(self: Email | Sms) -> String: "whole"',
       'fn f(x: Email | Sms) -> String: x.name()',
     ];

@@ -4,7 +4,7 @@
 # loses its last holder only once that disposal is done, so a lease is disposed after the lease
 # holding it, however old it is.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 shared struct Lease:
   name: String

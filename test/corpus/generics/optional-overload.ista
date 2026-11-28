@@ -2,7 +2,7 @@
 # `none` fits only an optional parameter (§4.2), so it picks `g(Int?)` over `g(String)`; and a
 # `T` fits a `T?` (§8.1), so `g(1)` still reaches the optional one.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 fn g(x: Int?) -> Int: 1
 fn g(x: String) -> Int: 2

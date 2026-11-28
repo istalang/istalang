@@ -11,7 +11,7 @@
 # message flagged by the time it reaches it, while one that read it before keeps it, since a
 # received message is final.
 
-import Revertible from 'inbox'
+import Revertible from '/std/inbox'
 
 shared struct Bus<M>:
   _end: Slot<_Link<M>> = Slot.create<_Link<M>>()

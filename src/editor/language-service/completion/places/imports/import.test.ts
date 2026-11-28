@@ -20,15 +20,15 @@ describe('completion in an import', () => {
       (name) => name !== 'prelude' && name !== 'testing',
     );
     for (const module of modules) {
-      const offered = names(`import ‸ from '${module}'`);
+      const offered = names(`import ‸ from '/std/${module}'`);
       expect(offered, module).not.toHaveLength(0);
-      const written = mainProgram(`import ${offered.join(', ')} from '${module}'\n`);
+      const written = mainProgram(`import ${offered.join(', ')} from '/std/${module}'\n`);
       expect(checkProgram(written.program).diagnosticsOf(written.module), module).toEqual([]);
     }
   });
 
   it('leaves out what the file imports by name already, but not the name being written', () => {
-    const offered = names("import Duration from 'time'", "import Ti‸, now from 'time'");
+    const offered = names("import Duration from '/std/time'", "import Ti‸, now from '/std/time'");
     expect(offered).toContain('Time');
     expect(offered).not.toContain('Duration');
     expect(offered).not.toContain('now');
@@ -40,25 +40,25 @@ describe('completion in an import', () => {
     expect(names('import a fr‸')).toEqual(['from']);
     expect(names('import a from ‸')).toEqual([]);
     expect(names('import a from m ‸')).toEqual([]);
-    expect(names("import a ‸ from 'time'")).toEqual([]);
+    expect(names("import a ‸ from '/std/time'")).toEqual([]);
   });
 
   it('offers the exports in parentheses, on a line of their own too, by export name', () => {
-    expect(names("import (‸) from 'time'")).toContain('Duration');
-    const listed = names('import (', '  Duration as Span', '  ‸', ") from 'time'");
+    expect(names("import (‸) from '/std/time'")).toContain('Duration');
+    const listed = names('import (', '  Duration as Span', '  ‸', ") from '/std/time'");
     expect(listed).toContain('Time');
     expect(listed).not.toContain('Duration');
-    expect(names("import (Time, ‸) from 'time'")).not.toContain('Time');
+    expect(names("import (Time, ‸) from '/std/time'")).not.toContain('Time');
   });
 
   it('offers nothing for an alias, which is a new name, and `from` after the parentheses', () => {
-    expect(names("import Duration as ‸ from 'time'")).toEqual([]);
-    expect(names("import (Duration as ‸) from 'time'")).toEqual([]);
+    expect(names("import Duration as ‸ from '/std/time'")).toEqual([]);
+    expect(names("import (Duration as ‸) from '/std/time'")).toEqual([]);
     expect(names('import (Duration) ‸')).toEqual(['from']);
     expect(names('import Duration as Span ‸')).toEqual(['from']);
   });
 
   it('offers the exports at a name spelled as a keyword so far', () => {
-    expect(names("import in‸ from 'inbox'")).not.toHaveLength(0);
+    expect(names("import in‸ from '/std/inbox'")).not.toHaveLength(0);
   });
 });

@@ -21,15 +21,15 @@ describe('host futures', () => {
   it.each([
     [
       'extern ista async fn fetch(u: String) -> Int\nista async fn f() -> Int: await fetch("a")',
-      'import * as runtime from \'runtime\'\nextern live async fn fetch(u: String) -> Int\nista async fn f() -> Int: await runtime.delegate fetch("a")',
+      'import * as runtime from \'/std/runtime\'\nextern live async fn fetch(u: String) -> Int\nista async fn f() -> Int: await runtime.delegate fetch("a")',
     ],
     [
-      'import * as rt from \'runtime\'\nextern ista fn fetch(u: String) -> Future<Int, "ista">\nista async fn f() -> Int:\n  const pending = fetch("a")\n  await pending',
-      'import * as rt from \'runtime\'\nextern live async fn fetch(u: String) -> Int\nista async fn f() -> Int:\n  const pending = rt.delegate fetch("a")\n  await pending',
+      'import * as rt from \'/std/runtime\'\nextern ista fn fetch(u: String) -> Future<Int, "ista">\nista async fn f() -> Int:\n  const pending = fetch("a")\n  await pending',
+      'import * as rt from \'/std/runtime\'\nextern live async fn fetch(u: String) -> Int\nista async fn f() -> Int:\n  const pending = rt.delegate fetch("a")\n  await pending',
     ],
     [
-      "import * as time from 'time'\nextern ista async fn fetch() -> Int\nlive async fn g() -> Int: 1",
-      "import * as time from 'time'\nextern live async fn fetch() -> Int\nlive async fn g() -> Int: 1",
+      "import * as time from '/std/time'\nextern ista async fn fetch() -> Int\nlive async fn g() -> Int: 1",
+      "import * as time from '/std/time'\nextern live async fn fetch() -> Int\nlive async fn g() -> Int: 1",
     ],
     [
       'extern fn plain() -> Int\nextern live async fn live() -> Int',

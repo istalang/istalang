@@ -2,7 +2,7 @@
 # An element passed by `&` is read before its call (§7.3), so a key the map doesn't hold panics
 # even when the callee only writes it; assigning `m[k] = v` adds the key instead.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 fn reset(value: &Int): value = 0
 

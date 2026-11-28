@@ -5,7 +5,7 @@
 # nothing; and a closure calling itself through its captured `let`, a cycle that reaches no
 # disposable.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 shared struct Lease { n: Int }
 

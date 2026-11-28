@@ -37,7 +37,7 @@ const namings = (type: string): readonly (readonly [string, string])[] => [
 
 /** The type checking `main` gave the value `naming` makes, alone in its body. */
 function valueTypeOf(naming: string): string | undefined {
-  const text = `import * as lib from 'lib'\n${declarations}\nfn main():\n  const value = ${naming}\n  _ = value\n`;
+  const text = `import * as lib from '/pkg/lib'\n${declarations}\nfn main():\n  const value = ${naming}\n  _ = value\n`;
   const { checker, module, first } = checkedMain(text, { lib });
   const node = first('TypeApplication') as TypeApplication;
   const type = checker.lookup.bodyHolding(module, node)?.typeOf(node);

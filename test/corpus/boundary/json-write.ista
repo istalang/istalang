@@ -5,9 +5,9 @@
 # declaring its own toJson as what that gives, and a Json value as itself. The @JsonSkip field is
 # left out, and every object's keys are sorted as strings, a struct's fields and a map's keys alike.
 
-import * as runtime from 'runtime'
-import * as time from 'time'
-import encodeText, Json, JsonBigInt, JsonName, JsonSkip from 'json'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
+import encodeText, Json, JsonBigInt, JsonName, JsonSkip from '/std/json'
 
 struct Item { sku: String, qty: Int }
 

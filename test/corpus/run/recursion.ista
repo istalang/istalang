@@ -2,7 +2,7 @@
 # Calls nest as deep as the implementation allows, at least 1,000 calls (§14), so this recursion
 # runs everywhere.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 fn sum(n: Int) -> Int:
   if n == 0: return 0

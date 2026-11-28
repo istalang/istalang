@@ -12,7 +12,7 @@ import { globSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { buildProgram, type LocatedModule, type Program } from '../compiler/program/program.ts';
 import { type StdSources, stdEnvironment } from '../stdlib/stdlib-loader.ts';
-import { fileLoader, locateFile, sourceExtension } from './file-loader.ts';
+import { fileLoader, fileModuleOf, type NoModule, sourceExtension } from './file-loader.ts';
 import { diskFiles, type ProjectFiles, statOnDisk } from './project-files.ts';
 
 /**
@@ -103,10 +103,16 @@ function mtimeOf(path: string): number | undefined {
   return stat?.isDirectory() ? stat.mtimeMs : undefined;
 }
 
+/** A path an app named that loads no module, as given, and why. */
+export interface Unloadable {
+  readonly path: string;
+  readonly reason: NoModule;
+}
+
 export interface Project {
   readonly program: Program;
-  /** The given paths that name no file, as given. */
-  readonly unreadable: readonly string[];
+  /** The given paths that load no module. */
+  readonly unloadable: readonly Unloadable[];
 }
 
 export interface ProjectOptions {
@@ -128,14 +134,20 @@ export function loadProject(
 ): Project {
   const roots = paths.map((path) => ({
     path,
-    module: locateFile(resolve(cwd, path), cwd, files),
+    found: fileModuleOf(resolve(cwd, path), cwd, files),
   }));
   const program = buildProgram(
     {
-      roots: [...roots.flatMap(({ module }) => module ?? []), ...buffers],
+      roots: [
+        ...roots.flatMap(({ found }) => (typeof found === 'string' ? [] : [found])),
+        ...buffers,
+      ],
       ...stdEnvironment([fileLoader(cwd, files)], std),
     },
     previous,
   );
-  return { program, unreadable: roots.filter(({ module }) => !module).map(({ path }) => path) };
+  const unloadable = roots.flatMap(({ path, found }) =>
+    typeof found === 'string' ? [{ path, reason: found }] : [],
+  );
+  return { program, unloadable };
 }

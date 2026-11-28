@@ -4,8 +4,8 @@
 # before its body. Dropping an array releases its elements newest first. A copy out of a `Shared`
 # survives being overwritten there until the copy goes.
 
-import * as runtime from 'runtime'
-import * as time from 'time'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
 
 fn note(log: Shared<Array<String>>, text: String):
   log->value = [...log->value, text]

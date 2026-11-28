@@ -1,7 +1,7 @@
 # outcome: [2001,30,10]
 # A context constant is made once per context, at its first read, and kept across commits (§7.1).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 shared struct Count { value: Int }
 ista const made = new Count{value: 0}

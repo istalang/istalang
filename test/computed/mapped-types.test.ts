@@ -90,7 +90,7 @@ describe('mapped struct types (§3)', () => {
 
   it('converts a nominal struct into an equal mapped shape, drops defaults and annotations from `S`, and encodes/decodes as JSON', async () => {
     const decls = [
-      "import * as json from 'json'",
+      "import * as json from '/std/json'",
       'struct Annotated {',
       '  id: Int = 10 @json.JsonName{"custom_id"}',
       '  name: String = "anon"',

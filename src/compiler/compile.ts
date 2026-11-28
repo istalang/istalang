@@ -86,6 +86,7 @@ export function formattingOf(program: Program, id: ModuleId) {
   return {
     anyGroupings: anyGroupingsOf(program, id),
     replacements: aliasReplacementsOf(program, id),
+    module: id,
   };
 }
 

@@ -28,7 +28,7 @@ function startedServer(root: string) {
 
 describe('ista lsp', () => {
   it('serves the project it runs in, and exits cleanly once shut down', async () => {
-    const text = "import helper from 'lib'\n\nfn main() -> Int: helper()\n";
+    const text = "import helper from '/pkg/lib'\n\nfn main() -> Int: helper()\n";
     const root = tempProject({ 'main.ista': text, 'lib.ista': 'fn helper() -> Int: 1\n' });
     const uri = pathToFileURL(`${root}/main.ista`).href;
     const { client, exited } = startedServer(root);
@@ -43,7 +43,7 @@ describe('ista lsp', () => {
       textDocument: { uri, languageId: 'ista', version: 1, text },
     });
     const symbols = await client.sendRequest(DocumentSymbolRequest.type, { textDocument: { uri } });
-    expect(symbols?.map((symbol) => symbol.name)).toEqual(['lib', 'main']);
+    expect(symbols?.map((symbol) => symbol.name)).toEqual(['/pkg/lib', 'main']);
     // Its import resolves only from the directory the server runs in, the project's root.
     expect(await published).toEqual([]);
     await client.sendRequest(ShutdownRequest.type);

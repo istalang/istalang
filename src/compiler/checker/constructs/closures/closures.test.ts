@@ -81,7 +81,7 @@ describe('captures across modules', () => {
   it('never take a top-level name, though another module declares it where the body stands', () => {
     const padding = `# ${'x'.repeat(100)}`;
     const other = `${padding}\nconst limit = 10`;
-    const main = `import limit from 'other.ista'\nfn f() -> Int:\n  const read = fn(): limit\n  const pad = "${'x'.repeat(other.length)}"\n  read()`;
+    const main = `import limit from '/pkg/other.ista'\nfn f() -> Int:\n  const read = fn(): limit\n  const pad = "${'x'.repeat(other.length)}"\n  read()`;
     const program = stdProgramOf({ 'main.ista': main, 'other.ista': other });
     const checker = checkProgram(program);
     const f = program.modules.get(idOf('main.ista'))?.tree.root.items[1] as FunctionDeclaration;

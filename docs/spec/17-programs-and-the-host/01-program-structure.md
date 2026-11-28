@@ -21,7 +21,7 @@ Every program has exactly one `live async fn main()`, taking nothing. A host sta
 - **Isolating a call.** `runtime.isolate(f)` spawns `f` and waits for its `result()`, so a panic in `f` becomes an `Err` instead of freezing the caller. Its panic also terminates that instance at once, disposing what it holds (§16), so it needs no operator.
 
 ```ista
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
     while true:
@@ -36,7 +36,7 @@ ista async fn _main():
 - **Running in a context.** `runtime.run(key) f(args)` opens a runtime and calls `f` in the context named `key`, giving what `f` gave, or panicking with the context's panic, its message and trace. The usual `main` runs its program this way, in the context named after the live run (`runtime.id()`):
 
 ```ista
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 live async fn main() -> Int: await runtime.run(runtime.id()) _main()
 ista async fn _main() -> Int:
     await runtime.commit()

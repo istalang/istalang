@@ -3,9 +3,9 @@
 # `disposing()` resumes there at once, within the disposal, and cleans up; its next `await`, here
 # the loop's next `select`, stops it. A call waiting on anything else is stopped where it waits.
 
-import * as runtime from 'runtime'
-import * as time from 'time'
-import Inbox from 'inbox'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
+import Inbox from '/std/inbox'
 
 fn note(log: Shared<Array<String>>, entry: String):
   log->value = [...log->value, entry]

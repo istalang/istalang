@@ -48,7 +48,7 @@ describe("an alias's type arguments", () => {
 
   it('are unguarded through an alias a module namespace qualifies', () => {
     const { codes } = reported(
-      ["import * as lib from 'lib.ista'", 'type A = lib.OrInt<A>'].join('\n'),
+      ["import * as lib from '/pkg/lib.ista'", 'type A = lib.OrInt<A>'].join('\n'),
       {
         'lib.ista': 'type OrInt<T> = T | Int',
       },

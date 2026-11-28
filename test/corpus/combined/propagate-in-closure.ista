@@ -1,7 +1,7 @@
 # outcome: "lambdaErr|localErr|ok101|asyncErr|genericErr"
 # `?` in a lambda or local function returns from that function (§12, §6.4), not from the
 # function around it, which need not return a Result.
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 fn p(n: Int) -> Result<Int>:
   if n > 0: Ok(n) else: Err(Error{message: "bad", code: "c"})

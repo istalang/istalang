@@ -4,7 +4,7 @@
 # builds the first; or a struct whose default calls for a third whose default builds the first: no
 # default depends on itself (§5.2), and instantiation ends (§8.1).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Id<T> { k: Int, b: Back<T>? }
 

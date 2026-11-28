@@ -16,7 +16,7 @@ export function runtimeImport(items: readonly Declaration[]): ImportedNamespace 
     .flatMap((item) =>
       item.kind === 'ImportDeclaration' &&
       item.path.kind === 'StringLiteral' &&
-      item.path.value === 'runtime'
+      item.path.value === '/std/runtime'
         ? item.items
         : [],
     )
@@ -32,7 +32,7 @@ export function importingRuntime(
   items: readonly Declaration[],
   before: number,
 ): Edit {
-  const line = "import * as runtime from 'runtime'";
+  const line = "import * as runtime from '/std/runtime'";
   const lastImport = items.findLast((item) => item.kind === 'ImportDeclaration');
   return lastImport === undefined
     ? insertion(before, `${line}\n`)

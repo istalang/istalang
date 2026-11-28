@@ -2,7 +2,7 @@
 # A function a trait requires may be generic with constraints of its own (§8.2): called through
 # a type parameter or an `any` value, its type arguments meet them where the call is.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 trait Shower:
   fn show<U is Stringable>(self: Self, u: U) -> String

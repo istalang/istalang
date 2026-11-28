@@ -16,7 +16,7 @@ describe('a struct{…} expected as a union', () => {
     const text = [
       declarations,
       'fn f() -> S | Int: struct{a: 1}',
-      "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): 0",
+      "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): 0",
     ].join('\n');
     expect(reported(text)).toEqual(reportedNothing);
     expect(

@@ -2,7 +2,7 @@
 # the temporaries of what it leaves, and a default's holds and temporaries end as its function's.
 # Each rule is its own function, and its test asserts the order things were disposed in.
 
-import assertEq, Suite, Test, test from 'testing'
+import assertEq, Suite, Test, test from '/std/testing'
 
 shared struct Lease { name: String, log: Shared<Array<String>> }
 

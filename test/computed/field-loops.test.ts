@@ -199,7 +199,7 @@ describe('a field loop', () => {
       '    const wrong: Int = "text"',
       '    needs(made)',
     ];
-    expect(codesOf("import Encodable from 'json'", ...lines)).toEqual([5001, 5101]);
+    expect(codesOf("import Encodable from '/std/json'", ...lines)).toEqual([5001, 5101]);
   });
 
   it('reports a pattern it refuses once, its match reporting no case left', () => {

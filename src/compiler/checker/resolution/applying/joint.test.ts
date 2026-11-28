@@ -44,7 +44,7 @@ function reportedImporting(imports: readonly string[], ...functions: readonly st
       ...imports,
       ...declarations,
       ...functions,
-      "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): 0",
+      "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): 0",
     ].join('\n'),
   );
 }
@@ -53,7 +53,7 @@ function reportedImporting(imports: readonly string[], ...functions: readonly st
 async function outcome(body: string): Promise<unknown> {
   const source = [
     ...declarations,
-    "import * as runtime from 'runtime'\nlive async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String:",
+    "import * as runtime from '/std/runtime'\nlive async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String:",
     `  ${body}`,
   ].join('\n');
   const state = await startToEnd(testRuntime(), compiledEncoded(source));
@@ -204,7 +204,7 @@ describe('what the expected type bounds', () => {
   it('advises what an argument bounds after it, wherever the argument stands', () => {
     expect(
       reportedImporting(
-        ["import Json from 'json'"],
+        ["import Json from '/std/json'"],
         'fn mapped(vs: Array<Int>) -> Array<Json>: vs.map(fn x: [x, "a"])',
         'fn built(x: Int) -> Item<Json>: Item{value: [x, "a"]}',
       ),

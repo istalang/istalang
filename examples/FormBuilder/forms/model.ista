@@ -13,7 +13,7 @@
 # - Every node is made from its type (`make`), holding the data it is made from, if any: a group
 #   makes its fields by their types (proposal 17), so no form declares how its model is made.
 
-import * as json, Decodable from 'json'
+import * as json, Decodable from '/std/json'
 import Computed, Graph, Source from '../computed'
 
 type Date = String # ISO date

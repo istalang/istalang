@@ -18,11 +18,11 @@ const other = 'fn b(): 3\nfn c(): 4\n';
 describe('import *', () => {
   it('binds every export under its own name, which a body finds', () => {
     const program = preludeProgramOf({
-      main: "import * from 'lib'\nfn f(p: Point) -> Int: a() + b() + p.x",
+      main: "import * from '/pkg/lib'\nfn f(p: Point) -> Int: a() + b() + p.x",
       lib,
     });
     expect(
-      boundReport({ main: "import * from 'lib'\nfn f(p: Point) -> Int: a() + p.x", lib }),
+      boundReport({ main: "import * from '/pkg/lib'\nfn f(p: Point) -> Int: a() + p.x", lib }),
     ).toEqual(reportedNothing);
     expect(declaringName(entityOfName(program, 'main', 'a', 0))?.text).toBe('a');
     expect(declaringName(entityOfName(program, 'main', 'Point', 0))?.text).toBe('Point');
@@ -32,21 +32,22 @@ describe('import *', () => {
   });
 
   it('binds no private name', () => {
-    expect(boundReport({ main: "import * from 'lib'\nfn f() -> Int: _hidden", lib })).toEqual(
+    expect(boundReport({ main: "import * from '/pkg/lib'\nfn f() -> Int: _hidden", lib })).toEqual(
       reportedOnce(d.undeclared.code, '_hidden'),
     );
   });
 
   it('stands beside a namespace and names in one import', () => {
-    const main = "import (*, * as l, a as first) from 'lib'\nfn f() -> Int: a() + l.b() + first()";
+    const main =
+      "import (*, * as l, a as first) from '/pkg/lib'\nfn f() -> Int: a() + l.b() + first()";
     expect(boundReport({ main, lib })).toEqual(reportedNothing);
   });
 
   const shared: readonly (readonly [string, string, string])[] = [
-    ['a declaration', "import * from 'lib'\nfn a(): 5", 'a'],
-    ['a named import', "import * from 'lib'\nimport c as a from 'other'", 'a'],
-    ['a namespace', "import * from 'lib'\nimport * as b from 'other'", 'b'],
-    ['another *', "import * from 'lib'\nimport * from 'other'", 'b'],
+    ['a declaration', "import * from '/pkg/lib'\nfn a(): 5", 'a'],
+    ['a named import', "import * from '/pkg/lib'\nimport c as a from '/pkg/other'", 'a'],
+    ['a namespace', "import * from '/pkg/lib'\nimport * as b from '/pkg/other'", 'b'],
+    ['another *', "import * from '/pkg/lib'\nimport * from '/pkg/other'", 'b'],
   ];
 
   it.each(shared)('reports nothing for a name it shares with %s, while unused', (_, main) => {
@@ -61,21 +62,22 @@ describe('import *', () => {
   });
 
   it('takes two ways to one export as one', () => {
-    const main = "import (*, a) from 'lib'\nimport * from 'lib'\nfn f() -> Int: a() + b()";
+    const main =
+      "import (*, a) from '/pkg/lib'\nimport * from '/pkg/lib'\nfn f() -> Int: a() + b()";
     expect(boundReport({ main, lib })).toEqual(reportedNothing);
   });
 
   it('meets the prelude as a named import does: a function joins, anything else is ambiguous', () => {
     const adds = {
-      main: "import * from 'lib'\nfn f() -> Bool: op_add(true, false)",
+      main: "import * from '/pkg/lib'\nfn f() -> Bool: op_add(true, false)",
       lib: 'fn op_add(a: Bool, b: Bool): a',
     };
     expect(boundReport(adds)).toEqual(reportedNothing);
     const errors = {
-      main: "import * from 'lib'\nfn f(e: Error): 1",
+      main: "import * from '/pkg/lib'\nfn f(e: Error): 1",
       lib: 'struct Error { x: Int }',
     };
     expect(boundReport(errors)).toEqual(reportedOnce(d.ambiguousName.code, 'Error'));
-    expect(boundReport({ ...errors, main: "import * from 'lib'" })).toEqual(reportedNothing);
+    expect(boundReport({ ...errors, main: "import * from '/pkg/lib'" })).toEqual(reportedNothing);
   });
 });

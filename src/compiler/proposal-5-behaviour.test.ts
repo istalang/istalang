@@ -116,13 +116,13 @@ describe('proposal 5 behaviour table: row by row', () => {
   });
 
   it('row 10: a Json literal is written ["a": 1, "b": [true, none]] without variant wrappers', async () => {
-    const decls = "import * as json from 'json'\nimport Json from 'json'";
+    const decls = "import * as json from '/std/json'\nimport Json from '/std/json'";
     const body = lines('const j: Json = ["a": 1, "b": [true, none]]', 'json.stringify(j)');
     expect(await mainGives('String', body, decls)).toBe('{"a":1,"b":[true,null]}');
   });
 
   it('row 11: "case Text{value}" on a Json is gone; "case String as value" binds the String', async () => {
-    const decls = "import Json from 'json'";
+    const decls = "import Json from '/std/json'";
     const oldPattern = lines(
       decls,
       'fn f(j: Json) -> String:',
@@ -141,7 +141,9 @@ describe('proposal 5 behaviour table: row by row', () => {
   });
 
   it('row 12: "Json?" is "Json"', () => {
-    const { types } = parameterTypesOf("import Json from 'json'\nfn check(a: Json, b: Json?): ()");
+    const { types } = parameterTypesOf(
+      "import Json from '/std/json'\nfn check(a: Json, b: Json?): ()",
+    );
     const [plain, optional] = types;
     expect(plain !== undefined && optional !== undefined && sameNormalForm(plain, optional)).toBe(
       true,
@@ -200,7 +202,7 @@ describe('proposal 5 behaviour table: row by row', () => {
 
   it('row 19: "fn norm(Point{x, y}) -> Float" declares a function of a Point', async () => {
     const decls = lines(
-      "import * as math from 'math'",
+      "import * as math from '/std/math'",
       'struct Point { x: Float, y: Float }',
       'fn norm(Point{x, y}) -> Float: math.sqrt(x * x + y * y)',
     );
@@ -268,32 +270,32 @@ describe('proposal 5 behaviour table: row by row', () => {
   });
 
   it('row 27: "import (a, b) from \'x\'", or "(" over lines "a" and "b", then ") from \'x\'" imports a and b', async () => {
-    const decls = lines('import (', '  Duration', '  Time', ") from 'time'");
+    const decls = lines('import (', '  Duration', '  Time', ") from '/std/time'");
     expect(await mainGives('Int', 'Duration{value: 3}.value + Time{value: 4}.value', decls)).toBe(
       7,
     );
   });
 
   it('row 28: "import a," with "b from \'x\'" on the next line is still an error', () => {
-    expect(reported(lines('import Duration,', "  Time from 'time'")).codes).toContain(
+    expect(reported(lines('import Duration,', "  Time from '/std/time'")).codes).toContain(
       parserDiagnostics.expected.code,
     );
   });
 
   it('row 29: "import a as x from \'x\'" binds the export a as x', async () => {
-    const decls = "import Duration as Span from 'time'";
+    const decls = "import Duration as Span from '/std/time'";
     expect(await mainGives('Int', 'Span{value: 12}.value', decls)).toBe(12);
   });
 
   it('row 30: "ista fmt" on a bare import too long for its line formats it parenthesized, its names filling lines', () => {
     const longBare =
-      "import approvePurchaseRequest, rejectPurchaseRequest, cancelPurchaseRequest, notifyPurchaseReviewers, ChargeVerdict from 'purchase/approval/workflow'\n";
+      "import approvePurchaseRequest, rejectPurchaseRequest, cancelPurchaseRequest, notifyPurchaseReviewers, ChargeVerdict from '/pkg/purchase/approval/workflow'\n";
     expect(formatText(longBare)).toBe(
       lines(
         'import (',
         '  approvePurchaseRequest, cancelPurchaseRequest, ChargeVerdict',
         '  notifyPurchaseReviewers, rejectPurchaseRequest',
-        ") from 'purchase/approval/workflow'",
+        ") from '/pkg/purchase/approval/workflow'",
         '',
       ),
     );

@@ -118,7 +118,7 @@ export function aliasingProgram(cases: readonly (readonly Step[])[]): {
     at % 2 === 0 ? `  const r${at} = await case${at}()` : `  const r${at} = case${at}()`,
   );
   const shown = rendered.map((_, at) => `...r${at}, -2`).join(', ');
-  const text = `import * as runtime from 'runtime'
+  const text = `import * as runtime from '/std/runtime'
 
 ${declarations}
 ${rendered.map(({ text: body }) => body).join('\n')}

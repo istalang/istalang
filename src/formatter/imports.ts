@@ -11,8 +11,11 @@
  *   comment stands by, which may be about it. A statement's own comments, which stand by its
  *   first and last items once merged, keep its first item when the `*` binds all the others: what
  *   they stand by, printed, is the item's own, so formatting again keeps it.
- * - Statements sort by path: paths from the project root or the std first, then `../` ones, the
- *   farthest first, then `./` ones. Among paths of one kind, those printed on one line come
+ * - Each path is written simplified (`simplifiedImportOf`): its `.` and `..` resolved and a
+ *   relative one as short as it is from this module's folder, never turned absolute or relative.
+ *   Statements merge and sort by the simplified path.
+ * - Statements sort by path: absolute paths first, then `../` ones, the farthest first, then `./`
+ *   ones. Among paths of one kind, those printed on one line come
  *   before those taking several, a comment above one among its lines; then a statement with `*`,
  *   then one with `* as m`, then the rest, each alphabetically by path.
  * - In a statement, `*` comes first, then each `* as m` by `m`, then the names alphabetically.
@@ -31,6 +34,8 @@ import {
   isBoundByAll,
   type ModuleDirective,
 } from '../compiler/syntax/declarations/module-directives.ts';
+import { spanIn } from '../compiler/syntax/tree/positions.ts';
+import { simplifiedImportOf } from '../foundation/language/names/import-paths.ts';
 import { compareOrdered } from '../foundation/language/values/order.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
 import { annotated } from './layout/bodies.ts';
@@ -44,9 +49,10 @@ const { group, hardline, hardlineWithoutBreakParent, ifBreak, indent, join, line
 
 /** `imports`, the module's, merged by path and sorted, one statement per line. */
 export function importBlock(printer: Printer, imports: readonly ModuleDirective[]): builders.Doc {
-  const statements = mergedByPath(imports).map((merged): Statement => {
+  const statements = mergedByPath(printer, imports).map((merged): Statement => {
     const doc = merged.length === 1 ? printer.print(merged[0]) : mergedStatement(printer, merged);
-    return { merged, doc, isOneLine: printsOnOneLine(doc, printer.width) };
+    const path = pathOf(printer, merged[0]);
+    return { merged, path, doc, isOneLine: printsOnOneLine(doc, printer.width) };
   });
   return statements
     .toSorted(compareStatements)
@@ -56,6 +62,8 @@ export function importBlock(printer: Printer, imports: readonly ModuleDirective[
 /** A statement of the block, printed, and whether it takes one line, as sorting reads it. */
 interface Statement {
   readonly merged: Merged;
+  /** Its path, simplified. */
+  readonly path: string;
   readonly doc: builders.Doc;
   readonly isOneLine: boolean;
 }
@@ -77,18 +85,19 @@ export const importPrinters: Printers<ModuleDirective | ImportItem> = {
 type Merged = readonly [ModuleDirective, ...ModuleDirective[]];
 
 /** `imports` grouped by path, in the order each path first appears (banner). */
-function mergedByPath(imports: readonly ModuleDirective[]): readonly Merged[] {
+function mergedByPath(printer: Printer, imports: readonly ModuleDirective[]): readonly Merged[] {
   const byPath = new Map<string, ModuleDirective[]>();
   const groups: Merged[] = [];
   for (const declaration of imports) {
     const alone = isAnnotated(declaration);
-    const joined = alone ? undefined : byPath.get(pathOf(declaration));
+    const path = pathOf(printer, declaration);
+    const joined = alone ? undefined : byPath.get(path);
     if (joined === undefined) {
       const started: Merged & ModuleDirective[] = [declaration];
       groups.push(started);
       // An annotated import is a group of one, which nothing joins.
       if (!alone) {
-        byPath.set(pathOf(declaration), started);
+        byPath.set(path, started);
       }
     } else {
       joined.push(declaration);
@@ -133,7 +142,7 @@ function mergedStatement(printer: Printer, merged: Merged): builders.Doc {
     first.kind === 'ImportDeclaration' ? 'import ' : 'export ',
     listed(placed, commenting),
     ' from ',
-    printer.print(first.path),
+    printedPath(printer, first),
   ];
 }
 
@@ -161,7 +170,7 @@ function statement(printer: Printer, merged: Merged): builders.Doc {
     first.kind === 'ImportDeclaration' ? 'import ' : 'export ',
     listed(placed, { commented, inside }),
     ' from ',
-    printer.print(first.path),
+    printedPath(printer, first),
   ]);
 }
 
@@ -249,8 +258,21 @@ function filledNames(names: readonly Placed[]): builders.Doc {
   );
 }
 
-function pathOf(declaration: ModuleDirective): string {
-  return declaration.path.kind === 'StringLiteral' ? declaration.path.value : '';
+/** `declaration`'s path as it prints, simplified. */
+function pathOf(printer: Printer, declaration: ModuleDirective): string {
+  const { path } = declaration;
+  return path.kind === 'StringLiteral' ? simplifiedImportOf(printer.facts.module, path.value) : '';
+}
+
+/** `declaration`'s path, simplified, in the quotes it was written in, with its comments. */
+function printedPath(printer: Printer, declaration: ModuleDirective): builders.Doc {
+  const { path } = declaration;
+  const simplified = pathOf(printer, declaration);
+  if (path.kind !== 'StringLiteral' || simplified === path.value) {
+    return printer.print(path);
+  }
+  const quote = printer.tree.source.text.charAt(spanIn(printer.tree, path.span).start);
+  return printer.withComments(path, [quote, simplified, quote]);
 }
 
 /**
@@ -259,7 +281,7 @@ function pathOf(declaration: ModuleDirective): string {
  * alphabetically by path.
  */
 function compareStatements(first: Statement, second: Statement): number {
-  const [firstPath, secondPath] = [pathOf(first.merged[0]), pathOf(second.merged[0])];
+  const [firstPath, secondPath] = [first.path, second.path];
   const [firstKind, firstDepth] = pathRank(firstPath);
   const [secondKind, secondDepth] = pathRank(secondPath);
   return (

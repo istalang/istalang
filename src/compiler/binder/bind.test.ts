@@ -187,45 +187,45 @@ describe('binding reports, once and at the name', () => {
   it.each([
     [
       'a name imported twice',
-      { main: "import a from 'lib'\nimport a from 'lib'", lib: 'fn a(): 1' },
+      { main: "import a from '/pkg/lib'\nimport a from '/pkg/lib'", lib: 'fn a(): 1' },
       d.duplicateImport,
       'a',
     ],
     [
       'an import clashing with a declaration',
-      { main: "import a from 'lib'\nfn a(): 2", lib: 'fn a(): 1' },
+      { main: "import a from '/pkg/lib'\nfn a(): 2", lib: 'fn a(): 1' },
       d.importClash,
       'a',
     ],
     [
       'an import of a private name',
-      { main: "import _hidden from 'lib'", lib: 'fn _hidden(): 1' },
+      { main: "import _hidden from '/pkg/lib'", lib: 'fn _hidden(): 1' },
       d.privateExport,
       '_hidden',
     ],
     [
       'an import the module lacks',
-      { main: "import nothing from 'lib'", lib: 'fn a(): 1' },
+      { main: "import nothing from '/pkg/lib'", lib: 'fn a(): 1' },
       d.missingExport,
       'nothing',
     ],
     [
       'a namespace member the module lacks',
-      { main: "import * as m from 'lib'\nfn f(): m.nothing()", lib: 'fn a(): 1' },
+      { main: "import * as m from '/pkg/lib'\nfn f(): m.nothing()", lib: 'fn a(): 1' },
       d.missingExport,
       'nothing',
     ],
     [
       'an imported type the prelude has',
-      { main: "import Error from 'lib'", lib: 'struct Error { text: String }' },
+      { main: "import Error from '/pkg/lib'", lib: 'struct Error { text: String }' },
       d.preludeClash,
       'Error',
     ],
     [
       "a test module's import by one that isn't",
-      { main: "import x from 'helper.test.ista'", 'helper.test.ista': 'fn x(): 1' },
+      { main: "import x from '/pkg/helper.test.ista'", 'helper.test.ista': 'fn x(): 1' },
       d.testImport,
-      "'helper.test.ista'",
+      "'/pkg/helper.test.ista'",
     ],
   ])('%s', (_, files, rule, name) => {
     expect(boundReport(files)).toEqual(reportedOnce(rule.code, name));
@@ -234,7 +234,7 @@ describe('binding reports, once and at the name', () => {
   it('lets a test module name the private declarations of the modules it imports', () => {
     const files = {
       'main.test.ista':
-        "import _hidden from 'lib'\nimport * as lib from 'lib'\nfn f(): lib._hidden()",
+        "import _hidden from '/pkg/lib'\nimport * as lib from '/pkg/lib'\nfn f(): lib._hidden()",
       lib: 'fn _hidden(): 1',
     };
     expect(boundReport(files)).toEqual(reportedNothing);
@@ -242,7 +242,7 @@ describe('binding reports, once and at the name', () => {
 
   it("lets a test module import another, and the program's other modules", () => {
     const files = {
-      'main.test.ista': "import x from 'helper.test.ista'\nimport y from 'lib'",
+      'main.test.ista': "import x from '/pkg/helper.test.ista'\nimport y from '/pkg/lib'",
       'helper.test.ista': 'fn x(): 1',
       lib: 'fn y(): 2',
     };

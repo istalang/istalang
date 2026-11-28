@@ -4,7 +4,7 @@
 # variant's fields have defaults too, a generic struct's default meets the constraints its literal
 # meets, and a constant computes a default that compile time can.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Retry:
   times: Int = 3

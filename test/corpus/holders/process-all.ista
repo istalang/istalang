@@ -3,9 +3,9 @@
 # until it returns. Returning releases what it kept, so the job still waiting is disposed, stopped
 # at its await with its cleanup run, and so is the inbox it gave the jobs, before the caller goes on.
 
-import * as runtime from 'runtime'
-import * as time from 'time'
-import Inbox from 'inbox'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
+import Inbox from '/std/inbox'
 
 struct Job { id: Int, wait: time.Duration }
 

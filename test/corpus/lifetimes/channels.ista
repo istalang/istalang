@@ -4,9 +4,9 @@
 # workers through weak references, each worker given the registry, which holds only a `WeakRef`
 # to its future; and a recursive fan-out whose calls hold their children's futures.
 
-import * as runtime from 'runtime'
-import * as time from 'time'
-import Inbox from 'inbox'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
+import Inbox from '/std/inbox'
 
 struct Ask { n: Int, reply: Inbox<Int> }
 

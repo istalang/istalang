@@ -279,7 +279,7 @@ describe('a proven variant’s fields beside its type’s members', () => {
   it('keep a private field to the module declaring it', () => {
     const lib = 'enum Secret:\n  Open\n  Kept(_code: Int)\n';
     const main =
-      "import Secret from 'lib'\nfn f(s: Secret) -> Int:\n  if s is Kept(...): s._code\n  else: 0\n";
+      "import Secret from '/pkg/lib'\nfn f(s: Secret) -> Int:\n  if s is Kept(...): s._code\n  else: 0\n";
     expect(reported(main, { lib }).codes).toContain(privateField);
   });
 });
@@ -348,7 +348,7 @@ describe('the variants a test left decide as a type would', () => {
 });
 
 describe('an edit of an enum another module reads a variant fact of', () => {
-  const header = "import Decision from 'lib'\n";
+  const header = "import Decision from '/pkg/lib'\n";
   const library = 'enum Decision { Approved, Rejected(by: String) }\n';
   const rows: readonly {
     readonly rule: string;
@@ -386,7 +386,7 @@ describe('an edit of an enum another module reads a variant fact of', () => {
 describe('a proven variant’s field read from another module', () => {
   it('runs as the module declaring the enum built it', async () => {
     const lib = 'enum Decision { Approved, Rejected(by: String) }\n';
-    const outcome = await givesImporting("import Decision from 'lib'", { lib }, [
+    const outcome = await givesImporting("import Decision from '/pkg/lib'", { lib }, [
       'const d: Decision = Decision.Rejected(by: "ann")',
       'if d is Rejected(...): d.by else: "-"',
     ]);
