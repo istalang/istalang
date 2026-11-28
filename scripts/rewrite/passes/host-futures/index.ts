@@ -20,8 +20,9 @@ import type { Declaration } from '../../../../src/compiler/syntax/declarations/i
 import { awaits } from '../../../../src/compiler/syntax/tokens/words/qualifiers.ts';
 import { spanIn } from '../../../../src/compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../../src/compiler/syntax/tree/traversal.ts';
+import { type Edit, insertion } from '../../../../src/foundation/text/edits.ts';
 import type { Span } from '../../../../src/foundation/text/span.ts';
-import { type Edit, type IstaSource, insertion, type Pass } from '../../pass.ts';
+import type { IstaSource, Pass } from '../../pass.ts';
 import { importingRuntime, runtimeImport } from '../runtime-import.ts';
 
 /** Where the std modules' sources sit, whose externs are the runtime's. */

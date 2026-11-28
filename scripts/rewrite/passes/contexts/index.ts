@@ -17,7 +17,8 @@ import type { Declaration } from '../../../../src/compiler/syntax/declarations/i
 import { awaits } from '../../../../src/compiler/syntax/tokens/words/qualifiers.ts';
 import { spanIn } from '../../../../src/compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../../src/compiler/syntax/tree/traversal.ts';
-import { insertion, type Pass, type Rewrite } from '../../pass.ts';
+import { insertion } from '../../../../src/foundation/text/edits.ts';
+import type { Pass, Rewrite } from '../../pass.ts';
 import { importingRuntime, runtimeImport } from '../runtime-import.ts';
 
 /** What `_main` is named, and what the live `main` calls. */

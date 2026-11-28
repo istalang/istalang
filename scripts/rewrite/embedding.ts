@@ -12,8 +12,8 @@
  * the file can spell its new text there. Anything else is refused with its reason, never guessed.
  */
 
+import type { Edit } from '../../src/foundation/text/edits.ts';
 import type { Span } from '../../src/foundation/text/span.ts';
-import type { Edit } from './pass.ts';
 
 /** How a file spells `text` in place of its own text under `span`; undefined if it can't. */
 type Spell = (text: string, span: Span) => string | undefined;

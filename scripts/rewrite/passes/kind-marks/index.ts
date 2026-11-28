@@ -29,10 +29,10 @@ import { nodesUnder } from '../../../../src/compiler/syntax/tree/traversal.ts';
 import type { Diagnostic } from '../../../../src/foundation/diagnostics/diagnostic.ts';
 import { persistences } from '../../../../src/foundation/language/well-known/marks.ts';
 import { isTestModulePath } from '../../../../src/foundation/language/well-known/testing.ts';
+import { applyEdits, insertion } from '../../../../src/foundation/text/edits.ts';
 import type { Span } from '../../../../src/foundation/text/span.ts';
 import { stdEnvironment } from '../../../../src/stdlib/stdlib-loader.ts';
-import { applyEdits } from '../../edits.ts';
-import { type IstaSource, insertion, type Pass, type Rewrite, readIsta } from '../../pass.ts';
+import { type IstaSource, type Pass, type Rewrite, readIsta } from '../../pass.ts';
 
 /** The errors asking the function holding them for a mark, each naming the kind second. */
 const askingForMark = [
