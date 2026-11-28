@@ -6,7 +6,7 @@
 import type { ModuleId } from '../compiler/program/module-ids.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
 import { moduleIdOfFile } from './file-loader.ts';
-import { noPackages } from './package-layout.ts';
+import { noPackages } from './packages/package-layout.ts';
 
 /** The id of the module in `file`, an absolute path, of the project at `root`. */
 export function moduleIdIn(file: string, root: string): ModuleId {

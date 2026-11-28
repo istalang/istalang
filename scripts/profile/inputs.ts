@@ -14,7 +14,8 @@ import { projectModuleId } from '../../src/compiler/program/module-ids.ts';
 import type { LocatedModule, Program } from '../../src/compiler/program/program.ts';
 import { buildProgram } from '../../src/compiler/program/program.ts';
 import { languageModules } from '../../src/foundation/language/well-known/index.ts';
-import { findProjectSources, findSources, loadProject } from '../../src/project/project.ts';
+import { loadProject } from '../../src/project/project.ts';
+import { findProjectSources, findSources } from '../../src/project/sources.ts';
 import { stdModuleSources } from '../../src/stdlib/std-sources.ts';
 import { stdEnvironment } from '../../src/stdlib/stdlib-loader.ts';
 

@@ -14,9 +14,9 @@ import { type EncodedDefinition, encodeDefinition } from '../definition/definiti
 import { packageRoot } from '../foundation/language/names/path-segments.ts';
 import { isProgramName } from '../packages/manifest.ts';
 import { fileOfModule } from '../project/file-loader.ts';
-import { readManifest } from '../project/manifests.ts';
-import { noPackages } from '../project/package-layout.ts';
 import { packageRootOf } from '../project/package-root.ts';
+import { readManifest } from '../project/packages/manifests.ts';
+import { noPackages } from '../project/packages/package-layout.ts';
 import { loadProject } from '../project/project.ts';
 import { type CliEnvironment, type ExitCode, exitCodes } from './command.ts';
 import { reportDiagnostics, reportUnloadable } from './report.ts';

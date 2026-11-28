@@ -20,7 +20,8 @@ import { diagnose } from '../src/compiler/compile.ts';
 import { isError } from '../src/foundation/diagnostics/diagnostic.ts';
 import { renderDiagnostics } from '../src/foundation/diagnostics/render.ts';
 import { memo } from '../src/foundation/structures/memo/index.ts';
-import { findProjectSources, loadProject, type Project } from '../src/project/project.ts';
+import { loadProject, type Project } from '../src/project/project.ts';
+import { findProjectSources } from '../src/project/sources.ts';
 import { slowTestTimeout } from './timeouts.ts';
 
 const examples = fileURLToPath(new URL('../examples/', import.meta.url));

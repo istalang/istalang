@@ -10,7 +10,7 @@ import process from 'node:process';
 import { describe, expect, it } from 'vitest';
 import { type ModuleId, projectModuleId, stdModuleId } from '../compiler/program/module-ids.ts';
 import { fileLoader, locateFile } from './file-loader.ts';
-import { noPackages } from './package-layout.ts';
+import { noPackages } from './packages/package-layout.ts';
 import { tempProject } from './project.test-kit.ts';
 
 const files = {

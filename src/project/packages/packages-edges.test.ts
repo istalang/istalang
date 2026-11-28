@@ -6,10 +6,12 @@
 
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { diagnose } from '../compiler/compile.ts';
-import type { ModuleId } from '../compiler/program/module-ids.ts';
-import { packageNameOf, versionOf } from '../packages/manifest.ts';
-import { lockText } from '../packages/schema/lock-text.ts';
+import { diagnose } from '../../compiler/compile.ts';
+import type { ModuleId } from '../../compiler/program/module-ids.ts';
+import { packageNameOf, versionOf } from '../../packages/manifest.ts';
+import { lockText } from '../../packages/schema/lock-text.ts';
+import { tempProject } from '../project.test-kit.ts';
+import { loadProject } from '../project.ts';
 import {
   app,
   d,
@@ -22,8 +24,6 @@ import {
   messagesOf,
   project,
 } from './packages.test-kit.ts';
-import { tempProject } from './project.test-kit.ts';
-import { loadProject } from './project.ts';
 
 const internalImport = 4027;
 const nestedIdentity = /\/lib\/d:\/lib\/e\/deep/u;

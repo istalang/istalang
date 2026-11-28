@@ -395,10 +395,12 @@ src/
                         manifest and lockfile always among its roots), file-loader.ts (the project files ModuleLoader over the root and its dependencies'
                         vendored copies, and a module's id from its file and the project's place, and back; labels from where the toolchain runs),
                         package-root.ts (the package's layout: its root, the nearest directory holding package.ista; whether a file is its own, its
-                        lockfile or a nested package's, for the scan and the loader alike; the manifest's and lockfile's files and ids), manifests.ts
-                        (the manifest and lockfile read by compiling them alone), package-layout.ts and layout-reading.ts (the package copies: the root's
-                        links resolved over the lock and vendor/, each copy's folder, mounts and label, and what doesn't match), vendor/ (where a lock
-                        entry is vendored, and the copies the lock and vendor/ give),
+                        lockfile or a nested package's, for the scan and the loader alike; the manifest's and lockfile's files and ids), sources.ts (a
+                        package's sources as every app finds them, scans kept by mtime), packages/ (manifests.ts the manifest and lockfile read by
+                        compiling them alone; package-layout.ts and layout-reading.ts the package copies: the root's links resolved over the lock and
+                        vendor/, each copy's folder, vendored files, mounts and identity, and what doesn't match), vendor/ (package-files.ts a package
+                        folder's vendored files, the one walk of what a package holds; vendored.ts where a lock entry is vendored, and the copies the
+                        lock and vendor/ give, which the loader and the package manager both resolve over),
                         toolchain-version.ts (the running toolchain's version), errno.ts (system errors)
   packages/             proposal 18 (docs/work/packages/design.md), pure, no I/O: the package model (manifest.ts names, versions, sources; lock.ts pins;
                         folders.ts a package's folder in normal form; the paths naming copies are foundation/language/names/package-paths.ts, which module ids

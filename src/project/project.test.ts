@@ -15,8 +15,9 @@ import { type ModuleId, projectModuleId, stdModuleId } from '../compiler/program
 import type { Program } from '../compiler/program/program.ts';
 import { encodeDefinition } from '../definition/definition.ts';
 import { tempProject } from './project.test-kit.ts';
-import { findProjectSources, loadProject } from './project.ts';
+import { loadProject } from './project.ts';
 import { overlaidFiles } from './project-files.ts';
+import { findProjectSources } from './sources.ts';
 
 describe('loadProject', () => {
   it('loads a std path from the std and a project path from the project, though they share a name', () => {

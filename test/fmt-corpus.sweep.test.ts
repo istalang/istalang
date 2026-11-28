@@ -22,7 +22,8 @@ import type { Program } from '../src/compiler/program/program.ts';
 import { formattableInputs, parseText } from '../src/formatter/format.test-kit.ts';
 import { formatTree } from '../src/formatter/format.ts';
 import { tempProject } from '../src/project/project.test-kit.ts';
-import { findProjectSources, loadProject } from '../src/project/project.ts';
+import { loadProject } from '../src/project/project.ts';
+import { findProjectSources } from '../src/project/sources.ts';
 import { corpusDirectory, runPrograms } from './corpus/programs.ts';
 import { slowTestTimeout } from './timeouts.ts';
 

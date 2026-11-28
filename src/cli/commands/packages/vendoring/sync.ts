@@ -19,6 +19,14 @@ import { externHeadsOf } from '../../../../compiler/program/extern-heads.ts';
 import { programModule } from '../../../../compiler/program/modules.ts';
 import type { Program } from '../../../../compiler/program/program.ts';
 import { formatText } from '../../../../formatter/format.ts';
+import {
+  type CopyPath,
+  copyAt,
+  isBelow,
+  type LinkKey,
+  linkKeyOf,
+  mountsOf,
+} from '../../../../foundation/language/names/package-paths.ts';
 import { packageRoot } from '../../../../foundation/language/names/path-segments.ts';
 import { applyEdits } from '../../../../foundation/text/edits.ts';
 import { type PackageGraph, resolveGraph } from '../../../../packages/graph/graph.ts';
@@ -27,22 +35,20 @@ import { sharingOf, withoutSharing } from '../../../../packages/graph/sharing.ts
 import { packageFolderOf } from '../../../../packages/hash.ts';
 import { type Lock, sameSource } from '../../../../packages/lock.ts';
 import type { Manifest, Source } from '../../../../packages/manifest.ts';
-import {
-  type CopyPath,
-  copyAt,
-  isBelow,
-  type LinkKey,
-  linkKeyOf,
-  mountsOf,
-} from '../../../../packages/paths.ts';
 import { lockText } from '../../../../packages/schema/lock-text.ts';
 import { type LinkChange, linkEdits } from '../../../../packages/schema/manifest-edits.ts';
 import { sourceExtension } from '../../../../project/file-loader.ts';
-import { lockFileName, manifestFileName, packageRootOf } from '../../../../project/package-root.ts';
-import { findSources, loadProject, rootManifest } from '../../../../project/project.ts';
+import {
+  lockFileName,
+  manifestFileName,
+  packageRootOf,
+  rootManifest,
+} from '../../../../project/package-root.ts';
+import { readLock, readManifest } from '../../../../project/packages/manifests.ts';
+import { loadProject } from '../../../../project/project.ts';
 import { overlaidFiles } from '../../../../project/project-files.ts';
+import { findSources } from '../../../../project/sources.ts';
 import { type CliEnvironment, type ExitCode, exitCodes } from '../../../command.ts';
-import { readLock, readManifest } from '../../../manifests.ts';
 import { PackageError, reportingPackageErrors } from './package-error.ts';
 import { graphErrorText, type PendingPackage, resolvePackages } from './resolve.ts';
 import { pruneVendor, vendorPackage } from './vendor-folders.ts';

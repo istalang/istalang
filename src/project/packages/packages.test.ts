@@ -1,17 +1,19 @@
 /**
  * A project's dependencies as the loader serves them (proposal 18, Identity, Resolution, Internal
- * modules, Lockfile), over hand-made `vendor/` folders and lockfiles: each dependency's modules are
- * named by the copy the root sees them at, its own imports resolve through its own manifest, two
- * copies of one package are two packages until a symlink makes them one, a `_` module stays its
- * package's, and a lock or `vendor/` unlike the manifests is reported, not guessed past.
+ * modules, Lockfile), over hand-made `../vendor/` folders and lockfiles: each dependency's modules
+ * are named by the copy the root sees them at, its own imports resolve through its own manifest,
+ * two copies of one package are two packages until a symlink makes them one, a `_` module stays its
+ * package's, and a lock or `../vendor/` unlike the manifests is reported, not guessed past.
  */
 
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { diagnose } from '../compiler/compile.ts';
-import type { ModuleId } from '../compiler/program/module-ids.ts';
-import { vendorFolderOf } from '../packages/hash.ts';
-import { moduleIdOfFile } from './file-loader.ts';
+import { diagnose } from '../../compiler/compile.ts';
+import type { ModuleId } from '../../compiler/program/module-ids.ts';
+import { packageFolderOf } from '../../packages/hash.ts';
+import { moduleIdOfFile } from '../file-loader.ts';
+import { tempProject } from '../project.test-kit.ts';
+import { loadProject } from '../project.ts';
 import { packageLayoutOf } from './layout-reading.ts';
 import {
   app,
@@ -25,8 +27,6 @@ import {
   messagesOf,
   project,
 } from './packages.test-kit.ts';
-import { tempProject } from './project.test-kit.ts';
-import { loadProject } from './project.ts';
 
 describe('a dependency', () => {
   it('is named by the copy the root sees it at, and resolves its own imports through its manifest', () => {
@@ -87,7 +87,7 @@ describe('two copies of one package', () => {
       forms('/lib/forms', '1.7.0', 'b'),
     ];
     const root = project(app(takes), twins);
-    const folder = join(root, vendorFolderOf(lockedOf(forms('/lib/forms', '1.7.0', 'b'))));
+    const folder = join(root, packageFolderOf(lockedOf(forms('/lib/forms', '1.7.0', 'b'))));
     const place = { root, cwd: root, packages: packageLayoutOf(root) };
     expect(moduleIdOfFile(join(folder, 'form.ista'), place)).toBe('/lib/d:/lib/forms/form');
   });
@@ -158,7 +158,7 @@ describe('the lock', () => {
     expect(messages[0]).toContain('/lib/d:/lib/e');
   });
 
-  it('that pins a copy vendor/ lacks is stale too', () => {
+  it('that pins a copy ../vendor/ lacks is stale too', () => {
     const root = project(
       app(''),
       dependencies.filter(({ copy }) => copy !== '/lib/d:/lib/e'),

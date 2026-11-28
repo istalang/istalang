@@ -1,36 +1,19 @@
 /**
- * A package's vendored files (proposal 18, Vendoring), defined once, by one walk of its folder on
- * disk: its sources as `ista check` finds them (../../../../project/project.ts), tests left out,
- * plus its manifest and its license files. What is hashed when a package is fetched, what `ista
- * verify` hashes again, and what is copied into `vendor/` are all this walk's result, so the hash
- * always states the files the compiler loads.
- *
- * A package folder holds no symbolic link anywhere: a link could stand for any file outside it, and
- * would be loaded through while hashed as something else, so the walk refuses one. A fetched commit
- * is staged on disk first, only its plain files that the vendored set could hold, each under a path
+ * A fetched package's vendored files (proposal 18, Vendoring), walked as every vendored folder is
+ * (../../../../project/vendor/package-files.ts), which a package command refuses where that walk
+ * finds a symbolic link. A fetched commit is staged on disk first, only its plain files that the vendored set could hold, each under a path
  * every platform writes as given and no two that some platform folds into one, and then walked like
  * any folder, so what the hash covers is what the disk holds, the same on every platform.
  */
 
-import {
-  lstatSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative } from 'node:path';
-import { compareOrdered } from '../../../../foundation/language/values/order.ts';
-import { testModuleSuffix } from '../../../../foundation/language/well-known/testing.ts';
+import { dirname, join } from 'node:path';
 import { isControlCharacter } from '../../../../foundation/text/code-points.ts';
 import { contentHash, type PackageFile } from '../../../../packages/hash.ts';
 import { sourceExtension } from '../../../../project/file-loader.ts';
 import { manifestFileName } from '../../../../project/package-root.ts';
-import { findSources } from '../../../../project/project.ts';
-import { slashedPath } from '../../../../project/project-files.ts';
+import { licenseName, packageFilesIn } from '../../../../project/vendor/package-files.ts';
 import { type FetchedCommit, symlinkMode, type TreeEntry } from './git.ts';
 import { PackageError } from './package-error.ts';
 
@@ -44,9 +27,6 @@ export interface StagedPackage {
   readonly dispose: () => void;
 }
 
-/** A license file's name, at a package's top: `LICENSE`, `LICENSE.md`, `COPYING`, … */
-const licenseName = /^(?:licen[cs]e|copying|unlicense|notice)(?:[.-][^/]*)?$/iu;
-
 const submoduleMode = '160000';
 
 /** A name Windows keeps for a device, whatever its extension. */
@@ -55,23 +35,15 @@ const reservedName = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/iu;
 /** A character some platform won't hold in a file name, or reads as more than a name; controls too. */
 const unwritable = /[<>:"|?*\\]/u;
 
-/** The vendored files of the package folder `folder`; refused when it holds a symbolic link. */
-export function packageFilesIn(folder: string): readonly PackageFile[] {
-  refuseLinks(folder);
-  const sources = findSources(folder, sourceExtension).filter(
-    (file) => !file.endsWith(testModuleSuffix),
-  );
-  const tops = readdirSync(folder, { withFileTypes: true }).filter(
-    (entry) => entry.isFile() && licenseName.test(entry.name),
-  );
-  const paths = new Set([
-    ...sources.map((file) => slashedPath(relative(folder, file))),
-    ...tops.map((entry) => entry.name),
-  ]);
-  return [...paths].sort(compareOrdered).map((path) => ({
-    path,
-    bytes: readFileSync(join(folder, ...path.split('/'))),
-  }));
+/** The vendored files of the package folder `folder` (project/vendor/package-files.ts); refused when it holds a symbolic link. */
+export function plainPackageFilesIn(folder: string): readonly PackageFile[] {
+  const walked = packageFilesIn(folder);
+  if (walked.kind === 'linked') {
+    throw new PackageError(
+      `${walked.link} is a symbolic link; a package is vendored as plain files.`,
+    );
+  }
+  return walked.value;
 }
 
 /** The package in `dir` of `fetched`'s commit, staged and walked; refused as a PackageError. */
@@ -94,7 +66,7 @@ export function stagedPackage(fetched: FetchedCommit, dir: string): StagedPackag
       mkdirSync(dirname(target), { recursive: true });
       writeFileSync(target, bytes[index] ?? new Uint8Array());
     }
-    const files = packageFilesIn(folder);
+    const files = plainPackageFilesIn(folder);
     if (!files.some(({ path }) => path === manifestFileName)) {
       throw new PackageError(`it has no ${manifestFileName}.`);
     }
@@ -153,17 +125,4 @@ function plainParts(path: string): readonly string[] {
     throw new PackageError(`'${path}' is no path a package may hold.`);
   }
   return parts;
-}
-
-/** Refuses a symbolic link anywhere under `folder`, which is walked without following any. */
-function refuseLinks(folder: string): void {
-  for (const entry of readdirSync(folder, { withFileTypes: true })) {
-    const path = join(folder, entry.name);
-    if (entry.isSymbolicLink() || lstatSync(path).isSymbolicLink()) {
-      throw new PackageError(`${path} is a symbolic link; a package is vendored as plain files.`);
-    }
-    if (entry.isDirectory()) {
-      refuseLinks(path);
-    }
-  }
 }

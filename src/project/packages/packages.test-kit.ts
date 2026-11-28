@@ -1,23 +1,23 @@
 /**
- * Fixtures for projects with dependencies (proposal 18): hand-made `vendor/` folders and the
+ * Fixtures for projects with dependencies (proposal 18): hand-made `../vendor/` folders and the
  * lockfile pinning them, written to a temporary project, and the diagnostics loading it reports.
  * One fixture, `d`, links its own `e` and a `forms` at another version than the root's, so tests of
  * identity, visibility and the lock share one set of packages.
  */
 
 import { join } from 'node:path';
-import { diagnose } from '../compiler/compile.ts';
-import type { ModuleId } from '../compiler/program/module-ids.ts';
-import type { Diagnostic } from '../foundation/diagnostics/diagnostic.ts';
-import type { CopyPath } from '../foundation/language/names/package-paths.ts';
-import { unreachable } from '../foundation/structures/unreachable.ts';
-import type { Span } from '../foundation/text/span.ts';
-import { vendorFolderOf } from '../packages/hash.ts';
-import type { Lock, Locked } from '../packages/lock.ts';
-import { packageNameOf, versionOf } from '../packages/manifest.ts';
-import { lockText } from '../packages/schema/lock-text.ts';
-import { tempProject } from './project.test-kit.ts';
-import { loadProject } from './project.ts';
+import { diagnose } from '../../compiler/compile.ts';
+import type { ModuleId } from '../../compiler/program/module-ids.ts';
+import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
+import type { CopyPath } from '../../foundation/language/names/package-paths.ts';
+import { unreachable } from '../../foundation/structures/unreachable.ts';
+import type { Span } from '../../foundation/text/span.ts';
+import { packageFolderOf } from '../../packages/hash.ts';
+import type { Lock, Locked } from '../../packages/lock.ts';
+import { packageNameOf, versionOf } from '../../packages/manifest.ts';
+import { lockText } from '../../packages/schema/lock-text.ts';
+import { tempProject } from '../project.test-kit.ts';
+import { loadProject } from '../project.ts';
 
 /** A package's manifest: its `name` and `version`, and its links as written lines. */
 export function manifest(name: string, version: string, ...links: string[]): string {
@@ -58,11 +58,20 @@ export function lockedOf({
   return {
     name: packageNameOf(name) ?? unreachable(`${name} is no package name`),
     version: versionOf(version) ?? unreachable(`${version} is no version`),
-    source: { kind: 'git', url: name, ref, dir: '', commit: hash.repeat(5), hash: hash.repeat(8) },
+    source: {
+      kind: 'git',
+      url: name,
+      ref,
+      dir: '',
+      commit: hash.repeat(40),
+      hash: hash.repeat(64),
+    },
   } as Locked & { readonly source: { readonly kind: 'git' } };
 }
 
-/** A project: the root's manifest and files, `vendored` in `vendor/`, and the lock pinning them. */
+/**
+ * A project: the root's manifest and files, `vendored` in `../vendor/`, and the lock pinning them.
+ */
 export function project(
   root: { readonly manifest: string; readonly files: Readonly<Record<string, string>> },
   vendored: readonly Vendored[],
@@ -70,7 +79,7 @@ export function project(
 ): string {
   const files: Record<string, string> = { 'package.ista': root.manifest, ...root.files };
   for (const dependency of vendored) {
-    const folder = vendorFolderOf(lockedOf(dependency));
+    const folder = packageFolderOf(lockedOf(dependency));
     files[`${folder}/package.ista`] = manifest(
       dependency.name,
       dependency.version,

@@ -7,8 +7,8 @@
  * - A manifest imports only from `/std`, so it is read in a program of its own, with no packages:
  *   reading the root's manifest is how the project's packages are found (layout-reading.ts), and a
  *   dependency's is read in its vendored folder the same way.
- * - The lockfile is no module of the package (file-loader.ts), so it is loaded as a root of its own
- *   under its id.
+ * - The lockfile is no module of the package (../file-loader.ts), so it is loaded as a root of its
+ *   own under its id.
  * - What resolving the packages reads (`declaredManifest`, `declaredLock`) is each file's value
  *   alone, which its text decides, so it is kept by text: an editor resolving the packages at every
  *   keystroke compiles a manifest once per edit of it. What an app reports (`readManifest`) checks
@@ -17,17 +17,17 @@
 
 import { join } from 'node:path';
 import { LRUCache } from 'lru-cache';
-import { constantReadingOf, diagnoseModule } from '../compiler/compile.ts';
-import type { ConstantCheck } from '../compiler/program/constant-checks.ts';
+import { constantReadingOf, diagnoseModule } from '../../compiler/compile.ts';
+import type { ConstantCheck } from '../../compiler/program/constant-checks.ts';
 import {
   buildProgram,
   type LocatedModule,
   type ModuleLoader,
   type Program,
-} from '../compiler/program/program.ts';
-import { isError } from '../foundation/diagnostics/diagnostic.ts';
-import type { Lock } from '../packages/lock.ts';
-import type { Manifest } from '../packages/manifest.ts';
+} from '../../compiler/program/program.ts';
+import { isError } from '../../foundation/diagnostics/diagnostic.ts';
+import type { Lock } from '../../packages/lock.ts';
+import type { Manifest } from '../../packages/manifest.ts';
 import {
   lockCheck,
   lockConstant,
@@ -35,13 +35,13 @@ import {
   manifestCheck,
   manifestConstant,
   manifestOfReading,
-} from '../packages/schema/manifest-check.ts';
-import { stdEnvironment } from '../stdlib/stdlib-loader.ts';
-import { fileLoader, locateFile } from './file-loader.ts';
+} from '../../packages/schema/manifest-check.ts';
+import { stdEnvironment } from '../../stdlib/stdlib-loader.ts';
+import { fileLoader, locateFile } from '../file-loader.ts';
+import { lockFileName, manifestFileName, rootLock, rootManifest } from '../package-root.ts';
+import { diskFiles, type ProjectFiles } from '../project-files.ts';
+import { toolchainVersion } from '../toolchain-version.ts';
 import { noPackages } from './package-layout.ts';
-import { lockFileName, manifestFileName, rootLock, rootManifest } from './package-root.ts';
-import { diskFiles, type ProjectFiles } from './project-files.ts';
-import { toolchainVersion } from './toolchain-version.ts';
 
 /** A file of the schema: none written, decoded, or with problems its program's diagnostics state. */
 export type SchemaRead<Value> =

@@ -5,22 +5,31 @@
  * copy, `/pkg`, is the project root, which a project's place gives; a project with no manifest, or
  * no links, has no copies beyond it.
  *
- * - The layout is data, read off the root's manifest, its lockfile and the vendored manifests
- *   (layout-reading.ts); what loads a module through it is the file loader's.
+ * - The layout is data, read off the root's manifest, its lockfile and the vendored folders
+ *   (layout-reading.ts); what loads a module through it is the file loader's. A dependency's copy
+ *   serves exactly its vendored files (vendor/package-files.ts), the set its hash states, so a
+ *   test module or a stray file in its folder is no module of it.
  * - Several copies may share one folder (vendoring by content), so a file's module is the copy the
  *   lock lists first among those whose folder holds it most closely (`copyHolding`).
  */
 
 import { isAbsolute, relative, sep } from 'node:path';
-import type { PackageIdentity } from '../compiler/program/program.ts';
-import { noMounts, type PackageMounts } from '../foundation/language/names/import-paths.ts';
-import { type CopyPath, rootCopy } from '../foundation/language/names/package-paths.ts';
-import type { Problem } from '../packages/schema/data-decoding.ts';
+import type { PackageIdentity } from '../../compiler/program/program.ts';
+import { noMounts, type PackageMounts } from '../../foundation/language/names/import-paths.ts';
+import { type CopyPath, rootCopy } from '../../foundation/language/names/package-paths.ts';
+import type { Problem } from '../../packages/schema/data-decoding.ts';
+
+/** Where a dependency's copy lies: its folder, and the files of it the vendored set holds. */
+export interface CopyFolder {
+  readonly folder: string;
+  /** Its vendored files' `/`-separated paths (vendor/package-files.ts), which alone it serves. */
+  readonly files: ReadonlySet<string>;
+}
 
 /** The package copies of a project beyond its root's own. */
 export interface PackageLayout {
-  /** The folder of each dependency's copy, by copy path, in the lock's order. */
-  readonly folders: ReadonlyMap<CopyPath, string>;
+  /** Where each dependency's copy lies, by copy path, in the lock's order. */
+  readonly copies: ReadonlyMap<CopyPath, CopyFolder>;
   /** The mounts each copy's manifest links, the root's (`/pkg`) included. */
   readonly mounts: PackageMounts;
   /** The package each copy is a copy of, by copy path, the root's included. */
@@ -31,7 +40,7 @@ export interface PackageLayout {
 
 /** The layout of a project with no dependencies. */
 export const noPackages: PackageLayout = {
-  folders: new Map(),
+  copies: new Map(),
   mounts: noMounts,
   identities: new Map(),
   problems: [],
@@ -48,7 +57,8 @@ export function copyHolding(
   layout: PackageLayout,
 ): { readonly copy: CopyPath; readonly folder: string; readonly path: string } | undefined {
   let held: { readonly copy: CopyPath; readonly folder: string; readonly path: string } | undefined;
-  for (const [copy, folder] of [[rootCopy, root] as const, ...layout.folders]) {
+  const folders = [...layout.copies].map(([copy, { folder }]) => [copy, folder] as const);
+  for (const [copy, folder] of [[rootCopy, root] as const, ...folders]) {
     const path = relative(folder, file);
     const inside =
       path !== '' && !path.startsWith(`..${sep}`) && path !== '..' && !isAbsolute(path);
