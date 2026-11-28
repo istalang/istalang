@@ -1,24 +1,28 @@
 /**
  * The copies the lock and `vendor/` give (proposal 18, Vendoring): where each lock entry's files
- * are on disk, and the graph's `Known` copies read there, for the resolver (packages/graph/) to
- * resolve the root's links over. This is the one home of where a vendored copy lies, which the
- * loader reads and the package manager writes (cli/commands/packages/vendoring/).
+ * are on disk, whether they still hold what the lock recorded, and the graph's `Known` copies read
+ * there, for the resolver (packages/graph/) to resolve the root's links over. This is the one home
+ * of the vendored layout, which the loader reads and the package manager writes
+ * (cli/commands/packages/vendoring/).
  *
  * - A lock entry's folder is derived from it (packages/hash.ts `packageFolderOf`): a fetched copy's
  *   in `vendor/`, a root's own `Path` package's where it lies, relative to the root.
  * - A copy whose folder holds no readable manifest, or that its driver doesn't admit, is left out,
  *   so resolving asks for it again (`needs`): the loader reports that as a lock that doesn't match,
  *   and the package manager fetches it. The loader admits what is there; the package manager only
- *   what still hashes to its entry, so `ista vendor` repairs what `ista verify` finds.
+ *   what is intact (`isIntact`: a fetched copy that still hashes to its entry, a `Path` folder that
+ *   is there), so `ista vendor` repairs what `ista verify` finds.
  */
 
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { CopyPath } from '../../foundation/language/names/package-paths.ts';
 import type { Known, KnownCopy } from '../../packages/graph/graph.ts';
-import { packageFolderOf } from '../../packages/hash.ts';
+import { contentHash, packageFolderOf } from '../../packages/hash.ts';
 import type { Lock, Locked } from '../../packages/lock.ts';
 import { declaredManifest } from '../packages/manifests.ts';
 import { diskFiles, type ProjectFiles } from '../project-files.ts';
+import { packageFilesIn } from './package-files.ts';
 
 /** Where `folder`, relative to `root` and written with `/`, lies on disk. */
 export function folderPathOf(root: string, folder: string): string {
@@ -52,4 +56,26 @@ export function vendoredKnown(
     }
   }
   return known;
+}
+
+/**
+ * The hash of the vendored files at `folder`, relative to `root`; undefined when it is missing, or
+ * holds a symbolic link, which no hash a lock records can be of.
+ */
+export function vendoredHash(root: string, folder: string): string | undefined {
+  const walked = isVendored(root, folder) ? packageFilesIn(folderPathOf(root, folder)) : undefined;
+  return walked?.kind === 'vendored' ? contentHash(walked.value) : undefined;
+}
+
+/** Whether `folder`, relative to `root`, is there. */
+export function isVendored(root: string, folder: string): boolean {
+  return existsSync(folderPathOf(root, folder));
+}
+
+/** Whether `locked`'s folder still holds what the lock recorded: its hash, or for a `Path`, itself. */
+export function isIntact(root: string, locked: Locked): boolean {
+  const folder = packageFolderOf(locked);
+  return locked.source.kind === 'git'
+    ? vendoredHash(root, folder) === locked.source.hash
+    : isVendored(root, folder);
 }

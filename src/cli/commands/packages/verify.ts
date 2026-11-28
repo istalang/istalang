@@ -13,7 +13,7 @@ import { contentHash, packageFolderOf } from '../../../packages/hash.ts';
 import type { Locked } from '../../../packages/lock.ts';
 import { lockFileName, packageRootOf } from '../../../project/package-root.ts';
 import { readLock, readManifest } from '../../../project/packages/manifests.ts';
-import { folderPathOf } from '../../../project/vendor/vendored.ts';
+import { folderPathOf, isVendored } from '../../../project/vendor/vendored.ts';
 import {
   type CliEnvironment,
   type CommandDefinition,
@@ -22,7 +22,7 @@ import {
 } from '../../command.ts';
 import { PackageError, reportingPackageErrors } from './vendoring/package-error.ts';
 import { plainPackageFilesIn } from './vendoring/package-files.ts';
-import { isVendored, vendoredFolders } from './vendoring/vendor-folders.ts';
+import { vendoredFolders } from './vendoring/vendor-folders.ts';
 
 export const defineVerifyCommand: CommandDefinition = (cli, { environment, exitWith }) => {
   cli

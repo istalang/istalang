@@ -96,18 +96,11 @@ function problemOf(error: GraphError): Problem {
 /** The layout of `graph`'s copies, each in the folder its entry of `lock` vendors it in. */
 function layoutOf(root: string, graph: PackageGraph, lock: Lock): PackageLayout {
   const copies = new Map<CopyPath, CopyFolder>();
-  const linked: CopyPath[] = [];
   for (const [copy, entry] of lock) {
-    const folder = graph.copies.has(copy) ? vendoredFolderOf(root, entry) : undefined;
-    const walked = folder === undefined ? undefined : vendoredPathsIn(folder);
-    if (folder !== undefined && walked?.kind === 'vendored') {
-      copies.set(copy, { folder, files: new Set(walked.value) });
-    } else if (walked?.kind === 'linked') {
-      linked.push(copy);
+    if (graph.copies.has(copy)) {
+      const folder = vendoredFolderOf(root, entry);
+      copies.set(copy, { folder, files: new Set(vendoredPathsIn(folder)) });
     }
-  }
-  if (linked.length > 0) {
-    return staleLayout(linked);
   }
   const manifests: [CopyPath, Manifest][] = [
     [rootCopy, graph.root],

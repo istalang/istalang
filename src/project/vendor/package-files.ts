@@ -6,8 +6,10 @@
  * result, so the hash always states the files the compiler loads.
  *
  * A package folder holds no symbolic link anywhere: a link could stand for any file outside it, and
- * would be loaded through while hashed as something else, so the walk finds none or refuses the
- * folder, naming the link, for its caller to report as it reports a refusal.
+ * would be loaded through while hashed as something else. Where files are vendored, hashed or
+ * verified (`packageFilesIn`), the walk finds none or refuses the folder, naming the link, for its
+ * caller to report as it reports a refusal. The loader reads only which files are vendored
+ * (`vendoredPathsIn`), from the kept scan: what a folder holds besides is `ista verify`'s to judge.
  */
 
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
@@ -28,11 +30,7 @@ type Walked<Value> =
   | { readonly kind: 'linked'; readonly link: string };
 
 /** The `/`-separated paths of the files the package folder `folder` vendors, sorted. */
-export function vendoredPathsIn(folder: string): Walked<readonly string[]> {
-  const link = linkIn(folder);
-  if (link !== undefined) {
-    return { kind: 'linked', link };
-  }
+export function vendoredPathsIn(folder: string): readonly string[] {
   const sources = findSources(folder, sourceExtension).filter(
     (file) => !file.endsWith(testModuleSuffix),
   );
@@ -43,21 +41,20 @@ export function vendoredPathsIn(folder: string): Walked<readonly string[]> {
     ...sources.map((file) => slashedPath(relative(folder, file))),
     ...tops.map((entry) => entry.name),
   ]);
-  return { kind: 'vendored', value: [...paths].sort(compareOrdered) };
+  return [...paths].sort(compareOrdered);
 }
 
 /** The vendored files of the package folder `folder`, their bytes read. */
 export function packageFilesIn(folder: string): Walked<readonly PackageFile[]> {
-  const walked = vendoredPathsIn(folder);
-  return walked.kind === 'linked'
-    ? walked
-    : {
-        kind: 'vendored',
-        value: walked.value.map((path) => ({
-          path,
-          bytes: readFileSync(join(folder, ...path.split('/'))),
-        })),
-      };
+  const link = linkIn(folder);
+  if (link !== undefined) {
+    return { kind: 'linked', link };
+  }
+  const files = vendoredPathsIn(folder).map((path) => ({
+    path,
+    bytes: readFileSync(join(folder, ...path.split('/'))),
+  }));
+  return { kind: 'vendored', value: files };
 }
 
 /** The first symbolic link under `folder`, walked without following any; undefined for none. */

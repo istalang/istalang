@@ -127,6 +127,9 @@
       "src/compiler/binder/entities/types.ts",
       // Namespace entities.
       "src/compiler/binder/entities/namespaces.ts",
+      // Where a vendored copy lies and whether it holds what the lock recorded (proposal 18): one
+      // home for the loader and the package manager, though only the manager asks for the hash.
+      "src/project/vendor/vendored.ts",
       // The loading core's entry and its one seam (ModuleLoader).
       "src/compiler/program/program.ts",
       // What a module asks of its host, read from its tree: apps reach trees only through the
