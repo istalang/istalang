@@ -7,9 +7,10 @@
  *
  * - A lock entry's folder is derived from it (packages/hash.ts `packageFolderOf`): a fetched copy's
  *   in `vendor/`, a root's own `Path` package's where it lies, relative to the root.
- * - A copy whose folder holds no readable manifest, or that its driver doesn't admit, is left out,
- *   so resolving asks for it again (`needs`): the loader reports that as a lock that doesn't match,
- *   and the package manager fetches it. The loader admits what is there; the package manager only
+ * - A copy whose folder holds no manifest, or that its driver doesn't admit, is left out, so
+ *   resolving asks for it again (`needs`): the loader reports that as a lock that doesn't match,
+ *   and the package manager fetches it. A copy whose manifest is there but doesn't read is
+ *   `unreadable`, with the reading that says why, which no fetch can be said to fix. The loader admits what is there; the package manager only
  *   what is intact (`vendoredStateOf`: a fetched copy that still hashes to its entry, a `Path`
  *   folder that is there), the judgement `ista verify` reports too, so `ista vendor` repairs what
  *   `ista verify` finds.

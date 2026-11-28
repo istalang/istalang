@@ -18,11 +18,11 @@ import type { CopyPath } from '../../../../foundation/language/names/package-pat
 import type { KnownCopy, PackageGraph } from '../../../../packages/graph/graph.ts';
 import { resolveGraph } from '../../../../packages/graph/graph.ts';
 import type { GraphError } from '../../../../packages/graph/link-errors.ts';
+import { rootManifestProblemOf } from '../../../../packages/graph/link-errors.ts';
 import { type PackageFile, packageFolderOf } from '../../../../packages/hash.ts';
 import { type Lock, type PinnedGit, pins } from '../../../../packages/lock.ts';
 import type { FetchedSource, Manifest } from '../../../../packages/manifest.ts';
 import { manifestFileName } from '../../../../project/package-root.ts';
-import { rootManifestProblemOf } from '../../../../project/packages/layout-reading.ts';
 import { readManifest } from '../../../../project/packages/manifests.ts';
 import type { ProjectFiles } from '../../../../project/project-files.ts';
 import { diskFiles } from '../../../../project/project-files.ts';
