@@ -13,9 +13,8 @@
  *   reach beside its tree (`../shared`), whether its loader serves the file as one of its copies'
  *   modules (file-loader.ts `fileModuleOf`): the same answer the loader gives the program.
  * - Asking makes no project: a root is read through its project's open texts where it has one,
- *   else through the disk alone.
- * - The answer is kept per document while what decided it reads alike: the manifests and
- *   lockfiles of the roots asked, as layout-reading reads them.
+ *   else through the disk alone. It is asked afresh for every request, as which roots lie above a
+ *   file is the disk's to say, and each root's layout is kept by its manifest and lockfile anyway.
  */
 
 import { dirname } from 'node:path';
@@ -27,7 +26,7 @@ import { fileModuleOf } from '../../project/file-loader.ts';
 import { manifestRootOf } from '../../project/package-root.ts';
 import { Workspace } from '../language-service/workspace.ts';
 import { projectDocuments, type ServedProject } from './locations.ts';
-import { editorView, layoutTextsOf, projectProgramLoader } from './project-loader.ts';
+import { editorView, projectProgramLoader } from './project-loader.ts';
 
 /** The projects of one server, each found by a document's URI. */
 export interface ServedProjects {
@@ -35,14 +34,6 @@ export interface ServedProjects {
   readonly of: (uri: string) => ServedProject;
   /** Every project made so far. */
   readonly all: () => readonly ServedProject[];
-}
-
-/** Which package a file belongs to, and the roots whose manifests and lockfiles decided it. */
-interface Belonging {
-  readonly root: string | undefined;
-  readonly asked: readonly string[];
-  /** Their manifests' and lockfiles' texts when it was decided. */
-  readonly texts: string;
 }
 
 /** The projects of a server whose workspace folder's package is at `root`. */
@@ -59,32 +50,18 @@ export function servedProjects(root: string): ServedProjects {
    */
   const viewOf = (packageRoot: string) =>
     editorView(packageRoot, byRoot.get(packageRoot)?.workspace.openTexts ?? new Map());
-  const textsOf = (roots: readonly string[]) =>
-    roots.map((each) => layoutTextsOf(each, viewOf(each).files)).join('\0\0');
   /** Whether the package at `packageRoot` serves `file` as a module of one of its copies. */
   const servesAsCopy = (packageRoot: string, file: string) => {
     const { files, packages } = viewOf(packageRoot);
     const found = fileModuleOf(file, { root: packageRoot, cwd: packageRoot, packages }, files);
     return typeof found !== 'string' && packageOfModule(found.id) !== rootCopy;
   };
-  const belongingOf = (file: string): Belonging => {
+  /** The root of the package `file` belongs to; undefined where no manifest is above it. */
+  const packageRootOfFile = (file: string) => {
     const nearest = manifestRootOf(dirname(file));
     const enclosing = nearest === undefined ? [] : enclosingRootsOf(nearest);
     const linking = [...enclosing, ...(nearest === root || enclosing.includes(root) ? [] : [root])];
-    const asked = [...(nearest === undefined ? [] : [nearest]), ...linking];
-    const serving = linking.find((each) => servesAsCopy(each, file));
-    return { root: serving ?? nearest, asked, texts: textsOf(asked) };
-  };
-  const belongings = new Map<string, Belonging>();
-  /** The root of the package `file` belongs to, kept while the roots that decided it read alike. */
-  const packageRootOfFile = (file: string) => {
-    const kept = belongings.get(file);
-    if (kept !== undefined && textsOf(kept.asked) === kept.texts) {
-      return kept.root;
-    }
-    const belonging = belongingOf(file);
-    belongings.set(file, belonging);
-    return belonging.root;
+    return linking.find((each) => servesAsCopy(each, file)) ?? nearest;
   };
   return {
     of: (uri) => {
