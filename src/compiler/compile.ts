@@ -35,10 +35,7 @@ import { literalDiagnostics } from './program/std-literals.ts';
 import { isMain } from './syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from './syntax/declarations/functions.ts';
 import { writtenPart } from './syntax/expressions/literals/written-parts.ts';
-import { targetNames } from './syntax/patterns/readings.ts';
-import type { VariableDeclaration } from './syntax/statements/index.ts';
-import type { SyntaxTree } from './syntax/tree/index.ts';
-import type { Identifier } from './syntax/tree/node.ts';
+import { topLevelConstant } from './syntax/statements/top-level-constants.ts';
 import { spanIn } from './syntax/tree/positions.ts';
 import type { AnyGroupings } from './syntax/types/constraints.ts';
 
@@ -198,22 +195,6 @@ export function constantReadingOf(
   const spanOf = (path: DataPath) =>
     spanIn(tree, writtenPart(declared.declaration.initializer, path).span);
   return { value: { kind: 'computed', data: dataOf(form, checker), spanOf }, imports, start };
-}
-
-/** The top-level `const` of `tree` binding `name`, with the name it binds. */
-function topLevelConstant(
-  tree: SyntaxTree,
-  name: string,
-): { readonly declaration: VariableDeclaration; readonly name: Identifier } | undefined {
-  for (const item of tree.root.items) {
-    if (item.kind === 'VariableDeclaration' && !item.isMutable) {
-      const bound = item.targets.flatMap(targetNames).find(({ text }) => text === name);
-      if (bound !== undefined) {
-        return { declaration: item, name: bound };
-      }
-    }
-  }
-  return undefined;
 }
 
 /** Whether any module of `program` has an error. */
