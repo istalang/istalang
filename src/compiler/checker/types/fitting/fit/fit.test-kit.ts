@@ -22,4 +22,5 @@ export const fittingApart: Fitting = {
   memberUnionOf: () => undefined,
   qualifierOf: () => undefined,
   varianceOf: () => [],
+  packageLabelOf: () => undefined,
 };

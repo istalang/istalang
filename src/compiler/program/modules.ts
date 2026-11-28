@@ -1,10 +1,13 @@
 /**
- * What a Program answers of a module: its roles (test, std) and what it may import or name of
- * another's privates (§13.1).
+ * What a Program answers of a module: its roles (test, std), the package it belongs to, and what
+ * it may import or name of another's privates (§13.1, proposal 18): a private (`_`) name is its
+ * module's and its package's tests', and an internal module (a `_` file or folder) its package's.
  */
 
+import { modulePlaceOf } from '../../foundation/language/names/import-paths.ts';
+import { isPrivate } from '../../foundation/language/names/naming.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import type { ModuleId } from './module-ids.ts';
+import { type ModuleId, packageOfModule } from './module-ids.ts';
 import type { Program, ProgramModule } from './program.ts';
 
 /** The module `module` of `program`; every module a phase names is one of its program's. */
@@ -29,15 +32,33 @@ export function importedModules(program: Program, module: ModuleId): readonly Mo
 }
 
 /**
- * A private name belongs to its module and to test modules directly importing that module (§13.1).
+ * A private name belongs to its module and to the test modules of its package directly importing
+ * that module (§13.1).
  */
 export function mayNamePrivate(program: Program, reader: ModuleId, owner: ModuleId): boolean {
   return reader === owner || mayImportPrivate(program, reader, owner);
 }
 
-/** Only a test with a direct import can look up private declarations through the import (§13.1). */
+/**
+ * Only a test of the same package, with a direct import, can look up private declarations through
+ * the import (§13.1): a dependent's tests see a library's public surface alone.
+ */
 export function mayImportPrivate(program: Program, reader: ModuleId, owner: ModuleId): boolean {
-  return isTestModule(program, reader) && importedModules(program, reader).includes(owner);
+  return (
+    isTestModule(program, reader) &&
+    inOnePackage(reader, owner) &&
+    importedModules(program, reader).includes(owner)
+  );
+}
+
+/** Whether two modules belong to one copy of a package. */
+export function inOnePackage(first: ModuleId, second: ModuleId): boolean {
+  return packageOfModule(first) === packageOfModule(second);
+}
+
+/** Whether module `id` is internal to its package: its file or a folder on its path starts with `_`. */
+export function isInternalModule(id: ModuleId): boolean {
+  return modulePlaceOf(id)?.path.some(isPrivate) === true;
 }
 
 /** Whether the toolchain ships `module` (`LocatedModule.isStd`); false for one `program` lacks. */

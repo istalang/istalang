@@ -1,49 +1,60 @@
 /**
  * Loads the project's modules from disk, for import paths in the toolchain's syntax (§13.1,
  * foundation/language/names/import-paths.ts): a relative path goes from the importing module's
- * folder, and an absolute one under `/pkg` from the project root; any other names no file here. A
- * module's id is its file's path from the project root under `/pkg` (module-ids.ts), so every path
- * that reaches one file names one module, and the id and the root give back the file. A file
- * outside the root, or one whose name no path segment can hold, is no module.
+ * folder, an absolute one under `/pkg` from its package's root, and one under a mount from the
+ * folder of the copy its package's manifest links there (package-layout.ts); any other names no
+ * file here. A module's id is its canonical path: its copy (`/pkg` for the project root's) and its
+ * file's path from that copy's folder (module-ids.ts), so the id and the place give back the file.
+ * A file outside every copy's folder, or one whose name no path segment can hold, is no module.
  *
- * Locating a file only checks that it is there; the loading core reads it once, when it loads the
- * module. A path to nothing, or to a directory, is simply not a module. Any other error is the
- * system refusing, and propagates for the app to report. Which files are there, and what they hold,
- * is the files seam's (project-files.ts): the disk, or open documents over it. A module's label is
- * its file's path from the directory the toolchain runs in, which is how diagnostics show it, so a
- * run below the package root (package-root.ts) prints paths that open from where it runs.
+ * - An import names a module by its id, so a file in a folder two copies share (vendoring by
+ *   content) loads once for each, as each copy's own module. A file named alone (a root an app
+ *   gives by path, an editor's document) is the module of the copy that holds it, first in the
+ *   lock's order where several do.
+ * - Locating a file only checks that it is there; the loading core reads it once, when it loads the
+ *   module. A path to nothing, or to a directory, is simply not a module. Any other error is the
+ *   system refusing, and propagates for the app to report. Which files are there, and what they
+ *   hold, is the files seam's (project-files.ts): the disk, or open documents over it.
+ * - A module's label is its file's path from the directory the toolchain runs in, which is how
+ *   diagnostics show it, so a run below the package root (package-root.ts) prints paths that open
+ *   from where it runs.
  */
 
-import { isAbsolute, relative, resolve, sep } from 'node:path';
-import {
-  importedModuleId,
-  type ModuleId,
-  moduleIdOf,
-  projectPathOf,
-} from '../compiler/program/module-ids.ts';
+import { relative, resolve, sep } from 'node:path';
+import { importedModuleId, type ModuleId, moduleIdOf } from '../compiler/program/module-ids.ts';
 import type { LocatedModule, ModuleLoader } from '../compiler/program/program.ts';
+import { modulePlaceOf } from '../foundation/language/names/import-paths.ts';
 import { packageRoot } from '../foundation/language/names/path-segments.ts';
 import { isTestModulePath } from '../foundation/language/well-known/testing.ts';
 import { memo } from '../foundation/structures/memo/index.ts';
+import { copyHolding, noPackages, type PackageLayout } from './package-layout.ts';
 import { holdsManifestIn, packageFileOf } from './package-root.ts';
 import { diskFiles, type ProjectFiles, slashedPath } from './project-files.ts';
 
 export const sourceExtension = '.ista';
 
 /**
- * Where a project's files are: its package root, `/pkg`, and the directory labels are relative to,
- * the one the toolchain runs in, so a diagnostic's path opens from there.
+ * Where a project's files are: its package root, `/pkg`; the directory labels are relative to, the
+ * one the toolchain runs in, so a diagnostic's path opens from there; and the copies of the
+ * packages it depends on, none unless given.
  */
 export interface ProjectPlace {
   readonly root: string;
   readonly cwd: string;
+  readonly packages?: PackageLayout;
 }
 
 /** The loader of the `files` of the project at `place`. */
 export function fileLoader(place: ProjectPlace, files: ProjectFiles = diskFiles): ModuleLoader {
+  const { mounts } = place.packages ?? noPackages;
   return (path, importer) => {
-    const file = filePathOf(path, importer, place.root);
-    return file === undefined ? undefined : locateFile(file, place, files);
+    const id = importedModuleId(path, importer, mounts);
+    const where = id === undefined ? undefined : whereIs(id, place);
+    if (id === undefined || where === undefined || !files.isFile(where.file)) {
+      return;
+    }
+    const found = moduleIn(id, where, place, files);
+    return typeof found === 'string' ? undefined : found;
   };
 }
 
@@ -74,56 +85,85 @@ export function fileModuleOf(
   if (!files.isFile(file)) {
     return 'missing';
   }
-  const names = namesOf(file, place);
-  if (names === undefined) {
-    const path = relative(place.root, file);
-    return path === '..' || path.startsWith(`..${sep}`) || isAbsolute(path) ? 'outside' : 'unnamed';
+  const held = copyHolding(file, place.root, packageRoot, place.packages ?? noPackages);
+  if (held === undefined) {
+    return 'outside';
   }
-  const belongs = packageFileOf(file, place.root, holdsManifestIn(files));
-  return belongs === 'own' ? { ...names, read: () => files.read(file) } : belongs;
+  const id = moduleIdIn(held.copy, held.path);
+  return id === undefined ? 'unnamed' : moduleIn(id, { file, folder: held.folder }, place, files);
 }
 
-/** What a located module is called, which its file and the project root alone decide. */
+/** Where a module's file is, and the folder of the copy holding it. */
+interface ModuleFile {
+  readonly file: string;
+  readonly folder: string;
+}
+
+/** The module `id` in its file, which is there, or why that file is no module of its package. */
+function moduleIn(
+  id: ModuleId,
+  { file, folder }: ModuleFile,
+  place: ProjectPlace,
+  files: ProjectFiles,
+): LocatedModule | 'lockfile' | 'nested' {
+  const belongs = packageFileOf(file, folder, holdsManifestIn(files));
+  return belongs === 'own'
+    ? { ...namesOf(id, file, place.cwd), read: () => files.read(file) }
+    : belongs;
+}
+
+/** What a located module is called, which its id, its file and where the toolchain runs decide. */
 type ModuleNames = Omit<LocatedModule, 'read'>;
 
 /**
- * Each file's names, by project place, then file: an editor locates every root of its project at
- * every keystroke, and making an id and a relative path per file was most of a build's time.
+ * Each module's names, by the directory labels are relative to, then module and file: an editor
+ * locates every root of its project at every keystroke, and making a relative path per file was
+ * most of a build's time.
  */
-const located = new Map<string, Map<string, ModuleNames | undefined>>();
+const located = new Map<string, Map<string, ModuleNames>>();
 
-function namesOf(file: string, { root, cwd }: ProjectPlace): ModuleNames | undefined {
-  const byFile = memo(located, `${root}\0${cwd}`, () => new Map<string, ModuleNames | undefined>());
-  return memo(byFile, file, () => {
-    const id = moduleIdOfFile(file, root);
-    return id === undefined
-      ? undefined
-      : { id, label: relative(cwd, file), isTest: isTestModulePath(file) };
-  });
+function namesOf(id: ModuleId, file: string, cwd: string): ModuleNames {
+  const byFile = memo(located, cwd, () => new Map<string, ModuleNames>());
+  return memo(byFile, `${id}\0${file}`, () => ({
+    id,
+    label: relative(cwd, file),
+    isTest: isTestModulePath(file),
+  }));
 }
 
-/** The id of the module in `file`, an absolute path, in the project at `root`; undefined for none. */
-export function moduleIdOfFile(file: string, root: string): ModuleId | undefined {
-  const path = relative(root, file);
-  return moduleIdOf(`${packageRoot}/${withoutExtension(slashedPath(path))}`);
+/** The id of the module at `path`, a file's path from its copy's folder; undefined for none. */
+function moduleIdIn(copy: string, path: string): ModuleId | undefined {
+  return moduleIdOf(`${copy}/${withoutExtension(slashedPath(path))}`);
+}
+
+/** The id of the module in `file`, an absolute path, in the project at `place`; undefined for none. */
+export function moduleIdOfFile(file: string, place: ProjectPlace): ModuleId | undefined {
+  const held = copyHolding(file, place.root, packageRoot, place.packages ?? noPackages);
+  return held === undefined ? undefined : moduleIdIn(held.copy, held.path);
+}
+
+/** Where the file of the module `id` is at `place`; undefined for a module of no copy it has. */
+function whereIs(id: ModuleId, place: ProjectPlace): ModuleFile | undefined {
+  const location = modulePlaceOf(id);
+  if (location === undefined) {
+    return;
+  }
+  const folder =
+    location.copy === packageRoot ? place.root : place.packages?.folders.get(location.copy);
+  return folder === undefined
+    ? undefined
+    : { folder, file: `${resolve(folder, ...location.path)}${sourceExtension}` };
 }
 
 /**
- * The file holding the module `id` of the project at `root`, an absolute path; `undefined` for a
+ * The file holding the module `id` of the project at `place`, an absolute path; `undefined` for a
  * module that isn't a project file.
  */
-export function fileOfModule(id: ModuleId, root: string): string | undefined {
-  const path = projectPathOf(id);
-  return path === undefined ? undefined : `${resolve(root, path)}${sourceExtension}`;
-}
-
-/** The file a path names, or `undefined` when it names no project module. */
-function filePathOf(path: string, importer: ModuleId, projectRoot: string): string | undefined {
-  const id = importedModuleId(path, importer);
-  return id === undefined ? undefined : fileOfModule(id, projectRoot);
+export function fileOfModule(id: ModuleId, place: ProjectPlace): string | undefined {
+  return whereIs(id, place)?.file;
 }
 
 /** A path as an import names it: without the `.ista` it implies. A root may lack it. */
-export function withoutExtension(path: string): string {
+function withoutExtension(path: string): string {
   return path.endsWith(sourceExtension) ? path.slice(0, -sourceExtension.length) : path;
 }

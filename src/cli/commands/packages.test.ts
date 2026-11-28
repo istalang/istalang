@@ -60,14 +60,13 @@ describe('ista check', () => {
     expect(run.out).toContain(`${join('..', 'top.ista')}:1:21: error 5001`);
   });
 
-  it("leaves out a nested package's folder and the lockfile", async () => {
+  it("leaves out a nested package's folder, and checks the lockfile as a lockfile", async () => {
     const root = project({ ...nested, 'package-lock.ista': 'not even a module\n' });
     const run = await ista(root, 'check');
     expect(run.code).toBe(1);
     expect(run.out).toContain('outer-broken.ista:1:21: error 5001');
     expect(run.out).not.toContain('inner-broken');
-    expect(run.out).not.toContain('package-lock');
-    expect(run.out).toContain('1 error, 0 warnings.');
+    expect(run.out).toContain('package-lock.ista:1:1: error 6011');
   });
 
   it('checks a nested package as its own root when it runs inside it', async () => {

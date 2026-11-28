@@ -46,12 +46,12 @@ export const defineFmtCommand: CommandDefinition = (cli, { environment, exitWith
 function fmt(files: readonly string[], check: boolean, environment: CliEnvironment): ExitCode {
   const { cwd } = environment;
   const named = files.length > 0 ? files : findProjectSources(cwd);
-  const { program, unloadable } = loadProject(cwd, named);
+  const { program, named: modules, unloadable } = loadProject(cwd, named);
   if (unloadable.length > 0) {
     reportUnloadable(unloadable, environment.writeError);
     return exitCodes.couldNotRun;
   }
-  const results = program.roots.map((id) => {
+  const results = modules.map((id) => {
     const path = resolve(cwd, programModule(program, id).tree.source.path);
     const { tree } = programModule(program, id);
     return {

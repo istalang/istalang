@@ -8,13 +8,29 @@
  */
 
 import { dirname, join, resolve, sep } from 'node:path';
+import { projectModuleId } from '../compiler/program/module-ids.ts';
 import { diskFiles, type ProjectFiles } from './project-files.ts';
 
+/** The manifest's module, at a package's root, which names its file too. */
+const manifestModule = 'package';
+
+/** The lockfile's name, at the root package's root, which names its file too. */
+const lockModule = 'package-lock';
+
 /** The manifest's file, at a package's root. */
-export const manifestFileName = 'package.ista';
+export const manifestFileName = `${manifestModule}.ista`;
 
 /** The lockfile's file, at the root package's root. */
-export const lockFileName = 'package-lock.ista';
+export const lockFileName = `${lockModule}.ista`;
+
+/** A package's manifest, as a module of that package. */
+export const rootManifest = projectModuleId(manifestModule);
+
+/**
+ * The root's lockfile, as the module the lock reader (manifests.ts) loads it as; no import path
+ * names it (file-loader.ts).
+ */
+export const rootLock = projectModuleId(lockModule);
 
 /**
  * What a file under a package's root is to that package: one of its files, its lockfile, or a file

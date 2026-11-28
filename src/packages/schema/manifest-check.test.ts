@@ -7,17 +7,17 @@
 
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { readManifest } from '../../cli/manifests.ts';
 import { constantReadingOf, diagnoseModule } from '../../compiler/compile.ts';
 import {
   type Reported,
   reportedIn,
-  reportedNothing,
   reportedOnce,
 } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { textOf } from '../../foundation/text/span.ts';
+import { readManifest } from '../../project/manifests.ts';
+import { rootManifest } from '../../project/package-root.ts';
 import { tempProject } from '../../project/project.test-kit.ts';
-import { loadProject, rootManifest } from '../../project/project.ts';
+import { loadProject } from '../../project/project.ts';
 import { linkProblemOf } from '../graph/link-errors.ts';
 import { key } from '../graph/packages.test-kit.ts';
 import { rootCopy } from '../paths.ts';
@@ -63,7 +63,7 @@ function reported(text: string): Reported {
 }
 
 describe('a manifest', () => {
-  it('that states its values well reports nothing and reads back as it is written', () => {
+  it('that states its values well reports only its links unvendored, and reads back as written', () => {
     const text = manifestText(
       ...required,
       'homepage: "https://acme.example"',
@@ -78,7 +78,8 @@ describe('a manifest', () => {
     const root = manifestProject(text);
     const { program } = loadProject(root, [join(root, 'package.ista')]);
     const { source, diagnostics } = diagnoseModule(program, rootManifest);
-    expect(reportedIn(source, diagnostics)).toEqual(reportedNothing);
+    // No lock pins the links and no vendor/ folder holds them: a stale lock, at the links.
+    expect(reportedIn(source, diagnostics).codes).toEqual([packageDiagnostics.staleLock.code]);
     const read = readManifest(root);
     const manifest = read.kind === 'read' ? read.value : undefined;
     expect(manifest?.homepage).toBe('https://acme.example');

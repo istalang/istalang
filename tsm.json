@@ -500,6 +500,8 @@
       "src/compiler/checker/diagnostics=11"
     ],
     "max-exports-for": [
+      // A module's identity: its constructors, its readers, and the mounts an import resolves through.
+      "src/compiler/program/module-ids.ts=12",
       // The cursor's regions, one shape per kind side by side: a new kind is one more constructor here.
       "src/compiler/parser/cursor/regions.ts=11",
       // The Type union, its variants and their constructors: normalized at construction, in one place.

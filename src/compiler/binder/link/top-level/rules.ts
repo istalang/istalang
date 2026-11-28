@@ -1,13 +1,14 @@
 /**
  * What a module's top level must keep against the rest of the program, checked once its imports
  * are linked (§10.2, §13.1, §18): its names don't reuse the prelude's, but for functions, which join
- * its overloads; and only a test module imports `testing`, or another test module, so production
+ * its overloads; a module internal to a package is imported by that package's modules alone; and
+ * only a test module imports `testing`, or another test module, so production
  * code can never install a mock.
  */
 
 import { isPrimitiveName, primitiveNames } from '../../../../foundation/language/primitives.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
-import { isTestModule } from '../../../program/modules.ts';
+import { type ModuleId, packageOfModule } from '../../../program/module-ids.ts';
+import { inOnePackage, isInternalModule, isTestModule } from '../../../program/modules.ts';
 import type { Program } from '../../../program/program.ts';
 import type { Bindings } from '../../bindings.ts';
 import { binderDiagnostics } from '../../diagnostics.ts';
@@ -64,6 +65,25 @@ export function reusesPrelude(
     return true;
   }
   return shared !== entity && !(entity.kind === 'functions' && shared.kind === 'functions');
+}
+
+/**
+ * Reports each import or re-export by `id` of a module internal to another package (proposal 18):
+ * the path is what is refused, so a name a module of that package re-exports stays public.
+ */
+export function checkInternalImports(program: Program, id: ModuleId, links: ModuleLinks): void {
+  const module = program.modules.get(id);
+  for (const [declaration, imported] of module?.directiveTargets ?? []) {
+    if (isInternalModule(imported) && !inOnePackage(id, imported)) {
+      links.diagnostics.push(
+        binderDiagnostics.internalImport(
+          declaration.path.span,
+          imported,
+          packageOfModule(imported),
+        ),
+      );
+    }
+  }
 }
 
 /** Reports each import of `testing` or of a test module by `id`, unless `id` is a test module. */

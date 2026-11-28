@@ -91,9 +91,12 @@ export function importedModuleId(
     : moduleIdOf(spelledModulePlace({ copy, path: target.path }));
 }
 
-/** The copy of the package holding module `id` (`/std`, `/pkg`, `/lib/a`); undefined for none. */
-export function packageOfModule(id: ModuleId): string | undefined {
-  return modulePlaceOf(id)?.copy;
+/**
+ * The copy of the package holding module `id` (`/std`, `/pkg`, `/lib/a`). A module no path names
+ * (an unsaved buffer) imports as the root package does, so it is the root's.
+ */
+export function packageOfModule(id: ModuleId): string {
+  return modulePlaceOf(id)?.copy ?? packageRoot;
 }
 
 /** The id of a module no path names, by the editor URI that stands for it. */

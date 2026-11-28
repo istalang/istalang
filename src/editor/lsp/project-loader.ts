@@ -16,6 +16,7 @@
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import type { LocatedModule } from '../../compiler/program/program.ts';
 import { fileOfModule } from '../../project/file-loader.ts';
+import { packageLayoutOf } from '../../project/layout-reading.ts';
 import { findProjectSources, loadProject } from '../../project/project.ts';
 import { overlaidFiles } from '../../project/project-files.ts';
 import type { OpenTexts, ProgramLoader } from '../language-service/workspace.ts';
@@ -23,9 +24,10 @@ import type { OpenTexts, ProgramLoader } from '../language-service/workspace.ts'
 /** The loader of the project at `root`. */
 export function projectProgramLoader(root: string): ProgramLoader {
   return (open, previous) => {
+    const place = { root, cwd: root, packages: packageLayoutOf(root) };
     const texts = new Map(
       [...open].flatMap(([module, text]) => {
-        const file = fileOfModule(module, root);
+        const file = fileOfModule(module, place);
         return file === undefined ? [] : [[file, text] as const];
       }),
     );

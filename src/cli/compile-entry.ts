@@ -14,10 +14,10 @@ import { type EncodedDefinition, encodeDefinition } from '../definition/definiti
 import { packageRoot } from '../foundation/language/names/path-segments.ts';
 import { isProgramName } from '../packages/manifest.ts';
 import { fileOfModule } from '../project/file-loader.ts';
+import { readManifest } from '../project/manifests.ts';
 import { packageRootOf } from '../project/package-root.ts';
 import { loadProject } from '../project/project.ts';
 import { type CliEnvironment, type ExitCode, exitCodes } from './command.ts';
-import { readManifest } from './manifests.ts';
 import { reportDiagnostics, reportUnloadable } from './report.ts';
 
 /** The program `ista run` and `ista build` take when none is named. */
@@ -48,10 +48,10 @@ export function compiledEntry(
   if ('exit' in located) {
     return located;
   }
-  const { program, unloadable } = loadProject(environment.cwd, [located.path], {
+  const { program, named, unloadable } = loadProject(environment.cwd, [located.path], {
     root: located.root,
   });
-  const [root] = program.roots;
+  const [root] = named;
   if (root === undefined) {
     reportUnloadable(unloadable, environment.writeError);
     return { exit: exitCodes.couldNotRun };
@@ -96,7 +96,7 @@ function entryFileOf(
   const name = entry ?? defaultProgram;
   const module = programEntryOf(programs, name);
   const id = module === undefined ? undefined : moduleIdOf(module);
-  const file = id === undefined ? undefined : fileOfModule(id, root);
+  const file = id === undefined ? undefined : fileOfModule(id, { root, cwd });
   if (file === undefined) {
     const named = [...programs.keys()];
     environment.writeError(
