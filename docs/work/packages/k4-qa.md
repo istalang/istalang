@@ -8,7 +8,7 @@ last_updated: 2026-11-28
 tags: [proposal-18, packages, qa]
 ---
 
-# K4 QA — pkg18k4-dava
+# K4 QA — pkg18k4-qa
 
 VERDICT: pass
 

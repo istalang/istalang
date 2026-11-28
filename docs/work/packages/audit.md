@@ -152,7 +152,7 @@ absolute file URLs.
 - *Default:* an import under a reserved root that has no meaning yet (`/test`, `/bin`, …) is an
   error.
 
-**Plan review (2026-11-28, `review-pkg18-vute.md`), the human's answers:**
+**Plan review (2026-11-28, `plan-review.md`), the human's answers:**
 - Nested mounts are spelled `/lib/a:/lib/b` in identities and chained keys. Every path starts with
   `/` or `.`, and a trailing `/` is ignored.
 - Sharing renames are printed with no prompt; an incompatible symlink is an error.

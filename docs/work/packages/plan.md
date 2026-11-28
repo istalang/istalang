@@ -12,7 +12,7 @@ tags: [proposal-18, packages, planning]
 
 Contract: [proposal 18](../../proposals/done/18-packages.md), audited in [audit.md](audit.md). Design and
 ownership: [design.md](design.md). Scope and acceptance: [phases.md](phases.md). The plan review is
-in [review-pkg18-vute.md](review-pkg18-vute.md).
+in [plan-review.md](plan-review.md).
 
 **Process.** Six phases plus integration. Each phase runs in its own worktree on the `packages`
 integration branch.
