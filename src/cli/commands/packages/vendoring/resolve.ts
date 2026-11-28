@@ -26,7 +26,7 @@ import { diskFiles } from '../../../../project/project-files.ts';
 import { isIntact, vendoredHash, vendoredKnown } from '../../../../project/vendor/vendored.ts';
 import { commitOf, fetchCommit, type Remote } from './git.ts';
 import { PackageError } from './package-error.ts';
-import { stagedPackage } from './package-files.ts';
+import { stagedPackage } from './staged-package.ts';
 
 /** A package fetched for a folder of `vendor/` that doesn't hold it yet. */
 export interface PendingPackage {

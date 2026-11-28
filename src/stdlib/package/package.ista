@@ -2,7 +2,7 @@
 # root's lockfile, `package-lock.ista`. Each is an ordinary module exporting one constant of these
 # types, `const package = Package: …` and `const lock = Lock: …`, which the toolchain reads by
 # compiling it. What the types can't state (a semver `version`, a link key's form) the toolchain
-# checks beside them (src/packages/manifest-check.ts).
+# checks beside them (src/packages/schema/codec/, reported by src/packages/schema/manifest-check.ts).
 
 # A package's manifest: who it is, what it builds with, and where its dependencies come from.
 struct Package:

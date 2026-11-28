@@ -35,7 +35,7 @@ import { sharingOf, withoutSharing } from '../../../../packages/graph/sharing.ts
 import { packageFolderOf } from '../../../../packages/hash.ts';
 import { type Lock, sameSource } from '../../../../packages/lock.ts';
 import type { Manifest, Source } from '../../../../packages/manifest.ts';
-import { lockText } from '../../../../packages/schema/lock-text.ts';
+import { lockText } from '../../../../packages/schema/codec/lock.ts';
 import { type LinkChange, linkEdits } from '../../../../packages/schema/manifest-edits.ts';
 import { sourceExtension } from '../../../../project/file-loader.ts';
 import {

@@ -14,15 +14,10 @@ import type { ConstantData, DataPath } from '../../foundation/language/values/co
 import type { Span } from '../../foundation/text/span.ts';
 import type { Lock } from '../lock.ts';
 import type { Manifest } from '../manifest.ts';
-import { decodeLock, decodeManifest, programEntryPath } from './codec.ts';
+import { decodeLock, lockConstant } from './codec/lock.ts';
+import { decodeManifest, manifestConstant, programEntryPath } from './codec/manifest.ts';
 import type { Decoded, Problem } from './data-decoding.ts';
 import { packageDiagnostics } from './diagnostics.ts';
-
-/** The constant a manifest exports. */
-export const manifestConstant = 'package';
-
-/** The constant a lockfile exports. */
-export const lockConstant = 'lock';
 
 type Decode<Value> = (data: ConstantData) => Decoded<Value>;
 

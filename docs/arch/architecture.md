@@ -405,15 +405,24 @@ src/
                         folder's vendored files, the one walk of what a package holds; vendored.ts where a lock entry is vendored, and the copies the
                         lock and vendor/ give, which the loader and the package manager both resolve over),
                         toolchain-version.ts (the running toolchain's version), errno.ts (system errors)
-  packages/             spec §13.2 (docs/work/packages/design.md), pure, no I/O: the package model (manifest.ts names, versions, sources; lock.ts pins;
-                        folders.ts a package's folder in normal form; the paths naming copies are foundation/language/names/package-paths.ts, which module ids
-                        share), hash.ts (content hash, vendor folder), graph/ (resolution, a dependency's Path links read against its pin, symlinks, lock staleness, sharing,
-                        link errors), schema/ (the /std/package schema's TypeScript side: codec.ts decodes a manifest's or lock's data with every check its
-                        types can't state, schema-text.ts the one writer of its source, lock-text.ts a lock through it, manifest-edits.ts a root manifest's links edited entry by entry over its tree, manifest-check.ts the constant checks a program reports them by,
-                        diagnostics.ts the 6000 block); manifests arrive as data the compiler read (program/constant-checks.ts)
+  packages/             the package system's pure core (spec §13.2), no I/O: the package model (names, versions, sources, pins and their
+                        identity; package folders in normal form; the paths naming copies are foundation/language/names/package-paths.ts,
+                        which module ids share), hashing and the vendor folder a lock entry names, graph/ (resolution over the copies a
+                        driver knows, symlinks, lock staleness, sharing, link errors), schema/ (the /std/package schema's TypeScript side:
+                        codec/ reads and writes each schema type side by side, every check its types can't state in its decoder; the one
+                        writer of schema source; root-manifest link edits over the tree; the constant checks a program reports problems
+                        by; the 6000 block); manifests arrive as data the compiler read (program/constant-checks.ts)
   codegen/              a Definition as one JavaScript ES module (docs/arch/codegen.md): emit.ts (the entry), calling-convention.ts (`runsOnFrames`: which entries are written over a frame record), entry.ts (one entry as one function), instructions.ts (one writer per instruction), primitives.ts (inline primitive operations), literal.ts
   live/                 the `istalang/live` entry (program.ts): a built program's module default-exports `program(…)` over its Definition's text and code, which a host starts by key, on the std's natives; it reaches the run through `runtime/program.ts` and no Node built-in
-  cli/                  main.ts executable, cli.ts root, command.ts (the command seam), compile-entry.ts (the program a command runs or builds), directory-store.ts (the InstanceStore of --store), host-module.ts (the host externs of --host), report.ts (diagnostics output), log-lines.ts (a log record as one line of JSON), manifests.ts (a package's manifest and the root's lockfile, read through compile.ts's `constantReadingOf`), commands/ (build, check, fmt, init, lsp, run, test; packages/ the package manager: add, remove, update, vendor, verify, over vendoring/: sync.ts the steps they share, decided in memory and written only once all succeed, resolve.ts the fetch-and-resolve driver of the one resolver, git.ts the system `git` (the trust boundary: git's protocol allow-list, HTTPS and SSH, local repositories only for the root's own links; no option-like URL or ref; no credential prompt for a host a dependency names), package-files.ts the one walk that defines a package's vendored files (what is hashed at fetch, hashed again by verify and copied into `vendor/`; it refuses symbolic links), vendor-folders.ts writing, checking by hash and pruning `vendor/`, package-error.ts the one error channel, reported at the command's edge)
+  cli/                  main.ts executable, cli.ts root, command.ts (the command seam), compile-entry.ts (the program a command runs or
+                        builds), directory-store.ts (the InstanceStore of --store), host-module.ts (the host externs of --host), report.ts
+                        (diagnostics output), log-lines.ts (a log record as one line of JSON), commands/ (one module per subcommand;
+                        packages/ the package manager: add, remove, update, vendor and verify over vendoring/, which decides every change in
+                        memory and writes once all of it succeeds, drives the one resolver by fetching, stages fetched packages for the
+                        vendored walk of project/vendor/, writes and prunes `vendor/`, and holds the trust boundary with git: its protocol
+                        allow-list (HTTPS and SSH; local repositories only for those the root names), no option-like URL or ref, no
+                        credential prompt for a host only a dependency names; one error channel, reported at the command's edge).
+                        A package's manifest and the root's lockfile are read in project/packages/.
 test/corpus/            shared .ista corpus (spec examples, valid/invalid cases) used by every phase
 ```
 
@@ -426,7 +435,7 @@ cli · editor/vscode-client              the apps (composition roots); nothing i
                                         imports of the server only editor/lsp/client-protocol.ts, what both sides speak beyond LSP
 editor/lsp                              the language server, a composition root that `ista lsp` runs
 editor/language-service · formatter     tooling; language-service imports no Node built-in
-packages                                the package manager's pure core (§13.2); imports only foundation/language · structures
+packages                                the package system's pure core (§13.2); imports foundation, syntax, program types, formatter
 project                                 a project on disk: its sources and the loaders reading them
 compiler/compile ─▶ lowering ─▶ checker ─▶ binder ─▶ program ─▶ parser ─▶ scanner ─▶ syntax
 compiler/compile ─▶ alias-rewrites ─▶ checker · program

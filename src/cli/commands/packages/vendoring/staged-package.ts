@@ -1,9 +1,10 @@
 /**
- * A fetched package's vendored files (proposal 18, Vendoring), walked as every vendored folder is
- * (../../../../project/vendor/package-files.ts), which a package command refuses where that walk
- * finds a symbolic link. A fetched commit is staged on disk first, only its plain files that the vendored set could hold, each under a path
- * every platform writes as given and no two that some platform folds into one, and then walked like
- * any folder, so what the hash covers is what the disk holds, the same on every platform.
+ * A fetched package staged on disk (proposal 18, Vendoring): its commit's plain files that the
+ * vendored set could hold, each under a path every platform writes as given and no two that some
+ * platform folds into one, then walked as every vendored folder is
+ * (../../../../project/vendor/package-files.ts), so what the hash covers is what the disk holds,
+ * the same on every platform. A package command refuses a package where that walk finds a
+ * symbolic link.
  */
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';

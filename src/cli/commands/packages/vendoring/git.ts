@@ -12,8 +12,7 @@
  * - A URL or ref starting with `-` would be read as an option, so it is refused.
  * - Git may ask for credentials only for a repository the root names: a host only a dependency
  *   names gets no prompt to phish with.
- * A URL with no scheme names a host (`github.com/owner/repo`) and is fetched over HTTPS; an
- * scp-like `user@host:path` is SSH, as Git reads it.
+ * How a URL reads, with a scheme, scp-like or a bare host, is packages/remote-urls.ts's.
  *
  * A commit is fetched into a bare repository of its own, named by `--git-dir` so no inherited
  * `GIT_DIR` redirects it, and read from its object store, never checked out: no hook, filter or
@@ -27,6 +26,7 @@ import { join } from 'node:path';
 import { env } from 'node:process';
 import { prerelease, rsort, valid } from 'semver';
 import { isFullCommit } from '../../../../packages/lock.ts';
+import { fetchedUrlOf } from '../../../../packages/remote-urls.ts';
 import { PackageError } from './package-error.ts';
 
 /** How far a remote is trusted: whether the root names the repository, or only a dependency does. */
@@ -48,8 +48,6 @@ export interface TreeEntry {
 /** A Git file mode that marks a symbolic link. */
 export const symlinkMode = '120000';
 
-const scpRemote = /^[^/@:]+@[^/:]+:/u;
-const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//u;
 const commitName = /^[0-9a-f]{7,40}$/u;
 /** A server's answer to a fetch by commit name it doesn't serve, which a fetch of its refs may. */
 const unservedCommit =
@@ -68,7 +66,7 @@ function remoteUrlOf(url: string): string {
   if (url === '' || url.startsWith('-')) {
     throw new PackageError(`'${url}' is no repository URL the package manager fetches.`);
   }
-  return hasScheme.test(url) || scpRemote.test(url) ? url : `https://${url}`;
+  return fetchedUrlOf(url);
 }
 
 function checkedRef(ref: string): string {

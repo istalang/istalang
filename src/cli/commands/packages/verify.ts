@@ -1,7 +1,7 @@
 /**
  * `ista verify`: check the root package's `vendor/` against its lock (proposal 18, Vendoring),
  * typically in CI, so a hand edit to a vendored file is caught: every fetched copy's folder is
- * there, its vendored files (the one walk, vendoring/package-files.ts, which also refuses a
+ * there, its vendored files (the one walk, project/vendor/package-files.ts, which also refuses a
  * symbolic link) hash to the lock's hash, and its manifest names the lock's name and version. A
  * package folder no entry names is reported too, since `ista vendor` would prune it.
  *
@@ -21,7 +21,7 @@ import {
   exitCodes,
 } from '../../command.ts';
 import { PackageError, reportingPackageErrors } from './vendoring/package-error.ts';
-import { plainPackageFilesIn } from './vendoring/package-files.ts';
+import { plainPackageFilesIn } from './vendoring/staged-package.ts';
 import { vendoredFolders } from './vendoring/vendor-folders.ts';
 
 export const defineVerifyCommand: CommandDefinition = (cli, { environment, exitWith }) => {

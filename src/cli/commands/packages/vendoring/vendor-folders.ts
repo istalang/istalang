@@ -2,7 +2,7 @@
  * The `vendor/` folder of a root package (proposal 18, Vendoring), as the package manager writes,
  * checks and prunes it. A package folder's name (packages/hash.ts `packageFolderOf`) is an index,
  * never proof of what it holds: a folder already there is kept only when its vendored files
- * (package-files.ts) hash to what was fetched, and is written again otherwise, so `ista vendor`
+ * (staged-package.ts) hash to what was fetched, and is written again otherwise, so `ista vendor`
  * repairs what `ista verify` reports. No folder is written through a symbolic link. A folder is
  * written beside its final place and renamed into it, so a failed write never leaves half a
  * package behind.

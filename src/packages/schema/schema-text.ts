@@ -17,18 +17,25 @@ type SchemaType = 'Package' | 'Source' | 'Lock' | 'Locked' | 'Pinned';
 /** A struct's or a variant's fields, by name, in the order they are written. */
 type WrittenFields = readonly (readonly [string, WrittenValue])[];
 
-/** A value of the schema as source writes it. */
+/**
+ * A value of the schema as source writes it. It is the codec's (codec/) output, beside the
+ * `ConstantData` its decoders read: written source names each struct's and variant's type, for the
+ * imports and the `Type:` it writes, which data read back has no need of.
+ */
 export type WrittenValue =
   | { readonly kind: 'string'; readonly value: string }
   | { readonly kind: 'struct'; readonly type: SchemaType; readonly fields: WrittenFields }
-  | {
-      readonly kind: 'variant';
-      /** Its enum, or undefined for a variant named bare, where its enum is the type expected. */
-      readonly type: SchemaType | undefined;
-      readonly name: string;
-      readonly fields: WrittenFields;
-    }
+  | WrittenVariant
+  | { readonly kind: 'list'; readonly items: readonly WrittenValue[] }
   | { readonly kind: 'map'; readonly entries: readonly (readonly [string, WrittenValue])[] };
+
+/** A variant of an enum the schema declares, as source writes it. */
+export interface WrittenVariant {
+  readonly kind: 'variant';
+  readonly type: SchemaType;
+  readonly name: string;
+  readonly fields: WrittenFields;
+}
 
 /** The formatted source of a module exporting `const <constant> = <value>`. */
 export function schemaModuleText(
@@ -40,9 +47,12 @@ export function schemaModuleText(
   return formatText(text) ?? unreachable('A schema module written from values parses.');
 }
 
-/** `value` as source on one line, for an edit to place among a module's own lines. */
-export function writtenValueText(value: Exclude<WrittenValue, { kind: 'struct' | 'map' }>): string {
-  return valueText(value, '');
+/**
+ * `variant` as source on one line, named bare (`Git(…)`) where its enum is the type expected, for
+ * an edit to place among a module's own lines without importing the enum.
+ */
+export function bareVariantText(variant: WrittenVariant): string {
+  return variantText(variant, '', '');
 }
 
 /** `text` as the schema writes a String. */
@@ -57,11 +67,10 @@ function valueText(value: WrittenValue, indent: string): string {
       return stringLiteralOf(value.value);
     case 'struct':
       return `${value.type}:${blockText(value.fields, `${indent}  `, (name) => name)}`;
-    case 'variant': {
-      const given = value.fields.map(([name, field]) => `${name}: ${valueText(field, indent)}`);
-      const qualifier = value.type === undefined ? '' : `${value.type}.`;
-      return `${qualifier}${value.name}(${given.join(', ')})`;
-    }
+    case 'variant':
+      return variantText(value, `${value.type}.`, indent);
+    case 'list':
+      return `[${value.items.map((item) => valueText(item, indent)).join(', ')}]`;
     case 'map':
       return value.entries.length === 0
         ? '[:]'
@@ -71,6 +80,12 @@ function valueText(value: WrittenValue, indent: string): string {
       return unhandled;
     }
   }
+}
+
+/** `variant` as its call, after `qualifier`: its enum and a `.`, or nothing. */
+function variantText(variant: WrittenVariant, qualifier: string, indent: string): string {
+  const given = variant.fields.map(([name, field]) => `${name}: ${valueText(field, indent)}`);
+  return `${qualifier}${variant.name}(${given.join(', ')})`;
 }
 
 /** The entries of an indented value, each on a line of its own at `indent`. */
@@ -90,10 +105,9 @@ function typesIn(value: WrittenValue): readonly SchemaType[] {
       return [];
     case 'struct':
     case 'variant':
-      return [
-        ...(value.type === undefined ? [] : [value.type]),
-        ...value.fields.flatMap(([, field]) => typesIn(field)),
-      ];
+      return [value.type, ...value.fields.flatMap(([, field]) => typesIn(field))];
+    case 'list':
+      return value.items.flatMap(typesIn);
     case 'map':
       return value.entries.flatMap(([, entry]) => typesIn(entry));
     default: {
