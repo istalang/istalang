@@ -62,9 +62,7 @@ export function matchValue(
   const compared = { type: context.expression(value, part.type), node: value };
   const { taken } = equalityOf(context, { type: part.type, node: undefined }, compared);
   if (!taken) {
-    walk.report(
-      typeMismatchOf(span, part.type, compared.type, context.checker.fitting.packageLabelOf),
-    );
+    walk.report(typeMismatchOf(span, part.type, compared.type, context.checker.fitting.packageOf));
   }
   return equalTest(part, value, false);
 }

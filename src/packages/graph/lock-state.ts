@@ -6,9 +6,9 @@
  * the graph's.
  */
 
+import type { CopyPath } from '../../foundation/language/names/package-paths.ts';
 import { compareOrdered } from '../../foundation/language/values/order.ts';
 import { type Lock, type Locked, sameLocked } from '../lock.ts';
-import type { CopyPath } from '../paths.ts';
 import type { PackageGraph } from './graph.ts';
 
 /** Where a written lock and a graph disagree, each list sorted by copy path. */

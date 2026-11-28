@@ -10,6 +10,7 @@ import process from 'node:process';
 import { describe, expect, it } from 'vitest';
 import { type ModuleId, projectModuleId, stdModuleId } from '../compiler/program/module-ids.ts';
 import { fileLoader, locateFile } from './file-loader.ts';
+import { noPackages } from './package-layout.ts';
 import { tempProject } from './project.test-kit.ts';
 
 const files = {
@@ -30,7 +31,7 @@ function idOfFile(path: string): ModuleId {
 describe('fileLoader', () => {
   it('takes a relative path from the importing file and an absolute one from the project root', () => {
     const root = tempProject(files);
-    const load = fileLoader({ root, cwd: root });
+    const load = fileLoader({ root, cwd: root, packages: noPackages });
     const importer = idOfFile('deep/inner/m.ista');
     expect(load('../../a', importer)?.id).toBe(idOfFile('a.ista'));
     expect(load('./sib', importer)?.id).toBe(idOfFile('deep/inner/sib.ista'));
@@ -41,15 +42,16 @@ describe('fileLoader', () => {
     'resolves the `.` and `..` of %j by position',
     (path) => {
       const root = tempProject(files);
-      expect(fileLoader({ root, cwd: root })(path, idOfFile('deep/inner/m.ista'))?.id).toBe(
-        idOfFile('a.ista'),
-      );
+      expect(
+        fileLoader({ root, cwd: root, packages: noPackages })(path, idOfFile('deep/inner/m.ista'))
+          ?.id,
+      ).toBe(idOfFile('a.ista'));
     },
   );
 
   it("returns the file's text, labelled by its path from the project root", () => {
     const root = tempProject(files);
-    const load = fileLoader({ root, cwd: root });
+    const load = fileLoader({ root, cwd: root, packages: noPackages });
     const loaded = load('/pkg/a', idOfFile('deep/x.ista'));
     expect(loaded?.read()).toBe('fn a(): 1');
     expect(loaded?.label).toBe('a.ista');
@@ -59,14 +61,17 @@ describe('fileLoader', () => {
 
   it('identifies a module by its path from the project root', () => {
     const root = tempProject(files);
-    const loaded = fileLoader({ root, cwd: root })('./inner/m', idOfFile('deep/x.ista'));
+    const loaded = fileLoader({ root, cwd: root, packages: noPackages })(
+      './inner/m',
+      idOfFile('deep/x.ista'),
+    );
     expect(loaded?.id).toBe('/pkg/deep/inner/m');
     expect(loaded?.label).toBe(join('deep', 'inner', 'm.ista'));
   });
 
   it('names one module by every path that reaches its file', () => {
     const root = tempProject(files);
-    const load = fileLoader({ root, cwd: root });
+    const load = fileLoader({ root, cwd: root, packages: noPackages });
     const fromX = load('../a', idOfFile('deep/x.ista'));
     const fromRoot = load('/pkg/a', idOfFile('deep/x.ista'));
     expect(fromX?.id).toBe(fromRoot?.id);
@@ -97,35 +102,45 @@ describe('fileLoader', () => {
     ['C:/x'],
   ])('names nothing with %j', (path) => {
     const root = tempProject(files);
-    expect(fileLoader({ root, cwd: root })(path, idOfFile('deep/x.ista'))).toBeUndefined();
+    expect(
+      fileLoader({ root, cwd: root, packages: noPackages })(path, idOfFile('deep/x.ista')),
+    ).toBeUndefined();
   });
 
   it('locates no module in a file outside the root, or one no path segment can name', () => {
     const root = tempProject({ ...files, 'odd name.ista': '' });
-    expect(locateFile(join(root, '..', 'elsewhere.ista'), { root, cwd: root })).toBeUndefined();
-    expect(locateFile(join(root, 'odd name.ista'), { root, cwd: root })).toBeUndefined();
+    expect(
+      locateFile(join(root, '..', 'elsewhere.ista'), { root, cwd: root, packages: noPackages }),
+    ).toBeUndefined();
+    expect(
+      locateFile(join(root, 'odd name.ista'), { root, cwd: root, packages: noPackages }),
+    ).toBeUndefined();
   });
 
   it('locates a file without reading it, leaving the read to the loading core', ({ skip }) => {
     skip(process.getuid?.() === 0, 'root reads files regardless of their permissions');
     const root = tempProject(files);
     chmodSync(join(root, 'a.ista'), 0o000);
-    const located = locateFile(join(root, 'a.ista'), { root, cwd: root });
+    const located = locateFile(join(root, 'a.ista'), { root, cwd: root, packages: noPackages });
     expect(located?.id).toBe(idOfFile('a.ista'));
     expect(() => located?.read()).toThrow(permissionDenied);
   });
 
   it('names nothing relative to a module that is not a file', () => {
     const root = tempProject(files);
-    expect(fileLoader({ root, cwd: root })('./a', stdModuleId('time'))).toBeUndefined();
+    expect(
+      fileLoader({ root, cwd: root, packages: noPackages })('./a', stdModuleId('time')),
+    ).toBeUndefined();
   });
 
   it('names nothing where the file is missing or is a directory', () => {
     const root = tempProject(files);
     mkdirSync(join(root, 'folder.ista'));
-    const load = fileLoader({ root, cwd: root });
+    const load = fileLoader({ root, cwd: root, packages: noPackages });
     expect(load('./missing', idOfFile('a.ista'))).toBeUndefined();
     expect(load('./folder', idOfFile('a.ista'))).toBeUndefined();
-    expect(locateFile(join(root, 'deep'), { root, cwd: root })).toBeUndefined();
+    expect(
+      locateFile(join(root, 'deep'), { root, cwd: root, packages: noPackages }),
+    ).toBeUndefined();
   });
 });

@@ -5,8 +5,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import type { CopyPath } from '../../foundation/language/names/package-paths.ts';
 import type { Lock, Locked } from '../lock.ts';
-import type { CopyPath } from '../paths.ts';
 import type { PackageGraph } from './graph.ts';
 import { lockOf, staleEntriesOf } from './lock-state.ts';
 import { git, manifest, type Registry, resolveFully } from './packages.test-kit.ts';

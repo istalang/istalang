@@ -25,6 +25,7 @@ import {
 } from './file-loader.ts';
 import { packageLayoutOf } from './layout-reading.ts';
 import { lockfileAt } from './manifests.ts';
+import type { PackageLayout } from './package-layout.ts';
 import {
   manifestFileName,
   packageFileOf,
@@ -162,6 +163,11 @@ export interface ProjectOptions {
   readonly previous?: Program | undefined;
   /** Roots no file holds, such as an editor's unsaved buffers, loaded beside the paths. */
   readonly buffers?: readonly LocatedModule[];
+  /**
+   * The packages `files` lay out (layout-reading.ts), where the app has read them already, as an
+   * editor does to place its open documents; read from `files` by default.
+   */
+  readonly packages?: PackageLayout;
 }
 
 /**
@@ -174,10 +180,10 @@ export interface ProjectOptions {
 export function loadProject(
   cwd: string,
   paths: readonly string[],
-  { files = diskFiles, root, std, previous, buffers = [] }: ProjectOptions = {},
+  { files = diskFiles, root, std, previous, buffers = [], packages: given }: ProjectOptions = {},
 ): Project {
   const packageRoot = root ?? packageRootOf(cwd, files);
-  const packages = packageLayoutOf(packageRoot, files);
+  const packages = given ?? packageLayoutOf(packageRoot, files);
   const place = { root: packageRoot, cwd: resolve(cwd), packages };
   const loader = fileLoader(place, files);
   const roots = paths.map((path) => ({
@@ -205,7 +211,7 @@ export function loadProject(
         lockCheck(rootLock),
       ],
       mounts: packages.mounts,
-      packageLabels: packages.labels,
+      packages: packages.identities,
     },
     previous,
   );

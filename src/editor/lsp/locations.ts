@@ -33,8 +33,8 @@ import { lineMapOf } from '../../foundation/text/line-map.ts';
 import type { SourceText } from '../../foundation/text/source-text.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import { fileOfModule, moduleIdOfFile } from '../../project/file-loader.ts';
-import { packageLayoutOf } from '../../project/layout-reading.ts';
-import type { Workspace } from '../language-service/workspace.ts';
+import type { OpenTexts, Workspace } from '../language-service/workspace.ts';
+import { editorView } from './project-loader.ts';
 
 /** The project a server serves: its workspace, and the documents its modules are. */
 export interface ServedProject {
@@ -54,12 +54,13 @@ const stdProtocol = `${stdScheme}:`;
 const stdExtension = '.ista';
 
 /**
- * The documents of the project at `root`, its dependencies' vendored files among them, placed as
- * the packages on disk lay them out (package-layout.ts): a file two copies share is the document of
- * the one the lock lists first.
+ * The documents of the project at `root`, its dependencies' vendored files among them, placed by
+ * the packages the editor's view lays out (project-loader.ts `editorView`), over the texts `open`
+ * gives, the workspace's now: a file two copies share is the document of the one the lock lists
+ * first.
  */
-export function projectDocuments(root: string): Documents {
-  const place = () => ({ root, cwd: root, packages: packageLayoutOf(root) });
+export function projectDocuments(root: string, open: () => OpenTexts): Documents {
+  const place = () => ({ root, cwd: root, packages: editorView(root, open()).packages });
   return {
     moduleOf: (uri) => {
       const url = new URL(uri);

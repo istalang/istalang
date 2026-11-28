@@ -11,10 +11,10 @@
  */
 
 import { resolve } from 'node:path';
+import type { CopyPath } from '../../foundation/language/names/package-paths.ts';
 import type { Known, KnownCopy } from '../../packages/graph/graph.ts';
 import { vendorFolderOf } from '../../packages/hash.ts';
 import type { Lock, Locked } from '../../packages/lock.ts';
-import type { CopyPath } from '../../packages/paths.ts';
 import { declaredManifest } from '../manifests.ts';
 import { diskFiles, type ProjectFiles } from '../project-files.ts';
 

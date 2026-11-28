@@ -20,6 +20,7 @@ import type {
 import type { Entries } from '../../../foundation/structures/memo/entries/index.ts';
 import type { VariantEntity } from '../../binder/entities/types.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
+import type { PackageIdentity } from '../../program/program.ts';
 import type { StdLiterals } from '../../program/std-literals.ts';
 import type { RequiredAssociatedType } from '../../syntax/declarations/associated-types.ts';
 import type { Field } from '../../syntax/declarations/fields.ts';
@@ -115,8 +116,8 @@ export interface ConstraintNote {
  */
 export interface ProgramInputs {
   readonly mayNamePrivate: (reader: ModuleId, owner: ModuleId) => boolean;
-  /** The name and version of the package copy holding `module`, as the program's packages give. */
-  readonly packageLabelOf: (module: ModuleId) => string | undefined;
+  /** The package the copy holding `module` is a copy of, as the program's packages give. */
+  readonly packageOf: (module: ModuleId) => PackageIdentity | undefined;
   readonly stdLiterals: () => StdLiterals;
   /** `module`'s top-level items, as its tree holds them. */
   readonly itemsOf: (module: ModuleId) => SyntaxTree['root']['items'];

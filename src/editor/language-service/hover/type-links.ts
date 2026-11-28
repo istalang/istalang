@@ -6,8 +6,8 @@
  */
 
 import type { Checker } from '../../../compiler/checker/check.ts';
-import { nominalsIn } from '../../../compiler/checker/types/parts/type-parts.ts';
 import type { Type } from '../../../compiler/checker/types/type/index.ts';
+import { nominalsIn } from '../../../compiler/checker/types/type/type-children.ts';
 import { type DeclaringName, declaringNameOf } from '../reading/declaring-node.ts';
 
 /** A declared type a hover names, by its name, and where it is declared. */

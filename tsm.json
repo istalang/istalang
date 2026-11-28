@@ -500,8 +500,12 @@
       "src/compiler/checker/diagnostics=11"
     ],
     "max-exports-for": [
-      // A module's identity: its constructors, its readers, and the mounts an import resolves through.
-      "src/compiler/program/module-ids.ts=12",
+      // The one path home: its syntax, where a module lies, resolving through mounts, simplifying.
+      "src/foundation/language/names/import-paths.ts=12",
+      // The paths that name package copies: three brands, the one reader of each, and how copies chain.
+      "src/foundation/language/names/package-paths.ts=13",
+      // The one walk over a type's parts, its rebuilding, and the questions asked by walking it.
+      "src/compiler/checker/types/type/type-children.ts=11",
       // The cursor's regions, one shape per kind side by side: a new kind is one more constructor here.
       "src/compiler/parser/cursor/regions.ts=11",
       // The Type union, its variants and their constructors: normalized at construction, in one place.

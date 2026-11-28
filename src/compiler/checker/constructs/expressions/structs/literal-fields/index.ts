@@ -255,9 +255,7 @@ function complete(
   if (completion.kind === 'open' && expected !== undefined) {
     const found = inference.solution();
     const given = shape.typeOf(parameters.map((parameter) => found.get(parameter) ?? errorType));
-    context.report(
-      typeMismatchOf(node.span, expected, given, context.checker.fitting.packageLabelOf),
-    );
+    context.report(typeMismatchOf(node.span, expected, given, context.checker.fitting.packageOf));
     return undefined;
   }
   if (completion.kind === 'open') {

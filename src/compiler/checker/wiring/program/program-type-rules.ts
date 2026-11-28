@@ -157,7 +157,7 @@ export function programTypeRules(
     ...instantiationsIn(checker),
     shapeOf: (type, include) => layouts.nominalShapeOf(type, include),
     ...futures,
-    packageLabelOf: checker.inputs.packageLabelOf,
+    packageOf: checker.inputs.packageOf,
   };
   return { typeRules, fitting };
 }

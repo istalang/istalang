@@ -38,6 +38,7 @@ import {
 } from '../packages/schema/manifest-check.ts';
 import { stdEnvironment } from '../stdlib/stdlib-loader.ts';
 import { fileLoader, locateFile } from './file-loader.ts';
+import { noPackages } from './package-layout.ts';
 import { lockFileName, manifestFileName, rootLock, rootManifest } from './package-root.ts';
 import { diskFiles, type ProjectFiles } from './project-files.ts';
 import { toolchainVersion } from './toolchain-version.ts';
@@ -51,7 +52,7 @@ export type SchemaRead<Value> =
 /** The manifest of the package at `root`. */
 export function readManifest(root: string, files: ProjectFiles = diskFiles): SchemaRead<Manifest> {
   const file = join(root, manifestFileName);
-  const place = { root, cwd: root };
+  const place = { root, cwd: root, packages: noPackages };
   const manifest = files.isFile(file) ? locateFile(file, place, files) : undefined;
   if (manifest === undefined) {
     return { kind: 'none' };
@@ -82,9 +83,11 @@ export function readLock(root: string, files: ProjectFiles = diskFiles): SchemaR
   if (lockfile === undefined) {
     return { kind: 'none' };
   }
-  const program = schemaProgram(lockfile, fileLoader({ root, cwd: root }, files), [
-    lockCheck(rootLock),
-  ]);
+  const program = schemaProgram(
+    lockfile,
+    fileLoader({ root, cwd: root, packages: noPackages }, files),
+    [lockCheck(rootLock)],
+  );
   return readOf(program, lockOfReading(constantReadingOf(program, rootLock, lockConstant)));
 }
 
@@ -139,7 +142,7 @@ export function declaredManifest(
   root: string,
   files: ProjectFiles = diskFiles,
 ): Manifest | undefined {
-  const place = { root, cwd: root };
+  const place = { root, cwd: root, packages: noPackages };
   const file = join(root, manifestFileName);
   const manifest = files.isFile(file) ? locateFile(file, place, files) : undefined;
   return manifest === undefined
@@ -154,7 +157,12 @@ export function declaredLock(root: string, files: ProjectFiles = diskFiles): Loc
   const lockfile = lockfileAt(root, files);
   return lockfile === undefined
     ? undefined
-    : declaredValue(lockfile, fileLoader({ root, cwd: root }, files), lockConstant, lockOfReading);
+    : declaredValue(
+        lockfile,
+        fileLoader({ root, cwd: root, packages: noPackages }, files),
+        lockConstant,
+        lockOfReading,
+      );
 }
 
 function readOf<Value>(program: Program, value: Value | undefined): SchemaRead<Value> {

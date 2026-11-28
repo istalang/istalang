@@ -25,7 +25,10 @@ export interface OpenDocument {
 }
 
 /** The corpus project's documents, by which its client's URIs and modules read into each other. */
-export const corpusDocumentsOf = projectDocuments(corpusDirectory);
+/** No document open: the corpus as it is on disk, one view of it for every test. */
+const corpusNothingOpen = new Map();
+
+export const corpusDocumentsOf = projectDocuments(corpusDirectory, () => corpusNothingOpen);
 
 /** Every corpus module, by its file's URI, then every std module, by its document's (`uriOf`). */
 export const corpusDocuments: readonly OpenDocument[] = [

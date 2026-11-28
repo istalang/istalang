@@ -9,12 +9,7 @@
  * segment holds, so a package's own folder `lib/` is never taken for its mount `/lib/…`.
  */
 
-import {
-  chainSeparator,
-  mountOf as mountIn,
-  packageRoot,
-  stdRoot,
-} from '../foundation/language/names/path-segments.ts';
+import { isPathSegment, packageRoot, reservedRoots, stdRoot } from './path-segments.ts';
 
 declare const mountBrand: unique symbol;
 declare const linkKeyBrand: unique symbol;
@@ -29,16 +24,22 @@ export type LinkKey = string & { readonly [linkKeyBrand]: true };
 /** One copy of a package, as the root sees it: `/pkg`, `/std`, a mount, or a chain of them. */
 export type CopyPath = string & { readonly [copyPathBrand]: true };
 
+/** Why a text is no mount or link key. */
+interface NoMount {
+  readonly kind: 'malformed' | 'reservedRoot';
+}
+
 /** A text read as a link key: the key, or why it is none. */
-type LinkKeyReading =
-  | { readonly kind: 'key'; readonly key: LinkKey }
-  | { readonly kind: 'malformed' | 'reservedRoot' };
+type LinkKeyReading = { readonly kind: 'key'; readonly key: LinkKey } | NoMount;
+
+/** What joins a copy of a package to the mount of a package nested in it: `/lib/a:/lib/b`. */
+const chainSeparator = ':';
 
 /** The root package's own copy. */
 export const rootCopy = packageRoot as CopyPath;
 
 /** The standard library's copy, shared by every package. */
-const stdCopy = stdRoot as CopyPath;
+export const stdCopy = stdRoot as CopyPath;
 
 /** `text` as a link key, its mounts normalized, or why it is none. */
 export function linkKeyOf(text: string): LinkKeyReading {
@@ -53,9 +54,40 @@ export function linkKeyOf(text: string): LinkKeyReading {
   return { kind: 'key', key: mounts.join(chainSeparator) as LinkKey };
 }
 
-function mountOf(text: string): Mount | { readonly kind: 'malformed' | 'reservedRoot' } {
-  const reading = mountIn(text);
-  return reading.kind === 'mount' ? (reading.mount as Mount) : { kind: reading.kind };
+/** `text` read as a mount, `/<root>/<name>` with a trailing `/` dropped, or why it is none. */
+export function mountOf(text: string): Mount | NoMount {
+  const parts = (text.endsWith('/') ? text.slice(0, -1) : text).split('/');
+  const [empty, root, name, ...rest] = parts;
+  if (
+    empty !== '' ||
+    root === undefined ||
+    name === undefined ||
+    rest.length > 0 ||
+    !isPathSegment(root) ||
+    !isPathSegment(name)
+  ) {
+    return { kind: 'malformed' };
+  }
+  return reservedRoots.has(root) ? { kind: 'reservedRoot' } : (`/${root}/${name}` as Mount);
+}
+
+/**
+ * `text` split where it chains mounts: the copy path its parts before the last spell, exactly and
+ * in their normal form (none for no chain), and its last part; undefined where a part before the
+ * last is no mount spelled so.
+ */
+export function chainOf(
+  text: string,
+): { readonly outer: CopyPath | undefined; readonly last: string } | undefined {
+  const parts = text.split(chainSeparator);
+  const last = parts.pop() ?? '';
+  if (parts.length === 0) {
+    return { outer: undefined, last };
+  }
+  const key = linkKeyOf(parts.join(chainSeparator));
+  return key.kind === 'key' && key.key === parts.join(chainSeparator)
+    ? { outer: copyAt(key.key), last }
+    : undefined;
 }
 
 /** The mounts a link key or a copy path chains, outermost first; none for `/pkg` and `/std`. */

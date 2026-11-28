@@ -13,7 +13,7 @@ import {
 } from '../../compiler/program/module-ids.ts';
 import { projectDocuments } from './locations.ts';
 
-const documents = projectDocuments('/project');
+const documents = projectDocuments('/project', () => new Map());
 
 describe("a module's document URI", () => {
   it("is a std module's name with `.ista`, a file's URL and a buffer's URI, each read back", () => {

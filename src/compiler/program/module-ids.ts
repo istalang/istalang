@@ -17,9 +17,13 @@
 import {
   importPathOf,
   modulePlaceOf,
+  noMounts,
+  type PackageMounts,
+  placeOfImport,
   resolvedImportPath,
   spelledModulePlace,
 } from '../../foundation/language/names/import-paths.ts';
+import { type CopyPath, rootCopy } from '../../foundation/language/names/package-paths.ts';
 import { packageRoot, stdRoot } from '../../foundation/language/names/path-segments.ts';
 import { stdModulePath } from '../../foundation/language/well-known/std-paths.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
@@ -61,16 +65,6 @@ export function moduleIdOf(path: string): ModuleId | undefined {
 }
 
 /**
- * The mounts of each copy of a package a program holds: by the copy (`/pkg`, `/lib/a`), each mount
- * its package links (`/lib/forms`) with the copy that link gives, symlinks followed. Only the
- * packages' manifests can say them; a program with no packages has none.
- */
-export type PackageMounts = ReadonlyMap<string, ReadonlyMap<string, string>>;
-
-/** The mounts of a program with no packages. */
-export const noMounts: PackageMounts = new Map();
-
-/**
  * The id of the module that the import path `path`, written in the module `importer`, names in
  * the toolchain's path syntax (§13.1), through the mounts `mounts` give; undefined when it names no
  * module's path. Whether such a module exists is the loaders' to say.
@@ -82,21 +76,18 @@ export function importedModuleId(
 ): ModuleId | undefined {
   const read = importPathOf(path);
   const target = read === undefined ? undefined : resolvedImportPath(importer, read);
-  if (target === undefined || target.path.length === 0) {
-    return;
-  }
-  const copy = target.kind === 'place' ? target.copy : mounts.get(target.from)?.get(target.mount);
-  return copy === undefined
+  const place = target === undefined ? undefined : placeOfImport(target, mounts);
+  return place === undefined || place.path.length === 0
     ? undefined
-    : moduleIdOf(spelledModulePlace({ copy, path: target.path }));
+    : moduleIdOf(spelledModulePlace(place));
 }
 
 /**
  * The copy of the package holding module `id` (`/std`, `/pkg`, `/lib/a`). A module no path names
  * (an unsaved buffer) imports as the root package does, so it is the root's.
  */
-export function packageOfModule(id: ModuleId): string {
-  return modulePlaceOf(id)?.copy ?? packageRoot;
+export function packageOfModule(id: ModuleId): CopyPath {
+  return modulePlaceOf(id)?.copy ?? rootCopy;
 }
 
 /** The id of a module no path names, by the editor URI that stands for it. */

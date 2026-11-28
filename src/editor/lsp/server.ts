@@ -55,10 +55,8 @@ const providers: readonly Provider[] = [
 export function serveLanguage(connection: Connection, cwd: string): void {
   connection.onInitialize((params) => {
     const root = projectRootOf(params, cwd);
-    const project = {
-      workspace: new Workspace(projectProgramLoader(root)),
-      documents: projectDocuments(root),
-    };
+    const workspace = new Workspace(projectProgramLoader(root));
+    const project = { workspace, documents: projectDocuments(root, () => workspace.openTexts) };
     syncDocuments(connection, project);
     for (const provider of providers) {
       provider.register(connection, project, params.capabilities);
