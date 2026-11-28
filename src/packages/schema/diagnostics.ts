@@ -99,4 +99,22 @@ export const packageDiagnostics = defineDiagnostics('packages', {
     code: 6020,
     message: (entry: string) => `No module of this package is named '${entry}'.`,
   },
+  invalidFolder: {
+    code: 6021,
+    message: (dir: string) =>
+      `'${dir}' is no folder here: write it relative, with '/', inside the repository for Git.`,
+  },
+  invalidCommit: {
+    code: 6022,
+    message: (commit: string) => `'${commit}' is no full commit name: a pin names 40 hex digits.`,
+  },
+  invalidHash: {
+    code: 6023,
+    message: (hash: string) => `'${hash}' is no content hash: a pin names 64 hex digits.`,
+  },
+  pathOutsideRepository: {
+    code: 6024,
+    message: (key: string) =>
+      `'${key}' names a folder outside its package's repository: a Path link stays inside it.`,
+  },
 });

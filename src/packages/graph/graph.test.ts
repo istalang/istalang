@@ -10,7 +10,15 @@ import { describe, expect, it } from 'vitest';
 import type { Manifest, Source } from '../manifest.ts';
 import { type CopyPath, mountsOf, rootCopy } from '../paths.ts';
 import { copyOf, type Known, type Resolution, resolveGraph } from './graph.ts';
-import { git, key, manifest, type Registry, resolveFully, symlink } from './packages.test-kit.ts';
+import {
+  folder,
+  git,
+  key,
+  manifest,
+  type Registry,
+  resolveFully,
+  symlink,
+} from './packages.test-kit.ts';
 
 const root = (links: Readonly<Record<string, Source>>) =>
   manifest('github.com/acme/app', '1.0.0', links);
@@ -204,6 +212,41 @@ describe('cycles', () => {
         kind: 'sourceCycle',
         site: { writtenIn: '/lib/a:/lib/b', key: key('/lib/a') },
         chain: ['/lib/a', '/lib/a:/lib/b', '/lib/a:/lib/b:/lib/a'],
+      },
+    ]);
+  });
+});
+
+describe('path links', () => {
+  const monorepo: Registry = new Map([
+    [
+      'mono#main:app',
+      manifest('github.com/owner/mono/app', '1.0.0', { '/lib/shared': folder('../shared') }),
+    ],
+    ['mono#mono#main:shared', manifest('github.com/owner/mono/shared', '1.0.0')],
+    ['escape#main', manifest('github.com/owner/escape', '1.0.0', { '/lib/up': folder('../up') })],
+    ['shared', manifest('github.com/acme/shared', '1.0.0', { '/lib/util': folder('../util') })],
+    ['util', manifest('github.com/acme/util', '1.0.0')],
+  ]);
+
+  it('of a dependency name its repository at the pinned commit, the folder joined', () => {
+    const { resolution } = resolveFully(root({ '/lib/app': git('mono', 'main', 'app') }), monorepo);
+    const shared = resolved(resolution).copies.get(copy('/lib/app:/lib/shared'));
+    expect(shared?.source).toEqual({ kind: 'git', url: 'mono', ref: 'mono#main', dir: 'shared' });
+  });
+
+  it("of the root's own folder package stay folders of the root, joined", () => {
+    const { resolution } = resolveFully(root({ '/mono/shared': folder('shared') }), monorepo);
+    const util = resolved(resolution).copies.get(copy('/mono/shared:/lib/util'));
+    expect(util?.source).toEqual({ kind: 'path', dir: 'util' });
+  });
+
+  it('refuse a folder climbing out of its repository', () => {
+    const { resolution } = resolveFully(root({ '/lib/escape': git('escape') }), monorepo);
+    expect(errorsOf(resolution)).toEqual([
+      {
+        kind: 'pathOutsideRepository',
+        site: { writtenIn: copy('/lib/escape'), key: key('/lib/up') },
       },
     ]);
   });

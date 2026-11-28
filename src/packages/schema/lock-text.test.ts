@@ -31,19 +31,30 @@ const mount = fc
 const copy = fc
   .array(mount, { minLength: 1, maxLength: 3 })
   .map((mounts) => copyAt(key(mounts.join(':'))));
-/** Any text a ref, a folder, a commit or a hash may hold, control characters and quotes included. */
+/** Any text a URL or a ref may hold, control characters and quotes included. */
 const text = fc.string({ unit: 'binary', maxLength: 12 });
+/** A folder in its normal form, as the codec admits one: segments of any text but `/`. */
+const folder = fc
+  .array(
+    fc
+      .string({ minLength: 1, maxLength: 4 })
+      .filter((part) => !(['.', '..'].includes(part) || part.includes('/'))),
+    { maxLength: 3 },
+  )
+  .map((parts) => parts.join('/'));
+const hex = (length: number) =>
+  fc.string({ unit: fc.constantFrom(...'0123456789abcdef'), minLength: length, maxLength: length });
 
 const pinned: fc.Arbitrary<Pinned> = fc.oneof(
   fc.record({
     kind: fc.constant('git' as const),
     url: text,
     ref: text,
-    dir: text,
-    commit: text,
-    hash: text,
+    dir: folder,
+    commit: hex(40),
+    hash: hex(64),
   }),
-  fc.record({ kind: fc.constant('path' as const), dir: text }),
+  fc.record({ kind: fc.constant('path' as const), dir: folder }),
 );
 
 const locked: fc.Arbitrary<Locked> = fc.record({
