@@ -8,9 +8,12 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   importPathOf,
+  modulePlaceOf,
+  type ResolvedImport,
   resolvedImportPath,
   simplifiedImportOf,
   spelledImportPath,
+  spelledModulePlace,
 } from './import-paths.ts';
 
 const invoice = '/pkg/billing/invoice';
@@ -54,12 +57,50 @@ describe('importPathOf', () => {
   });
 });
 
+/** A resolved import as one text: a place's canonical path, or the mount it goes through. */
+function spelledResolved(target: ResolvedImport): string {
+  return target.kind === 'place'
+    ? spelledModulePlace(target)
+    : `${target.from} through ${spelledModulePlace({ copy: target.mount, path: target.path })}`;
+}
+
+function resolvedText(importer: string, text: string): string | undefined {
+  const path = importPathOf(text);
+  const target = path && resolvedImportPath(importer, path);
+  return target && spelledResolved(target);
+}
+
+describe('modulePlaceOf', () => {
+  it.each([
+    ['/std/time', '/std', ['time']],
+    ['/pkg/billing/invoice', '/pkg', ['billing', 'invoice']],
+    ['/pkg', '/pkg', []],
+    ['/lib/forms/form', '/lib/forms', ['form']],
+    ['/lib/http-router/lib/forms/form', '/lib/http-router', ['lib', 'forms', 'form']],
+    ['/lib/http-router:/lib/forms/form', '/lib/http-router:/lib/forms', ['form']],
+    ['/a/b:/c/d:/e/f/g', '/a/b:/c/d:/e/f', ['g']],
+  ])('reads %j as the place %j, %j', (text, copy, path) => {
+    expect(modulePlaceOf(text)).toEqual({ copy, path });
+  });
+
+  it.each([
+    ['untitled:Untitled-1'],
+    ['/lib'],
+    ['/pkg/a/'],
+    ['/pkg/../x'],
+    ['/ista/x/y'],
+    ['/pkg:/lib/a/b'],
+    ['/lib/a:/std/b'],
+    ['/lib/a/b:/lib/c/d'],
+    ['/lib/a:'],
+    ['pkg/a'],
+  ])('reads %j as no place', (text) => {
+    expect(modulePlaceOf(text)).toBeUndefined();
+  });
+});
+
 describe('resolvedImportPath', () => {
-  const resolved = (importer: string, text: string) => {
-    const path = importPathOf(text);
-    const target = path && resolvedImportPath(importer, path);
-    return target && spelledImportPath(target);
-  };
+  const resolved = resolvedText;
 
   it('resolves a relative path from the importer’s folder, within its package', () => {
     expect(resolved(invoice, './tax')).toBe('/pkg/billing/tax');
@@ -69,11 +110,21 @@ describe('resolvedImportPath', () => {
     expect(resolved('/std/runtime', '../x')).toBeUndefined();
   });
 
-  it('resolves `/pkg` to the importer’s own package, and any other root as written', () => {
+  it('resolves `/pkg` to the importer’s own package, and any other root through its mounts', () => {
     expect(resolved(invoice, '/pkg/billing/tax')).toBe('/pkg/billing/tax');
     expect(resolved('/std/runtime', '/pkg/json')).toBe('/std/json');
     expect(resolved(invoice, '/std/json')).toBe('/std/json');
-    expect(resolved(invoice, '/lib/x/y')).toBe('/lib/x/y');
+    expect(resolved(invoice, '/lib/x/y')).toBe('/pkg through /lib/x/y');
+    expect(resolved('/lib/d/a/b', '/lib/x/y')).toBe('/lib/d through /lib/x/y');
+    expect(resolved('/lib/d:/lib/e/a', '/pkg/b')).toBe('/lib/d:/lib/e/b');
+    expect(resolved('/lib/d:/lib/e/a/b', '../c')).toBe('/lib/d:/lib/e/c');
+    expect(resolved(invoice, '/ista/x/y')).toBeUndefined();
+    expect(resolved(invoice, '/lib')).toBeUndefined();
+  });
+
+  it('resolves inside a mounted package by that package’s own namespace', () => {
+    expect(resolved('/lib/d/x', '/pkg/../lib/y/z')).toBe('/lib/d through /lib/y/z');
+    expect(resolved('/lib/d/x', '../y')).toBeUndefined();
   });
 
   it('resolves nothing relative to a module no path names', () => {
@@ -128,11 +179,7 @@ describe('simplifiedImportOf', () => {
         const once = simplifiedImportOf(module, written);
         expect(simplifiedImportOf(module, once)).toBe(once);
         expect(once.startsWith('/')).toBe(written.startsWith('/'));
-        const [before, after] = [written, once].map((each) => {
-          const read = importPathOf(each);
-          const target = read && resolvedImportPath(module, read);
-          return target && spelledImportPath(target);
-        });
+        const [before, after] = [written, once].map((each) => resolvedText(module, each));
         expect(after).toBe(before);
       }),
     );

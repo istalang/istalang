@@ -1,6 +1,8 @@
 /**
- * A module's identity, and its one name: its canonical path (§13.1), `/std/<name>` for a std module
- * and `/pkg/<path from the package root>` for a project's. Compiled names, extern keys, traces and
+ * A module's identity, and its one name: its canonical path (§13.1, proposal 18 Identity),
+ * `/std/<name>` for a std module, `/pkg/<path from the package root>` for the root package's, and
+ * `<copy>/<path>` for a dependency's, its copy the mount the root sees it at (`/lib/forms/form`), or
+ * a chain of them (`/lib/http-router:/lib/forms/form`). Compiled names, extern keys, traces and
  * every table key spell it, so a compiled program depends neither on where a module's file lives
  * nor on where the toolchain runs. Where a module's text comes from is the loader's to know.
  *
@@ -14,9 +16,9 @@
 
 import {
   importPathOf,
-  isModulePath,
+  modulePlaceOf,
   resolvedImportPath,
-  spelledImportPath,
+  spelledModulePlace,
 } from '../../foundation/language/names/import-paths.ts';
 import { packageRoot, stdRoot } from '../../foundation/language/names/path-segments.ts';
 import { stdModulePath } from '../../foundation/language/well-known/std-paths.ts';
@@ -49,26 +51,49 @@ export function projectModuleId(path: string): ModuleId {
 
 /**
  * `path`, a module's canonical path, as its id: undefined unless it is in the path syntax's normal
- * form and names a module of a package, not a package or a root.
+ * form and names a module of a package copy, not a copy or a root.
  */
 export function moduleIdOf(path: string): ModuleId | undefined {
-  const read = importPathOf(path);
-  return read?.kind === 'absolute' && isModulePath(read) && spelledImportPath(read) === path
+  const place = modulePlaceOf(path);
+  return place !== undefined && place.path.length > 0 && spelledModulePlace(place) === path
     ? (path as ModuleId)
     : undefined;
 }
 
 /**
- * The id of the module that the import path `path`, written in the module `importer`, names in
- * the toolchain's path syntax (§13.1); undefined when it names no module's path. Whether such a
- * module exists is the loaders' to say.
+ * The mounts of each copy of a package a program holds: by the copy (`/pkg`, `/lib/a`), each mount
+ * its package links (`/lib/forms`) with the copy that link gives, symlinks followed. Only the
+ * packages' manifests can say them; a program with no packages has none.
  */
-export function importedModuleId(path: string, importer: ModuleId): ModuleId | undefined {
+export type PackageMounts = ReadonlyMap<string, ReadonlyMap<string, string>>;
+
+/** The mounts of a program with no packages. */
+export const noMounts: PackageMounts = new Map();
+
+/**
+ * The id of the module that the import path `path`, written in the module `importer`, names in
+ * the toolchain's path syntax (§13.1), through the mounts `mounts` give; undefined when it names no
+ * module's path. Whether such a module exists is the loaders' to say.
+ */
+export function importedModuleId(
+  path: string,
+  importer: ModuleId,
+  mounts: PackageMounts = noMounts,
+): ModuleId | undefined {
   const read = importPathOf(path);
   const target = read === undefined ? undefined : resolvedImportPath(importer, read);
-  return target !== undefined && isModulePath(target)
-    ? (spelledImportPath(target) as ModuleId)
-    : undefined;
+  if (target === undefined || target.path.length === 0) {
+    return;
+  }
+  const copy = target.kind === 'place' ? target.copy : mounts.get(target.from)?.get(target.mount);
+  return copy === undefined
+    ? undefined
+    : moduleIdOf(spelledModulePlace({ copy, path: target.path }));
+}
+
+/** The copy of the package holding module `id` (`/std`, `/pkg`, `/lib/a`); undefined for none. */
+export function packageOfModule(id: ModuleId): string | undefined {
+  return modulePlaceOf(id)?.copy;
 }
 
 /** The id of a module no path names, by the editor URI that stands for it. */

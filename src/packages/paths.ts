@@ -10,9 +10,9 @@
  */
 
 import {
-  isPathSegment,
+  chainSeparator,
+  mountOf as mountIn,
   packageRoot,
-  reservedRoots,
   stdRoot,
 } from '../foundation/language/names/path-segments.ts';
 
@@ -40,8 +40,6 @@ export const rootCopy = packageRoot as CopyPath;
 /** The standard library's copy, shared by every package. */
 const stdCopy = stdRoot as CopyPath;
 
-const chainSeparator = ':';
-
 /** `text` as a link key, its mounts normalized, or why it is none. */
 export function linkKeyOf(text: string): LinkKeyReading {
   const mounts: Mount[] = [];
@@ -56,19 +54,8 @@ export function linkKeyOf(text: string): LinkKeyReading {
 }
 
 function mountOf(text: string): Mount | { readonly kind: 'malformed' | 'reservedRoot' } {
-  const parts = (text.endsWith('/') ? text.slice(0, -1) : text).split('/');
-  const [empty, root, name, ...rest] = parts;
-  const wellFormed =
-    empty === '' &&
-    root !== undefined &&
-    name !== undefined &&
-    rest.length === 0 &&
-    isPathSegment(root) &&
-    isPathSegment(name);
-  if (!wellFormed) {
-    return { kind: 'malformed' };
-  }
-  return reservedRoots.has(root) ? { kind: 'reservedRoot' } : (`/${root}/${name}` as Mount);
+  const reading = mountIn(text);
+  return reading.kind === 'mount' ? (reading.mount as Mount) : { kind: reading.kind };
 }
 
 /** The mounts a link key or a copy path chains, outermost first; none for `/pkg` and `/std`. */
