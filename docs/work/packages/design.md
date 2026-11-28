@@ -48,6 +48,17 @@ Behaviour: [proposal 18](../../proposals/18-packages.md). Evidence: [audit](audi
   `FormattingFacts.module`. No other formatter facts change, so K6 can call the formatter
   unaffected.
 
+- **Shipped by K2 (`5d59330b1`).** `foundation/language/names/import-paths.ts` is the one path home:
+  - `importPathOf`, `resolvedImportPath(importer, path)`, `spelledImportPath`, `simplifiedImportOf`;
+  - `isModulePath` and `packageOf`, the one home of "where a package ends". K5 extends it for mounts
+    and `:` copies.
+  - `/pkg` means the importer's own package, and `.`/`..` normalize before it is substituted. So
+    inside a mounted package `/pkg/../lib/y` is that package's own mount `/lib/y`, as §13.1 reads.
+  - `module-ids.ts` `importedModuleId(path, importer)` is shared by every loader.
+- **Unloadable files:** `fileModuleOf(file, root)` gives a `LocatedModule`, or a `NoModule` of
+  `missing`, `outside` or `unnamed`. A project file that no segment can name fails the command with
+  "… is no module".
+
 ## C3. Package graph (K3; `src/packages/`, pure)
 
 Shipped by K3 (`6941a7784`); the code in `src/packages/` is the authority, summarized here:
