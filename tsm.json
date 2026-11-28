@@ -56,7 +56,7 @@
       // The contexts every check runs in.
       "src/compiler/checker/contexts/**",
       // Checked models and type-model files later phases read, listed here only where the scan
-      // needs them. What later phases may import is `checkerSurface` in .dependency-cruiser.mjs.
+      // needs them. What later phases may import is `checkerSurface` in dependency-layers.mjs.
       // A body's checked models: the records a checked body's facts answer with.
       "src/compiler/checker/surface/fields/checked-field.ts",
       "src/compiler/checker/surface/patterns/checked-pattern.ts",

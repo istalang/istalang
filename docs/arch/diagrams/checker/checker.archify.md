@@ -20,7 +20,7 @@ The checker is a **lazy, incremental query engine** over one immutable Program. 
 @source resolve title="resolveCall" path=src/compiler/checker/resolution/calls/resolve/index.ts lines=85:125
 @source applied title="applyCall" path=src/compiler/checker/resolution/applying/applied-call.ts lines=59:108
 @source entries title="Entries: get, produce, takeOver, replay" path=src/foundation/structures/memo/entries/index.ts lines=163:309
-@source cruiser title="Checker inner layers" path=.dependency-cruiser.mjs lines=126:209
+@source cruiser title="Checker inner layers" path=dependency-layers.mjs
 @source passes title="Passes of a field loop" path=src/compiler/checker/contexts/passes/passes.ts lines=1:20
 
 ## How is the checker composed? {#composition}

@@ -141,7 +141,7 @@ tags: [reuse, checker, types, fitting, variance, patterns, flow]
 ## One-way rules
 
 - A dispatch over a `Type`'s kind that every kind must answer (its children, its rebuild, its keys, its text, what it holds, its JSON form, its lowering reference) is a `Handlers` table (`src/foundation/structures/kind-table.ts`), never a `switch` with a `default`, so a new kind fails to compile until each says what it does.
-- The type model's sublayers import only those beneath them (`.dependency-cruiser.mjs`, `typeModelLayers`): `type/`, `identity/`, `text/` and `marks/`, `algebra/`, `parts/`, `written/`, `variance/`, `properties/`, `fitting/`. A unit two sublayers need lives in the lower one.
+- The type model's sublayers import only those beneath them (`dependency-layers.mjs`, `typeModelLayers`): `type/`, `identity/`, `text/` and `marks/`, `algebra/`, `parts/`, `written/`, `variance/`, `properties/`, `fitting/`. A unit two sublayers need lives in the lower one.
 - Settling and instantiation share the type-bearing slots and substitution in `src/compiler/checker/wiring/body/facts/fact-substitution.ts`. Instantiation applies layout after substitution and unfolds expression slots. Settling preserves the declared type.
 - Fit every value through `BodyContext.expect` / `fit` (`fitWritten` for assignments) so conversions are recorded once.
 - A function type is built only in `types/type/functions/function-types.ts` (`functionType`, `fnType`). Which function types are below which is the algebra's, by the per-form table; identity (`identity.ts`), fitting (`fit/parts.ts`) and inference (`inference/system/relating/equal.ts`) compare two types' parameters and results through the role-carrying positions of `matchFunctionParts`, never position by position on their own.
