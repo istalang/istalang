@@ -91,3 +91,13 @@ export function codePointPositions(s: string): (offset: number) => number {
     return position;
   };
 }
+
+const lastC0Control = 0x1f;
+const firstC1Control = 0x7f;
+const lastC1Control = 0x9f;
+
+/** Whether `character` is a control character: C0, DEL or C1, which a terminal may act on. */
+export function isControlCharacter(character: string): boolean {
+  const code = character.codePointAt(0) ?? 0;
+  return code <= lastC0Control || (code >= firstC1Control && code <= lastC1Control);
+}

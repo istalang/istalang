@@ -36,9 +36,21 @@ export function contentHash(files: Iterable<PackageFile>): string {
   return bytesToHex(hash.digest());
 }
 
-/** The folder under the project a fetched copy is vendored in. */
-export function vendorFolderOf(entry: Locked & { readonly source: PinnedGit }): string {
-  return `vendor/${entry.name}@${entry.version}-${entry.source.hash.slice(0, folderHashLength)}`;
+/** The folder of a root package that holds its vendored packages. */
+export const vendorFolderName = 'vendor';
+
+/**
+ * The folder under the root a locked copy's files lie in: a fetched copy's in `vendor/`, named by
+ * its entry; a root's own `Path` package's where it lies.
+ */
+export function packageFolderOf(entry: Locked): string {
+  return entry.source.kind === 'git'
+    ? vendorFolderOf(entry.name, entry.version, entry.source)
+    : entry.source.dir;
+}
+
+function vendorFolderOf(name: string, version: string, source: PinnedGit): string {
+  return `${vendorFolderName}/${name}@${version}-${source.hash.slice(0, folderHashLength)}`;
 }
 
 function compareBytes(first: Uint8Array, second: Uint8Array): number {

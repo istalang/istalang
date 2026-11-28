@@ -3,10 +3,10 @@
  * Git source pins a commit and the content hash vendoring checks; only the root's own `Path`
  * packages, already in its repository, pin no more than their folder. Whether a pin still answers
  * the source a manifest now writes has one home here, since the stale-lock check and the package
- * manager's reuse of pins both ask it.
+ * manager's reuse of pins both ask it, and whether two sources are one, which sharing asks too.
  */
 
-import type { FetchedSource, PackageName, Version } from './manifest.ts';
+import type { FetchedSource, PackageName, Source, Version } from './manifest.ts';
 import type { CopyPath } from './paths.ts';
 
 /** A Git source pinned to a commit and its vendored content's hash. */
@@ -32,12 +32,44 @@ export interface Locked {
 /** The lockfile: an entry per copy, in the order of their copy paths. */
 export type Lock = ReadonlyMap<CopyPath, Locked>;
 
-/** Whether `pinned` still answers `source`: the same place, and for Git the same ref. */
+const fullCommit = /^[0-9a-f]{40}$/u;
+
+/** Whether `text` is a full commit name, as a pin names one: 40 hex digits. */
+export function isFullCommit(text: string): boolean {
+  return fullCommit.test(text);
+}
+
+/** Whether `pinned` still answers `source`: the source it was pinned from is that source. */
 export function pins(pinned: Pinned, source: FetchedSource): boolean {
-  if (pinned.kind === 'git' && source.kind === 'git') {
-    return pinned.url === source.url && pinned.ref === source.ref && pinned.dir === source.dir;
+  return sameSource(sourceOfPin(pinned), source);
+}
+
+/** The source `pinned` was pinned from. */
+function sourceOfPin(pinned: Pinned): FetchedSource {
+  return pinned.kind === 'git'
+    ? { kind: 'git', url: pinned.url, ref: pinned.ref, dir: pinned.dir }
+    : { kind: 'path', dir: pinned.dir };
+}
+
+/** Whether two sources name the same place, field by field: the one home of a source's identity. */
+export function sameSource(first: Source, second: Source): boolean {
+  switch (first.kind) {
+    case 'git':
+      return (
+        second.kind === 'git' &&
+        first.url === second.url &&
+        first.ref === second.ref &&
+        first.dir === second.dir
+      );
+    case 'path':
+      return second.kind === 'path' && first.dir === second.dir;
+    case 'symlink':
+      return second.kind === 'symlink' && first.path === second.path;
+    default: {
+      const unhandled: never = first;
+      return unhandled;
+    }
   }
-  return pinned.kind === 'path' && source.kind === 'path' && pinned.dir === source.dir;
 }
 
 /** Whether two lock entries say the same. */

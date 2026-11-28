@@ -27,7 +27,7 @@ import { toolchainVersion } from '../project/toolchain-version.ts';
 /** A file of the schema: none written, decoded, or with problems its program's diagnostics state. */
 export type SchemaRead<Value> =
   | { readonly kind: 'none' }
-  | { readonly kind: 'read'; readonly value: Value }
+  | { readonly kind: 'read'; readonly value: Value; readonly program: Program }
   | { readonly kind: 'invalid'; readonly program: Program };
 
 /** The manifest of the package at `root`. */
@@ -61,5 +61,5 @@ export function readLock(root: string, files: ProjectFiles = diskFiles): SchemaR
 }
 
 function readOf<Value>(program: Program, value: Value | undefined): SchemaRead<Value> {
-  return value === undefined ? { kind: 'invalid', program } : { kind: 'read', value };
+  return value === undefined ? { kind: 'invalid', program } : { kind: 'read', value, program };
 }

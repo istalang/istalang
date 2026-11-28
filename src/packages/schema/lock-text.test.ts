@@ -7,6 +7,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { slowTestTimeout } from '../../../test/timeouts.ts';
 import { readLock } from '../../cli/manifests.ts';
 import { diagnose } from '../../compiler/compile.ts';
 import { formatText } from '../../formatter/format.ts';
@@ -82,20 +83,25 @@ function readBack(lockfile: string) {
 }
 
 describe('a lockfile', () => {
-  it('written from any lock reads back as that lock, already formatted', () => {
-    fc.assert(
-      fc.property(locks, (lock) => {
-        const written = lockText(lock);
-        expect(formatText(written)).toBe(written);
-        const read = readBack(written);
-        expect(read.kind).toBe('read');
-        expect(read.kind === 'read' ? [...read.value] : []).toEqual(
-          [...lock].sort(([first], [second]) => compareOrdered(first, second)),
-        );
-      }),
-      { numRuns: 30 },
-    );
-  });
+  it(
+    'written from any lock reads back as that lock, already formatted',
+    () => {
+      fc.assert(
+        fc.property(locks, (lock) => {
+          const written = lockText(lock);
+          expect(formatText(written)).toBe(written);
+          const read = readBack(written);
+          expect(read.kind).toBe('read');
+          expect(read.kind === 'read' ? [...read.value] : []).toEqual(
+            [...lock].sort(([first], [second]) => compareOrdered(first, second)),
+          );
+        }),
+        { numRuns: 30 },
+      );
+      // Compiles a lockfile each run: program after program, the slow tier's kind of work.
+    },
+    slowTestTimeout,
+  );
 
   it('reports a copy path, a name and a version that are wrong where they are written', () => {
     const lockfile = [

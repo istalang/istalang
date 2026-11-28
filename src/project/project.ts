@@ -13,6 +13,7 @@ import { globSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { projectModuleId } from '../compiler/program/module-ids.ts';
 import { buildProgram, type LocatedModule, type Program } from '../compiler/program/program.ts';
+import { vendorFolderName } from '../packages/hash.ts';
 import { lockCheck, manifestCheck } from '../packages/schema/manifest-check.ts';
 import { type StdSources, stdEnvironment } from '../stdlib/stdlib-loader.ts';
 import {
@@ -39,7 +40,7 @@ export const rootLock = projectModuleId(withoutExtension(lockFileName));
  * Never project sources: dependencies at any depth, and the project's vendored packages (§13.2).
  * Hidden directories are skipped by the glob itself.
  */
-const excludedDirectories = ['**/node_modules', 'vendor'];
+const excludedDirectories = ['**/node_modules', vendorFolderName];
 
 /** Every source file of the package `cwd` lies in, from its root (package-root.ts), sorted. */
 export function findProjectSources(cwd: string): readonly string[] {

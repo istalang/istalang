@@ -70,6 +70,15 @@ export function lineStartAt(text: string, offset: number): number {
   return start;
 }
 
+/** Where the line holding `offset` ends: at the line break after it, or the text's end. */
+export function lineEndAt(text: string, offset: number): number {
+  let end = offset;
+  while (end < text.length && lineBreakLength(text, end) === 0) {
+    end += 1;
+  }
+  return end;
+}
+
 const leadingSpaces = /^ */u;
 
 /** How many spaces `text` starts with: its indentation, when it is a line. */

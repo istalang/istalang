@@ -79,7 +79,7 @@ const layers = {
   stdlib: ['foundation/text', 'compiler/program', 'definition', 'runtime'],
   formatter: [...syntaxDependencies, 'compiler/parser'],
   // Pure: manifests arrive as data the compiler read (constant checks); I/O is the apps' and project's.
-  packages: ['foundation/text', 'foundation/diagnostics', 'compiler/program', 'formatter'],
+  packages: [...syntaxDependencies, 'compiler/program', 'formatter'],
   project: ['foundation/text', 'foundation/diagnostics', 'compiler/program', 'stdlib', 'packages'],
   'editor/language-service': [
     'foundation/text',
