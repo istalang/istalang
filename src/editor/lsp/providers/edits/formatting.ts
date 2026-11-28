@@ -10,8 +10,9 @@ import type { Provider } from '../provider.ts';
 
 export const formatting: Provider = {
   capabilities: { documentFormattingProvider: true },
-  register: (connection, { workspace, documents }) => {
+  register: (connection, projects) => {
     connection.onDocumentFormatting(({ textDocument }) => {
+      const { workspace, documents } = projects.of(textDocument.uri);
       const module = documents.moduleOf(textDocument.uri);
       const tree = workspace.treeOf(module);
       const formatted = workspace.formattedText(module);

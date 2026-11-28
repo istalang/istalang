@@ -18,9 +18,10 @@ import type { Provider } from './provider.ts';
 
 export const hover: Provider = {
   capabilities: { hoverProvider: true },
-  register: (connection, project) => {
-    const { workspace, documents } = project;
+  register: (connection, projects) => {
     connection.onHover((params) => {
+      const project = projects.of(params.textDocument.uri);
+      const { workspace, documents } = project;
       const at = documentOffset(project, params);
       const source = at && workspace.treeOf(at.module)?.source;
       const found = at && hoverAt(workspace.program, at.module, at.offset);

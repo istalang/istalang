@@ -35,6 +35,7 @@ import {
   manifestCheck,
   manifestConstant,
   manifestOfReading,
+  type SchemaValue,
 } from '../../packages/schema/manifest-check.ts';
 import { stdEnvironment } from '../../stdlib/stdlib-loader.ts';
 import { fileLoader, locateFile } from '../file-loader.ts';
@@ -114,49 +115,50 @@ function schemaProgram(
   return buildProgram({ roots: [module], ...stdEnvironment([loader]), constantChecks });
 }
 
-/** The values decoded by file and text, for the few schema files a project resolves through. */
-const declared = new LRUCache<string, { readonly value: Manifest | Lock | undefined }>({
-  max: 256,
-});
+/**
+ * The readings by file and text, for the few schema files a project resolves through: each holds
+ * its program, which says why a file doesn't read.
+ */
+const declared = new LRUCache<string, SchemaRead<Manifest | Lock>>({ max: 64 });
 
-/** The value `module`'s constant `constant` decodes to by `decode`, kept by the module's text. */
+/** How `module`'s constant `constant` reads by `decode`, kept by the module's text. */
 function declaredValue<Value extends Manifest | Lock>(
   module: LocatedModule,
   loader: ModuleLoader,
   constant: string,
-  decode: (reading: ReturnType<typeof constantReadingOf>) => Value | undefined,
-): Value | undefined {
+  decode: (reading: ReturnType<typeof constantReadingOf>) => SchemaValue<Value>,
+): SchemaRead<Value> {
   const key = `${module.id}\0${module.label}\0${module.read()}`;
   const kept = declared.get(key);
   if (kept !== undefined) {
-    return kept.value as Value | undefined;
+    return kept as SchemaRead<Value>;
   }
   const program = schemaProgram(module, loader, []);
-  const value = decode(constantReadingOf(program, module.id, constant));
-  declared.set(key, { value });
-  return value;
+  const read = readOf(program, decode(constantReadingOf(program, module.id, constant)));
+  declared.set(key, read);
+  return read;
 }
 
-/** The manifest the package at `root` declares, as resolving packages reads it; undefined for none. */
+/** The manifest the package at `root` declares, as resolving packages reads it, by its value alone. */
 export function declaredManifest(
   root: string,
   files: ProjectFiles = diskFiles,
-): Manifest | undefined {
+): SchemaRead<Manifest> {
   const place = { root, cwd: root, packages: noPackages };
   const file = join(root, manifestFileName);
   const manifest = files.isFile(file) ? locateFile(file, place, files) : undefined;
   return manifest === undefined
-    ? undefined
+    ? { kind: 'none' }
     : declaredValue(manifest, fileLoader(place, files), manifestConstant, (reading) =>
         manifestOfReading(reading, toolchainVersion()),
       );
 }
 
-/** The lock the root package at `root` declares, as resolving packages reads it; undefined for none. */
-export function declaredLock(root: string, files: ProjectFiles = diskFiles): Lock | undefined {
+/** The lock the root package at `root` declares, as resolving packages reads it. */
+export function declaredLock(root: string, files: ProjectFiles = diskFiles): SchemaRead<Lock> {
   const lockfile = lockfileAt(root, files);
   return lockfile === undefined
-    ? undefined
+    ? { kind: 'none' }
     : declaredValue(
         lockfile,
         fileLoader({ root, cwd: root, packages: noPackages }, files),
@@ -165,6 +167,18 @@ export function declaredLock(root: string, files: ProjectFiles = diskFiles): Loc
       );
 }
 
-function readOf<Value>(program: Program, value: Value | undefined): SchemaRead<Value> {
-  return value === undefined ? { kind: 'invalid', program } : { kind: 'read', value, program };
+/** Why the file read as `read` doesn't read: its first error, as its program reports it. */
+export function whyUnread(read: Extract<SchemaRead<unknown>, { kind: 'invalid' }>): string {
+  const [module] = read.program.roots;
+  const error =
+    module === undefined
+      ? undefined
+      : diagnoseModule(read.program, module).diagnostics.find(isError);
+  return error?.message ?? 'it declares no value the schema reads';
+}
+
+function readOf<Value>(program: Program, value: SchemaValue<Value>): SchemaRead<Value> {
+  return value.kind === 'decoded'
+    ? { kind: 'read', value: value.value, program }
+    : { kind: 'invalid', program };
 }

@@ -8,8 +8,9 @@ import type { Provider } from './provider.ts';
 
 export const inlayHints: Provider = {
   capabilities: { inlayHintProvider: true },
-  register: (connection, { workspace, documents }) => {
+  register: (connection, projects) => {
     connection.languages.inlayHint.on(({ textDocument, range }) => {
+      const { workspace, documents } = projects.of(textDocument.uri);
       const module = documents.moduleOf(textDocument.uri);
       const source = workspace.treeOf(module)?.source;
       if (source === undefined) {

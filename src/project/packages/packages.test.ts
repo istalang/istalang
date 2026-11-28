@@ -1,17 +1,21 @@
 /**
  * A project's dependencies as the loader serves them (proposal 18, Identity, Resolution, Internal
- * modules, Lockfile), over hand-made `../vendor/` folders and lockfiles: each dependency's modules
+ * modules, Lockfile), over hand-made `vendor/` folders and lockfiles: each dependency's modules
  * are named by the copy the root sees them at, its own imports resolve through its own manifest,
  * two copies of one package are two packages until a symlink makes them one, a `_` module stays its
- * package's, and a lock or `../vendor/` unlike the manifests is reported, not guessed past.
+ * package's, and a lock or `vendor/` unlike the manifests is reported, not guessed past.
  */
 
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { diagnose } from '../../compiler/compile.ts';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
+import { textOf } from '../../foundation/text/span.ts';
 import { packageFolderOf } from '../../packages/hash.ts';
+import { packageDiagnostics } from '../../packages/schema/diagnostics.ts';
 import { moduleIdOfFile } from '../file-loader.ts';
+import { rootManifest } from '../package-root.ts';
 import { tempProject } from '../project.test-kit.ts';
 import { loadProject } from '../project.ts';
 import { packageLayoutOf } from './layout-reading.ts';
@@ -146,6 +150,9 @@ describe('an internal module', () => {
   });
 });
 
+/** A span on the root's link to `/lib/forms`, which starts at its key. */
+const formsLinkKey = /^"\/lib\/forms"/u;
+
 describe('the lock', () => {
   it("that doesn't match the manifests is reported at the root's links, to run `ista vendor`", () => {
     const root = project(
@@ -158,13 +165,39 @@ describe('the lock', () => {
     expect(messages[0]).toContain('/lib/d:/lib/e');
   });
 
-  it('that pins a copy ../vendor/ lacks is stale too', () => {
+  it('that pins a copy vendor/ lacks is stale too', () => {
     const root = project(
       app(''),
       dependencies.filter(({ copy }) => copy !== '/lib/d:/lib/e'),
       dependencies,
     );
     expect(messagesOf(root)).toEqual([expect.stringContaining('run `ista vendor`')]);
+  });
+
+  it('that is stale is reported at the root link leading to the stale copy', () => {
+    const root = project(
+      app(''),
+      dependencies,
+      dependencies.filter(({ copy }) => copy !== '/lib/forms'),
+    );
+    const { program } = loadProject(root, [join(root, 'main.ista')]);
+    const manifest = diagnose(program).get(rootManifest);
+    const stale = manifest?.diagnostics.find(
+      ({ code }) => code === packageDiagnostics.staleLock.code,
+    );
+    expect(manifest && stale && textOf(manifest.source, stale.span)).toMatch(formsLinkKey);
+  });
+
+  it("reports a dependency whose manifest doesn't read at the root link to it, not as stale", () => {
+    const root = project(app(''), dependencies);
+    const folder = join(root, packageFolderOf(lockedOf(d)));
+    writeFileSync(
+      join(folder, 'package.ista'),
+      readFileSync(join(folder, 'package.ista'), 'utf8').replace('ista: "*"', 'ista: "^99"'),
+    );
+    const messages = messagesOf(root);
+    expect(messages).toEqual([expect.stringContaining('The manifest of /lib/d:')]);
+    expect(messages[0]).not.toContain('ista vendor');
   });
 
   it("reports a dependency's broken link at the root's link to it", () => {

@@ -10,9 +10,10 @@ import type { Provider } from '../provider.ts';
 
 export const references: Provider = {
   capabilities: { referencesProvider: true },
-  register: (connection, project) => {
-    const { workspace, documents } = project;
+  register: (connection, projects) => {
     connection.onReferences((params) => {
+      const project = projects.of(params.textDocument.uri);
+      const { workspace, documents } = project;
       const at = documentOffset(project, params);
       const { program } = workspace;
       return (

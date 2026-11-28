@@ -103,8 +103,10 @@ describe('a stale lock in the editor', () => {
     const reported = [...diagnose(program)].flatMap(([id, { diagnostics }]) =>
       diagnostics.map(({ message }) => [id, message] as const),
     );
+    // One for each root link leading to a copy the lock lacks: `/lib/d` and `/lib/forms`.
     expect(reported.filter(([id]) => id === '/pkg/package')).toEqual([
-      ['/pkg/package', expect.stringContaining('run `ista vendor`')],
+      ['/pkg/package', expect.stringContaining('(/lib/d:/lib/forms): run `ista vendor`')],
+      ['/pkg/package', expect.stringContaining('(/lib/forms): run `ista vendor`')],
     ]);
   });
 });

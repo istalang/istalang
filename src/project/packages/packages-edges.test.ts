@@ -115,9 +115,12 @@ describe('the lock', () => {
     expect(staleMessages(root)).toEqual([expect.stringContaining('run `ista vendor`')]);
   });
 
-  it('with no lockfile at all is stale when the manifest links a package', () => {
+  it('with no lockfile at all is stale at each link the manifest writes', () => {
     const root = project(app(''), dependencies, []);
-    expect(staleMessages(root)).toEqual([expect.stringContaining('run `ista vendor`')]);
+    expect(staleMessages(root)).toEqual([
+      expect.stringContaining('(/lib/d): run `ista vendor`'),
+      expect.stringContaining('(/lib/forms): run `ista vendor`'),
+    ]);
   });
 
   it("whose ref is not the link's ref is stale", () => {
@@ -136,14 +139,14 @@ describe('the lock', () => {
     expect(staleMessages(root)).toEqual([expect.stringContaining('run `ista vendor`')]);
   });
 
-  it('is reported once, where the project is checked from any module it names', () => {
+  it('is reported once per stale link, where the project is checked from any module it names', () => {
     const root = project(
       app("import both from '/lib/d/api'\nfn f() -> Int: both()\n"),
       dependencies,
       dependencies.slice(0, 2),
     );
     const all = [...diagnosticsOf(root).values()].flat();
-    expect(all.filter(({ message }) => message.includes('run `ista vendor`'))).toHaveLength(1);
+    expect(all.filter(({ message }) => message.includes('run `ista vendor`'))).toHaveLength(2);
   });
 });
 

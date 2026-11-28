@@ -22,8 +22,9 @@ export const semanticTokens: Provider = {
       full: true,
     },
   },
-  register: (connection, { workspace, documents }) => {
+  register: (connection, projects) => {
     connection.languages.semanticTokens.on(({ textDocument }) => {
+      const { workspace, documents } = projects.of(textDocument.uri);
       const builder = new SemanticTokensBuilder();
       const module = documents.moduleOf(textDocument.uri);
       const tree = workspace.treeOf(module);

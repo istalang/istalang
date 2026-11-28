@@ -78,8 +78,11 @@ describe('a manifest', () => {
     const root = manifestProject(text);
     const { program } = loadProject(root, [join(root, 'package.ista')]);
     const { source, diagnostics } = diagnoseModule(program, rootManifest);
-    // No lock pins the links and no vendor/ folder holds them: a stale lock, at the links.
-    expect(reportedIn(source, diagnostics).codes).toEqual([packageDiagnostics.staleLock.code]);
+    // No lock pins the links and no vendor/ folder holds them: a stale lock at each of the two.
+    expect(reportedIn(source, diagnostics).codes).toEqual([
+      packageDiagnostics.staleLock.code,
+      packageDiagnostics.staleLock.code,
+    ]);
     const read = readManifest(root);
     const manifest = read.kind === 'read' ? read.value : undefined;
     expect(manifest?.homepage).toBe('https://acme.example');

@@ -32,9 +32,10 @@ import type { Provider } from './provider.ts';
 
 export const completion: Provider = {
   capabilities: { completionProvider: { triggerCharacters: [...completionTriggers] } },
-  register: (connection, project) => {
-    const { workspace } = project;
+  register: (connection, projects) => {
     connection.onCompletion((params) => {
+      const project = projects.of(params.textDocument.uri);
+      const { workspace } = project;
       const at = documentOffset(project, params);
       return at === undefined
         ? []

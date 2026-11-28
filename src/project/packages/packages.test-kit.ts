@@ -1,5 +1,5 @@
 /**
- * Fixtures for projects with dependencies (proposal 18): hand-made `../vendor/` folders and the
+ * Fixtures for projects with dependencies (proposal 18): hand-made `vendor/` folders and the
  * lockfile pinning them, written to a temporary project, and the diagnostics loading it reports.
  * One fixture, `d`, links its own `e` and a `forms` at another version than the root's, so tests of
  * identity, visibility and the lock share one set of packages.
@@ -70,7 +70,7 @@ export function lockedOf({
 }
 
 /**
- * A project: the root's manifest and files, `vendored` in `../vendor/`, and the lock pinning them.
+ * A project: the root's manifest and files, `vendored` in `vendor/`, and the lock pinning them.
  */
 export function project(
   root: { readonly manifest: string; readonly files: Readonly<Record<string, string>> },
