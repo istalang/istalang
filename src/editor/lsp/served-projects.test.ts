@@ -131,6 +131,18 @@ describe("a copy's folder", () => {
     expect(projects.all()).toHaveLength(1);
   });
 
+  it('moves to a package whose manifest is created between it and its root', () => {
+    const root = tempProject({
+      'package.ista': packageManifest('github.com/acme/app', '1.0.0'),
+      'sub/deep/x.ista': 'fn x() -> Int: 1\n',
+    });
+    const projects = servedProjects(root);
+    const uri = pathToFileURL(join(root, 'sub/deep/x.ista')).href;
+    expect(projects.of(uri).documents.moduleOf(uri)).toBe('/pkg/sub/deep/x');
+    writeFileSync(join(root, 'sub/package.ista'), packageManifest('github.com/acme/sub', '1.0.0'));
+    expect(projects.of(uri).documents.moduleOf(uri)).toBe('/pkg/deep/x');
+  });
+
   it('is asked again once a manifest that decided it reads otherwise', () => {
     const shared = '"/mono/shared": Source.Path(dir: "shared")';
     const root = tempProject({

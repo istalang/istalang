@@ -44,8 +44,8 @@ interface EditorView {
 /** The root package's own open texts, by set of open texts and root: they place no copy's. */
 const ownTexts = new WeakMap<OpenTexts, Map<string, ReadonlyMap<string, string>>>();
 
-/** Each set of open texts' view, by the layout placing it: texts and layouts are replaced, never changed. */
-const views = new WeakMap<OpenTexts, WeakMap<PackageLayout, EditorView>>();
+/** Each set of open texts' view, by root, then the layout placing it: both are replaced, never changed. */
+const views = new WeakMap<OpenTexts, Map<string, WeakMap<PackageLayout, EditorView>>>();
 
 /**
  * The project at `root` as the editor has it, `open` laid over its files. The root package's own
@@ -58,7 +58,12 @@ export function editorView(root: string, open: OpenTexts): EditorView {
     openFilesOf(open, { root, cwd: root, packages: noPackages }),
   );
   const packages = layoutOf(root, overlaidFiles(own));
-  const byLayout = memo(views, open, () => new WeakMap<PackageLayout, EditorView>());
+  const byRootOfView = memo(
+    views,
+    open,
+    () => new Map<string, WeakMap<PackageLayout, EditorView>>(),
+  );
+  const byLayout = memo(byRootOfView, root, () => new WeakMap<PackageLayout, EditorView>());
   return memo(byLayout, packages, () => {
     const texts = openFilesOf(open, { root, cwd: root, packages });
     return { files: overlaidFiles(texts), packages, openFiles: [...texts.keys()] };
@@ -84,7 +89,7 @@ function layoutOf(root: string, files: ProjectFiles): PackageLayout {
  * What decides the packages at `root`, as `files` hold it: its manifest's and lockfile's texts,
  * one string, so two readings lay out alike when they are equal.
  */
-export function layoutTextsOf(root: string, files: ProjectFiles): string {
+function layoutTextsOf(root: string, files: ProjectFiles): string {
   return [manifestFileName, lockFileName]
     .map((name) => join(root, name))
     .map((file) => (files.isFile(file) ? files.read(file) : '\0none'))
