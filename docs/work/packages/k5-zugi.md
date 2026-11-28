@@ -132,3 +132,96 @@ Nits, none blocking:
 
 Q160 and Q161 are paid, so they no longer belong in the tracker. I checked: they aren't in
 `docs/work/tracker.md`.
+
+---
+
+# Integration re-check: K5 rebased over K6 (a391e673e..549916158)
+
+REVIEW: merge seam K5 × K6
+VERDICT: changes required (one must-fix)
+
+This is a second opinion, not a ruling. Check it yourself and make your own call.
+
+**What works:**
+- There is now one walk of a package's vendored files, `project/vendor/package-files.ts`. Fetching,
+  `ista verify`, the hash and the loader all use it.
+- `vendoredKnown` is shared by both drivers. Each passes its own `admits` predicate, so there is still
+  only one resolver over the lock.
+- The CLI wraps the walk's `Walked` result in a `PackageError`, so the `ProjectFiles` seam stays clean.
+- `sources.ts` was split out of `project.ts`.
+- The `paths.ts` imports moved to `foundation/.../package-paths.ts`, and nothing is left behind.
+
+## QUALITY — must fix
+
+1. **The loader's symlink check walks too much, too often, and `ista vendor` can't clear what it reports.**
+   This breaks two rules: one rule per home, and a fix at the level that owns the cause.
+
+   `layoutOf` (`project/packages/layout-reading.ts`) calls `vendoredPathsIn` for every copy in the lock.
+   That calls `linkIn`, which does an uncached recursive `readdirSync` plus `lstatSync` over the copy's
+   **whole** folder, then reports any link it finds as a stale lock ("run `ista vendor`").
+
+   - **Failure scenario, `Path` package:** the root links a sibling folder (`dir: "../shared"`) that has
+     `node_modules/.bin/*` or `.git` hook symlinks, which is ordinary in a monorepo. `findSources`
+     excludes those folders, but `linkIn` does not. So every build reports the stale-lock error.
+     `ista vendor` then succeeds without changing anything, because `isIntact` for a `Path` copy only
+     checks the folder exists and `copyOf` reads only its manifest. The user is told to run a command
+     that cannot fix the problem, and every `/lib/...` import fails alongside it.
+   - **Cost in the editor:** `editorView` is rebuilt for every new open-texts map, so this full walk runs
+     on every keystroke for every copy. It isn't cached, unlike `findSources`, which is kept by mtime.
+   - **Simplest fix:** the symlink refusal already lives where files are vendored and verified (K6:
+     staging, `plainPackageFilesIn`, `ista verify`). The loader needs only the vendored set. Either drop
+     link detection from the loader's path, or record the links found among the entries the mtime-cached
+     `findSources` scan already lists (`globSync` with `withFileTypes`). Either way the check covers only
+     what is vendored and costs nothing when the scan is kept.
+   - If refusing a `Path` package that holds a link is intended, the refusal belongs to `ista vendor`,
+     with its own message, so the loader's "run `ista vendor`" stays true.
+
+## QUALITY — filed as debt
+
+1. Where a vendored copy lies and whether it is intact has two homes. `project/vendor/vendored.ts` says
+   it is the one home, but `isVendored` and `vendoredHash` are still in `cli/.../vendor-folders.ts`, and
+   `isIntact` is in `resolve.ts`. → **Q160** (the number is free again since the last Q160 was paid),
+   added to `docs/work/tracker.md` but not committed.
+
+## CORRECTNESS
+
+1. A git copy whose vendored folder holds a link is reported as a stale lock, and `ista vendor` does
+   clear that one: the hash mismatches, so the copy is fetched again. Only the `Path` case above loops.
+
+## ARCHITECTURE DOC
+
+Still accurate for the new `project/packages/` and `project/vendor/` homes.
+
+If must-fix 1 removes link detection from the loader, update the `project/vendor/package-files.ts` banner.
+It currently says "what the loader serves" is the walk's result, which would still be true, but it should
+no longer say the walk refuses on the loader's behalf.
+
+## ROOT CAUSE
+
+The two drivers share the walk but not the meaning of "intact". The package manager treats a `Path` copy
+as intact whenever its folder exists. The loader treats it as intact only when its whole folder has no
+link. When two drivers apply one rule, that rule needs one home. Here that is one `isIntact` beside
+`vendoredKnown`, with the loader and `ista vendor` agreeing on it, which is also what Q160 asks for.
+
+---
+
+# Re-check: d4da1494e
+
+VERDICT: approve
+
+This is a second opinion, not a ruling. Check it yourself.
+
+- **Must-fix: fixed.** The loader no longer walks a copy's folder for links. `layoutOf` now reads only the
+  vendored set (`vendoredPathsIn`), and that set comes from the mtime-kept `findSources` scan.
+  - The link refusal now lives only in `packageFilesIn`, which is used for hashing, staging and verify.
+    In practice those run on git copies alone, so a `Path` package's `node_modules` and `.git` are never
+    walked.
+  - A regression test covers the monorepo case: a `Path` package with a `node_modules` symlink.
+  - The loader and `ista vendor` now agree on what "intact" means, so the "run `ista vendor`" loop is gone.
+- **Debt Q160: paid.** `isIntact`, `vendoredHash` and `isVendored` now sit beside `vendoredFolderOf` in
+  `project/vendor/vendored.ts`, so that file really is the one home of the vendored layout. Both
+  `resolve.ts` and `verify.ts` import them from there.
+
+Nit, not blocking: `vendoredPathsIn` still calls `readdirSync` on the folder's top level for license files
+on every layout. That is one directory per copy, so it is cheap. It could be served by the same kept scan
+if it ever shows up in a profile.
