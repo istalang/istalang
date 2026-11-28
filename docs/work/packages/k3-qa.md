@@ -8,7 +8,7 @@ last_updated: 2026-11-28
 tags: [proposal-18, packages, qa]
 ---
 
-# K3 QA — package graph (pkg18k3-dizu)
+# K3 QA — package graph (pkg18k3-qa)
 
 Checks run: `npx vitest run src/packages` (46 pass), `npm run typecheck` (clean), `biome ci src/packages` (clean). No e2e: K3 is pure library, no CLI surface.
 
