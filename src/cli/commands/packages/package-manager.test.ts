@@ -166,6 +166,34 @@ describe('ista add', () => {
 });
 
 describe('ista update and vendor', () => {
+  it('refuses a hand-written symlink to an incompatible copy', async () => {
+    const forms = testRepository(packageFiles('github.com/owner/forms', '1.4.0'));
+    forms.tag('v1.4.0');
+    forms.commit({ 'package.ista': manifest('github.com/owner/forms', '2.0.0') });
+    forms.tag('v2.0.0');
+    const router = testRepository({
+      ...packageFiles('github.com/owner/router', '1.0.0'),
+      'package.ista': manifest(
+        'github.com/owner/router',
+        '1.0.0',
+        `"/lib/forms": Git(url: "${forms.url}", ref: "v1.4.0")`,
+      ),
+    });
+    const root = tempProject({
+      'package.ista': manifest(
+        'github.com/acme/app',
+        '0.1.0',
+        `"/lib/forms": Git(url: "${forms.url}", ref: "v2.0.0")`,
+        `"/lib/router": Git(url: "${router.url}", ref: "main")`,
+        '"/lib/router:/lib/forms": Symlink(path: "/lib/forms")',
+      ),
+    });
+    const run = await ista(root, 'vendor');
+    expect(run.code).toBe(1);
+    expect(run.err).toContain('incompatible version');
+    expect(existsSync(join(root, 'package-lock.ista'))).toBe(false);
+  });
+
   it('moves a branch on update, and only then', async () => {
     const forms = testRepository(packageFiles('github.com/owner/forms', '1.0.0'));
     const root = app();
