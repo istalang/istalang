@@ -3,7 +3,7 @@
 # `get`, `&self` methods, assignment through an index, iteration in the order keys were first
 # set, and `==` that ignores that order.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 live async fn main() -> String:
   await runtime.run(runtime.id()) _main()

@@ -13,7 +13,7 @@ it('constructs integers and exact fractional aliases at their destination', asyn
   const lib = 'const ((price)) = 1_2.345678901234567891e-1\nconst two = 2';
   const source =
     decimal +
-    `import price, two from 'lib'
+    `import price, two from '/pkg/lib'
 const cost: Decimal = price
 fn cash(d: Decimal) -> String: d.toString()
 fn float(f: Float) -> Float: f
@@ -211,7 +211,7 @@ fn compare(x: Subject) -> (Bool, Bool, Bool): (x == 1, 1 == x, x is 1)
 live async fn main() -> Bool:
   compare(1) == (true, true, true) and compare(Decimal(1)) == (false, false, false)`;
   expect(await outcome(main)).toEqual({ kind: 'finished', outcome: 'true' });
-  const scope = `import * as lib from 'lib'\n${decimal}`;
+  const scope = `import * as lib from '/pkg/lib'\n${decimal}`;
   expect(
     reported(`${scope}fn f(x: Float | Decimal) -> Bool: x is lib.one`, { lib: 'const one = 1' })
       .codes,
@@ -234,10 +234,10 @@ live async fn main() -> Bool: meet<Int>(2) == 2.0 and bounded<2>(2) == 2.0`;
 });
 
 it('updates reused indirect Decimal consumers when the Float value stayed equal', () => {
-  const source = `${decimal}import alias from 'middle'\nconst amount: Decimal = alias`;
+  const source = `${decimal}import alias from '/pkg/middle'\nconst amount: Decimal = alias`;
   const files = {
     main: source,
-    middle: "import n from 'lib'\nconst alias = n",
+    middle: "import n from '/pkg/lib'\nconst alias = n",
     lib: 'const n = 1.00000000000000001',
   };
   const original = stdProgramOf(files);

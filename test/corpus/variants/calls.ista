@@ -7,7 +7,7 @@
 # `struct{…}` comprehension takes the field's type: built as it where its fields are known,
 # waiting for it where they aren't or its values need it.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 enum Verdict:
   Approved

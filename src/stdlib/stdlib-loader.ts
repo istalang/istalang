@@ -1,10 +1,11 @@
 /**
- * Loads std modules (§19.2) by their simple names, such as `'time'`, from the list of std module
- * sources (std-sources.ts), which holds no natives: compiling a program needs none.
+ * Loads std modules (§19.2) by their paths under `/std`, such as `'/std/time'`, or by a relative
+ * path written in a std module, from the list of std module sources (std-sources.ts), which holds
+ * no natives: compiling a program needs none.
  *
  * A std module's id is its path, `/std/<name>`, under a root no project file has, so a std module
- * can never be confused with a project file; a name that both this loader and the project's answer
- * is ambiguous (§13.1). Its id marks it as shipped with the toolchain, so its externs need no host.
+ * can never be confused with a project file. Its id marks it as shipped with the toolchain, so its
+ * externs need no host.
  *
  * Language roles supply the prelude, the primitive homes, and the std declarations that syntax,
  * codecs, lifetimes and testing require. An ordinary module sees their public names through
@@ -16,6 +17,7 @@
  */
 
 import {
+  importedModuleId,
   isStdModuleId,
   type ModuleId,
   stdModuleId,
@@ -44,7 +46,7 @@ export function stdRoles(
   ) as Record<LanguageModule, LocatedModule>;
 }
 
-/** A shipped module resolves dependencies within the standard library even when a project has a namesake. */
+/** A shipped module's imports resolve within the standard library, never in a project. */
 export function projectImports(load: ModuleLoader): ModuleLoader {
   return (path, importer) => (isStdModuleId(importer) ? undefined : load(path, importer));
 }
@@ -64,7 +66,12 @@ export function stdEnvironment(
 /** The loader of the std modules in `sources`. */
 export function stdlibLoader(sources: StdSources = stdModuleSources): ModuleLoader {
   const texts = importableSources(sources);
-  return (name) => {
+  return (path, importer) => {
+    const id = importedModuleId(path, importer);
+    const name = id === undefined ? undefined : stdNameOf(id);
+    if (name === undefined) {
+      return;
+    }
     const text = texts.get(name);
     return text === undefined ? undefined : located(name, text);
   };

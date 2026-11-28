@@ -4,7 +4,7 @@
 # is `x["k"]`. Each key is its own instantiation, so each read has its own type; a chain chooses
 # each read once its receiver is known, and `x.k(…)` calls the function a read gives.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 trait Node { type Scope, fn scope(self: Self) -> Self.Scope }
 

@@ -27,7 +27,7 @@ function reportedErrors(main: string): readonly number[] {
 }
 
 const declarations = [
-  "import Json from 'json'",
+  "import Json from '/std/json'",
   'type Status = "draft" | "sent" | "failed"',
   'fn pick<T>(a: T, b: T) -> T: a',
   'fn biggest<T is Comparable>(a: T, b: T) -> T: if a > b: a else: b',
@@ -308,7 +308,7 @@ describe('what takes a call’s value, choosing inside its result', () => {
       consumers,
       'fn uses(c: Bool) -> Int:',
       ...lines.map((line) => `  ${line}`),
-      "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): uses(true)",
+      "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): uses(true)",
     ].join('\n');
 
   it('is the parameter of a call it is passed to, as much as an expected type', () => {
@@ -390,7 +390,7 @@ describe('what takes a call’s value, choosing inside its result', () => {
           `fn take(xs: Array<${type}?>) -> Int: 0`,
           `fn passed() -> Int: take(pair(${a}, ${b}))`,
           `fn expected() -> Array<${type}?>: pair(${a}, ${b})`,
-          "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): drop (passed(), expected())",
+          "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): drop (passed(), expected())",
         ].join('\n');
         expect(instantiationsOf('pair', main)).toHaveLength(1);
       }),

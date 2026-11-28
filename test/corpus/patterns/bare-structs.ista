@@ -3,7 +3,7 @@
 # value is the only one of its type, so it matches with no test and covers the type, a generic
 # one taking its type arguments from the part it matches.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Marker
 

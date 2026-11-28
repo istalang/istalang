@@ -30,22 +30,25 @@ const string = named('String');
 describe('imports', () => {
   it.each([
     [
-      "import approve, Verdict from 'purchase/approve'",
-      '(ImportDeclaration [(ImportedName approve _) (ImportedName Verdict _)] "purchase/approve")',
+      "import approve, Verdict from '/pkg/purchase/approve'",
+      '(ImportDeclaration [(ImportedName approve _) (ImportedName Verdict _)] "/pkg/purchase/approve")',
     ],
     [
-      "import (approve, decide as decidePurchase) from 'purchase/approve'",
-      '(ImportDeclaration [(ImportedName approve _) (ImportedName decide decidePurchase)] isParenthesized "purchase/approve")',
-    ],
-    ["import * as time from 'time'", '(ImportDeclaration [(ImportedNamespace time)] "time")'],
-    ["import * from 'time'", '(ImportDeclaration [(ImportedAll)] "time")'],
-    [
-      "import (*, * as t, Duration as D) from 'time'",
-      '(ImportDeclaration [(ImportedAll) (ImportedNamespace t) (ImportedName Duration D)] isParenthesized "time")',
+      "import (approve, decide as decidePurchase) from '/pkg/purchase/approve'",
+      '(ImportDeclaration [(ImportedName approve _) (ImportedName decide decidePurchase)] isParenthesized "/pkg/purchase/approve")',
     ],
     [
-      "import (\n  *\n  * as t\n  * as u\n  a, b\n) from 'time'",
-      '(ImportDeclaration [(ImportedAll) (ImportedNamespace t) (ImportedNamespace u) (ImportedName a _) (ImportedName b _)] isParenthesized "time")',
+      "import * as time from '/std/time'",
+      '(ImportDeclaration [(ImportedNamespace time)] "/std/time")',
+    ],
+    ["import * from '/std/time'", '(ImportDeclaration [(ImportedAll)] "/std/time")'],
+    [
+      "import (*, * as t, Duration as D) from '/std/time'",
+      '(ImportDeclaration [(ImportedAll) (ImportedNamespace t) (ImportedName Duration D)] isParenthesized "/std/time")',
+    ],
+    [
+      "import (\n  *\n  * as t\n  * as u\n  a, b\n) from '/std/time'",
+      '(ImportDeclaration [(ImportedAll) (ImportedNamespace t) (ImportedNamespace u) (ImportedName a _) (ImportedName b _)] isParenthesized "/std/time")',
     ],
   ])('parses %s', (text, tree) => {
     expect(dumpClean('module', text)).toBe(moduleOf(tree));
@@ -54,20 +57,26 @@ describe('imports', () => {
   it.each([
     ['import a from m', 'm'],
     ['import a', ''],
-    ["import from 'time'", 'from'],
-    ["import a, from 'time'", 'from'],
-    ["import in from 'time'", 'in'],
+    ["import from '/std/time'", 'from'],
+    ["import a, from '/std/time'", 'from'],
+    ["import in from '/std/time'", 'in'],
   ])('reports a malformed import once: %s', (text, spanText) => {
     expect(reported('module', text)).toEqual(reportedOnce(expected.code, spanText));
   });
 
   it.each([
-    ["import from 'time'", '(ImportDeclaration [(ImportedName <missing name> _)] "time")'],
     [
-      "import a, from 'time'",
-      '(ImportDeclaration [(ImportedName a _) (ImportedName <missing name> _)] "time")',
+      "import from '/std/time'",
+      '(ImportDeclaration [(ImportedName <missing name> _)] "/std/time")',
     ],
-    ["import in from 'time'", '(ImportDeclaration [(ImportedName <missing name> _)] "time")'],
+    [
+      "import a, from '/std/time'",
+      '(ImportDeclaration [(ImportedName a _) (ImportedName <missing name> _)] "/std/time")',
+    ],
+    [
+      "import in from '/std/time'",
+      '(ImportDeclaration [(ImportedName <missing name> _)] "/std/time")',
+    ],
   ])('reads the path of %s, whose name is still being written', (text, tree) => {
     expect(dumpOf(parseAs('module', text))).toBe(moduleOf(tree));
   });

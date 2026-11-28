@@ -2,7 +2,7 @@
 # A decided wait holds the value deciding it until its waiter moves on (§16): the lease its giver let
 # go of is disposed only once `main` resumes past its `await` and drops it, not as the giver goes on.
 
-import * as time from 'time'
+import * as time from '/std/time'
 
 fn note(log: Shared<Array<String>>, text: String):
   log->value.push(text)

@@ -186,51 +186,51 @@ describe('a checker made after an earlier one', () => {
   it.each([
     {
       name: "a field's annotation, whose field's type an alias elsewhere changes",
-      main: "import JsonBigInt from 'json'\nimport Id from 'lib'\nstruct Order:\n  id: Id @JsonBigInt\n",
+      main: "import JsonBigInt from '/std/json'\nimport Id from '/pkg/lib'\nstruct Order:\n  id: Id @JsonBigInt\n",
       before: 'type Id = Int\n',
       after: 'type Id = String\n',
     },
     {
       name: 'a signature naming an alias whose declaration is made anew',
-      main: "import Id from 'lib'\nfn f(x: Id) -> Id: x\n",
+      main: "import Id from '/pkg/lib'\nfn f(x: Id) -> Id: x\n",
       before: 'type Id = Int\n',
       after: '# the alias, declared again\ntype Id = Int\n',
     },
     {
       name: 'an alias ignoring its argument, a type made anew',
-      main: "import Foo from 'lib'\ntype Ignored<T> = Int\nfn f(x: Ignored<Foo>) -> Int: x\n",
+      main: "import Foo from '/pkg/lib'\ntype Ignored<T> = Int\nfn f(x: Ignored<Foo>) -> Int: x\n",
       before: 'struct Foo:\n  a: Int\n',
       after: '# the struct, declared again\nstruct Foo:\n  a: Int\n',
     },
     {
       name: "a type's JSON form naming an alias made anew",
-      main: "import Id from 'lib'\nstruct Box:\n  id: Id\nfn f(box: Box) -> String: box.toJson()\n",
+      main: "import Id from '/pkg/lib'\nstruct Box:\n  id: Id\nfn f(box: Box) -> String: box.toJson()\n",
       before: 'type Id = Int\n',
       after: '# the alias, declared again\ntype Id = Int\n',
     },
     {
       name: 'mutually recursive aliases whose return path gains a guard',
-      main: "import A from 'lib'\nfn f(x: A): ()\n",
+      main: "import A from '/pkg/lib'\nfn f(x: A): ()\n",
       before: 'type A = Int | B\ntype B = A\n',
       after: 'type A = Int | B\ntype B = Array<A>\n',
     },
     {
       name: 'a blocking edge edited into a mutually recursive group',
-      main: "import A from 'lib'\nfn f(x: A): ()\n",
+      main: "import A from '/pkg/lib'\nfn f(x: A): ()\n",
       before: 'type A = Array<B>\ntype B = { next: A }\n',
       after: 'type A = Array<B>\ntype B = { next: keyof(A) }\n',
     },
     {
       name: 'a component discovered from another alias whose return edge changes in a third module',
-      main: "import A, B from 'parts'\nfn f(a: A, b: B): ()\n",
-      before: "import A from 'parts'\ntype Return = A\n",
-      after: "import A from 'parts'\ntype Return = keyof(A)\n",
-      beside: { parts: "import Return from 'lib'\ntype A = Array<B>\ntype B = Return\n" },
+      main: "import A, B from '/pkg/parts'\nfn f(a: A, b: B): ()\n",
+      before: "import A from '/pkg/parts'\ntype Return = A\n",
+      after: "import A from '/pkg/parts'\ntype Return = keyof(A)\n",
+      beside: { parts: "import Return from '/pkg/lib'\ntype A = Array<B>\ntype B = Return\n" },
     },
     {
       name: 'uses of a type match whose recursion an edit of a third module takes away',
       main: [
-        "import Tree from 'tree'",
+        "import Tree from '/pkg/tree'",
         'type DataOf<D> = match D:',
         '  case Int: Int',
         '  case Array<infer R>: Array<DataOf<R>>',
@@ -241,17 +241,19 @@ describe('a checker made after an earlier one', () => {
       ].join('\n'),
       before: 'struct Node<T> { items: Array<T> }\n',
       after: 'struct Node<T> { items: Int }\n',
-      beside: { tree: "import Node from 'lib'\nstruct Tree { value: Int, next: Node<Tree> }\n" },
+      beside: {
+        tree: "import Node from '/pkg/lib'\nstruct Tree { value: Int, next: Node<Tree> }\n",
+      },
     },
     {
       name: 'two uses of an associated type whose alias an edit of a third module changes',
-      main: "import take, makeS from 'takes'\nfn a() -> Int: take(makeS())\nfn b() -> Int: take(makeS())\n",
+      main: "import take, makeS from '/pkg/takes'\nfn a() -> Int: take(makeS())\nfn b() -> Int: take(makeS())\n",
       before: 'type MyData = Int\n',
       after: 'type MyData = String\n',
       beside: {
-        s: "import MyData from 'lib'\nstruct S:\n  x: Int\n  type Data = MyData\n",
+        s: "import MyData from '/pkg/lib'\nstruct S:\n  x: Int\n  type Data = MyData\n",
         takes:
-          'import S from \'s\'\ntrait HasData:\n  type Data\nfn take<T is HasData>(x: T) -> T.Data: panic("no")\nfn makeS() -> S: S{x: 1}\n',
+          'import S from \'/pkg/s\'\ntrait HasData:\n  type Data\nfn take<T is HasData>(x: T) -> T.Data: panic("no")\nfn makeS() -> S: S{x: 1}\n',
       },
     },
   ])('answers $name as a checker made afresh', ({ main, before, after, beside }) => {

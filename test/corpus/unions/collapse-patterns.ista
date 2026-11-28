@@ -4,7 +4,7 @@
 # base is all there is; and a member test collapsing in one alternative of an or-pattern leaves the
 # parts the other alternatives read as they are.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Box<T> { value: Int }
 struct A<T> { inner: Box<T> | Box<Int> }

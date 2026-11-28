@@ -2,7 +2,7 @@
 # A context constant is made once, though a temporary of its initializer reads it as that temporary
 # is let go of (§7.1, §16).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 shared struct Count { value: Int }
 ista const made = new Count{value: 0}

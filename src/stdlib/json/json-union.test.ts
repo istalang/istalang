@@ -17,8 +17,8 @@ import { reportedNothing } from '../../foundation/diagnostics/diagnostic.test-ki
 import { mainGives } from '../prelude/prelude.test-kit.ts';
 
 const jsonImports = lines(
-  "import * as json from 'json'",
-  "import Json from 'json'",
+  "import * as json from '/std/json'",
+  "import Json from '/std/json'",
   'fn parsed(text: String) -> Json:',
   '  match json.parse<Json>(text):',
   '    case Ok(value): value',
@@ -128,8 +128,8 @@ describe('Json as a recursive union: literals, matching and codecs (§3)', () =>
   it('round-trips stdlib text-encoded types (Time, Duration, Decimal, Regex) and derived struct codecs through the union Json', async () => {
     const decls = lines(
       jsonImports,
-      "import * as time from 'time'",
-      "import Decimal from 'decimal'",
+      "import * as time from '/std/time'",
+      "import Decimal from '/std/decimal'",
       'struct Payload { wait: time.Duration, cost: Decimal, raw: Json }',
       'fn back(asJson: Json) -> Payload?:',
       '  match json.decode<Payload>(asJson):',
@@ -174,7 +174,7 @@ describe('old Json variant names are unknown (§3)', () => {
       const unqualified = lines(jsonImports, `fn f(j: Json) -> Bool: j is ${variant}`);
       expect(reported(unqualified).codes).toContain(binderDiagnostics.undeclared.code);
 
-      const imported = `import ${variant} from 'json'\nfn f(): ()`;
+      const imported = `import ${variant} from '/std/json'\nfn f(): ()`;
       expect(reported(imported).codes).toContain(binderDiagnostics.missingExport.code);
 
       const qualified = lines(jsonImports, `fn f() -> Json: json.${variant}`);

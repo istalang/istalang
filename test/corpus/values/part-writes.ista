@@ -5,8 +5,8 @@
 # another execution while an `await` waits. A part passed by `&` to code is a copy: until the call
 # returns, the handle still holds the old value.
 
-import * as runtime from 'runtime'
-import * as time from 'time'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
 
 shared struct Counter { a: Int, b: Int }
 

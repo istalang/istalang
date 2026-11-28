@@ -10,7 +10,7 @@
 # so its type is sendable, and it equals another value naming it with the same type arguments,
 # never one naming another variant.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 enum Verdict:
   Approved

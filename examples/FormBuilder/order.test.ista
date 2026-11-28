@@ -2,7 +2,7 @@
 # an edit re-evaluates, and what validating a whole value gives. The live drivers wrap these steps;
 # test/examples.test.ts runs them as their hosts do.
 
-import assertEq, mock, Suite, Test, test from 'testing'
+import assertEq, mock, Suite, Test, test from '/std/testing'
 import * as approvals from './approvals'
 import * as geo from './geo'
 import Graph from './computed'

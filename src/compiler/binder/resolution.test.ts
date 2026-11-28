@@ -185,21 +185,21 @@ const cases: Readonly<Record<string, Case>> = {
     declaredAt: 0,
   },
   'an imported function': {
-    source: "import helper from 'lib'\nfn f() -> Int: helper()",
+    source: "import helper from '/pkg/lib'\nfn f() -> Int: helper()",
     name: 'helper',
     use: 1,
     declaredAt: 0,
     module: 'lib',
   },
   'a namespace member': {
-    source: "import * as m from 'lib'\nfn f(s: m.Shape) -> Int: s.radius",
+    source: "import * as m from '/pkg/lib'\nfn f(s: m.Shape) -> Int: s.radius",
     name: 'Shape',
     use: 0,
     declaredAt: 0,
     module: 'lib',
   },
   'a variant through a namespace': {
-    source: "import * as m from 'lib'\nfn f() -> m.Color: m.Color.Green",
+    source: "import * as m from '/pkg/lib'\nfn f() -> m.Color: m.Color.Green",
     name: 'Green',
     use: 0,
     declaredAt: 0,
@@ -224,10 +224,10 @@ describe('what a name denotes', () => {
     ['a primitive type', 'fn f(x: Int): x', 'Int', 'type'],
     ['a prelude type', 'fn f(r: Result<Int>): r', 'Result', 'type'],
     ['Self in a trait', 'trait Zero:\n  fn Self.zero() -> Self', 'Self', 'self'],
-    ['a namespace', "import * as m from 'lib'\nfn f(): m.helper()", 'm', 'namespace'],
+    ['a namespace', "import * as m from '/pkg/lib'\nfn f(): m.helper()", 'm', 'namespace'],
     [
       'a bare variant, by expected type',
-      "import Color from 'lib'\nfn f() -> Color: Red",
+      "import Color from '/pkg/lib'\nfn f() -> Color: Red",
       'Red',
       'variants',
     ],
@@ -255,12 +255,13 @@ describe('what a name denotes', () => {
 
   it('a module function named like a prelude one overloads it, seen the same way everywhere', () => {
     const book = 'struct Book { title: String }\nfn read(self: Book) -> String: self.title';
-    const main = "import * as books from 'books'\nfn f(b: books.Book) -> String: books.read(b)";
+    const main =
+      "import * as books from '/pkg/books'\nfn f(b: books.Book) -> String: books.read(b)";
     const program = preludeProgramOf({ main, books: book });
     const inBooks = entityOfName(program, 'books', 'read', 0);
     const throughNamespace = entityOfName(program, 'main', 'read', 0);
     expect(throughNamespace).toBe(inBooks);
-    const imported = preludeProgramOf({ main: "import read from 'books'", books: book });
+    const imported = preludeProgramOf({ main: "import read from '/pkg/books'", books: book });
     expect(bindProgram(imported).diagnosticsOf(idOf('main'))).toEqual([]);
     expect(entityOfName(imported, 'main', 'read', 0)).toBe(
       entityOfName(imported, 'books', 'read', 0),
@@ -338,7 +339,7 @@ function functionsOf(program: Program): readonly FunctionDeclaration[] {
 describe("an imported function's name before a '.'", () => {
   it('denotes no call, since only a function of the module can enclose one', () => {
     const files = {
-      main: "import helper from 'lib'\nista async fn f():\n  _ = helper.disposing()",
+      main: "import helper from '/pkg/lib'\nista async fn f():\n  _ = helper.disposing()",
       lib,
     };
     expect(boundReport(files)).toEqual(reportedOnce(4016, 'helper'));

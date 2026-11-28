@@ -3,7 +3,7 @@
 # function type ending in one flattens once it is a tuple, and a pack's value is passed through by
 # a spread. Each instantiation is a function of single parameters, so the wrapped function is
 # called as its own type says.
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 fn logged<...A, R>(f: fn(...A) -> R) -> fn(...A) -> R:
   fn(...args: A) -> R: f(...args)

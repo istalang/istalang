@@ -1,38 +1,48 @@
 /**
- * The module paths an import's path may go on with (§13.1), one name at a time: the modules in the
- * folder written so far, and the folders holding more, named with their `/`, so a folder never
+ * The module paths an import's path may go on with (§13.1), one segment at a time: the modules in
+ * the folder written so far, and the folders holding more, named with their `/`, so a folder never
  * reads as a module of its name and accepting one goes on to the modules inside. Text out of the
  * path syntax (foundation/language/names/import-paths.ts) goes on with nothing.
  *
- * A project module's id holds its path from the project root (module-ids.ts), so the folder is
- * found among the project's modules by that path: from the root, or for a relative path from the
- * importer's folder, which can't climb above the root, where no project module is. The editor loads
- * every project file into the program, so the program's modules are the project's; a module no
- * path names (an editor's unsaved buffer) is none, and has no folder to climb from.
- * Std modules have one-name paths and no folders; `testing` is a test module's alone (§18).
+ * - The folder written is resolved as the import's path will be, against the importing module, so
+ *   it is a canonical path (`/pkg/billing`, `/std`), and what lies in it is read off the canonical
+ *   paths of the modules there could be: the program's, since the editor loads every project file,
+ *   and the std modules an import may name. A path relative to a module no path names (an editor's
+ *   unsaved buffer) has no folder.
+ * - Before any `/`, a path can only start: `./` and `../` from the importer's folder, or an
+ *   absolute path from a root, which `/` alone lists.
+ * - `testing` is a test module's alone (§18).
  */
 
-import { type ModuleId, projectPathOf } from '../../../../../compiler/program/module-ids.ts';
+import {
+  isStdModuleId,
+  type ModuleId,
+  stdModuleId,
+} from '../../../../../compiler/program/module-ids.ts';
 import { programModule } from '../../../../../compiler/program/modules.ts';
-import type { Program } from '../../../../../compiler/program/program.ts';
-import { importPathOf } from '../../../../../foundation/language/names/import-paths.ts';
+import {
+  importPathOf,
+  resolvedImportPath,
+} from '../../../../../foundation/language/names/import-paths.ts';
 import { languageModules } from '../../../../../foundation/language/well-known/index.ts';
 import type { Candidate } from '../../candidate.ts';
 import type { Cursor } from '../../cursor.ts';
 
+/** What a path can start with, each a folder to go on in. */
+const pathStarts = ['./', '../', '/'] as const;
+
 /** The paths going on from `written`, the path's text before the cursor. */
-export function modulePathsAt(
-  { checker: { program }, module, stdModules }: Cursor,
-  written: string,
-): readonly Candidate[] {
+export function modulePathsAt(cursor: Cursor, written: string): readonly Candidate[] {
   const slash = written.lastIndexOf('/');
-  const importer = programModule(program, module);
-  const folder = slash === -1 ? [] : folderOf(written.slice(0, slash), projectPathOf(module));
+  if (slash === -1) {
+    return pathStarts.map((name) => ({ name, subject: { kind: 'modulePath', to: 'folder' } }));
+  }
+  const folder = folderOf(written.slice(0, slash + 1), cursor.module);
   if (folder === undefined) {
     return [];
   }
   const segments = new Map<string, Candidate>();
-  for (const path of projectPaths(program, module)) {
+  for (const path of modulePaths(cursor)) {
     if (path.length > folder.length && folder.every((name, index) => path[index] === name)) {
       const to = path.length === folder.length + 1 ? 'module' : 'folder';
       const segment = path[folder.length] ?? '';
@@ -40,40 +50,34 @@ export function modulePathsAt(
       segments.set(name, { name, subject: { kind: 'modulePath', to } });
     }
   }
-  const std = slash === -1 ? stdModules.filter((name) => importer.isTest || name !== testing) : [];
-  return [
-    ...std.map((name): Candidate => ({ name, subject: { kind: 'modulePath', to: 'module' } })),
-    ...segments.values(),
-  ];
+  return [...segments.values()];
 }
 
 const { testing } = languageModules;
 
 /**
- * The names, from the project root, of the folder `text` writes in the module at `importer` from
- * the root; `undefined` for a relative path in a module no project path names.
+ * The segments of the canonical path of the folder `text` writes, a path ending in `/`, in the
+ * module `importer`; `undefined` for one no folder is.
  */
-function folderOf(text: string, importer: string | undefined): readonly string[] | undefined {
+function folderOf(text: string, importer: ModuleId): readonly string[] | undefined {
   const path = importPathOf(text);
-  if (path === undefined || path.climbs.length === 0) {
-    return path?.names;
-  }
-  if (importer === undefined) {
-    return undefined;
-  }
-  const folder = importer.split('/').slice(0, -1);
-  for (const climb of path.climbs) {
-    if (climb === '..' && folder.pop() === undefined) {
-      return undefined;
-    }
-  }
-  return [...folder, ...path.names];
+  return path === undefined ? undefined : resolvedImportPath(importer, path)?.segments;
 }
 
-/** The paths from the project root, as names, of the project's modules but `importer`. */
-function projectPaths(program: Program, importer: ModuleId): readonly (readonly string[])[] {
-  return [...program.modules.keys()].flatMap((id) => {
-    const path = projectPathOf(id);
-    return path === undefined || id === importer ? [] : [path.split('/')];
+/** The canonical paths, as segments, of the modules the cursor's module may import. */
+function modulePaths({
+  checker: { program },
+  module,
+  stdModules,
+}: Cursor): readonly (readonly string[])[] {
+  const isTest = programModule(program, module).isTest === true;
+  const std = stdModules.filter((name) => isTest || name !== testing).map(stdModuleId);
+  // A module no path names (an unsaved buffer) is spelled by its URI, which starts with no `/`.
+  const own = [...program.modules.keys()].filter(
+    (id) => id !== module && id.startsWith('/') && !isStdModuleId(id),
+  );
+  return [...own, ...std].flatMap((id) => {
+    const path = importPathOf(id);
+    return path === undefined ? [] : [path.segments];
   });
 }

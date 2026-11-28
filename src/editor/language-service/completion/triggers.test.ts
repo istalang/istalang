@@ -50,8 +50,8 @@ describe('a typed trigger character', () => {
     [' ', '  plus(1, ‸'],
     [' ', '  plus(b: ‸'],
     ['@', '@‸'],
-    ["'", "import x from '‸'"],
-    ['"', 'import x from "‸"'],
+    ["'", "import x from '/pkg/‸'"],
+    ['"', 'import x from "/pkg/‸"'],
     ['"', '  const k: "a" | "b" = "‸"'],
     ['/', "import x from './‸'"],
   ])('%j opens a list at %j', (trigger, line) => {

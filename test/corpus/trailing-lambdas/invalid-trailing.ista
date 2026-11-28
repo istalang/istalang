@@ -8,7 +8,7 @@
 # parameter, which must be function-typed, its other parameters given as for any call. A head that
 # is a value and no function is an item before a likely missing comma.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Counter { n: Int }
 

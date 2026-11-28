@@ -43,7 +43,7 @@ interface Loaded {
 }
 
 const minimalMain = [
-  "import * as runtime from 'runtime'",
+  "import * as runtime from '/std/runtime'",
   'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
   'ista async fn _main() -> Int: 0',
 ].join('\n');

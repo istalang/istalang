@@ -2,8 +2,8 @@
 # A `dispose` runs to its end before any other (§16): disposing the call holding `l0` releases it
 # within the round, and `l0` is disposed only after `l1`'s disposal, already running, is done.
 
-import * as runtime from 'runtime'
-import * as time from 'time'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
 
 shared struct Lease { name: String, log: Shared<Array<String>> }
 

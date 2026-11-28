@@ -25,21 +25,21 @@ describe('ista run', () => {
 
   it('prints a struct outcome as an object keyed by field name', async () => {
     const text =
-      'struct P { x: Int, y: String }\nimport * as runtime from \'runtime\'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): P{y: "b", x: 1}\n';
+      'struct P { x: Int, y: String }\nimport * as runtime from \'/std/runtime\'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): P{y: "b", x: 1}\n';
     const run = await ista(project({ 'main.ista': text }), 'run', 'main.ista');
     expect(run).toEqual({ code: 0, out: '{"x":1,"y":"b"}\n', err: '' });
   });
 
   it('prints a float JSON cannot hold as null, as JavaScript does', async () => {
     const text =
-      "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): 1e308 * 10.0\n";
+      "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): 1e308 * 10.0\n";
     const run = await ista(project({ 'main.ista': text }), 'run', 'main.ista');
     expect(run).toEqual({ code: 0, out: 'null\n', err: '' });
   });
 
   it('writes each committed log record to the error stream as a line of JSON', async () => {
     const text = [
-      "import * as log from 'log'\nimport * as runtime from 'runtime'",
+      "import * as log from '/std/log'\nimport * as runtime from '/std/runtime'",
       'live async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:',
       '  log.warn("careful", struct{n: 2})',
       '  1',
@@ -59,7 +59,7 @@ describe('ista run', () => {
     const run = await ista(
       project({
         'main.ista':
-          "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():\n  let x = 1\n  x\n",
+          "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():\n  let x = 1\n  x\n",
       }),
       'run',
       'main.ista',
@@ -73,7 +73,7 @@ describe('ista run', () => {
     const run = await ista(
       project({
         'main.ista':
-          'import * as runtime from \'runtime\'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():\n  1 - "a"\n',
+          'import * as runtime from \'/std/runtime\'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():\n  1 - "a"\n',
       }),
       'run',
       'main.ista',
@@ -100,8 +100,8 @@ describe('ista run', () => {
 
   it('reports a spawned instance that panics on the error stream and exits 1 (§17.1)', async () => {
     const text = [
-      "import * as runtime from 'runtime'",
-      "import * as time from 'time'",
+      "import * as runtime from '/std/runtime'",
+      "import * as time from '/std/time'",
       'ista async fn bad(): panic("spawned boom")',
       'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
       'ista async fn _main() -> Int:',
@@ -117,8 +117,8 @@ describe('ista run', () => {
 
   it('reports a spawned instance that panics while the runtime serves its jobs (§17.1)', async () => {
     const text = [
-      "import * as runtime from 'runtime'",
-      "import * as time from 'time'",
+      "import * as runtime from '/std/runtime'",
+      "import * as time from '/std/time'",
       'live async fn one() -> Int: 1',
       'ista async fn bad():',
       '  await time.delay(5ms)',
@@ -137,7 +137,7 @@ describe('ista run', () => {
 
   it('reports where a context waits when main calls it under an explicit key and nothing can wake it (§17.1)', async () => {
     const text = [
-      "import * as runtime from 'runtime'",
+      "import * as runtime from '/std/runtime'",
       'ista async fn stuck() -> Int:',
       '  const s = Slot.create<Int>()',
       '  @Waypoint{"stuck-slot"}',
@@ -162,8 +162,8 @@ describe('ista run', () => {
 
 /** A program that logs and then waits: its run writes the record once that segment committed. */
 const waitingProgram = [
-  "import * as log from 'log'",
-  "import * as time from 'time'\nimport * as runtime from 'runtime'",
+  "import * as log from '/std/log'",
+  "import * as time from '/std/time'\nimport * as runtime from '/std/runtime'",
   'live async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():',
   '  const start = time.now()',
   '  log.info("waiting")',

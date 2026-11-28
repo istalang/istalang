@@ -4,7 +4,7 @@
 # A type argument nothing decides can't be inferred where no local's uses could (§8.1), a bare
 # variant needs a type to be expected (§5.3), and an alias of a union has no variants to qualify.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 enum Color { Red, Green }
 

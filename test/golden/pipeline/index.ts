@@ -23,7 +23,7 @@ import type { Program } from '../../../src/compiler/program/program.ts';
 import { encodeDefinition } from '../../../src/definition/definition.ts';
 import type { Definition } from '../../../src/definition/tables/index.ts';
 import { isError } from '../../../src/foundation/diagnostics/diagnostic.ts';
-import { moduleIdOfFile } from '../../../src/project/file-loader.ts';
+import { moduleIdIn } from '../../../src/project/file-loader.test-kit.ts';
 import { tempProject } from '../../../src/project/project.test-kit.ts';
 import { loadProject } from '../../../src/project/project.ts';
 import { ManualClock } from '../../../src/runtime/clock.ts';
@@ -66,7 +66,7 @@ export function compiledAt(
   text: string,
   prepare?: (program: Program, module: ModuleId) => void,
 ): Compiled | { readonly problem: string } {
-  const id = moduleIdOfFile(join(directory, path), directory);
+  const id = moduleIdIn(join(directory, path), directory);
   const { program } = loadProject(directory, [], {
     buffers: [{ id, label: path, read: () => text }],
   });

@@ -142,7 +142,7 @@ trait Settles:
   type Mode in Persistence
   Self.Mode async fn settle(self: Self) -> Int
 ista async fn one() -> Int: 1
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
   each([1, 2], fn(x): ())

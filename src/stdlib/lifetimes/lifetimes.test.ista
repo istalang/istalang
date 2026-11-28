@@ -1,7 +1,7 @@
 # The lifetimes module's Holder (spec §19.2, §16): what it keeps lives as long as it does, and is
 # released with it, last first, a disposable disposed and a future cancelled.
 
-import assertEq, Suite, Test, test from 'testing'
+import assertEq, Suite, Test, test from '/std/testing'
 
 type Events = Shared<Array<String>>
 

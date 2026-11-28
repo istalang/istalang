@@ -2,7 +2,7 @@
 # A wait's resolver let go of unresolved, never registered, panics (§15.2, §16), even when an earlier
 # case resolved its own resolver in `onAwait`: the wait hasn't begun, so nothing cancelled it.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 shared struct Starts { count: Int }
 struct Cold { starts: Starts, value: Int, type Mode = "ista" }

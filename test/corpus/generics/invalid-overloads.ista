@@ -6,7 +6,7 @@
 # `self` taken as a value and as a reference, or as generic functions each instantiating its own
 # type parameter, so a call both take is ambiguous too.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Point { x: Int }
 

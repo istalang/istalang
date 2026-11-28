@@ -285,7 +285,7 @@ For the form and for each local def `d`, the generator emits:
 | The view, built at a place | `fn orderView(at: Place, m: OrderModel, ctx: OrderCtx) -> View`; for a def, `fn addressView(at, m, ctx, k: String)`, with `k` prefixing its keys |
 | For the form only, its opening and entry points | `fn openOrder(params, user) -> Form<OrderModel>`, making its model from its type; `live async fn orderForm(params, user)`, giving the value to submit, and `live fn validateOrder(params, user, value)` |
 
-It also emits the `imports` (of the runtime, only what it uses), an import per catalog form (`import * as contactCard from './catalog/contact-card@^1'`; a catalog form is a module in the shape a local def is generated in, exporting `Model`, `Params`, `Ctx` and `view()`), and the localization table. The Istalang formatter lays the module out, so `node generate.ts order.form.json > order.gen.ista` reproduces the module checked in.
+It also emits the `imports` (of the runtime, only what it uses), an import per catalog form (`import * as contactCard from './catalog/contact-card-v1'`, the major version in its name; a catalog form is a module in the shape a local def is generated in, exporting `Model`, `Params`, `Ctx` and `view()`), and the localization table. The Istalang formatter lays the module out, so `node generate.ts order.form.json > order.gen.ista` reproduces the module checked in.
 
 ### 5.2 Deriving the model
 

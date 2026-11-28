@@ -21,7 +21,7 @@ const last: End<Int> = Inclusive(-1)
 struct Label { end: End<Int> }`;
 
 it('persists imported, inferred and defaulted variants in declarations and annotations', async () => {
-  const main = `import End, Label, last from 'lib'
+  const main = `import End, Label, last from '/pkg/lib'
 
 const alias = last
 const ends: Array<End<Int>> = [Open, End.Exclusive(-1), End.Inclusive(again: 4, at: 3)]
@@ -55,7 +55,7 @@ it.each([
 });
 
 it('converts only the selected variant payload when a constant widens', async () => {
-  const main = `import End from 'lib'
+  const main = `import End from '/pkg/lib'
 const item: End<Int> = Inclusive(-1)
 const wide: End<Int?> = item
 const empty = End.Open<Int>()
@@ -71,7 +71,7 @@ live async fn main() -> Bool:
 it('matches a qualified constant in its member of a union', async () => {
   const constants = `${lib}
 const single: 1 = 1`;
-  const main = `import * as lib from 'lib'
+  const main = `import * as lib from '/pkg/lib'
 fn boxed(x: any(Sendable)) -> Bool: (x is lib.last) == (x == lib.last)
 fn isLast(x: lib.End<Int> | String) -> Bool:
   match x:
@@ -92,7 +92,7 @@ live async fn main() -> Bool:
 it('builds an endpoint inside a generic default using its earlier field', async () => {
   const declarations = `${lib}
 struct Span<T> { start: T, end: End<T> = End.Inclusive(start) }`;
-  const main = `import Span, End from 'lib'
+  const main = `import Span, End from '/pkg/lib'
 const saved: Span<Int> = Span{start: -1}
 live async fn main() -> Bool: saved.end == End.Inclusive(-1)`;
   expect(await startToEnd(testRuntime(), compiledEncoded(main, { lib: declarations }))).toEqual({
@@ -109,7 +109,7 @@ it('reports an endless variant default at the construction that needs it', () =>
 });
 
 it('reports a runtime-only annotation argument at the supplied expression', () => {
-  const text = `import End, Label from 'lib'
+  const text = `import End, Label from '/pkg/lib'
 fn read() -> Int: 3
 @Label{end: End.Exclusive(read())}
 fn f(): ()`;
@@ -119,7 +119,7 @@ fn f(): ()`;
 });
 
 it('compares a qualified constant after the same payload conversion as equality', async () => {
-  const main = `import * as lib from 'lib'
+  const main = `import * as lib from '/pkg/lib'
 fn own(x: lib.End<Int?>) -> Bool: x is lib.last
 fn mixed(x: lib.End<Int?> | String) -> Bool: x is lib.last
 live async fn main() -> Bool:
@@ -134,7 +134,7 @@ it('compares a wider constant with a narrow subject or a whole union', async () 
   const constants = `${lib}
 const wide: End<Int | Bool> = Inclusive(-1)
 const maybe: Int? = 1`;
-  const main = `import * as lib from 'lib'
+  const main = `import * as lib from '/pkg/lib'
 fn narrow(x: lib.End<Int>) -> Bool: x is lib.wide
 fn mixed(x: lib.End<Int> | lib.End<Bool>) -> Bool: x is lib.wide
 fn optional(x: Int?) -> Bool: x is lib.maybe
@@ -147,7 +147,7 @@ live async fn main() -> Bool:
 });
 
 it('defers a qualified constant comparison until a generic union is instantiated', async () => {
-  const main = `import * as limits from 'limits'
+  const main = `import * as limits from '/pkg/limits'
 fn isOne<T>(x: T?) -> Bool: x is limits.one
 live async fn main() -> Bool:
   isOne<1>(1) and isOne<Int>(1) and not isOne<1>(none) and not isOne<String>("1")`;

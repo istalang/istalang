@@ -12,7 +12,7 @@
 # slot. What the tests it builds do runs later, so a test's body may do any of it, and so may a
 # short form's call, all of which runs later too (§6.5).
 
-import Suite, Test, test from 'testing'
+import Suite, Test, test from '/std/testing'
 
 extern fn fetch() -> Int
 

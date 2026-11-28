@@ -303,7 +303,7 @@ describe('literal types (§4)', () => {
           'const sum = n + 10',
           '`${upper}:${sum}:${not b}`',
         ].join('\n  '),
-        ["import toUpperCase from 'strings'", ...baseDecls],
+        ["import toUpperCase from '/std/strings'", ...baseDecls],
       ),
     ).toBe('DRAFT!:9:false');
 

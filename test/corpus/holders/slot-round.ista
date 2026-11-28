@@ -3,7 +3,7 @@
 # before what was created earlier (§16), whether no weak reference, a named one or a discarded one
 # refers to the slot: a weak reference holds nothing.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 shared struct Lease { name: String, log: Shared<Array<String>> }
 

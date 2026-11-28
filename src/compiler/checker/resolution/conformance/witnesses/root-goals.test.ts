@@ -134,7 +134,7 @@ describe('a revision after an edit changing whether a root goal is met', () => {
     {
       name: 'a trait goal whose witness the edit takes away',
       main: [
-        "import Shows from 'lib'",
+        "import Shows from '/pkg/lib'",
         'fn take(x: any(Shows)): ()',
         'fn f(n: Int): take(n)',
         'fn g(n: Int): take(n)',
@@ -146,7 +146,7 @@ describe('a revision after an edit changing whether a root goal is met', () => {
     {
       name: 'a struct goal whose field the edit renames',
       main: [
-        "import P from 'lib'",
+        "import P from '/pkg/lib'",
         'struct Envelope<S is struct { x: Int }> { s: S }',
         'fn f(h: Envelope<P>): ()',
         'fn g(h: Envelope<P>): ()',
@@ -158,7 +158,7 @@ describe('a revision after an edit changing whether a root goal is met', () => {
     {
       name: 'a goal a dependency replayed while the goal is taken over asks again',
       main: [
-        "import MyTrait, A from 'traits'",
+        "import MyTrait, A from '/pkg/traits'",
         'struct Envelope<T is MyTrait> { item: T }',
         'fn f(h: Envelope<A>): ()',
       ].join('\n'),
@@ -166,7 +166,7 @@ describe('a revision after an edit changing whether a root goal is met', () => {
       after: 'type Ret = String\n',
       beside: {
         traits: [
-          "import Ret from 'lib'",
+          "import Ret from '/pkg/lib'",
           'trait MyTrait:',
           '  fn act(self: Self) -> Ret | any(MyTrait)',
           'struct A { x: Int }',

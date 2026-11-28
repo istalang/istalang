@@ -31,7 +31,7 @@ function modesOf({ definition }: KeyedDefinition, name: string): readonly string
     .toSorted();
 }
 
-const timeImport = "import * as time from 'time'";
+const timeImport = "import * as time from '/std/time'";
 
 const socket = 'extern live struct Socket';
 
@@ -70,7 +70,7 @@ describe('proposal 8 behaviour table: kinds', () => {
       lines(
         twice,
         'live async fn fromLive() -> Int: await twice(1)',
-        "import * as runtime from 'runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: await twice(2)",
+        "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: await twice(2)",
       ),
     );
     expect(modesOf(text, '/pkg/main.twice')).toEqual(['ista', 'live']);
@@ -85,7 +85,7 @@ describe('proposal 8 behaviour table: kinds', () => {
     const fromIsta = compiledEncoded(
       lines(
         twice,
-        "import * as runtime from 'runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: await twice(2)",
+        "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: await twice(2)",
       ),
     );
     expect(await startToEnd(ista, fromIsta)).toEqual({ kind: 'finished', outcome: '4' });
@@ -106,7 +106,7 @@ describe('proposal 8 behaviour table: kinds', () => {
     const text = compiledEncoded(
       lines(
         timeImport,
-        "import * as runtime from 'runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:",
+        "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:",
         '  await time.delay(5ms)',
         '  7',
       ),
@@ -211,7 +211,7 @@ describe('proposal 8 behaviour table: kinds', () => {
       codesOf(lines('ista async fn x() -> Int: 1', 'live async fn y() -> Int: await x()')),
     ).toContain(checkerDiagnostics.kindsMeet.code);
     const receiving = lines(
-      "import Inbox from 'inbox'",
+      "import Inbox from '/std/inbox'",
       'live async fn y(i: Inbox<Int>) -> Int: await i.receive()',
     );
     expect(codesOf(receiving)).toContain(checkerDiagnostics.kindsHeld.code);
@@ -230,7 +230,7 @@ describe('proposal 8 behaviour table: kinds', () => {
     expect(codesOf(charging)).toContain(checkerDiagnostics.kindsMeet.code);
     const delegated = compiledEncoded(
       lines(
-        "import * as runtime from 'runtime'",
+        "import * as runtime from '/std/runtime'",
         'extern live async fn get(u: String) -> String',
         'extern live fn charge(id: String) -> Int',
         'ista async fn f() -> String:',
@@ -271,7 +271,7 @@ describe('proposal 8 behaviour table: kinds', () => {
         'live async fn fetchLive() -> Int: 1',
         'ista async fn fetchIsta() -> Int: 2',
         'live async fn inLive() -> Int: await retry(fetchLive, 3)',
-        "import * as runtime from 'runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: await retry(fetchIsta, 3)",
+        "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: await retry(fetchIsta, 3)",
       ),
     );
     expect(modesOf(text, '/pkg/main.retry')).toEqual(['ista', 'live']);
@@ -281,7 +281,7 @@ describe('proposal 8 behaviour table: kinds', () => {
     const source = lines(
       retry,
       'live async fn fetchLive() -> Int: 1',
-      "import * as runtime from 'runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: await retry(fetchLive, 3)",
+      "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: await retry(fetchLive, 3)",
     );
     const { diagnostics } = diagnosedAt(stdProgramOf({ 'main.ista': source }), 'main.ista');
     expect(diagnostics.map(({ code }) => code)).toContain(checkerDiagnostics.kindsMeet.code);
@@ -335,7 +335,7 @@ describe('proposal 8 behaviour table: kinds', () => {
     const source = lines(
       'struct Order { id: String }',
       'ista async fn retry(times: Int, call: ista async fn(String) -> Order) -> Order: await call("x")',
-      "import * as runtime from 'runtime'\nlive async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String: (await retry(3, fn(id): Order{id})).id",
+      "import * as runtime from '/std/runtime'\nlive async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String: (await retry(3, fn(id): Order{id})).id",
     );
     expect(codesOf(source)).toEqual([]);
   });

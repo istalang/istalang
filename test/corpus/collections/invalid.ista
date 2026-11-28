@@ -13,7 +13,7 @@
 # takes or of a constant (§7.1), a map literal of a type with no `default()` (§3.3), a map spread of
 # non-pairs, and indexing with a key no `op_index` takes (§10.2).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Point { x: Int }
 

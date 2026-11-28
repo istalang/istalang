@@ -138,7 +138,7 @@ describe('a variant call', () => {
         async ({ variant, made }) => {
           const source = [
             declaration(variant),
-            "import * as runtime from 'runtime'\nlive async fn main() -> Bool: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Bool:",
+            "import * as runtime from '/std/runtime'\nlive async fn main() -> Bool: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Bool:",
             `  const called: E = ${call(made)}`,
             `  called == ${everyFieldNamed(variant, made)}`,
           ].join('\n');
@@ -161,7 +161,7 @@ describe('a variant named as a value', () => {
           const type = functionType(shape);
           const source = [
             declaration(variant),
-            "import * as runtime from 'runtime'\nlive async fn main() -> Bool: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Bool:",
+            "import * as runtime from '/std/runtime'\nlive async fn main() -> Bool: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Bool:",
             `  const made: ${type} = E.V`,
             `  const again: sendable ${type} = E.V`,
             `  made == again and made(${argumentsOf(shape, false)}) == E.V(${argumentsOf(shape, true)})`,
@@ -186,7 +186,7 @@ describe('a variant without fields called with `()`', () => {
     '',
   ].join('\n');
   const warnedOf = (body: string) =>
-    reported(`${declared}fn f() -> Array<Verdict>:\n  ${body}\nimport * as runtime from 'runtime'
+    reported(`${declared}fn f() -> Array<Verdict>:\n  ${body}\nimport * as runtime from '/std/runtime'
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main(): 0\n`);
 
@@ -223,7 +223,7 @@ describe("a variant call's arguments", () => {
       'fn fixed() -> Tagged<Int>: Tagged.Entry([Item{value: "s"}], 42)',
     ].join('\n');
     expect(
-      reported(`${declared}${functions}\nimport * as runtime from 'runtime'
+      reported(`${declared}${functions}\nimport * as runtime from '/std/runtime'
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main(): 0\n`),
     ).toEqual({
@@ -239,7 +239,7 @@ ista async fn _main(): 0\n`),
       'fn f() -> Opt<Int> | Opt<String>: Opt.Val("b")',
       'fn g() -> Opt<Int> | Opt<String>: Val("b")',
       'fn k() -> Entry<"retries", Int> | Entry<"region", String>: Entry.Pair("region", "eu")',
-      "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): 0",
+      "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): 0",
     ].join('\n');
     expect(reported(text)).toEqual({ codes: [], spanTexts: [] });
   });
@@ -252,14 +252,14 @@ ista async fn _main(): 0\n`),
       'fn f() -> Pair<Int>: Pair.Make("bad", [1, "wrong"])',
       'fn g() -> Both<Int>: Both.Make("not an int", missing)',
       'fn h() -> Two: Two.Make(Options.Empty)',
-      "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): 0",
+      "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): 0",
     ].join('\n');
     expect(reported(`${declared}${text}`).codes).toEqual([5001, 5001, 5001, 4000, 5004]);
   });
 
   it('report an argument by position after a named one only as the parser did', () => {
     const items = 'enum Pick { Items(a: Array<String>, b: Int) }\n';
-    const text = `${items}fn f() -> Pick: Pick.Items(b: 1, [123])\nimport * as runtime from 'runtime'
+    const text = `${items}fn f() -> Pick: Pick.Items(b: 1, [123])\nimport * as runtime from '/std/runtime'
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main(): 0\n`;
     expect(reported(text).codes).toEqual([2050]);

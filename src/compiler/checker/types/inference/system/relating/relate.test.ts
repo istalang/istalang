@@ -35,7 +35,7 @@ async function outcome(body: string, ...functions: readonly string[]): Promise<u
   const source = [
     ...declarations,
     ...functions,
-    "import * as runtime from 'runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:",
+    "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:",
     `  ${body}`,
   ].join('\n');
   const state = await startToEnd(testRuntime(), compiledEncoded(source));
@@ -48,7 +48,7 @@ function codesAfter(...functions: readonly string[]): readonly number[] {
     [
       ...declarations,
       ...functions,
-      "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): 0",
+      "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): 0",
     ].join('\n'),
   ).codes;
 }

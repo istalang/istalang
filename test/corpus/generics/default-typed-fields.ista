@@ -3,7 +3,7 @@
 # whose fields name the first again with its parameter whole: instantiation ends (§8.1), and the
 # default depends on nothing of its own (§5.2).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 enum Opt<T> { Some(value: T), Empty }
 

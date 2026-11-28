@@ -4,7 +4,7 @@
 # compile time alike. Taking an argument as it is beats converting it (§6.3), and inference sees
 # the struct's fields where a shape is expected (§8.1). The wrap into `T?` follows the conversion.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 type Point = { x: Int, y: Int }
 

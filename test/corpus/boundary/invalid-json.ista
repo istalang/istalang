@@ -8,8 +8,8 @@
 # keys aren't Stringable, not an enum with a variant field keyed _type, which the tag uses; and a
 # type declaring a toJson but no fromJson is written but not read, since nothing is derived for it.
 # main's outcome is written as JSON for its host.
-import * as json, JsonName from 'json'
-import * as runtime from 'runtime'
+import * as json, JsonName from '/std/json'
+import * as runtime from '/std/runtime'
 
 struct Point { x: Int }
 

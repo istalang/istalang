@@ -2,7 +2,7 @@
 # A block's last expression is a statement like any other (§16): the temporaries it makes are
 # released when the block ends, here at the end of each loop pass, before the next check.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 shared struct Lease { log: Shared<Array<String>>, id: Int }
 

@@ -100,7 +100,7 @@ describe('variance derivation across positions and recursive declarations (§8.1
   it('keeps handles, `&`, map keys, an invariant trait’s `any` constraints, member parameters and computed positions invariant', () => {
     expect(
       codesOf(
-        'import * as inbox from "inbox"',
+        'import * as inbox from "/std/inbox"',
         'trait HasData { type Data }',
         'trait Tag<T> { fn tag(self: Self, x: T) -> T }',
         'type Status = "a" | "b"',
@@ -194,7 +194,7 @@ describe('variance derivation across positions and recursive declarations (§8.1
 
 describe('conversions composing inside types (§4.1, §5.2, §8.1, §6.4, §4.5)', () => {
   it('converts `Array<Int>` into `Array<Int?>`, persists across a commit, and round-trips through JSON', async () => {
-    const decls = ['import * as json from "json"', 'import * as time from "time"'];
+    const decls = ['import * as json from "/std/json"', 'import * as time from "/std/time"'];
     const body = [
       'const ints: Array<Int> = [10, 20, 30]',
       'const opts: Array<Int?> = ints',
@@ -207,7 +207,7 @@ describe('conversions composing inside types (§4.1, §5.2, §8.1, §6.4, §4.5)
     ].join('\n  ');
     const source = [
       ...decls,
-      "import * as runtime from 'runtime'\nlive async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String:",
+      "import * as runtime from '/std/runtime'\nlive async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String:",
       `  ${body}`,
     ].join('\n');
     const env = testRuntime();
@@ -274,7 +274,7 @@ describe('conversions composing inside types (§4.1, §5.2, §8.1, §6.4, §4.5)
 
   it('converts recursive `Tree<T>`, `List<T>`, and nested containers into `Json` and wider recursive types', async () => {
     const decls = [
-      'import * as json from "json"',
+      'import * as json from "/std/json"',
       'type Tree<T> = T | Array<Tree<T>>',
       'type List<T> = { head: T, tail: List<T>? }',
       'struct Pixel { y: Int, x: Int }',

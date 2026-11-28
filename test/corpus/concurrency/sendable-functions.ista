@@ -4,7 +4,7 @@
 # may follow, the type is widened to the plain function type: a `let` without a written type, and
 # producers of one value that disagree, such as the items of an array literal or an if's branches.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 fn applied(f: fn(Int) -> Int, n: Int) -> Int: f(n)
 

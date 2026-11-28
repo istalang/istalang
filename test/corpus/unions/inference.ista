@@ -2,7 +2,7 @@
 # Inference against a union holding a type parameter (§8.1): the members written without one take
 # theirs among a union given, whichever order they are written in, and the parameter what is left.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 fn keep<T>(x: T | Int | String) -> T | Int | String: x
 fn first<T>(x: T | Int) -> T | Int: x

@@ -5,7 +5,7 @@
 # alias, remaining binder types, alternatives binding a union, exhaustiveness without case _, and
 # collapse after substitution keeping the first matching arm.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 type Status = "draft" | "sent" | "failed"
 type Point = { x: Int, y: Int }

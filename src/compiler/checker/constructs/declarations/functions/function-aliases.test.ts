@@ -11,7 +11,7 @@ it('calls a user module’s original function with the written labels, target de
   const library = `fn _join<T is Stringable>(first: T, second: T = first) -> String:
   first.toString() + second.toString()
 @AliasFor{"_join"} fn pair<U is Stringable>(left: U, right: U) -> String`;
-  const main = `import pair from 'library'
+  const main = `import pair from '/pkg/library'
 live async fn main() -> Bool:
   const f: fn(Int) -> String = pair
   f(2) == "22" and pair(right: 3, left: 2) == "23"`;

@@ -6,7 +6,7 @@
 # overloads asks what such an argument can take; a generic function's type arguments it leaves
 # open come from the type the call is expected to have, and a conversion's from those written.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 fn count(xs: Array<Int>) -> Int: xs.length()
 

@@ -3,7 +3,7 @@
 # `iterate` that `Iterable` requires, and indexing the `op_index` that `Indexable` requires. Map keys
 # that are equal (§10.2) find each other whatever order their maps were built in.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 fn total<C is Iterable<Int>>(collection: C) -> Int:
   let sum = 0

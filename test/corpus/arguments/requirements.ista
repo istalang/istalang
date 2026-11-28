@@ -3,7 +3,7 @@
 # (§8.2): named, in any order, through a constraint and through an `any` value alike; a function
 # meeting it may take more parameters, each with a default it computes; and a rest parameter
 # reaches it as one array.
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 trait Shape:
   fn area(self: Self, scale: Int, offset: Int) -> Int

@@ -18,7 +18,7 @@ fn shared() -> String:
   total += 10
   String(first) + " " + String(add(2))
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
   const next = makeCounter(0)

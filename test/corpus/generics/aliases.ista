@@ -1,7 +1,7 @@
 # outcome: "250 x 3"
 # An alias is the type it names, and may be generic (§4.6).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Pair<A, B> { first: A, second: B }
 

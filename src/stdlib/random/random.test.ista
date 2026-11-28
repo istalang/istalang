@@ -1,12 +1,12 @@
 # The random module (spec §19.2): draws within their bounds, UUIDs in their layout, values a mock
 # fixes, and the draws a segment makes again when it runs again (§14).
 
-import * as random from 'random'
-import * as runtime from 'runtime'
+import * as random from '/std/random'
+import * as runtime from '/std/runtime'
 import (
   assert, assertEq, calls, expectPanic, mock
   spawnCrashingEveryAwait, Suite, Test, test
-) from 'testing'
+) from '/std/testing'
 
 # 2^64: a draw from a range this wide needs more than one draw's worth of a 64-bit source.
 const twoTo64 = 18_446_744_073_709_551_616

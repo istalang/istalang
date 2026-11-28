@@ -2,7 +2,7 @@
 # Top-level constants (§5.1): literals, a negated number, a duration, a struct built from them, and
 # constants built from other constants, each computed while compiling.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Limits { low: Int, high: Int }
 

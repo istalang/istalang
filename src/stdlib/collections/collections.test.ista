@@ -1,9 +1,9 @@
 # The collections module's WeakMap (spec §19.2, §16).
 
-import * as runtime from 'runtime'
-import WeakMap from 'collections'
-import Inbox from 'inbox'
-import assert, assertEq, spawnCrashingEveryAwait, Suite, Test, test from 'testing'
+import * as runtime from '/std/runtime'
+import WeakMap from '/std/collections'
+import Inbox from '/std/inbox'
+import assert, assertEq, spawnCrashingEveryAwait, Suite, Test, test from '/std/testing'
 
 type Boxes = WeakMap<Inbox<Int>, Inbox<Int>>
 

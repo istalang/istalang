@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-27
+last_updated: 2026-11-28
 tags: [language, spec]
 ---
 
@@ -37,4 +37,4 @@ Every expression has a static type; a value whose type is known only when the pr
 | Tuple types | `(A, B)`: a fixed number of values, by position (§4.5). |
 | `any` types | `any(T)`, `any(A & B)`: a value of any type conforming to the traits (§8.3). |
 
-Every type name is PascalCase; primitive values are always sendable. Each primitive has a fieldless `extern struct` declaration in one standard module. `Int` and `Float` belong to `math`, `String` to `strings`, and `Bool`, `None`, `Unit` and `Never` to the prelude. The prelude re-exports the other three, so all seven names are in scope. An alias or re-export still denotes the same primitive type. The other built-in types are ordinary declarations in the prelude and standard library (§19.1).
+Every type name is PascalCase; primitive values are always sendable. Each primitive has a fieldless `extern struct` declaration in one standard module. `Int` and `Float` belong to `/std/math`, `String` to `/std/strings`, and `Bool`, `None`, `Unit` and `Never` to the prelude, `/std/prelude`; these are the primitives' homes. The prelude re-exports the other three, so all seven names are in scope. An alias or re-export still denotes the same primitive type. The other built-in types are ordinary declarations in the prelude and standard library (§19.1).

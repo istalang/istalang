@@ -3,7 +3,7 @@
 # nothing but its declaration writes it: a generic `dispose` declaring a variable of a type that
 # grows its own argument, given `none`, is reported where the value is.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 shared struct Lease<T> { v: T }
 

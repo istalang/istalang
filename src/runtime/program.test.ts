@@ -15,8 +15,8 @@ describe('a start', () => {
   it('has its live run and each context it calls draw randoms of their own, from one seed', async () => {
     const program = compiledEncoded(
       lines(
-        "import * as random from 'random'",
-        "import * as runtime from 'runtime'",
+        "import * as random from '/std/random'",
+        "import * as runtime from '/std/runtime'",
         'ista fn drawn() -> String: random.uuid()',
         'live async fn main() -> Array<String>:',
         '  const own = random.uuid()',
@@ -35,8 +35,8 @@ describe('a start', () => {
   it('has its live run and the context named after it, as the usual `main` runs, draw apart (§17.1)', async () => {
     const program = compiledEncoded(
       lines(
-        "import * as random from 'random'",
-        "import * as runtime from 'runtime'",
+        "import * as random from '/std/random'",
+        "import * as runtime from '/std/runtime'",
         'ista fn drawn() -> String: random.uuid()',
         'live async fn main() -> Array<String>:',
         '  [random.uuid(), await runtime.run(runtime.id()) drawn()]',
@@ -50,7 +50,10 @@ describe('a start', () => {
 
   it('draws apart from an earlier start under the same name, on one host', async () => {
     const program = compiledEncoded(
-      lines("import * as random from 'random'", 'live async fn main() -> String: random.uuid()'),
+      lines(
+        "import * as random from '/std/random'",
+        'live async fn main() -> String: random.uuid()',
+      ),
     );
     const test = testRuntime();
     const deployed = test.runtime.deploy(program);

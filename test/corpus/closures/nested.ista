@@ -32,7 +32,7 @@ fn reassigned() -> Int:
   f = fn(): 7
   g()
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
   String(nested()) + " | " + eq() + " | " + String(mut()) + " | " + String(reassigned())

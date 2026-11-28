@@ -4,7 +4,7 @@
 # argument, one only taking it (`Sink`) for a narrower one. A call through it converts what it gives
 # and takes, a field it requires is read converted, and a downcast finds the value's own type.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 trait Source<T> { fn next(self: Self) -> T }
 

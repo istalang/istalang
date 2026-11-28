@@ -4,8 +4,8 @@
 # function type, such as a lambda or local function capturing only sendable values. Its sendable
 # arguments are copied into the new instance, which runs to its own outcome.
 
-import * as runtime from 'runtime'
-import * as time from 'time'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
 
 struct Order { id: Int, items: Array<String> }
 

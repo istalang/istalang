@@ -56,7 +56,7 @@ describe('Never meets a trait', () => {
   it('with no requirement, derived or not', () => {
     for (const bound of ['Marked', 'Sendable', 'Inert', 'DataKind<"live">', 'json.Encodable']) {
       const source = givenNever(
-        `import * as json from 'json'\ntrait Marked`,
+        `import * as json from '/std/json'\ntrait Marked`,
         `fn use<T is ${bound}>(xs: Array<T>) -> Int: xs.length()`,
       );
       expect(codesOf(source), bound).toEqual([]);
@@ -134,7 +134,7 @@ describe("Never doesn't meet a trait", () => {
   it('requiring a static function, which would run', () => {
     for (const bound of ['Default', 'json.Decodable', 'Monoid']) {
       const source = givenNever(
-        `import * as json from 'json'\ntrait Monoid { fn Self.zero() -> Self, fn combine(self: Self, other: Self) -> Self }`,
+        `import * as json from '/std/json'\ntrait Monoid { fn Self.zero() -> Self, fn combine(self: Self, other: Self) -> Self }`,
         `fn use<T is ${bound}>(xs: Array<T>) -> Int: xs.length()`,
       );
       expect(codesOf(source), bound).toEqual([notConforming.code]);

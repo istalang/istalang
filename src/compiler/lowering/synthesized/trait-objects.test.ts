@@ -47,7 +47,7 @@ describe('lowering trait objects', () => {
   it('gives an any type a variant per type converted into it, and dispatches over every one', () => {
     const definition = compiled([
       'fn late() -> any(Named & Sendable): Sms{number: "1"}',
-      "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
+      "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
       '  const email: any(Named) = Email{to: "a"}',
       '  const sms: any(Named) = late()',
       '  (email.name(), sms.name())',
@@ -61,7 +61,7 @@ describe('lowering trait objects', () => {
 
   it("dispatches a call on a union over the union's members, and converts it member by member", () => {
     const definition = compiled([
-      "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
+      "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
       '  const contact = Sms{number: "1"} as Email | Sms',
       '  const named: any(Named) = contact',
       '  (contact.name(), named.name())',
@@ -111,7 +111,7 @@ describe('lowering a use through a constraint an instantiation drops from its `a
       await outcomeOf([
         ...impliedBase,
         'fn based<T>(v: any(Base & Sub<T>)) -> String: v.base()',
-        "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
+        "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
         '  const v: any(Sub<Int>) = A',
         '  based(v)',
       ]),
@@ -123,7 +123,7 @@ describe('lowering a use through a constraint an instantiation drops from its `a
       await outcomeOf([
         ...impliedBase,
         'fn labeled<T>(v: any(Base & Sub<T>)) -> String: v.label',
-        "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
+        "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
         '  const v: any(Sub<Int>) = A',
         '  labeled(v)',
       ]),
@@ -139,7 +139,7 @@ describe('lowering a call through an instantiation standing for another (§8.2)'
         '  fn next(self: Self) -> T',
         'struct Counter { n: Int }',
         'fn next(self: Counter) -> Int: self.n',
-        "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
+        "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
         '  const narrow: any(Source<Int>) = Counter{n: 3}',
         '  const wide: any(Source<Int?>) = narrow',
         '  match wide.next():',
@@ -156,7 +156,7 @@ describe('lowering a call through an instantiation standing for another (§8.2)'
         '  ista async fn fetch(self: Self) -> T',
         'struct Box { n: Int }',
         'ista async fn fetch(self: Box) -> Int: self.n',
-        "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
+        "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
         '  const source: any(Fetch<Int>) = Box{n: 21}',
         '  2 * await source.fetch()',
       ]),
@@ -166,7 +166,7 @@ describe('lowering a call through an instantiation standing for another (§8.2)'
   it('dispatches an async member of a trait generic over its mark in the kind it is called through', async () => {
     expect(
       await outcomeOf([
-        "import * as runtime from 'runtime'",
+        "import * as runtime from '/std/runtime'",
         'trait Runner<K in Persistence>:',
         '  K async fn run(self: Self) -> Int',
         'struct Job { n: Int }',
@@ -193,7 +193,7 @@ describe('lowering a call through an instantiation standing for another (§8.2)'
         '    case none: 10',
         '    case Int as n: n',
         '    case String: 20',
-        "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
+        "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
         '  const each: any(Each<Int? | String>) = Both{k: 0}',
         '  each.each(picked)',
       ]),

@@ -184,7 +184,7 @@ describe('delegate', () => {
     expect(served(purchase)).toEqual(['/std/runtime._serve', true]);
     const plain = compiledEncoded(
       lines(
-        "import * as runtime from 'runtime'",
+        "import * as runtime from '/std/runtime'",
         'ista async fn purchase(id: String) -> String: id',
         'live async fn main() -> String: await runtime.run("o1") purchase("o1")',
       ),
@@ -250,7 +250,7 @@ describe('delegate', () => {
     const raced = compiledEncoded(
       lines(
         ...header,
-        "import * as time from 'time'",
+        "import * as time from '/std/time'",
         'extern live async fn waitCancel(id: String) -> String',
         'ista async fn purchase(id: String) -> String:',
         '  const first = await select:',
@@ -284,8 +284,8 @@ describe('delegate', () => {
     // By types, the job table's closures may hold `kept`: what closures capture isn't refined.
     const disposedMidJob = encodedDespiteCycles(
       lines(
-        "import * as runtime from 'runtime'",
-        "import * as time from 'time'",
+        "import * as runtime from '/std/runtime'",
+        "import * as time from '/std/time'",
         'extern live async fn waitCancel(id: String) -> String',
         'ista const kept = new Shared<Future<String, "ista">?>{value: none}',
         'ista async fn startJob() -> String:',
@@ -321,7 +321,7 @@ describe('delegate', () => {
     const program = encodedDespiteCycles(
       lines(
         ...header,
-        "import * as time from 'time'",
+        "import * as time from '/std/time'",
         'extern fn phase() -> Int',
         'ista const kept = new Shared<Future<String, "ista">?>{value: none}',
         'ista async fn waitBeforeRestart() -> String:',

@@ -2,7 +2,7 @@
 # A concrete function beats a generic one; written type arguments choose the generic one (§6.3).
 # A free function may take a value or a reference to one, since `&` at the call tells them apart.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 fn show<T>(value: T) -> String: "generic"
 

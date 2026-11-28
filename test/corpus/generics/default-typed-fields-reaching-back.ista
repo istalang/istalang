@@ -3,7 +3,7 @@
 # again with its parameter whole, beside fields of its own typed by defaults, generic or not:
 # instantiation ends (§8.1), and no default depends on itself (§5.2).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Phantom<T> { k: Int }
 

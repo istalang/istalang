@@ -4,7 +4,7 @@
 # and a spread's items, and those of a program's own cursor, which gives `Done` once there are no
 # more, also through the `Iterable` constraint of generic code.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Holes { items: Array<Int?> }
 

@@ -28,7 +28,7 @@ describe('ista run --host as a process', () => {
       [
         'extern live async fn never() -> Int',
         'extern live async fn bad() -> Int',
-        "import * as runtime from 'runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:",
+        "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:",
         '  const pending = runtime.delegate never()',
         '  await runtime.delegate bad()',
       ],
@@ -46,7 +46,7 @@ describe('ista run --host as a process', () => {
     const run = runProcess(
       [
         'extern live async fn never() -> Int',
-        "import * as runtime from 'runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:",
+        "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:",
         '  await runtime.delegate never()',
       ],
       ["  '/pkg/main.never()': () => new Promise(() => {}),"],

@@ -177,7 +177,7 @@ const rows: readonly (readonly [string, readonly number[], string])[] = [
     [],
     'ista async fn f(s: Slot<Int>) -> Int:\n  const r = await select:\n    case s.read() as n: n as Int?\n    case s.take() as m: m as Int?\n  r ?? 0\n',
   ],
-  ['import_as_still', [], "import * as runtime from 'runtime'\nfn f() -> Int: 1\n"],
+  ['import_as_still', [], "import * as runtime from '/std/runtime'\nfn f() -> Int: 1\n"],
   ['as_in_map_literal', [], 'fn f() -> Int:\n  const m = ["a": 1 as Int?]\n  0\n'],
   [
     'as_in_if_expression_value',

@@ -14,8 +14,8 @@
 # struct on fields, functions and struct declarations. The same one twice says nothing new, and two
 # fields can't share a JSON name.
 
-import * as rt from 'runtime'
-import JsonBigInt, JsonName, JsonSkip from 'json'
+import * as rt from '/std/runtime'
+import JsonBigInt, JsonName, JsonSkip from '/std/json'
 
 const limit = 3
 

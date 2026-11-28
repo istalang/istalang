@@ -8,7 +8,7 @@ import { programAt } from '../../language-service.test-kit.ts';
 import { completionsAt } from '../index.ts';
 
 const declarations = [
-  "import * as json from 'json'",
+  "import * as json from '/std/json'",
   'struct Pair:',
   '  first: Int',
   '  second: Int',

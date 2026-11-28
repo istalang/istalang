@@ -21,7 +21,7 @@ import { scannerDiagnostics } from './scanner/diagnostics.ts';
 
 describe('diagnose', () => {
   it('reports every module by id, clean ones included, in load order', () => {
-    const results = diagnose(programOf({ main: "import a from 'a'", a: 'fn a(): 1' }));
+    const results = diagnose(programOf({ main: "import a from '/pkg/a'", a: 'fn a(): 1' }));
     expect(
       [...results].map(([id, result]) => [id, result.source.path, result.diagnostics]),
     ).toEqual([
@@ -37,7 +37,7 @@ describe('diagnose', () => {
       '  const n = 1__0',
       '  const m = nope',
       '  n + true',
-      "import b from 'gone/too'",
+      "import b from '/pkg/gone/too'",
     ].join('\n');
     const { source, diagnostics } = diagnosedAt(programOf({ 'main.ista': text }), 'main.ista');
     const { unresolvedImport } = programDiagnostics;
@@ -49,7 +49,7 @@ describe('diagnose', () => {
         checkerDiagnostics.operatorTypes.code,
         unresolvedImport.code,
       ],
-      spanTexts: ["'./gone'", '__', 'nope', 'n + true', "'gone/too'"],
+      spanTexts: ["'./gone'", '__', 'nope', 'n + true', "'/pkg/gone/too'"],
     });
   });
 
@@ -81,7 +81,7 @@ describe('diagnostics, whatever order modules are asked in', () => {
     'struct Sealed<X is Sendable> { value: X }',
     'struct Box<T, U = Sealed<Slot<Int>>> { first: T }',
   ].join('\n');
-  const main = "import Box from 'lib'\nfn first(box: Box<Int>) -> Int: box.first";
+  const main = "import Box from '/pkg/lib'\nfn first(box: Box<Int>) -> Int: box.first";
 
   /** The codes each module reports, by module key. */
   function codes(program: Program, keys: readonly string[]): Record<string, readonly number[]> {
@@ -107,13 +107,13 @@ describe('diagnostics, whatever order modules are asked in', () => {
 describe('a cycle growing through defaults of two modules', () => {
   const files = {
     built: [
-      "import Building from 'building'",
+      "import Building from '/pkg/building'",
       'struct Built<T>:',
       '  f = build<T>()',
       'fn build<T>() -> Building<(T,)>?: none',
     ].join('\n'),
     building: [
-      "import Built from 'built'",
+      "import Built from '/pkg/built'",
       'struct Building<U>:',
       '  g = making<U>()',
       'fn making<U>() -> Built<U>?: none',

@@ -7,7 +7,7 @@
 # a container and its element, or an element and its own container as `&self`. Places of different
 # variables, and one variable twice without elements, are fine.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Point { x: Int, y: Int }
 

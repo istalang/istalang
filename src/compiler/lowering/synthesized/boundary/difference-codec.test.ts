@@ -22,7 +22,7 @@ import { StdLowering } from '../../tables/std/std-lowering.ts';
  */
 async function parsed(text: string, type = 'Int - 0') {
   const main = [
-    "import * as json from 'json'",
+    "import * as json from '/std/json'",
     `struct S { code: ${type} }`,
     'live async fn main() -> String:',
     `  match json.parse<S>(${JSON.stringify(text)}):`,
@@ -94,8 +94,8 @@ function entryOf(program: Program) {
 
 /** Writes `Int` as `T - None` at `T = Int` and at `T = Int?`, beside `Int` written as itself. */
 const writingGeneric = [
-  "import * as json from 'json'",
-  "import Encodable from 'json'",
+  "import * as json from '/std/json'",
+  "import Encodable from '/std/json'",
   'fn written<T is Encodable>(x: T?) -> String:',
   '  match x:',
   '    case None: "none"',
@@ -110,7 +110,7 @@ const writingGeneric = [
  * only way this program writes an `Int`.
  */
 const writingOptional = [
-  "import * as json from 'json'",
+  "import * as json from '/std/json'",
   'live async fn main() -> String:',
   '  const present = 8 as Int?',
   '  json.stringify(present)',

@@ -9,7 +9,7 @@
 # none of them may be discarded. An explicit discard, including one in a destructuring,
 # still needs an owner for every disposable.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Pending { job: Future<Int, "ista"> }
 

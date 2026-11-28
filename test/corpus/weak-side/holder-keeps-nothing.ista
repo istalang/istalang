@@ -3,8 +3,8 @@
 # that held the inbox, yet the inbox is disposed there (unread messages with it) and the weak
 # watcher's `disposed()` resolves.
 
-import * as runtime from 'runtime'
-import Inbox from 'inbox'
+import * as runtime from '/std/runtime'
+import Inbox from '/std/inbox'
 
 ista async fn watch(w: WeakRef<Inbox<Int>>, seen: Inbox<String>) -> Unit:
   await w.disposed()

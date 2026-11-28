@@ -245,7 +245,7 @@ describe('visibleAt', () => {
 
   it('holds imports, the prelude and bare variants at the top level', () => {
     const program = cleanProgram({
-      main: "import Shade from 'lib'\n\nfn main(): 1\n",
+      main: "import Shade from '/pkg/lib'\n\nfn main(): 1\n",
       lib: 'enum Shade:\n  Light\n  Dark\n',
     });
     const visible = visibleAtMarker(program, '\nfn');

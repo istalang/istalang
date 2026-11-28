@@ -86,10 +86,11 @@ describe('hover', () => {
   });
 
   it('shows the export a renaming import binds, at its alias, its uses and its exported name', () => {
-    expect(hover("import (Dura‸tion as Span) from 'time'")?.code?.[0]).toMatch(namesDuration);
-    expect(hover("import (Duration as Sp‸an) from 'time'")?.code?.[0]).toMatch(namesDuration);
+    expect(hover("import (Dura‸tion as Span) from '/std/time'")?.code?.[0]).toMatch(namesDuration);
+    expect(hover("import (Duration as Sp‸an) from '/std/time'")?.code?.[0]).toMatch(namesDuration);
     expect(
-      hover("import Duration as Span from 'time'", 'fn f(s: Sp‸an) -> Int: s.value')?.code?.[0],
+      hover("import Duration as Span from '/std/time'", 'fn f(s: Sp‸an) -> Int: s.value')
+        ?.code?.[0],
     ).toMatch(namesDuration);
   });
 

@@ -3,8 +3,8 @@
 # returns or stops at its next await and what it returns, which settles nothing, is disposed before
 # its call is gone, and so before what was let go of with it, which is older.
 
-import * as log from 'log'
-import * as time from 'time'
+import * as log from '/std/log'
+import * as time from '/std/time'
 
 shared struct Lease { id: Int }
 

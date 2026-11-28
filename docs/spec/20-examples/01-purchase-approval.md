@@ -15,9 +15,9 @@ One program covers a full approval flow. A purchase is reviewed in parallel by t
 **Declarations:**
 
 ```ista
-import * as time from 'time'
-import Inbox, Revertible from 'inbox'
-import Encodable, Decodable from 'json'
+import * as time from '/std/time'
+import Inbox, Revertible from '/std/inbox'
+import Encodable, Decodable from '/std/json'
 
 struct PurchaseRequest:
     id: String
@@ -73,7 +73,7 @@ extern fn chargeCard(purchaseId: String, amount: Int) -> Result<String>
 **Entry point.** Each purchase is spawned as its own instance, so it finishes on the version it started with:
 
 ```ista
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
     while true:

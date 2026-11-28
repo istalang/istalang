@@ -17,8 +17,8 @@ import { cyclicPrograms } from './cyclic-programs.ts';
 import { slowTestTimeout } from './timeouts.ts';
 
 const declarations = [
-  "import Inbox from 'inbox'",
-  "import * as runtime from 'runtime'",
+  "import Inbox from '/std/inbox'",
+  "import * as runtime from '/std/runtime'",
   'shared struct Lease:',
   '  n: Int',
   'fn dispose(self: Lease): ()',

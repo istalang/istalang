@@ -7,8 +7,8 @@
 # keeps whose argument is the holder, a closure capturing it, a cell or a Shared written with it
 # after it keeps what reads them, and an inbox it waits on.
 
-import Inbox from 'inbox'
-import * as time from 'time'
+import Inbox from '/std/inbox'
+import * as time from '/std/time'
 
 ista async fn child(h: Holder<"ista">) -> Int:
   await time.delay(1s)

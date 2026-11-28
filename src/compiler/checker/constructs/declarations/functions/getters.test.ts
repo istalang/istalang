@@ -101,10 +101,7 @@ describe('reading a getter (§5.2)', () => {
       '  const p = Person{first: "Ada", last: "Lovelace"}',
       '  [p.full, p.initials]',
     ].join('\n');
-    const state = await startToEnd(
-      testRuntime(),
-      compiledEncoded(main, { './people': `${person}\n` }),
-    );
+    const state = await startToEnd(testRuntime(), compiledEncoded(main, { people: `${person}\n` }));
     expect(state.kind === 'finished' && decodeJson(String(state.outcome))).toEqual([
       'Ada Lovelace',
       'AL',
@@ -155,7 +152,7 @@ describe('a getter is never stored', () => {
   });
 
   it('is no part of its JSON when encoding or decoding', async () => {
-    const declarations = `import * as json from 'json'\n${person}`;
+    const declarations = `import * as json from '/std/json'\n${person}`;
     const body = [
       `const text = json.stringify(${ada})`,
       'const back = match json.parse<Person>(text):',
@@ -322,7 +319,7 @@ describe('one meaning per name', () => {
 describe('a getter is a call to every rule of calls', () => {
   it("is a suite's effect where it gives a handle (§18)", () => {
     const declarations = [
-      "import Suite, Test, test from 'testing'",
+      "import Suite, Test, test from '/std/testing'",
       'shared struct Lease:\n  n: Int',
       'fn get lease(self: Int) -> Lease: new Lease{n: self}',
       'ista async fn passes(): ()',

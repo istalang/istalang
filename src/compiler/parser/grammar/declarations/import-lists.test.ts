@@ -17,8 +17,8 @@ describe('parenthesized import lists (§13.1, §6, §7)', () => {
   it.each([
     [
       'parenthesized names separated by line breaks without commas',
-      lines('import (', '  approve', '  Verdict', '  chargeCard', ") from 'purchase/approve'"),
-      "import (approve, Verdict, chargeCard) from 'purchase/approve'",
+      lines('import (', '  approve', '  Verdict', '  chargeCard', ") from '/pkg/purchase/approve'"),
+      "import (approve, Verdict, chargeCard) from '/pkg/purchase/approve'",
     ],
     [
       'parenthesized names with trailing commas, mixed commas and line breaks, comments and blank lines',
@@ -29,14 +29,14 @@ describe('parenthesized import lists (§13.1, §6, §7)', () => {
         '',
         '  # second group',
         '  chargeCard,',
-        ") from 'purchase/approve'",
+        ") from '/pkg/purchase/approve'",
       ),
-      "import (approve, Verdict, chargeCard) from 'purchase/approve'",
+      "import (approve, Verdict, chargeCard) from '/pkg/purchase/approve'",
     ],
     [
       'single parenthesized name across lines',
-      lines('import (', '  approve', ") from 'purchase/approve'"),
-      "import (approve) from 'purchase/approve'",
+      lines('import (', '  approve', ") from '/pkg/purchase/approve'"),
+      "import (approve) from '/pkg/purchase/approve'",
     ],
   ])('parses %s to the same tree as on one line', (_name, multiLine, oneLine) => {
     const dumpMulti = dumpClean('module', multiLine);
@@ -57,12 +57,12 @@ describe('parenthesized import lists (§13.1, §6, §7)', () => {
           maxLength: 5,
         }),
         (names, joins) => {
-          const oneLine = `import (${names.join(', ')}) from 'pkg/mod'`;
+          const oneLine = `import (${names.join(', ')}) from '/pkg/pkg/mod'`;
           const broken = `import (\n  ${names
             .map((name, index) =>
               index === 0 ? name : `${joins[(index - 1) % joins.length]}${name}`,
             )
-            .join('')}\n) from 'pkg/mod'`;
+            .join('')}\n) from '/pkg/pkg/mod'`;
           expect(dumpClean('module', broken)).toBe(dumpClean('module', oneLine));
         },
       ),
@@ -85,7 +85,7 @@ describe('parenthesized import lists (§13.1, §6, §7)', () => {
     ],
     [
       'semicolon between parenthesized import names',
-      "import (approve; Verdict) from 'purchase/approve'",
+      "import (approve; Verdict) from '/pkg/purchase/approve'",
     ],
     ['unclosed parenthesized import list', "import (approve, Verdict from 'purchase/approve'"],
   ])('rejects %s', (_name, text) => {
@@ -93,26 +93,26 @@ describe('parenthesized import lists (§13.1, §6, §7)', () => {
   });
 
   it('recovers the module path when a parenthesized import list is still being typed', () => {
-    const parsed = parseAs('module', lines('import (', '  approve,', ") from 'time'"));
+    const parsed = parseAs('module', lines('import (', '  approve,', ") from '/std/time'"));
     expect(parsed.diagnostics).toEqual([]);
   });
 });
 
 describe('formatting parenthesized and bare imports (§7)', () => {
   it('prints short imports bare on one line, and breaks a long one into parentheses filling lines', () => {
-    const shortBare = "import approve, Verdict from 'purchase/approve'\n";
+    const shortBare = "import approve, Verdict from '/pkg/purchase/approve'\n";
     expect(formatText(shortBare)).toBe(shortBare);
-    expect(formatText("import (approve, Verdict) from 'purchase/approve'\n")).toBe(shortBare);
+    expect(formatText("import (approve, Verdict) from '/pkg/purchase/approve'\n")).toBe(shortBare);
 
     const longBare =
-      "import approvePurchaseRequest, rejectPurchaseRequest, cancelPurchaseRequest, notifyPurchaseReviewers, ChargeVerdict from 'purchase/approval/workflow'\n";
+      "import approvePurchaseRequest, rejectPurchaseRequest, cancelPurchaseRequest, notifyPurchaseReviewers, ChargeVerdict from '/pkg/purchase/approval/workflow'\n";
     const formatted = formatText(longBare) ?? '';
     expect(formatted).toBe(
       lines(
         'import (',
         '  approvePurchaseRequest, cancelPurchaseRequest, ChargeVerdict',
         '  notifyPurchaseReviewers, rejectPurchaseRequest',
-        ") from 'purchase/approval/workflow'",
+        ") from '/pkg/purchase/approval/workflow'",
         '',
       ),
     );
@@ -143,7 +143,7 @@ describe('import renames ("c as see") in bare and parenthesized imports (§7)', 
       '  Duration as Span',
       '  Duration',
       '  delay as waitFor',
-      ") from 'time'",
+      ") from '/std/time'",
       'fn makeSpan() -> Span: Span{value: 500}',
     );
     expect(await mainGives('Int', 'makeSpan().value + Duration{value: 100}.value', decls)).toBe(
@@ -151,15 +151,17 @@ describe('import renames ("c as see") in bare and parenthesized imports (§7)', 
     );
 
     expect(
-      checkReported(lines("import Duration as Span from 'time'", 'fn f(d: Duration): ()')).codes,
+      checkReported(lines("import Duration as Span from '/std/time'", 'fn f(d: Duration): ()'))
+        .codes,
     ).toContain(binderDiagnostics.undeclared.code);
 
     expect(
-      checkReported(lines("import Duration as Span, Time as Span from 'time'", 'fn f(): ()')).codes,
+      checkReported(lines("import Duration as Span, Time as Span from '/std/time'", 'fn f(): ()'))
+        .codes,
     ).toContain(binderDiagnostics.duplicateImport.code);
 
     expect(
-      checkReported(lines("import Duration as Array from 'time'", 'fn f(): ()')).codes,
+      checkReported(lines("import Duration as Array from '/std/time'", 'fn f(): ()')).codes,
     ).toContain(binderDiagnostics.preludeClash.code);
   });
 });

@@ -5,7 +5,7 @@
 # can't compute: a top-level constant can't be an Error built that way. Its other fields are
 # required.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Note { message: String, trace: String }
 

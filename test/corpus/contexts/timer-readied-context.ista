@@ -3,8 +3,8 @@
 # and the live run wait for one instant, and the context, readied by that instant's timers, answers
 # before the live run decides what waited on both.
 
-import * as runtime from 'runtime'
-import * as time from 'time'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
 
 ista async fn child(due: time.Time) -> Int:
   await time.at(due)

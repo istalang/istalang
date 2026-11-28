@@ -4,8 +4,8 @@
 # value of that very type, every value, as `_` does, so it covers the type alone. An alias names
 # what it stands for in braces too, and an `any` type's own alias matches every value of it.
 
-import * as runtime from 'runtime'
-import toUpperCase from 'strings'
+import * as runtime from '/std/runtime'
+import toUpperCase from '/std/strings'
 
 struct Email { to: String }
 struct Marker

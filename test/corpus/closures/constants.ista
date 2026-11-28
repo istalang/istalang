@@ -3,7 +3,7 @@
 # so it is one function value, made once, also inside an array; a named lambda calls itself by
 # its own name. A constant's function value equals itself and no other.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 const limit = 10
 

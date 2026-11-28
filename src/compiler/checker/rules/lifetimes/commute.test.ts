@@ -109,7 +109,7 @@ describe('static lifetimes and instantiation', () => {
     const build = (generic: boolean) => {
       const param = generic ? 'T' : 'Int';
       return [
-        "import * as runtime from 'runtime'",
+        "import * as runtime from '/std/runtime'",
         ...declarations,
         'shared struct Envelope<T> { lease: Lease, item: T? = none }',
         'shared struct Wrapper<T> { lease: Lease, copy: T? = none }',

@@ -51,7 +51,7 @@ describe('values captured by a known closure', () => {
     'keeps the captured %s as an async result after its closure ends',
     (result) => {
       const source = [
-        "import * as time from 'time'",
+        "import * as time from '/std/time'",
         'shared struct Node { next: Node? = none }',
         'fn dispose(self: Node): ()',
         'ista async fn run():',

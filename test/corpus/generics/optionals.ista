@@ -2,7 +2,7 @@
 # A `T` is wrapped into `T?` wherever an optional is expected (§4.2, §11.3): in a declaration, an
 # argument, a branch, a comparison and a return.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 fn find(flag: Bool) -> Int?:
   if flag: 1 else: none

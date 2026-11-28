@@ -10,15 +10,15 @@ import { ista } from '../cli.test-kit.ts';
 const oneError = /1 error, 0 warnings\.\n$/u;
 
 const entry = (body: string) =>
-  `import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main() -> Array<Int>:\n${body}\n`;
+  `import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main() -> Array<Int>:\n${body}\n`;
 
 describe('home modules through the CLI', () => {
   it('runs one declaration reached by import, re-export, namespace and call, through a project math', async () => {
     const root = project({
-      'main.ista': `import * as strings from 'strings'
-import Text from 'facade'
-import length from 'facade'
-import trim from 'strings'
+      'main.ista': `import * as strings from '/std/strings'
+import Text from '/pkg/facade'
+import length from '/pkg/facade'
+import trim from '/std/strings'
 ${entry(`  const t: Text = "  hi "
   let sized = ["a", "bb"].map(length)
   sized.push(t.trim().length())
@@ -27,7 +27,8 @@ ${entry(`  const t: Text = "  hi "
   sized.push(sqrt(16).toString().length() + (7).abs())
   sized.push("a{}b{1}".format("x", "y").length())
   sized`)}`,
-      'facade.ista': "export String as Text from 'strings'\nexport length from 'strings'\n",
+      'facade.ista':
+        "export String as Text from '/std/strings'\nexport length from '/std/strings'\n",
       'math.ista': 'fn sqrt(x: Float) -> Float: 0.0\nfn projectOnly() -> Int: 1\n',
     });
     expect(await ista(root, 'run', 'main.ista')).toEqual({
@@ -37,20 +38,22 @@ ${entry(`  const t: Text = "  hi "
     });
   });
 
-  it('calls std math from a project that also declares math, until a bare import is ambiguous', async () => {
+  it('calls std math from a project that also declares math, reaching its own only by its path', async () => {
     const files = { 'math.ista': 'fn projectOnly() -> Int: 1\n' };
-    const bare = await ista(
-      project({ ...files, 'main.ista': "import projectOnly from 'math'\n" }),
+    const std = await ista(
+      project({ ...files, 'main.ista': "import projectOnly from '/std/math'\n" }),
       'check',
       'main.ista',
     );
-    expect(bare.code).toBe(1);
-    expect(bare.out).toContain("main.ista:1:25: error 3001: 'math' names more than one module");
-    const relative = project({
-      ...files,
-      'main.ista': "import projectOnly from './math'\nfn f() -> Int: projectOnly() + (3).abs()\n",
-    });
-    expect(await ista(relative, 'check', 'main.ista')).toEqual({ code: 0, out: '', err: '' });
+    expect(std.code).toBe(1);
+    expect(std.out).toContain('projectOnly');
+    const calls = '\nfn f() -> Int: projectOnly() + (3).abs()\n';
+    const checked = await Promise.all(
+      ["import projectOnly from './math'", "import projectOnly from '/pkg/math'"].map((line) =>
+        ista(project({ ...files, 'main.ista': `${line}${calls}` }), 'check', 'main.ista'),
+      ),
+    );
+    expect(checked).toEqual([0, 1].map(() => ({ code: 0, out: '', err: '' })));
   });
 
   it('reports a function clashing with a home module at its declaration, with no call needed', async () => {

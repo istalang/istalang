@@ -13,12 +13,12 @@ fn legacy(x: Int) -> Int: x
 fn legacy(x: String) -> String: x`;
 
 it('warns at the selected call and function value, leaving other overloads alone', () => {
-  const use = `import legacy as old from 'api'
+  const use = `import legacy as old from '/pkg/api'
 fn a() -> Int: old(1)
 fn b() -> String: old("x")
 fn c() -> fn(Int) -> Int: old
 fn d() -> fn(String) -> String: old`;
-  const result = reported(use, { api: "export legacy from 'lib'", lib: overloads });
+  const result = reported(use, { api: "export legacy from '/pkg/lib'", lib: overloads });
   expect(result).toEqual({ codes: [5915, 5915], spanTexts: ['old(1)', 'old'] });
 });
 
@@ -36,7 +36,7 @@ it('only accepts the standard Warn annotation on a function', () => {
 });
 
 it('executes the compatibility calls that report a source warning', async () => {
-  const main = `import * as strings from 'strings'
+  const main = `import * as strings from '/std/strings'
 live async fn main() -> (Int, Int, Array<Int>, Array<String>):
   let items: Map<String, Int> = [:]
   items.set("a", 1)
@@ -61,7 +61,7 @@ live async fn main() -> (Int, Int, Array<Int>, Array<String>):
 });
 
 it('reports the current annotation message after an edit to the provider alone', () => {
-  const main = "import legacy from 'lib'\nfn f() -> Int: legacy(1)";
+  const main = "import legacy from '/pkg/lib'\nfn f() -> Int: legacy(1)";
   let program = stdProgramOf({ main, lib: overloads });
   let checker = checkedApart(program);
   const warnings = () =>
@@ -90,7 +90,7 @@ it('warns on an implicit operator at its use and leaves rejected candidates alon
   const lib = `struct Amount { n: Int }
 @Warn{"old addition"}
 fn op_add(a: Amount, b: Amount) -> Amount: Amount{n: a.n + b.n}`;
-  expect(reported("import Amount from 'lib'\nfn f(a: Amount): a + a", { lib })).toEqual({
+  expect(reported("import Amount from '/pkg/lib'\nfn f(a: Amount): a + a", { lib })).toEqual({
     codes: [5915],
     spanTexts: ['a + a'],
   });

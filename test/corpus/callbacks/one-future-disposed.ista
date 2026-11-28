@@ -2,9 +2,9 @@
 # A `Resolver.of` is cancelled once one of the futures it is registered on is disposed (§15.2): its
 # `onCancel` runs once, and the surviving future's value later reaches no callback.
 
-import * as futures from 'futures'
-import * as runtime from 'runtime'
-import * as time from 'time'
+import * as futures from '/std/futures'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
 
 shared struct Seen { value: Int }
 K fn see<K in Persistence>(seen: Seen, value: Int):

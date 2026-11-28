@@ -4,7 +4,7 @@
 # made in it (§7.1, §6.4). Leaving the body by `continue` or `break` releases it as its end does.
 # A `for`'s loop variable is fresh on every iteration too, as is a `let` in its body.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 fn fresh() -> String:
   let first = fn(): 0

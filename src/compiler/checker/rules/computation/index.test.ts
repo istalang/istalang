@@ -108,7 +108,7 @@ describe('computed constants', () => {
         const main = [
           `const computed: ${type} = ${value}`,
           '',
-          "import * as runtime from 'runtime'\nlive async fn main() -> Bool: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Bool:",
+          "import * as runtime from '/std/runtime'\nlive async fn main() -> Bool: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Bool:",
           `  const local: ${type} = ${value}`,
           '  computed == local',
         ].join('\n');
@@ -127,7 +127,7 @@ describe('computed constants', () => {
       'const untupled: Int = (4,)',
       'const nested: Array<(Int,)> = [5, (6,)]',
       '',
-      "import * as runtime from 'runtime'\nlive async fn main() -> Bool: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Bool:",
+      "import * as runtime from '/std/runtime'\nlive async fn main() -> Bool: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Bool:",
       '  const localTupled: (Int,) = 3',
       '  const localUntupled: Int = (4,)',
       '  const localNested: Array<(Int,)> = [5, (6,)]',
@@ -146,7 +146,7 @@ describe('computed constants', () => {
       'const mixed: Array<Int | String> = [1, "a"]',
       'const upcast = [1 as Int? | String, none as Int? | String]',
       '',
-      "import * as runtime from 'runtime'\nlive async fn main() -> Bool: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Bool:",
+      "import * as runtime from '/std/runtime'\nlive async fn main() -> Bool: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Bool:",
       '  const localWrapped: Int? = 1',
       '  const localMissing: Int? = none',
       '  const localMixed: Array<Int | String> = [1, "a"]',
@@ -181,8 +181,8 @@ describe('computed constants', () => {
   it('read a constant and a struct without fields through a namespace, as named alone', async () => {
     const lib = 'struct Marker\nstruct Tag<T>\nconst limit: Int = 3\n';
     const main = [
-      "import * as lib from 'lib'",
-      "import * as runtime from 'runtime'",
+      "import * as lib from '/pkg/lib'",
+      "import * as runtime from '/std/runtime'",
       'const limit = lib.limit',
       'const marker = lib.Marker',
       'const tag: lib.Tag<Int> = lib.Tag',

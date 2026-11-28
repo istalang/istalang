@@ -20,7 +20,7 @@ import { lower } from './lower.ts';
 import { StdLowering } from './tables/std/std-lowering.ts';
 
 const main = [
-  "import * as runtime from 'runtime'",
+  "import * as runtime from '/std/runtime'",
   'trait Named:',
   '  fn name(self: Self) -> String',
   'struct Email { to: String }',

@@ -31,9 +31,9 @@
 #   once it reaches `delegate`, as its job server (`_jobServer`), so one that never does lowers
 #   none of it.
 
-import * as json, Decodable, Encodable, Json from 'json'
-import resultOfEnding from 'endings'
-import Inbox from 'inbox'
+import * as json, Decodable, Encodable, Json from '/std/json'
+import resultOfEnding from '/std/_endings'
+import Inbox from '/std/inbox'
 
 # The instance's name: a context's key, or what its parent's spawn made it; a live run's, as its
 # host started it (§17.3).

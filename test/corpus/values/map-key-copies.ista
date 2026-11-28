@@ -3,7 +3,7 @@
 # in place afterwards changes neither, so an equal fresh key finds the entry and the changed one
 # doesn't.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Key { parts: Array<Int> }
 

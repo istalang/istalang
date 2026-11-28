@@ -2,7 +2,7 @@
 # An instance's outcome is the value its root returned (§17.1): an `onExit` callback changing the returned local as
 # the root exits changes nothing of it.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 fn unwrap(r: Result<Array<Int>>) -> Array<Int>:
   match r:

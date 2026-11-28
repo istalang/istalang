@@ -1,8 +1,8 @@
 # outcome: 1000
 # An operator on a type finds its function in the module declaring the type, though nothing
 # imports it by name (§13.1): `+` on a Time and a Duration finds `time`'s `add`.
-import * as runtime from 'runtime'
-import * as time from 'time'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
 
 live async fn main() -> Int:
   await runtime.run(runtime.id()) _main()

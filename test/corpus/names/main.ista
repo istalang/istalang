@@ -1,6 +1,6 @@
 # Every way a name is declared and used, across two modules, with no name errors.
 
-import * as lib, helper, Shape from 'names/lib'
+import * as lib, helper, Shape from '/pkg/names/lib'
 
 const limit: Int = 50_000
 

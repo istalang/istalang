@@ -7,7 +7,7 @@
 # literals holding the others is kept as written, and a `none` alone still takes its type from
 # where it goes.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 type Status = "draft" | "sent"
 

@@ -4,8 +4,8 @@
 # grows from its own reaches that codec as a call (§8.1): a codec naming an instance of a bigger
 # value it writes is reported where it names it.
 
-import * as json, Json from 'json'
-import * as runtime from 'runtime'
+import * as json, Json from '/std/json'
+import * as runtime from '/std/runtime'
 
 struct Box<T> { v: T }
 

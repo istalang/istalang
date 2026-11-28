@@ -17,7 +17,7 @@ const install = [
 describe('a call that stores what its producer gives', () => {
   it('accepts receipts and pending futures kept across loop iterations', () => {
     const source = [
-      "import Inbox from 'inbox'",
+      "import Inbox from '/std/inbox'",
       'ista async fn job(box: Inbox<Int>): _ = await box.receive()',
       'ista fn run(box: Inbox<Int>):',
       '  const keep = holder()',

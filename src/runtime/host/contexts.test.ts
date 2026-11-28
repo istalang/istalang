@@ -29,8 +29,8 @@ import { worldProgram } from './programs.ts';
 import { runUntil } from './world-driving.ts';
 
 const header = [
-  "import * as runtime from 'runtime'",
-  "import * as time from 'time'",
+  "import * as runtime from '/std/runtime'",
+  "import * as time from '/std/time'",
   'struct Order:',
   '  id: String',
   '  amount: Int',
@@ -131,8 +131,8 @@ describe('a context', () => {
   it('starts an invocation when its Call is let go of unawaited', async () => {
     const unawaited = compiledEncoded(
       lines(
-        "import * as runtime from 'runtime'",
-        "import * as log from 'log'",
+        "import * as runtime from '/std/runtime'",
+        "import * as log from '/std/log'",
         'ista fn touch() -> Int:',
         '  log.info("touched")',
         '  1',
@@ -165,9 +165,9 @@ describe('a context', () => {
     const program = worldProgram(
       compiledEncoded(
         lines(
-          "import * as runtime from 'runtime'",
-          "import * as time from 'time'",
-          "import * as log from 'log'",
+          "import * as runtime from '/std/runtime'",
+          "import * as time from '/std/time'",
+          "import * as log from '/std/log'",
           'shared struct Lease { name: String }',
           'fn dispose(self: Lease): log.info("disposed " + self->name)',
           'ista const lease = new Lease{name: "constant"}',
@@ -226,8 +226,8 @@ describe('a context', () => {
   it("tells the host of a context's panic that only a call let go of was waiting on", async () => {
     const dropped = compiledEncoded(
       lines(
-        "import * as runtime from 'runtime'",
-        "import * as time from 'time'",
+        "import * as runtime from '/std/runtime'",
+        "import * as time from '/std/time'",
         'ista async fn bad() -> Int:',
         '  await time.delay(5ms)',
         '  panic("bad")',
@@ -255,8 +255,8 @@ describe("a context's key", () => {
   it("can't name an instance a context spawned: it holds no '/', which spawned names take (§17.1)", async () => {
     const program = compiledEncoded(
       lines(
-        "import * as runtime from 'runtime'",
-        "import * as time from 'time'",
+        "import * as runtime from '/std/runtime'",
+        "import * as time from '/std/time'",
         'ista async fn waiting() -> Int:',
         '  await time.delay(1h)',
         '  0',

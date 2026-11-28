@@ -20,7 +20,7 @@ describe('hover on recursive aliases', () => {
   });
 
   it('shows a Json value as json.Json, not as its members', () => {
-    expect(hover("import Json from 'json'", 'fn f(j: Json) -> Json: j‸')?.code).toContain(
+    expect(hover("import Json from '/std/json'", 'fn f(j: Json) -> Json: j‸')?.code).toContain(
       '(variable) j: Json',
     );
   });

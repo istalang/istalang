@@ -4,7 +4,7 @@
 # array too (§8.1), converting what it takes and gives; a generic one, or a variant's, gives the
 # future's value. A lambda's body gives the future's value, a plain one's made a future, or
 # the future itself.
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Order { id: String }
 

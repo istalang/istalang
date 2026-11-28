@@ -163,7 +163,7 @@ describe('fn and async at the start of a statement', () => {
 
 describe('declarations only the top level allows', () => {
   it.each([
-    ['import a from "m"'],
+    ['import a from "/pkg/m"'],
     ['struct S { a: Int }'],
     ['enum E { A, B }'],
     ['trait T { value: Int }'],

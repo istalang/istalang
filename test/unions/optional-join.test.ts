@@ -252,7 +252,7 @@ describe('optional join in collections, spreads, and field comprehensions (§3.3
 describe('optional-joined expressions passed as call arguments (§4.2, §8.1)', () => {
   it('passes optional-joined branches and collection literals to generic functions in any order', async () => {
     const decls = [
-      "import * as json from 'json'",
+      "import * as json from '/std/json'",
       'fn id<T>(x: T) -> T: x',
       'fn len<T>(xs: Array<T>) -> Int: xs.length()',
     ];
@@ -322,7 +322,7 @@ describe('refusal of non-optional union inference and mismatched producers (§4.
           'const j: json.Json = ["k": 3, ...m]',
           '`${after["a"] ?? -1}:${after["b"] ?? -1}:${before["a"] ?? -1}:${before.size()}:${listed["p"] ?? -1}:${json.stringify(j)}`',
         ].join('\n  '),
-        ["import * as json from 'json'"],
+        ["import * as json from '/std/json'"],
       ),
     ).toBe('1:-1:1:2:2:{"a":1,"k":3}');
   });

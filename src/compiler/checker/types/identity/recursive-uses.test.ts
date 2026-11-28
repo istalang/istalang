@@ -125,7 +125,7 @@ describe('a literal built as a recursive use, at any depth, with any items', () 
     ['arithmetic in an array against Json', 'fn f() -> Json: [1 + 1]', [2]],
     ['arithmetic in a map against Json', 'fn f() -> Json: ["a": 1 + 1]', { a: 2 }],
   ])('%s', async (_name, declarations, expected) => {
-    const source = lines("import Json from 'json'", declarations);
+    const source = lines("import Json from '/std/json'", declarations);
     expect(reported(source)).toEqual(reportedNothing);
     expect(await mainGives('Json', 'return f()', source)).toEqual(expected);
   });
@@ -139,8 +139,8 @@ describe('a literal built as a recursive use, at any depth, with any items', () 
     ['mixed items two levels down', '[["a": [t(), "b"]], 1 + 1]', '[{"a": [3, "b"]}, 2]'],
   ])('builds %s into Json, each item against Json', async (_name, literal, text) => {
     const declarations = lines(
-      "import * as json from 'json'",
-      "import Json from 'json'",
+      "import * as json from '/std/json'",
+      "import Json from '/std/json'",
       'fn t() -> Int: 3',
       `fn built() -> Json: ${literal}`,
       'fn parsed() -> Json:',
@@ -169,8 +169,8 @@ describe('a literal built as a recursive use, at any depth, with any items', () 
     'passes %s as an argument built as Json, as it builds after return',
     async (_name, literal, text) => {
       const declarations = lines(
-        "import * as json from 'json'",
-        "import Json from 'json'",
+        "import * as json from '/std/json'",
+        "import Json from '/std/json'",
         'fn t() -> Int: 3',
         'fn ints() -> Array<Int>: [1, 2]',
         'fn take(j: Json) -> Json: j',
@@ -194,7 +194,7 @@ describe('a literal built as a recursive use, at any depth, with any items', () 
 
   it('chooses among overloads a literal of mixed items as one of plain items chooses', async () => {
     const declarations = lines(
-      "import Json from 'json'",
+      "import Json from '/std/json'",
       tree,
       'fn t() -> Int: 3',
       'fn g(j: Json) -> Int: 1',
@@ -209,7 +209,7 @@ describe('a literal built as a recursive use, at any depth, with any items', () 
 
   it('chooses the more specific of two overloads both building a literal of mixed items', async () => {
     const declarations = lines(
-      "import Json from 'json'",
+      "import Json from '/std/json'",
       'fn t() -> Int: 3',
       'fn a(j: Json) -> Int: 1',
       'fn a(xs: Array<String | Int>) -> Int: 2',
@@ -243,11 +243,11 @@ describe('a literal built as a recursive use, at any depth, with any items', () 
     ],
     [
       'a Json array argument',
-      "import Json from 'json'\nfn b(j: Json) -> Int: 1\nfn f() -> Int: b([1, 2])",
+      "import Json from '/std/json'\nfn b(j: Json) -> Int: 1\nfn f() -> Int: b([1, 2])",
     ],
     [
       'a Json map argument',
-      'import Json from \'json\'\nfn b(j: Json) -> Int: 1\nfn f() -> Int: b(["a": 1])',
+      'import Json from \'/std/json\'\nfn b(j: Json) -> Int: 1\nfn f() -> Int: b(["a": 1])',
     ],
     ['a tuple three deep', `${chain}\nfn f() -> Chain: (1, (2, (3, none)))`],
     ['optional arrays three deep', 'type Nested = Array<Nested?>\nfn f() -> Nested: [[[none]]]'],

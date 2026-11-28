@@ -16,7 +16,7 @@ const testLine = /^[✓✗-] /u;
 /** A test module with one suite, `title`, of a passing, a failing and a skipped test. */
 function suiteModule(title: string): string {
   return [
-    "import Suite, Test, test, skip from 'testing'",
+    "import Suite, Test, test, skip from '/std/testing'",
     'ista async fn passes():',
     '  ()',
     'ista async fn fails() -> Unit:',
@@ -33,7 +33,7 @@ function suiteModule(title: string): string {
 /** A test module with one suite, `title`, of one passing test. */
 function passingModule(title: string): string {
   return [
-    "import Suite, Test, test from 'testing'",
+    "import Suite, Test, test from '/std/testing'",
     'ista async fn passes():',
     '  ()',
     `@Suite{"${title}"}`,
@@ -47,7 +47,7 @@ describe('ista test', () => {
       'a.test.ista': suiteModule('a'),
       'nested/b.test.ista': passingModule('b'),
       'main.ista':
-        "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():\n  ()",
+        "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():\n  ()",
     });
     const run = await ista(root, 'test');
     expect(run.code).toBe(1);
@@ -111,7 +111,7 @@ describe('ista test', () => {
   it("follows a failure's message with the trace through the failing functions", async () => {
     const root = project({
       'a.test.ista': [
-        "import Suite, Test, test from 'testing'",
+        "import Suite, Test, test from '/std/testing'",
         'fn inner() -> Unit: panic("trace me")',
         'ista async fn fails() -> Unit:',
         '  inner()',
@@ -130,9 +130,9 @@ describe('ista test', () => {
   it('follows a failure with the log records its instances committed, one JSON line each', async () => {
     const root = project({
       'a.test.ista': [
-        "import Suite, Test, test from 'testing'",
-        "import * as log from 'log'",
-        "import * as runtime from 'runtime'",
+        "import Suite, Test, test from '/std/testing'",
+        "import * as log from '/std/log'",
+        "import * as runtime from '/std/runtime'",
         'ista async fn fails() -> Unit:',
         '  log.info("kept", struct{n: 1})',
         '  await runtime.commit()',

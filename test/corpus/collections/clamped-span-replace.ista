@@ -1,7 +1,7 @@
 # outcome: 2
 # Splicing clamps the span before inserting the replacement (§10.2).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 live async fn main() -> Int:
   await runtime.run(runtime.id()) _main()

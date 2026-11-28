@@ -8,7 +8,7 @@
 # captures nothing, so it is sendable, and it equals another naming the same function with the
 # same type arguments.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Box<T> { item: T }
 

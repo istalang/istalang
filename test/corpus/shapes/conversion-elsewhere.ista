@@ -2,7 +2,7 @@
 # A struct's value converts into the shape `*x` is (§5.2, §5.4): spread into `new`, or written to
 # `*x`; a function value takes it as a declared function does, and so does a literal's spread.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 shared struct Lease { name: String, renewals: Int = 0 }
 

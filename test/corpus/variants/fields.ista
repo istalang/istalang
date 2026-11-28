@@ -3,7 +3,7 @@
 # when they don't fit, defaults trailing, and the last may be a rest, an Array<T> holding what it
 # collected, which a literal gives and a pattern reads as the field it is.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 enum Node:
   Text(value: String)

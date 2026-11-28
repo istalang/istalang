@@ -31,7 +31,7 @@ import { checkerDiagnostics as reports } from './diagnostics/index.ts';
 
 const corpusTexts = runPrograms.map((program) => program.text);
 
-const importTime = "import * as time from 'time'";
+const importTime = "import * as time from '/std/time'";
 
 describe('checking reports', () => {
   it.each([
@@ -148,7 +148,7 @@ describe('checking reports', () => {
     ],
     [
       'a namespace called as a function',
-      "import * as other from 'other.ista'\nfn f(): other()",
+      "import * as other from '/pkg/other.ista'\nfn f(): other()",
       reports.notCallable,
       'other',
     ],
@@ -224,7 +224,7 @@ describe('checking accepts', () => {
     ],
     [
       "a duration literal typed as time's Duration",
-      "import Duration from 'time'\nfn f() -> Duration: 90m",
+      "import Duration from '/std/time'\nfn f() -> Duration: 90m",
     ],
   ])('%s', (_case, text) => {
     expect(reported(text)).toEqual(reportedNothing);
@@ -240,8 +240,8 @@ describe('checking accepts', () => {
 
 describe('recursion without declared results', () => {
   const files = {
-    'a.ista': "import g from 'b.ista'\nfn f(n: Int): g(n)\n",
-    'b.ista': "import f from 'a.ista'\nfn g(n: Int): f(n)\n",
+    'a.ista': "import g from '/pkg/b.ista'\nfn f(n: Int): g(n)\n",
+    'b.ista': "import f from '/pkg/a.ista'\nfn g(n: Int): f(n)\n",
   };
 
   it('is reported at every function of the cycle, whichever module is checked first', () => {

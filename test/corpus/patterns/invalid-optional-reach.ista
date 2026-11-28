@@ -12,7 +12,7 @@
 # `?.[` for an index and `?.(` for a call, whatever the value inside then takes. A prefix `*` has
 # no such form, so it is only refused.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 shared struct Counter { count: Int }
 

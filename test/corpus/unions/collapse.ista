@@ -3,7 +3,7 @@
 # a member that is the one type left takes every value, a literal merged into its base compares,
 # and a union collapsing partly keeps the members left apart.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Box<V> { value: V }
 

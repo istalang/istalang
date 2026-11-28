@@ -5,8 +5,8 @@
 # returns is never disposed: a watch on it, even taken by a closure that outlives the call, never
 # resolves.
 
-import * as runtime from 'runtime'
-import * as time from 'time'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
 
 ista fn resolved(signal: Future<Unit, "ista">) -> Bool:
   select:

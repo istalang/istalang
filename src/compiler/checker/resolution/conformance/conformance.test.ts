@@ -121,7 +121,7 @@ describe('a required function', () => {
       'fn Int.anonymous() -> Int: 0',
     ].join('\n');
     const main = [
-      "import Named from 'lib'",
+      "import Named from '/pkg/lib'",
       'fn named<T is Named>(value: T) -> String: value.name()',
       'fn main() -> String: named(1)',
     ].join('\n');
@@ -135,7 +135,7 @@ describe('a required function', () => {
       'fn op_add(left: Money, right: Money) -> Money: Money{cents: left.cents + right.cents}',
     ].join('\n');
     const call = 'sum(Money{cents: 1}, Money{cents: 2}).cents';
-    const main = `import Money from 'lib'\n${monoid}\nfn main() -> Int: ${call}`;
+    const main = `import Money from '/pkg/lib'\n${monoid}\nfn main() -> Int: ${call}`;
     expect(unmet(main, { lib })).toBe(false);
   });
 
@@ -154,8 +154,8 @@ describe('a required function', () => {
         [zeroIn === module ? zero : '', addIn === module ? add : ''].join('\n');
       const money = `struct Money { cents: Int }\n${placed('money')}`;
       const main = [
-        "import Money from 'money'",
-        "import sum from 'monoid'",
+        "import Money from '/pkg/money'",
+        "import sum from '/pkg/monoid'",
         placed('main'),
         'fn main() -> Int: sum(Money{cents: 1}, Money{cents: 2}).cents',
       ].join('\n');
@@ -173,9 +173,9 @@ describe('a required static function', () => {
     (declaredIn, isUnmet) => {
       const from = 'fn Money.from(value: Dec) -> Money: Money{cents: value.units}';
       const placed = (module: string) => (declaredIn === module ? from : '');
-      const dec = `import Money from 'money'\nstruct Dec { units: Int }\n${placed('dec')}`;
+      const dec = `import Money from '/pkg/money'\nstruct Dec { units: Int }\n${placed('dec')}`;
       const main = [
-        "import Money from 'money'\nimport Dec from 'dec'",
+        "import Money from '/pkg/money'\nimport Dec from '/pkg/dec'",
         placed('main'),
         'fn convert<T is Convertible<Dec>>(value: Dec) -> T: T(value)',
         'fn main() -> Int: { const money: Money = convert(Dec{units: 2}); money.cents }',
@@ -219,7 +219,7 @@ describe('Sendable', () => {
 
 describe('a derived trait', () => {
   function needs(text: string): readonly string[] {
-    const main = `import * as json from "json"\n${text}`;
+    const main = `import * as json from "/std/json"\n${text}`;
     const { diagnostics } = diagnosedAt(stdProgramOf({ 'main.ista': main }), 'main.ista');
     return diagnostics.map(({ code, message }) => {
       const needed = message.slice(message.indexOf('it needs ') + 'it needs '.length, -1);
@@ -266,7 +266,7 @@ describe('a derived trait', () => {
 describe('declared witness constraints and typed calls', () => {
   it('reports the unmet constraint on a declared witness instead of reporting the witness missing', () => {
     const text = [
-      'import * as json from "json"',
+      'import * as json from "/std/json"',
       'struct Point { x: Int, y: Int }',
       'struct Box<T> { value: T }',
       'fn toJson<T is Stringable>(self: Box<T>) -> json.Json: json.encodeText(self.value)',
@@ -303,7 +303,7 @@ describe('coinductive struct-constraint and union-member conformance', () => {
   it('checks and runs recursive CategoryModel through List<Group<CategoryModel>> and struct { [_] is FormNode }', async () => {
     const source = [
       formBuilderBase,
-      "import * as runtime from 'runtime'\nlive async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String:",
+      "import * as runtime from '/std/runtime'\nlive async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String:",
       '  const root = categoryModel()',
       '  root.load(struct{name: "Hardware", children: [struct{name: "Bolts", children: []}]})',
       '  match root.read():',
@@ -324,7 +324,7 @@ describe('coinductive struct-constraint and union-member conformance', () => {
       '  `{${[for k, v in ...self.fields: `${k}=${v.pretty()}`].join(",")}}`',
       'struct Node { label: String, next: Group<Node> | None }',
       'fn showUnion(u: Group<Node> | None) -> String: u.pretty()',
-      "import * as runtime from 'runtime'\nlive async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String:",
+      "import * as runtime from '/std/runtime'\nlive async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String:",
       '  const leaf: Group<Node> | None = Group{fields: Node{label: "b", next: none}}',
       '  const root: Group<Node> | None = Group{fields: Node{label: "a", next: leaf}}',
       '  showUnion(root)',

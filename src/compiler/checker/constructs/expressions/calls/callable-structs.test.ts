@@ -12,7 +12,7 @@ struct Box { scale: Scale }
 fn get viaGetter(self: Box) -> Scale: self.scale`;
 
 it('resolves named, defaulted, generic, optional and short forms of imported structs', async () => {
-  const source = `import Scale, Box from 'lib'
+  const source = `import Scale, Box from '/pkg/lib'
 fn apply(f: fn() -> String) -> String: f()
 fn optional(s: Scale?) -> Int?: s?.(n: 4)
 fn optionalBox(b: Box?) -> Int?: b?.scale(n: 3)
@@ -46,9 +46,11 @@ live async fn main() -> Bool:
 
 it('a callable struct retains its own type and a type name still calls from', () => {
   expect(
-    reported("import Scale from 'lib'\nfn f(s: Scale) -> fn(Int) -> Int: s", { lib }).codes,
+    reported("import Scale from '/pkg/lib'\nfn f(s: Scale) -> fn(Int) -> Int: s", { lib }).codes,
   ).toEqual([5001]);
-  expect(reported("import Scale from 'lib'\nfn f() -> Scale: Scale(2)", { lib }).codes).toEqual([]);
+  expect(
+    reported("import Scale from '/pkg/lib'\nfn f() -> Scale: Scale(2)", { lib }).codes,
+  ).toEqual([]);
 });
 
 it('a shape needs a visible overload and a refined value can use its struct guarantee', async () => {
@@ -56,7 +58,7 @@ it('a shape needs a visible overload and a refined value can use its struct guar
 fn op_call(self: Box) -> Int: self.value
 fn op_call(self: { value: Int }, offset: Int) -> Int: self.value + offset
 fn op_call(self: { value: Int }, b: Box) -> Int: self.value + b.value`;
-  const main = `import Box, op_call from 'lib'
+  const main = `import Box, op_call from '/pkg/lib'
 fn copied(b: Box) -> {value: Int}: b
 fn refined<T>(x: T & Box) -> Int: x()
 live async fn main() -> Bool:
@@ -67,16 +69,18 @@ live async fn main() -> Bool:
     outcome: 'true',
   });
   expect(
-    reported("import Box from 'lib'\nfn use(value: { value: Int }, b: Box) -> Int: value(b)", {
+    reported("import Box from '/pkg/lib'\nfn use(value: { value: Int }, b: Box) -> Int: value(b)", {
       lib: library,
     }).codes,
   ).toEqual([]);
   expect(
-    reported("import Box from 'lib'\nfn use(value: { value: Int }): value(2)", { lib: library })
-      .codes,
+    reported("import Box from '/pkg/lib'\nfn use(value: { value: Int }): value(2)", {
+      lib: library,
+    }).codes,
   ).toEqual([5506]);
   expect(
-    reported("import op_call from 'lib'\nfn use<T>(value: T): value(2)", { lib: library }).codes,
+    reported("import op_call from '/pkg/lib'\nfn use<T>(value: T): value(2)", { lib: library })
+      .codes,
   ).toEqual([5506]);
 });
 
@@ -118,7 +122,7 @@ it.each(['self: Box<T>', 'Box<T>{item} as self', 'box: Box<T>'])(
 fn op_call<T>(${first}, extra: T) -> T: extra`;
     const method = first === 'box: Box<T>' ? [] : ['box.op_call(ARG)'];
     for (const call of ['box(ARG)', 'op_call(box, ARG)', 'lib.op_call(box, ARG)', ...method]) {
-      const head = `import Box, op_call from 'lib'\nimport * as lib from 'lib'\nfn use(box: Box<Int>) -> Int?: `;
+      const head = `import Box, op_call from '/pkg/lib'\nimport * as lib from '/pkg/lib'\nfn use(box: Box<Int>) -> Int?: `;
       expect(reported(head + call.replace('ARG', '1'), { lib: library }).codes).toEqual([]);
       expect(reported(head + call.replace('ARG', 'none'), { lib: library }).codes).toEqual(
         first === 'box: Box<T>' ? [] : [5001],
@@ -137,7 +141,7 @@ it.each(['xs.includes', 'includes'])('matches an open receiver only once for %s'
 it('passes a by-reference ordinary first formal as the place before the parentheses', () => {
   const library = `struct Box<T> { item: T }
 fn op_call<T>(box: &Box<T>, item: T): box.item = item`;
-  const head = "import Box, op_call from 'lib'\nfn use(box: &Box<Int>):\n  ";
+  const head = "import Box, op_call from '/pkg/lib'\nfn use(box: &Box<Int>):\n  ";
   for (const call of ['box(2)', 'op_call(&box, 2)']) {
     expect(reported(head + call, { lib: library }).codes).toEqual([]);
   }

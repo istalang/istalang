@@ -3,7 +3,7 @@
 # the literal its literal type), instantiation per member, and building a generic struct with a
 # member parameter from an expected union of its instantiations.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 type Status = "draft" | "sent" | "failed"
 

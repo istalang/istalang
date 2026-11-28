@@ -2,11 +2,11 @@
 # case consumes and holds, and the order executions are readied in. Each rule is its own function,
 # and its test asserts what the old runtime's unit test did.
 
-import * as futures from 'futures'
-import * as runtime from 'runtime'
-import * as time from 'time'
-import Inbox from 'inbox'
-import assertEq, Suite, Test, test from 'testing'
+import * as futures from '/std/futures'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
+import Inbox from '/std/inbox'
+import assertEq, Suite, Test, test from '/std/testing'
 
 ista async fn firstInSelect() -> Int:
   const f1 = time.delay(1s)

@@ -4,20 +4,28 @@
  * every table key spell it, so a compiled program depends neither on where a module's file lives
  * nor on where the toolchain runs. Where a module's text comes from is the loader's to know.
  *
- * - The id is branded and made only here, so a file path or an import path can't stand in for one.
+ * - The id is branded and made only here, in the path syntax's normal form, so a file path or an
+ *   import path can't stand in for one, and no module lies outside its package.
  *   Two import paths naming one module yield one id, which is how loading follows cycles once
  *   (program.ts).
  * - A module no path names, as an editor's unsaved buffer, is identified by its editor URI
  *   (`untitled:Untitled-1`), which no canonical path can equal, as each of those starts with `/`.
  */
 
+import {
+  importPathOf,
+  isModulePath,
+  resolvedImportPath,
+  spelledImportPath,
+} from '../../foundation/language/names/import-paths.ts';
 import { packageRoot, stdRoot } from '../../foundation/language/names/path-segments.ts';
 import { stdModulePath } from '../../foundation/language/well-known/std-paths.ts';
+import { unreachable } from '../../foundation/structures/unreachable.ts';
 
-declare const isModulePath: unique symbol;
+declare const moduleBrand: unique symbol;
 
 /** A module's identity: its canonical path, such as `/pkg/purchase/approve` or `/std/time`. */
-export type ModuleId = string & { readonly [isModulePath]: true };
+export type ModuleId = string & { readonly [moduleBrand]: true };
 
 /** What every std module's id starts with. */
 const stdPrefix = `${stdRoot}/`;
@@ -27,15 +35,40 @@ const projectPrefix = `${packageRoot}/`;
 
 /** The id of the std module `name` (§19.2), `/std/<name>`. */
 export function stdModuleId(name: string): ModuleId {
-  return stdModulePath(name) as ModuleId;
+  return moduleIdOf(stdModulePath(name)) ?? unreachable(`No std module's name is ${name}.`);
 }
 
 /**
  * The id of the project module at `path`, its file's path from the project root in `/`-separated
- * names without the `.ista` it implies: `purchase/approve` is `/pkg/purchase/approve`.
+ * segments without the `.ista` it implies: `purchase/approve` is `/pkg/purchase/approve`. `path`
+ * must be one a module can have (`moduleIdOf` reads one that may not be).
  */
 export function projectModuleId(path: string): ModuleId {
-  return `${projectPrefix}${path}` as ModuleId;
+  return moduleIdOf(`${projectPrefix}${path}`) ?? unreachable(`No module's path is ${path}.`);
+}
+
+/**
+ * `path`, a module's canonical path, as its id: undefined unless it is in the path syntax's normal
+ * form and names a module of a package, not a package or a root.
+ */
+export function moduleIdOf(path: string): ModuleId | undefined {
+  const read = importPathOf(path);
+  return read?.kind === 'absolute' && isModulePath(read) && spelledImportPath(read) === path
+    ? (path as ModuleId)
+    : undefined;
+}
+
+/**
+ * The id of the module that the import path `path`, written in the module `importer`, names in
+ * the toolchain's path syntax (§13.1); undefined when it names no module's path. Whether such a
+ * module exists is the loaders' to say.
+ */
+export function importedModuleId(path: string, importer: ModuleId): ModuleId | undefined {
+  const read = importPathOf(path);
+  const target = read === undefined ? undefined : resolvedImportPath(importer, read);
+  return target !== undefined && isModulePath(target)
+    ? (spelledImportPath(target) as ModuleId)
+    : undefined;
 }
 
 /** The id of a module no path names, by the editor URI that stands for it. */

@@ -9,7 +9,7 @@ it('rejects a local duplicate of an argument-home overload before any call', () 
 
 it('checks re-exported overloads together even without a local function or a caller', () => {
   const files = { left: 'fn f(a: Int): a', right: 'fn g(b: Int): b' };
-  const diagnostics = reported("export f from 'left'\nexport g as f from 'right'", files);
+  const diagnostics = reported("export f from '/pkg/left'\nexport g as f from '/pkg/right'", files);
   expect(diagnostics.codes).toContain(5105);
 });
 
@@ -27,7 +27,7 @@ it('leaves a bare new function out of scope', () => {
 });
 
 it('keeps a qualified call and a qualified callback within the namespace', () => {
-  const result = reported(`import * as strings from 'strings'
+  const result = reported(`import * as strings from '/std/strings'
 fn notString(xs: Array<Int>): strings.length(xs)
 fn notArray() -> fn(Array<Int>) -> Int: strings.length`);
   expect(result.codes).toHaveLength(2);
@@ -35,7 +35,7 @@ fn notArray() -> fn(Array<Int>) -> Int: strings.length`);
 
 it('checks an unrelated extern struct as nominal and built-in aliases as primitives', () => {
   expect(
-    reported(`import String as Text from 'strings'
+    reported(`import String as Text from '/std/strings'
 extern struct Other
 fn same(x: Text) -> String: x
 fn only(x: Other) -> String: x`),
@@ -49,7 +49,7 @@ it('lets a function body call or multiply an ordinary name spelled export', () =
 });
 
 it('resolves a renamed import to its own overloads in both call forms', () => {
-  const result = reported(`import length as measure from 'strings'
+  const result = reported(`import length as measure from '/std/strings'
 fn wrong(xs: Array<Int>): measure(xs)
 fn alsoWrong(xs: Array<Int>): xs.measure()`);
   expect(result.codes).toHaveLength(2);
@@ -58,25 +58,28 @@ fn alsoWrong(xs: Array<Int>): xs.measure()`);
 it('joins the prelude by the public name of a re-export imported under its own spelling', () => {
   expect(
     reported(
-      `import length from 'api'
+      `import length from '/pkg/api'
 fn size(xs: Array<Int>): length(xs)`,
-      { api: "export count as length from 'books'", books: 'struct Book\nfn count(self: Book): 1' },
+      {
+        api: "export count as length from '/pkg/books'",
+        books: 'struct Book\nfn count(self: Book): 1',
+      },
     ),
   ).toEqual(reportedNothing);
 });
 
 it('reports indistinguishable overloads forwarded around a cycle even if the cycle holds no declarations', () => {
   const cyclic = {
-    a: "export * from 'b'\nexport * from 'left'",
-    b: "export * from 'a'\nexport * from 'right'",
+    a: "export * from '/pkg/b'\nexport * from '/pkg/left'",
+    b: "export * from '/pkg/a'\nexport * from '/pkg/right'",
     left: 'fn pick(n: Int): n',
     right: 'fn pick(n: Int): n',
   };
   expect(reportedAt('a', cyclic).codes).toContain(5105);
   expect(reportedAt('b', cyclic).codes).toContain(5105);
   const local = {
-    a: "export * from 'b'\nfn pick(n: Int): n",
-    b: "export * from 'a'\nfn pick(n: Int): n",
+    a: "export * from '/pkg/b'\nfn pick(n: Int): n",
+    b: "export * from '/pkg/a'\nfn pick(n: Int): n",
   };
   expect(reportedAt('a', local).codes).toContain(5105);
 });
@@ -88,17 +91,20 @@ it('uses an expected function signature to choose only among ordinary visible de
 });
 
 it('checks the overloads a named import first joins with the prelude, while a namespace stays qualified', () => {
-  const sources = { facade: "export fail as panic from 'lib'", lib: 'fn fail(text: String): text' };
-  expect(reported("import panic from 'facade'", sources)).toEqual(reportedOnce(5105, 'panic'));
-  expect(reported('import * as f from \'facade\'\nfn message(): f.panic("ok")', sources)).toEqual(
-    reportedNothing,
-  );
+  const sources = {
+    facade: "export fail as panic from '/pkg/lib'",
+    lib: 'fn fail(text: String): text',
+  };
+  expect(reported("import panic from '/pkg/facade'", sources)).toEqual(reportedOnce(5105, 'panic'));
+  expect(
+    reported('import * as f from \'/pkg/facade\'\nfn message(): f.panic("ok")', sources),
+  ).toEqual(reportedNothing);
 });
 
 it('locates a conflict at a contributing re-export and leaves a facade forwarding one group quiet', () => {
   const files = {
-    outer: "export * from 'api'",
-    api: "export one as pick from 'left'\nexport two as pick from 'right'\nexport good as pick from 'third'",
+    outer: "export * from '/pkg/api'",
+    api: "export one as pick from '/pkg/left'\nexport two as pick from '/pkg/right'\nexport good as pick from '/pkg/third'",
     left: 'fn one(n: Int): n',
     right: 'fn two(n: Int): n',
     third: 'fn good(s: String): s',
@@ -110,7 +116,7 @@ it('locates a conflict at a contributing re-export and leaves a facade forwardin
 it.each(['format', 'graphemes', 'utf16Length'])(
   'takes the receiver of strings.%s by position',
   (method) => {
-    const source = `import * as strings from 'strings'\nfn f(): strings.${method}(self: "abc")`;
+    const source = `import * as strings from '/std/strings'\nfn f(): strings.${method}(self: "abc")`;
     expect(reported(source)).toEqual(reportedOnce(5118, 'self'));
   },
 );

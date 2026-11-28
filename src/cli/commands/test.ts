@@ -27,7 +27,7 @@ import {
   exitCodes,
 } from '../command.ts';
 import { logLine } from '../log-lines.ts';
-import { reportDiagnostics, reportUnreadable } from '../report.ts';
+import { reportDiagnostics, reportUnloadable } from '../report.ts';
 
 interface TestOptions {
   readonly filter?: string;
@@ -73,11 +73,12 @@ export async function testModules(
   }
   const { cwd } = environment;
   const found = testModulesOf(cwd, paths.length > 0 ? paths : [cwd]);
-  if (found.unreadable.length > 0) {
-    reportUnreadable(found.unreadable, environment.writeError);
+  const { program, unloadable } = loadProject(cwd, found.modules);
+  const missing = found.missing.map((path) => ({ path, reason: 'missing' as const }));
+  if (missing.length + unloadable.length > 0) {
+    reportUnloadable([...missing, ...unloadable], environment.writeError);
     return exitCodes.couldNotRun;
   }
-  const { program } = loadProject(cwd, found.modules);
   reportDiagnostics(diagnose(program), environment.writeError);
   const compiled = compileTests(program);
   if (compiled.kind !== 'compiled') {
@@ -125,9 +126,9 @@ function reportOf({ title, outcome }: TestReport): string {
 function testModulesOf(
   cwd: string,
   paths: readonly string[],
-): { readonly modules: readonly string[]; readonly unreadable: readonly string[] } {
+): { readonly modules: readonly string[]; readonly missing: readonly string[] } {
   const modules: string[] = [];
-  const unreadable: string[] = [];
+  const missing: string[] = [];
   for (const path of paths) {
     const stats = statSync(resolve(cwd, path), { throwIfNoEntry: false });
     if (stats?.isDirectory() === true) {
@@ -135,8 +136,8 @@ function testModulesOf(
     } else if (stats?.isFile() === true) {
       modules.push(path);
     } else {
-      unreadable.push(path);
+      missing.push(path);
     }
   }
-  return { modules, unreadable };
+  return { modules, missing };
 }

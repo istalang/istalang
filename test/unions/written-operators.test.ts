@@ -349,8 +349,8 @@ describe('an extern taking a difference', () => {
   /** The keys of `main`'s externs, `declaration` called by `call` from a live `main`. */
   function keysOf(declaration: string, call: string): readonly string[] {
     const main = [
-      "import * as runtime from 'runtime'",
-      "import * as json from 'json'",
+      "import * as runtime from '/std/runtime'",
+      "import * as json from '/std/json'",
       'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
       'ista async fn _main() -> Int:',
     ].join('\n');

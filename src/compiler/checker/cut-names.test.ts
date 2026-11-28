@@ -102,7 +102,7 @@ describe('a name a namespace does not export', () => {
     ['read', 'time.missing'],
     ['called', 'time.missing()'],
   ])('is reported by the binder alone, %s', (_, use) => {
-    const main = `import * as time from 'time'\nfn f():\n  drop ${use}\n`;
+    const main = `import * as time from '/std/time'\nfn f():\n  drop ${use}\n`;
     expect(reported(main)).toEqual(reportedOnce(4009, 'missing'));
   });
 
@@ -111,7 +111,7 @@ describe('a name a namespace does not export', () => {
     ['called', 'time?.now()'],
     ['cut short', 'time?.'],
   ])('reads a namespace before ?. as a value, which it is not: %s', (_, use) => {
-    const main = `import * as time from 'time'\nfn f():\n  drop ${use}\n`;
+    const main = `import * as time from '/std/time'\nfn f():\n  drop ${use}\n`;
     expect(reported(main).codes).toContain(5011);
   });
 });

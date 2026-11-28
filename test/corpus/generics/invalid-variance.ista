@@ -15,7 +15,7 @@
 # parameter is contravariant, and a one-element tuple converts only at the top. Only an extern
 # value, a struct or an enum takes `gives` or `takes`, and a struct's or an enum's must agree with
 # what its values hold. A shared struct is a handle whatever it holds, as the inbox module's are.
-import * as inbox from 'inbox'
+import * as inbox from '/std/inbox'
 
 type Status = "draft" | "sent"
 

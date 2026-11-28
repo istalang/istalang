@@ -1,10 +1,10 @@
 # The decimal module (spec §19.2), as tables of cases: canonical text, exact arithmetic, rounding
 # to places in every mode, the division operators, powers, and the traits a Decimal meets.
 
-import * as decimal, Decimal from 'decimal'
-import * as json from 'json'
-import * as math, Rounding from 'math'
-import assert, assertEq, expectPanic, group, Suite, Test, test from 'testing'
+import * as decimal, Decimal from '/std/decimal'
+import * as json from '/std/json'
+import * as math, Rounding from '/std/math'
+import assert, assertEq, expectPanic, group, Suite, Test, test from '/std/testing'
 
 struct Invoice { total: Decimal }
 

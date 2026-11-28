@@ -223,7 +223,7 @@ describe('the behaviour table, run with the std', () => {
       '[tries->value, shipped, attempts->value, ...seen->value]',
     ];
     const defined = [
-      "import * as futures from 'futures'",
+      "import * as futures from '/std/futures'",
       'fn failTwice(tries: Shared<Int>) -> Result<Int, String>:',
       '  tries->value += 1',
       '  if tries->value < 3: Err("not yet") else: Ok(tries->value)',
@@ -251,7 +251,7 @@ describe('the behaviour table, run with the std', () => {
       'log->value',
     ];
     const defined = [
-      "import * as time from 'time'",
+      "import * as time from '/std/time'",
       'fn note(log: Shared<Array<String>>, text: String): log->value = [...log->value, text]',
       'fn shipping(log: Shared<Array<String>>, ships: Bool):',
       '  const hold = holder()',

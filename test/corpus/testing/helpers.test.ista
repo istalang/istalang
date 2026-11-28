@@ -11,7 +11,7 @@
 # defaults filled; and `handle` makes values of host types only (§18). A mock's target is the one
 # place `dispose` may be named (§16).
 
-import handle, mock from 'testing'
+import handle, mock from '/std/testing'
 
 extern shared struct Queue
 extern fn dispose(self: Queue)

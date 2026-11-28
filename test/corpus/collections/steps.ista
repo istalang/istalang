@@ -3,7 +3,7 @@
 # lands on it, a range whose end lies the other way is empty, and slicing steps through the items,
 # its open ends defaulting by the direction.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 fn show(xs: Array<Int>) -> String:
   "[" + [for x in xs: String(x)].join(", ") + "]"

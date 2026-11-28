@@ -6,7 +6,7 @@
 # patterns nest, select a union's member, its enum's type arguments telling apart its instances,
 # bind the enum with `as`, cover their variants for exhaustiveness and stand in `is`.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 enum Verdict:
   Approved

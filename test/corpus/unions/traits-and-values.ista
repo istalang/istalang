@@ -3,7 +3,7 @@
 # or through every member meeting an object-safe trait, trait calls through visible traits, == and
 # != comparing member type then value, unions as Map keys, and Sendable unions across spawn.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Email { to: String }
 struct Sms { number: String }

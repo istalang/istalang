@@ -5,7 +5,7 @@
 # pattern built with Regex{pattern} panics where used; Regex.parse checks dynamic input.
 # Positions count code points, as a string's indexing does.
 
-import * as json from 'json'
+import * as json from '/std/json'
 
 struct Regex { pattern: String }
 

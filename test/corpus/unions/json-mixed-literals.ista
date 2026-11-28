@@ -2,8 +2,8 @@
 # A union of literals of several bases crosses as JSON as its literals too (§4.2, §17.4): each written
 # as its base writes it, and read back by each base's codec in turn, then only as one of them.
 
-import * as json from 'json'
-import * as runtime from 'runtime'
+import * as json from '/std/json'
+import * as runtime from '/std/runtime'
 
 type Mixed = "a" | 1 | true
 

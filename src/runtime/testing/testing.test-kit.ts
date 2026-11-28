@@ -65,12 +65,12 @@ export function outcomesOf(reports: readonly TestReport[]): readonly string[] {
 /** A test module: the imports the runner tests' programs use, then `body`. */
 export function testModule(body: string): string {
   return [
-    "import Suite, Test, test, group, skip, only, assert, assertEq, FakeClock, FakeQueue, mock, calls, handle from 'testing'",
-    "import idle, reaches, waitingAt, state from 'testing'",
-    "import Decodable from 'json'",
-    "import * as testing from 'testing'",
-    "import * as time from 'time'",
-    "import Time, Duration from 'time'",
+    "import Suite, Test, test, group, skip, only, assert, assertEq, FakeClock, FakeQueue, mock, calls, handle from '/std/testing'",
+    "import idle, reaches, waitingAt, state from '/std/testing'",
+    "import Decodable from '/std/json'",
+    "import * as testing from '/std/testing'",
+    "import * as time from '/std/time'",
+    "import Time, Duration from '/std/time'",
     body,
   ].join('\n');
 }

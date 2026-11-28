@@ -4,7 +4,7 @@
 # resolving it per pass; an array comprehension reads each key as its value; and a member parameter
 # over literal types reads as its value (§8.1).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 trait Node { fn Self.make(seed: Int) -> Self }
 

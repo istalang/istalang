@@ -5,7 +5,7 @@
 # (§5.4), and a struct's spread into a generic literal infers its type arguments through the
 # conversion (§8.1).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 type Point = { a: String, z: Int }
 struct Pixel { z: Int, a: String }

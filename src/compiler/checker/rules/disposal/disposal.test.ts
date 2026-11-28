@@ -11,7 +11,7 @@ import { reported } from '../../check.test-kit.ts';
 describe("a dispose's own value", () => {
   it('may be the receiver of an extern method called with type arguments', () => {
     const text = lines(
-      "import Encodable from 'json'",
+      "import Encodable from '/std/json'",
       'extern shared struct Handle',
       'extern fn release<T is Encodable>(self: Handle, tag: T)',
       'fn dispose(self: Handle):',

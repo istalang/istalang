@@ -5,8 +5,8 @@
 # Written type arguments must fit the function's type parameters, and choose only among generic
 # functions (§8.1, §6.3); two arguments can't give one type parameter types that disagree (§8.1);
 # a call through a namespace looks only in that module (§13.1).
-import * as runtime from 'runtime'
-import * as time from 'time'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
 
 struct Money { cents: Int }
 

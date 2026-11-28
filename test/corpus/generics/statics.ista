@@ -3,7 +3,7 @@
 # §8.4), and an operator on a declared type finds its function where the type is declared or in
 # scope (§10.2, §13.1).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Money { cents: Int }
 

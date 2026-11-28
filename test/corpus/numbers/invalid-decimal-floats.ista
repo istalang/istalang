@@ -3,7 +3,7 @@
 # error: 5016 at 11:3
 # Stored Floats have already rounded. They cannot supply Decimal operands or its Int constructor
 # (§3.4, §19.2). Fresh fractional literals can supply Decimal operands at their destination.
-import Decimal from 'decimal'
+import Decimal from '/std/decimal'
 
 fn mixed(price: Decimal, f: Float) -> Bool:
   const total = price + f

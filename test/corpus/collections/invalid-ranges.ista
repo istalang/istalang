@@ -6,7 +6,7 @@
 # Ranges hold ints (§19.3); a comprehension's condition is a bool and it runs over an iterable
 # (§10.5); a slice of a string can't be assigned, and a key no `op_index` takes can't slice (§10.2).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():

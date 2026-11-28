@@ -70,7 +70,7 @@ ista async fn fetchUser(id: String) -> String: id
 ista async fn retryGeneric<R>(call: ista async fn(String) -> R) -> R: await call("u1")
 ista async fn retryConcrete(call: ista async fn(String) -> String) -> String: await call("u1")
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
   const forwarded: ista async fn(Int) -> Int = fn(x): later(x)
@@ -120,7 +120,7 @@ ista async fn later(x: &Int) -> Int:
 
 ista fn starting(x: &Int) -> Future<Int, "ista">: later(&x)
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
   let xs = [10]
@@ -138,7 +138,7 @@ ista async fn mutate(self: M, x: &Int) -> Int:
   x += 1
   x
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
   let xs = [10]
@@ -163,7 +163,7 @@ ista fn op_setIndex(self: &Bag, key: String, value: Int) -> Future<Unit, "ista">
   _ = (self, key, value)
   laterSet()
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
   let bag = Bag{values: [:]}

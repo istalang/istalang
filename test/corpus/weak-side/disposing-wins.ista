@@ -3,8 +3,8 @@
 # the worker's last holder lets go of it before it runs, so it resumes on its `disposing()` case,
 # though that case comes later in the `select`.
 
-import * as runtime from 'runtime'
-import Inbox from 'inbox'
+import * as runtime from '/std/runtime'
+import Inbox from '/std/inbox'
 
 fn note(log: Shared<Array<String>>, entry: String):
   log->value = [...log->value, entry]

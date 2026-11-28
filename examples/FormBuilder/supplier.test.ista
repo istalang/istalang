@@ -2,7 +2,7 @@
 # spec's §17.3 lists, each through what a view shows, what an event changes, and what validating a
 # whole value gives. supplier-demo.ista runs it through the two live functions.
 
-import assertEq, Mock, mock, Suite, Test, test from 'testing'
+import assertEq, Mock, mock, Suite, Test, test from '/std/testing'
 import * as approvals from './approvals'
 import * as crm from './crm'
 import * as formsCatalog from './forms-catalog'

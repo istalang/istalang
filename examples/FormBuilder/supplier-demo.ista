@@ -5,8 +5,8 @@
 #
 #   ista run --host supplier-demo.host.mjs supplier-demo.ista
 
-import * as json from 'json'
-import replaceAll from 'strings'
+import * as json from '/std/json'
+import replaceAll from '/std/strings'
 import * as crm from './crm'
 import Graph from './computed'
 import User from './forms/form'

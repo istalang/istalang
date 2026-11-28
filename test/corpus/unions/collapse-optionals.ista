@@ -3,7 +3,7 @@
 # is `none`, so `??` and a chain read it as absent and natives give it back as it is; and `T?` with
 # `T = Int?` is `Int?`, which a chain ending in a `T` never wraps again.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Box<T> { value: T }
 

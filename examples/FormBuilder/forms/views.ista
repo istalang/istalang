@@ -15,7 +15,7 @@
 #   so nothing reads a row before its view binds it. The views are kept by row, in a memo the
 #   repeat's evaluation prunes to the rows it shows.
 
-import * as json, Decodable, Encodable from 'json'
+import * as json, Decodable, Encodable from '/std/json'
 import Computed, Graph, Source from '../computed'
 import Check from './checks'
 import (

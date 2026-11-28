@@ -4,8 +4,8 @@
 # race reads `now()` once and sets its timers at instants from it: live code reads the clock itself
 # (§14), so two timers set by `delay` could be any time apart, and the later-made one earlier.
 
-import * as futures from 'futures'
-import * as time from 'time'
+import * as futures from '/std/futures'
+import * as time from '/std/time'
 
 live async fn after(due: time.Time, value: Int) -> Int:
   await time.at(due)

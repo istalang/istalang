@@ -2,7 +2,7 @@
 # Integers stay exact at any size; `floorDiv` floors and `%` follows the dividend's sign (§3.4, §10.2);
 # mixing int and float gives a float, and `/` always does, dividing by zero as IEEE 754 does.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 fn describe(a: Int, b: Int) -> String:
   "" + (a + b) + " " + div(a, b) + " " + a % b + " " + -a % b

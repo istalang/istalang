@@ -4,7 +4,7 @@
 # call reach the container only at its end, so a closure sharing the container still sees the old
 # element then. A shared struct's value and its elements are copied in the same way (§10.2).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 fn swap(first: &Int, second: &Int):
   const kept = first

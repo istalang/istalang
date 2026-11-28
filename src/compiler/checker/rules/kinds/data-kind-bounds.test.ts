@@ -37,7 +37,7 @@ describe('an associated type of a type not known yet', () => {
     expect(codesOf(...source)).toEqual([]);
     const { codes: found, messages } = reportedMessages(
       ...source,
-      "import * as runtime from 'runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: useData<Box>()",
+      "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: useData<Box>()",
     );
     expect(found).toEqual([codes.notConforming.code]);
     expect(messages[0]).toContain('Box');
@@ -122,7 +122,7 @@ describe('a type match of types not known yet', () => {
     expect(
       codesOf(
         ...source,
-        "import * as runtime from 'runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: holdPicked<Int>()",
+        "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: holdPicked<Int>()",
       ),
     ).toEqual([codes.unmarkedHolds.code]);
   });

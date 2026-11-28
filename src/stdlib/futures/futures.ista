@@ -17,7 +17,7 @@
 # decide when to stop. None disposes a future it is given (§16): it lets go of them when it returns,
 # so a loser the caller doesn't hold either is disposed then, while one held in a variable lives on.
 
-import * as time from 'time'
+import * as time from '/std/time'
 
 # The first of `futures` at `positions` to arrive once it is awaited: its position and value.
 # Awaited with no positions, it panics.

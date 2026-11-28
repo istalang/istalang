@@ -41,7 +41,7 @@ fn mocks() -> Array<Test>: [test("everywhere", everywhere)]
 
   it("reach a spawned short form's call, not the function an instance starts with", async () => {
     const source = testModule(`
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 ista async fn greet(name: String) -> String: "hello " + name
 

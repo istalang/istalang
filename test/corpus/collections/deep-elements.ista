@@ -2,7 +2,7 @@
 # A program's own `op_index` and `op_setIndex` may recurse through elements as deep as any other
 # function: each element step is an ordinary call (§10.2).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Tree { children: Array<Tree>, value: Int }
 

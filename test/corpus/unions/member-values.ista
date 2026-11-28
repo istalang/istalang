@@ -3,7 +3,7 @@
 # instantiation stands for, into a wider union through a literal's base, into its base, and into
 # an optional of either. A literal argument fills it with its literal type, or its base's member.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 type Status = "draft" | "sent" | "failed"
 

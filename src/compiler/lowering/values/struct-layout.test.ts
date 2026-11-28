@@ -72,7 +72,7 @@ describe('struct layout', () => {
     const { types } = mainDefinition(
       [
         'struct P { y: Int, x: Int, aZ: Int }',
-        "import * as runtime from 'runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:",
+        "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:",
         '  const p = P{y: 1, x: 2, aZ: 3}',
         '  const shape: { y: Int, x: Int, aZ: Int } = p',
         '  p.x + shape.y',
@@ -89,7 +89,7 @@ describe('struct layout', () => {
   it('reads JSON into a struct field by field in name order, reporting the first mismatch (§17.4)', async () => {
     const text = compiledEncoded(
       [
-        "import * as json from 'json'\nimport * as runtime from 'runtime'",
+        "import * as json from '/std/json'\nimport * as runtime from '/std/runtime'",
         'struct Late { b: Int, a: Int }',
         'live async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String:',
         '  match json.parse<Late>("{}"):',
@@ -104,7 +104,7 @@ describe('struct layout', () => {
   it('builds a range by its fields, whatever order they are laid out in (§19.3)', async () => {
     const text = compiledEncoded(
       [
-        "import * as runtime from 'runtime'\nlive async fn main() -> Array<Int>: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Array<Int>:",
+        "import * as runtime from '/std/runtime'\nlive async fn main() -> Array<Int>: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Array<Int>:",
         '  [for i in 1..7 by 2: i]',
       ].join('\n'),
     );
@@ -122,7 +122,7 @@ describe('struct layout', () => {
         const shapeType = fields.map(({ name }) => `${name}: Int`).join(', ');
         const main = [
           declaration(fields),
-          "import * as runtime from 'runtime'\nlive async fn main() -> (Array<Int>, Array<Int>): await runtime.run(runtime.id()) _main()\nista async fn _main() -> (Array<Int>, Array<Int>):",
+          "import * as runtime from '/std/runtime'\nlive async fn main() -> (Array<Int>, Array<Int>): await runtime.run(runtime.id()) _main()\nista async fn _main() -> (Array<Int>, Array<Int>):",
           `  const s = ${literal(fields)}`,
           `  const shape: { ${shapeType} } = s`,
           `  ([${reads}], [${shapeReads}])`,

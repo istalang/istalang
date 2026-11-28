@@ -2,10 +2,10 @@
 # cancelled instead. Each rule is its own function, and its test asserts what the old runtime's unit
 # test did.
 
-import * as futures from 'futures'
-import * as runtime from 'runtime'
-import * as time from 'time'
-import assertEq, spawnCrashingEveryAwait, Suite, Test, test from 'testing'
+import * as futures from '/std/futures'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
+import assertEq, spawnCrashingEveryAwait, Suite, Test, test from '/std/testing'
 
 shared struct Seen { value: Int }
 

@@ -17,7 +17,7 @@ function fields(...lines: readonly string[]): readonly string[] {
     .map(({ name }) => name);
 }
 
-const time = "import * as time from 'time'";
+const time = "import * as time from '/std/time'";
 
 const pair = [
   'struct Pair:',
@@ -92,7 +92,7 @@ describe('completion', () => {
       '    case _: 2',
     ];
     expect(names(...color, ...unwritten)).toEqual(['Red', 'Green']);
-    const json = "import * as json from 'json'";
+    const json = "import * as json from '/std/json'";
     expect(names(json, 'fn f(j: json.Js‸on) -> Int: 1')).toContain('Json');
     expect(names(json, 'fn f(j: json.‸) -> Int: 1')).toContain('Json');
     expect(names(json, 'fn f() -> Int:', '  let j: json.‸ = 1', '  1')).toContain('Json');
@@ -100,12 +100,12 @@ describe('completion', () => {
 
   it("offers a namespace's type's statics after its `.`, an alias's too", () => {
     expect(names(time, 'fn f():', '  const d = time.Duration.‸', '  1')).toContain('parse');
-    const json = "import * as json from 'json'";
+    const json = "import * as json from '/std/json'";
     expect(names(json, 'fn f():', '  const j = json.Json.‸', '  1')).toContain('fromJson');
   });
 
   it("offers a namespace's types after its `.` in a pattern, and a type's variants after its own", () => {
-    const json = "import * as json from 'json'";
+    const json = "import * as json from '/std/json'";
     const matching = (path: string) => [
       json,
       'fn f(j: json.Json) -> Int:',
@@ -117,7 +117,7 @@ describe('completion', () => {
     expect(names(...matching('json.'))).toContain('Json');
     expect(names(...matching('json.'))).not.toContain('parse');
     const level = [
-      "import * as log from 'log'",
+      "import * as log from '/std/log'",
       'fn f(l: log.Level) -> Int:',
       '  match l:',
       '    case log.Level.‸:',
@@ -148,7 +148,7 @@ describe('completion', () => {
       'fn label(self: A) -> String: "a"',
       'fn label(self: B) -> String: "b"',
     ].join('\n');
-    const main = 'import A, B from \'shapes\'\nfn f(x: A | B) -> String:\n  x.\n  ""\n';
+    const main = 'import A, B from \'/pkg/shapes\'\nfn f(x: A | B) -> String:\n  x.\n  ""\n';
     const program = stdProgramOf({ main, shapes });
     const offered = completionsAt(program, idOf('main'), main.indexOf('x.') + 2);
     expect(offered.map(({ name }) => name)).toContain('label');
@@ -156,7 +156,7 @@ describe('completion', () => {
 
   it("offers the fields of the variant tests proved a value holds, as its enum's module has them", () => {
     const main =
-      'import Decision from \'lib\'\nfn f(d: Decision) -> String:\n  if d is Rejected(...): d.\n  else: ""\n';
+      'import Decision from \'/pkg/lib\'\nfn f(d: Decision) -> String:\n  if d is Rejected(...): d.\n  else: ""\n';
     const at = main.indexOf('d.') + 2;
     const offered = (program: ReturnType<typeof stdProgramOf>) =>
       completionsAt(program, idOf('main'), at)

@@ -30,7 +30,7 @@ fn name(self: Point) -> String:
   """Points are named by their coordinates."""
   `${self.x},${self.y}`
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
   """Runs the program."""

@@ -3,7 +3,7 @@
 # spread among them spreading anything iterable (§6.1); named, it takes a whole array. Fixed arity
 # beats a rest parameter (§6.3). A function with a rest parameter, named as a value, takes the
 # array as one argument (§6.4).
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 fn sum(...numbers: Array<Int>) -> Int:
   let total = 0

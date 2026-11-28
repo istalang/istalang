@@ -23,7 +23,7 @@ import { heldView, typesHeld } from './value-walk.ts';
 
 const program = stdProgramOf({
   'main.ista': [
-    "import Encodable, Decodable from 'json'",
+    "import Encodable, Decodable from '/std/json'",
     'struct Box<T> { v: T }',
     'extern live struct Session',
     'shared struct Lease { n: Int }',

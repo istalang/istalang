@@ -1,7 +1,7 @@
 # outcome: [{"_type":"Ok","value":10},{"_type":"Ok","value":6},{"_type":"Ok","value":3}]
 # A spawned call passes what a rest parameter collects as a call does, spreads included, and the
 # new instance fills its parameters (§6.1, §8.1, §17.1).
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 fn total(...xs: Array<Int>) -> Int:
   let t = 0

@@ -3,7 +3,7 @@
 # `default()` and assigns each entry with its `op_setIndex`, a spread's items included; `for` runs the
 # cursor its `iterate` gives; and its elements are places, also inside an array of them.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Bag { keys: Array<String>, values: Array<Int> }
 

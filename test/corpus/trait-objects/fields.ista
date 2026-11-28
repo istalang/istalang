@@ -1,7 +1,7 @@
 # outcome: [3,"b"]
 # A field a trait requires is read through an `any` value from the value's own type (§8.3).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 trait Sized { size: Int }
 

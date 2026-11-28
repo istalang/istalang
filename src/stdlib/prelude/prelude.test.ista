@@ -2,9 +2,9 @@
 # their steps, powers and bitwise operators, and the wait on a spawned instance's end (spec §19.1,
 # §10.2, §17.1); the rest of the prelude is the corpus's.
 
-import * as json from 'json'
-import div from 'math'
-import assert, assertEq, expectPanic, group, Suite, Test, test from 'testing'
+import * as json from '/std/json'
+import div from '/std/math'
+import assert, assertEq, expectPanic, group, Suite, Test, test from '/std/testing'
 
 struct Item { name: String, rank: Int }
 

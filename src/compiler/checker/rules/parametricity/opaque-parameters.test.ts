@@ -71,8 +71,8 @@ describe('a type parameter whose type tells', () => {
 describe('a function a test mocks', () => {
   it('keeps every parameter concrete: a mock replaces one entry', () => {
     const tests = [
-      "import Suite, Test, test, mock from 'testing'",
-      "import keep from 'main.ista'",
+      "import Suite, Test, test, mock from '/std/testing'",
+      "import keep from '/pkg/main.ista'",
       '@Suite{"keep"}',
       'fn suite() -> Array<Test>: [',
       '  test("mocked", fn(): {',

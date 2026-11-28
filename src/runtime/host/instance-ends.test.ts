@@ -35,8 +35,8 @@ function heard() {
 }
 
 const leases = [
-  "import * as log from 'log'",
-  "import * as runtime from 'runtime'",
+  "import * as log from '/std/log'",
+  "import * as runtime from '/std/runtime'",
   'shared struct Lease { name: String }',
   'fn dispose(self: Lease): log.info("disposed " + self->name)',
 ];
@@ -45,7 +45,7 @@ describe('a spawned instance', () => {
   it('disposes the call its outcome awaits as it is terminated, and a disposable outcome as it finishes', async () => {
     const text = compiledEncoded(
       lines(
-        "import * as time from 'time'",
+        "import * as time from '/std/time'",
         ...leases,
         'ista async fn boomAfterDelay() -> Unit:',
         '  await time.delay(5ms)',
@@ -97,8 +97,8 @@ describe('a spawned instance', () => {
   it('is terminated at once when isolated and it panics, keeping its panic (§17.1 runtime.isolate)', async () => {
     const text = compiledEncoded(
       lines(
-        "import * as runtime from 'runtime'",
-        "import * as time from 'time'",
+        "import * as runtime from '/std/runtime'",
+        "import * as time from '/std/time'",
         'ista async fn child(n: Int) -> Int:',
         '  await time.delay(10ms)',
         '  n * 2',
@@ -128,7 +128,7 @@ describe("an instance's context constants", () => {
   it('are disposed with what they hold once the instance ends, a host extern lease included', async () => {
     const text = compiledEncoded(
       lines(
-        "import * as runtime from 'runtime'",
+        "import * as runtime from '/std/runtime'",
         'extern shared struct Lease',
         'extern fn makeLease() -> Lease',
         'extern fn dispose(self: Lease)',
@@ -176,7 +176,7 @@ describe("an instance's context constants", () => {
       });
       const text = compiledEncoded(
         lines(
-          "import * as runtime from 'runtime'",
+          "import * as runtime from '/std/runtime'",
           'shared struct Count:',
           '  value: Int',
           'ista const made = new Count{value: 0}',
@@ -213,8 +213,8 @@ describe("an instance's context constants", () => {
 function spawnedFrom(...body: readonly string[]): EncodedDefinition {
   return compiledEncoded(
     lines(
-      "import * as time from 'time'",
-      "import * as runtime from 'runtime'",
+      "import * as time from '/std/time'",
+      "import * as runtime from '/std/runtime'",
       ...body,
       'ista async fn spawner() -> Int:',
       '  spawn parent()',
@@ -297,7 +297,7 @@ describe('a panic', () => {
       });
       const text = compiledEncoded(
         lines(
-          "import * as runtime from 'runtime'",
+          "import * as runtime from '/std/runtime'",
           'extern fn record(text: String)',
           'ista async fn boom() -> Int: panic("boom")',
           caller,
@@ -332,8 +332,8 @@ describe('a terminated instance', () => {
     });
     const text = compiledEncoded(
       lines(
-        "import * as runtime from 'runtime'",
-        "import * as time from 'time'",
+        "import * as runtime from '/std/runtime'",
+        "import * as time from '/std/time'",
         'extern shared struct Lease',
         'extern fn makeLease(name: String) -> Lease',
         'extern fn dispose(self: Lease)',

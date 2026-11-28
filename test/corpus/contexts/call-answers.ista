@@ -2,8 +2,8 @@
 # A live run calls ista code in a context of a runtime it opens (§17.1), and the call answers with
 # `Ok` of what that code gave.
 
-import * as runtime from 'runtime'
-import * as time from 'time'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
 
 struct Order { id: String, amount: Int }
 

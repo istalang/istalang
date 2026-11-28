@@ -5,7 +5,7 @@
 # What a context call carries crosses into its context, so its arguments and its result must be
 # sendable (§17.1): a runtime given as an argument, and a shared struct given back.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 ista async fn opened(rt: runtime.Runtime) -> Int: 1
 

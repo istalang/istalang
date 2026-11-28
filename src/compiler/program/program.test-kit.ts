@@ -1,9 +1,10 @@
 /**
  * Programs over in-memory modules, for the tests of every phase that starts from a program.
  *
- * The loader here is deliberately trivial: an import's path is the module's key, verbatim, so these
- * tests depend on the loading core alone and on no loader's path syntax. Each source is named and
- * labelled with its key, so diagnostics and assertions read as the files they come from.
+ * Each source is a project module at its key, `/pkg/<key>`, which imports name in the toolchain's
+ * one path syntax (foundation/language/names/import-paths.ts), as a project's files do: `/pkg/b`,
+ * or `./b` beside it. Each source is labelled with its key, so diagnostics and assertions read as
+ * the files they come from.
  */
 
 import { isTestModulePath } from '../../foundation/language/well-known/testing.ts';
@@ -11,7 +12,7 @@ import type { Span } from '../../foundation/text/span.ts';
 import { stdLiterals } from '../../stdlib/std-literals.ts';
 import { projectImports } from '../../stdlib/stdlib-loader.ts';
 import { type AnchoredSpan, spanIn } from '../syntax/tree/positions.ts';
-import { type ModuleId, projectModuleId } from './module-ids.ts';
+import { importedModuleId, type ModuleId, projectModuleId } from './module-ids.ts';
 import { isStdModule, programModule } from './modules.ts';
 import {
   buildProgram,
@@ -29,11 +30,11 @@ export function idOf(key: string): ModuleId {
   return projectModuleId(key);
 }
 
-/** A loader serving `files`, where an import's path is a key of `files`. */
+/** A loader serving `files`, each the project module at its key. */
 export function memoryLoader(files: Files): ModuleLoader {
   const modules = new Map<string, LocatedModule>(
     Object.entries(files).map(([key, text]) => [
-      key,
+      idOf(key),
       {
         id: idOf(key),
         label: key,
@@ -42,7 +43,10 @@ export function memoryLoader(files: Files): ModuleLoader {
       },
     ]),
   );
-  return (path) => modules.get(path);
+  return (path, importer) => {
+    const id = importedModuleId(path, importer);
+    return id === undefined ? undefined : modules.get(id);
+  };
 }
 
 export interface ProgramOfOptions {
@@ -68,8 +72,7 @@ export function programOf(
   }: ProgramOfOptions = {},
 ): Program {
   const load = memoryLoader(files);
-  const anywhere = idOf('');
-  const located = roots.flatMap((key) => load(key, anywhere) ?? []);
+  const located = roots.flatMap((key) => load(idOf(key), idOf(key)) ?? []);
   return buildProgram(
     {
       stdLiterals: literals,

@@ -10,7 +10,7 @@ import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { compiledDefinition } from '../../../compile.test-kit.ts';
 
 const main = [
-  "import * as runtime from 'runtime'",
+  "import * as runtime from '/std/runtime'",
   'type Chain = (Int, Chain?)',
   'type Machine = fn(Int) -> Machine',
   'fn first(c: Chain?) -> Int?: c?.0',

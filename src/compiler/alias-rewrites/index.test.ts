@@ -35,7 +35,7 @@ function inspect(main: string, files: Readonly<Record<string, string>> = {}, pre
 }
 
 it('selects each domain’s std spelling and keeps the written futures namespace', () => {
-  const source = `import * as fs from 'futures'
+  const source = `import * as fs from '/std/futures'
 fn array(xs: Array<Int>): xs.any(predicate: fn n: n > 2) and xs.all(fn n: n > 0)
 live async fn future(xs: Array<Future<Result<Int,String>, "live">>):
   const a = fs.some(xs)
@@ -76,7 +76,7 @@ fn missing(): old()`;
 });
 
 it('finds the canonical method using the receiver’s exact numeric constant', () => {
-  const source = `import Decimal from 'decimal'
+  const source = `import Decimal from '/std/decimal'
 fn amount(self: Decimal, by: Decimal) -> Decimal: self + by
 @AliasFor{"amount"} fn adjusted(self: Decimal, addition: Decimal) -> Decimal
 const exact = 1.00000000000000001
@@ -85,11 +85,11 @@ fn total() -> Decimal: exact.adjusted(addition: 2.00000000000000002)`;
 });
 
 it('searches the other arguments’ static homes for a competing method', () => {
-  const library = `import Decimal from 'decimal'
+  const library = `import Decimal from '/std/decimal'
 fn toFixed(self: Float, places: Decimal) -> String: "project"
 @AliasFor{"toFixed"} fn display(self: Float, places: Decimal) -> String`;
-  const source = `import display, toFixed from 'lib'
-import Decimal from 'decimal'
+  const source = `import display, toFixed from '/pkg/lib'
+import Decimal from '/std/decimal'
 const exact = 1.25000000000000001
 fn literal() -> String: exact.display(2.50000000000000001)
 fn materialized() -> String: exact.display(Decimal(2))`;
@@ -114,11 +114,11 @@ fn g() -> fn(Int, Int) -> Int: old`;
 it('explains competing overloads from an argument’s home module and private namespace targets', () => {
   const types = 'struct X\nfn canonical(self: X, key: 1) -> Int: 2';
   const helper =
-    'import X from \'types\'\nfn canonical(self: X, key: Int) -> Int: key\n@AliasFor{"canonical"} fn old(self: X, needle: Int) -> Int';
+    'import X from \'/pkg/types\'\nfn canonical(self: X, key: Int) -> Int: key\n@AliasFor{"canonical"} fn old(self: X, needle: Int) -> Int';
   const main =
-    "import X from 'types'\nimport old, canonical from 'helper'\nfn f(x: X) -> Int: x.old(needle: 1)";
+    "import X from '/pkg/types'\nimport old, canonical from '/pkg/helper'\nfn f(x: X) -> Int: x.old(needle: 1)";
   expect(inspect(main, { types, helper }).reasons).toEqual([expect.stringContaining('overload')]);
-  const privateCall = "import * as ns from 'lib'\nfn f() -> Int: ns.old(1)";
+  const privateCall = "import * as ns from '/pkg/lib'\nfn f() -> Int: ns.old(1)";
   expect(inspect(privateCall, { lib: lib.replaceAll('pair', '_pair') }).reasons).toEqual([
     expect.stringContaining('unavailable'),
   ]);
@@ -137,7 +137,7 @@ it('translates namespace-call labels by bound position, preserving the call and 
   fc.assert(
     fc.property(fc.integer(), fc.integer(), fc.boolean(), (a, b, reorder) => {
       const args = reorder ? `right: ${b}, left: ${a}` : `left: ${a}, right: ${b}`;
-      const main = `import * as api from 'lib'\nfn f() -> Int: api.old(${args})\nfn broken() -> Int: "unrelated"`;
+      const main = `import * as api from '/pkg/lib'\nfn f() -> Int: api.old(${args})\nfn broken() -> Int: "unrelated"`;
       const files = { lib };
       const before = inspect(main, files);
       expect(before.text).toBe(
@@ -177,7 +177,7 @@ it.each([
     const provider = `fn fresh<T>(self: Int, ${generic}) -> Int: 1
 @AliasFor{"fresh"} fn past<T>(self: Int, ${generic}) -> Int`;
     const types = `struct X\nfn fresh(self: Int, ${specific}) -> Int: 2`;
-    const main = `import past, fresh from 'lib'\nimport X from 'types'\nfn f(n: Int, ${parameter}) -> Int: n.past(${argument})`;
+    const main = `import past, fresh from '/pkg/lib'\nimport X from '/pkg/types'\nfn f(n: Int, ${parameter}) -> Int: n.past(${argument})`;
     const original = inspect(main, { lib: provider, types });
     const proposed = inspect(main.replace('n.past(', 'n.fresh('), { lib: provider, types });
     for (const [program, owner] of [
@@ -203,7 +203,7 @@ it.each([
 );
 
 it('honors the private namespace access of the importing module', () => {
-  const source = "import * as ns from 'lib'\nfn f() -> Int: ns.old(1)";
+  const source = "import * as ns from '/pkg/lib'\nfn f() -> Int: ns.old(1)";
   const provider = 'fn _real(n: Int) -> Int: n\n@AliasFor{"_real"} fn old(n: Int) -> Int';
   for (const file of ['main', 'main.test.ista']) {
     const module = idOf(file);

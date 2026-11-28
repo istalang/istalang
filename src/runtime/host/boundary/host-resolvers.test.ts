@@ -21,7 +21,7 @@ const collectGarbage = runInNewContext('gc') as () => void;
 function liveProgram(): EncodedDefinition {
   return compiledEncoded(
     [
-      "import * as time from 'time'\nimport * as runtime from 'runtime'",
+      "import * as time from '/std/time'\nimport * as runtime from '/std/runtime'",
       'extern live fn fetch(name: String) -> Future<Int, "live">',
       'live async fn fetched() -> Int:',
       '  1 + await fetch("a")',

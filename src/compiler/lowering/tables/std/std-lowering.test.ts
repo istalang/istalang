@@ -20,7 +20,7 @@ import { lower, lowerTests } from '../../lower.ts';
 import { StdLowering } from './std-lowering.ts';
 
 const runMain = 'live async fn main() -> Int: await runtime.run(runtime.id()) _main()';
-const imports = "import * as runtime from 'runtime'";
+const imports = "import * as runtime from '/std/runtime'";
 
 /** Programs reaching different parts of the std, each lowered by `build`. */
 const programs = [
@@ -68,7 +68,7 @@ const programs = [
     name: 'a test module, lowered as a test build',
     files: {
       'main.test.ista': [
-        "import Suite, Test, test, assertEq from 'testing'",
+        "import Suite, Test, test, assertEq from '/std/testing'",
         '@Suite{"sums"}',
         'fn sums() -> Array<Test>: [',
         '  test("adds", fn(): assertEq([1, 2].map(fn(n: Int) -> Int: n + 1)[0], 2)),',
@@ -93,7 +93,7 @@ const programs = [
 /** A test of `flatMap`, which the std's own code makes a `map` at a heap type of; `before` first. */
 function flatMapTests(before: string): string {
   return [
-    "import Suite, Test, test, assert, mock from 'testing'",
+    "import Suite, Test, test, assert, mock from '/std/testing'",
     '@Suite{"flat"}',
     'fn flat() -> Array<Test>: [',
     '  test("maps", fn(): {',

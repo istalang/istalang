@@ -2,7 +2,7 @@
 # A `dispose` is plain code (§16): its own locals are released when its body ends, and only then
 # does the disposed value let go of what it holds, so a holder is disposed before what it holds.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 shared struct Lease { name: String, log: Shared<Array<String>> }
 

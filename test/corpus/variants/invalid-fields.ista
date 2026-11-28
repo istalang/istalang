@@ -6,7 +6,7 @@
 # A variant's fields are its parameters (§5.3): a call gives them in order, so every field after
 # one with a default has one too; a rest is the last, one at most, an Array<T> with no default.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 enum Bad:
   Fine(a: Int, b: Int = 1, ...rest: Array<Int>)

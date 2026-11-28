@@ -3,7 +3,7 @@
 # passed beside a reference to its own part keep what they had through later changes in place at
 # nested paths.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Inner { items: Array<Int>, tags: Map<String, Int> }
 

@@ -2,7 +2,7 @@
 # values and rows, a node two views write, variant tags, search) behaves as a pull: derived on
 # read, never written while a view is read (docs/work/done/computed/design.md).
 
-import assertEq, Suite, Test, test from 'testing'
+import assertEq, Suite, Test, test from '/std/testing'
 import Graph from '../computed'
 import Form from './form'
 import Dynamic, Field, Group, Hidden, List, Local, Variant from './model'

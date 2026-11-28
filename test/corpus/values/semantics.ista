@@ -4,7 +4,7 @@
 # the caller's place: a variable, a field of one, or a tuple element. A copy of a top-level
 # constant changes without changing the constant.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Point { x: Int, y: Int }
 

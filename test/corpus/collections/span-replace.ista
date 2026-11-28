@@ -2,7 +2,7 @@
 # Replacing a span of an array with an array of another length, longer or empty (§10.2); a copy taken
 # before is untouched (§7.2), and an open end means the start or the length.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 fn show(xs: Array<Int>) -> String:
   "[" + [for x in xs: String(x)].join(", ") + "]"

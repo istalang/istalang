@@ -20,16 +20,16 @@ describe('contexts', () => {
   it.each([
     ['live async fn main() -> Int: 1', 'live async fn main() -> Int: 1'],
     [
-      "import * as rt from 'runtime'\nista async fn main() -> Int:\n  await rt.commit()\n  1\n",
-      "import * as rt from 'runtime'\nlive async fn main() -> Int: await rt.run(rt.id()) _main()\nista async fn _main() -> Int:\n  await rt.commit()\n  1\n",
+      "import * as rt from '/std/runtime'\nista async fn main() -> Int:\n  await rt.commit()\n  1\n",
+      "import * as rt from '/std/runtime'\nlive async fn main() -> Int: await rt.run(rt.id()) _main()\nista async fn _main() -> Int:\n  await rt.commit()\n  1\n",
     ],
     [
-      "import * as time from 'time'\nista async fn main():\n  await time.delay(1s)",
-      "import * as time from 'time'\nimport * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():\n  await time.delay(1s)",
+      "import * as time from '/std/time'\nista async fn main():\n  await time.delay(1s)",
+      "import * as time from '/std/time'\nimport * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():\n  await time.delay(1s)",
     ],
     [
       '# a comment\nista async fn main() -> Int: 1',
-      "# a comment\nimport * as runtime from 'runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: 1",
+      "# a comment\nimport * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: 1",
     ],
     [
       'ista async fn main() -> Int: 1\nista fn again() -> Future<Int, "ista">: main()',

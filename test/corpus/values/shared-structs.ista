@@ -6,7 +6,7 @@
 # does (§10.4). A spread of a value behind one decides a generic shared struct's type arguments, as a
 # struct's own spread does.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 shared struct Counter { count: Int, label: String = "counted" }
 

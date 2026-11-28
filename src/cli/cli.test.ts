@@ -16,7 +16,7 @@ const versionNumber = /^\d+\.\d+\.\d+/u;
 
 const valid = {
   'main.ista':
-    "import helper from 'lib/helper'\nimport * as runtime from 'runtime'\n\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): helper()\n",
+    "import helper from '/pkg/lib/helper'\nimport * as runtime from '/std/runtime'\n\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): helper()\n",
   'lib/helper.ista': "import main from '../main'\n\nfn helper() -> Int: 1\n",
 };
 
@@ -36,7 +36,7 @@ describe('ista check', () => {
 
   it('fails on a name error across modules, showing where', async () => {
     const main =
-      "import helper, missing from 'lib/helper'\nimport * as runtime from 'runtime'\n\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): helper()\n";
+      "import helper, missing from '/pkg/lib/helper'\nimport * as runtime from '/std/runtime'\n\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): helper()\n";
     const run = await ista(project({ ...valid, 'main.ista': main }), 'check');
     expect(run.code).toBe(1);
     expect(run.out).toContain(
@@ -90,6 +90,14 @@ describe('ista check', () => {
       out: '',
       err: 'ista: no such file: nope.ista\n',
     });
+  });
+
+  it('says why a file no import path can name is no module, checking the whole project', async () => {
+    const run = await ista(project({ ...valid, 'my notes.ista': '' }), 'check');
+    expect(run.code).toBe(2);
+    expect(run.err).toContain(
+      "my notes.ista is no module: a path segment holds letters, digits, '_', '-' and '.', never first or last\n",
+    );
   });
 });
 

@@ -32,7 +32,7 @@ function reportedAfter(...functions: readonly string[]) {
     [
       ...declarations,
       ...functions,
-      "import * as runtime from 'runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): 0",
+      "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): 0",
     ].join('\n'),
   );
 }
@@ -48,7 +48,7 @@ async function outcome(
   const source = [
     ...declarations,
     ...extra,
-    `import * as runtime from 'runtime'
+    `import * as runtime from '/std/runtime'
 live async fn main() -> ${result}: await runtime.run(runtime.id()) _main()
 ista async fn _main() -> ${result}:`,
     ...body.map((line) => `  ${line}`),

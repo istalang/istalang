@@ -19,19 +19,20 @@ import { findProjectSources, loadProject } from './project.ts';
 import { overlaidFiles } from './project-files.ts';
 
 describe('loadProject', () => {
-  it('reports a bare path that names both a std module and a project file, naming both', () => {
-    const root = tempProject({ 'main.ista': "import * as time from 'time'\n", 'time.ista': '' });
+  it('loads a std path from the std and a project path from the project, though they share a name', () => {
+    const root = tempProject({
+      'main.ista': "import * as time from '/std/time'\nimport * as mine from './time'\n",
+      'time.ista': '',
+    });
     const { program } = loadProject(root, ['main.ista'], { std: { time: '' } });
     const [main] = program.modules.values();
-    expect(main?.diagnostics.map(({ code }) => code)).toEqual([
-      programDiagnostics.ambiguousImport.code,
-    ]);
-    expect(main?.diagnostics[0]?.message).toContain('std:time');
-    expect(main?.diagnostics[0]?.message).toContain('time.ista');
+    expect(main?.diagnostics).toEqual([]);
+    expect(program.modules.has(stdModuleId('time'))).toBe(true);
+    expect(program.modules.has(projectModuleId('time'))).toBe(true);
   });
 
   it('loads a std module when no project file claims its name', () => {
-    const root = tempProject({ 'main.ista': "import * as time from 'time'\n" });
+    const root = tempProject({ 'main.ista': "import * as time from '/std/time'\n" });
     const { program } = loadProject(root, ['main.ista'], { std: { time: 'fn now(): 1' } });
     expect([...program.modules.values()].map(({ tree }) => tree.source.path)).toEqual([
       'main.ista',
@@ -51,7 +52,7 @@ describe('loadProject', () => {
 
   it('serves open documents in place of their files, and before they are saved', () => {
     const root = tempProject({
-      'main.ista': "import * as lib from 'lib'\n",
+      'main.ista': "import * as lib from '/pkg/lib'\n",
       'lib.ista': 'fn a(): 1',
     });
     const open = new Map([
@@ -59,8 +60,8 @@ describe('loadProject', () => {
       [join(root, 'draft.ista'), 'fn d(): 3'],
     ]);
     const files = overlaidFiles(open);
-    const { program, unreadable } = loadProject(root, ['main.ista', 'draft.ista'], { files });
-    expect(unreadable).toEqual([]);
+    const { program, unloadable } = loadProject(root, ['main.ista', 'draft.ista'], { files });
+    expect(unloadable).toEqual([]);
     expect(textOf(program, projectModuleId('lib'))).toBe('fn a(): 2');
     expect(textOf(program, projectModuleId('draft'))).toBe('fn d(): 3');
     expect(program.modules.has(projectModuleId('lib'))).toBe(true);
@@ -92,15 +93,37 @@ describe('loadProject', () => {
       ['/std/math', true],
       ['/std/strings', true],
       ['/std/decimal', true],
-      ['/std/endings', true],
+      ['/std/_endings', true],
       ['/std/inbox', true],
     ]);
   });
 
-  it('lists the given files it could not read, as given, and loads the rest', () => {
-    const root = tempProject({ 'a.ista': '' });
-    const { program, unreadable } = loadProject(root, ['a.ista', 'gone.ista', '.']);
-    expect(unreadable).toEqual(['gone.ista', '.']);
+  it('lists the given paths that load no module, as given, with why, and loads the rest', () => {
+    const root = tempProject({
+      'a.ista': '',
+      'my notes.ista': '',
+      'in/.draft.ista': '',
+      '..x.ista': '',
+    });
+    const outside = tempProject({ 'b.ista': '' });
+    const paths = [
+      'a.ista',
+      'gone.ista',
+      '.',
+      'my notes.ista',
+      'in/.draft.ista',
+      '..x.ista',
+      join(outside, 'b.ista'),
+    ];
+    const { program, unloadable } = loadProject(root, paths);
+    expect(unloadable).toEqual([
+      { path: 'gone.ista', reason: 'missing' },
+      { path: '.', reason: 'missing' },
+      { path: 'my notes.ista', reason: 'unnamed' },
+      { path: 'in/.draft.ista', reason: 'unnamed' },
+      { path: '..x.ista', reason: 'unnamed' },
+      { path: join(outside, 'b.ista'), reason: 'outside' },
+    ]);
     expect(program.roots.map((id) => program.modules.get(id)?.tree.source.path)).toEqual([
       'a.ista',
     ]);
@@ -203,27 +226,23 @@ it('keeps standard module dependencies inside std when a project also defines ma
   const { modules } = loadProject(root, ['main.ista']).program;
   expect([...modules.values()].flatMap((m) => m.diagnostics)).toEqual([]);
   expect([...modules.values()].filter((m) => !m.isStd).map((m) => m.id)).toEqual(['/pkg/main']);
-  const bare = overlaidFiles(
-    new Map([[join(root, 'main.ista'), "import projectOnly from 'math'"]]),
-  );
-  expect(
-    [...loadProject(root, ['main.ista'], { files: bare }).program.modules.values()]
-      .flatMap((m) => m.diagnostics)
-      .map((d) => d.code),
-  ).toEqual([programDiagnostics.ambiguousImport.code]);
-  const files = overlaidFiles(
-    new Map([[join(root, 'main.ista'), "import projectOnly from './math'"]]),
-  );
-  expect(
-    [...loadProject(root, ['main.ista'], { files }).program.modules.values()].some(
-      (m) => m.id === projectModuleId('math'),
-    ),
-  ).toBe(true);
+  for (const line of ["import projectOnly from './math'", "import projectOnly from '/pkg/math'"]) {
+    const files = overlaidFiles(new Map([[join(root, 'main.ista'), line]]));
+    const loaded = loadProject(root, ['main.ista'], { files }).program;
+    expect(
+      [...loaded.modules.values()].flatMap((m) => m.diagnostics),
+      line,
+    ).toEqual([]);
+    expect(loaded.modules.has(projectModuleId('math')), line).toBe(true);
+  }
 });
 
 it('reports a missing standard dependency even when the project can supply that name', () => {
-  const root = tempProject({ 'main.ista': "import x from 'time'", 'other.ista': 'const y = 1' });
-  const std = { prelude: '', time: "export y as x from 'other'" };
+  const root = tempProject({
+    'main.ista': "import x from '/std/time'",
+    'other.ista': 'const y = 1',
+  });
+  const std = { prelude: '', time: "export y as x from '/pkg/other'" };
   const { program } = loadProject(root, ['main.ista'], { std });
   const { time } = program.roles;
   expect(time && program.modules.get(time)?.diagnostics.map((d) => d.code)).toEqual([

@@ -3,7 +3,7 @@
 # The bitwise operators bind as Python's (§10.2): the shifts below `+`, then `&`, `^` and `|`, all
 # above the comparisons. The formatter would add parentheses to every line here, so it is off.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 live async fn main() -> (Int, Int, Int, Bool): await runtime.run(runtime.id()) _main()
 

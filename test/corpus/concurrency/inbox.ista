@@ -3,9 +3,9 @@
 # and in commit order: sends within one segment keep their program order, and a segment that
 # commits first is received first. `send` never waits.
 
-import * as runtime from 'runtime'
-import * as time from 'time'
-import Inbox from 'inbox'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
+import Inbox from '/std/inbox'
 
 ista async fn worker(name: String, jobs: Inbox<Int>, results: Inbox<String>):
   const job = await jobs.receive()

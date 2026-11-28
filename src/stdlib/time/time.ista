@@ -5,7 +5,7 @@
 # `now` and `at` controls all time (§18). The operators on Time and Duration are declared here, so
 # argument-dependent lookup finds them wherever the types are used (§13.1).
 
-import * as json from 'json'
+import * as json from '/std/json'
 
 struct Duration { value: Int }
 

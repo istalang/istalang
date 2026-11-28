@@ -57,8 +57,10 @@ export function projectDocuments(root: string): Documents {
   return {
     moduleOf: (uri) => {
       const url = new URL(uri);
-      if (url.protocol === 'file:') {
-        return moduleIdOfFile(fileURLToPath(url), root);
+      // A file outside the root, or one no module's path can name, stands for itself, as a buffer.
+      const file = url.protocol === 'file:' ? moduleIdOfFile(fileURLToPath(url), root) : undefined;
+      if (file !== undefined) {
+        return file;
       }
       if (url.protocol === stdProtocol) {
         const { pathname } = url;

@@ -2,8 +2,8 @@
 # Named arguments fill the parameters of their names, in any order, so a call can leave a default
 # before one it gives (§6.1). Arguments run in the order written, then each default left out, which
 # sees the parameters before it however they were given.
-import * as runtime from 'runtime'
-import Duration from 'time'
+import * as runtime from '/std/runtime'
+import Duration from '/std/time'
 
 fn retry(times = 3, backoff: Duration = 1s) -> String:
   String(times) + "/" + backoff.value

@@ -5,9 +5,9 @@
 # (§5.2); text that isn't JSON is an Err with code json. A @JsonBigInt field reads the string of digits it was written as, and a @JsonSkip field
 # without an initializer reads back as its type's default().
 
-import * as json, JsonBigInt, JsonSkip from 'json'
-import * as runtime from 'runtime'
-import * as time from 'time'
+import * as json, JsonBigInt, JsonSkip from '/std/json'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
 
 struct Item { sku: String, qty: Int }
 

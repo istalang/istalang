@@ -2,8 +2,8 @@
 # A spawned instance runs on its own snapshot (§17.1): what it does to the copies of its arguments
 # and captures never reaches the parent, and what the parent does after the spawn never reaches it.
 
-import * as runtime from 'runtime'
-import * as time from 'time'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
 
 struct Cart { items: Array<Int> }
 

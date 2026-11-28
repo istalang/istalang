@@ -20,7 +20,7 @@ import {
 import { sameComputedType } from './computed.test-kit.ts';
 
 const assocDecls = [
-  "import Encodable from 'json'",
+  "import Encodable from '/std/json'",
   'trait FormNode:',
   '  type Data',
   '  fn validate(self: Self, data: Self.Data) -> Array<String>',

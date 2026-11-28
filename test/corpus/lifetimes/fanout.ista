@@ -3,9 +3,9 @@
 # go of by setting it to `none`, the bus's `_publish` linking each message into its stream behind
 # fresh slots, and `futures.first` over several futures.
 
-import * as fanout from 'fanout'
-import * as futures from 'futures'
-import * as runtime from 'runtime'
+import * as fanout from '/std/fanout'
+import * as futures from '/std/futures'
+import * as runtime from '/std/runtime'
 
 fn note(log: Shared<Array<String>>, text: String):
   log->value = [...log->value, text]

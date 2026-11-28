@@ -27,28 +27,28 @@ describe('renaming', () => {
 
   it('spells every name of a declaration anew, in every module', () => {
     const { program, named } = navigable({
-      main: "import tally from 'lib'\nfn main() -> Int: tally(1)\n",
+      main: "import tally from '/pkg/lib'\nfn main() -> Int: tally(1)\n",
       lib: 'fn tally(x: Int) -> Int: x\n',
     });
     expect(renamed(program, named('main', 'tally', 1), 'count')).toEqual({
-      main: "import count from 'lib'\nfn main() -> Int: count(1)\n",
+      main: "import count from '/pkg/lib'\nfn main() -> Int: count(1)\n",
       lib: 'fn count(x: Int) -> Int: x\n',
     });
   });
 
   it('renames an export by its name in a renaming import, and an alias with its uses alone', () => {
     const { program, named } = navigable({
-      main: "import tally as count from 'lib'\nfn main() -> Int: count(1) + count(2)\n",
+      main: "import tally as count from '/pkg/lib'\nfn main() -> Int: count(1) + count(2)\n",
       lib: 'fn tally(x: Int) -> Int: x\n',
     });
     const exportRenamed = {
-      main: "import total as count from 'lib'\nfn main() -> Int: count(1) + count(2)\n",
+      main: "import total as count from '/pkg/lib'\nfn main() -> Int: count(1) + count(2)\n",
       lib: 'fn total(x: Int) -> Int: x\n',
     };
     expect(renamed(program, named('lib', 'tally'), 'total')).toEqual(exportRenamed);
     expect(renamed(program, named('main', 'tally'), 'total')).toEqual(exportRenamed);
     const aliasRenamed = {
-      main: "import tally as sum from 'lib'\nfn main() -> Int: sum(1) + sum(2)\n",
+      main: "import tally as sum from '/pkg/lib'\nfn main() -> Int: sum(1) + sum(2)\n",
     };
     expect(renamed(program, named('main', 'count'), 'sum')).toEqual(aliasRenamed);
     expect(renamed(program, named('main', 'count', 2), 'sum')).toEqual(aliasRenamed);
@@ -340,7 +340,7 @@ describe('renaming', () => {
 describe('renaming what is named together with another declaration', () => {
   it('refuses one overload of a name imported or called with another', () => {
     const { program, named } = navigable({
-      main: "import scale from 'lib'\nfn main() -> Int: scale(1) + Int(scale(2.0))\n",
+      main: "import scale from '/pkg/lib'\nfn main() -> Int: scale(1) + Int(scale(2.0))\n",
       lib: 'fn scale(x: Int) -> Int: x\nfn scale(x: Float) -> Float: x\n',
     });
     expect(renamed(program, named('lib', 'scale'), 'scaleInt')).toMatchObject({ kind: 'refused' });

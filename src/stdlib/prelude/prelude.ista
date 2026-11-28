@@ -8,18 +8,18 @@
 # (§5.5): a handle holds its type arguments, and a native keeps nothing but through `&`, unless
 # they say otherwise.
 
-import resultOfEnding from 'endings'
-import Holds, Keeps from 'lifetimes'
-import Float, Int from 'math'
-import String from 'strings'
+import resultOfEnding from '/std/_endings'
+import Holds, Keeps from '/std/lifetimes'
+import Float, Int from '/std/math'
+import String from '/std/strings'
 
-export Deferred, Holder, holder, onExit, start from 'lifetimes'
-export at, includes, iterate, length, op_add, op_compare, op_index, String, toString from 'strings'
+export Deferred, Holder, holder, onExit, start from '/std/lifetimes'
+export at, includes, iterate, length, op_add, op_compare, op_index, String, toString from '/std/strings'
 export (
   Float, Int, op_add, op_bitAnd, op_bitNot, op_bitOr, op_bitXor
   op_compare, op_divide, op_multiply, op_negate, op_power
   op_remainder, op_shiftLeft, op_shiftRight, op_subtract, toString
-) from 'math'
+) from '/std/math'
 
 extern struct Bool
 extern struct None

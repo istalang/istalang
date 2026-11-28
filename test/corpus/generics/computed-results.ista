@@ -4,7 +4,7 @@
 # — gives what takes it the type that result reduces to, so a generic call it is passed to infers
 # from it: `text(scopeOf(…))` gives `T` a `String`.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 trait Node { type Scope, fn scope(self: Self) -> Self.Scope }
 

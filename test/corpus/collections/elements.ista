@@ -2,7 +2,7 @@
 # Elements are places (§7.3, §10.2): assigned whole, in part through a field, nested, compounded,
 # passed by `&`, and changed by a method taking `&self`. A copy taken before is untouched (§7.2).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Item { count: Int }
 

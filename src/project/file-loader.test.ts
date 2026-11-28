@@ -1,7 +1,7 @@
 /**
  * The project's file loader on real files: where each form of path points, that two paths to one file
- * name one module, and that anything outside the path syntax, or a file that isn't there, names
- * nothing.
+ * name one module, and that anything outside the path syntax, a path out of the project, or a file
+ * that isn't there, names nothing.
  */
 
 import { chmodSync, mkdirSync } from 'node:fs';
@@ -28,23 +28,31 @@ function idOfFile(path: string): ModuleId {
 }
 
 describe('fileLoader', () => {
-  it('takes a relative path from the importing file and a bare one from the project root', () => {
+  it('takes a relative path from the importing file and an absolute one from the project root', () => {
     const root = tempProject(files);
     const load = fileLoader(root);
     const importer = idOfFile('deep/inner/m.ista');
     expect(load('../../a', importer)?.id).toBe(idOfFile('a.ista'));
     expect(load('./sib', importer)?.id).toBe(idOfFile('deep/inner/sib.ista'));
-    expect(load('deep/x', importer)?.id).toBe(idOfFile('deep/x.ista'));
+    expect(load('/pkg/deep/x', importer)?.id).toBe(idOfFile('deep/x.ista'));
   });
+
+  it.each([['/pkg/deep/../a'], ['/pkg/./a'], ['/pkg/a/'], ['./../../a'], ['../inner/../../a']])(
+    'resolves the `.` and `..` of %j by position',
+    (path) => {
+      const root = tempProject(files);
+      expect(fileLoader(root)(path, idOfFile('deep/inner/m.ista'))?.id).toBe(idOfFile('a.ista'));
+    },
+  );
 
   it("returns the file's text, labelled by its path from the project root", () => {
     const root = tempProject(files);
     const load = fileLoader(root);
-    const loaded = load('a', idOfFile('deep/x.ista'));
+    const loaded = load('/pkg/a', idOfFile('deep/x.ista'));
     expect(loaded?.read()).toBe('fn a(): 1');
     expect(loaded?.label).toBe('a.ista');
     expect(loaded?.isTest).toBe(false);
-    expect(load('a.test', idOfFile('deep/x.ista'))?.isTest).toBe(true);
+    expect(load('/pkg/a.test', idOfFile('deep/x.ista'))?.isTest).toBe(true);
   });
 
   it('identifies a module by its path from the project root', () => {
@@ -58,13 +66,22 @@ describe('fileLoader', () => {
     const root = tempProject(files);
     const load = fileLoader(root);
     const fromX = load('../a', idOfFile('deep/x.ista'));
-    const fromRoot = load('a', idOfFile('deep/x.ista'));
+    const fromRoot = load('/pkg/a', idOfFile('deep/x.ista'));
     expect(fromX?.id).toBe(fromRoot?.id);
   });
 
   it.each([
     [''],
+    ['a'],
+    ['deep/x'],
     ['/abs'],
+    ['/std/a'],
+    ['/ista/a'],
+    ['/pkg'],
+    ['/pkg/../a'],
+    ['../../a'],
+    ['/pkg/a:b'],
+    ['/pkg/.a'],
     ['a/'],
     ['a//b'],
     ['a/./b'],
@@ -79,6 +96,12 @@ describe('fileLoader', () => {
   ])('names nothing with %j', (path) => {
     const root = tempProject(files);
     expect(fileLoader(root)(path, idOfFile('deep/x.ista'))).toBeUndefined();
+  });
+
+  it('locates no module in a file outside the root, or one no path segment can name', () => {
+    const root = tempProject({ ...files, 'odd name.ista': '' });
+    expect(locateFile(join(root, '..', 'elsewhere.ista'), root)).toBeUndefined();
+    expect(locateFile(join(root, 'odd name.ista'), root)).toBeUndefined();
   });
 
   it('locates a file without reading it, leaving the read to the loading core', ({ skip }) => {
@@ -99,8 +122,8 @@ describe('fileLoader', () => {
     const root = tempProject(files);
     mkdirSync(join(root, 'folder.ista'));
     const load = fileLoader(root);
-    expect(load('missing', idOfFile('a.ista'))).toBeUndefined();
-    expect(load('folder', idOfFile('a.ista'))).toBeUndefined();
+    expect(load('./missing', idOfFile('a.ista'))).toBeUndefined();
+    expect(load('./folder', idOfFile('a.ista'))).toBeUndefined();
     expect(locateFile(join(root, 'deep'), root)).toBeUndefined();
   });
 });

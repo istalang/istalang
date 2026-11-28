@@ -3,7 +3,7 @@
 # array, a reversed span from itself, and a struct pushed into its own array through overlapping
 # references each see the value as it was.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 struct Node { items: Array<Node>, tag: Int }
 

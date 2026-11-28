@@ -1,8 +1,8 @@
 /**
  * The module paths completion offers in an import's path, in a project the file loader reads: by
- * one name from the importer's folder or the project root, the std modules where a path starts,
- * and, over any text written so far, hostile included, exactly the modules that load by the path
- * they complete, the importer aside, and the folders that go on with more.
+ * one segment from the importer's folder or a root, the starts of a path before any `/`, and,
+ * over any text written so far, hostile included, exactly the modules that load by the path they
+ * complete, the importer aside, and the folders that go on with more.
  */
 
 import fc from 'fast-check';
@@ -17,7 +17,8 @@ import {
   type LocatedModule,
   type Program,
 } from '../../../../../compiler/program/program.ts';
-import { fileLoader, locateFile, moduleIdOfFile } from '../../../../../project/file-loader.ts';
+import { moduleIdIn } from '../../../../../project/file-loader.test-kit.ts';
+import { fileLoader, locateFile } from '../../../../../project/file-loader.ts';
 import type { ProjectFiles } from '../../../../../project/project-files.ts';
 import {
   importableStdModules,
@@ -35,6 +36,8 @@ const project = [
   'tools.test',
   'a b',
 ];
+/** The project's files that are modules: no path segment holds a space. */
+const modules = project.filter((name) => !name.includes(' '));
 const fileOf = (name: string) => `/p/${name}.ista`;
 
 const loaders = [stdlibLoader(), fileLoader(root, filesWith('tools', ''))];
@@ -52,26 +55,31 @@ function filesWith(importer: string, importerText: string): ProjectFiles {
 
 let previous: Program | undefined;
 
+/** `text` in single quotes. */
+const quoted = (text: string) => `'${text}'`;
+
 /** The paths offered at the end of `written`, the path's text in an import of `importer`. */
 function offeredAt(
   written: string,
   importer = 'purchase/approve',
 ): readonly { readonly name: string; readonly kind: string }[] {
-  const text = `import a from '${written}'\n`;
+  // Quoted apart from the import's words, so the path written is the test's input, which no
+  // rewrite of the repository's import paths takes for one of its own.
+  const text = `import a from ${quoted(written)}\n`;
   const files = filesWith(importer, text);
   previous = buildProgram(
     {
-      roots: project.flatMap((name) => locateFile(fileOf(name), root, files) ?? []),
+      roots: modules.flatMap((name) => locateFile(fileOf(name), root, files) ?? []),
       ...stdEnvironment([fileLoader(root, files)]),
     },
     previous,
   );
-  const module: ModuleId = moduleIdOfFile(fileOf(importer), root);
+  const module: ModuleId = moduleIdIn(fileOf(importer), root);
   const offset = text.indexOf("'") + 1 + written.length;
   return completionsAt(previous, module, offset, { stdModules: importableStdModules });
 }
 
-const importerId = moduleIdOfFile(fileOf('purchase/approve'), root);
+const importerId = moduleIdIn(fileOf('purchase/approve'), root);
 
 /** The module `path`, written in the module `purchase/approve`, names, as a loader finds it. */
 function loaded(path: string): LocatedModule | undefined {
@@ -85,7 +93,13 @@ function loads(path: string): boolean {
 
 /** Every name a path may go on with here: the project's folders and modules, and the std's. */
 const nextNames = [
-  ...new Set([...project.flatMap((name) => name.split('/')), ...importableStdModules, 'prelude']),
+  ...new Set([
+    ...modules.flatMap((name) => name.split('/')),
+    ...importableStdModules,
+    'prelude',
+    'pkg',
+    'std',
+  ]),
 ];
 
 /**
@@ -105,9 +119,9 @@ function namesImportable(path: string): boolean {
  * Whether `path` is a folder holding a project module, at any depth: the module loads through it.
  */
 function holdsModule(path: string): boolean {
-  return project.some((name) => {
+  return modules.some((name) => {
     const parts = name.split('/');
-    const id = moduleIdOfFile(fileOf(name), root);
+    const id = moduleIdIn(fileOf(name), root);
     return parts.some(
       (_part, start) => start > 0 && loaded(`${path}/${parts.slice(start).join('/')}`)?.id === id,
     );
@@ -124,6 +138,8 @@ const piece = fc.constantFrom(
   'purchase',
   'rules',
   'tools',
+  'pkg',
+  'std',
   'a:b',
   'x\\y',
   '#?',
@@ -139,27 +155,32 @@ const writtenTexts = fc.oneof(
 );
 
 describe('module paths in an import', () => {
-  it("go on from the importer's folder by one name, never above the root", () => {
+  it("go on from the importer's folder by one segment, never out of the package", () => {
     expect(names('./')).toEqual(['reject', 'rules/']);
     expect(names('./rules/')).toEqual(['limits']);
-    expect(names('../')).toEqual(['purchase/', 'tools', 'tools.test', 'a b']);
+    expect(names('../')).toEqual(['purchase/', 'tools', 'tools.test']);
     expect(names('../../')).toEqual([]);
     expect(names('./nowhere/')).toEqual([]);
+    expect(names('./rules/../')).toEqual(['reject', 'rules/']);
   });
 
-  it('go on from the project root without `./`, past no `.` or `..` there', () => {
-    expect(names('purchase/', 'tools')).toEqual(['approve', 'reject', 'rules/']);
-    expect(names('purchase/rules/')).toEqual(['limits']);
-    expect(names('purchase/../')).toEqual([]);
+  it('go on from a root, reading `.` and `..` by position', () => {
+    expect(names('/', 'tools')).toEqual(['pkg/', 'std/']);
+    expect(names('/pkg/purchase/', 'tools')).toEqual(['approve', 'reject', 'rules/']);
+    expect(names('/pkg/purchase/rules/')).toEqual(['limits']);
+    expect(names('/pkg/purchase/../')).toEqual(['purchase/', 'tools', 'tools.test']);
+    expect(names('/pkg/../../')).toEqual([]);
+    expect(names('purchase/')).toEqual([]);
   });
 
-  it("start with the std modules, `testing` in a test module's alone", () => {
-    const offered = names('', 'tools');
-    expect(offered).toEqual(expect.arrayContaining(['time', 'json', 'inbox', 'purchase/']));
+  it("start a path before any `/`, and offer the std modules under `/std`, `testing` in a test module's alone", () => {
+    expect(names('', 'tools')).toEqual(['./', '../', '/']);
+    const offered = names('/std/', 'tools');
+    expect(offered).toEqual(expect.arrayContaining(['time', 'json', 'inbox']));
     expect(offered).not.toContain('testing');
     expect(offered).not.toContain('prelude');
-    expect(names('', 'tools.test')).toContain('testing');
-    expect(names('purchase/', 'tools')).not.toContain('time');
+    expect(names('/std/', 'tools.test')).toContain('testing');
+    expect(names('/pkg/purchase/', 'tools')).not.toContain('time');
   });
 
   it('offer, over any text written, modules that load and folders that go on', () => {
@@ -174,7 +195,16 @@ describe('module paths in an import', () => {
       }),
       {
         numRuns: 60,
-        examples: [['./'], ['../'], [''], ['//'], ['http://[/'], ['/'], ['purchase/../'], ['a:b/']],
+        examples: [
+          ['./'],
+          ['../'],
+          [''],
+          ['//'],
+          ['http://[/'],
+          ['/'],
+          ['/pkg/purchase/../'],
+          ['a:b/'],
+        ],
       },
     );
   });
@@ -190,7 +220,10 @@ describe('module paths in an import', () => {
         ]);
         expect(expected.filter((name) => !offered.includes(name))).toEqual([]);
       }),
-      { numRuns: 60, examples: [['./'], ['../'], [''], ['purchase/'], ['./rules/']] },
+      {
+        numRuns: 60,
+        examples: [['./'], ['../'], [''], ['/pkg/purchase/'], ['./rules/'], ['/'], ['/std/']],
+      },
     );
   });
 });

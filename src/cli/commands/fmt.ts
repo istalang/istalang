@@ -19,7 +19,6 @@ import { relative, resolve } from 'node:path';
 import { formattingOf } from '../../compiler/compile.ts';
 import { programModule } from '../../compiler/program/modules.ts';
 import { formatCheckedModule } from '../../formatter/format.ts';
-import { moduleIdOfFile } from '../../project/file-loader.ts';
 import { findProjectSources, loadProject } from '../../project/project.ts';
 import {
   type CliEnvironment,
@@ -27,7 +26,7 @@ import {
   type ExitCode,
   exitCodes,
 } from '../command.ts';
-import { reportDiagnostics, reportUnreadable } from '../report.ts';
+import { reportDiagnostics, reportUnloadable } from '../report.ts';
 
 interface FmtOptions {
   readonly check?: boolean;
@@ -47,14 +46,13 @@ export const defineFmtCommand: CommandDefinition = (cli, { environment, exitWith
 function fmt(files: readonly string[], check: boolean, environment: CliEnvironment): ExitCode {
   const { cwd } = environment;
   const named = files.length > 0 ? files : findProjectSources(cwd);
-  const { program, unreadable } = loadProject(cwd, named);
-  if (unreadable.length > 0) {
-    reportUnreadable(unreadable, environment.writeError);
+  const { program, unloadable } = loadProject(cwd, named);
+  if (unloadable.length > 0) {
+    reportUnloadable(unloadable, environment.writeError);
     return exitCodes.couldNotRun;
   }
-  const results = named.map((file) => {
-    const path = resolve(cwd, file);
-    const id = moduleIdOfFile(path, cwd);
+  const results = program.roots.map((id) => {
+    const path = resolve(cwd, programModule(program, id).tree.source.path);
     const { tree } = programModule(program, id);
     return {
       path,

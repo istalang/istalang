@@ -17,7 +17,7 @@ interface EveryStdModule {
 export function everyStdModule(): EveryStdModule {
   const imports = Object.keys(stdModuleSources)
     .filter((name) => name !== languageModules.prelude)
-    .map((name) => `import * as ${name} from '${name}'`);
+    .map((name) => `import * as ${name} from '/std/${name}'`);
   const program = stdProgramOf({ main: imports.join('\n') });
   const modules = [...program.modules].filter(([, module]) => module.isStd);
   return { checker: checkProgram(program), modules };

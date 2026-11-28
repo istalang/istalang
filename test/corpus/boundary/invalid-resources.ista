@@ -7,8 +7,8 @@
 # Encodable nor Decodable, which imply Sendable, and held by no extern constant, which every read
 # shares. It still crosses to its own host, kept in a resource while the program holds it.
 
-import * as json from 'json'
-import * as runtime from 'runtime'
+import * as json from '/std/json'
+import * as runtime from '/std/runtime'
 
 extern sendable struct Ticket
 

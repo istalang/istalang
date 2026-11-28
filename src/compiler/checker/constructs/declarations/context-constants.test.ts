@@ -55,7 +55,7 @@ describe('a context constant', () => {
   it.each([
     [
       'awaits',
-      "import * as runtime from 'runtime'\nista const a = await runtime.commit()",
+      "import * as runtime from '/std/runtime'\nista const a = await runtime.commit()",
       reports.awaitOutsideAsync.code,
       'await runtime.commit()',
     ],

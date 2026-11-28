@@ -3,8 +3,8 @@
 # §16): the outcome itself, a call still suspended, which stops, and what a readied callback was to
 # be called with, each disposed then.
 
-import * as log from 'log'
-import * as time from 'time'
+import * as log from '/std/log'
+import * as time from '/std/time'
 
 shared struct Lease { name: String }
 

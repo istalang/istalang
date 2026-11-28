@@ -3,7 +3,7 @@
 # and map constants, and ranges, structs built from literals (§5.1), and every instance shares their
 # values, which a change to a copy must leave alone (§7.2).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 const primes = [2, 3, 5]
 const names = ["a": "first", "b": "second"]

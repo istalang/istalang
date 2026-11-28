@@ -12,7 +12,7 @@ describe("a host's start", () => {
   it("rejects an outcome JSON can't hold", async () => {
     const nested = compiledEncoded(
       lines(
-        "import Json from 'json'",
+        "import Json from '/std/json'",
         'live async fn main() -> Json:',
         '  let nested: Json = 1',
         '  for _ in 0..300: nested = [nested]',

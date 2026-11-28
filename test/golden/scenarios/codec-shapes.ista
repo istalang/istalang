@@ -1,5 +1,5 @@
 # What host-codecs.ista sends through a generic extern: a struct whose codec its own module declares.
-import Json from 'json'
+import Json from '/std/json'
 
 struct Point { x: Int }
 

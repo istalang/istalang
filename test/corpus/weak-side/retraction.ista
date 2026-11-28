@@ -4,9 +4,9 @@
 # message) or already in the inbox's slot (`alone`). A copy received in time (`b`) is final, and
 # retracting it leaves `b` taking later messages as before.
 
-import * as runtime from 'runtime'
-import * as time from 'time'
-import Inbox from 'inbox'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
+import Inbox from '/std/inbox'
 
 ista async fn announce(boxes: Array<Inbox<String>>, text: String, visibleFor: time.Duration):
   const hold = holder()

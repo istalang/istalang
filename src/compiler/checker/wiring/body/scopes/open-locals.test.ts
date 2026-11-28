@@ -38,7 +38,7 @@ describe("a local's open type arguments", () => {
     ],
     [
       "a holder's mark is the least its uses allow",
-      "import holder from 'lifetimes'\nista fn work() -> Int: 1\nista fn f():\n  const hold = holder()\n  hold work()",
+      "import holder from '/std/lifetimes'\nista fn work() -> Int: 1\nista fn f():\n  const hold = holder()\n  hold work()",
     ],
   ])('are decided by their uses: %s', (_case, text) => {
     expect(reported(text).codes).toEqual([]);
@@ -67,7 +67,7 @@ describe('a choice made now on an open local (Rule 2)', () => {
     ],
     [
       "a method of an element's type",
-      inF(['let xs = []', 'xs.push(-1)', 'xs[0].abs()'], "import abs from 'math'\n"),
+      inF(['let xs = []', 'xs.push(-1)', 'xs[0].abs()'], "import abs from '/std/math'\n"),
     ],
     [
       'a field of an element',

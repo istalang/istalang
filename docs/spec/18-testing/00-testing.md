@@ -66,7 +66,7 @@ verdictQueues.post("p1", Verdict{role: "legal", ok: true, comment: ""})
 
 For the test, `pending(key)` gives the messages waiting in a key's queue, oldest first, `post(key, msg)` sends one into it, and `sendRevertible(queue, msg)` sends one revertibly, for a program's own revertible send to answer with.
 
-**Driving an instance.** A test starts an instance with `spawn` (§17.1), which exists once the test's segment commits, and waits for its end with `result()`. `testing` inspects an `Instance<R>` too, through functions a test imports to call them as methods, since `Instance` is the prelude's (`import idle, reaches from 'testing'`):
+**Driving an instance.** A test starts an instance with `spawn` (§17.1), which exists once the test's segment commits, and waits for its end with `result()`. `testing` inspects an `Instance<R>` too, through functions a test imports to call them as methods, since `Instance` is the prelude's (`import idle, reaches from '/std/testing'`):
 
 | Member | Meaning |
 | --- | --- |

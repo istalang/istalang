@@ -3,7 +3,7 @@
 # it, whichever alias of the shape they are declared through, and a generic one names a family. An
 # alias of an enum qualifies its variants.
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 type Point = { x: Int, y: Int }
 type Spot = { y: Int, x: Int }

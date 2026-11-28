@@ -1,7 +1,7 @@
 # panic: Iterating needs a range with a start, not ..3.
 # An open start has no first item for iteration (§19.3).
 
-import * as runtime from 'runtime'
+import * as runtime from '/std/runtime'
 
 live async fn main() -> Int:
   await runtime.run(runtime.id()) _main()

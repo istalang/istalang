@@ -13,7 +13,7 @@ import { outcomesOf, reportsOf, testModule } from './testing.test-kit.ts';
 async function outcomeOf(body: string): Promise<readonly string[]> {
   return outcomesOf(
     await reportsOf(
-      testModule(`import * as runtime from 'runtime'
+      testModule(`import * as runtime from '/std/runtime'
 
 extern fn seen(text: String)
 

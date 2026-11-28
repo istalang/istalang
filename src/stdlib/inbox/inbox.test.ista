@@ -1,10 +1,10 @@
 # The inbox module's `pending` and its receivers' order (spec §15.3); the rest of the module is the
 # corpus's.
 
-import * as futures from 'futures'
-import * as runtime from 'runtime'
-import Inbox from 'inbox'
-import assertEq, Suite, Test, test from 'testing'
+import * as futures from '/std/futures'
+import * as runtime from '/std/runtime'
+import Inbox from '/std/inbox'
+import assertEq, Suite, Test, test from '/std/testing'
 
 @Suite{"inbox › pending"}
 fn pending() -> Array<Test>: [

@@ -2,7 +2,7 @@
 # A `select` lets go of its losers' holdings when the winner resumes (§15.4): main decides the worker's
 # wait and goes on before the worker resumes, and only then does the losing call let go of its lease.
 
-import * as time from 'time'
+import * as time from '/std/time'
 
 fn note(log: Shared<Array<String>>, entry: String):
   log->value = [...log->value, entry]

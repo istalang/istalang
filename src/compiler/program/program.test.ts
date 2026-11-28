@@ -45,9 +45,9 @@ function resolvedImportsOf(program: Program, key: string): Record<string, string
 describe('loading', () => {
   it('loads everything the roots import, transitively, each module once', () => {
     const program = programOf({
-      main: "import a from 'a'\nimport b from 'b'",
-      a: "import c from 'c'",
-      b: "import c from 'c'",
+      main: "import a from '/pkg/a'\nimport b from '/pkg/b'",
+      a: "import c from '/pkg/c'",
+      b: "import c from '/pkg/c'",
       c: 'fn c(): 1',
       unused: 'fn u(): 1',
     });
@@ -56,11 +56,11 @@ describe('loading', () => {
 
   it('follows import cycles without looping', () => {
     const program = programOf({
-      a: "import b from 'b'",
-      b: "import a from 'a'\nimport b from 'b'",
+      a: "import b from '/pkg/b'",
+      b: "import a from '/pkg/a'\nimport b from '/pkg/b'",
     });
     expect(loadedPaths(program)).toEqual(['a', 'b']);
-    expect(resolvedImportsOf(program, 'b')).toEqual({ "'a'": 'a', "'b'": 'b' });
+    expect(resolvedImportsOf(program, 'b')).toEqual({ "'/pkg/a'": 'a', "'/pkg/b'": 'b' });
   });
 
   it('starts from every root, each once', () => {
@@ -95,8 +95,8 @@ describe('a path names exactly one module', () => {
   }
 
   it('reports a path that no loader answers, and leaves the import unresolved', () => {
-    const program = load("import a from 'nowhere'", () => undefined);
-    expect(reportedFor(program)).toEqual(reportedOnce(unresolvedImport.code, "'nowhere'"));
+    const program = load("import a from '/pkg/nowhere'", () => undefined);
+    expect(reportedFor(program)).toEqual(reportedOnce(unresolvedImport.code, "'/pkg/nowhere'"));
     expect(program.modules.get(main)?.directiveTargets.size).toBe(0);
   });
 
@@ -110,19 +110,19 @@ describe('a path names exactly one module', () => {
 
   it('reports a path two loaders answer with different modules, naming both', () => {
     const program = load(
-      "import lib from 'library'",
+      "import lib from '/pkg/library'",
       () => moduleOf(library),
       () => moduleOf(other),
     );
     const [diagnostic] = program.modules.get(main)?.diagnostics ?? [];
-    expect(reportedFor(program)).toEqual(reportedOnce(ambiguousImport.code, "'library'"));
+    expect(reportedFor(program)).toEqual(reportedOnce(ambiguousImport.code, "'/pkg/library'"));
     expect(diagnostic?.message).toContain(`<${library}>`);
     expect(diagnostic?.message).toContain(`<${other}>`);
   });
 
   it("takes two loaders answering with the same module as one answer, the first one's", () => {
     const program = load(
-      "import lib from 'library'",
+      "import lib from '/pkg/library'",
       () => moduleOf(library, 'fn open(): 1'),
       () => moduleOf(library, 'fn saved(): 1'),
     );
@@ -133,24 +133,27 @@ describe('a path names exactly one module', () => {
 
 describe('reading', () => {
   it('reads each module once per build, however many imports name it', () => {
+    // Paths in a host loader's own syntax: `mem:` and the module's key.
     const files = {
-      main: "import a from 'a'\nimport b from 'b'",
-      a: "import b from 'b'\nimport main from 'main'",
-      b: "import a from 'a'",
+      main: "import a from 'mem:a'\nimport b from 'mem:b'",
+      a: "import b from 'mem:b'\nimport main from 'mem:main'",
+      b: "import a from 'mem:a'",
     };
     const reads = new Map<string, number>();
-    const counting: ModuleLoader = (path) =>
-      path in files
+    const counting: ModuleLoader = (path) => {
+      const key = path.slice('mem:'.length);
+      return key in files
         ? {
-            id: idOf(path),
-            label: path,
+            id: idOf(key),
+            label: key,
             read: () => {
-              reads.set(path, (reads.get(path) ?? 0) + 1);
-              return files[path as keyof typeof files];
+              reads.set(key, (reads.get(key) ?? 0) + 1);
+              return files[key as keyof typeof files];
             },
           }
         : undefined;
-    const roots = [counting('main', idOf(''))].filter((root) => root !== undefined);
+    };
+    const roots = [counting('mem:main', idOf('main'))].filter((root) => root !== undefined);
     buildProgram({ stdLiterals, roots, loaders: [counting] });
     expect(Object.fromEntries(reads)).toEqual({ main: 1, a: 1, b: 1 });
   });
@@ -165,7 +168,7 @@ describe('reading', () => {
         return '';
       },
     });
-    const main = { id: idOf('main'), label: 'main', read: () => "import x from 'x'" };
+    const main = { id: idOf('main'), label: 'main', read: () => "import x from '/pkg/x'" };
     buildProgram({
       stdLiterals,
       roots: [main],
@@ -191,7 +194,7 @@ describe('a random module graph', () => {
     return Object.fromEntries(
       imports.map((targets, index) => [
         `m${index}`,
-        targets.map((target) => `import x from 'm${target}'`).join('\n'),
+        targets.map((target) => `import x from './m${target}'`).join('\n'),
       ]),
     );
   }
@@ -235,7 +238,7 @@ describe('a random module graph', () => {
             ? undefined
             : { id: idOf(key), label: key, read: () => files[key] ?? '' };
         const load = memoryLoader(files);
-        const roots = [load('m0', idOf(''))].filter((root) => root !== undefined);
+        const roots = [load('./m0', idOf('m0'))].filter((root) => root !== undefined);
         const program = buildProgram({ stdLiterals, roots, loaders: [load, extra] });
         expect(program.modules.has(idOf('m0'))).toBe(true);
       }),
@@ -244,7 +247,11 @@ describe('a random module graph', () => {
 });
 
 describe('rebuilding from a previous snapshot', () => {
-  const files = { main: "import a from 'a'\nimport b from 'b'", a: 'fn a(): 1', b: 'fn b(): 2' };
+  const files = {
+    main: "import a from '/pkg/a'\nimport b from '/pkg/b'",
+    a: 'fn a(): 1',
+    b: 'fn b(): 2',
+  };
 
   it('reuses every unchanged tree and re-parses the edited one', () => {
     const before = programOf(files);
@@ -262,7 +269,7 @@ describe('rebuilding from a previous snapshot', () => {
 
   it('drops a module nothing imports any more', () => {
     const before = programOf(files);
-    const after = programOf({ ...files, main: "import a from 'a'" }, { previous: before });
+    const after = programOf({ ...files, main: "import a from '/pkg/a'" }, { previous: before });
     expect(loadedPaths(after)).toEqual(['main', 'a']);
   });
 });
