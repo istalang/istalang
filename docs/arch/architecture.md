@@ -402,7 +402,7 @@ src/
                         folder's vendored files, the one walk of what a package holds; vendored.ts where a lock entry is vendored, and the copies the
                         lock and vendor/ give, which the loader and the package manager both resolve over),
                         toolchain-version.ts (the running toolchain's version), errno.ts (system errors)
-  packages/             proposal 18 (docs/work/packages/design.md), pure, no I/O: the package model (manifest.ts names, versions, sources; lock.ts pins;
+  packages/             spec §13.2 (docs/work/packages/design.md), pure, no I/O: the package model (manifest.ts names, versions, sources; lock.ts pins;
                         folders.ts a package's folder in normal form; the paths naming copies are foundation/language/names/package-paths.ts, which module ids
                         share), hash.ts (content hash, vendor folder), graph/ (resolution, a dependency's Path links read against its pin, symlinks, lock staleness, sharing,
                         link errors), schema/ (the /std/package schema's TypeScript side: codec.ts decodes a manifest's or lock's data with every check its
@@ -423,7 +423,7 @@ cli · editor/vscode-client              the apps (composition roots); nothing i
                                         imports of the server only editor/lsp/client-protocol.ts, what both sides speak beyond LSP
 editor/lsp                              the language server, a composition root that `ista lsp` runs
 editor/language-service · formatter     tooling; language-service imports no Node built-in
-packages                                the package manager's pure core (proposal 18); imports only foundation/language · structures
+packages                                the package manager's pure core (§13.2); imports only foundation/language · structures
 project                                 a project on disk: its sources and the loaders reading them
 compiler/compile ─▶ lowering ─▶ checker ─▶ binder ─▶ program ─▶ parser ─▶ scanner ─▶ syntax
 compiler/compile ─▶ alias-rewrites ─▶ checker · program
