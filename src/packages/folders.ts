@@ -7,46 +7,31 @@
  * (`../shared`), while a repository's folders never climb out of it.
  */
 
-/** A folder in its normal form: the climbs it makes, then its segments. */
-interface Folder {
-  readonly climbs: number;
-  readonly segments: readonly string[];
-}
+import {
+  type NormalPath,
+  normalPathOf,
+  pathParts,
+} from '../foundation/language/names/path-segments.ts';
 
 /** `dir` read from inside `base`, in its normal form; undefined for an absolute or empty part. */
 export function joinedFolder(base: string, dir: string): string | undefined {
-  const folder = folderOf([...partsOf(base), ...partsOf(dir)]);
+  const folder = folderOf([...pathParts(base), ...pathParts(dir)]);
   return folder === undefined ? undefined : spelled(folder);
 }
 
 /** `dir` as a folder inside its repository; undefined when it climbs out or isn't relative. */
 export function repositoryFolderOf(dir: string): string | undefined {
-  const folder = folderOf(partsOf(dir));
+  const folder = folderOf(pathParts(dir));
   return folder === undefined || folder.climbs > 0 ? undefined : spelled(folder);
 }
 
-/** A folder's parts, one trailing `/` dropped; an absolute folder starts with an empty part. */
-function partsOf(folder: string): readonly string[] {
-  const written = folder.length > 1 && folder.endsWith('/') ? folder.slice(0, -1) : folder;
-  return written === '' ? [] : written.split('/');
+/** Any part but an empty one is a folder's segment: a folder's names are its repository's. */
+const anySegment = () => true;
+
+function folderOf(parts: readonly string[]): NormalPath | undefined {
+  return normalPathOf(parts, anySegment);
 }
 
-function folderOf(parts: readonly string[]): Folder | undefined {
-  const segments: string[] = [];
-  let climbs = 0;
-  for (const part of parts) {
-    if (part === '') {
-      return undefined;
-    }
-    if (part === '..') {
-      climbs += segments.pop() === undefined ? 1 : 0;
-    } else if (part !== '.') {
-      segments.push(part);
-    }
-  }
-  return { climbs, segments };
-}
-
-function spelled({ climbs, segments }: Folder): string {
+function spelled({ climbs, segments }: NormalPath): string {
   return [...Array.from({ length: climbs }, () => '..'), ...segments].join('/');
 }

@@ -9,8 +9,8 @@
  * type reads as its head would write it, `sendable live fn(Int) -> Bool`, or as `Fn<(T,), U, M>`
  * where its mark or sendability is a variable no head's word spells. Types one message spells
  * together tell apart distinct type parameters of one name, and distinct nominal types of one name
- * (`typeTextsTogether`): each such type reads with its module's path, `/lib/forms.Form`, and with
- * its package's name and version where the two lie in different copies of packages (proposal 18).
+ * (`typeTextsTogether`): each such type reads with its module's path, `/lib/forms/form.Form`, and
+ * with its package's name and version where the two are copies of one package (proposal 18).
  */
 
 import { selfType } from '../../../../foundation/language/well-known/index.ts';
@@ -48,16 +48,18 @@ import { type PackagesOf, type SharedNameReading, sharedNameReadings } from './s
 const printing = new Set<RecursiveType>();
 
 /**
- * The distinct type parameters of each name printed so far in the types spelled together, in the
- * order they first print (`typeTextsTogether`); undefined while a type is spelled alone.
+ * How the types one message spells together read apart (`typeTextsTogether`), while they print;
+ * undefined while a type is spelled alone. The one state printing reads beside the recursive types
+ * under way.
  */
-let together: Map<string, object[]> | undefined;
+let spelling: Spelling | undefined;
 
-/**
- * How each nominal type whose name another type spelled together shares reads instead of its name
- * alone (`typeTextsTogether`); undefined while a type is spelled alone.
- */
-let qualified: ReadonlyMap<NominalEntity, SharedNameReading> | undefined;
+interface Spelling {
+  /** The distinct type parameters of each name printed so far, in the order they first print. */
+  readonly parameters: Map<string, object[]>;
+  /** How each nominal type whose name another of them shares reads instead of its name alone. */
+  readonly sharedNames: ReadonlyMap<NominalEntity, SharedNameReading>;
+}
 
 const noPackages: PackagesOf = () => undefined;
 
@@ -73,13 +75,11 @@ export function typeTextsTogether(
   types: readonly Type[],
   packageOf: PackagesOf = noPackages,
 ): readonly string[] {
-  together = new Map();
-  qualified = sharedNameReadings(types, packageOf);
+  spelling = { parameters: new Map(), sharedNames: sharedNameReadings(types, packageOf) };
   try {
     return types.map(typeText);
   } finally {
-    together = undefined;
-    qualified = undefined;
+    spelling = undefined;
   }
 }
 
@@ -295,7 +295,7 @@ export function constraintText({ trait, arguments: typeArguments }: Constraint):
 function nominalTypeText(type: NominalType): string {
   const { entity } = type;
   const name = entity.declaration.name.text;
-  const reads = qualified?.get(entity);
+  const reads = spelling?.sharedNames.get(entity);
   const text = parameterizedText(reads?.name ?? name, type.arguments);
   return reads?.label === undefined ? text : `${text} (${reads.label})`;
 }
@@ -414,6 +414,7 @@ function keyedText(declaration: ParameterKey, within: Type | undefined, identity
  * in the types spelled together: none for the first, `'` for the second, and so on.
  */
 function primesOf(name: string, parameter: object): string {
+  const together = spelling?.parameters;
   if (together === undefined) {
     return '';
   }

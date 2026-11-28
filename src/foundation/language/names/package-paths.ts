@@ -9,7 +9,7 @@
  * segment holds, so a package's own folder `lib/` is never taken for its mount `/lib/…`.
  */
 
-import { isPathSegment, packageRoot, reservedRoots, stdRoot } from './path-segments.ts';
+import { isPathSegment, packageRoot, pathParts, reservedRoots, stdRoot } from './path-segments.ts';
 
 declare const mountBrand: unique symbol;
 declare const linkKeyBrand: unique symbol;
@@ -56,8 +56,7 @@ export function linkKeyOf(text: string): LinkKeyReading {
 
 /** `text` read as a mount, `/<root>/<name>` with a trailing `/` dropped, or why it is none. */
 export function mountOf(text: string): Mount | NoMount {
-  const parts = (text.endsWith('/') ? text.slice(0, -1) : text).split('/');
-  const [empty, root, name, ...rest] = parts;
+  const [empty, root, name, ...rest] = pathParts(text);
   if (
     empty !== '' ||
     root === undefined ||
@@ -88,6 +87,12 @@ export function chainOf(
   return key.kind === 'key' && key.key === parts.join(chainSeparator)
     ? { outer: copyAt(key.key), last }
     : undefined;
+}
+
+/** A mount's two segments: its root and the name under it (`lib`, `forms` of `/lib/forms`). */
+export function mountParts(mount: Mount): { readonly root: string; readonly name: string } {
+  const [, root = '', name = ''] = mount.split('/');
+  return { root, name };
 }
 
 /** The mounts a link key or a copy path chains, outermost first; none for `/pkg` and `/std`. */
