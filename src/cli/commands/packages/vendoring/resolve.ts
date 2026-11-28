@@ -19,15 +19,14 @@ import type { KnownCopy, PackageGraph } from '../../../../packages/graph/graph.t
 import { resolveGraph } from '../../../../packages/graph/graph.ts';
 import { type GraphError, linkProblemOf } from '../../../../packages/graph/link-errors.ts';
 import { type PackageFile, packageFolderOf } from '../../../../packages/hash.ts';
-import { type Lock, type Locked, type PinnedGit, pins } from '../../../../packages/lock.ts';
+import { type Lock, type PinnedGit, pins } from '../../../../packages/lock.ts';
 import type { FetchedSource, Manifest } from '../../../../packages/manifest.ts';
 import { readManifest } from '../../../../project/packages/manifests.ts';
 import { diskFiles } from '../../../../project/project-files.ts';
-import { vendoredKnown } from '../../../../project/vendor/vendored.ts';
+import { isIntact, vendoredHash, vendoredKnown } from '../../../../project/vendor/vendored.ts';
 import { commitOf, fetchCommit, type Remote } from './git.ts';
 import { PackageError } from './package-error.ts';
 import { stagedPackage } from './package-files.ts';
-import { isVendored, vendoredHash } from './vendor-folders.ts';
 
 /** A package fetched for a folder of `vendor/` that doesn't hold it yet. */
 export interface PendingPackage {
@@ -174,12 +173,4 @@ export function graphErrorText(error: GraphError): string {
     error.site.writtenIn === rootCopy ? 'package.ista' : `the manifest of ${error.site.writtenIn}`;
   const { message } = linkProblemOf(error).diagnostic({ start: 0, end: 0 });
   return `${where}: ${message}`;
-}
-
-/** Whether `locked`'s folder still holds what the lock recorded: its hash, or for a `Path`, itself. */
-function isIntact(root: string, locked: Locked): boolean {
-  const folder = packageFolderOf(locked);
-  return locked.source.kind === 'git'
-    ? vendoredHash(root, folder) === locked.source.hash
-    : isVendored(root, folder);
 }

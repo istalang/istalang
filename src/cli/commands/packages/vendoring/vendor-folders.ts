@@ -13,7 +13,6 @@
  */
 
 import {
-  existsSync,
   lstatSync,
   mkdirSync,
   readdirSync,
@@ -24,9 +23,8 @@ import {
 } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { compareOrdered } from '../../../../foundation/language/values/order.ts';
-import { contentHash, type PackageFile, vendorFolderName } from '../../../../packages/hash.ts';
+import { type PackageFile, vendorFolderName } from '../../../../packages/hash.ts';
 import { slashedPath } from '../../../../project/project-files.ts';
-import { packageFilesIn } from '../../../../project/vendor/package-files.ts';
 import { folderPathOf } from '../../../../project/vendor/vendored.ts';
 import { PackageError } from './package-error.ts';
 
@@ -103,18 +101,4 @@ function removeEmptyParents(folder: string, vendor: string): void {
     }
     rmdirSync(current);
   }
-}
-
-/**
- * The hash of the vendored files at `folder`, relative to `root`; undefined when it is missing, or
- * holds a symbolic link, which no hash a lock records can be of.
- */
-export function vendoredHash(root: string, folder: string): string | undefined {
-  const walked = isVendored(root, folder) ? packageFilesIn(folderPathOf(root, folder)) : undefined;
-  return walked?.kind === 'vendored' ? contentHash(walked.value) : undefined;
-}
-
-/** Whether `folder`, relative to `root`, is there. */
-export function isVendored(root: string, folder: string): boolean {
-  return existsSync(folderPathOf(root, folder));
 }

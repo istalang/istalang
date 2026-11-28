@@ -4,6 +4,7 @@
  * take, the stale lock in each shape it comes in, and copies that meet inside generic types.
  */
 
+import { symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { diagnose } from '../../compiler/compile.ts';
@@ -325,6 +326,24 @@ describe('a root package of the project’s own repository', () => {
       ...sharedFiles,
     });
     expect(messagesOf(join(beside, 'app'))).toEqual([]);
+  });
+  it("loads with links in its folder that it doesn't vendor, as a monorepo's node_modules holds", () => {
+    const root = tempProject({
+      'package.ista': manifest(
+        'github.com/acme/app',
+        '1.0.0',
+        '"/mono/shared": Source.Path(dir: "shared")',
+      ),
+      'package-lock.ista': lockOf('shared'),
+      ...sharedFiles,
+      'shared/node_modules/tool/bin.js': '',
+      'main.ista': main,
+    });
+    symlinkSync(
+      join(root, 'shared/node_modules/tool/bin.js'),
+      join(root, 'shared/node_modules/tool/linked.js'),
+    );
+    expect(messagesOf(root)).toEqual([]);
   });
 });
 
