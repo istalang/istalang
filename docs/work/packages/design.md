@@ -61,7 +61,7 @@ Behaviour: [proposal 18](../../proposals/18-packages.md). Evidence: [audit](audi
 
 ## C3. Package graph (K3; `src/packages/`, pure)
 
-Shipped by K3 (`6941a7784`); the code in `src/packages/` is the authority, summarized here:
+Shipped by K3 (`6941a7784`; K4 grouped the files into `src/packages/graph/` and `schema/`); the code is the authority, summarized here:
 
 ```ts
 // paths.ts: Mount, LinkKey, CopyPath (brands); linkKeyOf(text) → {kind:'key', key} | {kind:'malformed' | 'reservedRoot'}
@@ -93,21 +93,35 @@ withoutSharing(root); sharingOf(unsharedGraph, root) → { kind: 'shared'; links
 - **Each `GraphError`** becomes a diagnostic at its link's span. That mapping is K4's.
 - **Amendments** to C3 go to the tech-lead, who broadcasts them to K5 and K6.
 
-## C4. Manifest and lock (K4)
+## C4. Manifest and lock (K4, shipped `29baf2d25`)
 
-- **`src/packages/codec.ts`** is the one home of the schema on the TypeScript side.
-  - `decodeManifest(form: ConstantForm)` gives a `Manifest` or `Diagnostic[]`, with every
-    validation the proposal lists, each at its span.
-  - `decodeLock(form)` gives a `Lock` or `Diagnostic[]`.
-  - `encodeLock(lock)` gives the lock's source text in canonical form.
-  - `manifestEdits(text, change)` gives the text edits for `add`, `remove` and `update`, built on
-    the span edits moved from `scripts/rewrite` into `foundation/text` (K6 moves them).
-- **The seam:** `ReadConstant = (file: string, name: string) => { form, diagnostics }` is built at
-  the CLI's and the language server's composition roots. `packages/` never imports the checker,
-  which keeps `.dependency-cruiser.mjs` intact. K4 adds `packages` to its allow-list, beside
-  `foundation` and `compiler/program` types.
-- **Validation** has one home, `decodeManifest`. `ista check` and the language server report its
-  diagnostics on `/pkg/package`, as does every build.
+- **Schema:** `src/stdlib/package/package.ista` holds it. `packages/schema/schema-text.ts`
+  `schemaModuleText` is the one writer of `/std/package` source, and `lock-text.ts` `lockText`
+  writes the lock.
+- **Decoding:**
+  - `packages/schema/codec.ts` holds `decodeManifest(data, toolchain)` and `decodeLock`, over
+    `ConstantData` (`foundation/language/values/constant-data.ts`).
+  - `manifest-check.ts` holds `manifestCheck` and `lockCheck`.
+  - `graph/link-errors.ts` `linkProblemOf` turns a `GraphError` into a problem at its link's key.
+- **Validation has one home:** `ProgramOptions.constantChecks` runs it, and `diagnoseModule`
+  reports it in `ista check`, builds and the language server alike. `constantReadingOf(program,
+  module, name)` (`compile.ts`) reads a constant's data and spans. `packages/` imports no checker.
+  Its codes are 6000–6019 (`packages/schema/diagnostics.ts`).
+- **Layout:** `project/package-root.ts` is its one home: `packageRootOf`, `packageFileOf` (own,
+  lockfile or nested) and `holdsManifestIn`, used by the scan and the loader. It also holds
+  `rootManifest`, `rootLock` and `toolchainVersion`.
+- **Readers:** `cli/manifests.ts` holds `readManifest(root)` and `readLock(root)`, which return
+  `none`, `read` or `invalid`. K5 moves `readLock` beside the loader when the loader needs it.
+- **Programs:** `cli/compile-entry.ts` takes a program name, `main`, or a file rooted at its nearest
+  manifest.
+- **For K5:**
+  - the lockfile is validated (`lockCheck`) in `ista check` and the language server too, beside the
+    stale-lock error;
+  - `packageFileOf` and `import-paths` `packageOf` gain mounts.
+- **For K6:**
+  - `manifestEdits` is K6's, built on `schemaModuleText`/`WrittenValue` plus the span edits it
+    moves into `src`;
+  - the lock is written with `lockText`.
 
 ## Ownership
 
@@ -115,9 +129,9 @@ withoutSharing(root); sharingOf(unsharedGraph, root) → { kind: 'shared'; links
 | --- | --- |
 | `program/` module ids and their canonical spelling, `LocatedModule`, `lowering/tables/keys`, `definition/keys`, traces, `stdlib/` roles; architecture's `ModuleLoader` row | K1 |
 | `import-paths.ts`, `file-loader.ts`, `stdlib-loader.ts`, `package` stamping for `/std` and `/pkg`, formatter imports, completion paths, the rewrite pass; spec §13.1 paths, §12, §18 traces, §19.2, §4.1 and samples | K2 |
-| `src/packages/{paths,graph,lock-state,hash,sharing}.ts` | K3 |
-| `stdlib/package/`, `src/packages/codec.ts`, the seam, root finding, nested packages, the importable manifest, refusing the lockfile, programs, `ista init`, depcruise; spec §17 | K4 |
-| mounts and `:` identities in the loader, lock and `vendor/` reading, the stale-lock error, internal modules and test privacy, `endings` internal, the two-copies diagnostic, the language server's roots and shared folders; spec §13.1 internal and test privacy | K5 |
+| `src/packages/{paths,manifest,lock,hash}.ts`, `src/packages/graph/` | K3 |
+| `stdlib/package/`, `src/packages/schema/`, `constantChecks`, `project/package-root.ts`, `cli/manifests.ts`, root finding, nested packages, the importable manifest, refusing the lockfile, programs, `ista init`, depcruise; spec §17 | K4 |
+| mounts and `:` identities in the loader, lock and `vendor/` reading, the stale-lock error and lockfile validation in check and the language server, internal modules and test privacy, `endings` internal, the two-copies diagnostic, the language server's roots and shared folders; spec §13.1 internal and test privacy | K5 |
 | span edits into `src`, `project/vendor/` (fetch, write, prune), `ista add/remove/update/vendor/verify`, sharing writes and rename warnings, the extern listing | K6 |
 | spec §13.2, `architecture.md`'s `packages/` line, the tracker, archiving the proposal | tech-lead, at the end |
 
