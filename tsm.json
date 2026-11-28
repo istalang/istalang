@@ -49,9 +49,8 @@
       "src/foundation/language/**",
       "src/foundation/structures/**",
       "src/foundation/text/**",
-      // The Diagnostic value, its order, the catalog every phase declares, and each phase's code block.
+      // The Diagnostic value, its order, and each phase's code block.
       "src/foundation/diagnostics/diagnostic.ts",
-      "src/foundation/diagnostics/catalog.ts",
       // How a Diagnostic reads as terminal text: one home for the CLI and the test harnesses.
       "src/foundation/diagnostics/render.ts",
       // The contexts every check runs in.
@@ -128,6 +127,14 @@
       "src/compiler/binder/entities/types.ts",
       // Namespace entities.
       "src/compiler/binder/entities/namespaces.ts",
+      // The formatter's entry, the `istalang/formatter` API: whoever writes source formats it there.
+      "src/formatter/format.ts",
+      // The package model (proposal 18): names, versions and sources with their constructors, the
+      // lock and its pins' identity, and the paths that name copies. The graph, the schema codec and
+      // the package manager read it; each rule stays beside the type it builds or compares.
+      "src/packages/manifest.ts",
+      "src/packages/lock.ts",
+      "src/packages/paths.ts",
       // The loading core's entry and its one seam (ModuleLoader).
       "src/compiler/program/program.ts",
       // A module's identity.

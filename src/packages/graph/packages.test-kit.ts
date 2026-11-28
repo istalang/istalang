@@ -6,16 +6,16 @@
  * until the graph resolves or is invalid.
  */
 
-import { type Known, type KnownCopy, type Resolution, resolveGraph } from './graph.ts';
-import type { Pinned } from './lock.ts';
+import type { Pinned } from '../lock.ts';
 import {
   type FetchedSource,
   type Manifest,
   packageNameOf,
   type Source,
   versionOf,
-} from './manifest.ts';
-import { type CopyPath, type LinkKey, linkKeyOf } from './paths.ts';
+} from '../manifest.ts';
+import { type CopyPath, type LinkKey, linkKeyOf } from '../paths.ts';
+import { type Known, type KnownCopy, type Resolution, resolveGraph } from './graph.ts';
 
 /** `text` as a link key, which the test must spell correctly. */
 export function key(text: string): LinkKey {

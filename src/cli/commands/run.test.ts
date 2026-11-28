@@ -216,10 +216,8 @@ describe('ista run with a store', () => {
     expect(resumed).not.toContain('"kind":"answer"');
   });
 
-  it.each([
-    ['no entry', []],
-    ['the --resume it no longer has', ['main.ista', '--store', 's', '--resume', 'x']],
-  ])('is a usage error to give %s', async (_case, args) => {
+  it('is a usage error to give the --resume it no longer has', async () => {
+    const args = ['main.ista', '--store', 's', '--resume', 'x'];
     const run = await ista(project({ 'main.ista': waitingProgram }), 'run', ...args);
     expect(run.code).toBe(2);
     expect(run.out).toBe('');

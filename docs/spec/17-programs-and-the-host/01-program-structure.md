@@ -3,14 +3,14 @@ description: main, spawn, instances, isolating calls, contexts and runtimes; rea
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_verified: 2026-11-28
+last_updated: 2026-11-28
 tags: [language, spec]
 ---
 
 # 17.1 Program structure
 
-Every program has exactly one `live async fn main()`, taking nothing. A host starts only live or simple code (§9.1), as a live run, which runs in memory, never commits and ends with its process. Persistent work runs in contexts, which `main` calls through a runtime it opens (below). The host starts `main` when it runs a version. When `main` returns, everything it holds is disposed (§16).
+Every program has exactly one `live async fn main()`, taking nothing. A package may hold several programs: its manifest's `programs` (§13.2) maps each name to the entry module declaring that `main`, and the program `main` is `/pkg/main` unless the manifest maps it elsewhere. A program's name holds no `/` and doesn't end in `.ista`. A host starts only live or simple code (§9.1), as a live run, which runs in memory, never commits and ends with its process. Persistent work runs in contexts, which `main` calls through a runtime it opens (below). The host starts `main` when it runs a version. When `main` returns, everything it holds is disposed (§16).
 
 **spawn.** `spawn` is a prelude function, `ista fn spawn<R>(f: sendable ista async fn() -> R) -> Instance<R>`, that starts `f` as a new, independent workflow instance with its own snapshot, then continues immediately. Given a trailing lambda (§6.5), `spawn purchase(req)` or `spawn { … }`, it copies what the lambda captures into the new instance, which makes the call `purchase(req)`; a plain function fits too (§6.4), so `purchase` may be async or not, and `spawn(f)` starts a function value `f` itself. The new instance awaits the future `f` gives and ends with its value, its outcome, `R`, which the host can see. Its `Instance<R>` may be left unused, and holding it doesn't hold the new instance, which stays independent. It doesn't wait, so an `ista fn` may spawn too; `spawn` being ista, live and unmarked code can't (§9.1). What `f` captures is copied into the new instance, so it must be sendable (§7.4). The new instance runs until it finishes by itself, on the version it started with. Concurrency inside an instance needs no `spawn`: an async call that isn't awaited right away already runs alongside its caller.
 

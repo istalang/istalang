@@ -15,11 +15,10 @@
  * their links were written or fetched in.
  */
 
-import { compareOrdered } from '../foundation/language/values/order.ts';
-import { unreachable } from '../foundation/structures/unreachable.ts';
-import type { GraphError, LinkSite } from './link-errors.ts';
-import { fetchedIdentityOf, type Pinned, pins } from './lock.ts';
-import type { FetchedSource, Manifest, Source } from './manifest.ts';
+import { compareOrdered } from '../../foundation/language/values/order.ts';
+import { unreachable } from '../../foundation/structures/unreachable.ts';
+import { fetchedIdentityOf, type Pinned, pins } from '../lock.ts';
+import type { FetchedSource, Manifest, Source } from '../manifest.ts';
 import {
   type CopyPath,
   copyAt,
@@ -28,7 +27,8 @@ import {
   type Mount,
   mountsOf,
   rootCopy,
-} from './paths.ts';
+} from '../paths.ts';
+import type { GraphError, LinkSite } from './link-errors.ts';
 import { resolveSymlinks, type Symlink } from './symlinks.ts';
 
 /** A copy's manifest and pin, as its driver knows them. */

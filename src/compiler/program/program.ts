@@ -35,6 +35,7 @@ import {
 import type { StringLiteral } from '../syntax/expressions/literals/literals.ts';
 import type { SyntaxTree } from '../syntax/tree/index.ts';
 import { type AnchoredSpan, diagnosticIn } from '../syntax/tree/positions.ts';
+import type { ConstantCheck } from './constant-checks.ts';
 import { programDiagnostics } from './diagnostics.ts';
 import { isStdModuleId, type ModuleId } from './module-ids.ts';
 import type { StdLiterals } from './std-literals.ts';
@@ -87,6 +88,8 @@ export interface Program {
   readonly roles: Readonly<Partial<Record<LanguageModule, ModuleId>>>;
   /** Every module reachable from the roots, in load order. */
   readonly modules: ReadonlyMap<ModuleId, ProgramModule>;
+  /** The app's checks of its modules' constants (constant-checks.ts). */
+  readonly constantChecks: readonly ConstantCheck[];
 }
 
 export interface ProgramOptions {
@@ -104,6 +107,8 @@ export interface ProgramOptions {
    * identities.
    */
   readonly roles?: Readonly<Partial<Record<LanguageModule, LocatedModule>>>;
+  /** Checks of modules' constants beside the language's own, reported with each module's. */
+  readonly constantChecks?: readonly ConstantCheck[];
 }
 
 /** Loads the modules reachable from the roots, reusing what an edit left alike of `previous`. */
@@ -134,6 +139,7 @@ export function buildProgram(options: ProgramOptions, previous?: Program): Progr
     stdLiterals: options.stdLiterals,
     roles: Object.fromEntries(roles.map(([role, { id }]) => [role, id])),
     modules,
+    constantChecks: options.constantChecks ?? [],
   };
 }
 

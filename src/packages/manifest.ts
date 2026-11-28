@@ -60,9 +60,36 @@ export function packageNameOf(text: string): PackageName | undefined {
   return wellFormed ? (text as PackageName) : undefined;
 }
 
+/**
+ * Whether `text` names a program (proposal 18, Programs): it is not empty, holds no `/` and doesn't
+ * end in `.ista`, which is how `ista run` tells a program's name from a file's path.
+ */
+export function isProgramName(text: string): boolean {
+  return text !== '' && !(text.includes('/') || text.endsWith('.ista'));
+}
+
 /** `text` as a version, or undefined when it isn't semver in its canonical spelling. */
 export function versionOf(text: string): Version | undefined {
   const parsed = parse(text);
   const build = parsed === null || parsed.build.length === 0 ? '' : `+${parsed.build.join('.')}`;
   return parsed !== null && `${parsed.version}${build}` === text ? (text as Version) : undefined;
+}
+
+/** `user@host:path`, the scp-like form Git takes for SSH. */
+const scpRemote = /^[^/@:]+@(?<host>[^/:]+):(?<path>.+)$/u;
+/** A URL's scheme and user, `https://` or `ssh://git@`. */
+const remoteScheme = /^[a-z+]+:\/\/(?:[^/@]+@)?/u;
+const trailingSlash = /\/$/u;
+const gitSuffix = /\.git$/u;
+
+/**
+ * The package name a Git remote's URL gives (`https://github.com/o/r.git`, `git@github.com:o/r`,
+ * `ssh://git@github.com/o/r`): its host and path, without a scheme, a user or `.git`; undefined
+ * when that is no package name.
+ */
+export function packageNameOfRemote(url: string): PackageName | undefined {
+  const scp = scpRemote.exec(url)?.groups;
+  const address =
+    scp?.host === undefined ? url.replace(remoteScheme, '') : `${scp.host}/${scp.path}`;
+  return packageNameOf(address.replace(trailingSlash, '').replace(gitSuffix, ''));
 }

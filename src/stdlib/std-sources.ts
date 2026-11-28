@@ -23,6 +23,7 @@ import jsonSource from './json/json.ista';
 import lifetimesSource from './lifetimes/lifetimes.ista';
 import logSource from './log/log.ista';
 import mathSource from './math/math.ista';
+import packageSource from './package/package.ista';
 import preludeSource from './prelude/prelude.ista';
 import randomSource from './random/random.ista';
 import regexSource from './regex/regex.ista';
@@ -52,6 +53,7 @@ export const stdModuleSources = {
   random: randomSource,
   log: logSource,
   crypto: cryptoSource,
+  package: packageSource,
   [languageModules.testing]: testingSource,
 } as const satisfies Readonly<Record<string, string>>;
 

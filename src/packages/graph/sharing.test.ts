@@ -7,8 +7,8 @@
 import fc from 'fast-check';
 import { satisfies } from 'semver';
 import { describe, expect, it } from 'vitest';
+import type { Manifest, Source } from '../manifest.ts';
 import { resolveGraph } from './graph.ts';
-import type { Manifest, Source } from './manifest.ts';
 import { git, manifest, type Registry, resolveFully, symlink } from './packages.test-kit.ts';
 import { sharingOf, withoutSharing } from './sharing.ts';
 

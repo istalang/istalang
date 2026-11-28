@@ -16,6 +16,7 @@ import { resolve } from 'node:path';
 import { compileTests, diagnose } from '../../compiler/compile.ts';
 import { encodeDefinition } from '../../definition/definition.ts';
 import { testModuleSuffix } from '../../foundation/language/well-known/testing.ts';
+import { packageRootOf } from '../../project/package-root.ts';
 import { findSources, loadProject } from '../../project/project.ts';
 import { realTime } from '../../runtime/clock.ts';
 import { runTests, type TestReport } from '../../runtime/testing/run-tests.ts';
@@ -72,7 +73,7 @@ export async function testModules(
     return exitCodes.couldNotRun;
   }
   const { cwd } = environment;
-  const found = testModulesOf(cwd, paths.length > 0 ? paths : [cwd]);
+  const found = testModulesOf(cwd, paths.length > 0 ? paths : [packageRootOf(cwd)]);
   const { program, unloadable } = loadProject(cwd, found.modules);
   const missing = found.missing.map((path) => ({ path, reason: 'missing' as const }));
   if (missing.length + unloadable.length > 0) {

@@ -10,8 +10,8 @@
  * module. A path to nothing, or to a directory, is simply not a module. Any other error is the
  * system refusing, and propagates for the app to report. Which files are there, and what they hold,
  * is the files seam's (project-files.ts): the disk, or open documents over it. A module's label is
- * its file's path from the project root, the directory the toolchain runs in (project.ts), which
- * is how diagnostics show it.
+ * its file's path from the directory the toolchain runs in, which is how diagnostics show it, so a
+ * run below the package root (package-root.ts) prints paths that open from where it runs.
  */
 
 import { isAbsolute, relative, resolve, sep } from 'node:path';
@@ -25,79 +25,87 @@ import type { LocatedModule, ModuleLoader } from '../compiler/program/program.ts
 import { packageRoot } from '../foundation/language/names/path-segments.ts';
 import { isTestModulePath } from '../foundation/language/well-known/testing.ts';
 import { memo } from '../foundation/structures/memo/index.ts';
+import { holdsManifestIn, packageFileOf } from './package-root.ts';
 import { diskFiles, type ProjectFiles } from './project-files.ts';
 
 export const sourceExtension = '.ista';
 
-/** The loader of the `files` of the project at `root`. */
-export function fileLoader(root: string, files: ProjectFiles = diskFiles): ModuleLoader {
+/**
+ * Where a project's files are: its package root, `/pkg`, and the directory labels are relative to,
+ * the one the toolchain runs in, so a diagnostic's path opens from there.
+ */
+export interface ProjectPlace {
+  readonly root: string;
+  readonly cwd: string;
+}
+
+/** The loader of the `files` of the project at `place`. */
+export function fileLoader(place: ProjectPlace, files: ProjectFiles = diskFiles): ModuleLoader {
   return (path, importer) => {
-    const file = filePathOf(path, importer, root);
-    return file === undefined ? undefined : locateFile(file, root, files);
+    const file = filePathOf(path, importer, place.root);
+    return file === undefined ? undefined : locateFile(file, place, files);
   };
 }
 
 /** The module in `file`, an absolute path; `undefined` when it holds none (`fileModuleOf`). */
 export function locateFile(
   file: string,
-  root: string,
+  place: ProjectPlace,
   files: ProjectFiles = diskFiles,
 ): LocatedModule | undefined {
-  const found = fileModuleOf(file, root, files);
+  const found = fileModuleOf(file, place, files);
   return typeof found === 'string' ? undefined : found;
 }
 
 /**
- * Why a file holds no module of the project: no file is there, it lies outside the project, or its
- * name holds what no path segment does (§13.1), so no import could name it.
+ * Why a file holds no module of the project: no file is there, it lies outside the project, its
+ * name holds what no path segment does (§13.1), so no import could name it, it is the root's
+ * lockfile, which the toolchain reads but no program holds, or it belongs to a package nested in
+ * this one (package-root.ts).
  */
-export type NoModule = 'missing' | 'outside' | 'unnamed';
+export type NoModule = 'missing' | 'outside' | 'unnamed' | 'lockfile' | 'nested';
 
-/** The module in `file`, an absolute path, of the project at `root`, or why it holds none. */
+/** The module in `file`, an absolute path, of the project at `place`, or why it holds none. */
 export function fileModuleOf(
   file: string,
-  root: string,
+  place: ProjectPlace,
   files: ProjectFiles = diskFiles,
 ): LocatedModule | NoModule {
   if (!files.isFile(file)) {
     return 'missing';
   }
-  const names = namesOf(file, root);
+  const names = namesOf(file, place);
   if (names === undefined) {
-    const label = relative(root, file);
-    return label === '..' || label.startsWith(`..${sep}`) || isAbsolute(label)
-      ? 'outside'
-      : 'unnamed';
+    const path = relative(place.root, file);
+    return path === '..' || path.startsWith(`..${sep}`) || isAbsolute(path) ? 'outside' : 'unnamed';
   }
-  return { ...names, read: () => files.read(file) };
+  const belongs = packageFileOf(file, place.root, holdsManifestIn(files));
+  return belongs === 'own' ? { ...names, read: () => files.read(file) } : belongs;
 }
 
 /** What a located module is called, which its file and the project root alone decide. */
 type ModuleNames = Omit<LocatedModule, 'read'>;
 
 /**
- * Each file's names, by project root, then file: an editor locates every root of its project at
+ * Each file's names, by project place, then file: an editor locates every root of its project at
  * every keystroke, and making an id and a relative path per file was most of a build's time.
  */
 const located = new Map<string, Map<string, ModuleNames | undefined>>();
 
-function namesOf(file: string, root: string): ModuleNames | undefined {
-  const byFile = memo(located, root, () => new Map<string, ModuleNames | undefined>());
+function namesOf(file: string, { root, cwd }: ProjectPlace): ModuleNames | undefined {
+  const byFile = memo(located, `${root}\0${cwd}`, () => new Map<string, ModuleNames | undefined>());
   return memo(byFile, file, () => {
-    const label = relative(root, file);
-    const id = moduleIdOfLabel(label);
-    return id === undefined ? undefined : { id, label, isTest: isTestModulePath(file) };
+    const id = moduleIdOfFile(file, root);
+    return id === undefined
+      ? undefined
+      : { id, label: relative(cwd, file), isTest: isTestModulePath(file) };
   });
 }
 
 /** The id of the module in `file`, an absolute path, in the project at `root`; undefined for none. */
 export function moduleIdOfFile(file: string, root: string): ModuleId | undefined {
-  return moduleIdOfLabel(relative(root, file));
-}
-
-/** The id of the module whose file is at `label` from the project root. */
-function moduleIdOfLabel(label: string): ModuleId | undefined {
-  return moduleIdOf(`${packageRoot}/${withoutExtension(label.split(sep).join('/'))}`);
+  const path = relative(root, file);
+  return moduleIdOf(`${packageRoot}/${withoutExtension(path.split(sep).join('/'))}`);
 }
 
 /**
@@ -116,6 +124,6 @@ function filePathOf(path: string, importer: ModuleId, projectRoot: string): stri
 }
 
 /** A path as an import names it: without the `.ista` it implies. A root may lack it. */
-function withoutExtension(path: string): string {
+export function withoutExtension(path: string): string {
   return path.endsWith(sourceExtension) ? path.slice(0, -sourceExtension.length) : path;
 }

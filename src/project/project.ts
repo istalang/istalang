@@ -1,19 +1,39 @@
 /**
- * A project on disk as the apps see it: source files under the directory the toolchain runs in,
- * which is also the project root.
+ * A project on disk as the apps see it: the source files of the package the toolchain runs in,
+ * under its root (package-root.ts), the nearest directory holding a manifest.
  *
  * Every app that compiles (each CLI command, the language server) loads its program here, so they
  * all agree on where sources are and on which loaders apply: the project's files and the std
- * modules, with the prelude (§13.1). The roots an app names are read with the same file loader its
- * imports use, so "no such file" has one meaning.
+ * modules, with the prelude (§13.1), and the checks of the manifest and lockfile beside the
+ * compiler's. The roots an app names are read with the same file loader its imports use, so "no
+ * such file" has one meaning.
  */
 
 import { globSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { projectModuleId } from '../compiler/program/module-ids.ts';
 import { buildProgram, type LocatedModule, type Program } from '../compiler/program/program.ts';
+import { lockCheck, manifestCheck } from '../packages/schema/manifest-check.ts';
 import { type StdSources, stdEnvironment } from '../stdlib/stdlib-loader.ts';
-import { fileLoader, fileModuleOf, type NoModule, sourceExtension } from './file-loader.ts';
+import {
+  fileLoader,
+  fileModuleOf,
+  type NoModule,
+  sourceExtension,
+  withoutExtension,
+} from './file-loader.ts';
+import { lockFileName, manifestFileName, packageFileOf, packageRootOf } from './package-root.ts';
 import { diskFiles, type ProjectFiles, statOnDisk } from './project-files.ts';
+import { toolchainVersion } from './toolchain-version.ts';
+
+/** The root package's manifest, as a module. */
+export const rootManifest = projectModuleId(withoutExtension(manifestFileName));
+
+/**
+ * The root's lockfile, as the module the lock reader (../cli/manifests.ts) loads it as; no import
+ * path names it (file-loader.ts).
+ */
+export const rootLock = projectModuleId(withoutExtension(lockFileName));
 
 /**
  * Never project sources: dependencies at any depth, and the project's vendored packages (§13.2).
@@ -21,9 +41,9 @@ import { diskFiles, type ProjectFiles, statOnDisk } from './project-files.ts';
  */
 const excludedDirectories = ['**/node_modules', 'vendor'];
 
-/** Every source file under the project root, sorted. */
+/** Every source file of the package `cwd` lies in, from its root (package-root.ts), sorted. */
 export function findProjectSources(cwd: string): readonly string[] {
-  return findSources(cwd, sourceExtension);
+  return findSources(packageRootOf(cwd), sourceExtension);
 }
 
 /** A walk of a directory for one suffix: what it found, and each directory it went through. */
@@ -48,7 +68,11 @@ const settledMilliseconds = 2000;
  */
 const keptScans = new Map<string, Scan>();
 
-/** Every file under `directory` whose name ends in `suffix`, skipping what is never a source, sorted. */
+/**
+ * Every file under `directory` whose name ends in `suffix`, skipping what is never a source, sorted:
+ * the lockfile beside a manifest, and every folder holding a manifest of its own, which is another
+ * package (proposal 18).
+ */
 export function findSources(directory: string, suffix: string): readonly string[] {
   const root = resolve(directory);
   const key = `${suffix}\0${root}`;
@@ -74,7 +98,7 @@ export function findSources(directory: string, suffix: string): readonly string[
  * a directory's too, which then is reported where a root names no file.
  */
 function scanned(root: string, suffix: string): Scan {
-  const entries = globSync([`**/*${suffix}`, '**/'], {
+  const entries = globSync([`**/*${suffix}`, `**/${manifestFileName}`, '**/'], {
     cwd: root,
     exclude: excludedDirectories,
     withFileTypes: true,
@@ -86,8 +110,17 @@ function scanned(root: string, suffix: string): Scan {
       directories.set(path, mtime);
     }
   }
+  const manifests = new Set(
+    entries.flatMap(({ entry }) =>
+      entry.isFile() && entry.name === manifestFileName ? [entry.parentPath] : [],
+    ),
+  );
   const sources = entries.flatMap(({ entry, path }) =>
-    path !== root && entry.name.endsWith(suffix) ? [path] : [],
+    path !== root &&
+    entry.name.endsWith(suffix) &&
+    packageFileOf(path, root, (folder) => manifests.has(folder)) === 'own'
+      ? [path]
+      : [],
   );
   return { sources: sources.sort(), directories };
 }
@@ -116,6 +149,8 @@ export interface Project {
 }
 
 export interface ProjectOptions {
+  /** The package root, `/pkg`: by default, that of the package `cwd` lies in (package-root.ts). */
+  readonly root?: string;
   /** Where the project's texts come from: the disk, unless an editor lays its documents over it. */
   readonly files?: ProjectFiles;
   /** Std module sources in place of the shipped ones, for the loader and the roles alike. */
@@ -126,15 +161,19 @@ export interface ProjectOptions {
   readonly buffers?: readonly LocatedModule[];
 }
 
-/** The program rooted at the files at `paths`, with the std modules. */
+/**
+ * The program rooted at the files at `paths`, from `cwd`, with the std modules, and the checks of the
+ * package's manifest and lockfile beside the compiler's (packages/schema/manifest-check.ts).
+ */
 export function loadProject(
   cwd: string,
   paths: readonly string[],
-  { files = diskFiles, std, previous, buffers = [] }: ProjectOptions = {},
+  { files = diskFiles, root, std, previous, buffers = [] }: ProjectOptions = {},
 ): Project {
+  const place = { root: root ?? packageRootOf(cwd, files), cwd: resolve(cwd) };
   const roots = paths.map((path) => ({
     path,
-    found: fileModuleOf(resolve(cwd, path), cwd, files),
+    found: fileModuleOf(resolve(cwd, path), place, files),
   }));
   const program = buildProgram(
     {
@@ -142,7 +181,8 @@ export function loadProject(
         ...roots.flatMap(({ found }) => (typeof found === 'string' ? [] : [found])),
         ...buffers,
       ],
-      ...stdEnvironment([fileLoader(cwd, files)], std),
+      ...stdEnvironment([fileLoader(place, files)], std),
+      constantChecks: [manifestCheck(rootManifest, toolchainVersion()), lockCheck(rootLock)],
     },
     previous,
   );

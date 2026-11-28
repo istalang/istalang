@@ -1,6 +1,6 @@
 /**
- * `ista run <entry>`: compile the program rooted at `entry` and run its `live async fn main()`
- * (§17.1) as a live run, printing its outcome as JSON. Its ista work runs in the contexts its
+ * `ista run [entry]`: compile the program `entry` names, a program of the package or a file's path
+ * (compile-entry.ts), and run its `live async fn main()` (§17.1) as a live run, printing its outcome as JSON. Its ista work runs in the contexts its
  * runtimes open over the host's store (§17.3): `--store <dir>` keeps the Definition and every commit
  * in a directory, so running a program again on it resumes the contexts it left, and memory keeps
  * them otherwise. `--host <module>` loads the externs the program's host implements from a
@@ -51,7 +51,7 @@ export const defineRunCommand: CommandDefinition = (cli, { environment, exitWith
   cli
     .command('run')
     .description("run a program's live async fn main() and print its outcome")
-    .argument('[entry]', 'the module declaring main')
+    .argument('[entry]', "a program of the package (default: main), or a file's path")
     .option('--store <dir>', 'keep the Definition and every commit in this directory')
     .option('--host <module>', "load the externs the program's host implements from a module")
     .action(async (entry: string | undefined, options: RunOptions) => {
@@ -64,10 +64,6 @@ async function run(
   options: RunOptions,
   environment: CliEnvironment,
 ): Promise<ExitCode> {
-  if (entry === undefined) {
-    environment.writeError('ista: run takes the entry module declaring main.\n');
-    return exitCodes.couldNotRun;
-  }
   const loaded =
     options.host === undefined
       ? undefined
@@ -126,7 +122,11 @@ function errorStreamReports(environment: CliEnvironment): RunReports {
   };
 }
 
-async function start(session: Session, entry: string, options: RunOptions): Promise<ExitCode> {
+async function start(
+  session: Session,
+  entry: string | undefined,
+  options: RunOptions,
+): Promise<ExitCode> {
   const { runtime, environment } = session;
   const compiled = compiledEntry(environment, entry);
   if ('exit' in compiled) {

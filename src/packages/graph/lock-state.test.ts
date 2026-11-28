@@ -5,11 +5,11 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import type { Lock, Locked } from '../lock.ts';
+import type { CopyPath } from '../paths.ts';
 import type { PackageGraph } from './graph.ts';
-import type { Lock, Locked } from './lock.ts';
 import { lockOf, staleEntriesOf } from './lock-state.ts';
 import { git, manifest, type Registry, resolveFully } from './packages.test-kit.ts';
-import type { CopyPath } from './paths.ts';
 
 const registry: Registry = new Map([
   ['forms#v1', manifest('github.com/owner/forms', '1.4.0')],

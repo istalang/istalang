@@ -7,10 +7,10 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import type { Manifest, Source } from '../manifest.ts';
+import { type CopyPath, mountsOf, rootCopy } from '../paths.ts';
 import { copyOf, type Known, type Resolution, resolveGraph } from './graph.ts';
-import type { Manifest, Source } from './manifest.ts';
 import { git, key, manifest, type Registry, resolveFully, symlink } from './packages.test-kit.ts';
-import { type CopyPath, mountsOf, rootCopy } from './paths.ts';
 
 const root = (links: Readonly<Record<string, Source>>) =>
   manifest('github.com/acme/app', '1.0.0', links);
