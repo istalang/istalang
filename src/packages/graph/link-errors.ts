@@ -5,6 +5,7 @@
  * the copies the reader must follow to see the loop.
  */
 
+import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import type { CopyPath, LinkKey } from '../../foundation/language/names/package-paths.ts';
 import type { Problem } from '../schema/data-decoding.ts';
 import { packageDiagnostics } from '../schema/diagnostics.ts';
@@ -34,20 +35,24 @@ export type GraphError =
 
 /** `error` as a problem of the manifest of `error.site.writtenIn`, at its link's key. */
 export function linkProblemOf(error: GraphError): Problem {
-  const { key } = error.site;
   const path = [
     { kind: 'field', name: 'links' },
-    { kind: 'key', key },
+    { kind: 'key', key: error.site.key },
   ] as const;
+  return { path, diagnostic: (span) => linkDiagnosticOf(error, span) };
+}
+
+/**
+ * `error`'s diagnostic at `where`: a span in its manifest, or the link site itself where no
+ * manifest's text is at hand, as the package manager reports what it resolved.
+ */
+export function linkDiagnosticOf<Where>(error: GraphError, where: Where): Diagnostic<Where> {
+  const { key } = error.site;
   switch (error.kind) {
     case 'symlinkCycle':
-    case 'sourceCycle': {
-      const report = packageDiagnostics[error.kind];
-      return { path, diagnostic: (span) => report(span, key, error.chain) };
-    }
-    default: {
-      const report = packageDiagnostics[error.kind];
-      return { path, diagnostic: (span) => report(span, key) };
-    }
+    case 'sourceCycle':
+      return packageDiagnostics[error.kind](where, key, error.chain);
+    default:
+      return packageDiagnostics[error.kind](where, key);
   }
 }
