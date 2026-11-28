@@ -10,7 +10,7 @@ tags: [proposal-18, packages, planning]
 
 # Packages phase briefs
 
-Contracts and ownership: [design.md](design.md). Behaviour: [proposal 18](../../proposals/18-packages.md).
+Contracts and ownership: [design.md](design.md). Behaviour: [proposal 18](../../proposals/done/18-packages.md).
 
 | Phase | Scope | Acceptance |
 | --- | --- | --- |

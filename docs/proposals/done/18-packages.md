@@ -1,7 +1,7 @@
 ---
 description: proposal 18 of docs/proposals, packages — imports under fixed roots (`/std`, `/pkg`, mounts a manifest names such as `/lib/x`), the formatter simplifying each import without converting it; the manifest importable as `/pkg/package`; `package.ista` and `package-lock.ista` as Istalang modules typed by `/std/package` (`Package`, `Source`, `Lock`, `Pinned`); a module's one name is the canonical path the root sees, never a name or version, so saved state survives any upgrade; links resolved literally, the root overriding any link by its chained path and sharing copies with `Source.Symlink`; vendoring by content, verify; `_` modules internal to their package by import path; `programs` for `ista run`; the `ista` commands; replaces spec §13.2 and the toolchain paths of §13.1; read before designing or implementing the package manager, the module loader's paths, module names, manifests, lockfiles or vendoring
 owner: tech-lead
-status: active
+status: done
 applies_to: istalang
 last_verified: 2026-11-28
 last_updated: 2026-11-28
@@ -95,11 +95,11 @@ types can't state:
 - `ista` that isn't a semver range, or that excludes the running toolchain;
 - `name` that isn't a Git address;
 - a link key that isn't a mount or a chained path, or that is under a reserved root;
-- an import in the manifest from anywhere but `/std`.
+- an import in the manifest from anywhere but `/std`;
+- a program entry that isn't an `/pkg/…` module.
 
 These checks have one home and are diagnostics of the `/pkg/package` module, so `ista check`, every
 build and the language server report them alike.
-- a program entry that isn't an `/pkg/…` module.
 
 ## The schema: `/std/package`
 

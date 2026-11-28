@@ -10,7 +10,7 @@ tags: [proposal-18, packages, design, contract]
 
 # Packages design
 
-Behaviour: [proposal 18](../../proposals/18-packages.md). Evidence: [audit](audit.md), `research-raw/`,
+Behaviour: [proposal 18](../../proposals/done/18-packages.md). Evidence: [audit](audit.md), `research-raw/`,
 [plan review](review-pkg18-vute.md).
 
 ## C1. Module identity (K1, K2)
