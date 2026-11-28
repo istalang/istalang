@@ -129,6 +129,11 @@ export const binderDiagnostics = defineDiagnostics('binder', {
     message: (name: string, use?: 'pattern') =>
       `'${name}' is ambiguous here: a '*' import gives it, and so does another import, a declaration or the prelude (§13.1).${use === 'pattern' ? ` ${patternAdvice}` : ''}`,
   },
+  internalImport: {
+    code: 4027,
+    message: (module: string, owner: string) =>
+      `'${module}' is internal to its package, ${owner}: only that package's modules may import it (§13.1).`,
+  },
   transientReads: {
     code: 4021,
     message: (name: string) =>

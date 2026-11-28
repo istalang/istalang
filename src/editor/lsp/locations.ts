@@ -33,6 +33,7 @@ import { lineMapOf } from '../../foundation/text/line-map.ts';
 import type { SourceText } from '../../foundation/text/source-text.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import { fileOfModule, moduleIdOfFile } from '../../project/file-loader.ts';
+import { packageLayoutOf } from '../../project/layout-reading.ts';
 import type { Workspace } from '../language-service/workspace.ts';
 
 /** The project a server serves: its workspace, and the documents its modules are. */
@@ -52,13 +53,19 @@ export interface Documents {
 const stdProtocol = `${stdScheme}:`;
 const stdExtension = '.ista';
 
-/** The documents of the project at `root`. */
+/**
+ * The documents of the project at `root`, its dependencies' vendored files among them, placed as
+ * the packages on disk lay them out (package-layout.ts): a file two copies share is the document of
+ * the one the lock lists first.
+ */
 export function projectDocuments(root: string): Documents {
+  const place = () => ({ root, cwd: root, packages: packageLayoutOf(root) });
   return {
     moduleOf: (uri) => {
       const url = new URL(uri);
       // A file outside the root, or one no module's path can name, stands for itself, as a buffer.
-      const file = url.protocol === 'file:' ? moduleIdOfFile(fileURLToPath(url), root) : undefined;
+      const file =
+        url.protocol === 'file:' ? moduleIdOfFile(fileURLToPath(url), place()) : undefined;
       if (file !== undefined) {
         return file;
       }
@@ -75,7 +82,7 @@ export function projectDocuments(root: string): Documents {
       if (std !== undefined) {
         return `${stdProtocol}${std}${stdExtension}`;
       }
-      const file = fileOfModule(module, root);
+      const file = fileOfModule(module, place());
       return file === undefined ? module : pathToFileURL(file).href;
     },
   };

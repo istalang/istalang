@@ -10,7 +10,7 @@ tags: [language, spec]
 
 # 18. Testing
 
-Tests are ordinary code. The runtime adds a few primitives, in the `testing` module, and everything else is a library written in the language, in the same module. A test module is a file whose name ends in `.test.ista`. Only a test module may import `testing`, and only a test module may import another test module, so production code can never install a mock; either import elsewhere is a compile error. A test module also sees the private (`_`) declarations of the modules it imports, so a test can mock what a module keeps private, such as a raw extern behind a public wrapper.
+Tests are ordinary code. The runtime adds a few primitives, in the `testing` module, and everything else is a library written in the language, in the same module. A test module is a file whose name ends in `.test.ista`. Only a test module may import `testing`, and only a test module may import another test module, so production code can never install a mock; either import elsewhere is a compile error. A test module also sees the private (`_`) declarations of the modules of its own package it imports, so a test can mock what a module keeps private, such as a raw extern behind a public wrapper.
 
 **Suites.** `@Suite{"title"}` marks a function that returns the suite's tests as an `Array<Test>`. Tests are values, built by library functions:
 

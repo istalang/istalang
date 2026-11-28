@@ -115,6 +115,8 @@ export interface ConstraintNote {
  */
 export interface ProgramInputs {
   readonly mayNamePrivate: (reader: ModuleId, owner: ModuleId) => boolean;
+  /** The name and version of the package copy holding `module`, as the program's packages give. */
+  readonly packageLabelOf: (module: ModuleId) => string | undefined;
   readonly stdLiterals: () => StdLiterals;
   /** `module`'s top-level items, as its tree holds them. */
   readonly itemsOf: (module: ModuleId) => SyntaxTree['root']['items'];

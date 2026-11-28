@@ -11,7 +11,7 @@
 
 import { globSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { projectModuleId } from '../compiler/program/module-ids.ts';
+import type { ModuleId } from '../compiler/program/module-ids.ts';
 import { buildProgram, type LocatedModule, type Program } from '../compiler/program/program.ts';
 import { vendorFolderName } from '../packages/hash.ts';
 import { lockCheck, manifestCheck } from '../packages/schema/manifest-check.ts';
@@ -19,22 +19,21 @@ import { type StdSources, stdEnvironment } from '../stdlib/stdlib-loader.ts';
 import {
   fileLoader,
   fileModuleOf,
+  locateFile,
   type NoModule,
   sourceExtension,
-  withoutExtension,
 } from './file-loader.ts';
-import { lockFileName, manifestFileName, packageFileOf, packageRootOf } from './package-root.ts';
+import { packageLayoutOf } from './layout-reading.ts';
+import { lockfileAt } from './manifests.ts';
+import {
+  manifestFileName,
+  packageFileOf,
+  packageRootOf,
+  rootLock,
+  rootManifest,
+} from './package-root.ts';
 import { diskFiles, type ProjectFiles, statOnDisk } from './project-files.ts';
 import { toolchainVersion } from './toolchain-version.ts';
-
-/** The root package's manifest, as a module. */
-export const rootManifest = projectModuleId(withoutExtension(manifestFileName));
-
-/**
- * The root's lockfile, as the module the lock reader (../cli/manifests.ts) loads it as; no import
- * path names it (file-loader.ts).
- */
-export const rootLock = projectModuleId(withoutExtension(lockFileName));
 
 /**
  * Never project sources: dependencies at any depth, and the project's vendored packages (§13.2).
@@ -144,7 +143,10 @@ export interface Unloadable {
 }
 
 export interface Project {
+  /** The program of the modules named, the package's manifest and lockfile beside them. */
   readonly program: Program;
+  /** The modules the given paths load, in their order. */
+  readonly named: readonly ModuleId[];
   /** The given paths that load no module. */
   readonly unloadable: readonly Unloadable[];
 }
@@ -163,24 +165,33 @@ export interface ProjectOptions {
 }
 
 /**
- * The program rooted at the files at `paths`, from `cwd`, with the std modules, and the checks of the
- * package's manifest and lockfile beside the compiler's (packages/schema/manifest-check.ts).
+ * The program rooted at the files at `paths`, from `cwd`, with the std modules and the package's
+ * dependencies (layout-reading.ts), and the checks of the package's manifest and lockfile beside
+ * the compiler's (packages/schema/manifest-check.ts). The manifest and the lockfile are roots
+ * wherever they exist, so every app reports what is wrong with the packages, a stale lock included,
+ * whichever modules it names.
  */
 export function loadProject(
   cwd: string,
   paths: readonly string[],
   { files = diskFiles, root, std, previous, buffers = [] }: ProjectOptions = {},
 ): Project {
-  const place = { root: root ?? packageRootOf(cwd, files), cwd: resolve(cwd) };
+  const packageRoot = root ?? packageRootOf(cwd, files);
+  const packages = packageLayoutOf(packageRoot, files);
+  const place = { root: packageRoot, cwd: resolve(cwd), packages };
   const loader = fileLoader(place, files);
   const roots = paths.map((path) => ({
     path,
     found: fileModuleOf(resolve(cwd, path), place, files),
   }));
+  const manifest = locateFile(join(packageRoot, manifestFileName), place, files);
+  const lockfile = lockfileAt(packageRoot, files);
   const program = buildProgram(
     {
       roots: [
         ...roots.flatMap(({ found }) => (typeof found === 'string' ? [] : [found])),
+        ...(manifest === undefined ? [] : [manifest]),
+        ...(lockfile === undefined ? [] : [lockfile]),
         ...buffers,
       ],
       ...stdEnvironment([loader], std),
@@ -189,14 +200,20 @@ export function loadProject(
           rootManifest,
           toolchainVersion(),
           (path) => loader(path, rootManifest) !== undefined,
+          packages.problems,
         ),
         lockCheck(rootLock),
       ],
+      mounts: packages.mounts,
+      packageLabels: packages.labels,
     },
     previous,
   );
   const unloadable = roots.flatMap(({ path, found }) =>
     typeof found === 'string' ? [{ path, reason: found }] : [],
   );
-  return { program, unloadable };
+  const named = [
+    ...new Set(roots.flatMap(({ found }) => (typeof found === 'string' ? [] : [found.id]))),
+  ];
+  return { program, named, unloadable };
 }

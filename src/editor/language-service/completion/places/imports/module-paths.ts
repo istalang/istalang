@@ -13,7 +13,8 @@
  * - Before any `/`, a path can only start: `./` and `../` from the importer's folder, or an
  *   absolute path from a root. `/` lists the roots, `pkg/` and `std/` and those the importer's
  *   package mounts under, and a mount's root alone (`/lib/`) the names mounted there.
- * - `testing` is a test module's alone (§18).
+ * - `testing` is a test module's alone (§18), and a module internal to a package (`_`, proposal 18)
+ *   that package's alone.
  */
 
 import {
@@ -22,7 +23,11 @@ import {
   packageOfModule,
   stdModuleId,
 } from '../../../../../compiler/program/module-ids.ts';
-import { programModule } from '../../../../../compiler/program/modules.ts';
+import {
+  inOnePackage,
+  isInternalModule,
+  programModule,
+} from '../../../../../compiler/program/modules.ts';
 import type { Program } from '../../../../../compiler/program/program.ts';
 import {
   type ImportPath,
@@ -68,19 +73,14 @@ function isFixedRoot(root: string): boolean {
   return `/${root}` === packageRoot || `/${root}` === stdRoot;
 }
 
-/** The copy of the package `importer` belongs to: the root's for a module no path names. */
-function ownCopy(importer: ModuleId): string {
-  return packageOfModule(importer) ?? packageRoot;
-}
-
 /** The mounts `importer`'s package links (`/lib/forms`). */
 function mountsOf(program: Program, importer: ModuleId): readonly string[] {
-  return [...(program.mounts.get(ownCopy(importer))?.keys() ?? [])];
+  return [...(program.mounts.get(packageOfModule(importer))?.keys() ?? [])];
 }
 
 /** What `/` goes on with: the fixed roots holding importable modules, then the mounts' roots. */
 function rootsFor(cursor: Cursor): readonly Candidate[] {
-  const own = ownCopy(cursor.module);
+  const own = packageOfModule(cursor.module);
   const places = importablePlaces(cursor);
   const roots = [
     ...(places.some(({ copy }) => copy === own) ? [packageRoot] : []),
@@ -148,7 +148,8 @@ function importablePlaces({
   const isTest = programModule(program, module).isTest === true;
   const std = stdModules.filter((name) => isTest || name !== testing).map(stdModuleId);
   const own = [...program.modules.keys()].filter((id) => id !== module && !isStdModuleId(id));
-  return [...own, ...std].flatMap((id) => {
+  const visible = (id: ModuleId) => !isInternalModule(id) || inOnePackage(module, id);
+  return [...own, ...std].filter(visible).flatMap((id) => {
     const place = modulePlaceOf(id);
     return place === undefined ? [] : [place];
   });

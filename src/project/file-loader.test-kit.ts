@@ -10,6 +10,7 @@ import { moduleIdOfFile } from './file-loader.ts';
 /** The id of the module in `file`, an absolute path, of the project at `root`. */
 export function moduleIdIn(file: string, root: string): ModuleId {
   return (
-    moduleIdOfFile(file, root) ?? unreachable(`${file} is no module of the project at ${root}.`)
+    moduleIdOfFile(file, { root, cwd: root }) ??
+    unreachable(`${file} is no module of the project at ${root}.`)
   );
 }

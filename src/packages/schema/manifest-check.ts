@@ -15,7 +15,7 @@ import type { Span } from '../../foundation/text/span.ts';
 import type { Lock } from '../lock.ts';
 import type { Manifest } from '../manifest.ts';
 import { decodeLock, decodeManifest, programEntryPath } from './codec.ts';
-import type { Decoded } from './data-decoding.ts';
+import type { Decoded, Problem } from './data-decoding.ts';
 import { packageDiagnostics } from './diagnostics.ts';
 
 /** The constant a manifest exports. */
@@ -50,21 +50,24 @@ const lockModule: SchemaModule<Lock> = {
 
 /**
  * The check of the manifest `module`, for a toolchain at `toolchain`, its running version: its
- * values, and beyond them each program's entry against the package's modules (`isModule`, whether
- * the package's loader finds a module at a path), which no data alone can say.
+ * values, and beyond them what no data alone can say: each program's entry against the package's
+ * modules (`isModule`, whether the package's loader finds a module at a path), and what resolving
+ * its links over the lock and `vendor/` found wrong (`links`, problems of this manifest).
  */
 export function manifestCheck(
   module: ModuleId,
   toolchain: string,
   isModule: (path: string) => boolean,
+  links: readonly Problem[] = [],
 ): ConstantCheck {
-  return schemaCheck(module, manifestModule(toolchain), (manifest, spanOf) =>
-    [...manifest.programs].flatMap(([name, entry]) =>
+  return schemaCheck(module, manifestModule(toolchain), (manifest, spanOf) => [
+    ...[...manifest.programs].flatMap(([name, entry]) =>
       isModule(entry)
         ? []
         : [packageDiagnostics.missingProgramEntry(spanOf(programEntryPath(name)), entry)],
     ),
-  );
+    ...links.map(({ path, diagnostic }) => diagnostic(spanOf(path))),
+  ]);
 }
 
 /** The manifest a reading of `const package` states; undefined when its diagnostics say why not. */

@@ -7,7 +7,7 @@ import type { ModuleLinks } from '../module-links.ts';
 import { localBinding } from '../module-links.ts';
 import { checkReExports } from './export-directives.ts';
 import { importedName, type LinkedModules } from './exported.ts';
-import { checkTestImports, meetPrelude } from './rules.ts';
+import { checkInternalImports, checkTestImports, meetPrelude } from './rules.ts';
 import { linkStarImports, outerBinding } from './star-imports.ts';
 
 export function linkTopLevel(
@@ -42,6 +42,7 @@ export function linkTopLevel(
   }
   checkReExports(modules, links);
   meetPrelude(links, prelude, modules.primitiveNamed);
+  checkInternalImports(modules.program, id, links);
   checkTestImports(modules.program, id, links);
   return links;
 }

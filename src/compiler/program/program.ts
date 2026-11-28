@@ -92,6 +92,11 @@ export interface Program {
   readonly constantChecks: readonly ConstantCheck[];
   /** The mounts of each package copy the program holds, which its loaders resolved imports by. */
   readonly mounts: PackageMounts;
+  /**
+   * The package name and version of each package copy, by copy path (`/lib/forms`), which tell two
+   * copies of one package apart where a message names both.
+   */
+  readonly packageLabels: ReadonlyMap<string, string>;
 }
 
 export interface ProgramOptions {
@@ -113,6 +118,8 @@ export interface ProgramOptions {
   readonly constantChecks?: readonly ConstantCheck[];
   /** The mounts its packages' manifests give (module-ids.ts), none by default. */
   readonly mounts?: PackageMounts;
+  /** The name and version of each package copy, none by default. */
+  readonly packageLabels?: ReadonlyMap<string, string>;
 }
 
 /** Loads the modules reachable from the roots, reusing what an edit left alike of `previous`. */
@@ -145,6 +152,7 @@ export function buildProgram(options: ProgramOptions, previous?: Program): Progr
     modules,
     constantChecks: options.constantChecks ?? [],
     mounts: options.mounts ?? noMounts,
+    packageLabels: options.packageLabels ?? new Map(),
   };
 }
 

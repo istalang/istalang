@@ -31,7 +31,7 @@ import type {
 import type { Entity } from '../../../binder/entities/index.ts';
 import type { VariantEntity } from '../../../binder/entities/types.ts';
 import { sameNameOrigins, sameOrigin } from '../../../binder/function-names.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
+import { type ModuleId, packageOfModule } from '../../../program/module-ids.ts';
 import {
   importedModules,
   isStdModule,
@@ -53,10 +53,7 @@ export function programInputs(
   bindings: Bindings,
 ): ProgramInputs {
   return {
-    mayNamePrivate: entries.input({
-      name: 'private name access',
-      read: (reader: ModuleId, owner: ModuleId) => mayNamePrivate(program, reader, owner),
-    }),
+    ...packageInputs(entries, program),
     stdLiterals: entries.input({ name: 'std literal operations', read: () => program.stdLiterals }),
     itemsOf: entries.input({
       name: 'items of',
@@ -200,3 +197,20 @@ const sameFunctions = sameItems<NamedFunction>(
   (a, b) =>
     a.declaration === b.declaration && a.name === b.name && sameNameOrigins(a.origins, b.origins),
 );
+
+/** What checking reads of the packages modules belong to: private access, and their labels. */
+function packageInputs(
+  entries: Entries<CheckerNote>,
+  program: Program,
+): Pick<ProgramInputs, 'mayNamePrivate' | 'packageLabelOf'> {
+  return {
+    mayNamePrivate: entries.input({
+      name: 'private name access',
+      read: (reader: ModuleId, owner: ModuleId) => mayNamePrivate(program, reader, owner),
+    }),
+    packageLabelOf: entries.input({
+      name: 'package label',
+      read: (module: ModuleId) => program.packageLabels.get(packageOfModule(module)),
+    }),
+  };
+}

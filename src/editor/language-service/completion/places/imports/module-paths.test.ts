@@ -12,6 +12,7 @@ import {
   type ModuleId,
   stdNameOf,
 } from '../../../../../compiler/program/module-ids.ts';
+import { inOnePackage, isInternalModule } from '../../../../../compiler/program/modules.ts';
 import {
   buildProgram,
   type LocatedModule,
@@ -104,13 +105,14 @@ const nextNames = [
 
 /**
  * Whether `path` names a module an import of `purchase/approve` may name: not itself, nor the
- * prelude.
+ * prelude, nor a module internal to another package.
  */
 function namesImportable(path: string): boolean {
   const module = loaded(path);
   return (
     module !== undefined &&
     module.id !== importerId &&
+    (!isInternalModule(module.id) || inOnePackage(importerId, module.id)) &&
     (!isStdModuleId(module.id) || importableStdModules.includes(stdNameOf(module.id) ?? ''))
   );
 }

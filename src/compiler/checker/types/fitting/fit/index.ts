@@ -45,6 +45,7 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { hasMember, sameConstraint, sameNormalForm } from '../../identity/identity.ts';
 import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
 import { literalOrBase } from '../../parts/literal-types.ts';
+import type { PackageLabels } from '../../text/shared-names.ts';
 import { typeTextsTogether } from '../../text/type-text.ts';
 import { type Answer, budgetReadingOf, mustHold } from '../../type/answers.ts';
 import { unfolded } from '../../type/computed-types.ts';
@@ -109,6 +110,8 @@ export interface Fitting extends TypeRules, Futures, NumericRules {
     found: Type,
     trait: TraitDeclaration,
   ) => readonly ProposedInstantiation[];
+  /** The package name and version of each module's copy, which a misfit's message names (§13.2). */
+  readonly packageLabelOf: PackageLabels;
 }
 
 /**
@@ -325,9 +328,12 @@ export function misfitOf(
     return problem;
   }
   if (!intoSeveral(found, expected, matchingWith(fitting))) {
-    return typeMismatchOf(at, expected, found);
+    return typeMismatchOf(at, expected, found, fitting.packageLabelOf);
   }
-  const [foundText = '', expectedText = ''] = typeTextsTogether([found, expected]);
+  const [foundText = '', expectedText = ''] = typeTextsTogether(
+    [found, expected],
+    fitting.packageLabelOf,
+  );
   return checkerDiagnostics.severalConversions(at, foundText, expectedText);
 }
 
@@ -336,7 +342,8 @@ export function typeMismatchOf(
   at: AnchoredSpan,
   expected: Type,
   found: Type,
+  labelOf: PackageLabels,
 ): Diagnostic<AnchoredSpan> {
-  const [expectedText = '', foundText = ''] = typeTextsTogether([expected, found]);
+  const [expectedText = '', foundText = ''] = typeTextsTogether([expected, found], labelOf);
   return checkerDiagnostics.typeMismatch(at, expectedText, foundText);
 }

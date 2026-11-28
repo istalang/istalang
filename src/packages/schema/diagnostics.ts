@@ -117,4 +117,13 @@ export const packageDiagnostics = defineDiagnostics('packages', {
     message: (key: string) =>
       `'${key}' names a folder outside its package's repository: a Path link stays inside it.`,
   },
+  staleLock: {
+    code: 6025,
+    message: (copies: readonly string[]) =>
+      `package-lock.ista and vendor/ don't match the manifests (${copies.join(', ')}): run \`ista vendor\`.`,
+  },
+  dependencyLinkProblem: {
+    code: 6026,
+    message: (copy: string, problem: string) => `The manifest of ${copy}: ${problem}`,
+  },
 });
