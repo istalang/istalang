@@ -4,26 +4,34 @@
  * reads as a module of its name and accepting one goes on to the modules inside. Text out of the
  * path syntax (foundation/language/names/import-paths.ts) goes on with nothing.
  *
- * - The folder written is resolved as the import's path will be, against the importing module, so
- *   it is a canonical path (`/pkg/billing`, `/std`), and what lies in it is read off the canonical
- *   paths of the modules there could be: the program's, since the editor loads every project file,
- *   and the std modules an import may name. A path relative to a module no path names (an editor's
- *   unsaved buffer) has no folder.
+ * - The folder written is resolved as the import's path will be, against the importing module and
+ *   through its package's mounts (the program's), so it is a place in a package copy
+ *   (`/pkg/billing`, `/std`, `/lib/forms`), and what lies in it is read off the places of the
+ *   modules there could be: the program's, since the editor loads every project file, and the std
+ *   modules an import may name. A path relative to a module no path names (an editor's unsaved
+ *   buffer) has no folder.
  * - Before any `/`, a path can only start: `./` and `../` from the importer's folder, or an
- *   absolute path from a root, which `/` alone lists.
+ *   absolute path from a root. `/` lists the roots, `pkg/` and `std/` and those the importer's
+ *   package mounts under, and a mount's root alone (`/lib/`) the names mounted there.
  * - `testing` is a test module's alone (§18).
  */
 
 import {
   isStdModuleId,
   type ModuleId,
+  packageOfModule,
   stdModuleId,
 } from '../../../../../compiler/program/module-ids.ts';
 import { programModule } from '../../../../../compiler/program/modules.ts';
+import type { Program } from '../../../../../compiler/program/program.ts';
 import {
+  type ImportPath,
   importPathOf,
+  type ModulePlace,
+  modulePlaceOf,
   resolvedImportPath,
 } from '../../../../../foundation/language/names/import-paths.ts';
+import { packageRoot, stdRoot } from '../../../../../foundation/language/names/path-segments.ts';
 import { languageModules } from '../../../../../foundation/language/well-known/index.ts';
 import type { Candidate } from '../../candidate.ts';
 import type { Cursor } from '../../cursor.ts';
@@ -35,49 +43,113 @@ const pathStarts = ['./', '../', '/'] as const;
 export function modulePathsAt(cursor: Cursor, written: string): readonly Candidate[] {
   const slash = written.lastIndexOf('/');
   if (slash === -1) {
-    return pathStarts.map((name) => ({ name, subject: { kind: 'modulePath', to: 'folder' } }));
+    return pathStarts.map((name) => next(name, 'folder'));
   }
-  const folder = folderOf(written.slice(0, slash + 1), cursor.module);
+  const folder = importPathOf(written.slice(0, slash + 1));
   if (folder === undefined) {
     return [];
   }
-  const segments = new Map<string, Candidate>();
-  for (const path of modulePaths(cursor)) {
-    if (path.length > folder.length && folder.every((name, index) => path[index] === name)) {
-      const to = path.length === folder.length + 1 ? 'module' : 'folder';
-      const segment = path[folder.length] ?? '';
-      const name = to === 'module' ? segment : `${segment}/`;
-      segments.set(name, { name, subject: { kind: 'modulePath', to } });
+  const [root, ...below] = folder.kind === 'absolute' ? folder.segments : [];
+  if (folder.kind === 'absolute' && root === undefined) {
+    return rootsFor(cursor);
+  }
+  if (root !== undefined && below.length === 0 && !isFixedRoot(root)) {
+    return mountedUnder(cursor.checker.program, cursor.module, root);
+  }
+  const place = placeOf(cursor.checker.program, cursor.module, folder);
+  return place === undefined ? [] : inFolder(place, importablePlaces(cursor));
+}
+
+function next(name: string, to: 'module' | 'folder'): Candidate {
+  return { name, subject: { kind: 'modulePath', to } };
+}
+
+function isFixedRoot(root: string): boolean {
+  return `/${root}` === packageRoot || `/${root}` === stdRoot;
+}
+
+/** The copy of the package `importer` belongs to: the root's for a module no path names. */
+function ownCopy(importer: ModuleId): string {
+  return packageOfModule(importer) ?? packageRoot;
+}
+
+/** The mounts `importer`'s package links (`/lib/forms`). */
+function mountsOf(program: Program, importer: ModuleId): readonly string[] {
+  return [...(program.mounts.get(ownCopy(importer))?.keys() ?? [])];
+}
+
+/** What `/` goes on with: the fixed roots holding importable modules, then the mounts' roots. */
+function rootsFor(cursor: Cursor): readonly Candidate[] {
+  const own = ownCopy(cursor.module);
+  const places = importablePlaces(cursor);
+  const roots = [
+    ...(places.some(({ copy }) => copy === own) ? [packageRoot] : []),
+    ...(places.some(({ copy }) => copy === stdRoot) ? [stdRoot] : []),
+    ...mountsOf(cursor.checker.program, cursor.module).map((mount) =>
+      mount.split('/', 2).join('/'),
+    ),
+  ];
+  return [...new Set(roots)].map((root) => next(`${root.slice(1)}/`, 'folder'));
+}
+
+/** The names `importer`'s package mounts under `root`, each a folder of a copy's modules. */
+function mountedUnder(program: Program, importer: ModuleId, root: string): readonly Candidate[] {
+  return mountsOf(program, importer).flatMap((mount) => {
+    const [, mountRoot, name] = mount.split('/');
+    return mountRoot === root && name !== undefined ? [next(`${name}/`, 'folder')] : [];
+  });
+}
+
+/**
+ * The place of `folder`, a folder an import writes in the module `importer`, through its
+ * package's mounts; `undefined` for one no folder is.
+ */
+function placeOf(
+  program: Program,
+  importer: ModuleId,
+  folder: ImportPath,
+): ModulePlace | undefined {
+  const target = resolvedImportPath(importer, folder);
+  if (target === undefined || target.kind === 'place') {
+    return target;
+  }
+  const copy = program.mounts.get(target.from)?.get(target.mount);
+  return copy === undefined ? undefined : { copy, path: target.path };
+}
+
+/** What the modules at `places` go on with from `folder`, by one segment, each name once. */
+function inFolder(folder: ModulePlace, places: readonly ModulePlace[]): readonly Candidate[] {
+  const found = new Map<string, Candidate>();
+  for (const { copy, path } of places) {
+    const inside =
+      copy === folder.copy &&
+      path.length > folder.path.length &&
+      folder.path.every((name, index) => path[index] === name);
+    if (inside) {
+      const segment = path[folder.path.length] ?? '';
+      const candidate =
+        path.length === folder.path.length + 1
+          ? next(segment, 'module')
+          : next(`${segment}/`, 'folder');
+      found.set(candidate.name, candidate);
     }
   }
-  return [...segments.values()];
+  return [...found.values()];
 }
 
 const { testing } = languageModules;
 
-/**
- * The segments of the canonical path of the folder `text` writes, a path ending in `/`, in the
- * module `importer`; `undefined` for one no folder is.
- */
-function folderOf(text: string, importer: ModuleId): readonly string[] | undefined {
-  const path = importPathOf(text);
-  return path === undefined ? undefined : resolvedImportPath(importer, path)?.segments;
-}
-
-/** The canonical paths, as segments, of the modules the cursor's module may import. */
-function modulePaths({
+/** The places of the modules the cursor's module may import. */
+function importablePlaces({
   checker: { program },
   module,
   stdModules,
-}: Cursor): readonly (readonly string[])[] {
+}: Cursor): readonly ModulePlace[] {
   const isTest = programModule(program, module).isTest === true;
   const std = stdModules.filter((name) => isTest || name !== testing).map(stdModuleId);
-  // A module no path names (an unsaved buffer) is spelled by its URI, which starts with no `/`.
-  const own = [...program.modules.keys()].filter(
-    (id) => id !== module && id.startsWith('/') && !isStdModuleId(id),
-  );
+  const own = [...program.modules.keys()].filter((id) => id !== module && !isStdModuleId(id));
   return [...own, ...std].flatMap((id) => {
-    const path = importPathOf(id);
-    return path === undefined ? [] : [path.segments];
+    const place = modulePlaceOf(id);
+    return place === undefined ? [] : [place];
   });
 }

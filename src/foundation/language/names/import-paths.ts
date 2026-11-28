@@ -1,21 +1,27 @@
 /**
  * An import's path (proposal 18, §13.1), as every loader, the formatter and the editor read it: the
- * one home of the toolchain's path syntax, of resolving a path against the module that writes it,
- * and of simplifying how it is written.
+ * one home of the toolchain's path syntax, of where a module lies (its package copy and its path
+ * in it), of resolving a path against the module that writes it, and of simplifying how it is
+ * written.
  *
- * - A path is absolute, starting with `/` (`/std/json`, `/pkg/billing/tax`), or relative, starting
- *   with `./` or `../`. Anything else, a bare `json` included, is no path: the loaders answer it
- *   with no module, so it is the ordinary missing-module error.
+ * - A path is absolute, starting with `/` (`/std/json`, `/pkg/billing/tax`, `/lib/forms/form`), or
+ *   relative, starting with `./` or `../`. Anything else, a bare `json` included, is no path: the
+ *   loaders answer it with no module, so it is the ordinary missing-module error.
  * - `.` and `..` may stand anywhere and are resolved by position, so a path is read once into its
  *   normal form: `/pkg/../std/json` is `/std/json`, `./a/../b` is `./b`. A trailing `/` is dropped.
- *   A segment holds what `isPathSegment` admits. An empty segment (`a//b`) or a `:` is never one, so no path names a nested mount.
- * - A relative path resolves from the importing module's folder and never climbs out of its
- *   package, so no module id lies outside a package. `/pkg` names the importer's own package.
+ *   A segment holds what `isPathSegment` admits. An empty segment (`a//b`) or a `:` is never one,
+ *   so no import names a nested mount.
+ * - A module's canonical path (its id) is its place: the copy of the package it belongs to (`/std`,
+ *   `/pkg`, a mount `/lib/a`, or a chain of them joined by `:`, `/lib/a:/lib/b`) and its path in
+ *   that copy. Mounts have two segments, so the place is read off the text alone.
+ * - Written in a module, `/pkg` names its own package, `/std` the standard library, and any other
+ *   root one of its package's mounts, which only its package's manifest can say the copy of; a
+ *   relative path resolves from the module's folder and never climbs out of its package.
  * - Simplifying keeps a path's kind: relative stays relative, as short as it can be from the
  *   importer's folder, and absolute stays absolute, in its normal form.
  */
 
-import { isPathSegment, packageRoot, stdRoot } from './path-segments.ts';
+import { chainSeparator, isPathSegment, mountOf, packageRoot, stdRoot } from './path-segments.ts';
 
 /** A path in its normal form, every `.` and `..` resolved. */
 export type ImportPath =
@@ -84,54 +90,103 @@ export function spelledImportPath(path: ImportPath): string {
   return `${lead}${path.segments.join('/')}`;
 }
 
-/** An absolute path, which every resolved path is. */
-export type AbsolutePath = Extract<ImportPath, { readonly kind: 'absolute' }>;
-
-const packageRoots: ReadonlySet<string> = new Set(
-  [stdRoot, packageRoot].map((root) => root.slice(1)),
-);
-
-/** The segments of `path` that name its package: `std` of `/std/time`; undefined under no package. */
-function packageOf(path: AbsolutePath): readonly string[] | undefined {
-  const [root] = path.segments;
-  return root !== undefined && packageRoots.has(root) ? [root] : undefined;
+/**
+ * Where a module (or a folder) lies: the copy of the package holding it, `/std`, `/pkg`, a mount or
+ * a chain of them, and its path in that copy, empty for the copy's own folder.
+ */
+export interface ModulePlace {
+  readonly copy: string;
+  readonly path: readonly string[];
 }
 
-/** Whether `path` names a module of a package: it has segments beyond its package's. */
-export function isModulePath(path: AbsolutePath): boolean {
-  const own = packageOf(path);
-  return own !== undefined && path.segments.length > own.length;
-}
-
-/** The module path `module`, a module's id, spells; undefined for a module no path names. */
-function modulePathOf(module: string): AbsolutePath | undefined {
-  const path = importPathOf(module);
-  return path?.kind === 'absolute' && isModulePath(path) ? path : undefined;
+/** The canonical path of a module (or folder) at `place`. */
+export function spelledModulePlace({ copy, path }: ModulePlace): string {
+  return path.length === 0 ? copy : `${copy}/${path.join('/')}`;
 }
 
 /**
- * The canonical path of the module (or folder) that `path`, written in the module `importer`,
- * names; undefined when it climbs out of the importer's package, or is relative to a module no
- * path names.
+ * The place `text` spells as a canonical path: in the standard library, the root package or a
+ * mount's copy, its path in the normal form; undefined for any other text, a module no path names
+ * (an editor's unsaved buffer) included.
  */
-export function resolvedImportPath(importer: string, path: ImportPath): AbsolutePath | undefined {
-  const from = modulePathOf(importer);
-  const own = from === undefined ? undefined : packageOf(from);
-  if (path.kind === 'absolute') {
-    const [root, ...rest] = path.segments;
-    return own !== undefined && `/${root}` === packageRoot
-      ? { kind: 'absolute', segments: [...own, ...rest] }
-      : path;
+export function modulePlaceOf(text: string): ModulePlace | undefined {
+  const chain = text.split(chainSeparator);
+  const last = chain.pop() ?? '';
+  const outer: string[] = [];
+  for (const part of chain) {
+    const reading = mountOf(part);
+    if (reading.kind !== 'mount' || reading.mount !== part) {
+      return;
+    }
+    outer.push(part);
   }
-  if (from === undefined || own === undefined) {
+  const path = importPathOf(last);
+  if (path?.kind !== 'absolute' || spelledImportPath(path) !== last) {
     return;
   }
-  const folder = from.segments.slice(own.length, -1);
-  if (path.climbs > folder.length) {
+  const [root, name, ...rest] = path.segments;
+  const fixed = root === undefined ? undefined : fixedRootOf(root);
+  if (fixed !== undefined) {
+    return outer.length === 0 ? { copy: fixed, path: path.segments.slice(1) } : undefined;
+  }
+  const mount = name === undefined ? undefined : mountOf(`/${root}/${name}`);
+  return mount?.kind === 'mount'
+    ? { copy: [...outer, mount.mount].join(chainSeparator), path: rest }
+    : undefined;
+}
+
+/** The fixed root `root` names, as a copy: `/std` or `/pkg`; undefined for a mount's root. */
+function fixedRootOf(root: string): string | undefined {
+  const spelled = `/${root}`;
+  return spelled === stdRoot || spelled === packageRoot ? spelled : undefined;
+}
+
+/**
+ * What a path written in a module names: a place in the importer's own package or the standard
+ * library, or a place under one of the importer's package's mounts, whose copy that package's
+ * manifest decides.
+ */
+export type ResolvedImport =
+  | ({ readonly kind: 'place' } & ModulePlace)
+  | {
+      readonly kind: 'mount';
+      /** The copy whose mount it goes through: the importer's. */
+      readonly from: string;
+      readonly mount: string;
+      readonly path: readonly string[];
+    };
+
+/**
+ * What `path`, written in the module `importer` (its canonical path), names; undefined when it
+ * climbs out of the importer's package, is under a root held for the toolchain, or is relative to
+ * a module no path names. A module no path names (an unsaved buffer) imports as the root package.
+ */
+export function resolvedImportPath(importer: string, path: ImportPath): ResolvedImport | undefined {
+  const from = modulePlaceOf(importer);
+  if (path.kind === 'relative') {
+    if (from === undefined) {
+      return;
+    }
+    const folder = from.path.slice(0, -1);
+    if (path.climbs > folder.length) {
+      return;
+    }
+    const kept = folder.slice(0, folder.length - path.climbs);
+    return { kind: 'place', copy: from.copy, path: [...kept, ...path.segments] };
+  }
+  const [root, name, ...rest] = path.segments;
+  if (root === undefined) {
     return;
   }
-  const kept = folder.slice(0, folder.length - path.climbs);
-  return { kind: 'absolute', segments: [...own, ...kept, ...path.segments] };
+  const fixed = fixedRootOf(root);
+  if (fixed !== undefined) {
+    const copy = fixed === packageRoot ? (from?.copy ?? packageRoot) : fixed;
+    return { kind: 'place', copy, path: path.segments.slice(1) };
+  }
+  const mount = name === undefined ? undefined : mountOf(`/${root}/${name}`);
+  return mount?.kind === 'mount'
+    ? { kind: 'mount', from: from?.copy ?? packageRoot, mount: mount.mount, path: rest }
+    : undefined;
 }
 
 /**
@@ -145,29 +200,31 @@ export function simplifiedImportOf(importer: string | undefined, text: string): 
   if (path === undefined) {
     return text;
   }
-  const from = importer === undefined ? undefined : modulePathOf(importer);
+  const from = importer === undefined ? undefined : modulePlaceOf(importer);
   const target =
     path.kind === 'absolute' || importer === undefined
       ? undefined
       : resolvedImportPath(importer, path);
   return spelledImportPath(
-    from === undefined || target === undefined || !isModulePath(target)
+    from === undefined || target?.kind !== 'place' || target.path.length === 0
       ? path
-      : relativePath(from, target),
+      : relativePath(from.path, target.path),
   );
 }
 
 /**
- * The shortest relative path from the module at `from` to the module at `target` in its package,
- * which a relative path never leaves.
+ * The shortest relative path from the module at `from` to the module at `target`, both paths in
+ * one package, which a relative path never leaves.
  */
-function relativePath(from: AbsolutePath, target: AbsolutePath): ImportPath {
-  const own = packageOf(from)?.length ?? 0;
-  const folder = from.segments.slice(own, -1);
-  const to = target.segments.slice(own);
+function relativePath(from: readonly string[], target: readonly string[]): ImportPath {
+  const folder = from.slice(0, -1);
   let shared = 0;
-  while (shared < folder.length && shared < to.length - 1 && folder[shared] === to[shared]) {
+  while (
+    shared < folder.length &&
+    shared < target.length - 1 &&
+    folder[shared] === target[shared]
+  ) {
     shared += 1;
   }
-  return { kind: 'relative', climbs: folder.length - shared, segments: to.slice(shared) };
+  return { kind: 'relative', climbs: folder.length - shared, segments: target.slice(shared) };
 }

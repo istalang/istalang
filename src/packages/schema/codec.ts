@@ -11,7 +11,11 @@
 
 import { satisfies, validRange } from 'semver';
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
-import { importPathOf, isModulePath } from '../../foundation/language/names/import-paths.ts';
+import {
+  importPathOf,
+  modulePlaceOf,
+  spelledImportPath,
+} from '../../foundation/language/names/import-paths.ts';
 import { packageRoot } from '../../foundation/language/names/path-segments.ts';
 import type { ConstantData, DataPath } from '../../foundation/language/values/constant-data.ts';
 import type { Span } from '../../foundation/text/span.ts';
@@ -150,9 +154,9 @@ function programs(fields: Fields): ReadonlyMap<string, string> {
 /** `text` as a program's entry, a module of the package in its normal form; undefined for none. */
 function programModuleOf(text: string): string | undefined {
   const path = importPathOf(text);
-  return path?.kind === 'absolute' && `/${path.segments[0]}` === packageRoot && isModulePath(path)
-    ? `/${path.segments.join('/')}`
-    : undefined;
+  const normal = path?.kind === 'absolute' ? spelledImportPath(path) : undefined;
+  const place = normal === undefined ? undefined : modulePlaceOf(normal);
+  return place?.copy === packageRoot && place.path.length > 0 ? normal : undefined;
 }
 
 /** The links, by key; two keys alike once normalized (`/lib/a`, `/lib/a/`) are one link written twice. */
