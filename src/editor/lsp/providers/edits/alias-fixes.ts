@@ -6,8 +6,9 @@ import type { Provider } from '../provider.ts';
 
 export const aliasFixes: Provider = {
   capabilities: { codeActionProvider: { codeActionKinds: [CodeActionKind.QuickFix] } },
-  register: (connection, { workspace, documents }) => {
+  register: (connection, projects) => {
     connection.onCodeAction(({ textDocument, range, context }) => {
+      const { workspace, documents } = projects.of(textDocument.uri);
       if (context.only !== undefined && !context.only.includes(CodeActionKind.QuickFix)) {
         return [];
       }

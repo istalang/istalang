@@ -70,12 +70,20 @@ export function manifestCheck(
   ]);
 }
 
-/** The manifest a reading of `const package` states; undefined when its diagnostics say why not. */
+/**
+ * A schema constant as read: its value, or why it has none: what its check reports (none where
+ * checking computed no value, which the checker's own diagnostics say).
+ */
+export type SchemaValue<Value> =
+  | { readonly kind: 'decoded'; readonly value: Value }
+  | { readonly kind: 'undecoded'; readonly diagnostics: readonly Diagnostic[] };
+
+/** The manifest a reading of `const package` states, or why it states none. */
 export function manifestOfReading(
   reading: ConstantReading,
   toolchain: string,
-): Manifest | undefined {
-  return decodedValueOf(reading, manifestModule(toolchain));
+): SchemaValue<Manifest> {
+  return schemaValueOf(reading, manifestModule(toolchain));
 }
 
 /** The check of the lockfile, read as the module `module`. */
@@ -83,9 +91,9 @@ export function lockCheck(module: ModuleId): ConstantCheck {
   return schemaCheck(module, lockModule, () => []);
 }
 
-/** The lock a reading of `const lock` states; undefined when its diagnostics say why not. */
-export function lockOfReading(reading: ConstantReading): Lock | undefined {
-  return decodedValueOf(reading, lockModule);
+/** The lock a reading of `const lock` states, or why it states none. */
+export function lockOfReading(reading: ConstantReading): SchemaValue<Lock> {
+  return schemaValueOf(reading, lockModule);
 }
 
 /** What is wrong with a decoded value beyond its data, its parts placed by `spanOf`. */
@@ -108,15 +116,15 @@ function schemaCheck<Value>(
   };
 }
 
-function decodedValueOf<Value>(
-  { value }: ConstantReading,
-  { decode }: SchemaModule<Value>,
-): Value | undefined {
-  if (value.kind !== 'computed') {
-    return undefined;
-  }
-  const decoded = decode(value.data);
-  return decoded.kind === 'decoded' ? decoded.value : undefined;
+function schemaValueOf<Value>(
+  reading: ConstantReading,
+  schema: SchemaModule<Value>,
+): SchemaValue<Value> {
+  const { value } = reading;
+  const decoded = value.kind === 'computed' ? schema.decode(value.data) : undefined;
+  return decoded?.kind === 'decoded'
+    ? { kind: 'decoded', value: decoded.value }
+    : { kind: 'undecoded', diagnostics: valueDiagnostics(reading, schema, () => []) };
 }
 
 function valueDiagnostics<Value>(

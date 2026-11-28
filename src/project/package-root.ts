@@ -59,14 +59,21 @@ export function holdsManifestIn(files: ProjectFiles): (directory: string) => boo
 
 /** The root of the package holding `directory`: the nearest directory holding a manifest. */
 export function packageRootOf(directory: string, files: ProjectFiles = diskFiles): string {
-  const start = resolve(directory);
+  return manifestRootOf(directory, files) ?? resolve(directory);
+}
+
+/** The nearest directory at or above `directory` holding a manifest; undefined where none does. */
+export function manifestRootOf(
+  directory: string,
+  files: ProjectFiles = diskFiles,
+): string | undefined {
   const holdsManifest = holdsManifestIn(files);
-  for (let current = start; ; current = dirname(current)) {
+  for (let current = resolve(directory); ; current = dirname(current)) {
     if (holdsManifest(current)) {
       return current;
     }
     if (dirname(current) === current) {
-      return start;
+      return undefined;
     }
   }
 }

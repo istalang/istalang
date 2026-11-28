@@ -1,10 +1,10 @@
 /**
- * A project's packages as its manifest, lockfile and `../vendor/` lay them out (proposal 18): the
- * root's links resolved over the copies the lock pins and `../vendor/` holds (vendor/vendored.ts,
+ * A project's packages as its manifest, lockfile and `vendor/` lay them out (proposal 18): the
+ * root's links resolved over the copies the lock pins and `vendor/` holds (vendor/vendored.ts,
  * packages/graph/), read into where each copy's files are and what each copy's mounts give
  * (package-layout.ts).
  *
- * - Builds download nothing, so a copy resolving asks for (`needs`) is one the lock or `../vendor/`
+ * - Builds download nothing, so a copy resolving asks for (`needs`) is one the lock or `vendor/`
  *   lacks, and a lock unlike the one the graph calls for is stale: either is one problem, saying to
  *   run `ista vendor`, and the project then has no packages beyond its root.
  * - What is wrong with a link is reported in the root's manifest: at the link itself where the root
@@ -32,26 +32,39 @@ import { packageDiagnostics } from '../../packages/schema/diagnostics.ts';
 import { diskFiles, type ProjectFiles } from '../project-files.ts';
 import { vendoredPathsIn } from '../vendor/package-files.ts';
 import { vendoredFolderOf, vendoredKnown } from '../vendor/vendored.ts';
-import { declaredLock, declaredManifest } from './manifests.ts';
+import { declaredLock, declaredManifest, whyUnread } from './manifests.ts';
 import { type CopyFolder, noPackages, type PackageLayout } from './package-layout.ts';
 
 /** The packages of the project at `root`, as its files lay them out. */
 export function packageLayoutOf(root: string, files: ProjectFiles = diskFiles): PackageLayout {
   const manifest = declaredManifest(root, files);
-  if (manifest === undefined) {
+  if (manifest.kind !== 'read') {
     return noPackages;
   }
-  const lock: Lock = declaredLock(root, files) ?? new Map();
-  const resolution = resolveGraph(manifest, vendoredKnown(root, lock, files));
+  const lockRead = declaredLock(root, files);
+  const lock: Lock = lockRead.kind === 'read' ? lockRead.value : new Map();
+  const vendored = vendoredKnown(root, lock, files);
+  if (vendored.unreadable.size > 0) {
+    return {
+      ...noPackages,
+      problems: [...vendored.unreadable].map(unreadableProblem(manifest.value)),
+    };
+  }
+  const resolution = resolveGraph(manifest.value, vendored.known);
   switch (resolution.kind) {
     case 'invalid':
       return { ...noPackages, problems: resolution.errors.map(problemOf) };
     case 'needs':
-      return staleLayout(resolution.fetch.map(({ copy }) => copy));
+      return staleLayout(
+        manifest.value,
+        resolution.fetch.map(({ copy }) => copy),
+      );
     case 'resolved': {
       const { missing, extra, changed } = staleEntriesOf(resolution.graph, lock);
       const stale = [...missing, ...extra, ...changed];
-      return stale.length > 0 ? staleLayout(stale) : layoutOf(root, resolution.graph, lock);
+      return stale.length > 0
+        ? staleLayout(manifest.value, stale)
+        : layoutOf(root, resolution.graph, lock);
     }
     default: {
       const unhandled: never = resolution;
@@ -66,13 +79,47 @@ function linksPath(key?: LinkKey): Problem['path'] {
   return key === undefined ? [links] : [links, { kind: 'key', key }];
 }
 
-/** A project whose lock or `../vendor/` doesn't match its manifests at `copies`. */
-function staleLayout(copies: readonly CopyPath[]): PackageLayout {
-  const problem: Problem = {
-    path: linksPath(),
-    diagnostic: (span) => packageDiagnostics.staleLock(span, copies),
-  };
-  return { ...noPackages, problems: [problem] };
+/**
+ * A project whose lock or `vendor/` doesn't match its manifests at `copies`: one problem at each
+ * root link leading to stale copies, naming them, or at the links where none does (an entry the
+ * lock keeps for a link since removed).
+ */
+function staleLayout(root: Manifest, copies: readonly CopyPath[]): PackageLayout {
+  const byLink = new Map<LinkKey | undefined, CopyPath[]>();
+  for (const copy of copies) {
+    const key = rootLinkTo(root, copy);
+    byLink.set(key, [...(byLink.get(key) ?? []), copy]);
+  }
+  const problems = [...byLink].map(
+    ([key, stale]): Problem => ({
+      path: linksPath(key),
+      diagnostic: (span) => packageDiagnostics.staleLock(span, stale),
+    }),
+  );
+  return { ...noPackages, problems };
+}
+
+/**
+ * The root's link that leads to `copy`: the chained key overriding it, else the root's link to the
+ * outermost mount it lies under; undefined where the root links neither.
+ */
+function rootLinkTo(root: Manifest, copy: CopyPath): LinkKey | undefined {
+  const [outer] = mountsOf(copy);
+  const candidates = [
+    keyAt(copy),
+    ...(outer === undefined ? [] : [keyAt(copyIn(rootCopy, outer))]),
+  ];
+  return candidates.find((key) => root.links.has(key));
+}
+
+/** A dependency whose vendored manifest doesn't read, reported at the root's link leading to it. */
+function unreadableProblem(
+  root: Manifest,
+): (entry: readonly [CopyPath, Parameters<typeof whyUnread>[0]]) => Problem {
+  return ([copy, read]) => ({
+    path: linksPath(rootLinkTo(root, copy)),
+    diagnostic: (span) => packageDiagnostics.dependencyLinkProblem(span, copy, whyUnread(read)),
+  });
 }
 
 /**

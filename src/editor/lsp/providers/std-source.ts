@@ -9,10 +9,10 @@ import type { Provider } from './provider.ts';
 
 export const stdSource: Provider = {
   capabilities: {},
-  register: (connection, { documents }) => {
+  register: (connection, projects) => {
     connection.onRequest(
       stdSourceRequest,
-      ({ uri }) => stdSourceOf(documents.moduleOf(uri)) ?? null,
+      ({ uri }) => stdSourceOf(projects.of(uri).documents.moduleOf(uri)) ?? null,
     );
   },
 };

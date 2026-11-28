@@ -20,7 +20,8 @@ import type { CopyPath } from '../../foundation/language/names/package-paths.ts'
 import type { Known, KnownCopy } from '../../packages/graph/graph.ts';
 import { contentHash, packageFolderOf } from '../../packages/hash.ts';
 import type { Lock, Locked } from '../../packages/lock.ts';
-import { declaredManifest } from '../packages/manifests.ts';
+import type { Manifest } from '../../packages/manifest.ts';
+import { declaredManifest, type SchemaRead } from '../packages/manifests.ts';
 import { diskFiles, type ProjectFiles } from '../project-files.ts';
 import { packageFilesIn } from './package-files.ts';
 
@@ -39,23 +40,39 @@ type Admits = (copy: CopyPath, locked: Locked) => boolean;
 
 const everyEntry: Admits = () => true;
 
-/** The copies `lock` pins that `admits` takes, each with the manifest its folder holds. */
+/** The copies the lock and `vendor/` give, and those whose manifest is there but doesn't read. */
+interface Vendored {
+  readonly known: Known;
+  /** Each copy whose folder holds a manifest that doesn't read, with that reading. */
+  readonly unreadable: ReadonlyMap<CopyPath, UnreadManifest>;
+}
+
+/** A manifest that is there but doesn't read: its program says why. */
+type UnreadManifest = Extract<SchemaRead<Manifest>, { readonly kind: 'invalid' }>;
+
+/**
+ * The copies `lock` pins that `admits` takes, each with the manifest its folder holds, and those
+ * whose manifest doesn't read, which no fetch can be said to fix.
+ */
 export function vendoredKnown(
   root: string,
   lock: Lock,
   files: ProjectFiles = diskFiles,
   admits: Admits = everyEntry,
-): Known {
+): Vendored {
   const known = new Map<CopyPath, KnownCopy>();
+  const unreadable = new Map<CopyPath, UnreadManifest>();
   for (const [copy, locked] of lock) {
-    const manifest = admits(copy, locked)
+    const read = admits(copy, locked)
       ? declaredManifest(vendoredFolderOf(root, locked), files)
       : undefined;
-    if (manifest !== undefined) {
-      known.set(copy, { manifest, pinned: locked.source });
+    if (read?.kind === 'read') {
+      known.set(copy, { manifest: read.value, pinned: locked.source });
+    } else if (read?.kind === 'invalid') {
+      unreadable.set(copy, read);
     }
   }
-  return known;
+  return { known, unreadable };
 }
 
 /**

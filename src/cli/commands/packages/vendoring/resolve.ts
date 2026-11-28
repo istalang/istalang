@@ -58,7 +58,7 @@ export function resolvePackages(request: ResolveRequest): Resolved {
       request.lock,
       diskFiles,
       (copy, locked) => !request.refreshed(copy) && isIntact(request.root, locked),
-    ),
+    ).known,
   );
   const fetcher = new Fetcher(request);
   for (;;) {

@@ -5,8 +5,9 @@ import type { Provider } from '../provider.ts';
 
 export const foldingRanges: Provider = {
   capabilities: { foldingRangeProvider: true },
-  register: (connection, { workspace, documents }) => {
+  register: (connection, projects) => {
     connection.onFoldingRanges(({ textDocument }) => {
+      const { workspace, documents } = projects.of(textDocument.uri);
       const tree = workspace.treeOf(documents.moduleOf(textDocument.uri));
       return (
         tree && foldingRangesOf(tree).map(({ start, end }) => ({ startLine: start, endLine: end }))

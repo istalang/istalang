@@ -17,10 +17,11 @@ import type { Provider } from '../provider.ts';
 
 export const definition: Provider = {
   capabilities: { definitionProvider: true },
-  register: (connection, project, client) => {
-    const { workspace, documents } = project;
+  register: (connection, projects, client) => {
     const linking = client.textDocument?.definition?.linkSupport === true;
     connection.onDefinition((params) => {
+      const project = projects.of(params.textDocument.uri);
+      const { workspace, documents } = project;
       const at = documentOffset(project, params);
       const { program } = workspace;
       const found = at && nameAt(program, at.module, at.offset);

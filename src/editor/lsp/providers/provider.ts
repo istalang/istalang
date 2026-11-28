@@ -10,14 +10,14 @@ import type {
   Connection,
   ServerCapabilities,
 } from 'vscode-languageserver/node';
-import type { ServedProject } from '../locations.ts';
+import type { ServedProjects } from '../served-projects.ts';
 
 export interface Provider {
   readonly capabilities: ServerCapabilities;
   /** Registers the handlers, answering as the client's capabilities let them. */
   readonly register: (
     connection: Connection,
-    project: ServedProject,
+    projects: ServedProjects,
     client: ClientCapabilities,
   ) => void;
 }

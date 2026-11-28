@@ -27,8 +27,9 @@ const kinds = {
 
 export const documentSymbols: Provider = {
   capabilities: { documentSymbolProvider: true },
-  register: (connection, { workspace, documents }) => {
+  register: (connection, projects) => {
     connection.onDocumentSymbol(({ textDocument }) => {
+      const { workspace, documents } = projects.of(textDocument.uri);
       const tree = workspace.treeOf(documents.moduleOf(textDocument.uri));
       return tree && symbolsOf(tree).map((symbol) => lspSymbol(tree.source, symbol));
     });
