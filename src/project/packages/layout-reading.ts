@@ -53,7 +53,7 @@ export function packageLayoutOf(root: string, files: ProjectFiles = diskFiles): 
   const resolution = resolveGraph(manifest.value, vendored.known);
   switch (resolution.kind) {
     case 'invalid':
-      return { ...noPackages, problems: resolution.errors.map(problemOf) };
+      return { ...noPackages, problems: resolution.errors.map(rootManifestProblemOf) };
     case 'needs':
       return staleLayout(
         manifest.value,
@@ -124,9 +124,10 @@ function unreadableProblem(
 
 /**
  * `error` as a problem of the root's manifest: at its link where the root writes it, else at the
- * root's link leading to the dependency whose manifest does.
+ * root's link leading to the dependency whose manifest does. The loader and the package manager
+ * both report a graph's errors so.
  */
-function problemOf(error: GraphError): Problem {
+export function rootManifestProblemOf(error: GraphError): Problem {
   const problem = linkProblemOf(error);
   const { writtenIn } = error.site;
   const [through] = mountsOf(writtenIn);

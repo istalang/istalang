@@ -14,14 +14,17 @@
  */
 
 import { join } from 'node:path';
-import { type CopyPath, rootCopy } from '../../../../foundation/language/names/package-paths.ts';
+import type { CopyPath } from '../../../../foundation/language/names/package-paths.ts';
 import type { KnownCopy, PackageGraph } from '../../../../packages/graph/graph.ts';
 import { resolveGraph } from '../../../../packages/graph/graph.ts';
-import { type GraphError, linkDiagnosticOf } from '../../../../packages/graph/link-errors.ts';
+import type { GraphError } from '../../../../packages/graph/link-errors.ts';
 import { type PackageFile, packageFolderOf } from '../../../../packages/hash.ts';
 import { type Lock, type PinnedGit, pins } from '../../../../packages/lock.ts';
 import type { FetchedSource, Manifest } from '../../../../packages/manifest.ts';
+import { manifestFileName } from '../../../../project/package-root.ts';
+import { rootManifestProblemOf } from '../../../../project/packages/layout-reading.ts';
 import { readManifest } from '../../../../project/packages/manifests.ts';
+import type { ProjectFiles } from '../../../../project/project-files.ts';
 import { diskFiles } from '../../../../project/project-files.ts';
 import { isIntact, vendoredHash, vendoredKnown } from '../../../../project/vendor/vendored.ts';
 import { commitOf, fetchCommit, type Remote } from './git.ts';
@@ -43,6 +46,8 @@ export interface Resolved {
 /** What to resolve: the root's manifest, its lock as written, and the copies to resolve afresh. */
 export interface ResolveRequest {
   readonly root: string;
+  /** Where the root's texts come from: the disk, with a manifest edited in memory over it. */
+  readonly files: ProjectFiles;
   readonly manifest: Manifest;
   readonly lock: Lock;
   readonly refreshed: (copy: CopyPath) => boolean;
@@ -67,7 +72,7 @@ export function resolvePackages(request: ResolveRequest): Resolved {
       return { graph: resolution.graph, pending: fetcher.pending };
     }
     if (resolution.kind === 'invalid') {
-      throw new PackageError(resolution.errors.map(graphErrorText).join('\n'));
+      throw linksRefusal(request, resolution.errors);
     }
     for (const { copy, source } of resolution.fetch) {
       try {
@@ -167,10 +172,17 @@ class Fetcher {
   }
 }
 
-/** `error` as the line the CLI writes: where its link is, and what is wrong with it. */
-export function graphErrorText(error: GraphError): string {
-  const where =
-    error.site.writtenIn === rootCopy ? 'package.ista' : `the manifest of ${error.site.writtenIn}`;
-  const { message } = linkDiagnosticOf(error, error.site);
-  return `${where}: ${message}`;
+/**
+ * The refusal of a root whose links resolve to `errors`: its manifest read again with each error
+ * placed as the loader places it (at the root's link, or the root's link leading to the dependency
+ * that writes it), so the CLI shows each at its file and line.
+ */
+export function linksRefusal(
+  { root, files }: Pick<ResolveRequest, 'root' | 'files'>,
+  errors: readonly GraphError[],
+): PackageError {
+  const read = readManifest(root, files, errors.map(rootManifestProblemOf));
+  return new PackageError(`${manifestFileName}'s links don't resolve.`, {
+    program: read.kind === 'none' ? undefined : read.program,
+  });
 }
