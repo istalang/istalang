@@ -60,4 +60,14 @@ describe('clarifying parentheses', () => {
     const { actual, expected } = roundTripOf(text);
     expect(actual).toEqual(expected);
   });
+
+  it('formats a run they bring near the width the same again', () => {
+    const text = lines(
+      'fn f(n: N, xs: Array<Int>) -> Bool:',
+      '  const z = not not xs[0] + n.v & aaaaaaaaaaaaaaaaaaaaaaaaa >> (bbbbbbbbbbbbbbbbbbbbbbbb & cccc) not in xs[0]',
+      '  z',
+    );
+    const { actual, expected } = roundTripOf(text);
+    expect(actual).toEqual(expected);
+  });
 });

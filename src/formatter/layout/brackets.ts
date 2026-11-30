@@ -15,6 +15,7 @@ import type { Call } from '../../compiler/syntax/expressions/calls/index.ts';
 import type { Lambda } from '../../compiler/syntax/expressions/closures/lambdas.ts';
 import type { SyntaxNode, SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { childrenOf } from '../../compiler/syntax/tree/traversal.ts';
+import { clarifies } from '../expressions/clarifying-parentheses.ts';
 
 /**
  * Where a child stands in its parent, the one list of which delimiters enclose which children:
@@ -22,7 +23,8 @@ import { childrenOf } from '../../compiler/syntax/tree/traversal.ts';
  *   target, a struct literal's or pattern's type, a function's result and body, any child of a
  *   node with no delimiters;
  * - in `brackets`, `()`, `[]` or a struct literal's or pattern's `{}`, an import's parenthesized
- *   names among them, where a line break may stand inside an item;
+ *   names and the clarifying parentheses the formatter adds among them, where a line break may
+ *   stand inside an item;
  * - in `braces` that hold lines again: a braced block's `{}`, a field list's, a template's `${…}`;
  * - on a block's `lines`, with no delimiters around them, where line breaks count again.
  */
@@ -30,6 +32,11 @@ type Standing = 'outside' | 'brackets' | 'braces' | 'lines';
 
 /** Where `child` of `parent` stands (`Standing`). */
 export function standingIn(parent: SyntaxNode, child: SyntaxNode): Standing {
+  return clarifies(parent, child) ? 'brackets' : syntaxStanding(parent, child);
+}
+
+/** Where `child` of `parent` stands among the delimiters its syntax writes. */
+function syntaxStanding(parent: SyntaxNode, child: SyntaxNode): Standing {
   switch (parent.kind) {
     case 'Block':
       return 'lines';

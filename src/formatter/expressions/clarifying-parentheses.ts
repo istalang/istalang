@@ -59,8 +59,8 @@ function mixesOperators(outer: BinaryOperator, inner: BinaryOperator): boolean {
   return multiplicative && outer !== inner && (outer === '%' || inner === '%');
 }
 
-/** Whether `operand`, an operand of `operation`, takes clarifying parentheses (banner). */
-function clarifies(operation: SyntaxNode, operand: Expression): boolean {
+/** Whether `operand`, a child of `operation`, takes clarifying parentheses (banner). */
+export function clarifies(operation: SyntaxNode, operand: SyntaxNode): boolean {
   const inner = operationLevel(operand);
   if (operation.kind === 'Unary') {
     return operation.operator === 'not' && inner === 'comparison';
