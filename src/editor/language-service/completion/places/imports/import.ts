@@ -30,18 +30,20 @@ import { lineStartAt } from '../../../../../foundation/text/line-map.ts';
 import { textOf } from '../../../../../foundation/text/span.ts';
 import { codeTokensOf } from '../../../reading/tokens.ts';
 import type { Candidate } from '../../candidate.ts';
-import type { Cursor } from '../../cursor.ts';
+import { type Cursor, writingStart } from '../../cursor.ts';
 import type { ParsedPlace } from '../../placeholder/index.ts';
-import { modulePathsAt } from './module-paths.ts';
+import { literalTextStart } from '../string-text.ts';
+import { modulePathsAt, segmentStart } from './module-paths.ts';
 
 type ImportPlace = Extract<ParsedPlace, { readonly kind: 'import' }>;
 
-export function offerImport(cursor: Cursor, { parsed }: ImportPlace): readonly Candidate[] {
-  const statement = parsed.chain.find(isModuleDirective);
-  if (statement !== undefined && parsed.chain.at(-1) === statement.path) {
-    const opening = spanIn(parsed.tree, statement.path.span).start;
-    return modulePathsAt(cursor, cursor.tree.source.text.slice(opening + 1, cursor.offset));
+export function offerImport(cursor: Cursor, place: ImportPlace): readonly Candidate[] {
+  const path = pathWritten(cursor, place);
+  if (path !== undefined) {
+    return modulePathsAt(cursor, path.text);
   }
+  const { parsed } = place;
+  const statement = parsed.chain.find(isModuleDirective);
   const { before } = cursor;
   if (statement !== undefined && startsName(cursor, statement, before)) {
     return importable(cursor, spanIn(parsed.tree, statement.span).start, statement.kind);
@@ -55,6 +57,28 @@ export function offerImport(cursor: Cursor, { parsed }: ImportPlace): readonly C
     default:
       return [];
   }
+}
+
+/**
+ * Where the text an accepted item replaces starts: in the path, the segment being written, since
+ * paths are offered one segment at a time; elsewhere, the name being written.
+ */
+export function importTextStart(cursor: Cursor, place: ImportPlace): number {
+  const path = pathWritten(cursor, place);
+  return path === undefined ? writingStart(cursor) : path.start + segmentStart(path.text);
+}
+
+/** The import's path before the cursor, and where it starts, when the cursor is in the path. */
+function pathWritten(
+  cursor: Cursor,
+  { parsed }: ImportPlace,
+): { readonly start: number; readonly text: string } | undefined {
+  const statement = parsed.chain.find(isModuleDirective);
+  if (statement?.path.kind !== 'StringLiteral' || parsed.chain.at(-1) !== statement.path) {
+    return undefined;
+  }
+  const start = literalTextStart(parsed.tree, statement.path);
+  return { start, text: cursor.tree.source.text.slice(start, cursor.offset) };
 }
 
 /**

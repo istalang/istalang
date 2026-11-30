@@ -3,7 +3,8 @@
  * answered in three steps, each with one home:
  * - the place the cursor is in, decided once (place.ts);
  * - what may be written there, by that place's provider, one per kind of place (`offers`);
- * - how each candidate shows, ranks and inserts (presentation/present.ts).
+ * - how each candidate shows, ranks and inserts (presentation/present.ts), replacing the text from
+ *   where its place says what is being written starts (`textStarts`) up to the cursor.
  *
  * A request made by typing a trigger character is answered only at the places it opens
  * (triggers.ts). The editor filters by what has been typed, so every candidate is offered whatever
@@ -15,18 +16,18 @@ import type { Program } from '../../../compiler/program/program.ts';
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
 import { checkedModule } from '../reading/checked-module.ts';
 import type { Candidate } from './candidate.ts';
-import { type Cursor, cursorAt } from './cursor.ts';
+import { type Cursor, cursorAt, writingStart } from './cursor.ts';
 import { type Place, placeAt } from './place.ts';
 import { offerAnnotation } from './places/annotation.ts';
 import { offerCallArgument } from './places/call-argument.ts';
 import { offerDeclaredName } from './places/declared-name.ts';
 import { offerGrammar } from './places/grammar/index.ts';
-import { offerImport } from './places/imports/import.ts';
+import { importTextStart, offerImport } from './places/imports/import.ts';
 import { offerLiteralFields } from './places/literal-field.ts';
 import { offerMembers } from './places/member.ts';
 import { offerPattern } from './places/patterns/pattern.ts';
 import { offerPatternFields } from './places/patterns/pattern-field.ts';
-import { offerStringText } from './places/string-text.ts';
+import { offerStringText, stringTextStart } from './places/string-text.ts';
 import { offerType } from './places/type.ts';
 import type { Completion } from './presentation/item.ts';
 import { present } from './presentation/present.ts';
@@ -59,7 +60,14 @@ export function completionsAt(
   const place = placeAt(cursor);
   // Typed, as Biome infers a call of the narrowed `opens` as never truthy.
   const opened: boolean = opens(place);
-  return opened ? present(cursor, place, handlerOf(offers, place)(cursor, place)) : [];
+  if (!opened) {
+    return [];
+  }
+  const replaces = { start: handlerOf(textStarts, place)(cursor, place), end: offset };
+  return present(cursor, place, handlerOf(offers, place)(cursor, place)).map((item) => ({
+    ...item,
+    replaces,
+  }));
 }
 
 /** What may be written at each kind of place; each kind's provider but `nothing`'s lives in places/. */
@@ -77,4 +85,24 @@ const offers: Handlers<Cursor, Place, [], readonly Candidate[]> = {
   patternField: offerPatternFields,
   import: offerImport,
   annotation: offerAnnotation,
+};
+
+/**
+ * Where the text an accepted item replaces starts at each kind of place: the name being written,
+ * or, inside a String literal, the part of its text an item writes whole, which the editor's word,
+ * stopping at a `-` or a `.`, needn't be.
+ */
+const textStarts: Handlers<Cursor, Place, [], number> = {
+  member: writingStart,
+  literalField: writingStart,
+  nothing: writingStart,
+  grammar: writingStart,
+  stringText: stringTextStart,
+  type: writingStart,
+  declaredName: writingStart,
+  callArgument: writingStart,
+  pattern: writingStart,
+  patternField: writingStart,
+  import: importTextStart,
+  annotation: writingStart,
 };

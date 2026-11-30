@@ -5,10 +5,15 @@
  * (expected.ts), as a value's place offers them quoted.
  */
 
+import type { StringLiteral } from '../../../../compiler/syntax/expressions/literals/literals.ts';
+import type { SyntaxTree } from '../../../../compiler/syntax/tree/index.ts';
+import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Candidate } from '../candidate.ts';
 import type { Cursor } from '../cursor.ts';
 import { expectedLiterals } from '../expected.ts';
 import type { Place } from '../place.ts';
+import type { ParsedPlace } from '../placeholder/index.ts';
 
 export function offerStringText(cursor: Cursor, place: Place): readonly Candidate[] {
   return expectedLiterals(cursor, place).flatMap((candidate) => {
@@ -17,4 +22,20 @@ export function offerStringText(cursor: Cursor, place: Place): readonly Candidat
       ? [{ ...candidate, name: subject.type.value }]
       : [];
   });
+}
+
+/** Where the text of `literal` in `tree` starts: right after its one-character opening quote. */
+export function literalTextStart(tree: SyntaxTree, literal: StringLiteral): number {
+  return spanIn(tree, literal.span).start + 1;
+}
+
+/** Where the text a String literal's place offers starts: its literal's text, the whole of it. */
+export function stringTextStart(
+  _cursor: Cursor,
+  { parsed }: Extract<ParsedPlace, { readonly kind: 'stringText' }>,
+): number {
+  const literal = parsed.chain.at(-1);
+  return literal?.kind === 'StringLiteral'
+    ? literalTextStart(parsed.tree, literal)
+    : unreachable('a String literal place holds no String literal');
 }
