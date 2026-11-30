@@ -12,11 +12,12 @@ import { isMissingName } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { candidatesOf } from '../../../resolution/choosing/members/keyed-indexes.ts';
+import { callClash, valuedMember } from '../../../resolution/choosing/members/member-clashes.ts';
 import type { NamedMembers } from '../../../resolution/choosing/members/member-meaning.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { accessOwner } from '../../../types/written/names/named-types.ts';
 import { type CalledRead, readGetter, readKeyed } from '../access/getter-reads.ts';
-import { callClash, readsThroughNamespace, valuedMember } from '../access/member-access.ts';
+import { readsThroughNamespace } from '../access/member-access.ts';
 import { stops } from '../stopped-operations.ts';
 import { readReceiver } from './method-receivers.ts';
 
