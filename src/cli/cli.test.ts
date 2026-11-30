@@ -15,7 +15,7 @@ import { builtCli, ista, istaProcess } from './cli.test-kit.ts';
 const summaryOfOneError = /1 error, 0 warnings\.\n$/u;
 const otherPeoplesCode = /node_modules|vendor|hidden/u;
 const versionNumber = /^\d+\.\d+\.\d+/u;
-/** What only one command's action runs, in the build (cli.ts). */
+/** What checking never loads, in the build, so the CLI imports it only in an action (cli.ts). */
 const commandSubsystems =
   /\/dist\/(?:editor\/|runtime\/host\/index\.js|runtime\/testing\/|stdlib\/.*natives\.js)/u;
 
