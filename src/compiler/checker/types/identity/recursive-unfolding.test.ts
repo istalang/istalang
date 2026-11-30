@@ -8,14 +8,17 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { slowTestTimeout } from '../../../../../test/timeouts.ts';
+import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { mainGives } from '../../../../stdlib/prelude/prelude.test-kit.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { lines } from '../../../parser/parse.test-kit.ts';
 import { programModule } from '../../../program/modules.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import { checkProgram } from '../../check.ts';
+import { type Checker, checkProgram } from '../../check.ts';
 import { unfoldRecursive } from '../type/computed-types.ts';
+import type { Type } from '../type/index.ts';
+import { wellKnownArguments } from '../type/well-known.ts';
 import { sameNormalForm } from './identity.ts';
 import { typeKeys } from './type-keys.ts';
 
@@ -86,19 +89,29 @@ const kinds: readonly BodyKind[] = [
   },
 ];
 
+/** `main.ista`'s checker, and the parameter types of its first function. */
+function checkedParameters(main: string): {
+  readonly checker: Checker;
+  readonly types: readonly Type[];
+} {
+  const program = stdProgramOf({ 'main.ista': main });
+  const checker = checkProgram(program);
+  const check = programModule(program, idOf('main.ista')).tree.root.items.find(
+    (item): item is FunctionDeclaration => item.kind === 'FunctionDeclaration',
+  );
+  return {
+    checker,
+    types: check === undefined ? [] : checker.parametersOf(check).map((p) => p.type),
+  };
+}
+
 describe('a recursive use and what it unfolds to', () => {
   it('are one type by key, whatever the body kind, alone and inside a container', () => {
     const bodies = [...kinds.map((kind) => kind.body), 'fn(Int) -> R'];
     for (const body of bodies) {
-      const program = stdProgramOf({
-        'main.ista': `type R = ${body}\nfn check(r: R, rs: Array<R>): ()`,
-      });
-      const checker = checkProgram(program);
-      const check = programModule(program, idOf('main.ista')).tree.root.items.find(
-        (item): item is FunctionDeclaration => item.kind === 'FunctionDeclaration',
-      );
-      const [use, array] =
-        check === undefined ? [] : checker.parametersOf(check).map((p) => p.type);
+      const [use, array] = checkedParameters(
+        `type R = ${body}\nfn check(r: R, rs: Array<R>): ()`,
+      ).types;
       if (use?.kind !== 'recursive' || array?.kind !== 'nominal') {
         throw new Error(`Expected a recursive use and an array of it for ${body}`);
       }
@@ -108,6 +121,16 @@ describe('a recursive use and what it unfolds to', () => {
       const ofUnfolding = { ...array, arguments: [unfolding] };
       expect(typeKeys.typeKey(ofUnfolding)).toBe(typeKeys.typeKey(array));
     }
+  });
+
+  it("read as the well-known type it unfolds to, with that type's arguments", () => {
+    const { checker, types } = checkedParameters('type R = Array<R>\nfn check(r: R): ()');
+    const [use] = types;
+    if (use?.kind !== 'recursive') {
+      throw new Error('Expected a recursive use');
+    }
+    const [element] = wellKnownArguments(checker, wellKnown.array, use) ?? [];
+    expect(element !== undefined && sameNormalForm(element, use)).toBe(true);
   });
 
   it('build a literal of any nesting to one value, against the alias or its body written out', {

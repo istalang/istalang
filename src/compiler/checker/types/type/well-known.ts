@@ -19,7 +19,8 @@ import { errorType } from './primitives.ts';
 
 /**
  * The type arguments of `type` when it is the well-known `declaration`, such as `[T]` for an
- * `Array<T>`; undefined for any other type, and in a program without the declaring module.
+ * `Array<T>`, a recursive alias read as what it unfolds to; undefined for any other type, and in a
+ * program without the declaring module.
  */
 export function wellKnownArguments(
   checker: Pick<Checker, 'wellKnownType'>,
@@ -27,10 +28,11 @@ export function wellKnownArguments(
   type: Type,
 ): readonly Type[] | undefined {
   const known = checker.wellKnownType(declaration);
-  if (type.kind !== 'nominal' || type.entity !== known?.entity) {
+  const own = unfolded(type);
+  if (own.kind !== 'nominal' || own.entity !== known?.entity) {
     return undefined;
   }
-  return type.arguments;
+  return own.arguments;
 }
 
 /** The success and error payloads of a prelude `Result` (§12). */
@@ -38,7 +40,7 @@ export function resultPartsOf(
   checker: Pick<Checker, 'wellKnownType'>,
   type: Type | undefined,
 ): { readonly ok: Type; readonly err: Type } | undefined {
-  const [ok, err] = (type && wellKnownArguments(checker, wellKnown.result, unfolded(type))) ?? [];
+  const [ok, err] = (type && wellKnownArguments(checker, wellKnown.result, type)) ?? [];
   return ok === undefined || err === undefined ? undefined : { ok, err };
 }
 
@@ -51,10 +53,6 @@ export function wellKnownOf(
   return checker.wellKnownType(declaration, typeArguments) ?? errorType;
 }
 
-/**
- * `Future<T, K>`, what an async call of kind `mode` gives; the error type in a program without a
- * prelude.
- */
 /** `_Cell<T>`, what a variable passed by `&` or shared with a closure lives in. */
 export function cellTypeOf(checker: Pick<Checker, 'wellKnownType'>, type: Type): NominalType {
   const cell = checker.wellKnownType(wellKnown.cell, [type]);
