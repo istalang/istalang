@@ -12,11 +12,14 @@ import { describe, expect, it } from 'vitest';
 import { runPrograms } from '../../../../../../test/corpus/programs.ts';
 import { slowTestTimeout } from '../../../../../../test/timeouts.ts';
 import { checkProgram } from '../../../../../compiler/checker/check.ts';
-import { patternHead } from '../../../../../compiler/syntax/patterns/readings.ts';
 import { extentIn, nodesUnder } from '../../../../../compiler/syntax/tree/traversal.ts';
 import { type Diagnostic, isError } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import type { Span } from '../../../../../foundation/text/span.ts';
-import { editedMainProgram, mainProgram } from '../../../language-service.test-kit.ts';
+import {
+  editedMainProgram,
+  mainProgram,
+  nameSelectedByTypes,
+} from '../../../language-service.test-kit.ts';
 import { checkedModule } from '../../../reading/checked-module.ts';
 import type { Candidate } from '../../candidate.ts';
 import { cursorAt } from '../../cursor.ts';
@@ -48,7 +51,7 @@ const tested = runPrograms.flatMap(({ text }) => {
 const patternSites: readonly Site[] = tested.map(({ text, tree, pattern }) => ({
   text,
   ...extentIn(tree, pattern),
-  typed: (patternHead(pattern)?.typeArguments.length ?? 0) > 0,
+  typed: nameSelectedByTypes(pattern) !== undefined,
 }));
 
 /** The struct patterns among them naming their type, with the `{` opening their fields. */
