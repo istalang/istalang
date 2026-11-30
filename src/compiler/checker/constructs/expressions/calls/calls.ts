@@ -62,7 +62,7 @@ import { mentionsError } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { namedType } from '../../../types/written/names/named-types.ts';
+import { accessOwner, namedType } from '../../../types/written/names/named-types.ts';
 import { namedCandidates } from '../access/function-values/named-candidates.ts';
 import { insideOptional } from '../access/inside-optional.ts';
 import {
@@ -135,8 +135,7 @@ function calledBy(context: BodyContext, call: WrittenCall, value: CalledValue | 
       if (nothing !== undefined) {
         return nothing;
       }
-      // Asked first, so the type a callee's target names is recorded for tools whatever it calls.
-      const owner = namedType(context, callee.target);
+      const owner = accessOwner(context, callee);
       const entity = context.entityOf(callee.member);
       if (entity !== undefined) {
         return callEntity(context, call, callee, entity);

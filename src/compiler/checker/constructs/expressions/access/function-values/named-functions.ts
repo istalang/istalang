@@ -75,7 +75,7 @@ import type { FunctionType, Type } from '../../../../types/type/index.ts';
 import { openKeyType } from '../../../../types/type/index.ts';
 import { tupleElements } from '../../../../types/type/tuples.ts';
 import type { TypeRules } from '../../../../types/type/type-rules.ts';
-import { enumsExpected, namedType } from '../../../../types/written/names/named-types.ts';
+import { accessOwner, enumsExpected } from '../../../../types/written/names/named-types.ts';
 import { visibleFunctions } from './named-candidates.ts';
 
 /**
@@ -110,8 +110,7 @@ export function namedFunctions(
   if (node.isOptional) {
     return undefined;
   }
-  // Asked first, so the type a target names is recorded for tools whatever it names.
-  const owner = namedType(context, node.target);
+  const owner = accessOwner(context, node);
   const qualified = context.entityOf(node.member);
   if (qualified !== undefined) {
     return namedBy(context, node, qualified);
