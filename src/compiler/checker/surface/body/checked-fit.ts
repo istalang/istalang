@@ -43,6 +43,9 @@ export interface FitStep {
   readonly fit: Fit;
 }
 
+/** How a value given at a site fits there: by a conversion, or not at all (reported there). */
+export type RecordedFit = FitStep | 'misfit';
+
 /** A named assignment target, the path to its part of the value, and how the part fits the place. */
 export interface AssignedPart {
   readonly target: Expression;

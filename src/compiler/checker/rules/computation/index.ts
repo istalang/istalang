@@ -118,10 +118,12 @@ class Computation {
 
   /**
    * Whether a mistake at `node` is reported already, so computing it reports nothing more: the error
-   * type stands for one reported where it arose. `Never` is no mistake, so it is still refused.
+   * type stands for one reported where it arose, and a value that doesn't fit where it is given was
+   * reported there. `Never` is no mistake, so it is still refused.
    */
   #alreadyReported(node: Expression): boolean {
-    return this.scope.body.typeOf(node)?.kind === 'error';
+    const { body } = this.scope;
+    return body.typeOf(node)?.kind === 'error' || body.misfitAt(node);
   }
 
   /** Applies the implicit conversions recorded at `node`, or refuses one only the runtime makes. */

@@ -291,7 +291,7 @@ function fieldBound(checker: CheckerContext, type: FieldOfType): Type | undefine
  * `Fitting.proposedInstantiations`), kept in `checker`'s entries: fitting, dispatch and a misfit's
  * report ask the first at every conversion into an `any` type, inference the second at every one
  * it relates. A search for the instantiation met reached again while it runs is a cycle, which
- * meets nothing more (its stand-in); one for those proposed searches afresh, as a root goal does.
+ * meets nothing more, and one for those proposed proposes nothing more (their stand-ins).
  */
 function instantiationsIn(
   checker: CheckerContext,
@@ -310,6 +310,9 @@ function instantiationsIn(
       name: 'proposed instantiations',
       compute: (_key, { type, trait }: Proposing) => instantiationsOf(checker, type, trait),
       equal: sameItems(sameProposed),
+      // Proposing reaches its own question again through a witness candidate relating into the
+      // `any` type proposed for (a requirement on `any(Named)` itself), which proposes nothing more.
+      cyclic: { standIn: () => [] },
     });
   const { typeKeys: keys } = checker;
   return {
@@ -322,12 +325,9 @@ function instantiationsIn(
         },
       ),
     proposedInstantiations: (found, trait) =>
-      proposedInstantiations(checker, { found, trait }, (type) => {
-        const key = `${keys.spelledKey(type)} ${keys.identityOf(trait)}`;
-        return proposed.running(key)
-          ? instantiationsOf(checker, type, trait)
-          : proposed.get(key, { type, trait });
-      }),
+      proposedInstantiations(checker, found, (type) =>
+        proposed.get(`${keys.spelledKey(type)} ${keys.identityOf(trait)}`, { type, trait }),
+      ),
   };
 }
 

@@ -12,7 +12,7 @@ import type { StringLiteral } from '../../../syntax/expressions/literals/literal
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { FieldPassType, Pass, Passes } from '../../contexts/passes/passes.ts';
 import type { FieldGiver } from '../../surface/body/checked-body.ts';
-import type { FitStep, ValueSite } from '../../surface/body/checked-fit.ts';
+import type { RecordedFit, ValueSite } from '../../surface/body/checked-fit.ts';
 import type { FieldMember, Type } from '../../types/type/index.ts';
 
 /** A field loop's pass as checked: its key and value, and the pass its records are kept in. */
@@ -33,7 +33,7 @@ export function bodyRecords(passes: Passes) {
     // A fit of a type a local's uses still decide waits for them to settle (`Scopes.fitsLater`),
     // and a field loop's passes are of a subject read settled (`BodyContext.settled`), so neither
     // records one of their variables.
-    fits: passes.table<ValueSite, FitStep>(),
+    fits: passes.table<ValueSite, RecordedFit>(),
     fieldPasses: passes.table<FieldLoopHeader, readonly CheckedPass[]>(),
   };
 }

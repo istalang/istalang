@@ -9,7 +9,6 @@
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import type { Part } from '../../surface/flow/flow-ir.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';
-import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
 import type { Type } from '../../types/type/index.ts';
 
 /** The value produced by invoking a parameter, with its result type in the declaring function. */
@@ -41,18 +40,22 @@ interface InputPath {
   readonly type: Type;
 }
 
-/** Whether two inputs are one, alike in the types a global or a part carries and how a part is read. */
+/** Whether two inputs are one, alike in the types a global, an invocation or a part carries. */
 export function sameInput(first: Input, second: Input): boolean {
-  if (inputKey(first) !== inputKey(second)) {
-    return false;
+  return exactInputKey(first) === exactInputKey(second);
+}
+
+/** A key naming `input` with the types it carries spelled: equal exactly for inputs `sameInput`. */
+export function exactInputKey(input: Input): string {
+  switch (input.kind) {
+    case 'path':
+      return `${exactInputKey(input.of)}/${input.key}:${typeKeys.spelledKey(input.type)}`;
+    case 'global':
+    case 'invocation':
+      return `${inputKey(input)}:${typeKeys.spelledKey(input.type)}`;
+    default:
+      return inputKey(input);
   }
-  if (first.kind === 'path' && second.kind === 'path') {
-    return sameNormalFormSpelled(first.type, second.type) && sameInput(first.of, second.of);
-  }
-  return (first.kind === 'global' && second.kind === 'global') ||
-    (first.kind === 'invocation' && second.kind === 'invocation')
-    ? sameNormalFormSpelled(first.type, second.type)
-    : true;
 }
 
 /** A key naming `input`, for sets of inputs. */

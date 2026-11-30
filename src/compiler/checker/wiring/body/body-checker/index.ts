@@ -319,7 +319,7 @@ export class BodyChecker implements BodyContext {
     this.expectAt(site, expected);
     const producer = this.checker.producerOf(this.module, site, found);
     const step = reportedFit(this, producer, expected, { at, site, node: site });
-    if (!isExact(step.fit)) {
+    if (step === 'misfit' || !isExact(step.fit)) {
       this.#records.fits.set(site, step);
     }
   }

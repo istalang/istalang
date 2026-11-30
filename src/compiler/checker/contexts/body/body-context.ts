@@ -24,7 +24,7 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { NestedParameter } from '../../check.ts';
 import type { ChainLink, FieldGiver, FieldSource } from '../../surface/body/checked-body.ts';
-import type { AssignedPart, FitStep, ValueSite } from '../../surface/body/checked-fit.ts';
+import type { AssignedPart, RecordedFit, ValueSite } from '../../surface/body/checked-fit.ts';
 import type { CoreExpression, Sugar } from '../../surface/body/sugars.ts';
 import type { KeySource } from '../../surface/fields/checked-keys.ts';
 import type { TargetBinding, TargetOwner } from '../../surface/patterns/checked-pattern.ts';
@@ -121,7 +121,7 @@ export interface BodyContext extends CheckedModule {
     expected: Type,
     target: Expression,
     at: AnchoredSpan,
-  ) => FitStep;
+  ) => RecordedFit;
   /** Checks a block in its own scope; its type is that of its last expression (§10.1). */
   readonly block: (node: Block, expected?: Type) => Type;
   /** Checks a block run only for its effects, such as a loop's body, discarding every value. */
