@@ -11,7 +11,7 @@
  * declared (5137), while every other mistake its declaration holds is still reported. Such an
  * associated type's bound stands for members of the error type (`memberOf`), the bound a union of
  * no known members gives too; a parameter's struct bound stands for one whose every field is the
- * error type (`reportedStructBound`), as `[_]: Undeclared` resolves to, a mistake reported too.
+ * error type, as `[_]: Undeclared` resolves to, a mistake reported too.
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
@@ -20,9 +20,7 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { Substitution } from '../parts/substitution.ts';
-import type { StructConstraintModel } from '../type/fields/struct-constraint-model.ts';
 import { type Type, typeParameterOf } from '../type/index.ts';
-import { errorType } from '../type/primitives.ts';
 
 /** Where a type is written: the checker resolving it, its module, and the pass, if any. */
 export interface Written {
@@ -46,12 +44,6 @@ export function reportWritten(written: Written, diagnostic: Diagnostic<AnchoredS
     written.pass.report(diagnostic);
   }
 }
-
-/** What a parameter's struct bound that needs itself to be known stands for, once reported. */
-export const reportedStructBound: StructConstraintModel = {
-  named: [],
-  others: { kind: 'type', type: errorType },
-};
 
 /** Whether what is read through `type` was explained already: it is a mistake, or bounded by one. */
 export function boundReported(checker: CheckerContext, type: Type): boolean {

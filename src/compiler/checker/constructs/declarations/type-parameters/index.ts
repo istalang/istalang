@@ -55,7 +55,6 @@ import {
   type Type,
 } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { reportedStructBound } from '../../../types/written/written.ts';
 import { impliedConstraints } from './implied-constraints.ts';
 import { failureDiagnostic, ReductionRequirements } from './reduction-requirements.ts';
 
@@ -228,8 +227,12 @@ function checkKey(note: ConstraintNote): string {
 /** What bounds an associated type no trait requires, as an unknown module's. */
 const unbounded: AssociatedBounds = { traits: [], structs: [], memberOf: undefined };
 
-/** What an associated type's bound that needs itself to be known stands for (`boundReported`). */
+/** What a bound that needs itself to be known stands for once reported (`boundReported`). */
 const reportedAssociatedBounds: AssociatedBounds = { traits: [], structs: [], memberOf: errorType };
+const reportedStructBound: StructConstraintModel = {
+  named: [],
+  others: { kind: 'type', type: errorType },
+};
 
 /**
  * What each associated type requirement bounds its type by, as written. Only a written bound read
