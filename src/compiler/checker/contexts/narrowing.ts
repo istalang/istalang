@@ -81,8 +81,8 @@ export interface LoopRoutes {
 /** What a change to a value narrowing knows of teaches, or makes it forget. */
 export interface NarrowingChanges {
   /**
-   * Notes that the value `target` names, a place of type `declared`, now holds `value`: of the
-   * members of `declared` a value of its type may be, and of the variants of an enum it holds.
+   * Notes that the value `target` names, a place of type `declared`, now holds `value`: a value of
+   * its type, of the variants of an enum it holds.
    */
   readonly assigned: (target: Expression, value: Known, declared: Type) => void;
   /**

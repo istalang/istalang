@@ -74,7 +74,7 @@ describe('a type found where a value must have it exactly', () => {
     [
       '1',
       checkerDiagnostics.typeMismatch.code,
-      'Expected fn(Int) -> (Int, Bool), found fn(Int) -> (Int, String).',
+      'Expected fn(Int) -> (Int, Bool), found sendable fn(Int) -> (Int, String).',
     ],
     [
       '"bad"',

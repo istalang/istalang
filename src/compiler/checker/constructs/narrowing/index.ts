@@ -53,9 +53,8 @@ import type {
 } from '../../contexts/narrowing-facts.ts';
 import type { CoreExpression } from '../../surface/body/sugars.ts';
 import type { AlgebraRules } from '../../types/algebra/algebra-rules.ts';
-import { meetOf, membersHolding } from '../../types/algebra/index.ts';
+import { meetOf } from '../../types/algebra/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
-import { widened } from '../../types/parts/widening.ts';
 import type { Type } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { type BodyOf, type ChangeSite, changeSitesIn } from './changes.ts';
@@ -197,14 +196,13 @@ export class BodyNarrowing implements NarrowingRoutes, NarrowingChanges, Narrowi
     }
     const { path } = changed;
     const { rules } = this.#reads;
-    const held = membersHolding(declared, widened(type, 'kept', rules), rules);
     // Its parts are what was assigned; a value as wide as its place teaches nothing.
     const forgotten = forgettingPath(this.#current, path);
-    const teaches = variants !== undefined || !sameNormalForm(held, declared);
+    const teaches = variants !== undefined || !sameNormalForm(type, declared);
     this.#current =
       type.kind === 'error' || !teaches
         ? forgotten
-        : assume(forgotten, path, { learned: { type: held, variants }, rules });
+        : assume(forgotten, path, { learned: { type, variants }, rules });
   }
 
   passWhole(read: Expression): void {
