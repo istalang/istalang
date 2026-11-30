@@ -317,9 +317,6 @@
       // The one rule of which nominal types are handles (§7.2, §17.2), read off declarations: its
       // three readers of a declaration's handle kind answer it together.
       "src/compiler/checker/types/properties/handles.ts",
-      // The one walk (proposal 21, note 7) of what a type's values hold, which every view and fold
-      // of a value property runs.
-      "src/compiler/checker/types/properties/value-walk.ts",
       // One forward fixpoint over a flow function: every rule run forward, block reachability
       // included, joins paths and loops by it.
       "src/compiler/checker/rules/flow/solve.ts",

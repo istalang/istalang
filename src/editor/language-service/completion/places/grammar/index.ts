@@ -7,8 +7,9 @@
  * - After a short form's head, a name starts the call it is given, beside the words going on
  *   after an operand (§6.5).
  * - `&` passes a place that may change: a `let` variable, a reference parameter passing its
- *   caller's on, or a shared struct's handle, `const` too, whose cells `->` reaches (§7.3). An
- *   element reached through one of those is left to the member list after the name.
+ *   caller's on, or a variable, `const` too, holding a shared struct's handle at any depth, since
+ *   the place starts at the handle whatever it is read from (`&h->n`, `&holder.h->n`,
+ *   `&hs[0]->n`, §7.3). The path from the name is left to the member list after it.
  * - `break`, `continue` and `hold(` name a scope around the cursor by its label (§7.1, §11.1).
  */
 
@@ -41,18 +42,18 @@ const byPosition: Handlers<Cursor, GrammarPosition, [place: GrammarPlace], reado
   ],
   operand: (cursor, { surroundings }, place) => operandCandidates(cursor, place, surroundings),
   referenced: (cursor) =>
-    visibleNames(cursor, (entity) => isChangeable(entity) || holdsShared(cursor.checker, entity)),
+    visibleNames(cursor, (entity) => isChangeable(entity) || holdsHandle(cursor.checker, entity)),
   labels: (_cursor, { labels }) =>
     labels.map(({ text }): Candidate => ({ name: text, subject: { kind: 'label' } })),
 };
 
-/** A variable holding a shared struct's handle, through which its cells change (§5.4). */
-function holdsShared(checker: Checker, entity: Entity): boolean {
+/** A variable whose value holds a shared struct's handle at any depth, whose cells change (§5.4). */
+function holdsHandle(checker: Checker, entity: Entity): boolean {
   if (entity.kind !== 'variable') {
     return false;
   }
   const type = variableType(checker, entity);
-  return type !== undefined && checker.sharedValueOf(type) !== undefined;
+  return type !== undefined && checker.lookup.holdsShared(type);
 }
 
 /** A `let` variable, or a reference parameter, which passes the caller's place on (§7.1, §7.3). */

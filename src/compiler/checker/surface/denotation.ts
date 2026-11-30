@@ -148,6 +148,11 @@ export interface LookupQueries {
    * or a difference's over one (proposal 21, Rule 6); none for any other type.
    */
   readonly shownConstraintsOf: (type: Type) => readonly Constraint[];
+  /**
+   * Whether a value of `type` holds a shared struct's handle at any depth, on the one walk of what
+   * values hold (types/properties/value-walk.ts): a place may start behind it (§7.3).
+   */
+  readonly holdsShared: (type: Type) => boolean;
 }
 
 /**
