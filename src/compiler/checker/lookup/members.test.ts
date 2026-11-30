@@ -10,7 +10,7 @@ describe('accessibleMembersOf', () => {
     const computed: unknown[] = [];
     const checker = checkedApart(stdProgramOf({ 'main.ista': 'fn main(): pass\n' }), {
       observe: (table, key) => {
-        if (table === 'type members') {
+        if (table === 'every member') {
           computed.push(key);
         }
       },

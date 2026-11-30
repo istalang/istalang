@@ -56,11 +56,12 @@ const noMembers: TypeMembers = {
 /**
  * The checker's `accessibleMembersOf`: a type's methods, getters and keyed indexes are kept as an
  * entry per module and spelling of the type, since a tool asks again at every access to it; only
- * what the access and the variants decide is read afresh.
+ * what the access and the variants decide is read afresh. The key is the spelling, not the type's
+ * identity, as what is found reads through the receiver as written (types/identity/type-keys.ts).
  */
 export function accessibleMembers(checker: CheckerContext): LookupQueries['accessibleMembersOf'] {
-  const typeMembers = checker.entries.table({
-    name: 'type members',
+  const everyMembers = checker.entries.table({
+    name: 'every member',
     compute: (_key: string, { module, type }: { readonly module: ModuleId; readonly type: Type }) =>
       everyMember(checker, module, type),
   });
@@ -68,7 +69,7 @@ export function accessibleMembers(checker: CheckerContext): LookupQueries['acces
     if (stops(type)) {
       return noMembers;
     }
-    const { methods, getters, keyed } = typeMembers.get(
+    const { methods, getters, keyed } = everyMembers.get(
       `${module}\0${checker.typeKeys.spelledKey(type)}`,
       { module, type },
     );
