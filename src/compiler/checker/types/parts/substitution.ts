@@ -64,7 +64,8 @@ export function substitute(type: Type, substitution: Substitution, rules: TypeRu
     return type;
   }
   if (type.alias?.kind === 'associated') {
-    return rules.associatedType(substitute(type.alias.of, substitution, rules), type.alias.name);
+    const of = substitute(type.alias.of, substitution, rules);
+    return rules.associatedType(of, type.alias.name) ?? errorType;
   }
   if (type.kind === 'parameter' || type.kind === 'variable') {
     const replaced = substitution.get(type.kind === 'parameter' ? type.declaration : type.variable);

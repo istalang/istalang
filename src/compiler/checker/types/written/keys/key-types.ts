@@ -40,14 +40,14 @@ import {
   type Type,
 } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
-import { boundReported, reportWritten, type Written } from '../written.ts';
+import { reportWritten, type Written } from '../written.ts';
 import { declaredFields } from './declared-fields.ts';
 import { checkKeyName } from './field-visibility.ts';
 
 /** `keyof(S)` (§5.2): the union of `S`'s keys; the error type, reported, for no struct type. */
 export function keysWritten(written: Written, node: TypeNode, owner: Type): Type {
   const keys = written.checker.typeRules.keysOf(owner, []);
-  if (keys.kind === 'error' && !boundReported(written.checker, owner)) {
+  if (keys.kind === 'error' && owner.kind !== 'error') {
     reportWritten(written, checkerDiagnostics.noStructKeys(node.span, typeText(owner)));
   }
   return keys.alias?.kind === 'keyof' && keys.alias.of === owner
@@ -70,7 +70,7 @@ export function fieldWritten(written: Written, node: IndexedType, owner: Type, k
   if (type !== undefined) {
     return type;
   }
-  if (!(keys.kind === 'error' || boundReported(checker, owner))) {
+  if (keys.kind !== 'error') {
     reportWritten(
       written,
       checkerDiagnostics.notKeyOf(node.key.span, typeText(key), typeText(owner)),

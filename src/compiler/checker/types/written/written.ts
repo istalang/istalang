@@ -5,13 +5,6 @@
  * from its leaves up, never resolved first with the key unbound; what it gets wrong is reported in
  * the pass, which reports a mistake several passes make once, and each node it resolves is recorded
  * there for tools.
- *
- * What is read through a mistake already reported says nothing more (`boundReported`): through the
- * error type, or a bound that needs itself to be known (§8.1, §8.2), reported once where it is
- * declared (5137), while every other mistake its declaration holds is still reported. Such an
- * associated type's bound stands for members of the error type (`memberOf`), the bound a union of
- * no known members gives too; a parameter's struct bound stands for one whose every field is the
- * error type, as `[_]: Undeclared` resolves to, a mistake reported too.
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
@@ -20,7 +13,7 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { Substitution } from '../parts/substitution.ts';
-import { type Type, typeParameterOf } from '../type/index.ts';
+import type { Type } from '../type/index.ts';
 
 /** Where a type is written: the checker resolving it, its module, and the pass, if any. */
 export interface Written {
@@ -43,21 +36,4 @@ export function reportWritten(written: Written, diagnostic: Diagnostic<AnchoredS
   } else {
     written.pass.report(diagnostic);
   }
-}
-
-/** Whether what is read through `type` was explained already: it is a mistake, or bounded by one. */
-export function boundReported(checker: CheckerContext, type: Type): boolean {
-  if (type.kind === 'error') {
-    return true;
-  }
-  if (type.kind === 'associated') {
-    return checker.typeRules.memberUnionOf(type)?.kind === 'error';
-  }
-  const parameter = typeParameterOf(type);
-  return (
-    parameter !== undefined &&
-    checker
-      .structConstraintsOf(parameter)
-      .some(({ others }) => others?.kind === 'type' && others.type.kind === 'error')
-  );
 }

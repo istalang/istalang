@@ -135,7 +135,7 @@ function associatedNamed(context: Naming, access: MemberAccess): Type | undefine
     return undefined;
   }
   const associated = context.checker.typeRules.associatedType(owner, access.member.text);
-  if (associated.kind === 'error') {
+  if (associated === undefined || associated.kind === 'error') {
     return undefined;
   }
   context.recordWritten(access, associated);

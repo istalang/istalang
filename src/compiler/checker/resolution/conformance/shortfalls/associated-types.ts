@@ -43,7 +43,7 @@ export function associatedShortfall(
       return `an associated type '${name}', which a union never has, each member having its own`;
     }
     const associated = checker.typeRules.associatedType(type, name);
-    if (associated.kind === 'error' && associated.unreduced === undefined) {
+    if (associated === undefined) {
       return `an associated type '${name}'`;
     }
     // One naming no type is the type's own, reported where an instantiation reaching it is written.
