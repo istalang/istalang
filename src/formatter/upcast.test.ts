@@ -101,8 +101,15 @@ describe('an upcast', () => {
     'a as Array<Int>? .. b',
     'a as fn(Int) -> Int? .. b',
     'f(a)? .. b',
+    'f(a)?..b',
+    'a as Int?..=b',
   ])('keeps a range after a type or a `?` apart from it: %s', (e) => {
     const { actual, expected } = roundTripOfExpression(e);
     expect(actual).toEqual(expected);
+  });
+
+  it('prints a range after a `?` glued, as written', () => {
+    const text = wrap('a as Int?..b');
+    expect(formatText(text)).toBe(text);
   });
 });
