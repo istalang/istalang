@@ -25,11 +25,11 @@ import {
 import type { Parameter } from '../../../syntax/expressions/closures/parameters.ts';
 import {
   parameterSite,
+  patternCutShort,
   writtenByReference,
 } from '../../../syntax/expressions/closures/parameters.ts';
-import { patternHead, unparenthesizedPattern } from '../../../syntax/patterns/readings.ts';
 import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
-import { cutShort, type Identifier, type Invalid } from '../../../syntax/tree/node.ts';
+import type { Identifier, Invalid } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { NestedParameter } from '../../check.ts';
@@ -174,13 +174,6 @@ export function nestedParameters(
     }
     return [{ node, ...parameter, rest: restOf(node) }];
   });
-}
-
-/** Whether `node`'s pattern names its type through a name cut short, which the parser reported. */
-function patternCutShort(node: Parameter): boolean {
-  const head =
-    node.pattern === undefined ? undefined : patternHead(unparenthesizedPattern(node.pattern));
-  return head !== undefined && cutShort(head.path);
 }
 
 /** What checking a nested function needs beyond its node. */

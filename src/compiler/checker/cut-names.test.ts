@@ -119,10 +119,12 @@ describe('a name cut short where compile time computes', () => {
   });
 });
 
-describe('a lambda parameter whose pattern is cut short', () => {
+describe('a parameter whose pattern is cut short', () => {
   it.each([
-    ['a struct pattern', 'struct Pair { a: Int }\nconst f = fn(Pair.{a}): a\n'],
-    ['a name pattern', 'const f = fn(Int.) -> Int: 1\n'],
+    ["a lambda's struct pattern", 'struct Pair { a: Int }\nconst f = fn(Pair.{a}): a\n'],
+    ["a lambda's name pattern", 'const f = fn(Int.) -> Int: 1\n'],
+    ["a function's struct pattern", 'struct Pair { a: Int }\nfn f(Pair.{a}) -> Int: a\n'],
+    ["a function's name pattern", 'fn f(Int.) -> Int: 1\n'],
   ])('is reported by the parser alone: %s', (_, main) => {
     expect(reported(main).codes).toEqual([2001]);
   });
