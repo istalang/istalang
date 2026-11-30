@@ -75,7 +75,7 @@ export interface InferVariable {
 
 /**
  * What a checker answers of the type `match`es its aliases have
- * (constructs/declarations/aliases/index.ts).
+ * (constructs/declarations/bodies/index.ts).
  */
 export interface TypeMatchQueries {
   /** The subject and cases of `alias`'s type `match`; undefined when its body is a type. */

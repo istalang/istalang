@@ -44,7 +44,7 @@ import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckedConstant, SignatureParameter, TraitObjects } from '../../check.ts';
-import { Aliases } from '../../constructs/declarations/aliases/index.ts';
+import { Bodies } from '../../constructs/declarations/bodies/index.ts';
 import { ConstantChecks } from '../../constructs/declarations/constants.ts';
 import { ContextConstantChecks } from '../../constructs/declarations/context-constants.ts';
 import { Expansion } from '../../constructs/declarations/expansion/functions.ts';
@@ -172,7 +172,7 @@ export class ProgramChecker implements CheckerContext {
   readonly contextConstants: ContextConstantChecks;
   readonly #layouts: Layouts;
   readonly #parameters: Parameters;
-  readonly #aliases: Aliases;
+  readonly #bodies: Bodies;
   readonly #statics: StaticFunctions;
   readonly #typeParameters: TypeParameters;
   readonly #moduleChecks: ModuleChecks;
@@ -202,7 +202,7 @@ export class ProgramChecker implements CheckerContext {
     ({ disposalOf: this.disposalOf, disposeKindsOf: this.disposeKindsOf } = programDisposals(this));
     ({ kindOf: this.kindOf, valueKindsOf: this.valueKindsOf } = programKinds(this));
     this.sendabilityOf = programSendability(this);
-    this.#aliases = new Aliases(this);
+    this.#bodies = new Bodies(this);
     this.#layouts = new Layouts(this);
     ({ typeRules: this.typeRules, fitting: this.fitting } = programTypeRules(this, this.#layouts));
     this.#functions = new FunctionChecks({
@@ -383,15 +383,15 @@ export class ProgramChecker implements CheckerContext {
   }
 
   get typeMatches(): TypeMatchQueries {
-    return this.#aliases;
+    return this.#bodies;
   }
 
   aliasedType(alias: AliasDeclaration): Type {
-    return this.#aliases.aliasedType(alias);
+    return this.#bodies.aliasedType(alias);
   }
 
   defaultTypeOf(parameter: TypeParameter): Type {
-    return this.#aliases.defaultTypeOf(parameter);
+    return this.#bodies.defaultTypeOf(parameter);
   }
 
   resultOf(declaration: FunctionDeclaration): Type {

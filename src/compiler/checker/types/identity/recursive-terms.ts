@@ -113,7 +113,7 @@ export class TermGraph {
     const forwarded = this.#forwardedBody(index);
     if (forwarded === undefined) {
       // Bodies each only standing for the next, around a cycle, name no type, which declarations
-      // report (constructs/declarations/aliases/body-recursion.ts).
+      // report (constructs/declarations/bodies/body-recursion.ts).
       return this.#leaf(errorType);
     }
     const body = this.#source.bodies[forwarded] ?? errorType;
