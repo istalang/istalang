@@ -30,7 +30,7 @@ import {
   hostConstantEntry,
   hostNativeEntry,
 } from './synthesized/boundary/host-externs.ts';
-import { startableOf, startEncodeEntry, startEntry } from './synthesized/boundary/starts.ts';
+import { startableOf, startEntry } from './synthesized/boundary/starts.ts';
 import { anyConversionEntry, anyFieldEntry, dispatchEntry } from './synthesized/trait-objects.ts';
 import type {
   EntryIdentity,
@@ -92,10 +92,6 @@ export const entryKinds: { readonly [Kind in EntryKind]: EntryKindRow<Kind> } = 
   start: {
     identity: (keys, { target }) => keys.declaration(target),
     entry: (lowering, { target }) => startEntry(lowering, startedBy(lowering, target)),
-  },
-  startEncode: {
-    identity: (keys, { target }) => keys.declaration(target),
-    entry: (lowering, { target }) => startEncodeEntry(lowering, startedBy(lowering, target)),
   },
   converting: {
     identity: (keys, { from, to }) => `${keys.type(from)}->${keys.type(to)}`,

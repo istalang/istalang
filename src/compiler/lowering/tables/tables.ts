@@ -314,10 +314,13 @@ export class DefinitionTables {
     return this.index({ kind: native ? 'externDefaults' : 'instance', instance });
   }
 
-  /** The index of the entry a host starts `target` through, listed under `key` (§17.3). */
-  startIndex(target: StartTarget, key: string): FunctionId {
+  /**
+   * The index of the entry a host starts `target` through, listed under `key` with `encoder`, the
+   * codec writing its outcome (§17.3).
+   */
+  startIndex(target: StartTarget, key: string, encoder: ClosedCall): FunctionId {
     const index = this.index({ kind: 'start', target });
-    const encode = this.index({ kind: 'startEncode', target });
+    const encode = this.callIndex(encoder);
     if (!this.#starts.some((start) => start.function === index)) {
       this.#starts.push({ key, function: index, encode });
     }
