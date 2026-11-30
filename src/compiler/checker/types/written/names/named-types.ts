@@ -100,12 +100,12 @@ export function namedType(context: Naming, node: Expression): Type | undefined {
 }
 
 /**
- * The type `access`'s target names, the owner of a static (`Pair.zero`) or a qualified variant's
- * enum (`Color.Red`), recorded for tools: every reader of a member access asks it first, before
- * what the member names, so the record never hangs on which member it is. Undefined for an
- * optional access or a target naming no type.
+ * The type `access`'s target names, the owner of a static (`Pair.zero`), a qualified variant's
+ * enum (`Color.Red`) or an indexed field (`S[K]`), recorded for tools: every reader of a member
+ * access asks it first, before what the member names, so the record never hangs on which member it
+ * is. Undefined for an optional access or a target naming no type.
  */
-export function accessOwner(context: Naming, access: MemberAccess): Type | undefined {
+export function accessOwner(context: Naming, access: MemberAccess | Index): Type | undefined {
   return access.isOptional ? undefined : namedType(context, access.target);
 }
 
@@ -115,7 +115,7 @@ export function accessOwner(context: Naming, access: MemberAccess): Type | undef
  * field of it; undefined for any other index.
  */
 function indexedNamed(context: Naming, node: Index): Type | undefined {
-  const owner = node.isOptional ? undefined : namedType(context, node.target);
+  const owner = accessOwner(context, node);
   const key = owner === undefined ? undefined : namedType(context, node.index);
   if (owner === undefined || key === undefined) {
     return undefined;
