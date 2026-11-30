@@ -17,7 +17,7 @@ import type { FieldPass } from '../../../surface/body/checked-iteration.ts';
 import { mappedPropagation } from '../../../surface/body/propagation.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { type Instantiation, instantiationBy } from './instantiation.ts';
-import { type Joins, joinedOf, type ToolRead } from './joined-body.ts';
+import { joinedOf, type ToolRead, type ToolReads } from './joined-body.ts';
 import {
   distinctCallees,
   everyDistinct,
@@ -348,7 +348,7 @@ const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
 
 const factNames = Object.keys(bodyFacts) as readonly FactName[];
 
-const joins: Joins = bodyFacts;
+const toolReads: ToolReads = bodyFacts;
 
 /** The CheckedBody of what was checked as `pass` sees it. */
 export function checkedAt(recorded: RecordedBody, pass: Pass): CheckedBody {
@@ -386,7 +386,7 @@ function bodyOf(
         { substitution: by, concrete: (type) => instantiation.declared(concrete(type)) },
       );
     },
-    joinedWith: (others, rules) => joinedOf([body, ...others], rules, joins),
+    joinedWith: (others, rules) => joinedOf([body, ...others], rules, toolReads),
     ...flowsOf(flows, () => body),
   };
   return body;

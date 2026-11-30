@@ -11,8 +11,6 @@
 import type { Spread } from '../../../syntax/expressions/collections.ts';
 import type { Parser } from '../../parser.ts';
 
-export const spreadOpener = '...';
-
 /** A spread, starting at its `...`. */
 export function parseSpread(parser: Parser): Spread {
   const { start } = parser.cursor.advance().span;

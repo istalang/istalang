@@ -33,6 +33,7 @@
  */
 
 import type { TypeParameter } from '../../syntax/declarations/type-parameters.ts';
+import { spreadOpener } from '../../syntax/expressions/collections.ts';
 import { headForms } from '../../syntax/tokens/words/head-forms.ts';
 import { qualifiersOf } from '../../syntax/tokens/words/qualifiers.ts';
 import type { TypeWord } from '../../syntax/tokens/words/type-words.ts';
@@ -52,7 +53,6 @@ import { parseDelimited, parseEnclosed, parseGroup } from './layout/lists.ts';
 import { headAhead, parseHead } from './parts/heads.ts';
 import { type Negatable, parseLiteral, parseNegativeLiteral } from './parts/literals.ts';
 import { namedTypeFrom, parseQualifiedName } from './parts/names.ts';
-import { spreadOpener } from './parts/spreads.ts';
 import {
   parseCalledAnyType,
   parseConstraints,

@@ -129,9 +129,6 @@ export const infixWords = [...binaryWords, 'is', 'as'] as const satisfies readon
 
 export type InfixWord = (typeof infixWords)[number];
 
-/** What opens a struct comprehension, the last item of a struct literal (§5.2). */
-export const structComprehensionOpener = 'for' satisfies Word;
-
 /**
  * The contextual words a construct reads after an operand on its line, each a clause of that
  * construct's: a range's `by` (§3.1). A name there would otherwise start a short form's call

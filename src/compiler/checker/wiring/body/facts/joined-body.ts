@@ -16,14 +16,14 @@ import {
 import type { TypeRules } from '../../../types/type/type-rules.ts';
 
 /** How tools read a fact across the passes of the field loops around a node, as one answer. */
-export interface JoinedFact<Fact> {
+interface JoinedFact<Fact> {
   readonly joined: (answers: PassAnswers<Fact>, rules: TypeRules) => Fact;
 }
 
 type ListedName = keyof typeof listedFacts;
 
 /** How tools read a fact across passes as the list of what each pass answered (`ListedFacts`). */
-export interface ListedFact<Name extends ListedName> {
+interface ListedFact<Name extends ListedName> {
   readonly listed: (
     answers: PassAnswers<BodyFacts[Name]>,
     rules: TypeRules,
@@ -37,9 +37,9 @@ type JoinedReads = { readonly [Name in JoinedName]: JoinedFact<BodyFacts[Name]> 
 type ListedReads = { readonly [Name in ListedName]: ListedFact<Name> };
 
 /** How each fact tools read is joined, listed, or both. */
-export type Joins = JoinedReads & ListedReads;
+export type ToolReads = JoinedReads & ListedReads;
 
-/** How a fact is read across passes where tools read it (`Joins`). */
+/** How a fact is read across passes where tools read it (`ToolReads`). */
 export type ToolRead<Name extends keyof BodyFacts> = (Name extends JoinedName
   ? JoinedFact<BodyFacts[Name]>
   : unknown) &
@@ -49,7 +49,7 @@ export type ToolRead<Name extends keyof BodyFacts> = (Name extends JoinedName
 export function joinedOf(
   bodies: PassAnswers<CheckedBody>,
   rules: TypeRules,
-  reads: Joins,
+  reads: ToolReads,
 ): JoinedBody {
   const joins: JoinedReads = reads;
   const lists: ListedReads = reads;

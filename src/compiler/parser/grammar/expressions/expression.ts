@@ -13,6 +13,7 @@
  * `a + f<T>(x)`, comparison is too loose to apply, but a postfix type application is not.
  */
 
+import { spreadOpener } from '../../../syntax/expressions/collections.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import {
   type BinaryOperator,
@@ -25,18 +26,14 @@ import {
   operatorLevels,
   type PrecedenceLevel,
 } from '../../../syntax/expressions/operators/precedence.ts';
-import {
-  type InfixWord,
-  type OperandWord,
-  structComprehensionOpener,
-} from '../../../syntax/tokens/words/grammar-words.ts';
+import { structComprehensionOpener } from '../../../syntax/expressions/structs/index.ts';
+import type { InfixWord, OperandWord } from '../../../syntax/tokens/words/grammar-words.ts';
 import { isKeyword } from '../../../syntax/tokens/words/keywords.ts';
 import type { CursorKind } from '../../cursor/index.ts';
 import type { ListItemStart, Parser } from '../../parser.ts';
 import { atPostfix, breakSeparatesItems } from '../layout/item-breaks.ts';
 import { headAhead } from '../parts/heads.ts';
 import { parseLiteral } from '../parts/literals.ts';
-import { spreadOpener } from '../parts/spreads.ts';
 import { type StartParselets, type WordParselets, wordParseletAt } from '../word-parselets.ts';
 import { parseParenthesized } from './atoms.ts';
 import { parseBlockExpression, parseIf, parseMatch, parseSelect } from './branches.ts';

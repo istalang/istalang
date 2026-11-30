@@ -259,9 +259,6 @@
       // An item parses whole wherever it stands and is kept only where it may stand, so a misplaced
       // one costs one diagnostic anywhere.
       "src/compiler/parser/grammar/parts/bodies/blocks.ts",
-      // `parseSpread` parses what `spreadOpener` opens (§3.1), the one token every expression,
-      // pattern and type list starts a spread or rest with.
-      "src/compiler/parser/grammar/parts/spreads.ts",
       // Lowering's one-rule modules: each is the single home of its rule, judged whole.
       // `ownerInstance` and `ownerModule` read `BodyOwner` through `hasInstance`, so every reader
       // asks one owner type which instance and module it has.

@@ -41,7 +41,7 @@ import { extentIn, nodesAt } from '../../../../compiler/syntax/tree/traversal.ts
 import { isWrittenType } from '../../../../compiler/syntax/types/readings.ts';
 import { createSourceText } from '../../../../foundation/text/source-text.ts';
 import { codeTokensOf } from '../../reading/tokens.ts';
-import type { Cursor } from '../cursor.ts';
+import { type Cursor, writingStart } from '../cursor.ts';
 
 /**
  * The places this reading decides with code around them: all but a member's and a literal field's.
@@ -124,7 +124,7 @@ function kindAt(cursor: Cursor, parsed: PlaceholderParse): ParsedPlaceKind | 'no
  */
 function placeholderParse(cursor: Cursor): PlaceholderParse {
   if (followsTypeArgumentsOpener(cursor)) {
-    const typed = parsedWith(cursor, typePlaceholder, cursor.name?.span.start ?? cursor.offset);
+    const typed = parsedWith(cursor, typePlaceholder, writingStart(cursor));
     if (isTypeArgument(typed.chain)) {
       return typed;
     }
@@ -136,9 +136,9 @@ function placeholderParse(cursor: Cursor): PlaceholderParse {
  * Whether a `<` touching the name before it, as type arguments are written (`f<Int>`), stands
  * before the cursor on its line: only after one may the placeholder be a type argument.
  */
-function followsTypeArgumentsOpener({ tree, name, offset }: Cursor): boolean {
-  const tokens = codeTokensOf(tree);
-  const written = name?.span.start ?? offset;
+function followsTypeArgumentsOpener(cursor: Cursor): boolean {
+  const tokens = codeTokensOf(cursor.tree);
+  const written = writingStart(cursor);
   for (let index = tokens.findLastIndex(({ span }) => span.end <= written); index > 0; index -= 1) {
     const token = tokens[index];
     const before = tokens[index - 1];

@@ -27,6 +27,7 @@
 import { bindsInPattern } from '../../../../../foundation/language/names/naming.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Span } from '../../../../../foundation/text/span.ts';
+import { spreadOpener } from '../../../../syntax/expressions/collections.ts';
 import {
   entriesLeftOut,
   formOf,
@@ -39,8 +40,8 @@ import type {
 } from '../../../../syntax/expressions/indented-values/index.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { StringLiteral } from '../../../../syntax/expressions/literals/literals.ts';
+import { structComprehensionOpener } from '../../../../syntax/expressions/structs/index.ts';
 import { isStringKind } from '../../../../syntax/tokens/index.ts';
-import { structComprehensionOpener } from '../../../../syntax/tokens/words/grammar-words.ts';
 import type { Missing } from '../../../../syntax/tree/node.ts';
 import type { NamedType } from '../../../../syntax/types/index.ts';
 import { parserDiagnostics } from '../../../diagnostics.ts';
@@ -50,7 +51,7 @@ import { type ItemRules, parseLines } from '../../layout/index.ts';
 import { skipUntil } from '../../layout/recovery.ts';
 import { nested } from '../../nesting.ts';
 import { parseLiteral } from '../../parts/literals.ts';
-import { parseSpread, spreadOpener } from '../../parts/spreads.ts';
+import { parseSpread } from '../spreads.ts';
 import { parseStructComprehension, reportAfterComprehension } from './struct-literals.ts';
 
 /**

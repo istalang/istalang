@@ -27,16 +27,18 @@ import type {
   FieldItem,
   FieldsLiteral,
 } from '../../../../compiler/syntax/expressions/structs/index.ts';
-import { itemName } from '../../../../compiler/syntax/expressions/structs/index.ts';
+import {
+  itemName,
+  structComprehensionOpener,
+} from '../../../../compiler/syntax/expressions/structs/index.ts';
 import type { Token } from '../../../../compiler/syntax/tokens/index.ts';
-import { structComprehensionOpener } from '../../../../compiler/syntax/tokens/words/grammar-words.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
 import { childrenOf, nodesAt } from '../../../../compiler/syntax/tree/traversal.ts';
 import { indentationAt, lineStartAt } from '../../../../foundation/text/line-map.ts';
 import type { Candidate } from '../candidate.ts';
-import type { Cursor } from '../cursor.ts';
+import { type Cursor, writingStart } from '../cursor.ts';
 import { visibleNames } from '../visible.ts';
 import { expressionCandidates } from './grammar/expression.ts';
 import { wordCandidates } from './grammar/words.ts';
@@ -55,21 +57,18 @@ export interface LiteralFieldPlace {
   readonly opens: boolean;
 }
 
-export function literalFieldPlaceAt({
-  tree,
-  name,
-  before,
-  offset,
-}: Cursor): LiteralFieldPlace | undefined {
+export function literalFieldPlaceAt(cursor: Cursor): LiteralFieldPlace | undefined {
+  const { tree, name, before } = cursor;
   if (before === undefined) {
     return undefined;
   }
+  const start = writingStart(cursor);
   const separated = before.kind === '{' || before.kind === ',';
   const literal = separated
     ? nodesAt(tree, before.span.start).at(-1)
-    : literalWithItemBefore(tree, before, name?.span.start ?? offset);
+    : literalWithItemBefore(tree, before, start);
   if (!isFieldsLiteral(literal)) {
-    return indentedEntryPlaceAt(tree, before, name?.span.start ?? offset);
+    return indentedEntryPlaceAt(tree, before, start);
   }
   const item = itemAt(tree, literal.items, name?.span.start);
   return { kind: 'literalField', literal, item, opens: before.kind === '{' };
@@ -166,7 +165,7 @@ export function offerLiteralFields(cursor: Cursor, place: LiteralFieldPlace): re
   const fields =
     built === undefined || !isFieldsLiteral(built) ? [] : (body?.literalFieldsOf(built) ?? []);
   const startsItems = first && (opens || literal.kind === 'IndentedValue');
-  const start = cursor.name?.span.start ?? cursor.offset;
+  const start = writingStart(cursor);
   const endsItems = items.every(
     (each) => each === item || spanIn(cursor.tree, each.span).start < start,
   );

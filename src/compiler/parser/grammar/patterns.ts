@@ -23,6 +23,7 @@
 
 import { isUnnamed } from '../../../foundation/language/names/naming.ts';
 import { givenOutOfOrder } from '../../syntax/expressions/calls/arguments.ts';
+import { spreadOpener } from '../../syntax/expressions/collections.ts';
 import { isComparisonOperator } from '../../syntax/expressions/operators/comparisons.ts';
 import { binaryOperators } from '../../syntax/expressions/operators/index.ts';
 import { operatorLevels, tighterLevel } from '../../syntax/expressions/operators/precedence.ts';
@@ -52,7 +53,6 @@ import {
   parseNegativeLiteral,
 } from './parts/literals.ts';
 import { namedTypeFrom, parseQualifiedName } from './parts/names.ts';
-import { spreadOpener } from './parts/spreads.ts';
 import { parseCalledAnyType } from './parts/types/constraints.ts';
 import { type LeveledParselet, leveledGrammar } from './parts/types/levels.ts';
 import { afterStructKeyword } from './parts/types/structs.ts';

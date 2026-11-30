@@ -14,13 +14,14 @@
  *   the checker refuses them, naming the call (§5.3).
  */
 
+import { spreadOpener } from '../../../../syntax/expressions/collections.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type {
   FieldsLiteral,
   StructComprehension,
   StructLiteral,
 } from '../../../../syntax/expressions/structs/index.ts';
-import { structComprehensionOpener } from '../../../../syntax/tokens/words/grammar-words.ts';
+import { structComprehensionOpener } from '../../../../syntax/expressions/structs/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { NamedType } from '../../../../syntax/types/index.ts';
 import { parserDiagnostics } from '../../../diagnostics.ts';
@@ -29,8 +30,8 @@ import { atPostfix, breakSeparatesItems } from '../../layout/item-breaks.ts';
 import { parseDelimited } from '../../layout/lists.ts';
 import { fieldLoopKeyName, parseFieldLoopHeaderAfter } from '../../parts/field-headers.ts';
 import { parseTargets } from '../../parts/names.ts';
-import { parseSpread, spreadOpener } from '../../parts/spreads.ts';
 import { afterStructKeyword } from '../../parts/types/structs.ts';
+import { parseSpread } from '../spreads.ts';
 
 /** A struct literal's braced items, starting at the `{`; `type` is undefined for `struct{…}`. */
 export function parseStructLiteralBody(

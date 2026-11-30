@@ -38,7 +38,7 @@ import type { SyntaxNode, SyntaxTree } from '../../../../../compiler/syntax/tree
 import type { Identifier, Invalid } from '../../../../../compiler/syntax/tree/node.ts';
 import { childrenOf, extentIn, nodesAt } from '../../../../../compiler/syntax/tree/traversal.ts';
 import { codeTokensOf, tokenBefore } from '../../../reading/tokens.ts';
-import { adjoins, adjoinsBefore, type Cursor, touchingBefore } from '../../cursor.ts';
+import { adjoins, adjoinsBefore, type Cursor, touchingBefore, writingStart } from '../../cursor.ts';
 import type { ParsedPlace } from '../../placeholder/index.ts';
 import { holderIn } from './chain.ts';
 import { itemStartedBy, startsItem, startsItemOf } from './item-starts.ts';
@@ -129,11 +129,12 @@ function positionAfter(
  * a call already parsed as taking that short form, `head(x) na‸me()`, its trailing lambda starting
  * at the cursor's name.
  */
-function followsTrailingHead({ tree, before, name, offset }: Cursor): boolean {
+function followsTrailingHead(cursor: Cursor): boolean {
+  const { tree, before } = cursor;
   if (before === undefined) {
     return false;
   }
-  const start = name?.span.start ?? offset;
+  const start = writingStart(cursor);
   return nodesAt(tree, before.span.start).some(
     (node) =>
       canTakeTrailing(node) &&
