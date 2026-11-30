@@ -81,7 +81,6 @@ export function callClash(
   );
 }
 
-/** Why a keyed index taking `name` stands beside a member of the name (§5.2, §10.2). */
 /** Why a getter of `name` taking the receiver stands beside its field or a method of the name. */
 export function getterClash(
   name: Identifier,
@@ -103,6 +102,7 @@ export function fieldBesideMethod(
   return members.field === undefined ? undefined : besideMethod(name, receiver, members);
 }
 
+/** Why a keyed index taking `name` stands beside a member of the name (§5.2, §10.2). */
 function keyedBesideMember(
   name: Identifier,
   receiver: Type,
