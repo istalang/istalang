@@ -12,7 +12,7 @@
 
 import { mappedItems } from '../../../../foundation/structures/equality.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
-import { differenceOf, meetOfAll, unionOf } from '../algebra/index.ts';
+import { normalFormFrom } from '../algebra/index.ts';
 import { mapRecursive } from '../algebra/recursion/index.ts';
 import { mappedAsWritten } from '../type/alias-uses.ts';
 import { reducedComputed } from '../type/computed-reduction.ts';
@@ -139,21 +139,21 @@ export function mapChildren(
 type Rebuilt = UnionType | MeetType | DifferenceType | RecursiveType | ComputedType;
 
 /**
- * The value rebuilt by `rules` from its parts as `map` gives them, when
- * building it takes the rules: a union, whose members may merge, a recursive type, whose graph
- * closes again (algebra/recursion/closing.ts), or a computed type, which may reduce
- * (../type/type-rules.ts); undefined for any other type.
+ * The value rebuilt by `rules` from its parts as `map` gives them, when building it takes the
+ * rules: a union, meet or difference through its constructor (`normalFormFrom`), a recursive
+ * type, whose graph closes again (algebra/recursion/closing.ts), or a computed type, which may
+ * reduce (../type/type-rules.ts); undefined for any other type.
  */
 function rebuiltBy(type: Type, map: (child: Type) => Type, rules: TypeRules): Type | undefined {
   switch (type.kind) {
     case 'union': {
       const members = mappedItems(type.members, map);
-      return members === type.members ? type : unionOf(members, rules);
+      return members === type.members ? type : normalFormFrom(type, members, rules);
     }
+    // Built again even unchanged: one `mapParts` respelled stays unreduced until rebuilt here.
     case 'meet':
-      return meetOfAll(type.parts.map(map), rules);
     case 'difference':
-      return differenceOf(map(type.of), map(type.minus), rules);
+      return normalFormFrom(type, typeChildren(type).map(map), rules);
     case 'recursive':
       return mapRecursive(type, map, rules);
     default:

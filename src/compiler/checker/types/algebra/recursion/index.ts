@@ -18,13 +18,12 @@ import {
   boundWithin,
   graphParts,
   graphPlaceOf,
-  isLeafType,
   typeChildren,
   withChildrenAsWritten,
 } from '../../type/type-children.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import { mergedUnionOf } from '../inclusion.ts';
-import { differenceOf, meetOfAll } from '../index.ts';
+import { normalFormFrom } from '../index.ts';
 import { closeRecursive, type RecursiveGroup, rebuiltFrom } from './closing.ts';
 
 /**
@@ -35,9 +34,12 @@ import { closeRecursive, type RecursiveGroup, rebuiltFrom } from './closing.ts';
 export function recursiveOf(group: RecursiveGroup): readonly Type[] {
   const closed = closeRecursive(group);
   const graph = closed.find((type) => type.kind === 'recursive')?.graph;
-  // A group whose recursion closed away gives plain types, every union in them built by the core.
+  // A group whose recursion closed away gives plain types, each built through its constructor.
+  if (graph === undefined) {
+    return closed;
+  }
   const isBuilt = (type: Type, bound: ReadonlySet<ParameterKey>) =>
-    graph === undefined ? !isLeafType(type) : graphPlaceOf(type, graph, bound) === 'built';
+    graphPlaceOf(type, graph, bound) === 'built';
   const merged = (type: Type, bound: ReadonlySet<ParameterKey>): Type => {
     if (!isBuilt(type, bound)) {
       return type;
@@ -54,9 +56,6 @@ export function recursiveOf(group: RecursiveGroup): readonly Type[] {
     const same = children === written && membersOf(union).length === written.length;
     return same ? type : union;
   };
-  if (graph === undefined) {
-    return closed.map((type) => merged(type, new Set()));
-  }
   const nodeOf = (type: Type) =>
     type.kind === 'recursive' && type.graph === graph ? type.node : undefined;
   // A body may close to a type holding the graph rather than to one of its nodes (`Int | A`), which
@@ -91,9 +90,7 @@ function reducedOnceClosed(
   children: readonly Type[],
   rules: TypeRules,
 ): Type {
-  const [of = type, minus = type] = children;
-  const rebuilt =
-    type.kind === 'meet' ? meetOfAll(children, rules) : differenceOf(of, minus, rules);
+  const rebuilt = normalFormFrom(type, children, rules);
   return sameNormalForm(rebuilt, type) ? type : rebuilt;
 }
 
@@ -130,6 +127,7 @@ export function mapRecursive(
     return rebuiltFrom(
       each,
       typeChildren(each).map((child) => remapped(child, inner)),
+      rules,
     );
   };
   const bodies = graph.nodes.map((body) => rebuiltWithin(body, new Set()));
