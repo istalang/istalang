@@ -141,7 +141,7 @@ export const callTemplates = {
       `The rest parameter '${name}' can't have a default: it is empty when no argument fills it.`,
   },
   referenceDefault: {
-    code: 5955,
+    code: 5143,
     message: () =>
       "A '&' parameter can't have a default: a default is a value, while '&' passes the caller's place (§6.1, §7.3).",
   },
