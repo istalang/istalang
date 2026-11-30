@@ -14,7 +14,7 @@ import { typeKeys } from '../../identity/type-keys.ts';
 import { typeText } from '../../text/type-text.ts';
 import { membersOf, type Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
-import { intType, stringType } from '../../type/primitives.ts';
+import { errorType, intType, stringType } from '../../type/primitives.ts';
 import { tupleType } from '../../type/tuples.ts';
 import { laidOutTupleOf } from './field-reads.ts';
 import { isKeyWithin } from './struct-keys.ts';
@@ -37,7 +37,7 @@ describe("a value's fields through its parts", () => {
     });
     const checker = checkedApart(program);
     const [left, right, both] = parameterTypesOf(checker, program, 'both') as [Type, Type, Type];
-    const remaining = (owner: Type) => checker.typeRules.keysOf(owner, ['x', 'y']);
+    const remaining = (owner: Type) => checker.typeRules.keysOf(owner, ['x', 'y']) ?? errorType;
     const domain = remaining(both);
     expect(membersOf(domain).map(keyOf)).toEqual(
       [left, right].map((owner) => keyOf(remaining(owner))),
@@ -85,7 +85,7 @@ describe("a value's fields through its parts", () => {
     fc.assert(
       fc.property(type, name, (of, field) => {
         const keys = rules.keysOf(of, []);
-        const isKey = keys.kind !== 'error' && rules.isKeyOf(literalType(field), of);
+        const isKey = keys !== undefined && rules.isKeyOf(literalType(field), of);
         expect(isKey, typeText(of)).toBe(fieldOf(of, field) !== undefined);
       }),
       { numRuns: 300 },

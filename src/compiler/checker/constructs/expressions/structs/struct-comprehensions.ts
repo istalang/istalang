@@ -38,6 +38,7 @@ import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { FieldMember, Type } from '../../../types/type/index.ts';
 import { literalType } from '../../../types/type/literals.ts';
+import { errorType } from '../../../types/type/primitives.ts';
 import { checkedFieldPasses, inFieldPasses, visitedType } from '../../loops/field-passes.ts';
 import type { LiteralGiven } from './literal-sources.ts';
 
@@ -260,8 +261,8 @@ function givesKeysOf(
 ): boolean {
   const { typeRules: rules } = context.checker;
   return sameNormalForm(
-    unionOf([...named, rules.keysOf(subject, [])], rules),
-    rules.keysOf(target, []),
+    unionOf([...named, rules.keysOf(subject, []) ?? errorType], rules),
+    rules.keysOf(target, []) ?? errorType,
   );
 }
 

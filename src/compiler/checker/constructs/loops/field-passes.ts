@@ -115,7 +115,7 @@ function fieldPassesOver(
     return [noFieldPass];
   }
   const keys = keysOf(checker, subject, []);
-  if (keys.kind === 'error') {
+  if (keys === undefined || keys.kind === 'error') {
     return undefined;
   }
   const domain = partitionKeys(keys);

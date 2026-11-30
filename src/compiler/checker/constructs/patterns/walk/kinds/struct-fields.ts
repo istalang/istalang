@@ -39,7 +39,7 @@ function isStructNotKnown(context: BodyContext, type: Type): boolean {
   return (
     type.kind !== 'error' &&
     context.checker.fieldsOf(type) === undefined &&
-    context.checker.typeRules.keysOf(type, []).kind !== 'error'
+    (context.checker.typeRules.keysOf(type, []) ?? errorType).kind !== 'error'
   );
 }
 
@@ -92,8 +92,8 @@ function fieldTypeNamed(taking: Reporting, part: ValuePart, name: Identifier): T
  */
 function restType(rules: TypeRules, of: Type, named: readonly string[], rest: RestPattern): Type {
   const keys = rules.keysOf(of, named);
-  if (keys.kind === 'error') {
-    return keys;
+  if (keys === undefined || keys.kind === 'error') {
+    return errorType;
   }
   const value = keyedFieldType(rules, of, keyParameter(rest, keys));
   return rules.mappedType({ origin: rest, named: [], parameter: rest, keys, value });

@@ -17,7 +17,7 @@ import { structConstraintText } from '../../parts/struct-constraint.ts';
 import { typeText } from '../../text/type-text.ts';
 import { membersOf, type Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
-import { neverType } from '../../type/primitives.ts';
+import { errorType, neverType } from '../../type/primitives.ts';
 import { structConstraintsOn } from '../known-constraints.ts';
 import { isKeyWithin } from './struct-keys.ts';
 
@@ -43,7 +43,7 @@ describe('an open mapped record', () => {
     });
     const checked = checkedApart(p);
     const [m] = parameterTypesOf(checked, p, 'probe') as [Type];
-    const keys = checked.typeRules.keysOf(m, []);
+    const keys = checked.typeRules.keysOf(m, []) ?? errorType;
     expect(
       membersOf(keys).map((key) => {
         const field = checked.typeRules.fieldType(m, key);
@@ -86,7 +86,7 @@ describe('a concrete record row', () => {
             .map((field) => literalType(field.name)),
           rules,
         );
-        const keys = rules.keysOf(record, without);
+        const keys = rules.keysOf(record, without) ?? errorType;
         expect(
           sameNormalForm(keys, expected),
           `keyof(${typeText(record)}) without ${without.join(',')}`,
@@ -106,7 +106,7 @@ describe('an open record row', () => {
   const open = checkedApart(program);
   const [s] = parameterTypesOf(open, program, 'shaped') as [Type];
   const withouts = [[], ['x'], ['y'], ['x', 'y'], ['z', 'x'], ['x', 'y', 'z']];
-  const domains = withouts.map((without) => open.typeRules.keysOf(s, without));
+  const domains = withouts.map((without) => open.typeRules.keysOf(s, without) ?? errorType);
 
   it('keeps its constraint names before the keys beyond them, minus the exclusions', () => {
     expect(domains.map(typeText)).toEqual([

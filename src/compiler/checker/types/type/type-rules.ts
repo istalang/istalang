@@ -46,22 +46,21 @@ export interface TypeRules {
   /**
    * The associated type `name` of `of` (§5.2): a known type's own, substituted and written through
    * it; on a type not known yet, the opaque type naming it (`AssociatedOfType`), when one of its
-   * constraints requires it. As `fieldType`, undefined when `of` has none, and the error type when
-   * it is read through a mistake: the error type, or a bound standing for one.
+   * constraints requires it. As `fieldType` and `keysOf`, undefined when `of` has none, and the error
+   * type when it is read through a mistake: the error type, or a bound standing for one.
    */
   readonly associatedType: (of: Type, name: string) => Type | undefined;
   /**
    * The type of the field `key` names in `of` (§8.1): a known struct's field's, a struct type
-   * not known yet's opaque `FieldOfType`; undefined when `of` has no such field, the error type
-   * for an error.
+   * not known yet's opaque `FieldOfType`.
    */
   readonly fieldType: (of: Type, key: Type) => Type | undefined;
   /**
    * The keys of `of` but those `without` names (§5.2): a known struct type's field names as a union
    * of String literals, `Never` for none; a struct type not known yet's, the literals its
-   * constraints name beside the opaque `KeysType` of the others; the error type for no struct.
+   * constraints name beside the opaque `KeysType` of the others.
    */
-  readonly keysOf: (of: Type, without: readonly string[]) => Type;
+  readonly keysOf: (of: Type, without: readonly string[]) => Type | undefined;
   /**
    * The mapped struct type of `parts` (§5.2), its value read through `outer` too: once its keys
    * are String literals, the shape of its named fields and one per key, the key and `outer`

@@ -203,6 +203,16 @@ describe('checking is total', () => {
       text: 'trait Link:\n  type Child is Link & struct { next: Self.Child.Child }\n  type K is struct { k: keyof(Self.Child) }\n',
       codes: [5137],
     },
+    {
+      name: "a key given where keyof reads an associated type whose bound is a cycle's mistake",
+      text: 'trait Link { type Child is Link & struct { next: Self.Child.Child } }\nfn f<X is Link>(l: X) -> keyof(X.Child): "next"\n',
+      codes: [5137],
+    },
+    {
+      name: "a key read where keyof reads an associated type whose bound is a cycle's mistake",
+      text: 'trait Link { type Child is Link & struct { next: Self.Child.Child } }\nfn f<X is Link>(k: keyof(X.Child)) -> Int: k\n',
+      codes: [5137],
+    },
     ...[
       'struct { [_]: Int } & struct { [_]: Undeclared }',
       'struct { [_]: Undeclared } & struct { [_]: Int }',
