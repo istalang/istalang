@@ -14,7 +14,7 @@ import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { candidatesOf } from '../../../resolution/choosing/members/keyed-indexes.ts';
 import type { NamedMembers } from '../../../resolution/choosing/members/member-meaning.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { namedType } from '../../../types/written/names/named-types.ts';
+import { accessOwner } from '../../../types/written/names/named-types.ts';
 import { type CalledRead, readGetter, readKeyed } from '../access/getter-reads.ts';
 import { callClash, readsThroughNamespace, valuedMember } from '../access/member-access.ts';
 import { stops } from '../stopped-operations.ts';
@@ -32,7 +32,7 @@ function calleeRead(context: BodyContext, node: Call): CalleeRead {
       return isMissingName(callee.member) ||
         readsThroughNamespace(context, callee) ||
         context.entityOf(callee.member) !== undefined ||
-        namedType(context, callee.target) !== undefined
+        accessOwner(context, callee) !== undefined
         ? { kind: 'named' }
         : { kind: 'member', access: callee };
     default:
