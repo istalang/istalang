@@ -4,10 +4,11 @@
  * alike in whatever order its entries are asked.
  */
 
+import { readFileSync } from 'node:fs';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { brokenText } from '../../../test/broken.ts';
-import { runPrograms } from '../../../test/corpus/programs.ts';
+import { corpusDirectory, runPrograms } from '../../../test/corpus/programs.ts';
 import { specExamples } from '../../../test/corpus/spec-examples.ts';
 import { subsetSource } from '../../../test/subset.ts';
 import { slowTestTimeout } from '../../../test/timeouts.ts';
@@ -19,6 +20,45 @@ import {
 } from './check.test-kit.ts';
 
 const corpusTexts = runPrograms.map((program) => program.text);
+
+const corpusFile = (path: string) => `${corpusDirectory}${path}`;
+
+const selfReadingPrelude =
+  'trait Tr<X> { fn tr(self: Self) -> X }\nstruct Box<T> { value: T }\nstruct Pair<A, B> { a: A, b: B }\n';
+
+/** Where a declaration's own fact may be written so it names what it bounds, as `self` spells it. */
+const selfReadingPositions = [
+  { name: 'a default', self: 'P', declaration: (f: string) => `struct D<P = ${f}> { p: P? }` },
+  {
+    name: 'a member union',
+    self: 'P',
+    declaration: (f: string) => `fn m<P in ${f} | "x">(p: P) -> Int: 0`,
+  },
+  {
+    name: 'a trait bound',
+    self: 'P',
+    declaration: (f: string) => `fn b<P is Tr<${f}>>(p: P) -> Int: 0`,
+  },
+  {
+    name: 'a struct bound',
+    self: 'P',
+    declaration: (f: string) => `fn s<P is struct { a: Int, f: ${f} }>(p: P) -> Int: 0`,
+  },
+  {
+    name: 'an associated bound',
+    self: 'Self.P',
+    declaration: (f: string) => `trait A { type P is struct { a: Int, f: ${f} } }`,
+  },
+  {
+    name: 'a case pattern',
+    self: 'T',
+    declaration: (f: string) =>
+      `type C<D> = match D:\n  case Pair<infer T, ${f}>: T\n  case _: Int\nfn c(x: C<Pair<Int, Int>>) -> Int: 0`,
+  },
+] as const;
+
+/** How a fact may name what it bounds, `P` standing for it. */
+const selfReadingForms = ['P', 'keyof(P)', 'P["a"]', 'P | Int', 'any(Tr<P>) | P', 'P.A.A'];
 
 describe('checking is total', () => {
   const modules = specExamples.filter((example) => example.form === 'module').map((e) => e.code);
@@ -63,10 +103,31 @@ describe('checking is total', () => {
       codes: [],
     },
     {
-      // The read that needs the bound is told too: `Self.Child` has no `Child` while it is unknown.
+      // Here and below, the read that needs the bound is told too: while the bound is unknown,
+      // `Self.Child` has no `Child` and `S` no keys.
       name: "an associated type's bound reading its own bound",
       text: 'trait Link { type Child is Link & struct { next: Self.Child.Child } }\n',
       codes: [5132, 5137],
+    },
+    {
+      name: "a struct bound reading its own parameter's field",
+      text: 'fn g<S is struct { a: Int, b: S["a"] }>(s: S) -> Int: 0\n',
+      codes: [5137, 5160],
+    },
+    {
+      name: "a struct bound reading its own parameter's keys",
+      text: 'fn g<T is struct { a: keyof(T) }>(t: T) -> Int: 0\n',
+      codes: [5137, 5160],
+    },
+    {
+      name: 'a struct bound naming its own parameter whole',
+      text: 'fn g<T is struct { next: T? }>(t: T) -> Int: 0\n',
+      codes: [],
+    },
+    {
+      name: "a trait bound needing its own parameter's bound",
+      text: 'trait Into<X> { fn into(self: Self) -> X }\nfn g<T is Into<any(Into<T>) | T>>(t: T) -> Int: 0\n',
+      codes: [5137],
     },
   ])('checks a declaration reading itself: $name', ({ text, codes }) => {
     expect(reportedCodes(text)).toEqual(codes);
@@ -74,7 +135,21 @@ describe('checking is total', () => {
 
   it.each([
     'struct Box<T> { value: T }\nstruct Tree { value: Box<Int> }\ntype TreeData<D> = match D:\n  case Box<infer T[: T\n  case struct: { [F in keyof(D)]: TreeData<D[F]> }\nfn sum(t: TreeData<Tree>) -> Int: 1\n',
+    // A comment cuts the line, so the rest of the function joins `S`'s own bound.
+    readFileSync(corpusFile('computed/loops-comprehensions-rest.ista'), 'utf8').replace(
+      'fn collect<S is struct {',
+      'fn collect<S is struct { # c',
+    ),
   ])('explains a broken declaration reading itself: %#', (text) => {
+    expect(unexplainedErrorTypes(text)).toEqual([]);
+  });
+
+  it.each(
+    selfReadingPositions.flatMap((position) =>
+      selfReadingForms.map((form) => ({ name: `${position.name}: ${form}`, position, form })),
+    ),
+  )('explains a declaration reading itself at $name', ({ position, form }) => {
+    const text = `${selfReadingPrelude}${position.declaration(form.replaceAll('P', position.self))}\n`;
     expect(unexplainedErrorTypes(text)).toEqual([]);
   });
 
