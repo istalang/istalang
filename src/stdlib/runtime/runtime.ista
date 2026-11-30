@@ -3,9 +3,6 @@
 # for live code, the runtimes that run ista code in contexts, instances named by key in the host's
 # store.
 #
-# `commit` returns an already-resolved future, so `await runtime.commit()` commits without
-# waiting (§14).
-#
 # Jobs (§14) are Istalang over a context constant, with no state of the runtime's own. A context's
 # jobs wait in an inbox, sent at the commit, and each stays among the unanswered until its result
 # commits. A runtime's live loop serves every instance it drives, each through calls into it: it
@@ -42,7 +39,10 @@ extern fn id() -> String
 # The content hash of the program the instance runs, fixed for its life (§14).
 extern fn version() -> String
 
-extern ista fn commit() -> Future<Unit, "ista">
+# Commits without waiting: every ista `await` commits (§14), and this one's future has nothing left
+# to do.
+ista async fn commit():
+  return
 
 # Runs `f` as an instance of its own and waits for its end (§17.1): `f`'s result, or its panic as an
 # `Err`. The panic also terminates that instance at once, disposing what it holds, so no operator

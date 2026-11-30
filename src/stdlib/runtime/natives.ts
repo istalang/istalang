@@ -1,7 +1,6 @@
 /**
  * The `runtime` module's natives (runtime.ista): the instance's name and version, read from the
- * call's context; `commit()`, a future that is already resolved, so awaiting it commits without
- * waiting (§14); the spawn behind `isolate`, an instance a panic terminates at once (§17.1); and the
+ * call's context; the spawn behind `isolate`, an instance a panic terminates at once (§17.1); and the
  * host's store, the runtimes over it and calls into their contexts, a live run's
  * (runtime/run/capabilities.ts).
  */
@@ -16,17 +15,15 @@ import type {
   WithInstances,
 } from '../../runtime/natives/instance-capabilities.ts';
 import { Panic } from '../../runtime/natives/panic.ts';
-import type { WithFutures } from '../../runtime/natives/run-capabilities.ts';
 import { futureKey, knownTypeKey } from '../std-module.ts';
 import { arrayOf, given, int, text } from '../values/arguments.ts';
 import { declaredResult, resultTypeArgument } from '../values/results.ts';
 
 export const runtimeNatives = (
   keys: NativeKeys,
-): Natives<NativeContext & WithFutures & WithInstances & WithContexts> => ({
+): Natives<NativeContext & WithInstances & WithContexts> => ({
   [keys.of('id')]: (_arguments, context) => context.instance,
   [keys.of('version')]: (_arguments, context) => context.version,
-  [keys.of('commit')]: (_arguments, context) => context.futures.resolved(null),
   [keys.of('_raise', knownTypeKey(wellKnown.error))]: ([error], context) => {
     const field = (name: string) => text(fieldValueOf(context.types, error, name));
     throw new Panic(field('message'), { trace: field('trace') });
