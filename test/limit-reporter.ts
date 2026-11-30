@@ -7,7 +7,8 @@
  * A suite's hooks took its duration less its children's, both measured in the worker: hook events
  * reach a reporter throttled into packs, so a synchronous hook would read as instant timed here. The
  * reported API gives no suite's duration, so the walk reads the runner's tasks. Their limit is the
- * largest of the tests they set up (timeouts.ts).
+ * largest of the tests they set up (timeouts.ts). Under `describe.concurrent` the children's
+ * durations overlap and add up to more than the suite's, so a slow hook there goes unreported.
  */
 
 import {
@@ -71,7 +72,7 @@ export class LimitReporter implements Reporter {
       nearLimits(experimental_getRunnerTask(each)),
     )) {
       this.#logger?.warn(
-        `${name} took ${Math.round(duration)} ms of its ${limit} ms limit, past a third: make it faster, slice it, or give it the longer limit (test/timeouts.ts).`,
+        `${name} took ${Math.round(duration)} ms of its ${limit} ms limit, more than ${Math.round(nearLimitShare * 100)}%: make it faster, slice it, or give it the longer limit (test/timeouts.ts).`,
       );
     }
   }
