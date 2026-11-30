@@ -12,8 +12,9 @@
 import type { Bindings } from '../../../../binder/bindings.ts';
 import type { Entity } from '../../../../binder/entities/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
-import type { NamedType } from '../../../../syntax/types/index.ts';
+import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';
 
 /** A named type's path split: its name and what that denotes, and the associated types past it. */
 interface NamedPath {
@@ -33,4 +34,21 @@ export function namedPathOf(bindings: Bindings, module: ModuleId, node: NamedTyp
     entity: name === undefined ? undefined : bindings.entityOf(module, name),
     members: node.path.slice(named),
   };
+}
+
+/**
+ * Whether `node`, written in `module`, is a bare use of `parameter`: its name alone, with no type
+ * arguments and no associated type read past it.
+ */
+export function namesBare(
+  bindings: Bindings,
+  module: ModuleId,
+  node: TypeNode,
+  parameter: TypeParameter,
+): boolean {
+  if (node.kind !== 'NamedType' || node.typeArguments.length > 0) {
+    return false;
+  }
+  const { entity, members } = namedPathOf(bindings, module, node);
+  return members.length === 0 && entity?.kind === 'type' && entity.declaration === parameter;
 }

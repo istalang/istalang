@@ -43,7 +43,7 @@ import { inferTypesIn } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { isMatchAlias } from '../../../types/type/computed-types.ts';
-import { namedPathOf } from '../../../types/written/names/named-paths.ts';
+import { namedPathOf, namesBare } from '../../../types/written/names/named-paths.ts';
 import { type AliasReference, componentThrough } from './alias-cycles.ts';
 import {
   guardedStanding,
@@ -172,16 +172,8 @@ export class AliasRecursions {
       typeArguments.length === own.length &&
       this.ownParametersOf(to).length === own.length &&
       typeArguments.every((argument, index) => {
-        if (argument.kind !== 'NamedType') {
-          return false;
-        }
-        const { entity, members: path } = namedPathOf(bindings, module, argument);
-        return (
-          path.length === 0 &&
-          argument.typeArguments.length === 0 &&
-          entity?.kind === 'type' &&
-          entity.declaration === own[index]
-        );
+        const parameter = own[index];
+        return parameter !== undefined && namesBare(bindings, module, argument, parameter);
       });
     return edges.find(({ from, node, to }) => from === owner && !passesOwn(node, to))?.node;
   }
