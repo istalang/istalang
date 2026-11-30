@@ -44,6 +44,11 @@
  *   reports nothing (`UseSite.report`). A search can recurse without end, when a witness needs
  *   the same constraint again for a type as large or larger; it is bounded, and one that reaches
  *   the bound is reported as such at the root use site.
+ * - One failure is a witness's own and is reported as such: a witness chosen whose type parameters
+ *   its requirement leaves open asks for its type arguments (`cannotInfer`), as a call would
+ *   (§8.2), at the site needing the constraint, rather than reading as the type falling short. The
+ *   function chosen is the type's witness, so naming what it lacks tells the author more than
+ *   "doesn't satisfy"; a candidate tried and passed over still reports nothing.
  */
 
 import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
