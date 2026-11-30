@@ -492,7 +492,7 @@
       // One folder per std module that has natives, beside the registry and loader files.
       "src/stdlib=22",
       // One catalog split by code block; every part's one user is index.ts.
-      "src/compiler/checker/diagnostics=11"
+      "src/compiler/checker/diagnostics=15"
     ],
     "max-exports-for": [
       // The one path home: its syntax, where a module lies, resolving through mounts, simplifying.

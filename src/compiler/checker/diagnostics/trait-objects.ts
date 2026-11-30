@@ -1,0 +1,49 @@
+/**
+ * The checker's diagnostics of trait objects, codes 5150–5159 (§8.2): `any` types, the traits they
+ * take, and values converted into them or matched out of them. A part of the checker's one catalog
+ * (index.ts).
+ */
+
+export const traitObjectTemplates = {
+  notObjectSafe: {
+    code: 5150,
+    message: (trait: string, reason: string) =>
+      `'any' can't take ${trait}: its value's own type is known only when it runs, but ${reason}.`,
+  },
+  repeatedTrait: {
+    code: 5151,
+    message: (trait: string) => `${trait} is already among this 'any' type's traits.`,
+  },
+  genericDowncast: {
+    code: 5154,
+    message: (name: string) =>
+      `'${name}' is generic, and a pattern gives no type arguments, so an 'any' value, or one of a type parameter, which an instantiation may make one, can't be matched against it (§11.3).`,
+  },
+  notDowncast: {
+    code: 5155,
+    message: () =>
+      "An 'any' value is matched by a pattern naming its value's own type: a type, a variant qualified by its enum, or '_'.",
+  },
+  requiredFieldChanged: {
+    code: 5152,
+    message: (field: string) =>
+      `'${field}' is a field a trait requires, read through an 'any' value or a type parameter, so it can't change: only the value's own type has the field.`,
+  },
+  readOnlyPart: {
+    code: 5153,
+    message: (part: string, type: string, through: 'meet' | 'difference' | 'variant') => {
+      switch (through) {
+        case 'meet':
+          return `'${part}' is read through a part of ${type}, so it can't change: a part leaving it open may be narrowed by its instance, and a field changes through a meet only where every part names it (§8.1).`;
+        case 'difference':
+          return `'${part}' of ${type} can't change: a write could make the value one the difference takes out (§4.2).`;
+        case 'variant':
+          return `'${part}' is a field of a variant of ${type}, read where a test proved the variant, so it can't change: a variant's fields are read-only (§5.3).`;
+        default: {
+          const unhandled: never = through;
+          return unhandled;
+        }
+      }
+    },
+  },
+} as const;
