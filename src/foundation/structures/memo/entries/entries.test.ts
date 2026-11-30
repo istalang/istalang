@@ -301,28 +301,6 @@ describe('entries', () => {
     expect(table.computed(0)).toBeUndefined();
   });
 
-  it('drop the notes a member made itself where its table says so, keeping its report', () => {
-    const entries = new Entries<string>();
-    const silent: EntryTable<string, number, number> = entries.table<number, number>({
-      name: 'silent members',
-      compute: (key): number => {
-        entries.note(`made ${key}`);
-        return loud.get(key);
-      },
-      cyclic: { standIn: () => -1, dropsMemberNotes: true },
-    });
-    const loud: EntryTable<string, number, number> = entries.table<number, number>({
-      name: 'reporting members',
-      compute: (key): number => {
-        entries.note(`made by the other ${key}`);
-        return silent.get(key);
-      },
-      cyclic: { standIn: () => -1, reportMember: (key) => entries.note(`cycle ${key}`) },
-    });
-    silent.get(0);
-    expect(silent.notesFrom(0).toSorted()).toEqual(['cycle 0', 'made by the other 0']);
-  });
-
   it('say an entry is running while it computes and while it is taken over, and not after', () => {
     const outerRunning: boolean[] = [];
     let value = 0;

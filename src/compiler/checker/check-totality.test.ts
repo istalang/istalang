@@ -170,6 +170,17 @@ describe('checking is total', () => {
       codes: [5137],
     },
     {
+      // A cycle's report is one diagnostic among its members' own, which stay.
+      name: 'an alias cycle beside a wrong argument count',
+      text: 'type Id<T> = T\ntype A = Id<A, Int>\n',
+      codes: [5020, 5106],
+    },
+    {
+      name: 'a struct bound cycle beside a wrong argument count',
+      text: 'fn g<S is struct { a: Int, b: Array<S["a"], Int> }>(s: S) -> Int: 0\n',
+      codes: [5020, 5137],
+    },
+    {
       name: 'a struct bound naming its own parameter whole',
       text: 'fn g<T is struct { next: T? }>(t: T) -> Int: 0\n',
       codes: [],

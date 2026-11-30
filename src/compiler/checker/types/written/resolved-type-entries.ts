@@ -21,9 +21,8 @@ export function resolvedTypesOf(checker: CheckerContext): ResolvedTypes {
     name: 'resolved types',
     compute: (node, module) => resolveTypeNode(checker, module, node),
     equal: sameNormalFormSpelled,
-    // A cycle entered at a written node before the declaration it reaches, or a node read while
-    // its declaration's bound needs it: the declaration's table reports the cycle, so the node
-    // answers the error type and says nothing more (`Self.Child.Child`, `S["a"]` in `S`'s bound).
-    cyclic: { standIn: () => errorType, dropsMemberNotes: true },
+    // A cycle entered at a written node before the declaration it reaches: the declaration's own
+    // table reports the cycle, so the node's answer stays silent.
+    cyclic: { standIn: () => errorType },
   });
 }

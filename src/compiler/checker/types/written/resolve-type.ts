@@ -76,7 +76,7 @@ import { isFnType, typeOfEntity } from './names/entity-types.ts';
 import { namedPathOf } from './names/named-paths.ts';
 import { patternCoverOf } from './patterns/pattern-forms.ts';
 import { constrainArguments, noteConstraints, typeArgumentsFor } from './type-arguments.ts';
-import { type PassResolution, reportWritten, type Written } from './written.ts';
+import { boundReported, type PassResolution, reportWritten, type Written } from './written.ts';
 import { writtenLiteral } from './written-literals.ts';
 
 interface Resolution extends Written {
@@ -274,7 +274,7 @@ function associatedAt(resolution: Resolution, owner: Type, name: Identifier): Ty
     owner.kind === 'nominal'
       ? ownAssociatedType(owner, name.text) !== undefined
       : type.kind !== 'error';
-  if (!declared && owner.kind !== 'error' && !isMissingName(name)) {
+  if (!(declared || isMissingName(name) || boundReported(checker, owner))) {
     reportWritten(
       resolution,
       checkerDiagnostics.noAssociatedType(name.span, typeText(owner), name.text),
