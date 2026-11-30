@@ -20,13 +20,9 @@
  */
 
 import { test as it } from 'vitest';
+import { built } from '../../../test/built-modules.test-kit.ts';
 import decimalTests from '../../stdlib/decimal/decimal.test.ista';
 import preludeTests from '../../stdlib/prelude/prelude.test.ista';
-
-/** The built module at `path` under `dist/`, typed as its source. */
-async function built<Module>(path: string): Promise<Module> {
-  return (await import(new URL(`../../../dist/${path}`, import.meta.url).href)) as Module;
-}
 
 const { Workspace } = await built<typeof import('./workspace.ts')>(
   'editor/language-service/workspace.js',
