@@ -61,8 +61,9 @@ describe('checking is total', () => {
     expect(reported(text).codes).toEqual(codes);
   });
 
-  it('never throws on a constant read whose value is left out', () => {
-    expect(() => reported('const one: (Int,) =\nconst back: Int = one')).not.toThrow();
+  it('reports only the parser on a constant whose value is left out, read or not', () => {
+    expect(reported('const one: (Int,) =\n').codes).toEqual([2010]);
+    expect(reported('const one: (Int,) =\nconst back: Int = one').codes).toEqual([2010]);
   });
 
   it('never throws on broken programs', { timeout: slowTestTimeout }, () => {
