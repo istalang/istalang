@@ -195,6 +195,10 @@
       "src/editor/language-service/workspace.ts"
     ],
     "unit": [
+      // Design decision 9 (docs/work/done/ir-first/design.md): derived codecs are one module's, so
+      // how a derived codec instance is recognized, and which way it goes, stays beside the codec
+      // calls rather than in own-entries.ts, its one asker.
+      "src/compiler/lowering/synthesized/boundary/codec-calls.ts",
       // The package system's pure core (proposal 18), one feature kept whole beneath its two
       // drivers: the loader (project/) and the package manager (cli/commands/packages/).
       "src/packages",
