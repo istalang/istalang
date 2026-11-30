@@ -508,6 +508,9 @@
       "src/compiler/parser/cursor/regions.ts=11",
       // The Type union, its variants and their constructors: normalized at construction, in one place.
       "src/compiler/checker/types/type/index.ts=46",
+      // One rule (§5.2, §5.3): fields read as one function's parameters, beside the written rows
+      // they come from, all of them, a struct's one or a variant's by name.
+      "src/compiler/syntax/declarations/field-defaults.ts=11",
       // The named primitives: a constant per name, its constructor and predicate.
       "src/compiler/checker/types/type/primitives.ts=11",
       // One interned Kleene vocabulary: values and combinators change together.

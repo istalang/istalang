@@ -29,6 +29,7 @@ import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import {
   type FieldedDeclaration,
+  writtenFieldGroupOf,
   writtenFieldGroups,
 } from '../../../../syntax/declarations/field-defaults.ts';
 import type { DeclaredField, Field } from '../../../../syntax/declarations/fields.ts';
@@ -158,11 +159,7 @@ export class Layouts {
       return this.fieldNamed(unfolded(type), name);
     }
     if (type.kind === 'anonymous') {
-      return positioned(
-        memo(this.#laidOut, type.fields, () => inFieldOrder(type.fields)),
-        name,
-        (field) => field,
-      );
+      return positioned(type.fields, name, (field) => field);
     }
     if (type.kind !== 'nominal' || type.entity.declaration.kind !== 'StructDeclaration') {
       return undefined;
@@ -170,9 +167,7 @@ export class Layouts {
     const { declaration } = type.entity;
     const named = memo(namedFields, declaration, () =>
       inFieldOrder(
-        (
-          writtenFieldGroups(declaration)[0] ?? unreachable('A struct declares one field group.')
-        ).fields.map((field) => ({ name: field.name.text, field })),
+        writtenFieldGroupOf(declaration).fields.map((field) => ({ name: field.name.text, field })),
       ),
     );
     return positioned(named, name, ({ field }) =>
