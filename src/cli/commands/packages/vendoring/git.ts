@@ -17,6 +17,7 @@
  * A commit is fetched into a bare repository of its own, named by `--git-dir` so no inherited
  * `GIT_DIR` redirects it, and read from its object store, never checked out: no hook, filter or
  * line-ending conversion touches the bytes, and a symbolic link stays an entry the caller judges.
+ * That repository is thrown away once read, so git's automatic maintenance after a fetch is off.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -90,6 +91,8 @@ function git(
       [
         '-c',
         'protocol.allow=never',
+        '-c',
+        'maintenance.auto=false',
         ...protocols.flatMap((protocol) => ['-c', `protocol.${protocol}.allow=always`]),
         ...args,
       ],
