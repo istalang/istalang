@@ -14,7 +14,7 @@ import type { Value } from '../../definition/values/values.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { stdNatives } from '../../stdlib/natives.ts';
 import { ManualClock } from '../clock.ts';
-import type { InvocationEnd } from '../run/instances/instances.ts';
+import type { ContextCallEnd } from '../run/instances/instances.ts';
 import { Future } from '../run/objects/future.ts';
 import {
   type RecordingStore,
@@ -93,6 +93,21 @@ describe('a context', () => {
     const waitingAnHour = opening('  await time.delay(1h)', '  0');
     expect(await startToEnd(next, waitingAnHour)).toEqual({ kind: 'finished', outcome: '0' });
     expect(next.runtime.inspect('o1').state).toMatchObject({ kind: 'waiting', until: undefined });
+  });
+
+  it('answers a call from another program with an Err, running none of its code there (§14)', async () => {
+    const store = recordingStore();
+    await startToEnd(testRuntime({ store }), purchase);
+    const callingLater = opening(
+      '  const before = 0',
+      '  match await rt.call("o1") purchase(Order{id: "o1", amount: 21}):',
+      '    case Ok(value): value + before',
+      '    case Err(_): -1',
+    );
+    expect(await startToEnd(testRuntime({ store }), callingLater)).toEqual({
+      kind: 'finished',
+      outcome: '-1',
+    });
   });
 
   it('resumes at once where its timer is due as Runtime.open awaits, with no other live wait', async () => {
@@ -205,10 +220,10 @@ describe('a context', () => {
     const host = world.liveRun(program, 'host', () => undefined);
     // An open runtime has the world run the store's work: its instances' timers.
     world.open(host, new Future(host.newId()), () => null);
-    const invoked = async (instance: string, entry: string): Promise<InvocationEnd> => {
+    const invoked = async (instance: string, entry: string): Promise<ContextCallEnd> => {
       const function_ = program.definition.functions.findIndex(({ name }) => name === entry);
       const closure: Value = { kind: 'closure', function: function_, captures: [] };
-      let ended: InvocationEnd | undefined;
+      let ended: ContextCallEnd | undefined;
       world.invokeIn(host, instance, { closure, passed: [], hears: () => true }, (end) => {
         ended = end;
       });

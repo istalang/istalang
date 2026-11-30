@@ -23,6 +23,7 @@ import type { ContextCall } from '../natives/instance-capabilities.ts';
 import { instanceSeed, seedBytes } from '../random-draws.ts';
 import type { RunSeams } from '../run/externs.ts';
 import {
+  type ContextCallEnd,
   Instance,
   type InstanceEnd,
   type InvocationEnd,
@@ -137,8 +138,11 @@ export class DurableWorld implements World {
     );
   };
 
-  /** Makes `into` in the context `key` (§17.1); `answer` is told how it ended as the context commits. */
-  invokeIn(caller: Run, key: string, into: CallInto, answer: (end: InvocationEnd) => void): void {
+  /**
+   * Makes `into` in the context `key` (§17.1); `answer` is told how it ended as the context commits,
+   * or at once when the context runs another program than `caller`'s.
+   */
+  invokeIn(caller: Run, key: string, into: CallInto, answer: (end: ContextCallEnd) => void): void {
     // Only a live run calls into a context, the call rule keeping ista code from its natives
     // (proposal 8, Rule 2), which it makes with the run's program and options (§17.1, §18).
     const { program, options } =
@@ -152,6 +156,10 @@ export class DurableWorld implements World {
         seed: instanceSeed(this.binding.seed, { kind: 'context', key }),
         crashEveryAwait: options.crashEveryAwait ?? false,
       });
+    if (context.program.hash !== program.hash) {
+      answer({ kind: 'otherProgram', instance: key });
+      return;
+    }
     const sent = { ...into, closure: copied(into.closure), passed: into.passed.map(copied) };
     const answered = (end: InvocationEnd) => {
       if (end.kind === 'returned') {
