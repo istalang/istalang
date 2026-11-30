@@ -5,8 +5,10 @@
  * syntax, commands) has one home, the LSP provider.
  *
  * Every field beyond `name` and `kind` is optional and absent means the editor's default: the name
- * is inserted, nothing follows, items sort by name, none is preselected.
+ * is inserted over the editor's word, nothing follows, items sort by name, none is preselected.
  */
+
+import type { Span } from '../../../../foundation/text/span.ts';
 
 /** `type` is a type of no kind of its own here: an alias, or one the binder doesn't tell apart. */
 export type CompletionKind =
@@ -35,6 +37,8 @@ export interface Completion {
   readonly documentation?: string;
   /** What accepting the item writes in place of the name being typed. */
   readonly insert?: Insertion;
+  /** The text before the cursor accepting the item replaces; absent, the editor's word there. */
+  readonly replaces?: Span;
   /** What the editor asks for once the item is accepted. */
   readonly next?: FollowUp;
   readonly rank?: Rank;

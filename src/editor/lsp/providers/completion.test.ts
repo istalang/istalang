@@ -5,8 +5,15 @@
 
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { CompletionRequest, CompletionTriggerKind } from 'vscode-languageserver/node';
+import {
+  type CompletionItem,
+  CompletionRequest,
+  CompletionTriggerKind,
+  TextEdit,
+} from 'vscode-languageserver/node';
 import { corpusDirectory } from '../../../../test/corpus/programs.ts';
+import { createSourceText } from '../../../foundation/text/source-text.ts';
+import { rangeOf, spanOf } from '../locations.ts';
 import { connectedClient } from '../server.test-kit.ts';
 
 describe('completion a typed character asks for', () => {
@@ -26,5 +33,44 @@ describe('completion a typed character asks for', () => {
     expect(await labels(6, 7, '{')).toEqual(['second']);
     expect(await labels(6, 16, ',')).toEqual(['second']);
     expect(await labels(5, 15, ',')).toEqual([]);
+  });
+});
+
+describe("an accepted item replaces what it completes, not the editor's word", () => {
+  /**
+   * The text `lines` make once the item labelled `label` at their end is accepted by its text edit;
+   * the text as it was for an item with none, and undefined for no such item.
+   */
+  async function accepted(lines: readonly string[], label: string): Promise<string | undefined> {
+    const own = await connectedClient(corpusDirectory);
+    const uri = pathToFileURL(`${corpusDirectory}run/replaced-text.ista`).href;
+    const source = createSourceText(uri, lines.join('\n'));
+    await own.open(uri, source.text);
+    const items = await own.connection.sendRequest(CompletionRequest.type, {
+      textDocument: { uri },
+      position: rangeOf(source, { start: source.text.length, end: source.text.length }).start,
+    });
+    const item = (Array.isArray(items) ? items : (items?.items ?? [])).find(
+      (each: CompletionItem) => each.label === label,
+    );
+    const edit = item?.textEdit;
+    if (edit === undefined || !TextEdit.is(edit)) {
+      return item && source.text;
+    }
+    const { start, end } = spanOf(source, edit.range);
+    return `${source.text.slice(0, start)}${edit.newText}${source.text.slice(end)}`;
+  }
+
+  it("an import path's segment, `-` and all", async () => {
+    expect(await accepted(["import * as p from './panic-af"], 'panic-after-separators')).toBe(
+      "import * as p from './panic-after-separators",
+    );
+  });
+
+  it("a String literal's text", async () => {
+    const declared = ['fn f(mode: "read-only" | "read-write") -> Int:', '  1'];
+    expect(await accepted([...declared, 'const g = f("read-o'], 'read-only')).toBe(
+      [...declared, 'const g = f("read-only'].join('\n'),
+    );
   });
 });

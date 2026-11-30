@@ -49,11 +49,11 @@ const pathStarts = ['./', '../', '/'] as const;
 
 /** The paths going on from `written`, the path's text before the cursor. */
 export function modulePathsAt(cursor: Cursor, written: string): readonly Candidate[] {
-  const slash = written.lastIndexOf('/');
-  if (slash === -1) {
+  const segment = segmentStart(written);
+  if (segment === 0) {
     return pathStarts.map((name) => next(name, 'folder'));
   }
-  const folder = importPathOf(written.slice(0, slash + 1));
+  const folder = importPathOf(written.slice(0, segment));
   if (folder === undefined) {
     return [];
   }
@@ -66,6 +66,14 @@ export function modulePathsAt(cursor: Cursor, written: string): readonly Candida
   }
   const place = placeOf(cursor.checker.program, cursor.module, folder);
   return place === undefined ? [] : inFolder(place, importablePlaces(cursor));
+}
+
+/**
+ * Where the segment being written starts in `written`, the path's text before the cursor: after
+ * its last `/`; before any, the path's start, as what a path starts with is offered whole.
+ */
+export function segmentStart(written: string): number {
+  return written.lastIndexOf('/') + 1;
 }
 
 function next(name: string, to: 'module' | 'folder'): Candidate {
