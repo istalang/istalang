@@ -40,9 +40,7 @@ B5, B185 (+150), P2 (writes through a container element copy it out and back; qu
 
 ## Needs a human decision
 
-F7 (compensation-only `onExit`), F31 (declaration-time field/getter clash), B228 (§11.3 vs §7.1 on
-`let y = x`), B5 (own JSON reader or accept refusing duplicate keys), P11 (cancel, or gate a
-deterministic recompute count).
+Decided 2026-11-30: Q63 (`inPlace`), B231 (keep 5100; plus rule 5144, a type parameter named nowhere but its own declaration), F31 (report where declared), B228 (an un-annotated `let` starts as read; `=` widens), B5 (refuse duplicate keys), P11 (cancelled); all merged. Open: F7 (library `compensate` with `done()`, or a cancel-only `onExit` needing compiler and runtime work).
 
 ## The rest
 
