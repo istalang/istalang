@@ -28,6 +28,7 @@ import { typeParametersOf } from '../../../../syntax/declarations/type-parameter
 import type { Parameter } from '../../../../syntax/expressions/closures/parameters.ts';
 import {
   parameterSite,
+  patternCutShort,
   patternNamedType,
   writtenByReference,
 } from '../../../../syntax/expressions/closures/parameters.ts';
@@ -144,7 +145,7 @@ function checkGiven(
   if (node.defaultValue === undefined && defaultBefore && !node.isRest) {
     checker.report(module, checkerDiagnostics.defaultMissing(span, name));
   }
-  if (declared === undefined && node.defaultValue === undefined) {
+  if (declared === undefined && node.defaultValue === undefined && !patternCutShort(node)) {
     checker.report(module, checkerDiagnostics.parameterTypeMissing(span, name));
   }
 }

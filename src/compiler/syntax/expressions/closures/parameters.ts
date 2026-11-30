@@ -10,9 +10,9 @@
  */
 
 import type { Pattern } from '../../patterns/index.ts';
-import { targetNames } from '../../patterns/readings.ts';
+import { patternHead, targetNames, unparenthesizedPattern } from '../../patterns/readings.ts';
 import type { StructPattern } from '../../patterns/structs.ts';
-import type { Identifier, Invalid, NodeOf } from '../../tree/node.ts';
+import { cutShort, type Identifier, type Invalid, type NodeOf } from '../../tree/node.ts';
 import type { NamedType, TypeNode } from '../../types/index.ts';
 import { unparenthesizedType } from '../../types/readings.ts';
 import type { Expression } from '../index.ts';
@@ -56,11 +56,19 @@ export function writesType(parameter: Parameter): boolean {
  * type when it is written with one.
  */
 export function typingPattern(parameter: Parameter): StructPattern | undefined {
-  let { pattern } = parameter;
-  while (pattern?.kind === 'ParenthesizedPattern') {
-    ({ pattern } = pattern);
-  }
+  const pattern = unparenthesizedPatternOf(parameter);
   return pattern?.kind === 'StructPattern' ? pattern : undefined;
+}
+
+/** Whether `parameter`'s pattern names its type by a name cut short, which the parser reported. */
+export function patternCutShort(parameter: Parameter): boolean {
+  const pattern = unparenthesizedPatternOf(parameter);
+  const head = pattern === undefined ? undefined : patternHead(pattern);
+  return head !== undefined && cutShort(head.path);
+}
+
+function unparenthesizedPatternOf(parameter: Parameter): Pattern | undefined {
+  return parameter.pattern === undefined ? undefined : unparenthesizedPattern(parameter.pattern);
 }
 
 /** Whether `node` is written as taking a reference, `&T` (§7.3), parentheses aside. */
