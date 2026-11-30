@@ -2,10 +2,14 @@
  * How long a test may take, in two tiers. Suites of several worktrees run side by side: measured at
  * a load of about 20 on 12 cores, a test takes four to five times what it takes alone, and every
  * test took less than a third of its tier's limit. A test passing a third under that load is made
- * faster, split, or moved to the slow tier when its work is of that kind.
+ * faster, split, or moved to the slow tier when its work is of that kind; test/limit-reporter.ts
+ * warns of one.
  *
  * A hook takes the limit of the tests it sets up: its work is theirs, shared.
  */
+
+/** The share of its limit a test may take under load. */
+export const nearLimitShare = 1 / 3;
 
 /** Every test's limit (vitest.config.ts). */
 export const testTimeout = 20_000;
