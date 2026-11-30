@@ -14,8 +14,8 @@ import {
   CompletionItemKind,
   InsertTextFormat,
   MarkupKind,
+  type Range,
 } from 'vscode-languageserver/node';
-import type { SourceText } from '../../../foundation/text/source-text.ts';
 import { importableStdModules } from '../../../stdlib/stdlib-loader.ts';
 import { completionsAt } from '../../language-service/completion/index.ts';
 import {
@@ -38,15 +38,17 @@ export const completion: Provider = {
       const project = projects.of(params.textDocument.uri);
       const { workspace } = project;
       const at = documentOffset(project, params);
-      const source = at && workspace.treeOf(at.module)?.source;
-      return at === undefined || source === undefined
-        ? []
-        : completionsAt(workspace.program, at.module, at.offset, {
-            ...(params.context?.triggerCharacter === undefined
-              ? {}
-              : { trigger: params.context.triggerCharacter }),
-            stdModules: importableStdModules,
-          }).map((offered) => completionItem(offered, source));
+      if (at === undefined) {
+        return [];
+      }
+      const { items, replaces } = completionsAt(workspace.program, at.module, at.offset, {
+        ...(params.context?.triggerCharacter === undefined
+          ? {}
+          : { trigger: params.context.triggerCharacter }),
+        stdModules: importableStdModules,
+      });
+      const range = rangeOf(at.source, replaces);
+      return items.map((offered) => completionItem(offered, range));
     });
   },
 };
@@ -74,9 +76,10 @@ const followUps = {
   signatureHelp: { title: 'Signature help', command: 'editor.action.triggerParameterHints' },
 } as const satisfies Record<FollowUp, Command>;
 
-/** `offered`, written in `source`, as the protocol's item. */
-export function completionItem(offered: Completion, source: SourceText): CompletionItem {
-  const { name, kind, detail, documentation, next, rank, preselect, commit } = offered;
+/** `offered` as the protocol's item, written over `range` once accepted. */
+export function completionItem(offered: Completion, range: Range): CompletionItem {
+  const { name, kind, detail, documentation, insert, next, rank, preselect, commit } = offered;
+  const [newText, insertTextFormat] = written(insert ?? { kind: 'text', text: name });
   return {
     label: name,
     kind: kinds[kind],
@@ -84,7 +87,8 @@ export function completionItem(offered: Completion, source: SourceText): Complet
     ...(documentation === undefined
       ? {}
       : { documentation: { kind: MarkupKind.Markdown, value: documentation } }),
-    ...insertion(offered, source),
+    textEdit: { range, newText },
+    insertTextFormat,
     ...(next === undefined ? {} : { command: followUps[next] }),
     ...(rank === undefined ? {} : { sortText: sortText(rank, name) }),
     ...(preselect === undefined ? {} : { preselect }),
@@ -92,23 +96,7 @@ export function completionItem(offered: Completion, source: SourceText): Complet
   };
 }
 
-/**
- * What accepting the item writes: over the text it replaces, when the service says which, as a
- * text edit; else over the editor's word.
- */
-function insertion(
-  { name, insert, replaces }: Completion,
-  source: SourceText,
-): Pick<CompletionItem, 'insertText' | 'insertTextFormat' | 'textEdit'> {
-  if (insert === undefined && replaces === undefined) {
-    return {};
-  }
-  const [text, insertTextFormat] = written(insert ?? { kind: 'text', text: name });
-  return replaces === undefined
-    ? { insertText: text, insertTextFormat }
-    : { textEdit: { range: rangeOf(source, replaces), newText: text }, insertTextFormat };
-}
-
+/** What an insertion writes, and the protocol's format for it. */
 function written(insert: Insertion): readonly [text: string, format: InsertTextFormat] {
   return insert.kind === 'text'
     ? [insert.text, InsertTextFormat.PlainText]

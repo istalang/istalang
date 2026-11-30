@@ -21,7 +21,7 @@ const declarations = [
 
 function names(...lines: readonly string[]): readonly string[] {
   const { program, module, offset } = programAt(...declarations, ...lines);
-  return completionsAt(program, module, offset).map(({ name }) => name);
+  return completionsAt(program, module, offset).items.map(({ name }) => name);
 }
 
 describe('completion in an annotation', () => {
@@ -77,7 +77,7 @@ describe('completion in an annotation', () => {
       '  value: T',
       '@Box<Array<Int>>{‸',
     );
-    const value = completionsAt(program, module, offset).find(({ name }) => name === 'value');
+    const value = completionsAt(program, module, offset).items.find(({ name }) => name === 'value');
     expect(value?.detail).toBe('Array<Int>');
   });
 });

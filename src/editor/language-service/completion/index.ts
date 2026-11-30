@@ -15,6 +15,7 @@ import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import type { Program } from '../../../compiler/program/program.ts';
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
 import { lineStartAt } from '../../../foundation/text/line-map.ts';
+import type { Span } from '../../../foundation/text/span.ts';
 import { checkedModule } from '../reading/checked-module.ts';
 import type { Candidate } from './candidate.ts';
 import { type Cursor, cursorAt, writingStart } from './cursor.ts';
@@ -42,38 +43,45 @@ interface CompletionRequest {
   readonly stdModules?: readonly string[];
 }
 
+/** The completions offered at a cursor, and the text before it each, accepted, is written over. */
+interface CompletionList {
+  readonly items: readonly Completion[];
+  /** What the place says is being written, up to the cursor, on its line. */
+  readonly replaces: Span;
+}
+
 /** The completions for the name at `offset` of `module`. */
 export function completionsAt(
   program: Program,
   module: ModuleId,
   offset: number,
   { trigger, stdModules = [] }: CompletionRequest = {},
-): readonly Completion[] {
+): CompletionList {
+  const none = { items: [], replaces: { start: offset, end: offset } };
   const checked = checkedModule(program, module);
   if (checked === undefined) {
-    return [];
+    return none;
   }
   const cursor = cursorAt(checked, offset, trigger, stdModules);
   const opens = placesOpenedAt(cursor);
   if (opens === undefined) {
-    return [];
+    return none;
   }
   const place = placeAt(cursor);
   // Typed, as Biome infers a call of the narrowed `opens` as never truthy.
   const opened: boolean = opens(place);
   if (!opened) {
-    return [];
+    return none;
   }
   // An editor's completion edits the cursor's line alone, as a raw String's text may span lines.
   const lineStart = lineStartAt(checked.tree.source.text, offset);
-  const replaces = {
-    start: Math.max(handlerOf(textStarts, place)(cursor, place), lineStart),
-    end: offset,
+  return {
+    items: present(cursor, place, handlerOf(offers, place)(cursor, place)),
+    replaces: {
+      start: Math.max(handlerOf(textStarts, place)(cursor, place), lineStart),
+      end: offset,
+    },
   };
-  return present(cursor, place, handlerOf(offers, place)(cursor, place)).map((item) => ({
-    ...item,
-    replaces,
-  }));
 }
 
 /** What may be written at each kind of place; each kind's provider but `nothing`'s lives in places/. */

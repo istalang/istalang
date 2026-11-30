@@ -11,7 +11,7 @@ import { completionsAt } from '../../index.ts';
 
 function names(...lines: readonly string[]): readonly string[] {
   const { program, module, offset } = programAt(...lines);
-  return completionsAt(program, module, offset).map(({ name }) => name);
+  return completionsAt(program, module, offset).items.map(({ name }) => name);
 }
 
 describe('completion in an import', () => {

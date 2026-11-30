@@ -15,7 +15,6 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { type CompletionItem, CompletionRequest } from 'vscode-languageserver/node';
 import { sliceOf } from '../../../../test/slices.ts';
 import { slowTestTimeout } from '../../../../test/timeouts.ts';
 import { isLookedUp, resolvedNames } from '../../../compiler/binder/bind.test-kit.ts';
@@ -83,13 +82,8 @@ export function completionCorpusSlice(file: string): void {
         const unoffered = await Promise.all(
           own.map(async (name) => {
             const position = rangeOf(tree.source, spanIn(tree, name.span)).end;
-            const items = await client().connection.sendRequest(CompletionRequest.type, {
-              textDocument: { uri },
-              position,
-            });
-            const offered = (Array.isArray(items) ? items : (items?.items ?? [])).some(
-              ({ label }: CompletionItem) => label === name.text,
-            );
+            const items = await client().completed({ textDocument: { uri }, position });
+            const offered = items.some(({ label }) => label === name.text);
             return offered ? [] : [`${position.line}:${position.character} ${name.text}`];
           }),
         );

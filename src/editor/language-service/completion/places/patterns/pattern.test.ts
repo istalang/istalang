@@ -146,7 +146,7 @@ const fieldMistakes = new Set([5013, 5015]);
 function fieldMisfitsOf({ text, start, end, open, named }: (typeof fieldSites)[number]) {
   const close = end - 1;
   const emptied = editedMainProgram(text.slice(0, open) + text.slice(close), text);
-  const offered = completionsAt(emptied.program, emptied.module, open, { trigger: '{' }).map(
+  const offered = completionsAt(emptied.program, emptied.module, open, { trigger: '{' }).items.map(
     ({ name }) => name,
   );
   const items = offered.map((name) => `${name} is _`).join(', ');

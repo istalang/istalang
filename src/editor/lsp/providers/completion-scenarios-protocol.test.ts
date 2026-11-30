@@ -12,7 +12,6 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   type CompletionItem,
-  type CompletionList,
   CompletionRequest,
   CompletionTriggerKind,
   HoverRequest,
@@ -39,8 +38,7 @@ const dotRequest = (uri: string) => ({
   position: positionAfterDot(body),
   context: { triggerKind: CompletionTriggerKind.TriggerCharacter, triggerCharacter: '.' },
 });
-const labelsOf = (reply: CompletionItem[] | CompletionList | null) =>
-  (Array.isArray(reply) ? reply : (reply?.items ?? [])).map(({ label }) => label);
+const labelsOf = (items: readonly CompletionItem[]) => items.map(({ label }) => label);
 
 const use = completionClient();
 
@@ -55,7 +53,7 @@ describe('completion scenarios over the protocol', () => {
   });
 
   it('RB-11 unknown document gives an empty list, not an error', async () => {
-    const reply = await use().connection.sendRequest(CompletionRequest.type, {
+    const reply = await use().completed({
       textDocument: { uri: pathToFileURL(`${corpusDirectory}never-opened.ista`).href },
       position: { line: 0, character: 0 },
     });
@@ -68,14 +66,14 @@ describe('completion scenarios over the protocol', () => {
     await use().change(uri, body.replace('p.\n', 'p.x\n'));
     await use().change(uri, body.replace('p.\n', 'p.first\n'));
     await use().change(uri, body);
-    const reply = await use().connection.sendRequest(CompletionRequest.type, dotRequest(uri));
+    const reply = await use().completed(dotRequest(uri));
     expect(labelsOf(reply)).toContain('first');
   });
 
   it('RB-13 an untitled document gets completion', async () => {
     const uri = 'untitled:Untitled-1';
     await use().open(uri, body);
-    const reply = await use().connection.sendRequest(CompletionRequest.type, dotRequest(uri));
+    const reply = await use().completed(dotRequest(uri));
     expect(labelsOf(reply)).toContain('first');
     const atParameter = { line: body.split('\n').indexOf('  p.'), character: 2 };
     const hover = await use().connection.sendRequest(HoverRequest.type, {

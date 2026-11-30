@@ -15,7 +15,7 @@ import { signatureHelpAt } from './signatures/signature-help.ts';
 
 function completed(...lines: readonly string[]): readonly string[] {
   const { program, module, offset } = programAt(...lines);
-  return completionsAt(program, module, offset).map(({ name }) => name);
+  return completionsAt(program, module, offset).items.map(({ name }) => name);
 }
 
 function hover(...lines: readonly string[]) {

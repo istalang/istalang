@@ -25,7 +25,7 @@ const scope = [
 describe('a keyed member in the editor', () => {
   it('is offered after a value as a field, each key of the type its read gives', () => {
     const at = programAt(...scope, 'fn read(d: Reads<Model>) -> Unit:', '  _ = d.‸');
-    const offered = completionsAt(at.program, at.module, at.offset).filter((item) =>
+    const offered = completionsAt(at.program, at.module, at.offset).items.filter((item) =>
       ['city', 'size'].includes(item.name),
     );
     expect(offered.map(({ name, kind, detail }) => ({ name, kind, detail }))).toEqual([

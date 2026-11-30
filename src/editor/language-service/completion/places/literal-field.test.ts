@@ -37,7 +37,7 @@ function fieldMistakesOf({ main, literal }: LiteralSite): readonly number[] {
   const open = text.indexOf('{', spanIn(tree, literal.type.span).end) + 1;
   const close = end - 1;
   const emptied = mainProgram(`${text.slice(0, open)}${text.slice(close)}`);
-  const offered = completionsAt(emptied.program, emptied.module, open, { trigger: '{' });
+  const offered = completionsAt(emptied.program, emptied.module, open, { trigger: '{' }).items;
   const items = offered
     .filter(({ kind }) => kind === 'field')
     .map(({ name }) => `${name}: panic("")`)
@@ -83,7 +83,7 @@ describe('field completion offers exactly what a literal may set', () => {
     const fieldsOffered = (...lines: readonly string[]) => {
       const { program, module, offset } = programAt('struct Box:', '  value: Int', ...lines);
       return completionsAt(program, module, offset)
-        .filter(({ kind }) => kind === 'field')
+        .items.filter(({ kind }) => kind === 'field')
         .map(({ name }) => name);
     };
     expect(fieldsOffered('fn t(v: Int):', '  let b = Box{5, ‸}', '  0')).toEqual([]);
@@ -100,7 +100,7 @@ describe('field completion offers exactly what a literal may set', () => {
       '  0',
     );
     const words = completionsAt(program, module, offset)
-      .filter(({ kind }) => kind === 'keyword')
+      .items.filter(({ kind }) => kind === 'keyword')
       .map(({ name }) => name);
     expect(words).toEqual(expect.arrayContaining(['if', 'true', 'none']));
     expect(words).not.toEqual(expect.arrayContaining(['return']));
@@ -113,7 +113,7 @@ describe("completion at a struct literal's item offers `for` where a struct comp
   const offersFor = (...lines: readonly string[]) => {
     const declared = ['struct Pair:', '  first: Int', '  second: Int', 'fn t(q: Pair) -> Pair:'];
     const { program, module, offset } = programAt(...declared, ...lines);
-    return completionsAt(program, module, offset).some(
+    return completionsAt(program, module, offset).items.some(
       ({ name, kind }) => name === 'for' && kind === 'keyword',
     );
   };
@@ -151,7 +151,7 @@ describe("completion at a struct literal's item offers `for` where a struct comp
       '  p',
     );
     for (const { program, module, offset } of [braces, indented]) {
-      expect(completionsAt(program, module, offset)).toEqual([]);
+      expect(completionsAt(program, module, offset).items).toEqual([]);
     }
   });
 });
