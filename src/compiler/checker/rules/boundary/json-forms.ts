@@ -42,7 +42,7 @@ import { type Handlers, handlerOf } from '../../../../foundation/structures/kind
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { directFunction } from '../../../binder/function-names.ts';
-import { writtenFieldGroups } from '../../../syntax/declarations/field-defaults.ts';
+import { writtenFieldGroupOf } from '../../../syntax/declarations/field-defaults.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { hostSite, searchSite, type UseSite } from '../../contexts/use-site.ts';
 import { callWithTypes } from '../../resolution/applying/silent-choice.ts';
@@ -161,10 +161,7 @@ export class JsonForms implements JsonCodecs {
     if (declaration.kind !== 'StructDeclaration' && declaration.kind !== 'EnumDeclaration') {
       return unreachable('Only a struct or variant declares JSON field initializers.');
     }
-    const row = writtenFieldGroups(declaration).find(
-      ({ name }) => name === (variant ?? declaration.name.text),
-    );
-    const entry = row?.defaults();
+    const entry = writtenFieldGroupOf(declaration, variant)?.defaults();
     return (
       (entry && callWithTypes(this.#seams.checker, [directFunction(entry)], type.arguments)) ??
       unreachable('A decoded row with an initializer has an instantiable fields entry.')

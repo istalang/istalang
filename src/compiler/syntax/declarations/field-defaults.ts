@@ -22,6 +22,7 @@
 
 import { staticName } from '../../../foundation/language/names/static-names.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
+import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Parameter } from '../expressions/closures/parameters.ts';
 import { unqualified } from '../tokens/words/qualifiers.ts';
 import { type Invalid, isMissingName } from '../tree/node.ts';
@@ -88,6 +89,23 @@ export function writtenFieldGroups(declaration: FieldedDeclaration): readonly Wr
         )
       : [row(declaration, () => fieldsFunctionOf(declaration))];
   });
+}
+
+/** A struct's one row, or the row of the variant `variant` names. */
+export function writtenFieldGroupOf(declaration: DeclaredStruct): WrittenFieldGroup;
+export function writtenFieldGroupOf(
+  declaration: FieldedDeclaration,
+  variant?: string,
+): WrittenFieldGroup | undefined;
+export function writtenFieldGroupOf(
+  declaration: FieldedDeclaration,
+  variant?: string,
+): WrittenFieldGroup | undefined {
+  const name = variant ?? declaration.name.text;
+  const row = writtenFieldGroups(declaration).find((each) => each.name === name);
+  return declaration.kind === 'EnumDeclaration'
+    ? row
+    : (row ?? unreachable('A struct declares one field group.'));
 }
 
 /** The functions the fields of `item` read as, in evaluation order. */
