@@ -34,7 +34,7 @@ import type { TypeTable } from '../type-table/index.ts';
 const preludeStandIns = {
   tag: wellKnown.tagStandIn,
   handle: wellKnown.handleStandIn,
-  heap: wellKnown.heapStandIn,
+  inPlace: wellKnown.inPlaceStandIn,
   counted: wellKnown.countedStandIn,
 } as const satisfies Record<Exclude<Representation['kind'], 'primitive'>, WellKnownDeclaration>;
 

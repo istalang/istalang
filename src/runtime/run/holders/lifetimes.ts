@@ -85,14 +85,14 @@ export class Lifetimes {
   /**
    * Another holder of `value`, of `type`, which a native gave: a composite of counted type with no
    * count yet is one it built, counted once and holding each of its parts; any other part is held,
-   * or shared where it is a heap value.
+   * or shared where it is an in-place value.
    */
   adopt(value: Value | undefined, type: TypeReference): void {
     const pending: [Value | undefined, TypeReference][] = [[value, type]];
     for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
       const [part, partType] = next;
       const lifetime = lifetimeOf(this.#types, partType);
-      if (lifetime === 'heap') {
+      if (lifetime === 'inPlace') {
         this.share(part);
       } else if (lifetime === 'counted' && isNode(part) && !this.#counts.has(part)) {
         this.#counts.set(part, 1);
@@ -103,17 +103,17 @@ export class Lifetimes {
     }
   }
 
-  /** Another holder of `value`, of `type`: counted, or marked shared where it is a heap value. */
+  /** Another holder of `value`, of `type`: counted, or marked shared where it is in place. */
   keep(value: Value | undefined, type: TypeReference): void {
     const lifetime = lifetimeOf(this.#types, type);
     if (lifetime === 'counted') {
       this.hold(value);
-    } else if (lifetime === 'heap') {
+    } else if (lifetime === 'inPlace') {
       this.share(value);
     }
   }
 
-  /** Marks `value`, a heap value, as having another holder. */
+  /** Marks `value`, an in-place value, as having another holder. */
   readonly share = (value: Value | undefined): void => {
     if (isNode(value)) {
       this.#shared.add(value);

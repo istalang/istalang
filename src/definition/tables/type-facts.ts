@@ -52,13 +52,15 @@ function reachesDisposable(types: readonly TypeDefinition[], reference: TypeRefe
 }
 
 /** How a backend keeps holders of a type's values (`lifetimeOf`). */
-export type Lifetime = 'counted' | 'heap' | 'plain';
+export type Lifetime = 'counted' | 'inPlace' | 'plain';
 
 /**
  * How a backend keeps holders of values of `reference` (ir-first design, decision 5): `counted`,
- * each holder counted, as what reaches a disposable is; `heap`, an allocation shared between
+ * each holder counted, as what reaches a disposable is; `inPlace`, an allocation shared between
  * holders, whose holders a backend counts to free it or to change it in place when unique; `plain`,
- * a scalar or a handle reaching no disposable, whose holders nothing counts.
+ * a scalar or a handle reaching no disposable, whose holders nothing counts. A type entry's `heap`
+ * says only that its values are allocations: a host value's and a shared struct's change behind
+ * their own seams, so they are `plain`.
  */
 export function lifetimeOf(types: readonly TypeDefinition[], reference: TypeReference): Lifetime {
   if (reachesDisposable(types, reference)) {
@@ -70,7 +72,7 @@ export function lifetimeOf(types: readonly TypeDefinition[], reference: TypeRefe
       return 'plain';
     case 'tuple':
     case 'function':
-      return 'heap';
+      return 'inPlace';
     case 'named': {
       const entry = types[reference.type];
       if (entry === undefined || !entry.heap) {
@@ -80,7 +82,7 @@ export function lifetimeOf(types: readonly TypeDefinition[], reference: TypeRefe
       const behindSeam =
         (entry.kind === 'extern' && entry.role !== 'array' && entry.role !== 'map') ||
         entry.kind === 'shared';
-      return behindSeam ? 'plain' : 'heap';
+      return behindSeam ? 'plain' : 'inPlace';
     }
     default: {
       const unhandled: never = reference;
@@ -93,7 +95,7 @@ export function lifetimeOf(types: readonly TypeDefinition[], reference: TypeRefe
  * How every backend represents values of a type (definition.md, "Types and locations"): the class
  * whose values each backend holds, passes, stores and lets go of alike, so code typed by one type
  * of a class runs values of any other (a shared instance, lowering/tables/instances/stencils.ts). A
- * counted or heap value is a reference its backend counts; a plain one is a primitive, each of its
+ * counted or in-place value is a reference its backend counts; a plain one is a primitive, each of its
  * own width (`Int`, `Float`, …), an enum's bare tag (`tag`), or a pointer it never counts: a run
  * object's or a host value's handle, or a place (`handle`).
  */

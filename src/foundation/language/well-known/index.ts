@@ -137,7 +137,7 @@ export const wellKnown = {
    */
   handleStandIn: { role: 'prelude', name: '_Handle' },
   tagStandIn: { role: 'prelude', name: '_Tag' },
-  heapStandIn: { role: 'prelude', name: '_Heap' },
+  inPlaceStandIn: { role: 'prelude', name: '_InPlace' },
   countedStandIn: { role: 'prelude', name: '_Counted' },
   parametric: { role: 'prelude', name: '_Parametric' },
   /** The annotation of a function returning a suite's tests (§18). */
