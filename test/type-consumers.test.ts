@@ -1,6 +1,6 @@
 /**
  * The value consumers that read a value's fields, items and keys through types/traits/fields/
- * (docs/work/type-consumers/plan.md, B): none reads a meet's or a difference's kind, nor takes a
+ * (docs/work/done/type-consumers/plan.md, B): none reads a meet's or a difference's kind, nor takes a
  * type apart around the folder, since a kind check a consumer forgets compiles to a silent no.
  * Opt-in: a consumer is guarded once listed here; raw kinds stay legitimate where the folder and
  * the engine read them (architecture.md, Decisions).

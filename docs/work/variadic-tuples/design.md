@@ -69,7 +69,7 @@ Record strict-tail provenance on a recursive call's type argument. The expansion
 
 ## Assumptions for product queries
 
-The proposed signature base holds immutable `sameKeys` classes per declaration. Give product selection and type-match reduction a narrow view supporting `equivalentKeys(left, right)` and `knownShape(owner)`. A key tie conveys no equality of element types. Stage two can extend the base at a successful or failed pattern with present/absent keys, empty/nonempty and head/tail evidence. Use a single region query when [narrowing](../narrowing/design.md) supplies one. An unreachable predecessor contributes nothing to a join. A reachable predecessor with no new fact contributes its original domain.
+The proposed signature base holds immutable `sameKeys` classes per declaration. Give product selection and type-match reduction a narrow view supporting `equivalentKeys(left, right)` and `knownShape(owner)`. A key tie conveys no equality of element types. Stage two can extend the base at a successful or failed pattern with present/absent keys, empty/nonempty and head/tail evidence. Use a single region query when [narrowing](../done/narrowing/design.md) supplies one. An unreachable predecessor contributes nothing to a join. A reachable predecessor with no new fact contributes its original domain.
 
 Keep semantic key identity distinct across owners and segment occurrences. Include the immutable assumptions in the input to cached key queries. An unresolved inference probe must roll back without leaving a reusable proof. Test that reordered independent assumptions produce equivalent views, a declaration-wide tie survives joins, and opposing branch-local facts can yield different answers for the same generic projection across edits.
 

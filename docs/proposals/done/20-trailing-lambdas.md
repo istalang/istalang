@@ -13,8 +13,8 @@ tags: [proposal, language, functions, lambdas, deferred-calls]
 A block after a call is a lambda the call is given, as Kotlin's trailing lambda and Swift's
 trailing closure are. A deferred call, `retry save(order)`, becomes the short form of one: all of
 it runs later. Split out of proposal 6 (familiar forms) on 2026-11-20, revised on 2026-11-24. The
-questions and their answers are in `docs/work/trailing-lambdas/decisions.md`, the research in
-`docs/work/trailing-lambdas/research.md`. Section numbers refer to the spec (`docs/spec/`).
+questions and their answers are in `docs/work/done/trailing-lambdas/decisions.md`, the research in
+`docs/work/done/trailing-lambdas/research.md`. Section numbers refer to the spec (`docs/spec/`).
 
 ```ista
 retry { save(order)?; ship(order) }          # a trailing lambda retry calls

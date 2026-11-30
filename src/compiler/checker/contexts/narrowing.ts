@@ -1,5 +1,5 @@
 /**
- * Narrowing's contract (proposal 19, docs/work/narrowing/design.md): what the tests known to hold
+ * Narrowing's contract (proposal 19, docs/work/done/narrowing/design.md): what the tests known to hold
  * where checking stands prove of the values they test, as the constructs checking a body read and
  * extend it. The operations and the state are constructs/narrowing/; the body wires them.
  *
