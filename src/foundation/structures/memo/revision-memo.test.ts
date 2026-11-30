@@ -87,4 +87,28 @@ describe('a value memoized for a revision', () => {
     expect(answers('c')).toEqual(['cycle', 'cycle', 'c(cycle)']);
     expect(answers('a')).toEqual(['cycle', 'cycle', 'c(cycle)']);
   });
+
+  it('leaves no key open after a computation throws, nor any trace of its cycle', () => {
+    const values = new RevisionMemo<string, string>();
+    let tries = 0;
+    const read = (key: string): string =>
+      values.get(
+        1,
+        key,
+        () => {
+          if (key === 'a') {
+            return `a(${read('b')})`;
+          }
+          tries += 1;
+          if (tries === 1) {
+            read('a');
+            throw new Error('b failed');
+          }
+          return 'b';
+        },
+        'cycle',
+      );
+    expect(() => read('a')).toThrow('b failed');
+    expect(read('a')).toBe('a(b)');
+  });
 });
