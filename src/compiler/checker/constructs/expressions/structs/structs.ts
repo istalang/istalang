@@ -188,7 +188,8 @@ function checkAnonymousLiteral(
  * (§5.2).
  */
 function hasKeys(context: BodyContext, type: Type): boolean {
-  return (context.checker.typeRules.keysOf(type, []) ?? errorType).kind !== 'error';
+  const keys = context.checker.typeRules.keysOf(type, []);
+  return keys !== undefined && keys.kind !== 'error';
 }
 
 /**

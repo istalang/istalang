@@ -36,10 +36,9 @@ import { partTaken, type Reporting, type Taking, takeStructFields } from '../tak
  * Whether a pattern takes `type` apart by its fields' names: a struct whose fields aren't known.
  */
 function isStructNotKnown(context: BodyContext, type: Type): boolean {
+  const keys = context.checker.typeRules.keysOf(type, []);
   return (
-    type.kind !== 'error' &&
-    context.checker.fieldsOf(type) === undefined &&
-    (context.checker.typeRules.keysOf(type, []) ?? errorType).kind !== 'error'
+    context.checker.fieldsOf(type) === undefined && keys !== undefined && keys.kind !== 'error'
   );
 }
 

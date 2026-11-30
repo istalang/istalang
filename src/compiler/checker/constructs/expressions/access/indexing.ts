@@ -45,11 +45,13 @@ export function checkIndex(context: BodyContext, node: Index, expected: Type | u
     of: container,
     storage: namedStorage(container, node.target),
   };
-  const keys = rules.keysOf(container, []) ?? errorType;
-  const byKey = keys.kind !== 'error';
+  // Keys read through a mistake are the error type, which takes any key silently.
+  const keys = rules.keysOf(container, []);
+  const byKey = keys !== undefined;
   const indexed = byKey && declaresIndex(context, container);
-  const expectedKey = selected.storage === undefined ? keys : aliasedAs(keys, selected);
-  const key = context.settled(node.index, byKey && !indexed ? expectedKey : undefined);
+  const expectedKey =
+    keys === undefined || selected.storage === undefined ? keys : aliasedAs(keys, selected);
+  const key = context.settled(node.index, indexed ? undefined : expectedKey);
   const stoppedByKey = stoppedOperation(context, node, [
     ...operands,
     { node: node.index, type: key },
@@ -62,7 +64,7 @@ export function checkIndex(context: BodyContext, node: Index, expected: Type | u
     context.fieldReads.record(node, keyedFieldRead(context.checker, container, key));
     return keyedFieldType(rules, container, key);
   }
-  if (byKey && !indexed) {
+  if (expectedKey !== undefined && !indexed) {
     context.fit(key, expectedKey, node.index);
     return errorType;
   }
