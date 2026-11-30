@@ -23,7 +23,6 @@ import type { Relevance } from '../../../contexts/context.ts';
 import type { WrittenFit } from '../../../surface/body/checked-fit.ts';
 import type { FunctionCall, RequirementCall } from '../../../surface/calls/resolved-call.ts';
 import type { FlowFunction, ValueId } from '../../../surface/flow/flow-ir.ts';
-import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import { moreRelevant } from '../../../types/traits/derived/sendability.ts';
 import type { Type } from '../../../types/type/index.ts';
 import type { Violation } from '../findings/finding.ts';
@@ -311,8 +310,13 @@ export class BodyAnalysis {
     return this.references.has(slot.value) ? slot.value : slot.node;
   }
 
-  /** Notes `requirement`; two alike but for what is written require it of any value. */
+  /**
+   * Notes `requirement`; two alike but for the type of what is written require it of any value.
+   * Those types are told apart by identity, not spelling: one type spelled through an alias is no
+   * second type.
+   */
   require(requirement: Requirement): void {
+    const { keyOf } = this.context.facts;
     const key = requirementPlaceKey(requirement);
     const known = this.requirements.get(key);
     if (known === undefined) {
@@ -320,7 +324,7 @@ export class BodyAnalysis {
     } else if (
       known.valueType !== undefined &&
       (requirement.valueType === undefined ||
-        !sameNormalFormSpelled(requirement.valueType, known.valueType))
+        keyOf(requirement.valueType) !== keyOf(known.valueType))
     ) {
       this.requirements.set(key, { ...known, valueType: undefined });
     }
