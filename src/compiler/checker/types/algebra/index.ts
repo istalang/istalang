@@ -29,7 +29,14 @@ import {
   childVariances,
   type FormVariance,
 } from '../type/form-variance.ts';
-import { type AnyType, anyOfTrait, type Constraint, membersOf, type Type } from '../type/index.ts';
+import {
+  type AnyType,
+  anyOfTrait,
+  type Constraint,
+  membersOf,
+  type Type,
+  typeParameterOf,
+} from '../type/index.ts';
 import { literalType } from '../type/literals.ts';
 import { qualifierMeet } from '../type/mark-orders.ts';
 import { isPrimitive, neverType, noneType } from '../type/primitives.ts';
@@ -305,7 +312,7 @@ export function isTestable(type: Type): boolean {
     case 'nominal':
       return type.arguments.length === 0;
     case 'parameter':
-      return type.declaration.kind === 'TypeParameter';
+      return typeParameterOf(type) !== undefined;
     case 'primitive':
     case 'literal':
     case 'any':

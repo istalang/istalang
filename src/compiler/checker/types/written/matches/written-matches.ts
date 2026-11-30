@@ -24,7 +24,12 @@ import { matchPlaceOf } from '../../../../syntax/types/type-matches.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { aliasedAs } from '../../type/alias-uses.ts';
 import { ownAssociatedType } from '../../type/computed-types.ts';
-import { type NominalDeclaration, parameterType, type Type } from '../../type/index.ts';
+import {
+  type NominalDeclaration,
+  parameterType,
+  type Type,
+  typeParameterOf,
+} from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
 import { reportWritten, type Written } from '../written.ts';
 import { matchUse, structCaseOf } from './type-match.ts';
@@ -82,7 +87,7 @@ export function asWrittenInMatch(
   node: NamedType,
   type: Type | undefined,
 ): Type | undefined {
-  if (type?.kind !== 'parameter' || type.declaration.kind !== 'TypeParameter') {
+  if (type?.kind !== 'parameter' || typeParameterOf(type) === undefined) {
     return type;
   }
   const found = structCaseOf(treeOf(written), node);

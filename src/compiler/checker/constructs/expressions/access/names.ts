@@ -9,7 +9,7 @@
  * keys among them (§11.2).
  */
 
-import type { Entity } from '../../../../binder/entities/index.ts';
+import { type Entity, namesTypeParameter } from '../../../../binder/entities/index.ts';
 import { localFunctionOf, type VariableEntity } from '../../../../binder/entities/variables.ts';
 import type { ContextConstantDeclaration } from '../../../../syntax/declarations/index.ts';
 import { typeParametersOf } from '../../../../syntax/declarations/type-parameters.ts';
@@ -200,11 +200,7 @@ export function declaredOutsideBodies(
  * other entity, or a member parameter one of whose members holds more values, such as `String`.
  */
 function memberParameterValue(context: BodyContext, entity: Entity): Type | undefined {
-  if (
-    entity.kind !== 'type' ||
-    entity.declaration.kind !== 'TypeParameter' ||
-    entity.declaration.memberOf === undefined
-  ) {
+  if (!namesTypeParameter(entity) || entity.declaration.memberOf === undefined) {
     return undefined;
   }
   const type = context.inPass(parameterType(entity.declaration));

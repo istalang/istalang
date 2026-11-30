@@ -35,7 +35,12 @@ import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import { resolveConstraintSet } from '../../../types/traits/struct-constraints.ts';
 import type { MatchType } from '../../../types/type/computed-types.ts';
-import { isNominalEntity, parameterType, type Type } from '../../../types/type/index.ts';
+import {
+  isNominalEntity,
+  parameterType,
+  type Type,
+  typeParameterOf,
+} from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import {
   type CaseForm,
@@ -156,10 +161,10 @@ export class Bodies implements TypeMatchQueries {
     const module = this.#moduleOf(alias);
     const parameters = this.#parametersOf(alias);
     const subject = checker.resolveType(module, body.subject);
-    const subjectParameter =
-      subject.kind === 'parameter' && subject.declaration.kind === 'TypeParameter'
-        ? typeParametersOf(parameters).find((each) => each === subject.declaration)
-        : undefined;
+    const subjectDeclaration = subject.kind === 'parameter' ? typeParameterOf(subject) : undefined;
+    const subjectParameter = typeParametersOf(parameters).find(
+      (each) => each === subjectDeclaration,
+    );
     const cases = body.cases.flatMap((node): CaseForm[] => {
       if (node.kind !== 'TypeCase') {
         return [];

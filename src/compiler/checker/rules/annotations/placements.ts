@@ -8,6 +8,7 @@ import {
   type WellKnownDeclaration,
   wellKnown,
 } from '../../../../foundation/language/well-known/index.ts';
+import { namesTypeParameter } from '../../../binder/entities/index.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { nodesUnder } from '../../../syntax/tree/traversal.ts';
@@ -154,10 +155,7 @@ export function instanceDependent(
   return nodes.some((node) => {
     const bound = node.kind === 'Identifier' ? checker.bindings.entityOf(module, node) : undefined;
     return (
-      bound?.kind === 'self' ||
-      (bound?.kind === 'type' &&
-        bound.declaration.kind === 'TypeParameter' &&
-        !declaredHere.has(bound.declaration))
+      bound?.kind === 'self' || (namesTypeParameter(bound) && !declaredHere.has(bound.declaration))
     );
   });
 }

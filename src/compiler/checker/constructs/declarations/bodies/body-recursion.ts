@@ -30,6 +30,7 @@
 import { nodesReachedFrom } from '../../../../../foundation/structures/graphs/reachable.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import { namesTypeParameter } from '../../../../binder/entities/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { TypeAliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import {
@@ -311,8 +312,7 @@ export class BodyRecursions {
     return this.#namedIn(module, node, unguardedStanding).flatMap(({ node: named, standing }) => {
       const { entity, members } = namedPathOf(this.#checker.bindings, module, named);
       return members.length === 0 &&
-        entity?.kind === 'type' &&
-        entity.declaration.kind === 'TypeParameter' &&
+        namesTypeParameter(entity) &&
         parameters.includes(entity.declaration)
         ? [standing]
         : [];

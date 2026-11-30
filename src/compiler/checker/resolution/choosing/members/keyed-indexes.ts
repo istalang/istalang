@@ -23,7 +23,7 @@ import {
   isKeyWithin,
   keyName,
 } from '../../../types/traits/fields/struct-keys.ts';
-import { membersOf, type Type } from '../../../types/type/index.ts';
+import { membersOf, type Type, typeParameterOf } from '../../../types/type/index.ts';
 import { literalType } from '../../../types/type/literals.ts';
 import { isPrimitive } from '../../../types/type/primitives.ts';
 import type { SignatureSlot } from '../binding/call-arguments.ts';
@@ -99,10 +99,7 @@ function keyedIndexOf(
     candidate.requirement?.substitution,
   );
   const keyType = takesReceiverAndKey(parameters) ? parameters[1]?.type : undefined;
-  const key =
-    keyType?.kind === 'parameter' && keyType.declaration.kind === 'TypeParameter'
-      ? keyType.declaration
-      : undefined;
+  const key = keyType?.kind === 'parameter' ? typeParameterOf(keyType) : undefined;
   const union = key && declaredMemberUnionOf(checker, key);
   const inference = union && metSelfInference(checker, candidate, receiver);
   if (key === undefined || union === undefined || inference === undefined) {

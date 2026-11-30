@@ -22,6 +22,7 @@ import type {
   EnumDeclaration,
   TraitDeclaration,
 } from '../../syntax/declarations/type-declarations.ts';
+import type { TypeParameter } from '../../syntax/declarations/type-parameters.ts';
 import type { FunctionsEntity } from './functions.ts';
 import type { NamespaceEntity } from './namespaces.ts';
 import type { SelfEntity, TypeEntity, VariantEntity, VariantsEntity } from './types.ts';
@@ -89,6 +90,13 @@ export function namesTrait(
   entity: Entity | undefined,
 ): entity is TypeEntity & { readonly declaration: TraitDeclaration } {
   return entity?.kind === 'type' && entity.declaration.kind === 'TraitDeclaration';
+}
+
+/** Whether `entity` is a type parameter (§8.1). */
+export function namesTypeParameter(
+  entity: Entity | undefined,
+): entity is TypeEntity & { readonly declaration: TypeParameter } {
+  return entity?.kind === 'type' && entity.declaration.kind === 'TypeParameter';
 }
 
 /**
