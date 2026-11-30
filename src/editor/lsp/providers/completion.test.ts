@@ -67,10 +67,21 @@ describe("an accepted item replaces what it completes, not the editor's word", (
     );
   });
 
-  it("a String literal's text", async () => {
+  it.each([
+    ['a String literal', '"'],
+    ['a raw String literal', '"""'],
+  ])("%s's text, its quotes kept", async (_literal, opener) => {
     const declared = ['fn f(mode: "read-only" | "read-write") -> Int:', '  1'];
-    expect(await accepted([...declared, 'const g = f("read-o'], 'read-only')).toBe(
-      [...declared, 'const g = f("read-only'].join('\n'),
+    expect(await accepted([...declared, `const g = f(${opener}read-o`], 'read-only')).toBe(
+      [...declared, `const g = f(${opener}read-only`].join('\n'),
+    );
+  });
+
+  it("only the text on the cursor's line of a raw String literal spanning lines", async () => {
+    const declared = ['fn f(mode: "read-only" | "read-write") -> Int:', '  1'];
+    const opened = [...declared, 'const g = f("""first', 'read-o'];
+    expect(await accepted(opened, 'read-only')).toBe(
+      [...declared, 'const g = f("""first', 'read-only'].join('\n'),
     );
   });
 });

@@ -14,6 +14,7 @@
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import type { Program } from '../../../compiler/program/program.ts';
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
+import { lineStartAt } from '../../../foundation/text/line-map.ts';
 import { checkedModule } from '../reading/checked-module.ts';
 import type { Candidate } from './candidate.ts';
 import { type Cursor, cursorAt, writingStart } from './cursor.ts';
@@ -63,7 +64,12 @@ export function completionsAt(
   if (!opened) {
     return [];
   }
-  const replaces = { start: handlerOf(textStarts, place)(cursor, place), end: offset };
+  // An editor's completion edits the cursor's line alone, as a raw String's text may span lines.
+  const lineStart = lineStartAt(checked.tree.source.text, offset);
+  const replaces = {
+    start: Math.max(handlerOf(textStarts, place)(cursor, place), lineStart),
+    end: offset,
+  };
   return present(cursor, place, handlerOf(offers, place)(cursor, place)).map((item) => ({
     ...item,
     replaces,
