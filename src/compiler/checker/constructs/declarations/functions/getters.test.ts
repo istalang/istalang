@@ -284,11 +284,12 @@ describe('a getter whose constraints a receiver fails', () => {
 });
 
 describe('one meaning per name', () => {
-  it('reports a getter and a method of one name where a read or a call finds both', () => {
+  it('reports a getter and a method of one name where declared, and where a read or a call finds both', () => {
     const declarations = `${person}\n\nfn full(self: Person, n: Int) -> String: "x"`;
+    const clash = checkerDiagnostics.fieldOrMethod.code;
     expect(reportedIn(declarations, `_ = ${ada}.full\n_ = ${ada}.full(1)`)).toEqual({
-      codes: [checkerDiagnostics.fieldOrMethod.code, checkerDiagnostics.fieldOrMethod.code],
-      spanTexts: ['full', 'full'],
+      codes: [clash, clash, clash],
+      spanTexts: ['full', 'full', 'full'],
     });
   });
 

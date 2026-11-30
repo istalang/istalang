@@ -3,8 +3,9 @@
  * (member-meaning.ts), told apart where it is two. A getter beside a field, or beside a method
  * taking the receiver, is two meanings, and so is any member beside a keyed index taking the name;
  * a read reads a field whatever methods share its name, while a call of the name could call
- * either. A use reports it (constructs/expressions/access/), and a method declared for a concrete
- * receiver where it is declared (constructs/declarations/functions/member-names.ts).
+ * either. A use reports it (constructs/expressions/access/); a getter or a method declared for a
+ * concrete receiver beside a field, a getter or a method of its name is reported where it is
+ * declared too (constructs/declarations/functions/member-names.ts).
  */
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
@@ -81,6 +82,27 @@ export function callClash(
 }
 
 /** Why a keyed index taking `name` stands beside a member of the name (§5.2, §10.2). */
+/** Why a getter of `name` taking the receiver stands beside its field or a method of the name. */
+export function getterClash(
+  name: Identifier,
+  receiver: Type,
+  members: NamedMembers,
+): Diagnostic<AnchoredSpan> | undefined {
+  return fieldBesideGetter(name, receiver, members) ?? besideMethod(name, receiver, members);
+}
+
+/**
+ * Why a method of `name` taking the receiver stands beside its field, which a call of the name
+ * could call as well (§5.2); a getter beside one is `getterClash`'s.
+ */
+export function fieldBesideMethod(
+  name: Identifier,
+  receiver: Type,
+  members: NamedMembers,
+): Diagnostic<AnchoredSpan> | undefined {
+  return members.field === undefined ? undefined : besideMethod(name, receiver, members);
+}
+
 function keyedBesideMember(
   name: Identifier,
   receiver: Type,
