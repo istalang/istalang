@@ -112,6 +112,7 @@ describe('checking is total', () => {
     ['fn mixed() -> Int:\n  let xs = []\n  xs.push(xs)\n  1', [5300]],
     ['fn mixed() -> Int:\n  let xs = []\n  xs.push(xs)\n  xs.push(1)\n  1', [5300]],
     ['fn mixed() -> Int:\n  let xs = []\n  xs.push(1)\n  xs.push(xs)\n  1', [5310]],
+    ['fn opt() -> Int?: Int?.run(3)', [5011]],
     [fanout, [5007, 2010, 5001]],
     [
       'struct Box<T { value: T }\nfn f(x: Box<String>) -> Bool: x == Box{value: "s"}',
