@@ -165,6 +165,8 @@ export class Layouts {
       return undefined;
     }
     const typed = this.#fields.get(declaration);
+    // Both lists are the declaration's `validFields` in declaration order, so `declared` indexes
+    // the typed one too.
     const laidOut = memo(this.#laidOut, typed, () =>
       namedFieldsOf(declaration).map(
         ({ declared }) => typed[declared] ?? unreachable('A struct types each field it declares.'),
