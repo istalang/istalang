@@ -38,7 +38,7 @@ import {
   withTypeChildren,
 } from '../../type/type-children.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
-import { normalFormFrom } from '../index.ts';
+import { normalFormFrom } from '../normal-forms.ts';
 
 /** A group of bodies closing together, and what each one reads as. */
 export interface RecursiveGroup {

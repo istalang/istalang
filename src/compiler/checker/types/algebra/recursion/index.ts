@@ -23,7 +23,7 @@ import {
 } from '../../type/type-children.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import { mergedUnionOf } from '../inclusion.ts';
-import { normalFormFrom } from '../index.ts';
+import { normalFormFrom } from '../normal-forms.ts';
 import { closeRecursive, type RecursiveGroup, rebuiltFrom } from './closing.ts';
 
 /**
