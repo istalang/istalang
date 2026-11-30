@@ -9,9 +9,9 @@
  *   Resolving it as written would need the owner closed first. Its nodes resolve again as
  *   written, with each use the closed type, which is what everything else reads; that resolution
  *   reports, and notes the constraint checks.
- * - Regularity (5128) makes every use inside the group pass its referring owner's own parameters,
- *   in order (a default's are the ones before it), so each body is written in the closing owner's
- *   parameters by renaming them, and a placeholder needs no arguments.
+ * - Regularity (5128, a default's 5142) makes every use inside the group pass its referring
+ *   owner's own parameters, in order (a default's are the ones before it), so each body is written
+ *   in the closing owner's parameters by renaming them, and a placeholder needs no arguments.
  * - Each alias of a group closes the group on its own, its own body first, so what it closes to
  *   depends on its group alone, whichever alias was asked first.
  * - A group closing to the error type none of its bodies holds is a cycle no guard breaks once its

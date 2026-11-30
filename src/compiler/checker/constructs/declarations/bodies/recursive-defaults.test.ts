@@ -1,7 +1,7 @@
 /**
  * A type parameter's default naming its own declaration (§8.1): a default is a body, as an alias's
  * is, so a use leaving the parameter out refers to it, closing to one recursive type where a guard
- * breaks the cycle, reported as a default reaching itself (5112) where none does, irregular (5128)
+ * breaks the cycle, reported as a default reaching itself (5112) where none does, irregular (5142)
  * where it passes other arguments, and infinite (5211) where its values would hold themselves.
  */
 
@@ -54,13 +54,13 @@ describe('a default naming its own declaration', () => {
     [
       'an earlier default in its place',
       'struct Node<V = Int, C = Array<Node>> { v: V, c: C }',
-      checkerDiagnostics.irregularBody.code,
+      checkerDiagnostics.irregularDefault.code,
     ],
     // Two defaults of one declaration never close one group: each passes the other's parameters.
     [
       'a later default naming an earlier one',
       'struct P<B = Array<P>, C = Map<B, P>> { b: B, c: C }',
-      checkerDiagnostics.irregularBody.code,
+      checkerDiagnostics.irregularDefault.code,
     ],
   ])('reports %s', (_, text, code) => {
     expect(reportedCodes(text)).toEqual([code]);

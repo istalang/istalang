@@ -97,12 +97,13 @@ export function reportCycle(checker: CheckerContext, holder: BodyHolder): void {
   );
 }
 
-/** Reports `owner`'s body naming `named` without passing its own parameters, in order (5128). */
+/** Reports `owner`'s body naming `named` without passing its own parameters, in order. */
 export function reportIrregular(checker: CheckerContext, owner: BodyOwner, named: string): void {
   const { span, text } = owner.name;
-  const kind = owner.kind === 'TypeParameter' ? 'default' : 'alias';
   checker.report(
     moduleOfBody(checker, owner),
-    checkerDiagnostics.irregularBody(span, kind, text, named),
+    owner.kind === 'TypeParameter'
+      ? checkerDiagnostics.irregularDefault(span, text, named)
+      : checkerDiagnostics.irregularAlias(span, text, named),
   );
 }
