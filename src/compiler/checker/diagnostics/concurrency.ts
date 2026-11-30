@@ -1,7 +1,8 @@
 /**
- * The checker's diagnostics of concurrency, codes 5600–5699 (§6.4, §15.2, §15.4): `select`, sendable
- * function types, and trailing lambdas (5640–5649), the lambda written after a call, as `spawn` and
- * `onExit` take one (§6.5, §16, §17.1). A part of the checker's one catalog (index.ts).
+ * The checker's diagnostics of concurrency, codes 5600–5699 (§6.4, §9.1, §9.2, §15.2, §15.4):
+ * `select`, sendable function types, kinds, trailing lambdas (5640–5649), the lambda written after a
+ * call, as `spawn` and `onExit` take one (§6.5, §16, §17.1), and `Fn`'s parameters and heads' marks
+ * (5690–5699). A part of the checker's one catalog (index.ts).
  */
 
 export const concurrencyTemplates = {
@@ -113,5 +114,28 @@ export const concurrencyTemplates = {
     code: 5610,
     message: (holder: string, kind: string, held: string) =>
       `${holder} is ${kind} code, so it can't hold ${held}, of the other kind (§9.1).`,
+  },
+
+  // `Fn` and marks, 5690–5699 (§6.4, §9.2): how `Fn` takes its parameters, and the mark a head
+  // names.
+  fnArgumentsNotTuple: {
+    code: 5690,
+    message: (written: string) =>
+      `'Fn' takes its parameters as a tuple, '(A,)' for one, or a pack, not '${written}' (§6.4).`,
+  },
+  unknownMark: {
+    code: 5692,
+    message: (written: string) =>
+      `'${written}' is no mark: a head names a type parameter 'M in Mark' or 'K in Persistence' as its mark (§9.2).`,
+  },
+  asyncMarkNotKind: {
+    code: 5693,
+    message: (written: string) =>
+      `An async head's mark is one of the two kinds, which its future takes: declare '${written}' 'in Persistence' (§9.2).`,
+  },
+  misplacedReferenceItem: {
+    code: 5691,
+    message: () =>
+      "'&' stands only on a parameter's type, or on an item of the tuple of an 'Fn''s parameters (§6.4).",
   },
 } as const;

@@ -1,55 +1,11 @@
 /**
- * The checker's diagnostics of generics, codes 5080–5159, 5170–5199, 5380–5389 and 5690–5699
- * (§4.6, §5.2, §6.2, §6.4, §8.1–§8.4, §9.2, §10.2, §11.3): a part of the checker's one catalog
- * (index.ts), a block of codes per family below. How messages spell a parameter is here too:
- * messages of several parts name parameters, so the spelling is one.
+ * The checker's diagnostics of generics and calls, codes 5100–5149 (§4.6, §6.1, §6.2, §8.1–§8.4,
+ * §10.2, §11.3): inference, conformance, parameters and arguments, aliases and overloads. A part of
+ * the checker's one catalog (index.ts). How messages spell a parameter is here too: messages of
+ * several parts name parameters, so the spelling is one.
  */
 
-export const genericTemplates = {
-  // Packs, 5080–5099 (§8.1): type parameters standing for a tuple of types, where they may
-  // stand, and what a call passes one.
-  restNotPack: {
-    code: 5080,
-    message: (type: string) =>
-      `A function type's rest is a pack, '...A' (§8.1), and '${type}' is no pack: a function value takes an array's rest as one array.`,
-  },
-  packNotLast: {
-    code: 5087,
-    message: () =>
-      "A function type's rest, its pack, is its last parameter, and its only rest (§8.1).",
-  },
-  packOutsideFunction: {
-    code: 5081,
-    message: (name: string) =>
-      `'${name}' can't be a pack: only a function's type parameters stand for a tuple of types (§8.1).`,
-  },
-  packConstrained: {
-    code: 5082,
-    message: (name: string, form: string) =>
-      `The pack '${name}' takes no ${form}: its types are only passed through (§8.1).`,
-  },
-  packNamed: {
-    code: 5083,
-    message: (name: string) =>
-      `'${name}' is a pack, whose arguments have no names: give them by position (§8.1).`,
-  },
-  packArguments: {
-    code: 5084,
-    message: (pack: string) =>
-      `A pack (${pack}) takes single values by position, or one spread of a value of that pack (§8.1).`,
-  },
-  packTypeArgument: {
-    code: 5085,
-    message: (name: string, type: string) =>
-      `'${type}' can't fill the pack '${name}': a pack takes a tuple type, such as '(Int, String)', '(Int,)' or '()' (§8.1).`,
-  },
-  packMismatch: {
-    code: 5086,
-    message: (expected: string, found: string) =>
-      `These arguments fill a pack of ${expected}, not ${found} (§8.1).`,
-  },
-
-  // Generics and calls, 5100–5149 (§8.1, §6.2, §8.2–§8.4, §10.2, §11.3, §4.6).
+export const callTemplates = {
   cannotInfer: {
     code: 5100,
     message: (name: string, parameter: string) =>
@@ -270,101 +226,6 @@ export const genericTemplates = {
     code: 5130,
     message: (parameter: string, union: string, found: string) =>
       `'${parameter}' stands for one member of ${union}, and a value of ${found} may be several; narrow it first, with a literal or a pattern (§8.1).`,
-  },
-
-  // Choosing, 5380–5389 (§8.1): a call chosen only once what it is given settled, which what the
-  // scope settled read as no call; a choice a question past its budget failed (proposal 21, Rule 2).
-  undecidedCall: {
-    code: 5380,
-    message: (name: string) =>
-      `Which '${name}' this calls can't be chosen while what it is given is still inferred; write the types it is given (§8.1).`,
-  },
-  questionTooLarge: {
-    code: 5381,
-    message: (question: string) =>
-      `${question} can't be decided: the types it compares are too large to work out; write a simpler type here.`,
-  },
-
-  // Trait objects, 5150–5159 (§8.2): `any` types, the traits they take, and values converted
-  // into them or matched out of them.
-  notObjectSafe: {
-    code: 5150,
-    message: (trait: string, reason: string) =>
-      `'any' can't take ${trait}: its value's own type is known only when it runs, but ${reason}.`,
-  },
-  repeatedTrait: {
-    code: 5151,
-    message: (trait: string) => `${trait} is already among this 'any' type's traits.`,
-  },
-  genericDowncast: {
-    code: 5154,
-    message: (name: string) =>
-      `'${name}' is generic, and a pattern gives no type arguments, so an 'any' value, or one of a type parameter, which an instantiation may make one, can't be matched against it (§11.3).`,
-  },
-  notDowncast: {
-    code: 5155,
-    message: () =>
-      "An 'any' value is matched by a pattern naming its value's own type: a type, a variant qualified by its enum, or '_'.",
-  },
-  requiredFieldChanged: {
-    code: 5152,
-    message: (field: string) =>
-      `'${field}' is a field a trait requires, read through an 'any' value or a type parameter, so it can't change: only the value's own type has the field.`,
-  },
-  readOnlyPart: {
-    code: 5153,
-    message: (part: string, type: string, through: 'meet' | 'difference' | 'variant') => {
-      switch (through) {
-        case 'meet':
-          return `'${part}' is read through a part of ${type}, so it can't change: a part leaving it open may be narrowed by its instance, and a field changes through a meet only where every part names it (§8.1).`;
-        case 'difference':
-          return `'${part}' of ${type} can't change: a write could make the value one the difference takes out (§4.2).`;
-        case 'variant':
-          return `'${part}' is a field of a variant of ${type}, read where a test proved the variant, so it can't change: a variant's fields are read-only (§5.3).`;
-        default: {
-          const unhandled: never = through;
-          return unhandled;
-        }
-      }
-    },
-  },
-
-  // Type `match`es, 5170–5179 (§8.1, §4.6): a use no case matches, reductions without end,
-  // and `infer` written outside a case's pattern.
-  noCaseMatches: {
-    code: 5170,
-    message: (use: string) =>
-      `No case of ${use} matches its subject: a type match gives the type of its first case matching its subject, so it needs one that does, such as 'case _' (§4.6).`,
-  },
-  endlessTypeMatch: {
-    code: 5171,
-    message: (alias: string) =>
-      `${alias} reduces to itself with a type built from its own type parameter, so its reductions never end (§8.1, §4.6).`,
-  },
-  inferOutsideCase: {
-    code: 5172,
-    message: () =>
-      "'infer' binds a type variable only in a type match case's pattern, to the part of the subject standing there (§4.6).",
-  },
-  fnArgumentsNotTuple: {
-    code: 5690,
-    message: (written: string) =>
-      `'Fn' takes its parameters as a tuple, '(A,)' for one, or a pack, not '${written}' (§6.4).`,
-  },
-  unknownMark: {
-    code: 5692,
-    message: (written: string) =>
-      `'${written}' is no mark: a head names a type parameter 'M in Mark' or 'K in Persistence' as its mark (§9.2).`,
-  },
-  asyncMarkNotKind: {
-    code: 5693,
-    message: (written: string) =>
-      `An async head's mark is one of the two kinds, which its future takes: declare '${written}' 'in Persistence' (§9.2).`,
-  },
-  misplacedReferenceItem: {
-    code: 5691,
-    message: () =>
-      "'&' stands only on a parameter's type, or on an item of the tuple of an 'Fn''s parameters (§6.4).",
   },
 } as const;
 

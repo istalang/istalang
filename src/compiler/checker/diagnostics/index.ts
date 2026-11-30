@@ -10,13 +10,17 @@
 
 import { defineDiagnostics } from '../../../foundation/diagnostics/catalog.ts';
 import { boundaryTemplates } from './boundary.ts';
+import { callTemplates } from './calls.ts';
+import { choosingTemplates } from './choosing.ts';
 import { closureTemplates } from './closures.ts';
 import { collectionTemplates } from './collections.ts';
 import { concurrencyTemplates } from './concurrency.ts';
-import { genericTemplates } from './generics.ts';
 import { cycleTemplates, lifetimeTemplates, weakSideTemplates } from './lifetimes.ts';
+import { packTemplates } from './packs.ts';
 import { patternTemplates } from './patterns.ts';
 import { structKeyTemplates } from './struct-keys.ts';
+import { traitObjectTemplates } from './trait-objects.ts';
+import { typeMatchTemplates } from './type-matches.ts';
 import { valueTemplates } from './values.ts';
 import { varianceTemplates } from './variance.ts';
 
@@ -159,7 +163,11 @@ export const checkerDiagnostics = defineDiagnostics('checker', {
     code: 5032,
     message: (target: string) => `This number cannot be represented exactly as ${target}.`,
   },
-  ...genericTemplates,
+  ...packTemplates,
+  ...callTemplates,
+  ...choosingTemplates,
+  ...traitObjectTemplates,
+  ...typeMatchTemplates,
   ...structKeyTemplates,
   ...varianceTemplates,
   ...valueTemplates,
