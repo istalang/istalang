@@ -96,6 +96,7 @@ describe('checking is total', () => {
 
   it.each([
     [`${named}fn f(e: any(Named)) -> any(Named): (1, e)`, [5101]],
+    [`${named}fn f(e: any(Named.Tagged)) -> Int: 1`, [5102]],
     [`${named}fn f(e: any(Named)) -> any(Named): ([], e)`, [5101, 5300]],
     [`${named}fn f(e: any(Named)) -> Array<any(Named)>: [({number: "1"}, e)]`, [5101, 2012, 2130]],
     ['const one: (Int,) = "s"\nconst back: Int = one', [5001]],

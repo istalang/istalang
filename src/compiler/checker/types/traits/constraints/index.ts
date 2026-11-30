@@ -20,7 +20,7 @@ import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { TraitDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
-import { lastName } from '../../../../syntax/tree/node.ts';
+import { cutShort } from '../../../../syntax/tree/node.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
@@ -31,6 +31,7 @@ import { plainSend } from '../../type/functions/function-qualifiers.ts';
 import { functionType } from '../../type/functions/function-types.ts';
 import type { Constraint, FunctionType, OpenKey, Type } from '../../type/index.ts';
 import { parameterType } from '../../type/index.ts';
+import { namedPathOf } from '../../written/names/named-paths.ts';
 import { noteChecks, typeArgumentsFor } from '../../written/type-arguments.ts';
 
 /** The well-known trait `declaration` names, as a constraint with no type arguments. */
@@ -108,11 +109,13 @@ export function resolveConstraint(
     checker.report(module, checkerDiagnostics.notTrait(node.span, keyword));
     return undefined;
   }
-  const entity = checker.bindings.entityOf(module, lastName(node.path));
-  if (entity === undefined) {
+  // A name naming nothing, or cut short, was reported where it is written.
+  const { entity, members } = namedPathOf(checker.bindings, module, node);
+  if (entity === undefined || cutShort(node.path)) {
     return undefined;
   }
-  if (!namesTrait(entity)) {
+  // An associated type read past a name (`Named.Tagged`) is a type, never a trait.
+  if (members.length > 0 || !namesTrait(entity)) {
     checker.report(module, checkerDiagnostics.notTrait(node.span, keyword));
     return undefined;
   }
