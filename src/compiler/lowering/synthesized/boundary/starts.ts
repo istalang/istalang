@@ -11,10 +11,10 @@
  *   Anything else simply isn't startable.
  * - A start entry wraps the function (ir-first design, decision 7): it takes each argument as
  *   `Json` and decodes it, so JSON that doesn't fit fails the host's start before the function
- *   runs, and calls the function, giving what it gives: an async one's future, unawaited. Its
- *   encoding entry writes the outcome as `Json`, which the runtime calls the moment the outcome
- *   settles: a run ends when its root call returns, with no wait between that a callback readied
- *   meanwhile could run in (§18).
+ *   runs, and calls the function, giving what it gives: an async one's future, unawaited. The
+ *   codec writing its outcome's type, listed beside it, is what the runtime calls the moment the
+ *   outcome settles, as it does an instance's outcome encoder: a run ends when its root call
+ *   returns, with no wait between that a callback readied meanwhile could run in (§18).
  */
 
 import type { Register } from '../../../../definition/operands.ts';
@@ -148,7 +148,8 @@ function crossing(checker: LoweringChecker, startable: Startable): Startable | u
 
 /** Lists `startable` among what a host may start; the key it goes by. */
 export function listStart(lowering: Lowering, startable: Startable): string {
-  lowering.tables.startIndex(startable.target, startable.key);
+  const { target, key, outcome } = startable;
+  lowering.tables.startIndex(target, key, codecCall(lowering.checker, undefined, outcome, 'write'));
   return startable.key;
 }
 
@@ -179,21 +180,6 @@ export function startEntry(lowering: Lowering, startable: Startable): CodeFuncti
   });
   code.return(calledTarget(code, target, { values, given }));
   return code.entry(header);
-}
-
-/** The entry encoding `startable`'s outcome as `Json` (the banner). */
-export function startEncodeEntry(lowering: Lowering, startable: Startable): CodeFunction {
-  const { checker, tables } = lowering;
-  const { target, outcome } = startable;
-  const json = jsonOf(checker);
-  const code = new SynthesizedCode(lowering, startSpanOf(target), {
-    parameters: [tables.types.reference(tables.declared.concrete(outcome))],
-    result: tables.types.reference(json),
-    mode: 'simple',
-  });
-  const value = code.parameters[0] ?? unreachable('An encoding takes its outcome.');
-  code.return(code.call(codecCall(checker, undefined, outcome, 'write'), [value], json));
-  return code.entry(tables.declarationHeader(target));
 }
 
 /** Calls `target` with `values`, giving a value of `given`: a function, or a constant's lambda. */

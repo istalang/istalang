@@ -58,7 +58,6 @@ export type LoweredEntry =
       readonly type: Type;
     }
   | { readonly kind: 'start'; readonly target: StartTarget }
-  | { readonly kind: 'startEncode'; readonly target: StartTarget }
   | { readonly kind: 'contextConstant'; readonly declaration: ContextConstantDeclaration }
   | ConversionEntry
   | { readonly kind: 'dispatch'; readonly dispatch: Dispatch }

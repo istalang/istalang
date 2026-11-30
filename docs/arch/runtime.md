@@ -231,7 +231,7 @@ makes its mocks of it (testing.ista): `mock` binds a replacement recording its c
   ended, and calls on one instance run one after another.
 - `programs.ts`: `DeployedProgram.start(name, {function?, arguments?, crashEveryAwait?})` runs a
   live run named `name` (what `runtime.id()` reads). Its start entry decodes the arguments and calls
-  the root without awaiting; the start's encoding entry runs the moment the root's outcome settles,
+  the root without awaiting; the start's encoder, its outcome type's codec, runs the moment the root's outcome settles,
   and the live run finishes then: readied work never runs, suspended calls stop (spec §18). The
   instances it reached go on as far as they can without waiting.
 - **Runtimes over the store** (`host/live-runs/open-runtimes.ts`, spec §17.1): opening the first one resumes the
