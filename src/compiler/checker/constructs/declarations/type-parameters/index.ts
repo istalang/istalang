@@ -82,9 +82,10 @@ export class TypeParameters {
   ) {
     this.#checker = checker;
     this.#requirements = new ReductionRequirements(checker);
+    const reportMember = boundCycleReport(checker, moduleOf);
     this.#constraints = checker.entries.table({
       name: 'constraints',
-      compute: (parameter) => {
+      compute: (parameter: TypeParameter) => {
         const module = moduleOf(parameter);
         return module === undefined
           ? []
@@ -94,10 +95,11 @@ export class TypeParameters {
             ];
       },
       equal: sameItems(sameConstraintSpelled),
+      cyclic: { standIn: () => [], reportMember },
     });
     this.#structConstraints = checker.entries.table({
       name: 'struct constraints',
-      compute: (parameter) => {
+      compute: (parameter: TypeParameter) => {
         const module = moduleOf(parameter);
         return module === undefined
           ? []
@@ -107,8 +109,9 @@ export class TypeParameters {
             ];
       },
       equal: sameItems(sameStructConstraint),
+      cyclic: { standIn: () => [], reportMember },
     });
-    this.#bounds = writtenBoundsTable(checker, moduleOf);
+    this.#bounds = writtenBoundsTable(checker, reportMember, moduleOf);
     this.#kindBounds = kindBoundsTable(checker, this.#bounds);
     this.#checks = checker.entries.table({
       name: 'constraint checks',
@@ -231,6 +234,7 @@ const unbounded: AssociatedBounds = { traits: [], structs: [], memberOf: undefin
  */
 function writtenBoundsTable(
   checker: CheckerContext,
+  reportMember: (requirement: RequiredAssociatedType) => void,
   moduleOf: (node: RequiredAssociatedType) => ModuleId | undefined,
 ): EntryTable<CheckerNote, RequiredAssociatedType, AssociatedBounds> {
   return checker.entries.table({
@@ -242,17 +246,25 @@ function writtenBoundsTable(
         : resolveAssociatedBounds(checker, module, requirement);
     },
     equal: sameAssociatedBounds,
-    cyclic: {
-      standIn: () => unbounded,
-      reportMember: (requirement) => {
-        const module = moduleOf(requirement);
-        if (module !== undefined) {
-          const { name } = requirement;
-          checker.report(module, checkerDiagnostics.associatedBoundCycle(name.span, name.text));
-        }
-      },
-    },
+    cyclic: { standIn: () => unbounded, reportMember },
   });
+}
+
+/**
+ * Reports a bound that needs itself to be known while it resolves (§8.1, §8.2), at the parameter
+ * or associated type it bounds: `S is struct { b: S["a"] }`, `T is Into<any(Into<T>) | T>`,
+ * `type Child is struct { next: Self.Child.Child }`. Each stands for no bound once reported.
+ */
+function boundCycleReport(
+  checker: CheckerContext,
+  moduleOf: (node: TypeParameter | RequiredAssociatedType) => ModuleId | undefined,
+): (node: TypeParameter | RequiredAssociatedType) => void {
+  return (node) => {
+    const module = moduleOf(node);
+    if (module !== undefined) {
+      checker.report(module, checkerDiagnostics.boundCycle(node.name.span, node.name.text));
+    }
+  };
 }
 
 /**
