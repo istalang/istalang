@@ -20,7 +20,7 @@ import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { TraitDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
-import { cutShort } from '../../../../syntax/tree/node.ts';
+import { isMissingName } from '../../../../syntax/tree/node.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
@@ -111,7 +111,7 @@ export function resolveConstraint(
   }
   // A name naming nothing, or cut short, was reported where it is written.
   const { entity, members } = namedPathOf(checker.bindings, module, node);
-  if (entity === undefined || cutShort(node.path)) {
+  if (entity === undefined || members.some(isMissingName)) {
     return undefined;
   }
   // An associated type read past a name (`Named.Tagged`) is a type, never a trait.
