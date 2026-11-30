@@ -21,13 +21,15 @@
  *
  * The walk takes a node's children where they run, a sugar's being the core it was checked as
  * (`childrenRunning`), so a trailing lambda's call is judged inside the lambda, by its mark (§6.5).
- * One value per function is reported, the first its text holds, its signature's (signature-kinds.ts)
- * and its defaults' before its body's: the mark it asks for mends them all, or none does.
+ * One value per function is reported, the first its text holds, its signature's (signature-kinds.ts
+ * `signatureRefusal`) and its defaults' before its body's: the mark it asks for mends them all, or
+ * none does.
  *
  * A type's kinds are read off its fields' written types (properties/value-kinds.ts), so a field
  * whose type its default gives holds no part whose kind the type arguments decide (§6.1).
  */
 
+import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import {
   declaredFunctionName,
@@ -62,7 +64,7 @@ import { mayBeOfKind } from '../../types/traits/derived/data-kind.ts';
 import { isComputed } from '../../types/type/computed-types.ts';
 import { isNominalEntity, nominalType, parameterType, type Type } from '../../types/type/index.ts';
 import { markType, simpleMark } from '../../types/type/mark-orders.ts';
-import { type Holding, heldKindRefusal } from './signature-kinds.ts';
+import { type Holding, heldKindRefusal, signatureRefusal } from './signature-kinds.ts';
 
 /**
  * Code whose values are being judged, whether one was refused already, and the types judged so far,
@@ -87,22 +89,26 @@ const fieldsRemedy =
   '; write the type of the field whose default makes it, which gives the type its kind';
 
 /**
- * Reports, per function in `declaration`'s body and defaults, the first value its mark refuses:
- * none of `declaration`'s own where `refused`, its signature having had one reported.
+ * Reports, per function in `declaration`'s signature, defaults and body, the first value its mark
+ * refuses; a fields function's signature, its struct's fields, gives the struct its kind
+ * (properties/value-kinds.ts), so it is no value refused.
  */
 export function checkDataKinds(
   checker: CheckerContext,
   module: ModuleId,
   declaration: FunctionDeclaration,
-  refused: boolean,
 ): void {
   const handler: Handler = {
     own: kindOfFunction(checker, declaration),
     holder: `'${declaredFunctionName(declaration)}'`,
     remedy: isFieldsFunction(declaration) ? fieldsRemedy : undefined,
-    reported: refused,
+    reported: false,
     judged: new Set(),
   };
+  if (!isFieldsFunction(declaration)) {
+    const refusal = signatureRefusal(checker, module, declaration, handler.own);
+    refuse({ checker, module }, handler, refusal);
+  }
   const defaults = checker.defaultsOf(declaration);
   if (defaults !== undefined) {
     const judging = judgingOf(checker, module, defaults);
@@ -288,9 +294,17 @@ function judgeValue(judging: Judging, handler: Handler, at: AnchoredSpan, type: 
   if (judging.checker.valueKindsOf(type).length === 0) {
     return;
   }
-  const refusal = heldKindRefusal(judging.checker, { ...handler, held: [{ at, type }] });
+  refuse(judging, handler, heldKindRefusal(judging.checker, { ...handler, held: [{ at, type }] }));
+}
+
+/** Reports `refusal`, if any, as `handler`'s one. */
+function refuse(
+  { checker, module }: Pick<Judging, 'checker' | 'module'>,
+  handler: Handler,
+  refusal: Diagnostic<AnchoredSpan> | undefined,
+): void {
   if (refusal !== undefined) {
-    judging.checker.report(judging.module, refusal);
+    checker.report(module, refusal);
     handler.reported = true;
   }
 }
