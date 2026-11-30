@@ -250,7 +250,8 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
   readonly associatedBoundsOf: (requirement: RequiredAssociatedType) => AssociatedBounds;
   /**
    * The traits a field meeting a struct constraint `entry` meets: as written, with the kind its own
-   * struct constraints imply where no trait says one (§9.2), derived where read.
+   * struct constraints imply where no trait says one (§9.2), derived where read. A seam, not a
+   * shortcut: deriving the kind reads known constraints, whose readers of entries can't import it.
    */
   readonly entryTraitsOf: (entry: ConstraintSet) => readonly Constraint[];
   /**

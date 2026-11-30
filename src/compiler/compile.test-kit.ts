@@ -154,12 +154,10 @@ export function diagnosedAt(program: Program, key: string): ModuleDiagnostics {
 /** The errors `diagnosed` reports, each as a corpus program's header states one (`# error: …`). */
 export function errorsAsStated({ source, diagnostics }: ModuleDiagnostics) {
   const lines = lineMapOf(source);
-  return diagnostics
-    .filter((diagnostic) => diagnostic.severity === 'error')
-    .map((diagnostic) => {
-      const { line, column } = lines.positionAt(diagnostic.span.start);
-      return { code: diagnostic.code, line: line + 1, column: column + 1 };
-    });
+  return diagnostics.filter(isError).map((diagnostic) => {
+    const { line, column } = lines.positionAt(diagnostic.span.start);
+    return { code: diagnostic.code, line: line + 1, column: column + 1 };
+  });
 }
 
 /**
