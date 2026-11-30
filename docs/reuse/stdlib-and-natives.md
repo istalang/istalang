@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-11-27
+last_updated: 2026-11-30
 tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 ---
 
@@ -28,6 +28,7 @@ tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 - select or replace sequence items by a prelude `Range` → `selectionOf`, `selected`, `splicesOf` (`src/stdlib/positions.ts`)
 - read a prelude `Range`, require both ends, count steps, or test membership → `rangeOf`, `firstOf`, `exclusiveStop` (after resolving a sequence bound), `bounded`, `countOf`, `reaches`, `textOf` (`src/stdlib/ranges.ts`)
 - format or parse ISO 8601 `Time` and `Duration` texts → `String(t)`, `Time.parse`, `Duration.parse` (`src/stdlib/time/time.ista`); an independent oracle of them in a test → `timeText`, `readTime`, `durationText`, `readDuration` (`src/stdlib/time/iso-oracle.test-kit.ts`)
+- give a type iterated by position its `iterate` (§8.4) → `cursor(count, item)` (`src/stdlib/prelude/prelude.ista`)
 - search and cut a string by UTF-16 offset, so a loop reads on from the last step instead of counting code points from the start → `_find`, `_between` (`src/stdlib/strings/strings.ista`, the module's own)
 - implement `Encodable`/`Decodable` in `.ista` for a `Stringable`/`Parsable` type → `json.encodeText`, `json.decodeText` (`src/stdlib/json/json.ista`)
 - write a part of a value as JSON inside a codec → `json.encode(part)`, never `part.toJson()`, so a host gets the same object for a part kept (`src/stdlib/json/json.ista`)
