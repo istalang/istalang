@@ -30,7 +30,7 @@ export function commonRules(
     return [shared];
   }
   const asked = each.flatMap((rules) =>
-    rules.flatMap((rule) => (rule.kind === 'meets' ? rule.traits : [])),
+    rules.flatMap((rule) => (rule.kind === 'meets' ? checker.entryTraitsOf(rule) : [])),
   );
   const site = searchSite(checker);
   const meets = (type: Type, constraint: Constraint) =>
@@ -58,6 +58,8 @@ export function rulesImply(
   if (exact !== undefined) {
     return meets(exact.type, constraintOn(trait, exact.type, checker.typeRules));
   }
-  const traits = given.flatMap((rule) => (rule.kind === 'meets' ? rule.traits : []));
+  const traits = given.flatMap((rule) =>
+    rule.kind === 'meets' ? checker.entryTraitsOf(rule) : [],
+  );
   return constraintsImply(checker, traits, trait);
 }

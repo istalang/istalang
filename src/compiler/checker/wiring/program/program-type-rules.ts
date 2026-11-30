@@ -276,7 +276,8 @@ function fieldBound(checker: CheckerContext, type: FieldOfType): Type | undefine
       if (rule.kind === 'type') {
         return [rule.type];
       }
-      return rule.traits.length === 0 ? [] : [anyOf(rule.traits, rules)];
+      const traits = checker.entryTraitsOf(rule);
+      return traits.length === 0 ? [] : [anyOf(traits, rules)];
     });
     if (each.length === 0) {
       return undefined;

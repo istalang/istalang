@@ -144,6 +144,11 @@ describe('checking is total', () => {
       codes: [],
     },
     {
+      name: 'a struct constraint entry naming its associated type through Self',
+      text: 'trait Link { type Child is struct { inner is struct { next: Self.Child } } }\n',
+      codes: [],
+    },
+    {
       name: "two associated types' bounds naming each other through Self",
       text: 'trait Pair:\n  type X is struct { y: Self.Y }\n  type Y is struct { x: Self.X }\n',
       codes: [],
