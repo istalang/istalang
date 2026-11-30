@@ -10,6 +10,8 @@ tags: [flaky-debt, checker, totality, cycles, defaults, associated-types, implie
 
 # G4b: designs for the accepted self-references
 
+> Superseded in part by [decisions.md](../decisions.md): decision 6 keeps no alias-body reading, so §4's literal body walk (and the one in the prototype diff) is not implemented.
+
 This addendum answers finding 1 of [plan-review-flaky-huze.md](../plan-review-flaky-huze.md). It
 reads alongside [g4-checker-totality.md](g4-checker-totality.md) (M1, M2, WS1, WS2) and
 [decisions.md](../decisions.md).
