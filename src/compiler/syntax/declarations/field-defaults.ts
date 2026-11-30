@@ -91,7 +91,7 @@ export function writtenFieldGroups(declaration: FieldedDeclaration): readonly Wr
   });
 }
 
-/** A struct's one row, or the row of the variant `variant` names. */
+/** A struct's one row, or the row of the variant of an enum `variant` names. */
 export function writtenFieldGroupOf(declaration: DeclaredStruct): WrittenFieldGroup;
 export function writtenFieldGroupOf(
   declaration: FieldedDeclaration,
@@ -101,11 +101,10 @@ export function writtenFieldGroupOf(
   declaration: FieldedDeclaration,
   variant?: string,
 ): WrittenFieldGroup | undefined {
-  const name = variant ?? declaration.name.text;
-  const row = writtenFieldGroups(declaration).find((each) => each.name === name);
+  const groups = writtenFieldGroups(declaration);
   return declaration.kind === 'EnumDeclaration'
-    ? row
-    : (row ?? unreachable('A struct declares one field group.'));
+    ? groups.find((each) => each.name === variant)
+    : (groups[0] ?? unreachable('A struct declares one field group.'));
 }
 
 /** The functions the fields of `item` read as, in evaluation order. */
