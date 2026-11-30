@@ -1,15 +1,21 @@
 /**
  * The std's string code (strings.ista, the prelude's `join`, decimal.ista's text) takes time linear
- * in the text: each runs over n and over 10n items, and the larger may take at most 15 times as
- * long, where quadratic code would take 100. Each program runs as a host runs it; it runs once to
- * compile, then is timed.
+ * in the text: each runs over n and over 10n items, and the larger may take at most 30 times as
+ * long, where quadratic code would take 100. Linear code measures up to about 12 here (decimal's
+ * BigInt digits grow it a little faster), so 30 leaves room both ways.
+ *
+ * Each program is deployed once, outside the timing, and started as a host starts it. A start is
+ * timed in the process's CPU time, which another process's load doesn't add to as it does to wall
+ * time, and the fastest of several starts counts, since a stall only ever adds; the two sizes take
+ * turns, so a burst of load hits both alike.
  */
 
+import process from 'node:process';
 import { describe, expect, it } from 'vitest';
 import { slowTestTimeout } from '../../../test/timeouts.ts';
 import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
 import type { EncodedDefinition } from '../../definition/definition.ts';
-import { startToEnd, testRuntime } from '../../runtime/runtime.test-kit.ts';
+import { testRuntime } from '../../runtime/runtime.test-kit.ts';
 
 /** Each operation, as the expression giving an Int that runs it over `n` items. */
 const operations: Readonly<Record<string, (n: number) => string>> = {
@@ -23,6 +29,8 @@ const operations: Readonly<Record<string, (n: number) => string>> = {
   decimal: (n) =>
     `decimalText(strings.repeat("1", ${n}) + "." + strings.repeat("2", ${n})).length()`,
 };
+
+const samples = 5;
 
 /** The program whose `main` gives what `expression` does. */
 function program(expression: string): EncodedDefinition {
@@ -40,23 +48,48 @@ ista async fn _main() -> Int: ${expression}
 `);
 }
 
-/** How long running `expression` takes, once its program is compiled, and how it ended. */
-async function runTime(expression: string): Promise<{ time: number; ended: string }> {
-  const text = program(expression);
-  const start = performance.now();
-  const { kind } = await startToEnd(testRuntime(), text);
-  return { time: performance.now() - start, ended: kind };
+/** The CPU time this process has spent, in milliseconds. */
+function cpuTime(): number {
+  const { user, system } = process.cpuUsage();
+  return (user + system) / 1000;
 }
+
+interface Run {
+  readonly time: number;
+  readonly ended: string;
+}
+
+/** `expression`'s program, deployed: each call starts it once more, and gives its CPU time. */
+function deployedRun(expression: string): () => Promise<Run> {
+  const deployed = testRuntime().runtime.deploy(program(expression));
+  let started = 0;
+  return async () => {
+    started += 1;
+    const before = cpuTime();
+    const { state } = await deployed.start(`sample ${started}`);
+    return { time: cpuTime() - before, ended: state.kind };
+  };
+}
+
+const fastest = (runs: readonly Run[]): number => Math.min(...runs.map(({ time }) => time));
 
 describe('string code', () => {
   it.each(Object.entries(operations))(
     '%s takes time linear in its text',
     { timeout: slowTestTimeout },
-    async (_, run) => {
-      const small = await runTime(run(4000));
-      const large = await runTime(run(40_000));
-      expect([small.ended, large.ended]).toEqual(['finished', 'finished']);
-      expect(large.time / small.time).toBeLessThan(15);
+    async (_, operation) => {
+      const runSmall = deployedRun(operation(4000));
+      const runLarge = deployedRun(operation(40_000));
+      const small: Run[] = [];
+      const large: Run[] = [];
+      for (let sample = 0; sample < samples; sample += 1) {
+        // biome-ignore lint/performance/noAwaitInLoops: starts running side by side would time each other.
+        small.push(await runSmall());
+        large.push(await runLarge());
+      }
+      const endings = new Set([...small, ...large].map(({ ended }) => ended));
+      expect([...endings]).toEqual(['finished']);
+      expect(fastest(large) / fastest(small)).toBeLessThan(30);
     },
   );
 });

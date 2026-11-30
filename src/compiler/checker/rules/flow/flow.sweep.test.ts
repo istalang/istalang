@@ -12,10 +12,10 @@
 
 import { describe, expect, it } from 'vitest';
 import { runPrograms } from '../../../../../test/corpus/programs.ts';
-import { specExamples } from '../../../../../test/corpus/spec-examples.ts';
 import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { diagnoseModule } from '../../../compile.ts';
+import { cleanModuleExamples } from '../../../parser/parse.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
@@ -38,9 +38,10 @@ import type { PartStep } from '../../surface/patterns/checked-steps.ts';
 
 const programs = [
   ...runPrograms.map(({ name, text }) => ({ name, text })),
-  ...specExamples
-    .filter((example) => example.form === 'module' && !example.elided)
-    .map((example) => ({ name: `${example.document}:${example.line}`, text: example.code })),
+  ...cleanModuleExamples.map((example) => ({
+    name: `${example.document}:${example.line}`,
+    text: example.code,
+  })),
 ];
 
 /** A function's local functions' bodies, which its tree holds apart. */

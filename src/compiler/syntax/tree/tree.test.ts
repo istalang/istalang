@@ -9,9 +9,8 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invalidPrograms, runPrograms } from '../../../../test/corpus/programs.ts';
 import { specExamples } from '../../../../test/corpus/spec-examples.ts';
-import { createSourceText } from '../../../foundation/text/source-text.ts';
 import { textOf } from '../../../foundation/text/span.ts';
-import { parse, scan } from '../../parser/parse.ts';
+import { parseText } from '../../parser/parse.test-kit.ts';
 import type { Call } from '../expressions/calls/index.ts';
 import { bodyOf, type SyntaxNode, type SyntaxTree } from './index.ts';
 import type { Identifier } from './node.ts';
@@ -67,11 +66,6 @@ describe('fieldChildrenOf', () => {
     expect(fieldChildrenOf(name('x', 0))).toEqual([]);
   });
 });
-
-function parseText(text: string): SyntaxTree {
-  const source = createSourceText('example.ista', text);
-  return parse(source, scan(source));
-}
 
 describe('childrenOf', () => {
   it("gives a function's body, which no field holds, after its other children", () => {

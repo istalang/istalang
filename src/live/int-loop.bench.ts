@@ -40,7 +40,7 @@ function mix(n: bigint): bigint {
 
 it(`an Int loop of ${iterations} iterations`, async ({ bench, expect }) => {
   const built = await builtProgram(compiled);
-  const start = { function: 'main.mix(Int)', arguments: [iterations] };
+  const start = { function: '/pkg/main.mix(Int)', arguments: [iterations] };
   expect(await built.start(start)).toMatchObject({
     kind: 'finished',
     text: String(mix(BigInt(iterations))),

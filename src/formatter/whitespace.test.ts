@@ -13,13 +13,14 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { parseText } from '../compiler/parser/parse.test-kit.ts';
 import { scan } from '../compiler/parser/parse.ts';
 import type { Token } from '../compiler/syntax/tokens/index.ts';
 import type { SyntaxNode } from '../compiler/syntax/tree/index.ts';
 import { extentIn, nodesUnder } from '../compiler/syntax/tree/traversal.ts';
 import { dump } from '../compiler/syntax/tree/tree.test-kit.ts';
 import { encloses, type Span } from '../foundation/text/span.ts';
-import { commentTexts, formattableInputs, parseText } from './format.test-kit.ts';
+import { commentTexts, formattableInputs } from './format.test-kit.ts';
 import { formatTree } from './format.ts';
 import { nodesInBrackets } from './layout/brackets.ts';
 

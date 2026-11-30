@@ -4,18 +4,13 @@
  * future is disposed first; and letting go of it unresolved panics the run, naming the extern.
  */
 
-import { setFlagsFromString } from 'node:v8';
-import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
+import { collectWhile } from '../../../../test/garbage.ts';
 import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
 import type { EncodedDefinition } from '../../../definition/definition.ts';
 import type { Advanced } from '../../instance-state.ts';
 import { testRuntime } from '../../runtime.test-kit.ts';
 import type { HostCall, HostExterns, HostResolver } from './host-natives.ts';
-
-setFlagsFromString('--expose_gc');
-/** A full collection of JavaScript's heap, which runs what a `FinalizationRegistry` was told. */
-const collectGarbage = runInNewContext('gc') as () => void;
 
 /** The program whose live code waits on a host's `fetch`, as only live code may (Rule 9). */
 function liveProgram(): EncodedDefinition {
@@ -58,15 +53,6 @@ function trackedRun(run: Promise<Advanced>) {
     }),
   };
   return tracked;
-}
-
-/** Collects JavaScript's garbage, up to `times` times, while `going` says so. */
-async function collectWhile(going: () => boolean, times: number): Promise<void> {
-  for (let attempt = 0; going() && attempt < times; attempt += 1) {
-    collectGarbage();
-    // biome-ignore lint/performance/noAwaitInLoops: each collection waits for the registry's callbacks.
-    await new Promise((resolve) => setImmediate(resolve));
-  }
 }
 
 /** A host whose `fetch` takes its resolver and hands it out. */

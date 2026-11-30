@@ -5,7 +5,8 @@
 
 import { corpusFiles } from '../../test/corpus/programs.ts';
 import { specExamples } from '../../test/corpus/spec-examples.ts';
-import { parse, scan } from '../compiler/parser/parse.ts';
+import { parseText } from '../compiler/parser/parse.test-kit.ts';
+import { scan } from '../compiler/parser/parse.ts';
 import {
   isBoundByAll,
   isModuleDirective,
@@ -15,7 +16,6 @@ import type { SyntaxNode, SyntaxTree } from '../compiler/syntax/tree/index.ts';
 import { extentIn, nodesUnder } from '../compiler/syntax/tree/traversal.ts';
 import { dump, dumpViewed } from '../compiler/syntax/tree/tree.test-kit.ts';
 import { lineMapOf, splitLines } from '../foundation/text/line-map.ts';
-import { createSourceText } from '../foundation/text/source-text.ts';
 import { textOf } from '../foundation/text/span.ts';
 import { isStructShaped } from './expressions/struct-values.ts';
 import { formatTree } from './format.ts';
@@ -25,11 +25,6 @@ const printWidth = 100;
 
 /** Lines joined into a module's text, ending in a line break as a formatted module does. */
 export const lines = (...text: readonly string[]): string => `${text.join('\n')}\n`;
-
-export function parseText(text: string): SyntaxTree {
-  const source = createSourceText('formatted.ista', text);
-  return parse(source, scan(source));
-}
 
 /**
  * Every corpus file and spec example that parses without diagnostics; the formatter refuses the

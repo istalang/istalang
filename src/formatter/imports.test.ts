@@ -6,7 +6,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { lines, parseText, roundTripOf } from './format.test-kit.ts';
+import { parseText } from '../compiler/parser/parse.test-kit.ts';
+import { lines, roundTripOf } from './format.test-kit.ts';
 import { formatCheckedModule, formatText } from './format.ts';
 
 describe('the import block', () => {

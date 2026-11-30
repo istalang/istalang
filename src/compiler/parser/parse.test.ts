@@ -17,18 +17,10 @@ import {
   type SpecExample,
   specExamples,
 } from '../../../test/corpus/spec-examples.ts';
-import { createSourceText } from '../../foundation/text/source-text.ts';
 import { textOf } from '../../foundation/text/span.ts';
-import type { SyntaxTree } from '../syntax/tree/index.ts';
 import { dump, errorNodes, spanViolations, strayBodies } from '../syntax/tree/tree.test-kit.ts';
 import { parserDiagnostics } from './diagnostics.ts';
-import { bodyOf, functionOf } from './parse.test-kit.ts';
-import { parse, scan } from './parse.ts';
-
-function parseText(text: string): SyntaxTree {
-  const source = createSourceText('example.ista', text);
-  return parse(source, scan(source));
-}
+import { bodyOf, functionOf, parseText } from './parse.test-kit.ts';
 
 /** Diagnostics other than placeholders and the codes `allowed`, as `code 'span text'`. */
 function unexplained(example: SpecExample, allowed: readonly number[]): readonly string[] {

@@ -16,11 +16,11 @@
 import { isDeepStrictEqual } from 'node:util';
 import { expect } from 'vitest';
 import { diagnosticsWithoutPlaces } from '../../../src/compiler/compile.test-kit.ts';
+import { parseText } from '../../../src/compiler/parser/parse.test-kit.ts';
 import type { ImportDeclaration } from '../../../src/compiler/syntax/declarations/module-directives.ts';
 import type { SyntaxTree } from '../../../src/compiler/syntax/tree/index.ts';
 import { extentIn } from '../../../src/compiler/syntax/tree/traversal.ts';
 import { withoutPlaces } from '../../../src/definition/definition.test-kit.ts';
-import { parseText } from '../../../src/formatter/format.test-kit.ts';
 import { formatTree } from '../../../src/formatter/format.ts';
 import { lineMapOf, lineStartAt } from '../../../src/foundation/text/line-map.ts';
 import { encloses, textOf } from '../../../src/foundation/text/span.ts';
