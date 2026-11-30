@@ -13,8 +13,8 @@
  * Starting the server runs the workspace's own `ista`, so in a workspace the user hasn't trusted
  * the server waits for that trust (package.json `untrustedWorkspaces`). A changed `ista.server.path`
  * restarts it, one restart after another, so a run of edits leaves one server running. Every client
- * writes to one output channel, so restarts keep one log and a failed start leaves nothing behind:
- * the client reports the failure itself, there and in a notification.
+ * writes to one output channel, so restarts keep one log and a failed start or stop leaves nothing
+ * behind: the client logs the failure there itself, and shows a failed start in a notification.
  */
 
 import {
@@ -78,7 +78,8 @@ function stopClient(): Promise<void> | undefined {
  */
 function restart(log: LogOutputChannel): Promise<void> {
   const started = async () => {
-    await stopClient();
+    // A stop that failed or timed out the client has already logged; the new one replaces it.
+    await stopClient()?.catch(() => undefined);
     const folder = workspace.workspaceFolders?.[0]?.uri.fsPath;
     const setting = workspace.getConfiguration().get<string>(serverPathSetting, '');
     client = new LanguageClient(language, 'Istalang', serverExecutable(setting, folder), {
@@ -90,7 +91,7 @@ function restart(log: LogOutputChannel): Promise<void> {
       markdown: { isTrusted: { enabledCommands: [openLocationCommand] } },
       outputChannel: log,
     });
-    // A failed start the client has already reported; a later restart replaces it.
+    // A failed start the client has already reported too; a later restart replaces it.
     await client.start().catch(() => undefined);
   };
   restarted = restarted.then(started);
