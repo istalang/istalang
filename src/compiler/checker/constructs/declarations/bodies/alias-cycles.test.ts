@@ -35,7 +35,7 @@ describe('the labelled component of an alias', () => {
         ),
       ),
     ).toEqual({
-      codes: [checkerDiagnostics.aliasCycle.code, checkerDiagnostics.irregularAlias.code],
+      codes: [checkerDiagnostics.aliasCycle.code, checkerDiagnostics.irregularBody.code],
       spanTexts: ['B', 'C'],
     });
   });

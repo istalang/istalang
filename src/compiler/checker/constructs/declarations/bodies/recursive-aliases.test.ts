@@ -115,7 +115,7 @@ describe('finiteness and regularity rules (§2, §5.2, §8.1)', () => {
 
   it('reports an irregular alias at the alias, as 5128', () => {
     expect(reported('type W<T> = T | Array<W<Array<T>>>')).toEqual(
-      reportedOnce(checkerDiagnostics.irregularAlias.code, 'W'),
+      reportedOnce(checkerDiagnostics.irregularBody.code, 'W'),
     );
   });
 

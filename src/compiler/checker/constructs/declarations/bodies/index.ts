@@ -16,7 +16,6 @@
  */
 
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
-import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { AssociatedType } from '../../../../syntax/declarations/associated-types.ts';
 import type {
@@ -46,12 +45,13 @@ import {
   type TypeMatchQueries,
 } from '../../../types/written/matches/type-match.ts';
 import { TypeMatchExpansion } from '../expansion/type-matches.ts';
-import { type BodyOwner, BodyRecursions } from './body-recursion.ts';
-import { RecursiveBodies, reportCycle } from './recursive-bodies.ts';
+import { type BodyHolder, type BodyOwner, moduleOfBody, reportCycle } from './body-owners.ts';
+import { BodyRecursions } from './body-recursion.ts';
+import { RecursiveBodies } from './recursive-bodies.ts';
 
 export class Bodies implements TypeMatchQueries {
   readonly #checker: CheckerContext;
-  readonly #moduleOf: (owner: AliasDeclaration | TypeParameter) => ModuleId;
+  readonly #moduleOf: (holder: BodyHolder) => ModuleId;
   readonly #types: EntryTable<CheckerNote, AliasDeclaration, Type>;
   readonly #matches: EntryTable<CheckerNote, AliasDeclaration, TypeMatchForm | undefined>;
   readonly #caseTypes: EntryTable<CheckerNote, TypeCase, Type, ModuleId>;
@@ -61,7 +61,7 @@ export class Bodies implements TypeMatchQueries {
   readonly #recursiveBodies: RecursiveBodies;
 
   constructor(checker: CheckerContext) {
-    const moduleOf = (owner: AliasDeclaration | TypeParameter) => moduleWriting(checker, owner);
+    const moduleOf = (holder: BodyHolder) => moduleOfBody(checker, holder);
     this.#checker = checker;
     this.#moduleOf = moduleOf;
     this.#types = checker.entries.table({
@@ -70,7 +70,7 @@ export class Bodies implements TypeMatchQueries {
       equal: sameNormalFormSpelled,
       cyclic: {
         standIn: () => errorType,
-        reportMember: (member) => reportCycle(checker, moduleOf(member), member),
+        reportMember: (member) => reportCycle(checker, member),
       },
     });
     this.#matches = checker.entries.table({
@@ -89,12 +89,12 @@ export class Bodies implements TypeMatchQueries {
       equal: sameNormalFormSpelled,
       cyclic: {
         standIn: () => errorType,
-        reportMember: (member) => reportCycle(checker, moduleOf(member), member),
+        reportMember: (member) => reportCycle(checker, member),
       },
     });
     this.#expansion = new TypeMatchExpansion(checker, this, moduleOf);
-    this.#recursions = new BodyRecursions(checker, moduleOf);
-    this.#recursiveBodies = new RecursiveBodies(checker, moduleOf, this.#recursions);
+    this.#recursions = new BodyRecursions(checker);
+    this.#recursiveBodies = new RecursiveBodies(checker, this.#recursions);
   }
 
   isEndless(alias: AliasDeclaration): boolean {
@@ -218,11 +218,4 @@ export class Bodies implements TypeMatchQueries {
   #ownerOf(alias: AssociatedType) {
     return parentOf(this.#checker.inputs.treeOf(this.#moduleOf(alias)), alias);
   }
-}
-
-/** The module writing `owner`, where its type resolves: an associated type's item's. */
-function moduleWriting(checker: CheckerContext, owner: AliasDeclaration | TypeParameter): ModuleId {
-  return owner.kind === 'AssociatedType'
-    ? (checker.bindings.itemModuleOf(owner) ?? unreachable("An associated type is an item's part."))
-    : checker.moduleOf(owner);
 }

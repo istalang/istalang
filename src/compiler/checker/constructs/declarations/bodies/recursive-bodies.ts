@@ -4,14 +4,11 @@
  * are one graph (types/algebra/recursion/closing.ts).
  *
  * - A body is resolved for closing apart from the checker's own resolution of its nodes, each use
- *   of a group owner standing as a placeholder, a type parameter keyed by that owner (`resolveClosing`
- *   in types/written/resolve-type.ts). Resolving it as written would need the owner closed first.
- *   Its nodes resolve again as written, with each use the closed type, which is what everything
- *   else reads; that resolution reports, and notes the constraint checks.
- * - An alias's placeholder is keyed by the alias, which nothing else holds. A default's is keyed by
- *   its own parameter, which a later default of the same declaration may also name as an open
- *   parameter (`P<B = Array<P>, C = Map<B, P>>`); the two never meet only because regularity keeps
- *   two defaults of one declaration out of one group, each passing the other's parameters.
+ *   of a group owner standing as a placeholder, a type parameter keyed by what only that owner
+ *   holds (`placeholderFor`, body-owners.ts; `resolveClosing` in types/written/resolve-type.ts).
+ *   Resolving it as written would need the owner closed first. Its nodes resolve again as
+ *   written, with each use the closed type, which is what everything else reads; that resolution
+ *   reports, and notes the constraint checks.
  * - Regularity (5128) makes every use inside the group pass its referring owner's own parameters,
  *   in order (a default's are the ones before it), so each body is written in the closing owner's
  *   parameters by renaming them, and a placeholder needs no arguments.
@@ -24,35 +21,34 @@
  */
 
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
-import type { ModuleId } from '../../../../program/module-ids.ts';
-import type { AliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
-import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
-import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { recursiveOf } from '../../../types/algebra/recursion/index.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
-import { substitute } from '../../../types/parts/substitution.ts';
+import { substitute, substitutionFor } from '../../../types/parts/substitution.ts';
 import { mentionsError } from '../../../types/parts/type-parts.ts';
 import type { ParameterKey, Type } from '../../../types/type/index.ts';
 import { parameterType } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { resolveClosing } from '../../../types/written/resolve-type.ts';
-import { type BodyOwner, type BodyRecursions, bodyNodeOf } from './body-recursion.ts';
+import {
+  type BodyOwner,
+  bodyNodeOf,
+  moduleOfBody,
+  ownParametersOf,
+  placeholderFor,
+  placeholderKeyOf,
+  reportCycle,
+} from './body-owners.ts';
+import type { BodyRecursions } from './body-recursion.ts';
 
 export class RecursiveBodies {
   readonly #checker: CheckerContext;
-  readonly #moduleOf: (owner: BodyOwner) => ModuleId;
   readonly #recursions: BodyRecursions;
   /** Each owner's body resolved for closing, its group's uses placeholders. */
   readonly #bodies: EntryTable<CheckerNote, BodyOwner, Type>;
 
-  constructor(
-    checker: CheckerContext,
-    moduleOf: (owner: BodyOwner) => ModuleId,
-    recursions: BodyRecursions,
-  ) {
+  constructor(checker: CheckerContext, recursions: BodyRecursions) {
     this.#checker = checker;
-    this.#moduleOf = moduleOf;
     this.#recursions = recursions;
     this.#bodies = checker.entries.table({
       name: 'recursive bodies',
@@ -60,7 +56,7 @@ export class RecursiveBodies {
       equal: sameNormalFormSpelled,
       cyclic: {
         standIn: () => errorType,
-        reportMember: (member) => reportCycle(checker, moduleOf(member), member),
+        reportMember: (member) => reportCycle(checker, member),
       },
     });
   }
@@ -68,22 +64,20 @@ export class RecursiveBodies {
   /** The type the recursive `owner` closes to, its own parameters open (the banner). */
   closed(owner: BodyOwner): Type {
     const group = this.#recursions.groupOf(owner);
-    const parameters = this.#recursions.ownParametersOf(owner).map(parameterType);
+    const parameters = ownParametersOf(this.#checker, owner).map(parameterType);
     const rules = this.#checker.typeRules;
     const bodies = group.map((member) =>
       member === owner
         ? this.#bodies.get(member)
         : substitute(
             this.#bodies.get(member),
-            new Map(
-              this.#recursions
-                .ownParametersOf(member)
-                .map((each, index) => [each, parameters[index] ?? errorType] as const),
-            ),
+            substitutionFor(ownParametersOf(this.#checker, member), parameters),
             rules,
           ),
     );
-    const indexes = new Map<ParameterKey, number>(group.map((member, index) => [member, index]));
+    const indexes = new Map<ParameterKey, number>(
+      group.map((member, index) => [placeholderKeyOf(member), index]),
+    );
     const [closed = errorType] = recursiveOf({
       bodies,
       placeholderOf: (type) =>
@@ -97,7 +91,7 @@ export class RecursiveBodies {
     });
     if (mentionsError(closed) && !bodies.some(mentionsError)) {
       // A cycle no guard breaks once its aliases and type `match`es are expanded names no type.
-      reportCycle(this.#checker, this.#moduleOf(owner), owner);
+      reportCycle(this.#checker, owner);
       return errorType;
     }
     return closed;
@@ -108,26 +102,12 @@ export class RecursiveBodies {
     if (body === undefined) {
       return errorType;
     }
-    const module = this.#moduleOf(owner);
+    const module = moduleOfBody(this.#checker, owner);
     const group = new Set(this.#recursions.groupOf(owner));
     return resolveClosing(this.#checker, module, body, {
       owners: group,
+      placeholderOf: placeholderFor,
       writesUse: (node) => this.#recursions.writesReference(module, node, group),
     });
   }
-}
-
-/** Reports `owner`, an alias or a default, reached again where it would have to be known first. */
-export function reportCycle(
-  checker: CheckerContext,
-  module: ModuleId,
-  owner: AliasDeclaration | TypeParameter,
-): void {
-  const { span, text } = owner.name;
-  checker.report(
-    module,
-    owner.kind === 'TypeParameter'
-      ? checkerDiagnostics.defaultCycle(span, text)
-      : checkerDiagnostics.aliasCycle(span, text),
-  );
 }

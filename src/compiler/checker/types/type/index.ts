@@ -245,16 +245,29 @@ export type PackType = TypeParameterType | VariableType | ErrorType;
  * What a type parameter is keyed by: its declaration, a trait standing for its `Self`, a field
  * loop's header, whose pass over the fields a struct constraint leaves unnamed stands for one of
  * them by a key of its own (§11.2), a struct pattern's rest, whose struct maps each key it takes to
- * its field by one (§11.3), or a recursive alias, whose own uses inside its group's bodies stand
- * for the type being closed while the group closes
- * (constructs/declarations/bodies/recursive-bodies.ts), and nowhere else.
+ * its field by one (§11.3), or a recursive alias or default, whose own uses inside its group's
+ * bodies stand for the type being closed while the group closes
+ * (constructs/declarations/bodies/recursive-bodies.ts), and nowhere else: an alias by its
+ * declaration, a default by its `DefaultBody`.
  */
 export type ParameterKey =
   | TypeParameter
   | TraitDeclaration
   | FieldHeader
   | RestPattern
-  | TypeAliasDeclaration;
+  | TypeAliasDeclaration
+  | DefaultBody;
+
+/**
+ * What a type parameter's default is keyed by while its recursive group closes: apart from the
+ * parameter itself, which a later default of the same declaration may name as an open parameter.
+ * One per parameter (constructs/declarations/bodies/body-owners.ts), so a key compares by identity
+ * as every other does.
+ */
+export interface DefaultBody {
+  readonly kind: 'DefaultBody';
+  readonly parameter: TypeParameter;
+}
 
 /**
  * An unknown of an open constraint system (§8.1), keyed by itself: a call's variable for one of the

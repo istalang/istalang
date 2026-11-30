@@ -36,15 +36,20 @@ import {
   type TypeParameter,
   typeParametersOf,
 } from '../../../../syntax/declarations/type-parameters.ts';
-import { parentOf } from '../../../../syntax/tree/traversal.ts';
 import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';
 import type { TypeMatch } from '../../../../syntax/types/type-matches.ts';
 import { inferTypesIn } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
-import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { isMatchAlias } from '../../../types/type/computed-types.ts';
 import { namedPathOf, namesBare } from '../../../types/written/names/named-paths.ts';
 import { type BodyReference, componentThrough } from './body-cycles.ts';
+import {
+  type BodyOwner,
+  bodyNodeOf,
+  moduleOfBody,
+  ownParametersOf,
+  reportIrregular,
+} from './body-owners.ts';
 import {
   guardedStanding,
   jointStanding,
@@ -52,9 +57,6 @@ import {
   typeChildrenOf,
   unguardedStanding,
 } from './body-standings.ts';
-
-/** What a body belongs to: an alias, or a type parameter's default (§8.1), a body too. */
-export type BodyOwner = TypeAliasDeclaration | TypeParameter;
 
 /** A regular recursive alias retains only the declaration naming its component. */
 type BodyRecursion =
@@ -70,14 +72,12 @@ function sameRecursion(a: BodyRecursion, b: BodyRecursion): boolean {
 
 export class BodyRecursions {
   readonly #checker: CheckerContext;
-  readonly #moduleOf: (owner: BodyOwner) => ModuleId;
   readonly #references: EntryTable<CheckerNote, BodyOwner, readonly BodyReference[]>;
   readonly #recursions: EntryTable<CheckerNote, BodyOwner, BodyRecursion>;
   readonly #parameterStandings: EntryTable<CheckerNote, TypeAliasDeclaration, readonly Standing[]>;
 
-  constructor(checker: CheckerContext, moduleOf: (owner: BodyOwner) => ModuleId) {
+  constructor(checker: CheckerContext) {
     this.#checker = checker;
-    this.#moduleOf = moduleOf;
     this.#references = checker.entries.table({
       name: 'body references',
       compute: (owner) => this.#referencesOf(owner),
@@ -152,11 +152,7 @@ export class BodyRecursions {
       );
       return { kind: 'recursive', representative };
     }
-    const named = irregular.path.at(-1)?.text ?? owner.name.text;
-    this.#checker.report(
-      this.#moduleOf(owner),
-      checkerDiagnostics.irregularAlias(owner.name.span, owner.name.text, named),
-    );
+    reportIrregular(this.#checker, owner, irregular.path.at(-1)?.text ?? owner.name.text);
     return { kind: 'irregular' };
   }
 
@@ -165,30 +161,17 @@ export class BodyRecursions {
    * type parameters, in order; undefined when every one does.
    */
   #irregularReference(owner: BodyOwner, edges: readonly BodyReference[]): NamedType | undefined {
-    const module = this.#moduleOf(owner);
+    const module = moduleOfBody(this.#checker, owner);
     const { bindings } = this.#checker;
-    const own = this.ownParametersOf(owner);
+    const own = ownParametersOf(this.#checker, owner);
     const passesOwn = ({ typeArguments }: NamedType, to: BodyOwner): boolean =>
       typeArguments.length === own.length &&
-      this.ownParametersOf(to).length === own.length &&
+      ownParametersOf(this.#checker, to).length === own.length &&
       typeArguments.every((argument, index) => {
         const parameter = own[index];
         return parameter !== undefined && namesBare(bindings, module, argument, parameter);
       });
     return edges.find(({ from, node, to }) => from === owner && !passesOwn(node, to))?.node;
-  }
-
-  /** The parameters a body is written over: an alias's own, a default's the ones before it. */
-  ownParametersOf(owner: BodyOwner): readonly TypeParameter[] {
-    if (owner.kind === 'TypeAliasDeclaration') {
-      return typeParametersOf(owner.typeParameters);
-    }
-    const declaration = parentOf(this.#checker.inputs.treeOf(this.#moduleOf(owner)), owner);
-    const all =
-      declaration !== undefined && isGenericDeclaration(declaration)
-        ? typeParametersOf(declaration.typeParameters)
-        : [];
-    return all.slice(0, Math.max(0, all.indexOf(owner)));
   }
 
   /**
@@ -237,7 +220,7 @@ export class BodyRecursions {
     if (body === undefined) {
       return [];
     }
-    const module = this.#moduleOf(owner);
+    const module = moduleOfBody(this.#checker, owner);
     return this.#namedIn(module, body, unguardedStanding).flatMap(({ node, standing }) =>
       this.#ownersNamed(module, node).map(({ to, standing: there }) => ({
         node,
@@ -286,7 +269,7 @@ export class BodyRecursions {
 
   /** How each of `alias`'s parameters stands in its body (the banner), in order. */
   #standingsOf(alias: TypeAliasDeclaration): readonly Standing[] {
-    const module = this.#moduleOf(alias);
+    const module = moduleOfBody(this.#checker, alias);
     const body = alias.type;
     return typeParametersOf(alias.typeParameters).map((parameter) =>
       body.kind === 'TypeMatch'
@@ -334,12 +317,4 @@ export class BodyRecursions {
         : [];
     });
   }
-}
-
-/** The body a recursive owner closes from: an alias's type, a parameter's default. */
-export function bodyNodeOf(owner: BodyOwner): TypeNode | undefined {
-  if (owner.kind === 'TypeParameter') {
-    return owner.defaultType;
-  }
-  return owner.type.kind === 'TypeMatch' ? undefined : owner.type;
 }

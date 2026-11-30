@@ -97,10 +97,12 @@ export const genericTemplates = {
     message: (name: string) =>
       `The alias '${name}' refers to itself where it would have to be known first: a recursive alias names itself only inside a type built from others (a nominal type's argument, or an alias's its body guards, a trait's argument in an 'any' type, a field, a tuple element, a function's parameter or result) (§4.6).`,
   },
-  irregularAlias: {
+  irregularBody: {
     code: 5128,
-    message: (name: string, named: string) =>
-      `The recursive alias '${name}' must pass its own type parameters, in order, where it names '${named}': other type arguments would need endlessly many types (§4.6).`,
+    message: (kind: 'alias' | 'default', name: string, named: string) =>
+      kind === 'alias'
+        ? `The recursive alias '${name}' must pass its own type parameters, in order, where it names '${named}': other type arguments would need endlessly many types (§4.6).`
+        : `The recursive default of '${name}' must pass the parameters before it, in order, where it names '${named}': other type arguments would need endlessly many types (§8.1).`,
   },
   bareVariant: {
     code: 5107,

@@ -504,7 +504,7 @@
       // The cursor's regions, one shape per kind side by side: a new kind is one more constructor here.
       "src/compiler/parser/cursor/regions.ts=11",
       // The Type union, its variants and their constructors: normalized at construction, in one place.
-      "src/compiler/checker/types/type/index.ts=45",
+      "src/compiler/checker/types/type/index.ts=46",
       // The named primitives: a constant per name, its constructor and predicate.
       "src/compiler/checker/types/type/primitives.ts=11",
       // One interned Kleene vocabulary: values and combinators change together.
