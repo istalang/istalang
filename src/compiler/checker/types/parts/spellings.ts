@@ -20,6 +20,14 @@ export function sameNormalFormSpelled(first: Type, second: Type): boolean {
   return first === second || typeKeys.spelledKey(first) === typeKeys.spelledKey(second);
 }
 
+/** Whether two answers that may be no type are the same type spelled alike, or both none. */
+export function sameOptionalType(first: Type | undefined, second: Type | undefined): boolean {
+  return (
+    first === second ||
+    (first !== undefined && second !== undefined && sameNormalFormSpelled(first, second))
+  );
+}
+
 /**
  * Whether two trait constraints are one trait with arguments alike in every part
  * (`sameNormalFormSpelled`).

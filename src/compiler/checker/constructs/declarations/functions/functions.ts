@@ -17,7 +17,7 @@ import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
 import { kindOfFunction } from '../../../types/marks/function-kinds.ts';
-import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
+import { sameNormalFormSpelled, sameOptionalType } from '../../../types/parts/spellings.ts';
 import { headResult } from '../../../types/type/functions/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, unitType } from '../../../types/type/primitives.ts';
@@ -36,14 +36,6 @@ interface FunctionSeams {
     declaration: FunctionDeclaration,
     declaredResult: Type | undefined,
   ) => CheckedBody;
-}
-
-/** Whether two answers that may be no type are the same type spelled alike, or both none. */
-function sameOptionalType(first: Type | undefined, second: Type | undefined): boolean {
-  return (
-    first === second ||
-    (first !== undefined && second !== undefined && sameNormalFormSpelled(first, second))
-  );
 }
 
 export class FunctionChecks {
