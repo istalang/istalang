@@ -28,6 +28,7 @@ import {
   typeParametersOf,
 } from '../../../../syntax/declarations/type-parameters.ts';
 import { parentOf } from '../../../../syntax/tree/traversal.ts';
+import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type { TypeCase, TypeMatch } from '../../../../syntax/types/type-matches.ts';
 import { inferTypesIn } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
@@ -44,7 +45,7 @@ import {
   type TypeMatchQueries,
 } from '../../../types/written/matches/type-match.ts';
 import { TypeMatchExpansion } from '../expansion/type-matches.ts';
-import { AliasRecursions } from './alias-recursion.ts';
+import { AliasRecursions, type BodyOwner } from './alias-recursion.ts';
 import { RecursiveBodies, reportCycle } from './recursive-bodies.ts';
 
 export class Aliases implements TypeMatchQueries {
@@ -108,17 +109,19 @@ export class Aliases implements TypeMatchQueries {
   }
 
   #defaultOf(parameter: TypeParameter): Type {
-    if (parameter.defaultType === undefined) {
-      return errorType;
-    }
-    const recursion = this.#recursions.recursionOf(parameter);
+    const body = parameter.defaultType;
+    return body === undefined ? errorType : this.#bodyType(parameter, body);
+  }
+
+  /** The type `owner`'s `body` stands for: closed with its group where it is recursive. */
+  #bodyType(owner: BodyOwner, body: TypeNode): Type {
+    const recursion = this.#recursions.recursionOf(owner);
     if (recursion.kind === 'recursive') {
-      return this.#recursiveBodies.closed(parameter);
+      return this.#recursiveBodies.closed(owner);
     }
-    if (recursion.kind === 'irregular') {
-      return errorType;
-    }
-    return this.#checker.resolveType(this.#moduleOf(parameter), parameter.defaultType);
+    return recursion.kind === 'irregular'
+      ? errorType
+      : this.#checker.resolveType(this.#moduleOf(owner), body);
   }
 
   /** The subject and cases of `alias`'s type `match` (§4.6); undefined when its body is a type. */
@@ -133,19 +136,13 @@ export class Aliases implements TypeMatchQueries {
 
   #aliasedType(alias: AliasDeclaration): Type {
     const body: AliasBody = alias.type;
-    if (alias.kind === 'TypeAliasDeclaration') {
-      const recursion = this.#recursions.recursionOf(alias);
-      if (recursion.kind === 'recursive') {
-        return this.#recursiveBodies.closed(alias);
-      }
-      if (recursion.kind === 'irregular') {
-        return errorType;
-      }
+    if (body.kind === 'TypeMatch') {
+      return this.useOf(alias, typeParametersOf(this.#parametersOf(alias)).map(parameterType));
     }
-    if (body.kind !== 'TypeMatch') {
-      return this.#checker.resolveType(this.#moduleOf(alias), body);
-    }
-    return this.useOf(alias, typeParametersOf(this.#parametersOf(alias)).map(parameterType));
+    // An associated type takes no part in recursion (alias-recursion.ts).
+    return alias.kind === 'TypeAliasDeclaration'
+      ? this.#bodyType(alias, body)
+      : this.#checker.resolveType(this.#moduleOf(alias), body);
   }
 
   #typeMatch(alias: AliasDeclaration): TypeMatchForm | undefined {

@@ -26,7 +26,7 @@ type AliasComponent =
 /** The reference graph reached from `root`, restricted to the cyclic component to which it belongs. */
 export function componentThrough(
   root: BodyOwner,
-  referencesOf: (alias: BodyOwner) => readonly AliasReference[],
+  referencesOf: (owner: BodyOwner) => readonly AliasReference[],
 ): AliasComponent {
   const edges = edgesReachedFrom([root], referencesOf, (edge) => edge.to);
   if (!edges.some(({ to }) => to === root)) {

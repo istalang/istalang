@@ -196,7 +196,7 @@ function joinedCollection(
       }
     }
   }
-  const settling = itemsSettling(checker, owner, parameters, items);
+  const settling = itemsSettling(checker, parameters, items);
   return context.scopes.join({
     node,
     inference,
@@ -264,11 +264,10 @@ function agreeOnNone(context: BodyContext, items: readonly Item[]): boolean {
  */
 function itemsSettling(
   checker: CheckerContext,
-  owner: GenericDeclaration,
   parameters: readonly TypeParameter[],
   items: readonly (readonly Item[])[],
 ): Settling {
-  const declared = settlingOf(checker, owner, parameters);
+  const declared = settlingOf(checker, parameters);
   const agreeing = new Map<OpenKey, Agreeing>(
     parameters.map((parameter, index) => [
       parameter,
