@@ -57,7 +57,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - generate random `Value`s or deeply nested values → `valueArbitrary`, `nested` (`src/definition/values/values.test-kit.ts`)
 - check what a program, suite or host scenario shows when run against what was recorded before the IR-first rewrite, or add a subject or scenario → the goldens (`test/golden/golden.md`; `subjects.ts`, `scenarios/`, `pipeline/` the one seam a pipeline replaces)
 - run a long sweep in slices side by side, its items dealt round `<sweep>-<n>.sweep.test.ts` files → `sliceOf` (`test/slices.ts`)
-- give a test, or the hook setting its tests up, a limit: the default, or the slow tier for work over many whole programs → `testTimeout`, `slowTestTimeout` (`test/timeouts.ts`)
+- give a test, or the hook setting its tests up, a limit: the default, or the slow tier for work over many whole programs → `testTimeout`, `slowTestTimeout` (`test/timeouts.ts`); a test or hook past a third of its limit is warned of at the run's end (`test/limit-reporter.ts`)
 - check something of every compiled corpus program, example and demo, compiling each once → a row of the corpus sweep (`test/sweep/checks.ts`; what a row reads of a subject, derived once: `compiledOf`, `encodedOf`, `observedOf` in `test/sweep/swept.ts`)
 - a Definition without where its code stands (spans, line starts), to compare two layouts of one program → `withoutPlaces` (`src/definition/definition.test-kit.ts`); a program's diagnostics positions aside → `diagnosticsWithoutPlaces` (`src/compiler/compile.test-kit.ts`)
 - a Definition's verified code with a dropped let-go or a dropped or doubled hold, which the verifier must refuse → `brokenMutants` (`src/definition/validation/ownership.test-kit.ts`)

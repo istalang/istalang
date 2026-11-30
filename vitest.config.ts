@@ -14,7 +14,8 @@
  * before. A sweep too long for one file runs in slices side by side (test/slices.ts).
  *
  * A test's limit, longer than vitest's 5 s since suites of several worktrees run side by side,
- * and the slow tier's, are in test/timeouts.ts.
+ * and the slow tier's, are in test/timeouts.ts; test/limit-reporter.ts warns of a test or hook
+ * nearing its limit.
  *
  * `.ista` imports become their text through the same plugin the build uses, so tests see what the
  * package embeds. The package is built before the tests run, so the CLI's end-to-end test always
@@ -27,6 +28,7 @@
 
 import { configDefaults, defineConfig } from 'vitest/config';
 import { istaTextPlugin } from './scripts/ista-text-plugin.ts';
+import { LimitReporter } from './test/limit-reporter.ts';
 import { testTimeout } from './test/timeouts.ts';
 
 const tests = ['src/**/*.test.ts', 'test/**/*.test.ts', 'scripts/**/*.test.ts'];
@@ -45,6 +47,7 @@ export default defineConfig({
     globalSetup: ['scripts/build-before-tests.ts'],
     server: { deps: { external: [/\/dist\//u] } },
     testTimeout,
+    reporters: ['default', new LimitReporter()],
     projects: [
       {
         extends: true,
