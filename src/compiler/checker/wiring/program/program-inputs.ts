@@ -122,6 +122,7 @@ export function recordedBindings(entries: Entries<CheckerNote>, bindings: Bindin
   const sameList = sameItems();
   const sameNames = sameEntries();
   return {
+    ...recordedScopes(entries, bindings),
     entityOf: entries.input({ name: 'entity of', read: bindings.entityOf }),
     primitiveNamed: entries.input({ name: 'primitive declaration', read: bindings.primitiveNamed }),
     publicationsOf: entries.input({
@@ -139,12 +140,6 @@ export function recordedBindings(entries: Entries<CheckerNote>, bindings: Bindin
       name: 'declaration module of',
       read: bindings.declarationModuleOf,
     }),
-    visibleAt: entries.input({ name: 'visible at', read: bindings.visibleAt, equal: sameNames }),
-    functionsNamed: entries.input({
-      name: 'function overloads in scope',
-      read: bindings.functionsNamed,
-      equal: sameFunctions,
-    }),
     candidatesOf: entries.input({
       name: 'candidates of',
       read: bindings.candidatesOf,
@@ -154,12 +149,6 @@ export function recordedBindings(entries: Entries<CheckerNote>, bindings: Bindin
     implicitParameterOf: entries.input({
       name: 'implicit parameter of',
       read: bindings.implicitParameterOf,
-    }),
-    topLevelNamed: entries.input({ name: 'top-level named', read: bindings.topLevelNamed }),
-    topLevelNames: entries.input({
-      name: 'top-level names',
-      read: bindings.topLevelNames,
-      equal: sameList,
     }),
     transientsOf: entries.input({
       name: 'transients of',
@@ -174,6 +163,40 @@ export function recordedBindings(entries: Entries<CheckerNote>, bindings: Bindin
     diagnosticsOf: entries.input({
       name: 'binder diagnostics of',
       read: bindings.diagnosticsOf,
+      equal: sameList,
+    }),
+  };
+}
+
+/** What `bindings` says a module's scopes see, each answer recorded in `entries`. */
+function recordedScopes(
+  entries: Entries<CheckerNote>,
+  bindings: Bindings,
+): Pick<
+  Bindings,
+  'visibleAt' | 'functionsNamed' | 'topLevelNamed' | 'topLevelNames' | 'topLevelEntities'
+> {
+  const sameList = sameItems();
+  return {
+    visibleAt: entries.input({
+      name: 'visible at',
+      read: bindings.visibleAt,
+      equal: sameEntries(),
+    }),
+    functionsNamed: entries.input({
+      name: 'function overloads in scope',
+      read: bindings.functionsNamed,
+      equal: sameFunctions,
+    }),
+    topLevelNamed: entries.input({ name: 'top-level named', read: bindings.topLevelNamed }),
+    topLevelNames: entries.input({
+      name: 'top-level names',
+      read: bindings.topLevelNames,
+      equal: sameList,
+    }),
+    topLevelEntities: entries.input({
+      name: 'top-level entities',
+      read: bindings.topLevelEntities,
       equal: sameList,
     }),
   };

@@ -141,23 +141,24 @@ function traitCallCandidates(
 }
 
 /**
- * The traits visible in `module` (§8.2): every trait its top level names, its own, imported or the
- * prelude's, and those a namespace it imports exports; an imported module's other traits aren't.
+ * The traits visible in `module` (§8.2): every trait its top level brings in, its own, imported or
+ * the prelude's, two of one name through `*` imports both, and those a namespace it imports exports;
+ * an imported module's other traits aren't.
  */
 export function visibleTraits(
   checker: CheckerContext,
   module: ModuleId,
 ): readonly TraitDeclaration[] {
   const { bindings } = checker;
-  const named = bindings.topLevelNames(module).map((name) => bindings.topLevelNamed(module, name));
+  const named = bindings.topLevelEntities(module);
   const throughNamespaces = named.flatMap((entity) => {
-    const namespaced = entity?.kind === 'namespace' ? bindings.namespaceModule(entity) : undefined;
+    const namespaced = entity.kind === 'namespace' ? bindings.namespaceModule(entity) : undefined;
     return namespaced === undefined ? [] : [...bindings.exportsOf(namespaced).values()];
   });
   return [
     ...new Set(
       [...named, ...throughNamespaces].flatMap((entity) =>
-        entity?.kind === 'type' && entity.declaration.kind === 'TraitDeclaration'
+        entity.kind === 'type' && entity.declaration.kind === 'TraitDeclaration'
           ? [entity.declaration]
           : [],
       ),

@@ -143,6 +143,23 @@ describe('a call on a union', () => {
     expect(codesImporting("import * from '/pkg/shows.ista'", 'x.shows()')).toEqual([]);
   });
 
+  it('sees both traits of one name two `*` imports bring, which makes the call ambiguous', () => {
+    const shows = [
+      'trait Shows:',
+      '  fn shows(self: Self) -> Int',
+      'fn shows(self: Int) -> Int: 1',
+      'fn shows(self: Bool) -> Int: 2',
+    ].join('\n');
+    const main = [
+      "import * from '/pkg/a.ista'",
+      "import * from '/pkg/b.ista'",
+      'fn f(x: Int | Bool) -> Int: x.shows()',
+    ];
+    expect(reported(main.join('\n'), { 'a.ista': shows, 'b.ista': shows }).codes).toEqual([
+      severalTraits.code,
+    ]);
+  });
+
   it('reports several visible traits the union meets that require the function', () => {
     const main = [
       ...named,

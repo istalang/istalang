@@ -82,6 +82,7 @@ export function link(program: Program, locals: ReadonlyMap<ModuleId, ModuleBindi
     implicitParameterOf: (module, node) => implicitParameterEntity(module, node),
     topLevelNamed: (module, name) => linker.topLevelNamed(module, name),
     topLevelNames: (module) => linker.topLevelNames(module),
+    topLevelEntities: (module) => linker.topLevelEntities(module),
     transientsOf: (module) => linker.transientsOf(module),
     originsOf: (module, name) => linker.boundNameOf(module, name)?.bindings ?? [],
     diagnosticsOf: (module) => linker.diagnosticsOf(module),
@@ -144,6 +145,20 @@ class Linker {
   topLevelNames(module: ModuleId): readonly string[] {
     const own = this.#links.get(module)?.local.topLevel.keys() ?? [];
     return [...new Set([...own, ...this.#unambiguous(module).keys()])];
+  }
+
+  topLevelEntities(module: ModuleId): readonly Entity[] {
+    const links = this.#links.get(module);
+    const own = links?.local.topLevel ?? new Map();
+    const ownEntities = [...own.values()].flatMap(({ entity }) => {
+      const linked = links === undefined ? undefined : resolvedImport(links, entity);
+      return linked === undefined ? [] : [linked];
+    });
+    // Past a name of its own, only a `*` import's entities still reach it, making a use ambiguous.
+    const beyond = [...this.#beyondTopLevel(module)].flatMap(([name, entities]) =>
+      own.has(name) ? (links?.starred.get(name) ?? []) : entities,
+    );
+    return [...new Set([...ownEntities, ...beyond])];
   }
 
   /**
