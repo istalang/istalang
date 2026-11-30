@@ -26,7 +26,6 @@ import type { TypeDefinition, TypeReference } from '../../definition/tables/type
 import type { RuntimeValues } from '../../definition/values/equality.ts';
 import type { Value } from '../../definition/values/values.ts';
 import type { WithContexts, WithInstances, WithTesting } from './instance-capabilities.ts';
-import type { WithRun } from './prelude-primitives.ts';
 import type {
   WithEncodings,
   WithFutures,
@@ -35,6 +34,7 @@ import type {
   WithResources,
   WithWeakSide,
 } from './run-capabilities.ts';
+import type { WithRun } from './run-primitives.ts';
 
 /** Base context every native gets: the call, and the segment it runs in. */
 export interface NativeContext {

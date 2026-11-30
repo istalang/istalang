@@ -5,7 +5,7 @@
  */
 
 import type { Value } from '../../../definition/values/values.ts';
-import type { Waiting } from '../../natives/prelude-primitives.ts';
+import type { Waiting } from '../../natives/run-primitives.ts';
 import type { Execution } from './execution.ts';
 import { RunObject } from './run-object.ts';
 

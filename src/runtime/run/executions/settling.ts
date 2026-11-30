@@ -8,7 +8,7 @@
  */
 
 import type { Value } from '../../../definition/values/values.ts';
-import type { Waiting } from '../../natives/prelude-primitives.ts';
+import type { Waiting } from '../../natives/run-primitives.ts';
 import type { Lifetimes } from '../holders/lifetimes.ts';
 import { type Future, waitingValues } from '../objects/future.ts';
 
