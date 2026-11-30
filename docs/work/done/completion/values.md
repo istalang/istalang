@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-10-30
-last_updated: 2026-11-10
+last_updated: 2026-11-30
 tags: [plan, completion, lsp]
 ---
 
@@ -213,7 +213,7 @@ fn g(c: Color = ‸
 ```
 - **Where / trigger:** in `fn t`; typing `,`
 - **Offer:** The fields not given yet: `second`.
-- **Not:** `first`; scope names.
+- **Not:** `first`; scope names; a struct comprehension's `for`, though one may end the braces (§5.2): braces offer fields only (LI-01), the common case after `,`. An indented value's last entry offers `for`.
 - **Accept:** `second: `, re-triggering.
 - **Basis:** spec §3.1.
 
