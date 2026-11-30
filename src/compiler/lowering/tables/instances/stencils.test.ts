@@ -54,7 +54,7 @@ describe('a generic function using its type parameter only opaquely', () => {
     ]);
   });
 
-  it('leaves a heap value it copied as its caller holds it, changed in place by one holder only', {
+  it('leaves an in-place value it copied as its caller holds it, changed in place by one holder only', {
     timeout: slowTestTimeout,
   }, async () => {
     const body = 'let pair = keep([1])\npair.0.push(2)\npair.1.length()';

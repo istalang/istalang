@@ -114,7 +114,7 @@ it as a native, with exactly the summary its extern predecessor had (spec §5.5)
 
 - Lowering places every hold and let-go; the run only counts and acts. **Counted** values (their
   type reaches a disposable) are counted per holder, on the object for a run object and in a
-  WeakMap for a composite; **inPlace** values are marked shared on a second holder, changed in place
+  WeakMap for a composite; **in-place** values are marked shared on a second holder, changed in place
   only while unique; **plain** values are passed over.
 - What loses its last holder is disposed in rounds, newest object first; what a disposed value held
   loses its holder in the next round. Code a disposal runs, a declared `dispose` or a disposed
