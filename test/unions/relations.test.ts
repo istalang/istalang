@@ -88,6 +88,12 @@ describe('an invariant position', () => {
     // No pairing at all is a mismatch, not a call short of its type arguments.
     const none = 'fn h(s: Shared<Box<Int> | Array<String>>): _ = first(s)';
     expect(codesOf(...boxes, none)).toEqual([checkerDiagnostics.typeMismatch.code]);
+    // Found elsewhere, the type arguments are judged against the union then, either way round.
+    const settled = 'fn settled<A, B>(s: Shared<Box<A> | Box<B>>, a: A, b: B): ()';
+    const settling = (args: string) =>
+      codesOf(...boxes, settled, `fn k(s: Shared<Box<Int> | Box<String>>): settled(s, ${args})`);
+    expect([settling('1, "x"'), settling('"x", 1')]).toEqual([[], []]);
+    expect(settling('1, true')).toEqual([checkerDiagnostics.typeMismatch.code]);
   });
 
   it('preserves the diagnosed order of repeated-trait witness candidates (B191)', () => {

@@ -189,71 +189,40 @@ type Pairing =
   | { readonly kind: 'several' }
   | { readonly kind: 'none' };
 
-const severalPairings: Pairing = { kind: 'several' };
-const noPairing: Pairing = { kind: 'none' };
-
 /**
  * `open` and `given`, members of two unions, each open member paired with a given member it could
  * equal, its unknown variables standing for anything, so neither union's order decides (B126):
  * one way for `(A, Int) | (String, B)` against `(Bool, Int) | (String, Int)`, several for
- * `Box<A> | Box<B>` against `Box<Int> | Box<String>`.
+ * `Box<A> | Box<B>` against `Box<Int> | Box<String>`. The pairings are tried member by member,
+ * stopping at the second found.
  */
 function pairedByShape(open: readonly Type[], given: readonly Type[], equating: Equating): Pairing {
-  if (open.length !== given.length) {
-    return noPairing;
+  const found: (readonly (readonly [Type, Type])[])[] = [];
+  const pairFrom = (
+    index: number,
+    left: readonly Type[],
+    pairs: readonly (readonly [Type, Type])[],
+  ) => {
+    const member = open[index];
+    if (member === undefined) {
+      found.push(pairs);
+      return;
+    }
+    for (const other of left) {
+      if (found.length < 2 && couldEqual(member, other, equating)) {
+        const rest = left.filter((each) => each !== other);
+        pairFrom(index + 1, rest, [...pairs, [member, other]]);
+      }
+    }
+  };
+  if (open.length === given.length) {
+    pairFrom(0, given, []);
   }
-  const edges = open.flatMap((member) =>
-    given
-      .filter((other) => couldEqual(member, other, equating))
-      .map((other) => [member, other] as const),
-  );
-  return onlyPairing(edges, open.length);
-}
-
-/**
- * The ways to pair `size` members with as many others along `edges`, each member and other in one
- * pair. A member or other with one edge left is paired along it in every pairing: where the pairing
- * is the only one, such a member or other is always left (Kotzig), so taking them finds it, and
- * where none is left, there are several or none (`pairingExists`).
- */
-function onlyPairing(edges: readonly (readonly [Type, Type])[], size: number): Pairing {
-  if (size === 0) {
-    return { kind: 'one', pairs: [] };
+  const [only, another] = found;
+  if (only === undefined) {
+    return { kind: 'none' };
   }
-  const forced = forcedEdge(edges);
-  if (forced === undefined) {
-    return pairingExists(edges, size) ? severalPairings : noPairing;
-  }
-  const rest = onlyPairing(withoutEnds(edges, forced), size - 1);
-  return rest.kind === 'one' ? { kind: 'one', pairs: [forced, ...rest.pairs] } : rest;
-}
-
-/**
- * Whether `edges` pair `size` members with as many others, each in one pair: the first member's
- * edges tried in turn, stopping at the first pairing found.
- */
-function pairingExists(edges: readonly (readonly [Type, Type])[], size: number): boolean {
-  const member = edges[0]?.[0];
-  if (size === 0 || member === undefined) {
-    return size === 0;
-  }
-  return edges.some(
-    (edge) => edge[0] === member && pairingExists(withoutEnds(edges, edge), size - 1),
-  );
-}
-
-/** `edges` without those sharing a member or an other with `paired`. */
-function withoutEnds(
-  edges: readonly (readonly [Type, Type])[],
-  [member, other]: readonly [Type, Type],
-): readonly (readonly [Type, Type])[] {
-  return edges.filter(([each, another]) => each !== member && another !== other);
-}
-
-/** An edge of `edges` whose member or other has no other edge; undefined where none has. */
-function forcedEdge(edges: readonly (readonly [Type, Type])[]): readonly [Type, Type] | undefined {
-  const edgesOf = (side: 0 | 1, end: Type) => edges.filter((edge) => edge[side] === end).length;
-  return edges.find(([member, other]) => edgesOf(0, member) === 1 || edgesOf(1, other) === 1);
+  return another === undefined ? { kind: 'one', pairs: only } : { kind: 'several' };
 }
 
 /**
