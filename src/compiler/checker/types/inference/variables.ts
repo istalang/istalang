@@ -74,7 +74,7 @@ export function mentionsOnlyPlaceholders(type: Type): boolean {
 }
 
 /** Whether `key` is a placeholder's: a variable no type parameter stands for. */
-export function isPlaceholderKey(key: OpenKey): key is Variable {
+function isPlaceholderKey(key: OpenKey): key is Variable {
   return key.kind === 'Variable' && key.origin.of !== 'parameter';
 }
 
