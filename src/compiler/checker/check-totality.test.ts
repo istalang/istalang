@@ -143,21 +143,20 @@ describe('checking is total', () => {
       codes: [],
     },
     {
-      // Here and below, the read that needs the bound is told too: while the bound is unknown,
-      // `Self.Child` has no `Child` and `S` no keys.
+      // Here and below, one diagnostic per cycle: the read that needs the bound says nothing more.
       name: "an associated type's bound reading its own bound",
       text: 'trait Link { type Child is Link & struct { next: Self.Child.Child } }\n',
-      codes: [5132, 5137],
+      codes: [5137],
     },
     {
       name: "a struct bound reading its own parameter's field",
       text: 'fn g<S is struct { a: Int, b: S["a"] }>(s: S) -> Int: 0\n',
-      codes: [5137, 5160],
+      codes: [5137],
     },
     {
       name: "a struct bound reading its own parameter's keys",
       text: 'fn g<T is struct { a: keyof(T) }>(t: T) -> Int: 0\n',
-      codes: [5137, 5160],
+      codes: [5137],
     },
     {
       name: 'a struct bound naming its own parameter whole',
