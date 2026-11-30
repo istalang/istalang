@@ -24,7 +24,7 @@ import {
 } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { preludeProgramOf } from '../binder/bind.test-kit.ts';
 import { diagnose } from '../compile.ts';
-import { cleanModuleExamples } from '../parser/parse.test-kit.ts';
+import { cleanModuleExamples } from '../parser/clean-examples.test-kit.ts';
 import { idOf } from '../program/program.test-kit.ts';
 import { inFunction, reported } from './check.test-kit.ts';
 import { checkProgram } from './check.ts';

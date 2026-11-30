@@ -2,53 +2,20 @@
  * An `Int` loop compiled to JavaScript against the same loop written by hand over bigint, the gate
  * on primitive operations (docs/work/done/ir-first/design.md, "Perf gates": within 2×), measured with
  * `npm run bench` and kept out of `npm run verify`. What is timed is the build
- * (built-program.test-kit.ts).
+ * (built-program.test-kit.ts); the program is bench-programs.test-kit.ts's.
  */
 
 import { test as it } from 'vitest';
-import { compiledEncoded } from '../compiler/compile.test-kit.ts';
+import { intLoop, mixByHand } from './bench-programs.test-kit.ts';
 import { builtProgram } from './built-program.test-kit.ts';
 
-const iterations = 100_000;
-/** A prime the loop's total stays below, so its arithmetic stays on small ints. */
-const modulus = 1_000_003n;
-
-const compiled = compiledEncoded(
-  [
-    'fn mix(n: Int) -> Int:',
-    '  let total = 0',
-    '  let i = 0',
-    '  while i < n:',
-    `    total = (total + i * i) % ${modulus}`,
-    '    i += 1',
-    '  total',
-    '',
-    'live async fn main() -> Int: 0',
-  ].join('\n'),
-);
-
-/** The loop as written by hand over the same representation. */
-function mix(n: bigint): bigint {
-  let total = 0n;
-  let i = 0n;
-  while (i < n) {
-    total = (total + i * i) % modulus;
-    i += 1n;
-  }
-  return total;
-}
-
-it(`an Int loop of ${iterations} iterations`, async ({ bench, expect }) => {
-  const built = await builtProgram(compiled);
-  const start = { function: '/pkg/main.mix(Int)', arguments: [iterations] };
-  expect(await built.start(start)).toMatchObject({
-    kind: 'finished',
-    text: String(mix(BigInt(iterations))),
-  });
+// biome-ignore lint/suspicious/useExpect: a benchmark times; bench-programs.test.ts holds what the program does.
+it(`an Int loop of ${intLoop.iterations} iterations`, async ({ bench }) => {
+  const built = await builtProgram(intLoop.compiled);
   await bench('compiled', async () => {
-    await built.start(start);
+    await built.start(intLoop.start);
   }).run({ time: 3000, warmupIterations: 10 });
   await bench('by hand', () => {
-    mix(BigInt(iterations));
+    mixByHand(BigInt(intLoop.iterations));
   }).run({ time: 3000, warmupIterations: 10 });
 });
