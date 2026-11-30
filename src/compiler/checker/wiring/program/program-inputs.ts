@@ -29,7 +29,7 @@ import type {
   Publication,
 } from '../../../binder/bindings.ts';
 import type { Entity } from '../../../binder/entities/index.ts';
-import type { VariantEntity } from '../../../binder/entities/types.ts';
+import type { VariantEntity, VariantsEntity } from '../../../binder/entities/types.ts';
 import { sameNameOrigins, sameOrigin } from '../../../binder/function-names.ts';
 import { type ModuleId, packageOfModule } from '../../../program/module-ids.ts';
 import {
@@ -98,16 +98,17 @@ export function programInputs(
     }),
     variantNamed: entries.input({
       name: 'variant named',
-      read: (name: string, enums: readonly EnumDeclaration[]): VariantEntity | undefined =>
-        bindings
-          .candidatesOf({ kind: 'variants', name })
-          .find((candidate) => enums.includes(candidate.enum)),
+      read: (
+        naming: VariantsEntity,
+        enums: readonly EnumDeclaration[],
+      ): VariantEntity | undefined =>
+        bindings.candidatesOf(naming).find((candidate) => enums.includes(candidate.enum)),
     }),
     variantsQualifiableIn: entries.input({
       name: 'variants qualifiable in',
-      read: (module: ModuleId, name: string): readonly VariantEntity[] =>
-        bindings.candidatesOf({ kind: 'variants', name }).filter((candidate) => {
-          const named = bindings.topLevelNamed(module, candidate.enum.name.text);
+      read: (naming: VariantsEntity): readonly VariantEntity[] =>
+        bindings.candidatesOf(naming).filter((candidate) => {
+          const named = bindings.topLevelNamed(naming.module, candidate.enum.name.text);
           return named?.kind === 'type' && named.declaration === candidate.enum;
         }),
       equal: sameItems(),

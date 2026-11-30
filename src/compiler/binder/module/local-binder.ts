@@ -376,7 +376,7 @@ export class LocalBinder {
    */
   #variantsNamed(name: string): VariantsEntity {
     const ofModule = variantsByModule.get(this.tree.root.items, () => new Map());
-    return memo(ofModule, name, () => ({ kind: 'variants', name }));
+    return memo(ofModule, name, () => ({ kind: 'variants', module: this.module, name }));
   }
 }
 

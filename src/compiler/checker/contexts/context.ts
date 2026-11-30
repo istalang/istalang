@@ -18,7 +18,7 @@ import type {
   WellKnownDeclaration,
 } from '../../../foundation/language/well-known/index.ts';
 import type { Entries } from '../../../foundation/structures/memo/entries/index.ts';
-import type { VariantEntity } from '../../binder/entities/types.ts';
+import type { VariantEntity, VariantsEntity } from '../../binder/entities/types.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { PackageIdentity } from '../../program/program.ts';
 import type { StdLiterals } from '../../program/std-literals.ts';
@@ -143,18 +143,18 @@ export interface ProgramInputs {
    */
   readonly holdersOf: (module: ModuleId, node: SyntaxNode) => readonly SyntaxNode[];
   /**
-   * The first variant of the program named `name` (§5.3) declared by one of `enums`, in the
-   * order the program lists its variants: what a bare name expecting those enums chooses.
+   * The first variant `naming` may be (§5.3) declared by one of `enums`, in the order the program
+   * lists its variants: what the bare name expecting those enums chooses.
    */
   readonly variantNamed: (
-    name: string,
+    naming: VariantsEntity,
     enums: readonly EnumDeclaration[],
   ) => VariantEntity | undefined;
   /**
-   * The variants named `name` whose enum `module`'s top level names, through which a bare one there
-   * can be qualified: a module's own answer, whatever enums other modules declare.
+   * The variants `naming` may be whose enum its module's top level names, through which the bare
+   * name can be qualified: a module's own answer, whatever enums other modules declare.
    */
-  readonly variantsQualifiableIn: (module: ModuleId, name: string) => readonly VariantEntity[];
+  readonly variantsQualifiableIn: (naming: VariantsEntity) => readonly VariantEntity[];
 }
 
 /**

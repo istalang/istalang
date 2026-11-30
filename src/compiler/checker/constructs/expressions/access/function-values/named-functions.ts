@@ -184,7 +184,7 @@ function variantConstructors(
     name: naming.name,
     candidates: (expected) => {
       const enums = enumsExpected(plainResultExpected(expected, checker.fitting));
-      const chosen = checker.inputs.variantNamed(naming.name, enums);
+      const chosen = checker.inputs.variantNamed(naming, enums);
       const constructs = chosen && fieldsFunctionOf(chosen.enum, chosen.variant);
       return constructs === undefined ? [] : [directFunction(constructs)];
     },

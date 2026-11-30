@@ -76,7 +76,7 @@ export function link(program: Program, locals: ReadonlyMap<ModuleId, ModuleBindi
     declarationModuleOf: (node) => linker.declarationModuleOf(node),
     visibleAt: (module, offset) => linker.visibleAt(module, offset),
     functionsNamed: (module, name) => linker.functionsNamed(module, name),
-    candidatesOf: ({ name }) => linker.variants.named(name),
+    candidatesOf: ({ module, name }) => linker.variants.namedIn(module, name),
     ownCallOf: (module, node) => linker.local(module)?.ownCalls.get(node),
     // Made once per block, when binding met it (`LocalBinder.implicitParameter`).
     implicitParameterOf: (module, node) => implicitParameterEntity(module, node),

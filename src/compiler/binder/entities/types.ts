@@ -77,11 +77,12 @@ export interface VariantEntity {
 }
 
 /**
- * A bare name that may be a variant so named of an enum its module loads; the expected type
- * decides.
+ * A bare name of `module` that may be a variant so named of an enum its module loads; the expected
+ * type decides.
  */
 export interface VariantsEntity {
   readonly kind: 'variants';
+  readonly module: ModuleId;
   readonly name: string;
 }
 

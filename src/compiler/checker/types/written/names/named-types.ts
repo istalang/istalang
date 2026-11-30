@@ -164,7 +164,7 @@ export function chooseVariant(
   if (naming.kind === 'variant') {
     return { enum: naming.enum, variant: naming.variant };
   }
-  const chosen = context.checker.inputs.variantNamed(naming.name, enumsExpected(expected));
+  const chosen = context.checker.inputs.variantNamed(naming, enumsExpected(expected));
   if (chosen === undefined) {
     if (!expectsError(expected)) {
       const qualified = qualifiedHere(context, naming);
@@ -183,7 +183,7 @@ export function chooseVariant(
  */
 function qualifiedHere(context: CheckedModule, naming: VariantsEntity): readonly string[] {
   return context.checker.inputs
-    .variantsQualifiableIn(context.module, naming.name)
+    .variantsQualifiableIn(naming)
     .map((candidate) => staticName(candidate.enum.name.text, candidate.variant.name.text));
 }
 

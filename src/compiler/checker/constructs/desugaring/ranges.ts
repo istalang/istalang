@@ -7,6 +7,7 @@
 
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { rangeEndLayout } from '../../../../foundation/language/well-known/variants.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Range } from '../../../syntax/expressions/operators/nodes.ts';
 import { endOf, startOf } from '../../../syntax/tree/span-order.ts';
@@ -27,7 +28,7 @@ export const ranges: Desugar<Range> = {
     const start = node.start ?? none(origin, startOf(span));
     const one = { kind: 'IntegerLiteral', span: endOf(span), value: 1n } as const;
     const step = node.step ?? synthesized(origin, one);
-    const end = endpoint(origin, node);
+    const end = endpoint(context.module, origin, node);
     const range = preludeName(context, origin, wellKnown.range.name, span);
     const fields = Object.entries({ start, end, step }).map(([name, value]) => {
       const key = synthesized(origin, {
@@ -52,13 +53,14 @@ function none(origin: Origin, span: Range['span']): Expression {
   return synthesized(origin, { kind: 'NoneLiteral', span } as const);
 }
 
-/** Open, Exclusive(bound) or Inclusive(bound), as the Range.end field expects. */
-function endpoint(origin: Origin, node: Range): Expression {
+/** Open, Exclusive(bound) or Inclusive(bound) of `module`, as the Range.end field expects. */
+function endpoint(module: ModuleId, origin: Origin, node: Range): Expression {
   const span = node.end?.span ?? endOf(node.span);
   const closed = node.isInclusive ? rangeEndLayout.inclusive : rangeEndLayout.exclusive;
   const name = node.end === undefined ? rangeEndLayout.open : closed;
   const callee = bound(synthesized(origin, { kind: 'Identifier', span, text: name } as const), {
     kind: 'variants',
+    module,
     name,
   });
   return node.end === undefined ? callee : callOf(origin, span, callee, [node.end]);

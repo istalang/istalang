@@ -60,8 +60,8 @@ export function variantNameAccepts(
   const asFunction =
     constructors === undefined ? undefined : functionsAccepted(context, constructors);
   return (expected, isOpen) =>
-    checker.inputs.variantNamed(naming.name, enumsExpected(expected))?.variant.fields.length ===
-      0 || asFunction?.(expected, isOpen) === true;
+    checker.inputs.variantNamed(naming, enumsExpected(expected))?.variant.fields.length === 0 ||
+    asFunction?.(expected, isOpen) === true;
 }
 
 /**
@@ -93,8 +93,7 @@ export function variantCallAccepts(context: BodyContext, node: Call): Admits | u
     return undefined;
   }
   const { checker } = context;
-  return (expected) =>
-    checker.inputs.variantNamed(naming.name, enumsExpected(expected)) !== undefined;
+  return (expected) => checker.inputs.variantNamed(naming, enumsExpected(expected)) !== undefined;
 }
 
 /**
@@ -231,7 +230,7 @@ export function refuseVariantLiteral(
   context.report(checkerDiagnostics.variantInBraces(at, name.text));
   const chosen =
     naming.kind === 'variants'
-      ? context.checker.inputs.variantNamed(naming.name, enumsExpected(expected))
+      ? context.checker.inputs.variantNamed(naming, enumsExpected(expected))
       : undefined;
   if (chosen !== undefined) {
     context.recordChosen(name, chosen);
