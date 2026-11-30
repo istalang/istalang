@@ -195,6 +195,9 @@
       // The package system's pure core (proposal 18), one feature kept whole beneath its two
       // drivers: the loader (project/) and the package manager (cli/commands/packages/).
       "src/packages",
+      // One reading of a named type's path (§5.2, §13.1), every reader's: what it names and the
+      // associated types past it (`namedPathOf`), and whether it is a parameter's bare use.
+      "src/compiler/checker/types/written/names/named-paths.ts",
       // Readings over nodes whose users span phases: one rule each, judged as one module.
       // `writesType`, `patternNamedType` and `typingPattern` are one reading of a parameter's
       // pattern (§6.1), beside the `Parameter` node every phase reads.
