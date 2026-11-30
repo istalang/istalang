@@ -4,8 +4,9 @@
  *
  * - A declared function's parameter carries its type: its annotation, or the type its pattern
  *   names (`Point{x, y}`), never both, since one type would be written twice; else its default
- *   gives one, and a parameter with none of these is reported. `&T` takes a reference (§7.3), which
- *   a pattern can't take apart, since it passes a place.
+ *   gives one, and a parameter with none of these is reported. A pattern naming it by a name cut
+ *   short (`Point.{x}`), which the parser reported, names the error type. `&T` takes a reference
+ *   (§7.3), which a pattern can't take apart, since it passes a place.
  * - An async function declares its real result, `Future<T>`; its body produces the `T` (§6.1).
  * - A parameter's default (§6.1) is checked as part of one body per function, in which each default
  *   sees the parameters before it (`DefaultValues`). A parameter with a default may omit its type,
@@ -72,10 +73,9 @@ export function declaredParameters(
   let afterDefault = false;
   const inOrder = takesArgumentsInOrder(declaration);
   const parameters = declaration.parameters.filter((node) => node.kind === 'Parameter');
-  const declaredTypes = parameters.map((node) => {
-    const written = writtenTypeOf(checker, module, node);
-    return written === undefined ? undefined : checker.resolveType(module, written);
-  });
+  const declaredTypes = parameters.map((node) =>
+    writtenTypeOf(checker, module, node, (written) => checker.resolveType(module, written)),
+  );
   const callback = callbackLast(declaration, parameters, declaredTypes);
   // Only a callback may follow an array's rest, which is then last but for it (§6.1).
   const restAt = parameters.length - (callback === undefined ? 1 : 2);
@@ -145,7 +145,7 @@ function checkGiven(
   if (node.defaultValue === undefined && defaultBefore && !node.isRest) {
     checker.report(module, checkerDiagnostics.defaultMissing(span, name));
   }
-  if (declared === undefined && node.defaultValue === undefined && !patternCutShort(node)) {
+  if (declared === undefined && node.defaultValue === undefined) {
     checker.report(module, checkerDiagnostics.parameterTypeMissing(span, name));
   }
 }
@@ -159,26 +159,39 @@ export function writtenParameters(
   module: ModuleId,
   declaration: FunctionDeclaration,
 ): readonly SignatureParameter[] {
+  const resolve = (written: TypeNode) => checker.resolveType(module, written);
   return declaration.parameters.flatMap((node) => {
     if (node.kind === 'Invalid') {
       return [];
     }
-    const written = writtenTypeOf(checker, module, node);
-    const type = written === undefined ? errorType : checker.resolveType(module, written);
+    const type = writtenTypeOf(checker, module, node, resolve) ?? errorType;
     return [signatureParameter(checker, node, type)];
   });
 }
 
 /**
- * The type `node` is written with: its annotation, or the type its pattern names when that names a
- * type, not a variant, which a pattern can fail on (§11.3).
+ * The type `node` is written with, as `resolve` resolves it: its annotation, or the type its pattern
+ * names when that names a type, not a variant, which a pattern can fail on (§11.3).
  */
 export function writtenTypeOf(
   checker: CheckerContext,
   module: ModuleId,
   node: Parameter,
-): TypeNode | undefined {
-  return node.type ?? namedByPattern(checker, module, node);
+  resolve: (written: TypeNode) => Type,
+): Type | undefined {
+  return resolvedOrCut(node, node.type ?? namedByPattern(checker, module, node), resolve);
+}
+
+/** `written` resolved; the error type where none is and the pattern names it by a name cut short. */
+function resolvedOrCut(
+  node: Parameter,
+  written: TypeNode | undefined,
+  resolve: (written: TypeNode) => Type,
+): Type | undefined {
+  if (written !== undefined) {
+    return resolve(written);
+  }
+  return patternCutShort(node) ? errorType : undefined;
 }
 
 function namedByPattern(
@@ -201,8 +214,9 @@ export function wholeWrittenTypeOf(
   checker: CheckerContext,
   module: ModuleId,
   node: Parameter,
-): TypeNode | undefined {
-  return node.type ?? wholeTypeNamedByPattern(checker, module, node);
+  resolve: (written: TypeNode) => Type,
+): Type | undefined {
+  return resolvedOrCut(node, node.type ?? wholeTypeNamedByPattern(checker, module, node), resolve);
 }
 
 /**
