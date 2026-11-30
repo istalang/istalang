@@ -65,8 +65,7 @@ class Computation {
   }
 
   #own(node: Expression): Outcome {
-    // The error type stands for a mistake already reported where it arose.
-    if (this.scope.body.typeOf(node)?.kind === 'error') {
+    if (this.#alreadyReported(node)) {
       return unknown;
     }
     if (isSugar(node)) {
@@ -115,6 +114,14 @@ class Computation {
       default:
         return refused(node);
     }
+  }
+
+  /**
+   * Whether a mistake at `node` is reported already, so computing it reports nothing more: the error
+   * type stands for one reported where it arose. `Never` is no mistake, so it is still refused.
+   */
+  #alreadyReported(node: Expression): boolean {
+    return this.scope.body.typeOf(node)?.kind === 'error';
   }
 
   /** Applies the implicit conversions recorded at `node`, or refuses one only the runtime makes. */
