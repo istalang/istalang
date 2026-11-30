@@ -133,6 +133,47 @@ describe('a recursive use and what it unfolds to', () => {
     expect(element !== undefined && sameNormalForm(element, use)).toBe(true);
   });
 
+  it("run the well-known type's ordinary operations through a recursive alias of it", async () => {
+    const declarations = lines(
+      'type A = Array<A | Int>',
+      'type M = Map<String, M | Int>',
+      'type F = Future<F | Int, "ista">',
+      'type R = Result<R | Int>',
+      'ista async fn one() -> F | Int: 1',
+      'fn unwrapped(r: R) -> Result<Int>:',
+      '  match r?:',
+      '    case Int as n: return Ok(n)',
+      '    case R: return Ok(-1)',
+    );
+    const body = lines(
+      'let a: A = [1, [2]]',
+      'a.push(3)',
+      'a[0] = 5',
+      'const first = match a[0]:',
+      '  case Int as n: n',
+      '  case A: -1',
+      'let m: M = [:]',
+      'm["a"] = 1',
+      'm["b"] = [:]',
+      'const f: F = one()',
+      'const awaited = match await f:',
+      '  case Int as n: n',
+      '  case F: -1',
+      'const ok: R = Ok(7)',
+      'const failed: R = Err(Error{message: "m", code: "c"})',
+      'const fromOk = match unwrapped(ok):',
+      '  case Ok(value): value',
+      '  case Err(_): -1',
+      'const fromErr = match unwrapped(failed):',
+      '  case Ok(_): 0',
+      '  case Err(_): -2',
+      'return (a.length(), first, m.size(), awaited, fromOk, fromErr)',
+    );
+    expect(await mainGives('(Int, Int, Int, Int, Int, Int)', body, declarations)).toEqual([
+      3, 5, 2, 1, 7, -2,
+    ]);
+  });
+
   it('build a literal of any nesting to one value, against the alias or its body written out', {
     timeout: slowTestTimeout,
   }, async () => {
