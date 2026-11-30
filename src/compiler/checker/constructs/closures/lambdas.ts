@@ -133,10 +133,9 @@ function writtenParameterTypes(
   const { checker, module } = context;
   return node.parameters
     .filter((parameter) => parameter.kind === 'Parameter')
-    .map((parameter) => {
-      const written = wholeWrittenTypeOf(checker, module, parameter);
-      return written === undefined ? undefined : context.resolveType(written);
-    });
+    .map((parameter) =>
+      wholeWrittenTypeOf(checker, module, parameter, (written) => context.resolveType(written)),
+    );
 }
 
 export function checkLambda(context: BodyContext, node: Lambda, expected: Type | undefined): Type {

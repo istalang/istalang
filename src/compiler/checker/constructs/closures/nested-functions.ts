@@ -25,7 +25,6 @@ import {
 import type { Parameter } from '../../../syntax/expressions/closures/parameters.ts';
 import {
   parameterSite,
-  patternCutShort,
   writtenByReference,
 } from '../../../syntax/expressions/closures/parameters.ts';
 import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
@@ -156,20 +155,19 @@ export function nestedParameters(
       context.report(checkerDiagnostics.nestedFunctionForm(site.span, 'default values'));
     }
     const { checker, module } = context;
+    const resolve = (written: TypeNode) => context.resolveType(written);
     const parameter =
-      typedAs(context, node, wholeWrittenTypeOf(checker, module, node)) ??
+      typedAs(node, wholeWrittenTypeOf(checker, module, node, resolve)) ??
       expectedSlot(node, index, slots) ??
-      typedAs(context, node, writtenTypeOf(checker, module, node));
+      typedAs(node, writtenTypeOf(checker, module, node, resolve));
     checkPatternParameter(context, node, parameter?.reference === true);
     if (node.isRest && parameter !== undefined && !fillsRest(parameter.type)) {
       const form = "an array's rest parameter";
       context.report(checkerDiagnostics.nestedFunctionForm(site.span, form));
     }
     if (parameter === undefined) {
-      if (!patternCutShort(node)) {
-        const count = slots?.parameters.length;
-        context.report(checkerDiagnostics.parameterTypeUnknown(site.span, node.name?.text, count));
-      }
+      const count = slots?.parameters.length;
+      context.report(checkerDiagnostics.parameterTypeUnknown(site.span, node.name?.text, count));
       return [{ node, type: errorType, reference: false, rest: restOf(node) }];
     }
     return [{ node, ...parameter, rest: restOf(node) }];
@@ -220,17 +218,12 @@ function expectedSlot(
   return slots?.pack === undefined ? undefined : { type: slots.pack, reference: false };
 }
 
-/**
- * `node` typed as `written` says, a reference if it writes one; undefined where none is written.
- */
+/** `node` of the type it is written with, a reference if it writes one; undefined for none. */
 function typedAs(
-  context: BodyContext,
   node: Parameter,
-  written: TypeNode | undefined,
+  written: Type | undefined,
 ): { readonly type: Type; readonly reference: boolean } | undefined {
-  return written === undefined
-    ? undefined
-    : { type: context.resolveType(written), reference: writtenByReference(node) };
+  return written === undefined ? undefined : { type: written, reference: writtenByReference(node) };
 }
 
 /**
