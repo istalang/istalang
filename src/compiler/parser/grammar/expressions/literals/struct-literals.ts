@@ -20,6 +20,7 @@ import type {
   StructComprehension,
   StructLiteral,
 } from '../../../../syntax/expressions/structs/index.ts';
+import { structComprehensionOpener } from '../../../../syntax/tokens/words/grammar-words.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { NamedType } from '../../../../syntax/types/index.ts';
 import { parserDiagnostics } from '../../../diagnostics.ts';
@@ -30,9 +31,6 @@ import { fieldLoopKeyName, parseFieldLoopHeaderAfter } from '../../parts/field-h
 import { parseTargets } from '../../parts/names.ts';
 import { parseSpread, spreadOpener } from '../../parts/spreads.ts';
 import { afterStructKeyword } from '../../parts/types/structs.ts';
-
-/** What opens a struct comprehension, the last item of a struct literal. */
-export const structComprehensionOpener = 'for';
 
 /** A struct literal's braced items, starting at the `{`; `type` is undefined for `struct{…}`. */
 export function parseStructLiteralBody(

@@ -25,7 +25,11 @@ import {
   operatorLevels,
   type PrecedenceLevel,
 } from '../../../syntax/expressions/operators/precedence.ts';
-import type { InfixWord, OperandWord } from '../../../syntax/tokens/words/grammar-words.ts';
+import {
+  type InfixWord,
+  type OperandWord,
+  structComprehensionOpener,
+} from '../../../syntax/tokens/words/grammar-words.ts';
 import { isKeyword } from '../../../syntax/tokens/words/keywords.ts';
 import type { CursorKind } from '../../cursor/index.ts';
 import type { ListItemStart, Parser } from '../../parser.ts';
@@ -38,11 +42,7 @@ import { parseParenthesized } from './atoms.ts';
 import { parseBlockExpression, parseIf, parseMatch, parseSelect } from './branches.ts';
 import { parseLambda } from './lambdas.ts';
 import { parseCollection } from './literals/collections.ts';
-import {
-  parseAnonymousStructLiteral,
-  parseNew,
-  structComprehensionOpener,
-} from './literals/struct-literals.ts';
+import { parseAnonymousStructLiteral, parseNew } from './literals/struct-literals.ts';
 import { parseTemplate, templateParselet } from './literals/templates.ts';
 import {
   binaryParselet,
