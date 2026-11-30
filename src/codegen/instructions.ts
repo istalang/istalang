@@ -5,9 +5,9 @@
  *   (definition/values/values.ts); a handle is the runtime object itself.
  * - **Holders** (docs/arch/definition.md, "Holders"): a register's lifetime class says what keeping
  *   one takes (definition/tables/type-facts.ts `lifetimeOf`): a counted value is held and let go of
- *   by the runtime, which disposes what loses its last holder; a heap value is marked shared once
- *   it has a second holder, so a write changes it in place only while it has one; a plain value
- *   needs neither. A construction's new value is held by its register.
+ *   by the runtime, which disposes what loses its last holder; an in-place value is marked shared
+ *   once it has a second holder, so a write changes it in place only while it has one; a plain
+ *   value needs neither. A construction's new value is held by its register.
  * - **Places:** a step into a tuple is its `elements`, into a struct or variant its `fields`; the
  *   runtime writes along a path, copying each value it reaches that something else holds.
  * - Control goes through `pc` where the entry jumps (entry.ts); an entry running on its frame
@@ -77,7 +77,7 @@ function held(scope: EntryScope, index: Register): string {
   switch (lifetime(scope, index)) {
     case 'counted':
       return ` hold(${register(index)});`;
-    case 'heap':
+    case 'inPlace':
       return ` share(${register(index)});`;
     default:
       return '';
