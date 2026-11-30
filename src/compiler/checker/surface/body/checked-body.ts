@@ -148,9 +148,11 @@ export interface BodyFacts {
   readonly iterationOf: (iteration: Iteration) => IterationForm | undefined;
   /**
    * How the value `site` gives is converted to fit where it is used (§4.2, §8.2, §6.4), one step
-   * per conversion; none where it keeps its layout.
+   * per conversion; none where it keeps its layout, or where it doesn't fit (`misfitAt`).
    */
   readonly fitsAt: (site: ValueSite) => readonly FitStep[];
+  /** Whether the value `site` gives doesn't fit where it is used, reported there. */
+  readonly misfitAt: (site: ValueSite) => boolean;
   /**
    * What the targets of a declaration, or of a loop for each item, bind: each name's part of the
    * value.

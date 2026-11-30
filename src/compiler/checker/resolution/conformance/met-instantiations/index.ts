@@ -140,24 +140,21 @@ function fittingInstantiations(
 }
 
 /**
- * The instantiations of `trait` a value of `found` may meet, each of its parameters found by what
+ * The instantiations of a trait a value of `found` may meet, each of its parameters found by what
  * the type is or by its witnesses' signatures, none sought (the banner): what inference relates a
- * value through where an `any` type is expected (types/inference/system/relating/relate.ts). Of a
- * type holding no type parameter, those it meets, kept (`kept`); of a nominal type holding some,
- * inference's variables among them, those its declaration's own instance is proposed, kept alike,
- * its type arguments put in: whether it meets one is judged once they are known, a witness's own
- * constraints and the instantiation it is declared for among what decides it.
+ * value through where an `any` type is expected (types/inference/system/relating/relate.ts), each
+ * type's answer kept (`kept`). Of a nominal type holding type parameters, inference's variables
+ * among them, those its declaration's own instance is proposed, its type arguments put in: whether
+ * it meets one is judged once they are known, a witness's own constraints and the instantiation it
+ * is declared for among what decides it.
  */
 export function proposedInstantiations(
   checker: CheckerContext,
-  { found, trait }: { readonly found: Type; readonly trait: TraitDeclaration },
+  found: Type,
   kept: (type: Type) => readonly ProposedInstantiation[],
 ): readonly ProposedInstantiation[] {
-  if (openKeysIn(found).length === 0) {
+  if (found.kind !== 'nominal' || openKeysIn(found).length === 0) {
     return kept(found);
-  }
-  if (found.kind !== 'nominal') {
-    return instantiationsOf(checker, found, trait);
   }
   const { typeParameters } = found.entity.declaration;
   const own = nominalType(found.entity, typeParametersOf(typeParameters).map(parameterType));

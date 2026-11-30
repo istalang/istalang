@@ -225,7 +225,7 @@ function writtenFits(
 ): AssignedFits {
   if (keyedFields === undefined) {
     const step = context.fitWritten(producer, place, target, at);
-    return isExact(step.fit) ? [] : [step];
+    return step === 'misfit' || isExact(step.fit) ? [] : [step];
   }
   for (const field of keyedFields) {
     context.fitWritten(producer, field, target, at);

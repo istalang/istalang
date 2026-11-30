@@ -1,8 +1,7 @@
 /**
  * The checker through the coordinator, with the real prelude: one invalid case per rule, each
  * reporting its code over the text it explains; valid programs reporting nothing; the spec's and
- * the guide's module examples checking clean; and totality on broken programs and on every spec
- * example.
+ * the guide's module examples checking clean (totality: check-totality.test.ts).
  *
  * Each module example is checked on its own, but §20.1's, which make one program together and are
  * checked joined. The examples that don't check clean yet are listed by section and place in it,
@@ -10,13 +9,10 @@
  * check clean fails until it leaves the list, so the list only shrinks.
  */
 
-import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { brokenText } from '../../../test/broken.ts';
 import { runPrograms } from '../../../test/corpus/programs.ts';
 import { type SpecExample, sectionKey, specExamples } from '../../../test/corpus/spec-examples.ts';
 import { subsetSource } from '../../../test/subset.ts';
-import { slowTestTimeout } from '../../../test/timeouts.ts';
 import {
   reportedIn,
   reportedNothing,
@@ -29,8 +25,6 @@ import { idOf } from '../program/program.test-kit.ts';
 import { inFunction, reported } from './check.test-kit.ts';
 import { checkProgram } from './check.ts';
 import { checkerDiagnostics as reports } from './diagnostics/index.ts';
-
-const corpusTexts = runPrograms.map((program) => program.text);
 
 const importTime = "import * as time from '/std/time'";
 
@@ -191,7 +185,7 @@ describe('checking reports', () => {
 describe('checking accepts', () => {
   it.each([
     ['the subset program', subsetSource],
-    ...corpusTexts.map((text, index) => [`run corpus program ${index}`, text]),
+    ...runPrograms.map(({ text }, index) => [`run corpus program ${index}`, text]),
     [
       'never wherever a value is expected',
       'fn f(c: Bool) -> Int:\n  const x: Int = if c: 1 else: panic("x")\n  x',
@@ -375,35 +369,5 @@ describe('doc examples', () => {
   it('list only examples that exist', () => {
     const keys = new Set(examples.map(({ key }) => key));
     expect([...uncheckedExamples.keys()].filter((key) => !keys.has(key))).toEqual([]);
-  });
-});
-
-describe('checking is total', () => {
-  const modules = specExamples.filter((example) => example.form === 'module').map((e) => e.code);
-
-  it('never throws on any spec example, whatever it reports', () => {
-    for (const text of modules) {
-      expect(() => reported(text)).not.toThrow();
-    }
-  });
-
-  it('never throws on a declaration the parser found no name for, whose fields make no value', () => {
-    const nameless = [
-      'enum<T>:\n  Some(value: T)\n  Empty\nfn f() -> Int: 1',
-      'struct<T>:\n  b: Int = 1\nfn f() -> Int: 1',
-    ];
-    for (const text of nameless) {
-      expect(() => reported(text)).not.toThrow();
-    }
-  });
-
-  it('never throws on broken programs', { timeout: slowTestTimeout }, () => {
-    fc.assert(
-      fc.property(brokenText([subsetSource, ...corpusTexts, ...modules]), (text) => {
-        expect(() => reported(text)).not.toThrow();
-      }),
-      { numRuns: 300 },
-    );
-    // Each run checks a program whole, static lifetimes' summaries included.
   });
 });

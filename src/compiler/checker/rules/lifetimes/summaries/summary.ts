@@ -20,10 +20,11 @@
  *   of the awaited type, or with anything its arguments are or hold when none does.
  */
 
-import { distinctItems, sameItems } from '../../../../../foundation/structures/equality.ts';
-import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
+import { compareOrdered } from '../../../../../foundation/language/values/order.ts';
+import { sameItems } from '../../../../../foundation/structures/equality.ts';
+import { typeKeys } from '../../../types/identity/type-keys.ts';
 import type { AnyType, Type } from '../../../types/type/index.ts';
-import { type Input, inputKey, sameInput } from '../input.ts';
+import { exactInputKey, type Input } from '../input.ts';
 
 export interface Effect {
   readonly from: Input;
@@ -150,36 +151,43 @@ export const emptySummary: Summary = {
   conversions: [],
 };
 
-const sameEffect = (first: Effect, second: Effect) =>
-  sameInput(first.from, second.from) &&
-  sameInput(first.to, second.to) &&
-  first.inside === second.inside;
-const sameRelation = (first: ResultRelation, second: ResultRelation) =>
-  sameInput(first.input, second.input) && first.relation === second.relation;
-const sameCycle = (first: TypedCycle, second: TypedCycle) =>
-  first.kind === second.kind &&
-  sameNormalFormSpelled(first.holder, second.holder) &&
-  sameNormalFormSpelled(first.deciding, second.deciding) &&
-  sameItems(sameNormalFormSpelled)(first.through, second.through) &&
-  sameItems(sameNormalFormSpelled)(first.sources, second.sources);
-const sameRequirement = (first: Requirement, second: Requirement) =>
-  first.kind === second.kind &&
-  first.lands === second.lands &&
-  sameInput(first.holder, second.holder) &&
-  sameInput(first.value, second.value) &&
-  sameNormalFormSpelled(first.holderType, second.holderType) &&
-  (first.valueType === undefined
-    ? second.valueType === undefined
-    : second.valueType !== undefined && sameNormalFormSpelled(first.valueType, second.valueType));
+const spelled = typeKeys.spelledKey;
+const effectKey = (effect: Effect) =>
+  `${exactInputKey(effect.from)} ${exactInputKey(effect.to)} ${effect.inside}`;
+const relationKey = (relation: ResultRelation) =>
+  `${exactInputKey(relation.input)} ${relation.relation}`;
+const requirementKey = (requirement: Requirement) =>
+  [
+    requirement.kind,
+    requirement.lands,
+    exactInputKey(requirement.holder),
+    exactInputKey(requirement.value),
+    spelled(requirement.holderType),
+    requirement.valueType === undefined ? '' : spelled(requirement.valueType),
+  ].join(' ');
+const cycleKey = (cycle: TypedCycle) =>
+  [cycle.kind, spelled(cycle.holder), spelled(cycle.deciding)]
+    .concat(cycle.through.map(spelled), '|', cycle.sources.map(spelled))
+    .join(' ');
+const conversionKey = (conversion: Conversion) =>
+  `${spelled(conversion.to)} ${spelled(conversion.member)}`;
 
-const sameConversion = (first: Conversion, second: Conversion) =>
-  sameNormalFormSpelled(first.to, second.to) && sameNormalFormSpelled(first.member, second.member);
+/** `items` once each, in their keys' order: the one form a list of a summary takes. */
+function canonical<Item>(items: readonly Item[], key: (item: Item) => string): readonly Item[] {
+  const keyed = new Map(items.map((item) => [key(item), item] as const));
+  return [...keyed.keys()].sort(compareOrdered).map((each) => keyed.get(each) as Item);
+}
 
-const sameEffects = sameItems(sameEffect);
-const sameRelations = sameItems(sameRelation);
-const sameCycles = sameItems(sameCycle);
-const sameRequirements = sameItems(sameRequirement);
-const sameInputs = sameItems<Input>(sameInput);
+/** Whether two lists in their canonical form (`canonical`) hold alike items. */
+const sameBy = <Item>(key: (item: Item) => string) =>
+  sameItems<Item>((first, second) => key(first) === key(second));
+
+const sameEffects = sameBy(effectKey);
+const sameRelations = sameBy(relationKey);
+const sameCycles = sameBy(cycleKey);
+const sameRequirements = sameBy(requirementKey);
+const sameConversions = sameBy(conversionKey);
+const sameInputs = sameBy(exactInputKey);
 
 /** Whether two values a call gives say alike. */
 export function sameValue(first: GivenValue, second: GivenValue): boolean {
@@ -189,35 +197,23 @@ export function sameValue(first: GivenValue, second: GivenValue): boolean {
 }
 
 /**
- * `summary` with each list's repeats left out: the one form a summary is built in. Joining the
- * summaries of the many witnesses a call through `any` may run repeats most of what each says,
- * and every repeat would be applied again at every call.
+ * `summary` with each list once each item, in one order: the one form a summary is built in.
+ * Joining the summaries of the many witnesses a call through `any` may run repeats most of what
+ * each says, and every repeat would be applied again at every call; and a group's analysis stops
+ * only once a round's summaries are its last's, which an order alone mustn't tell apart.
  */
 export function summaryOf(summary: Summary): Summary {
-  const inputs = (list: readonly Input[]) => distinctItems(list, sameInput, inputKey);
+  const inputs = (list: readonly Input[]) => canonical(list, exactInputKey);
   const value = ({ relations, reachesItself }: GivenValue): GivenValue => ({
-    relations: distinctItems(
-      relations,
-      sameRelation,
-      (relation) => `${inputKey(relation.input)} ${relation.relation}`,
-    ),
+    relations: canonical(relations, relationKey),
     reachesItself,
   });
   return {
-    effects: distinctItems(
-      summary.effects,
-      sameEffect,
-      (effect) => `${inputKey(effect.from)} ${inputKey(effect.to)} ${effect.inside}`,
-    ),
+    effects: canonical(summary.effects, effectKey),
     result: value(summary.result),
     gives: value(summary.gives),
-    requirements: distinctItems(
-      summary.requirements,
-      sameRequirement,
-      (requirement) =>
-        `${requirement.kind} ${requirement.lands} ${inputKey(requirement.holder)} ${inputKey(requirement.value)}`,
-    ),
-    always: distinctItems(summary.always, sameCycle, (cycle) => cycle.kind),
+    requirements: canonical(summary.requirements, requirementKey),
+    always: canonical(summary.always, cycleKey),
     callReach: inputs(summary.callReach),
     leaks: inputs(summary.leaks),
     unseen: summary.unseen,
@@ -225,7 +221,7 @@ export function summaryOf(summary: Summary): Summary {
     calls: inputs(summary.calls),
     reassigns: inputs(summary.reassigns),
     access: inputs(summary.access),
-    conversions: distinctItems(summary.conversions, sameConversion, ({ to }) => to.kind),
+    conversions: canonical(summary.conversions, conversionKey),
   };
 }
 
@@ -245,6 +241,6 @@ export function sameSummary(first: Summary, second: Summary): boolean {
       sameCycles(first.always, second.always) &&
       sameInputs(first.callReach, second.callReach) &&
       sameInputs(first.leaks, second.leaks) &&
-      sameItems(sameConversion)(first.conversions, second.conversions))
+      sameConversions(first.conversions, second.conversions))
   );
 }

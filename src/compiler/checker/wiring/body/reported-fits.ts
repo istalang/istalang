@@ -3,7 +3,8 @@
  * large to decide where a question past its budget failed it (proposal 21, Rule 2), a closure by
  * what it captures where that is why (§6.4), as a trait it doesn't meet when an `any` type is
  * expected, else as a misfit, which also says when it converts into several members of a union.
- * What doesn't fit then counts as fitting as it is, so one mistake is reported once.
+ * What doesn't fit is a misfit, no conversion: its site records it, so nothing reads a conversion
+ * of it and one mistake is reported once.
  */
 
 import type { NodeOf } from '../../../syntax/tree/node.ts';
@@ -13,14 +14,9 @@ import { bodySite, type UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { explainedCaptures } from '../../resolution/applying/captured-sends.ts';
 import { meets } from '../../resolution/conformance/witnesses/root-goals.ts';
-import type { FitStep, ValueSite } from '../../surface/body/checked-fit.ts';
+import type { RecordedFit, ValueSite } from '../../surface/body/checked-fit.ts';
 import { isValueExpression } from '../../surface/body/checked-fit.ts';
-import {
-  exactFit,
-  matchConversion,
-  misfitOf,
-  producedAgainst,
-} from '../../types/fitting/fit/index.ts';
+import { matchConversion, misfitOf, producedAgainst } from '../../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
 import { constraintOn } from '../../types/parts/substitution.ts';
 import { constraintText, typeText } from '../../types/text/type-text.ts';
@@ -37,13 +33,13 @@ interface MisfitPlace {
   readonly node: NodeOf<string>;
 }
 
-/** How `found` fits `expected`; as it is after reporting at `place` why not. */
+/** How `found` fits `expected`; a misfit after reporting at `place` why it doesn't. */
 export function reportedFit(
   context: BodyContext,
   producer: TypedProducer,
   expected: Type,
   place: MisfitPlace,
-): FitStep {
+): RecordedFit {
   const { checker } = context;
   const found = producedAgainst(producer, expected, checker.fitting);
   const fit = checker.fitValue(producer, expected);
@@ -51,7 +47,7 @@ export function reportedFit(
     return { from: found, to: expected, fit };
   }
   reportMisfit(context, producer, expected, place);
-  return { from: found, to: expected, fit: exactFit };
+  return 'misfit';
 }
 
 function reportMisfit(

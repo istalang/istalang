@@ -143,9 +143,16 @@ const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
       ({ records }, pass) =>
       (site) => {
         const step = records.fits.get(site, pass);
-        return step === undefined ? [] : [step];
+        return step === undefined || step === 'misfit' ? [] : [step];
       },
     instantiated: (fitsAt, by) => (site) => fitsAt(site).flatMap(by.fits),
+  },
+  misfitAt: {
+    at:
+      ({ records }, pass) =>
+      (site) =>
+        records.fits.get(site, pass) === 'misfit',
+    instantiated: asChecked,
   },
   targetsOf: {
     at:
