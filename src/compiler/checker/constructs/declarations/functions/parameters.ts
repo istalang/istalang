@@ -20,7 +20,7 @@ import {
   writesType,
   writtenByReference,
 } from '../../../../syntax/expressions/closures/parameters.ts';
-import { type Expression, unparenthesized } from '../../../../syntax/expressions/index.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { SignatureParameter } from '../../../check.ts';
@@ -223,17 +223,10 @@ function typesWaitOnDefaults(declaration: FunctionDeclaration): boolean {
   );
 }
 
-/**
- * `node` and what under it runs where it stands, as `checked` (`childrenRunning`): a lambda's body
- * runs when it is called, so where the lambda is called right where it is built, then.
- */
+/** `node` and what under it runs where it stands, as `checked` (`childrenRunning`). */
 function nodesRunningUnder(node: SyntaxNode, checked: CheckedBody): readonly SyntaxNode[] {
-  const callee = node.kind === 'Call' ? unparenthesized(node.callee) : undefined;
-  const calledNow = callee?.kind === 'Lambda' ? [callee.body] : [];
   return [
     node,
-    ...[...childrenRunning(node, checked.coreOf), ...calledNow].flatMap((child) =>
-      nodesRunningUnder(child, checked),
-    ),
+    ...childrenRunning(node, checked.coreOf).flatMap((child) => nodesRunningUnder(child, checked)),
   ];
 }

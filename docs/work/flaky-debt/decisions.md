@@ -42,6 +42,7 @@ Each was a checker crash; every case now reports a diagnostic or checks. The spe
    every call it makes while it computes leaving parameters to defaults, so one reaching itself is
    that cycle; it is refused even where a condition would stop it, and a call inside a lambda the
    default builds runs later, so it counts for nothing.
-10. **A lambda called right where a default builds it runs while the default computes**, so its calls
-    count toward decision 9's cycle: `fn f(a: Int = (fn() -> Int: f())()) -> Int: a` is 5112, while
-    a lambda the default only builds, `fn f(g: fn() -> Int = fn() -> Int: f())`, is not.
+10. **Only the calls a default makes itself count toward decision 9, never one inside a lambda**,
+    called where it is built or not: `fn f(g: fn() -> Int = fn() -> Int: f())` and
+    `fn f(a: Int = (fn() -> Int: f())()) -> Int: a` check. One rule a user can state, as eager forms
+    through a lambda (`run(fn() -> Int: f())`) can't be told apart from lazy ones by syntax.
