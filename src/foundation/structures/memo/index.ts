@@ -52,8 +52,8 @@ export class SequenceMemo<Item extends object, Value> {
 }
 
 /**
- * One step of a sequence: the steps after it, and the value of the sequence ending at it. Most
- * steps end a sequence, so `next` is made only once a longer sequence goes through the step.
+ * One step of a sequence: the steps after it, and the value of the sequence ending at it. A step
+ * that ends a sequence needs no `next`, so it is made once a longer sequence goes through it.
  */
 interface SequenceNode<Item extends object, Value> {
   next?: WeakMap<Item, SequenceNode<Item, Value>>;
