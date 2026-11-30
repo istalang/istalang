@@ -5,7 +5,7 @@
  * a read reads a field whatever methods share its name, while a call of the name could call
  * either. A use reports it (constructs/expressions/access/); a getter or a method declared for a
  * concrete receiver beside a field, a getter or a method of its name is reported where it is
- * declared too (constructs/declarations/functions/member-names.ts).
+ * declared too (constructs/declarations/functions/members/member-names.ts).
  */
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';

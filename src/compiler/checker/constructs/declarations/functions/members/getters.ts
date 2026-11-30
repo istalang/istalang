@@ -8,12 +8,12 @@
  *   is the host's, and a local function is no method.
  */
 
-import type { ModuleId } from '../../../../program/module-ids.ts';
-import { isMethod } from '../../../../syntax/declarations/function-roles.ts';
-import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import { awaits } from '../../../../syntax/tokens/words/qualifiers.ts';
-import type { CheckerContext } from '../../../contexts/context.ts';
-import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import type { ModuleId } from '../../../../../program/module-ids.ts';
+import { isMethod } from '../../../../../syntax/declarations/function-roles.ts';
+import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
+import { awaits } from '../../../../../syntax/tokens/words/qualifiers.ts';
+import type { CheckerContext } from '../../../../contexts/context.ts';
+import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 
 /** What a getter's declaration asks of `node` of `module`. */
 export function checkGetter(

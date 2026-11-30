@@ -7,16 +7,16 @@
  * per use.
  */
 
-import type { ModuleId } from '../../../../program/module-ids.ts';
-import { isMethod } from '../../../../syntax/declarations/function-roles.ts';
-import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import type { CheckerContext } from '../../../contexts/context.ts';
+import type { ModuleId } from '../../../../../program/module-ids.ts';
+import { isMethod } from '../../../../../syntax/declarations/function-roles.ts';
+import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
+import type { CheckerContext } from '../../../../contexts/context.ts';
 import {
   fieldBesideMethod,
   getterClash,
-} from '../../../resolution/choosing/members/member-clashes.ts';
-import { membersNamed } from '../../../resolution/choosing/members/member-meaning.ts';
-import { openKeysIn } from '../../../types/parts/type-parts.ts';
+} from '../../../../resolution/choosing/members/member-clashes.ts';
+import { membersNamed } from '../../../../resolution/choosing/members/member-meaning.ts';
+import { openKeysIn } from '../../../../types/parts/type-parts.ts';
 
 /** Reports the name `declaration`, a method of `module`, clashes with on its concrete receiver. */
 export function checkMemberName(

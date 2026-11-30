@@ -438,6 +438,10 @@
       // Whether a function takes a value as receiver (§6.2, §8.2): one `self` inference with its
       // constraints met, for members and indexing alike.
       "src/compiler/checker/resolution/choosing/members/receivers.ts",
+      // One meaning per name (§5.2): a use (constructs/expressions) and a declaration
+      // (constructs/declarations) judge one clash rule, and declarations may not import
+      // expressions, so it sits beside the member lookup it reads.
+      "src/compiler/checker/resolution/choosing/members/member-clashes.ts",
       // One §5.3 rule: a variant's enum comes from the expected type (`enumsExpected`), alike for a
       // name, a call, braces and a waiting argument.
       "src/compiler/checker/constructs/expressions/structs/variants.ts",
