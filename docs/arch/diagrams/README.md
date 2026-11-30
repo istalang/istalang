@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-05
-last_updated: 2026-11-05
+last_updated: 2026-11-30
 tags: [architecture, diagrams, checker, binder, archify]
 ---
 
@@ -12,7 +12,7 @@ tags: [architecture, diagrams, checker, binder, archify]
 
 Archify sources for the toolchain's architecture. The sources are tracked; the HTML rendered from them, and archify's receipts beside it, are ignored (this folder's `.gitignore`), so render them before reading.
 
-They were traced from the code at `5403091` (worktree `p4-computed`, 2026-11-05). When the code they show moves, edit the source and render it again.
+They were traced from the code at `5403091` (worktree `p4-computed`, 2026-11-05); the runtime's parts in `toolchain/` again on 2026-11-30, over codegen. When the code they show moves, edit the source and render it again.
 
 ## What is here
 
