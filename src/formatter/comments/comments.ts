@@ -115,9 +115,14 @@ export function trailingDocs(
   comments: readonly PlacedComment[],
   doc: builders.Doc,
 ): builders.Doc[] {
-  let lineTaken = suffixWaitsAfter(doc, false);
+  // Walking `doc` costs its whole subtree, so only an end-of-line comment asks.
+  let lineTaken: boolean | undefined;
   return comments.map((comment) => {
-    if (comment.ownLine || lineTaken) {
+    if (comment.ownLine) {
+      return ownLineAfterDoc(comment);
+    }
+    lineTaken ??= suffixWaitsAfter(doc, false);
+    if (lineTaken) {
       return ownLineAfterDoc(comment);
     }
     lineTaken = true;
