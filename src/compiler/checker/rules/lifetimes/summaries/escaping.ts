@@ -11,7 +11,8 @@ import { lessRelevant } from '../../../types/traits/derived/sendability.ts';
 import type { Type } from '../../../types/type/index.ts';
 import type { Input } from '../input.ts';
 import { type HandleReach, mayAlias, mayReach, mayShare } from '../type-facts/type-reach.ts';
-import type { Requirement, Summary, TypedCycle } from './summary.ts';
+import type { Summary } from './summary.ts';
+import type { Requirement, TypedCycle } from './summary-items.ts';
 
 /** What the check reads of types. */
 interface EscapingFacts {

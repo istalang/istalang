@@ -11,7 +11,8 @@ import { awaitedOf } from '../../../types/type/functions/futures.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { typeChildren } from '../../../types/type/type-children.ts';
 import type { Input } from '../input.ts';
-import { emptySummary, type ResultRelation, type Summary, summaryOf } from './summary.ts';
+import { emptySummary, type Summary, summaryOf } from './summary.ts';
+import type { ResultRelation } from './summary-items.ts';
 
 /** The summary of the extern function `native`, read off its declaration (design.md §6.4). */
 export function nativeSummary(

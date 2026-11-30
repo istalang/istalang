@@ -13,7 +13,7 @@
 import { lessRelevant } from '../../../../types/traits/derived/sendability.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { decidingType } from '../../summaries/escaping.ts';
-import type { TypedCycle } from '../../summaries/summary.ts';
+import type { TypedCycle } from '../../summaries/summary-items.ts';
 import type { BodyAnalysis, Holder } from '../body.ts';
 import type { FlowState } from '../state/flow-state.ts';
 import type { NodeId } from '../state/node-numbering.ts';

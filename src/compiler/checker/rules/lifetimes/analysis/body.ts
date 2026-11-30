@@ -29,16 +29,15 @@ import type { Violation } from '../findings/finding.ts';
 import { exactInputKey, type Input } from '../input.ts';
 import { cycleRelevance } from '../summaries/escaping.ts';
 import type { CallSummary } from '../summaries/producer.ts';
+import type { GivenValue, Summary } from '../summaries/summary.ts';
 import {
   type Conversion,
   conversionKey,
   cycleKey,
-  type GivenValue,
   type Requirement,
   requirementPlaceKey,
-  type Summary,
   type TypedCycle,
-} from '../summaries/summary.ts';
+} from '../summaries/summary-items.ts';
 import { cycleOf } from './cycles/cycles.ts';
 import type { ReachPairs } from './cycles/reach-pairs.ts';
 import { apart, candidatesIn } from './inputs.ts';

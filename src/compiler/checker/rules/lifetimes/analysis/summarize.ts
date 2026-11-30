@@ -15,15 +15,13 @@
 
 import type { ValueId } from '../../../surface/flow/flow-ir.ts';
 import { type Input, inputKey, sameInput } from '../input.ts';
+import { type GivenValue, type Summary, summaryOf } from '../summaries/summary.ts';
 import {
   type Effect,
   effectKey,
-  type GivenValue,
   type ResultRelation,
   relationKey,
-  type Summary,
-  summaryOf,
-} from '../summaries/summary.ts';
+} from '../summaries/summary-items.ts';
 import type { BodyAnalysis } from './body.ts';
 import { apart, type Candidate, candidatesIn } from './inputs.ts';
 import { type FlowState, type Given, joinedStates } from './state/flow-state.ts';

@@ -9,15 +9,8 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { intType, stringType } from '../../../types/type/primitives.ts';
 import type { Input } from '../input.ts';
-import {
-  type Effect,
-  emptySummary,
-  type Requirement,
-  type Summary,
-  sameSummary,
-  summaryOf,
-  type TypedCycle,
-} from './summary.ts';
+import { emptySummary, type Summary, sameSummary, summaryOf } from './summary.ts';
+import type { Effect, Requirement, TypedCycle } from './summary-items.ts';
 
 const type = fc.constantFrom(intType, stringType);
 const input: fc.Arbitrary<Input> = fc.letrec<{ input: Input }>((tie) => ({
