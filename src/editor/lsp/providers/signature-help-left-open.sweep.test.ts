@@ -4,14 +4,15 @@
  * closed. The cut drops what follows, a function declared further down included, so the two are
  * compared with each other rather than with the whole module's help.
  *
- * It runs in slices, one per `signature-help-left-open-<n>.sweep.test.ts` beside this module
- * (test/slices.ts), each with a server of its own: every cut rebuilds and re-checks the whole
- * corpus program twice, so one server taking them all holds its worker for minutes.
+ * Every cut rebuilds and re-checks the whole corpus program twice, so the cuts are sampled, a
+ * property's `sampledCuts` runs, slow-tier work (test/timeouts.ts): taking every one held a worker
+ * for minutes.
  */
 
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { type Position, SignatureHelpRequest } from 'vscode-languageserver/node';
-import { sliceOf } from '../../../../test/slices.ts';
+import { slowTestTimeout } from '../../../../test/timeouts.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import type { SourceText } from '../../../foundation/text/source-text.ts';
@@ -51,7 +52,7 @@ async function leftOpenMismatch(
     : [`${open.label} [${open.parameter}] ≠ ${closed.label} [${closed.parameter}]`];
 }
 
-/** The end of every argument of every call in the corpus's own files, with where it stands. */
+/** The end of every argument of every call in the corpus's own files. */
 const argumentEnds = documents
   .filter(({ uri }) => uri.startsWith('file:'))
   .flatMap(({ uri, tree }) =>
@@ -59,23 +60,25 @@ const argumentEnds = documents
       node.kind === 'Call'
         ? node.arguments.map((argument) => {
             const { end } = spanIn(tree, argument.span);
-            const { line, character } = rangeOf(tree.source, { start: end, end }).start;
-            return { uri, source: tree.source, end, at: `${line}:${character}` };
+            return { uri, source: tree.source, end };
           })
         : [],
     ),
   );
 
-/** Registers the cuts of the slice `file` (its `import.meta.url`), against a server of its own. */
-export function leftOpenSlice(file: string): void {
+/** The cuts a run of the sweep takes. */
+const sampledCuts = 60;
+
+describe('signature help over the corpus', () => {
   const client = sharedCorpusClient();
 
-  describe('signature help over the corpus', () => {
-    it.each(sliceOf(file).of(argumentEnds))(
-      '$uri $at, the call left open',
-      async ({ uri, source, end }) => {
+  it('gives a call left open the help it gets closed', { timeout: slowTestTimeout }, async () => {
+    expect(argumentEnds.length).toBeGreaterThan(0);
+    await fc.assert(
+      fc.asyncProperty(fc.constantFrom(...argumentEnds), async ({ uri, source, end }) => {
         expect(await leftOpenMismatch(client(), uri, source, end)).toEqual([]);
-      },
+      }),
+      { numRuns: sampledCuts },
     );
   });
-}
+});
