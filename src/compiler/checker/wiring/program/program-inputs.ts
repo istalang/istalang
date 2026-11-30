@@ -19,6 +19,7 @@
  *   Program.
  */
 
+import { compareOrdered } from '../../../../foundation/language/values/order.ts';
 import type { LanguageModule } from '../../../../foundation/language/well-known/index.ts';
 import { sameEntries, sameItems } from '../../../../foundation/structures/equality.ts';
 import type { Entries } from '../../../../foundation/structures/memo/entries/index.ts';
@@ -62,7 +63,7 @@ export function programInputs(
     }),
     modules: entries.input({
       name: 'modules',
-      read: () => [...program.modules.keys()].sort((first, second) => first.localeCompare(second)),
+      read: () => [...program.modules.keys()].sort(compareOrdered),
       equal: sameItems(),
     }),
     importedBy: entries.input({

@@ -6,6 +6,7 @@
 
 import { readFileSync } from 'node:fs';
 import { type EncodedDefinition, encodeDefinition } from '../../../src/definition/definition.ts';
+import { compareOrdered } from '../../../src/foundation/language/values/order.ts';
 import { ManualClock } from '../../../src/runtime/clock.ts';
 import type { HostReports } from '../../../src/runtime/host/binding.ts';
 import { createRuntime, type Runtime } from '../../../src/runtime/host/index.ts';
@@ -98,7 +99,7 @@ async function stepShown(world: ScenarioWorld, step: Step): Promise<Record<strin
   }
   if ('stored' in step) {
     return {
-      stored: world.store.instances().toSorted((first, second) => first.localeCompare(second)),
+      stored: world.store.instances().toSorted(compareOrdered),
     };
   }
   if ('clock' in step) {

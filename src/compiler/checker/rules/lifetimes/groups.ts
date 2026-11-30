@@ -9,6 +9,7 @@
  *   declaration order, module by module, so every member finds it alike and shares its entry.
  */
 
+import { compareOrdered } from '../../../../foundation/language/values/order.ts';
 import { sameItems } from '../../../../foundation/structures/equality.ts';
 import { cyclicEdges } from '../../../../foundation/structures/graphs/strongly-connected.ts';
 import { isFieldsFunction } from '../../../syntax/declarations/field-defaults.ts';
@@ -44,7 +45,7 @@ export function groupOf(
   const before = (first: FunctionDeclaration, second: FunctionDeclaration) => {
     const [firstModule, firstAt] = position(first);
     const [secondModule, secondAt] = position(second);
-    return firstModule.localeCompare(secondModule) || firstAt - secondAt;
+    return compareOrdered(firstModule, secondModule) || firstAt - secondAt;
   };
   return [...members].sort(before);
 }
