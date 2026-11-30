@@ -16,12 +16,12 @@ import { otherTypeNamed, type ValuePart } from './parts.ts';
 import type { Reporting } from './taking.ts';
 
 /**
- * The `count` elements of `part`, laid out as a tuple of that many (`laidOutElementsOf`), a
- * recursive type unfolding to one (§4.6) or a meet with one among its parts, at `span`; each of the
- * error type, after a report, when it is anything else.
+ * The `count` elements of `part`, laid out as a tuple of that many (`laidOutElementsOf`): a
+ * recursive type unfolding to one (§4.6), a difference over one, or a meet with one among its parts,
+ * at `span`; each of the error type, after a report, when it is anything else.
  */
 export function elementParts<Step extends PartStep>(
-  taking: Reporting,
+  taking: Pick<Reporting, 'report' | 'context'>,
   part: ValuePart<Step | number>,
   count: number,
   span: AnchoredSpan,
