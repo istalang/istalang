@@ -53,6 +53,7 @@ import type { TypedProducer } from '../types/fitting/producer.ts';
 import type { Substitution } from '../types/parts/substitution.ts';
 import type {
   AssociatedBounds,
+  ConstraintSet,
   StructConstraintModel,
 } from '../types/type/fields/struct-constraint-model.ts';
 import type { Constraint, FieldMember, NominalDeclaration, Type } from '../types/type/index.ts';
@@ -247,6 +248,11 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
    * the trait's module: each trait's `Self` the associated type of the trait's own `Self`.
    */
   readonly associatedBoundsOf: (requirement: RequiredAssociatedType) => AssociatedBounds;
+  /**
+   * The traits a field meeting a struct constraint `entry` meets: as written, with the kind its own
+   * struct constraints imply where no trait says one (§9.2), derived where read.
+   */
+  readonly entryTraitsOf: (entry: ConstraintSet) => readonly Constraint[];
   /**
    * The union after `in` on a member parameter, which it stands for one member of, resolved where
    * it is declared (§8.1); undefined for any other parameter.

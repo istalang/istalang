@@ -81,11 +81,12 @@ import type { TypedProducer } from '../../types/fitting/producer.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';
 import { programKinds } from '../../types/properties/kind-entries.ts';
 import { resolveAnyType } from '../../types/traits/constraints/any-types.ts';
-import { boundKindsOf } from '../../types/traits/derived/data-kind.ts';
+import { boundKindsOf, withKindBound } from '../../types/traits/derived/data-kind.ts';
 import { programSendability } from '../../types/traits/derived/sendability-entries.ts';
 import { declaredMemberUnionOf } from '../../types/traits/fields/struct-keys.ts';
 import type {
   AssociatedBounds,
+  ConstraintSet,
   StructConstraintModel,
 } from '../../types/type/fields/struct-constraint-model.ts';
 import type { Constraint, NominalType, Type } from '../../types/type/index.ts';
@@ -363,6 +364,10 @@ export class ProgramChecker implements CheckerContext {
 
   associatedBoundsOf(requirement: RequiredAssociatedType): AssociatedBounds {
     return this.#typeParameters.associatedBoundsOf(requirement);
+  }
+
+  entryTraitsOf(entry: ConstraintSet): readonly Constraint[] {
+    return withKindBound(this, entry);
   }
 
   memberUnionOf(parameter: TypeParameter, resolve?: (node: TypeNode) => Type): Type | undefined {

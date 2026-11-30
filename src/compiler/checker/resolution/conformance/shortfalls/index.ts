@@ -176,9 +176,9 @@ function ruleShortfall(
       : `${field()} isn't ${typeText(rule.type)}`;
   }
   const rules = checker.typeRules;
-  const unmet = rule.traits.find(
-    (trait) => !meets(fieldType, constraintOn(trait, fieldType, rules)),
-  );
+  const unmet = checker
+    .entryTraitsOf(rule)
+    .find((trait) => !meets(fieldType, constraintOn(trait, fieldType, rules)));
   if (unmet !== undefined) {
     return `${field()} doesn't meet ${unmet.trait.name.text}`;
   }

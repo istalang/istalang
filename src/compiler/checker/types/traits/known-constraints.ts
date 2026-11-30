@@ -111,7 +111,7 @@ const constraintsByKind: Handlers<CheckerContext, Guaranteed, [self: Type], read
     field: (checker, type, self) =>
       entryRules(checker, type).flatMap((rule) =>
         rule.kind === 'meets'
-          ? rule.traits.map((trait) => constraintOn(trait, self, checker.typeRules))
+          ? checker.entryTraitsOf(rule).map((trait) => constraintOn(trait, self, checker.typeRules))
           : [],
       ),
     ...noDeclaredBounds,
