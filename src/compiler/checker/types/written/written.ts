@@ -10,8 +10,8 @@
  * error type, or a bound that needs itself to be known (§8.1, §8.2), reported once where it is
  * declared (5137), while every other mistake its declaration holds is still reported. Such an
  * associated type's bound stands for members of the error type (`memberOf`), the bound a union of
- * no known members gives too; a parameter's struct bound stands for `reportedStructBound`, known
- * by identity, since no struct constraint resolved from syntax is it.
+ * no known members gives too; a parameter's struct bound stands for one whose every field is the
+ * error type (`reportedStructBound`), as `[_]: Undeclared` resolves to, a mistake reported too.
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
@@ -22,6 +22,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import type { Substitution } from '../parts/substitution.ts';
 import type { StructConstraintModel } from '../type/fields/struct-constraint-model.ts';
 import { type Type, typeParameterOf } from '../type/index.ts';
+import { errorType } from '../type/primitives.ts';
 
 /** Where a type is written: the checker resolving it, its module, and the pass, if any. */
 export interface Written {
@@ -47,7 +48,10 @@ export function reportWritten(written: Written, diagnostic: Diagnostic<AnchoredS
 }
 
 /** What a parameter's struct bound that needs itself to be known stands for, once reported. */
-export const reportedStructBound: StructConstraintModel = { named: [], others: undefined };
+export const reportedStructBound: StructConstraintModel = {
+  named: [],
+  others: { kind: 'type', type: errorType },
+};
 
 /** Whether what is read through `type` was explained already: it is a mistake, or bounded by one. */
 export function boundReported(checker: CheckerContext, type: Type): boolean {
@@ -59,6 +63,9 @@ export function boundReported(checker: CheckerContext, type: Type): boolean {
   }
   const parameter = typeParameterOf(type);
   return (
-    parameter !== undefined && checker.structConstraintsOf(parameter).includes(reportedStructBound)
+    parameter !== undefined &&
+    checker
+      .structConstraintsOf(parameter)
+      .some(({ others }) => others?.kind === 'type' && others.type.kind === 'error')
   );
 }
