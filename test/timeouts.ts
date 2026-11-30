@@ -7,12 +7,13 @@
  * A hook takes the limit of the tests it sets up: its work is theirs, shared.
  */
 
-/** Every test's limit (vitest.config.ts), and a child process's a test waits on. */
+/** Every test's limit (vitest.config.ts). */
 export const testTimeout = 20_000;
 
 /**
  * The limit of a test whose work is a whole toolchain's over many programs: compiling, checking or
  * running program after program, a property over corpus or std modules, an editor server checking
- * the corpus, or bundling the live entry. The longest took 44 s under that load.
+ * the corpus, the package manager over Git repositories, or bundling the live entry; and of a child
+ * process a test waits on, a whole toolchain started afresh. The longest took 44 s under that load.
  */
 export const slowTestTimeout = 120_000;

@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import process, { env } from 'node:process';
 import { PassThrough, Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
-import { testTimeout } from '../../test/timeouts.ts';
+import { slowTestTimeout } from '../../test/timeouts.ts';
 import { runCli } from './cli.ts';
 import type { CliEnvironment } from './command.ts';
 
@@ -74,7 +74,7 @@ export function istaProcessWith(
     cwd,
     env: { ...env, ...added },
     encoding: 'utf8',
-    timeout: testTimeout,
+    timeout: slowTestTimeout,
   });
   return { code: run.status, out: run.stdout, err: run.stderr };
 }
