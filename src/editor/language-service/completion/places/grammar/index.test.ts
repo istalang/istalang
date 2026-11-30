@@ -376,16 +376,18 @@ describe('completion after `&` offers what may be referenced', () => {
     expect(offered).toContain('m');
   });
 
-  it("a shared struct's handle, a `const` one too, whose cells the place reaches (§7.3)", () => {
+  it("a shared struct's handle, `const` too, or what holds one, whose cells the place reaches (§7.3)", () => {
     const offered = completionNamesAt(
       'shared struct Counter { n: Int }',
+      'struct Holder { counter: Counter }',
+      'struct Plain { n: Int }',
       'fn bump(n: &Int):',
       '  n += 1',
-      'fn f(counter: Counter, plain: Int):',
+      'fn f(counter: Counter, holder: Holder, counters: Array<Counter>, plain: Plain):',
       '  const held = counter',
       '  bump(&‸',
     );
-    expect(offered).toEqual(expect.arrayContaining(['counter', 'held']));
+    expect(offered).toEqual(expect.arrayContaining(['counter', 'held', 'holder', 'counters']));
     expect(offered).not.toContain('plain');
   });
 });

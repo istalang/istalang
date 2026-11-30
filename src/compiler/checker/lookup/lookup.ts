@@ -20,6 +20,7 @@ import { bodyHolding } from '../contexts/passes/holding-body.ts';
 import { signatureOf } from '../resolution/choosing/choice.ts';
 import { membersNamed, methodsNamed } from '../resolution/choosing/members/member-meaning.ts';
 import type { Denotation, JoinedBody, LookupQueries } from '../surface/denotation.ts';
+import { heldTypes } from '../types/properties/value-walk.ts';
 import { isSimpleKindBound } from '../types/traits/derived/data-kind.ts';
 import { knownConstraints } from '../types/traits/known-constraints.ts';
 import type { Constraint, Type } from '../types/type/index.ts';
@@ -99,6 +100,11 @@ export class Lookup implements LookupQueries {
     return knownConstraints(this.#checker, type).filter(
       (each) => !isSimpleKindBound(this.#checker, each),
     );
+  }
+
+  holdsShared(type: Type): boolean {
+    const checker = this.#checker;
+    return heldTypes(checker, type).some((held) => checker.sharedValueOf(held) !== undefined);
   }
 
   /** The checker, with the item of `module` holding `node` checked whole. */
