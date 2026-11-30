@@ -8,6 +8,9 @@
  * component of what read what (Tarjan's algorithm, run as keys compute), and every member answers
  * the stand-in, which is also what reaching a key still computing answers. So no value depends on
  * which key was asked first, and none computed from a stand-in in a cycle is kept as its own.
+ *
+ * A computation that throws leaves its key, and every key it left open, unopened and uncached, so
+ * a caller that recovers reads them afresh.
  */
 
 /** Values derived from an owner, memoized for one revision of it (the banner). */
@@ -44,7 +47,16 @@ export class RevisionMemo<Key, Value> {
     this.#open.push(key);
     this.#placeOf.set(key, place);
     this.#reached.push(Number.POSITIVE_INFINITY);
-    const value = compute();
+    let value: Value;
+    try {
+      value = compute();
+    } catch (error) {
+      this.#reached.pop();
+      for (const member of this.#open.splice(place)) {
+        this.#placeOf.delete(member);
+      }
+      throw error;
+    }
     const reached = this.#reached.pop() ?? Number.POSITIVE_INFINITY;
     if (reached < place) {
       // A member of a cycle closed by a key below it, which decides for it.
