@@ -17,7 +17,6 @@ import {
   type PrimitiveOp,
   primitiveOfExtern,
 } from '../../../../definition/instructions/primitive-ops.ts';
-import { derivedCodecs } from '../../../../foundation/language/well-known/codecs.ts';
 import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing.ts';
 import { isHostExtern } from '../../../checker/surface/declared/host-externs.ts';
 import type { JsonDirection } from '../../../checker/surface/declared/json-form.ts';
@@ -26,7 +25,7 @@ import {
   isFieldsFunction,
 } from '../../../syntax/declarations/field-defaults.ts';
 import type { Lowering } from '../../context.ts';
-import type { LoweringChecker } from '../../declared-types.ts';
+import { derivedCodecDirection } from '../../synthesized/boundary/codec-calls.ts';
 import { keyOf } from '../keys/extern-keys.ts';
 
 /**
@@ -73,22 +72,4 @@ function primitiveOf(
   }
   const { parameters } = tables.declared.writtenSignatureOf(declaration);
   return primitiveOfExtern[keyOf(checker, declaration, parameters)];
-}
-
-/**
- * Which way `instance` crosses as JSON when it is a derived codec, whose body the compiler
- * writes: `write` for `_toJson<T>`, `read` for `_fromJson<T>`; undefined for any other function.
- */
-function derivedCodecDirection(
-  checker: LoweringChecker,
-  instance: FunctionInstance,
-): JsonDirection | undefined {
-  const { declaration } = instance;
-  const { json } = checker.program.roles;
-  if (json === undefined || checker.moduleOf(declaration) !== json) {
-    return undefined;
-  }
-  return (Object.keys(derivedCodecs) as JsonDirection[]).find(
-    (direction) => derivedCodecs[direction] === declaration.name.text,
-  );
 }
