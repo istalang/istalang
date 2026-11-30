@@ -30,6 +30,7 @@ generator or oracle defects. Fixed rows become deterministic examples from their
 | "already explained → silent" | P1 | `stops(type)` stays the one predicate; `Computation.of` gets one "operand stops → `unknown`" branch (P1 R3); P5a's misfit step feeds that branch, never a second one; `cutShort(path)` beside `isMissingName` for the three path-form repeats |
 | `stops` home | P3 | may move to `types/type/primitives.ts` if member lookup can't import it; others rebase |
 | `Linker.visibleAt`, bare variants | P4 | B34 changes it; P3's B64 sweep lands after P4's B34 merges |
+| "error type is explained" assertion | P5b | in the total-check property: every error-typed node lies in a reported span or a reported cycle member |
 | spec-example selector | P4 | one exported "module examples that parse clean" used by `check.test.ts`, the flow sweep, the bench and `formattableInputs`; one `parseText` kit |
 
 ## Partitions
@@ -43,7 +44,7 @@ Research: `research-raw/g<N>-*.md`; P5b also `g4b-accept-designs.md` and [decisi
 | P3 completion | B165 B207 B210 B104 B169 B64 | (a) R1–R5 (R5's skip-reported-sites helper shared with B64); (b) R6, R7; (c) after P4.2: B64 unskipped, sliced by (document, name) under the slow timeout | yes |
 | P4 harness, bare variants | B215 B179 B93 B24 B121 B34 | P4.1 g5 harness: CPU-time best-of-5 linearity; `test/garbage.ts` collect-until-released; the selector contract; bench inputs built in one module the bench and an ordinary test both import, keys read from the program. P4.2 B34 (§5.3) in binder and checker, plus a corpus-isolation property (each module reports in the project what it reports alone) | yes |
 | P5a totality | B204 B197 B35 B193 | g4 WS3, WS5, WS4 (through P1's branch), B193 regression example | yes |
-| P5b cycles | B50 B198 B48 B199 B194 B188 | g4b order: `resolved types` stand-in → binder scoping (a parameter's union and default see only earlier parameters) → decision 6 (implied constraints from the written pattern) → decision 5 (derived `DataKind` bound in its own table) → `alias-recursion.ts` split, then decision 1 (defaults join the alias recursion graph) → decisions 3, 4 (one table per fact) → generator (after P5a) → spec §8.1/§8.2/§4.6 | yes |
+| P5b cycles | B50 B198 B48 B199 B194 B188 | g4b as amended by `p5b-design-review.md` (its findings are scope): `resolved types` stand-in with the "every error type is explained" assertion in the total-check property → binder scoping → decision 6 from the written pattern only (no body walk) → decision 5 (derived `DataKind` bound in its own table; B199 one diagnostic) → after P5a merges: decisions 3, 4 prototyped against the corpus, no new diagnostics → `alias-recursion.ts` split, then decision 1 with 5211 and the placeholder invariant pinned, one lower-and-run example → generator → spec §8.1/§8.2/§4.6 | yes |
 
 **Out of scope, filed:** g1 R4 (cut type arguments re-read as comparisons), Q162, B216.
 
