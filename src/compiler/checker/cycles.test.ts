@@ -59,11 +59,9 @@ describe('a default building its own declaration, the defaulted part left out', 
 });
 
 describe('a default holding a lambda that names its own declaration', () => {
-  // §6.1 (Order): the default is computed at the call and the lambda's body runs only when it is
-  // called, so nothing here reaches the default again before it ends.
+  // A call inside a lambda counts for nothing, called where it is built or not (§6.1, decision 10).
   it.each([
     'fn f(g: fn() -> Int = fn() -> Int: f()) -> Int: 1',
-    // Only a call the default makes itself counts, never one inside a lambda (decision 10).
     'fn f(a: Int = (fn() -> Int: f())()) -> Int: a',
     'struct S { n: Int = 1, g: fn() -> Int = fn() -> Int: S{}.n }',
   ])('checks: %s', (text) => {
