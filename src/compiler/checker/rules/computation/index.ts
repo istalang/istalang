@@ -65,6 +65,10 @@ class Computation {
   }
 
   #own(node: Expression): Outcome {
+    // The error type stands for a mistake already reported where it arose.
+    if (this.scope.body.typeOf(node)?.kind === 'error') {
+      return unknown;
+    }
     if (isSugar(node)) {
       const core = this.scope.body.coreOf(node);
       return core === undefined ? unknown : this.of(core);
@@ -108,9 +112,6 @@ class Computation {
         return this.#map(node);
       case 'Lambda':
         return this.#lambda(node);
-      case 'Missing':
-      case 'Invalid':
-        return unknown;
       default:
         return refused(node);
     }
