@@ -18,12 +18,10 @@
  */
 
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
-import { addToGroup } from '../../../foundation/structures/groups.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import { programModule } from '../../program/modules.ts';
 import type { Program } from '../../program/program.ts';
-import type { EnumDeclaration } from '../../syntax/declarations/type-declarations.ts';
 import type { Identifier, NodeOf } from '../../syntax/tree/node.ts';
 import { diagnosticIn } from '../../syntax/tree/positions.ts';
 import type { Bindings, BoundName, NamedFunction } from '../bindings.ts';
@@ -33,7 +31,6 @@ import type { FunctionsEntity } from '../entities/functions.ts';
 import { implicitParameterEntity } from '../entities/implicit-parameters.ts';
 import { type Entity, namesType, type Qualifier } from '../entities/index.ts';
 import type { NamespaceEntity } from '../entities/namespaces.ts';
-import type { VariantEntity } from '../entities/types.ts';
 import type { VariableEntity } from '../entities/variables.ts';
 import { transientsOf } from '../module/bind-module.ts';
 import type { FreeName, QualifiedPath } from '../module/local-result.ts';
@@ -61,6 +58,7 @@ import {
   unambiguous,
 } from './top-level/star-imports.ts';
 import { unseenFunction } from './unseen-functions.ts';
+import { VariantIndex } from './variant-index.ts';
 
 /** Every module's own bindings (`locals`), linked across `program`. */
 export function link(program: Program, locals: ReadonlyMap<ModuleId, ModuleBindings>): Bindings {
@@ -78,7 +76,7 @@ export function link(program: Program, locals: ReadonlyMap<ModuleId, ModuleBindi
     declarationModuleOf: (node) => linker.declarationModuleOf(node),
     visibleAt: (module, offset) => linker.visibleAt(module, offset),
     functionsNamed: (module, name) => linker.functionsNamed(module, name),
-    candidatesOf: ({ name }) => linker.variantsNamed(name),
+    candidatesOf: ({ name }) => linker.variants.named(name),
     ownCallOf: (module, node) => linker.local(module)?.ownCalls.get(node),
     // Made once per block, when binding met it (`LocalBinder.implicitParameter`).
     implicitParameterOf: (module, node) => implicitParameterEntity(module, node),
@@ -94,14 +92,13 @@ class Linker {
   readonly primitiveNamed: Bindings['primitiveNamed'];
   readonly exportsOf: Bindings['exportsOf'];
   readonly publicationsOf: Bindings['publicationsOf'];
+  readonly variants: VariantIndex;
   readonly #program: Program;
   readonly #locals: ReadonlyMap<ModuleId, ModuleBindings>;
   readonly #modules: LinkedModules;
   readonly #links = new Map<ModuleId, ModuleLinks>();
   /** The empty function sets this program's called names left to argument-dependent lookup. */
   readonly #unseen = new Set<FunctionsEntity>();
-  readonly #variantsByName = new Map<string, VariantEntity[]>();
-  readonly #variantsOfEnum = new Map<EnumDeclaration, ReadonlyMap<string, VariantEntity>>();
   readonly #overloads = new Map<ModuleId, Map<string, readonly NamedFunction[]>>();
   readonly #beyond = new Map<ModuleId, ReadonlyMap<string, readonly Entity[]>>();
   readonly #beyondOne = new Map<ModuleId, ReadonlyMap<string, Entity>>();
@@ -114,9 +111,7 @@ class Linker {
     this.exportsOf = published.exportsOf;
     this.publicationsOf = published.publicationsOf;
     this.#modules = { program, locals, ...published, primitiveNamed: this.primitiveNamed };
-    for (const local of this.#locals.values()) {
-      this.#indexVariants(local);
-    }
+    this.variants = new VariantIndex(locals.values());
     for (const [id, local] of locals) {
       this.#links.set(id, linkTopLevel(this.#modules, local, this.#preludeFor(id)));
     }
@@ -195,7 +190,7 @@ class Linker {
       return new Map();
     }
     const scoped = links.local.visibility.namesAt(tree, offset);
-    const variants = [...this.#variantsByName.keys()].map(
+    const variants = [...this.variants.names()].map(
       (name) => [name, links.local.variantsNamed(name)] as const,
     );
     const linked = [...scoped].map(
@@ -218,10 +213,6 @@ class Linker {
     return links === undefined || tree === undefined
       ? []
       : [...links.local.diagnostics, ...links.diagnostics].map((each) => diagnosticIn(tree, each));
-  }
-
-  variantsNamed(name: string): readonly VariantEntity[] {
-    return this.#variantsByName.get(name) ?? [];
   }
 
   /** Lexical function overloads are joined under the spelling visible to the calling module. */
@@ -258,15 +249,6 @@ class Linker {
     }
   }
 
-  #indexVariants(local: ModuleBindings): void {
-    for (const [declaration, variants] of local.variants) {
-      this.#variantsOfEnum.set(declaration, variants);
-      for (const [name, variant] of variants) {
-        addToGroup(this.#variantsByName, name, variant);
-      }
-    }
-  }
-
   /** The prelude's bindings as module `id` sees them: every module but the prelude itself. */
   #preludeFor(id: ModuleId): ReadonlyMap<string, Entity> | undefined {
     const { prelude } = this.#program.roles;
@@ -283,7 +265,7 @@ class Linker {
       links.diagnostics.push(binderDiagnostics.ambiguousName(name.span, name.text));
       return;
     }
-    const isVariant = variants !== undefined && this.variantsNamed(name.text).length > 0;
+    const isVariant = variants !== undefined && this.variants.named(name.text).length > 0;
     const entity =
       beyond ??
       (isVariant ? variants : undefined) ??
@@ -362,7 +344,7 @@ class Linker {
       const module = this.namespaceModule(qualifier);
       return module === undefined ? undefined : importedName(this.#modules, links, module, part);
     }
-    const variant = this.#variantsOfEnum.get(qualifier.declaration)?.get(part.text);
+    const variant = this.variants.of(qualifier.declaration, part.text);
     const associated = role === 'type' && declaresAssociated(qualifier.declaration, part);
     if (variant === undefined && role !== 'expression' && !associated) {
       const enumName = qualifier.declaration.name.text;
