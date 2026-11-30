@@ -113,8 +113,8 @@ describe('a function named as a value with type arguments', () => {
   });
 
   it.each([
-    ['a type parameter', 'fn f<A = Int, B>(b: B) -> B: b'],
-    ['a pack', 'fn f<A = Int, ...B>(...items: B) -> B: items'],
+    ['a type parameter', 'fn f<A = Int, B>(a: A?, b: B) -> B: b'],
+    ['a pack', 'fn f<A = Int, ...B>(a: A?, ...items: B) -> B: items'],
   ])('needs a function type where its written type arguments leave %s open', (_open, f) => {
     const text = lines(f, 'fn main():', '  const g = f<Int>', '  _ = g');
     expect(reported(text).codes).toEqual([checkerDiagnostics.functionValueUnchosen.code]);

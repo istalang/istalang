@@ -13,7 +13,7 @@ const declarations = [
   'fn madeOptional<T>(x: T?) -> fn() -> Int: fn() -> Int: 1',
   'fn other() -> fn() -> Int: fn() -> Int: 1',
   'fn capturing<T>(x: T, n: Int) -> fn() -> Int: fn() -> Int: n',
-  'fn named<T>(n: Int) -> Int: n',
+  'fn named<T>(n: Int) -> Int: { const absent: T? = none; n + (if absent == none: 0 else: 1) }',
 ].join('\n');
 
 describe('two function values', () => {

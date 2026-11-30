@@ -99,8 +99,8 @@ describe('the walk over what a value holds', () => {
       'struct R<T> { t: T, r: R<Box<Session>>? }',
       'struct Q<T> { t: T, r: Q<Box<Lease>>? }',
       'struct F<T> { t: T, r: F<Box<fn() -> Int>>? }',
-      'fn needs<T is Inert>() -> Int: 1',
-      'fn sends<T is Sendable>() -> Int: 1',
+      'fn needs<T is Inert>(of: T? = none) -> Int: 1',
+      'fn sends<T is Sendable>(of: T? = none) -> Int: 1',
     ];
     const codesWith = (line: string) => reported([...declarations, line].join('\n')).codes;
     expect(codesWith('fn hold(x: R<Int>) -> Int: 0')).toEqual([

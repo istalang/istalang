@@ -101,7 +101,7 @@ describe('an associated type bounded to members', () => {
         socket,
         'trait HasItem:\n  type Item in Socket | Int',
         'struct Plug { type Item = Socket }',
-        'fn needItem<T is HasItem>(): ()',
+        'fn needItem<T is HasItem>(of: T? = none): ()',
         'live fn main(): needItem<Plug>()',
       ),
     ).toEqual([]);
@@ -142,7 +142,7 @@ describe('an associated type bounded to members', () => {
     expect(
       codesOf(
         'trait Modes:\n  type Mode in Persistence',
-        'fn f<W is Modes, K in W.Mode>(x: K): ()',
+        'fn f<W is Modes, K in W.Mode>(x: K, w: W): ()',
       ),
     ).toEqual([memberOfMemberParameter.code]);
   });

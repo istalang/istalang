@@ -40,7 +40,7 @@ fn arity(x: Box<Int> | Box<String>) -> Int:
 
 fn selfMember<S in S>(s: S) -> String: s
 
-fn mutualMembers<A in B, B in A>(a: A) -> Int: 0
+fn mutualMembers<A in B, B in A>(a: A, b: B) -> Int: 0
 
 fn reversed<K in K | "b">(k: K) -> Bool: "b" == k
 

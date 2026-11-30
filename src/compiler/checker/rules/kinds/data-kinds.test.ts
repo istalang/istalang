@@ -262,7 +262,7 @@ describe('the data rule beside layouts, passes and instantiations', () => {
     expect(
       codesOf(
         socket,
-        'fn makeEmpty<T>() -> Int: 0',
+        'fn makeEmpty<T>(of: T? = none) -> Int: 0',
         'live fn main():',
         '  const f = fn(): makeEmpty<Socket>()',
         '  _ = f',

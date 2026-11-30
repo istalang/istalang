@@ -24,8 +24,8 @@ const declarations = [
   'fn toJson(self: Label) -> Json: self.text',
   'struct Tagged { label: Label }',
   'extern struct Box<T>',
-  'fn writes<T is Encodable>() -> Int: 1',
-  'fn reads<T is Decodable>() -> Int: 1',
+  'fn writes<T is Encodable>(of: T? = none) -> Int: 1',
+  'fn reads<T is Decodable>(of: T? = none) -> Int: 1',
 ].join('\n');
 
 /** Whether `type` is Encodable, and whether it is Decodable. */
@@ -82,8 +82,8 @@ describe('a codec found only by import', () => {
       "import Encodable, Decodable from '/std/json'",
       "import toJson from '/pkg/codecs.ista'",
       'struct Point { x: Int }',
-      'fn writes<T is Encodable>() -> Int: 1',
-      'fn reads<T is Decodable>() -> Int: 1',
+      'fn writes<T is Encodable>(of: T? = none) -> Int: 1',
+      'fn reads<T is Decodable>(of: T? = none) -> Int: 1',
       'fn main() -> Int: writes<Point>() + reads<Point>()',
     ].join('\n');
     const codecs = [
@@ -101,7 +101,7 @@ describe('a codec declared with another result', () => {
       "import Encodable from '/std/json'",
       'struct Point { x: Int }',
       'fn toJson(self: Point) -> String: "point"',
-      'fn writes<T is Encodable>() -> Int: 1',
+      'fn writes<T is Encodable>(of: T? = none) -> Int: 1',
       'fn main() -> Int: writes<Point>()',
     ].join('\n');
     const [unmet, ...rest] = diagnosedAt(
@@ -117,7 +117,7 @@ describe('a union crossing as JSON', () => {
   it('says which unions cross', () => {
     const main = [
       "import Encodable from '/std/json'",
-      'fn writes<T is Encodable>() -> Int: 1',
+      'fn writes<T is Encodable>(of: T? = none) -> Int: 1',
       'fn main() -> Int: writes<Int | String>()',
     ].join('\n');
     const [unmet] = diagnosedAt(stdProgramOf({ 'main.ista': main }), 'main.ista').diagnostics;
@@ -133,7 +133,7 @@ describe('a derived codec holding a type that fails (B133)', () => {
     "import Encodable from '/std/json'",
     'struct A { b: B, u: Int | String }',
     'struct B { a: A? }',
-    'fn writes<T is Encodable>() -> Int: 1',
+    'fn writes<T is Encodable>(of: T? = none) -> Int: 1',
   ];
   const unmet = checkerDiagnostics.notConforming.code;
 
