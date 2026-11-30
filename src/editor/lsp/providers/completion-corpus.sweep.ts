@@ -21,17 +21,13 @@ import { slowTestTimeout } from '../../../../test/timeouts.ts';
 import { isLookedUp, resolvedNames } from '../../../compiler/binder/bind.test-kit.ts';
 import { checkProgram } from '../../../compiler/checker/check.ts';
 import { checkerDiagnostics } from '../../../compiler/checker/diagnostics/index.ts';
-import type { NamePattern } from '../../../compiler/syntax/patterns/index.ts';
-import { patternHead } from '../../../compiler/syntax/patterns/readings.ts';
-import type {
-  StructPattern,
-  VariantCallPattern,
-} from '../../../compiler/syntax/patterns/structs.ts';
-import type { SyntaxNode } from '../../../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
-import { insideReportedError } from '../../language-service/language-service.test-kit.ts';
+import {
+  insideReportedError,
+  nameSelectedByTypes,
+} from '../../language-service/language-service.test-kit.ts';
 import {
   programDocuments as documents,
   type ProgramDocument,
@@ -61,27 +57,9 @@ function namesToOffer({ module, tree }: ProgramDocument): readonly Identifier[] 
       return node.kind === 'NamedType' || node.kind === 'NamePattern' ? node.path.slice(1) : [];
     })
     .filter((member) => checker.lookup.denotationsOf(module, member).length > 0);
-  const selectedByTypes = new Set(
-    nodes.flatMap((node) => {
-      const head = isHeadedPattern(node) ? patternHead(node) : undefined;
-      return head !== undefined && head.path.length === 1 && head.typeArguments.length > 0
-        ? head.path
-        : [];
-    }),
-  );
+  const selectedByTypes = new Set(nodes.flatMap((node) => nameSelectedByTypes(node) ?? []));
   const inError = insideReportedError({ program, module, tree });
   return [...scoped, ...members].filter((name) => !(inError(name) || selectedByTypes.has(name)));
-}
-
-/** Whether `node` is a pattern headed by a name. */
-function isHeadedPattern(
-  node: SyntaxNode,
-): node is NamePattern | StructPattern | VariantCallPattern {
-  return (
-    node.kind === 'NamePattern' ||
-    node.kind === 'StructPattern' ||
-    node.kind === 'VariantCallPattern'
-  );
 }
 
 /** Every name to offer, with its document. */

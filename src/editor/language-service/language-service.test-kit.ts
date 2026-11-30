@@ -12,7 +12,9 @@ import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import { programModule } from '../../compiler/program/modules.ts';
 import { idOf } from '../../compiler/program/program.test-kit.ts';
 import type { Program } from '../../compiler/program/program.ts';
+import { isTakingApart, patternHead } from '../../compiler/syntax/patterns/readings.ts';
 import type { SyntaxNode, SyntaxTree } from '../../compiler/syntax/tree/index.ts';
+import type { Identifier } from '../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../compiler/syntax/tree/positions.ts';
 import { isError } from '../../foundation/diagnostics/diagnostic.ts';
 
@@ -79,4 +81,16 @@ export function insideReportedError({
     const { start, end } = spanIn(tree, node.span);
     return reported.some(({ span }) => span.start <= start && end <= span.end);
   };
+}
+
+/**
+ * The name a pattern's head writes bare with type arguments (`case Some<Int>(n)`), which select
+ * among a union's instances of one enum where the name alone may match several (§11.3): a
+ * pattern's start offers only names that select alone. Undefined for any other node.
+ */
+export function nameSelectedByTypes(node: SyntaxNode): Identifier | undefined {
+  const head = node.kind === 'NamePattern' || isTakingApart(node) ? patternHead(node) : undefined;
+  return head !== undefined && head.path.length === 1 && head.typeArguments.length > 0
+    ? head.path[0]
+    : undefined;
 }
