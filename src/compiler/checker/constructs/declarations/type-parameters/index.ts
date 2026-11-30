@@ -55,6 +55,7 @@ import {
   type Type,
 } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
+import { reportedStructBound } from '../../../types/written/written.ts';
 import { impliedConstraints } from './implied-constraints.ts';
 import { failureDiagnostic, ReductionRequirements } from './reduction-requirements.ts';
 
@@ -109,7 +110,7 @@ export class TypeParameters {
             ];
       },
       equal: sameItems(sameStructConstraint),
-      cyclic: { standIn: () => [], reportMember },
+      cyclic: { standIn: () => [reportedStructBound], reportMember },
     });
     this.#bounds = writtenBoundsTable(checker, reportMember, moduleOf);
     this.#kindBounds = kindBoundsTable(checker, this.#bounds);
@@ -227,6 +228,9 @@ function checkKey(note: ConstraintNote): string {
 /** What bounds an associated type no trait requires, as an unknown module's. */
 const unbounded: AssociatedBounds = { traits: [], structs: [], memberOf: undefined };
 
+/** What an associated type's bound that needs itself to be known stands for (`boundReported`). */
+const reportedAssociatedBounds: AssociatedBounds = { traits: [], structs: [], memberOf: errorType };
+
 /**
  * What each associated type requirement bounds its type by, as written. Only a written bound read
  * through itself reaches its entry again, as `Self.Child.Child` in `Child`'s own bound does: the
@@ -246,7 +250,7 @@ function writtenBoundsTable(
         : resolveAssociatedBounds(checker, module, requirement);
     },
     equal: sameAssociatedBounds,
-    cyclic: { standIn: () => unbounded, reportMember },
+    cyclic: { standIn: () => reportedAssociatedBounds, reportMember },
   });
 }
 
