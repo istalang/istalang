@@ -101,6 +101,10 @@ describe('checking is total', () => {
     ['const one: (Int,) = "s"\nconst back: Int = one', [5001]],
     ['const (a, b): ((Int,), Int) = ("s", 1)\nconst c: Int = a', [5001]],
     ['struct P { x: Int }\nconst p: P = 5\nconst q: { x: Int } = p', [5001]],
+    [
+      'struct Pixel { x: Int, y: Int }\nconst ps: Array<Pixel> = Pixel{x: 1, y: 2}\nconst qs: Array<{ x: Int, y: Int }> = ps',
+      [5001],
+    ],
     [fanout, [5007, 2010, 5001]],
     [
       'struct Box<T { value: T }\nfn f(x: Box<String>) -> Bool: x == Box{value: "s"}',
