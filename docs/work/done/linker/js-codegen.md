@@ -1,10 +1,10 @@
 ---
-description: generating JavaScript from a final Definition and running it in place of the interpreter on JS hosts — why from the Definition and not from lowering, the shape of the generated code, what must stay as the interpreter does it, where code is generated on Node and on Workers, and the changes it needs; read before speeding up the runtime on a JS host, or changing how ephemeral futures run
+description: archived — the idea of JavaScript generated from a Definition beside the interpreter, since built as the only backend (docs/arch/codegen.md); read only for the reasons it gives for generating from the Definition rather than from lowering
 owner: tech-lead
-status: active
+status: archived
 applies_to: istalang
 last_verified: 2026-11-09
-last_updated: 2026-11-10
+last_updated: 2026-11-30
 tags: [runtime, executors, codegen, javascript, workers, performance]
 ---
 

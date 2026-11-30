@@ -1,10 +1,10 @@
 ---
-description: today's executor, the TypeScript interpreter, as one backend among several — what it costs per instruction and per commit, which use cases it is enough for, and how to host it on Cloudflare Durable Objects; read before hosting the runtime somewhere new or judging whether a faster executor is needed
+description: archived — the TypeScript interpreter as an executor and a Durable Objects hosting built on `fill` and `settle`, both removed when codegen became the only backend and async-kinds made host futures live; read only for the DO seam mapping, which a DO hosting plan over live runs would start from
 owner: tech-lead
-status: active
+status: archived
 applies_to: istalang
 last_verified: 2026-11-05
-last_updated: 2026-11-05
+last_updated: 2026-11-30
 tags: [runtime, executors, interpreter, durable-objects, cloudflare]
 ---
 
