@@ -9,7 +9,15 @@
  * - A default reaching its own function through calls, while that function's types wait on it, is a
  *   cycle, reported at the function, whose parameters then stand as written, a type taken from a
  *   default read as the error type (foundation/structures/memo/entries/); its defaults keep their
- *   checking.
+ *   checking. Read meanwhile, by a constant a default builds, they are none yet (`defaultsOf`): a
+ *   stand-in would answer for every member of such a cycle, whose defaults must stay checked.
+ * - A default building its own declaration with a parameter left to its default (decision 9), as
+ *   `retries = Order{id: "x"}.retries` or `fn f(x: Int = f())`, would compute that default again
+ *   before it ends: the defaults ending table follows each call a default makes while it computes
+ *   to the defaults it leaves parameters to, and a cycle there is reported at the function (5112).
+ *   A call inside a lambda the default builds counts for nothing, called there or not (decision
+ *   10). A default reading its own defaults through a constant is the same report, from the
+ *   defaults table.
  */
 
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
@@ -108,6 +116,8 @@ export class Parameters {
   readonly #defaults: EntryTable<CheckerNote, FunctionDeclaration, CheckedBody | undefined>;
   /** Types and defaults together, for a function whose types wait on a default. */
   readonly #together: EntryTable<CheckerNote, FunctionDeclaration, Checked>;
+  /** Whether each function's defaults end, followed through the calls they make (the banner). */
+  readonly #ends: EntryTable<CheckerNote, FunctionDeclaration, boolean>;
 
   constructor(unit: ParameterUnit) {
     this.#unit = unit;
@@ -147,6 +157,11 @@ export class Parameters {
         });
       },
     });
+    this.#ends = checker.entries.table({
+      name: 'defaults ending',
+      compute: (declaration) => this.#endsOf(declaration),
+      cyclic: { standIn: () => false, reportMember },
+    });
   }
 
   parametersOf(declaration: FunctionDeclaration): readonly SignatureParameter[] {
@@ -160,11 +175,16 @@ export class Parameters {
 
   /**
    * The checked defaults of `declaration`; none, without an entry, where it writes none, or where
-   * they reach themselves (5112). Those its types wait on are checked with its types, and are none
+   * they never end, reaching themselves (5112). Those its types wait on are checked with its types, and are none
    * yet while those are being checked: what reads them then (a constant its default builds) reads
    * no defaults, as the types read through their own stand-in.
    */
   defaultsOf(declaration: FunctionDeclaration): CheckedBody | undefined {
+    const checked = this.#checkedDefaults(declaration);
+    return checked !== undefined && this.#ends.get(declaration) ? checked : undefined;
+  }
+
+  #checkedDefaults(declaration: FunctionDeclaration): CheckedBody | undefined {
     if (defaultValuesOf(declaration.parameters).length === 0) {
       return undefined;
     }
@@ -177,26 +197,17 @@ export class Parameters {
     return this.#defaults.get(declaration);
   }
 
-  /** The defaults of a function whose parameters all declare their types, checked against them. */
-  #checkDefaults(declaration: FunctionDeclaration): CheckedBody {
-    const values = defaultValuesOf(declaration.parameters);
-    const parameters = this.parametersOf(declaration);
-    const checked = this.#unit.withDefaults(declaration, (body) => {
-      for (const parameter of parameters) {
-        const { defaultValue } = parameter.node;
-        if (defaultValue !== undefined) {
-          body.check(defaultValue, parameter.type);
-        }
-        body.declare(parameter.node, parameter.type);
-      }
-      return body.checked(values);
-    });
-    // A default running a function with some of its parameters left to their defaults runs those
-    // defaults too, so one building its own declaration that way, `retries = Order{id: "x"}`,
-    // reaches itself and would never end: the table's cycle, reported (5112). Only a call made
-    // while the default computes counts: one in a lambda it builds runs when that is called.
+  /**
+   * Whether `declaration`'s defaults end: each call they make while they compute, leaving
+   * parameters to defaults, runs those defaults too (a cycle of them answers no, reported).
+   */
+  #endsOf(declaration: FunctionDeclaration): boolean {
+    const checked = this.#checkedDefaults(declaration);
+    if (checked === undefined) {
+      return true;
+    }
     const running = new Set<NodeOf<string>>(
-      values.flatMap((value) => nodesRunningUnder(value, checked)),
+      defaultValuesOf(declaration.parameters).flatMap((value) => nodesRunningUnder(value, checked)),
     );
     for (const made of checked.madeCalls()) {
       const { call } = made;
@@ -206,10 +217,26 @@ export class Parameters {
         call.kind === 'function' &&
         call.binding.some((source) => source.kind === 'default')
       ) {
-        this.defaultsOf(call.function);
+        this.#ends.get(call.function);
       }
     }
-    return checked;
+    return true;
+  }
+
+  /** The defaults of a function whose parameters all declare their types, checked against them. */
+  #checkDefaults(declaration: FunctionDeclaration): CheckedBody {
+    const values = defaultValuesOf(declaration.parameters);
+    const parameters = this.parametersOf(declaration);
+    return this.#unit.withDefaults(declaration, (body) => {
+      for (const parameter of parameters) {
+        const { defaultValue } = parameter.node;
+        if (defaultValue !== undefined) {
+          body.check(defaultValue, parameter.type);
+        }
+        body.declare(parameter.node, parameter.type);
+      }
+      return body.checked(values);
+    });
   }
 }
 
