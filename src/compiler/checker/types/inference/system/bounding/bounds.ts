@@ -12,8 +12,10 @@
  *   may take them all, as a `Json` one does `1` and `"a"` (../../settling/settle.ts). Two bounds of
  *   which either mentions a parameter still to be found, as those a joined call's type gives
  *   (design.md §4), agree by bounding what they mention, so `Ok(5)` passed for a `T` expected to be
- *   a `Result<Int?, String>` bounds `Ok`'s own `T` by `Int?`; one mentioning the parameter it
- *   bounds is checked once settling has substituted it.
+ *   a `Result<Int?, String>` bounds `Ok`'s own `T` by `Int?`; one that is the parameter it bounds
+ *   is checked once settling has substituted it.
+ * - A bound holding the parameter it bounds inside it disagrees (occurs check): no finite type is
+ *   what it is inside of, so `xs.push(xs)` bounds no `T` by `Array<T>`.
  * - A literal written as an argument gives its literal type, fresh: settling widens it to its base,
  *   for a placeholder unless an upper bound holds a literal type of that base
  *   (../../settling/fillings.ts).
@@ -218,6 +220,9 @@ export class BoundStore {
   /** Checks a bound in its direction, then propagates it in the order of its variable links. */
   add(parameter: OpenKey, use: BoundUse): boolean {
     const { role, bound } = use;
+    if (holdsItself(parameter, bound.type)) {
+      return false;
+    }
     const bounds = this.of(parameter);
     if (role !== 'equal' && bounds[role].some((each) => this.#isSame(each, bound))) {
       return true;
@@ -315,8 +320,8 @@ export class BoundStore {
   /**
    * Whether `parameter`'s bound `below` fits its bound `above`: as they are, or, where either
    * mentions a parameter still to be found, by bounding what it mentions (design.md §4), as Kotlin
-   * incorporates a variable's bounds; a bound mentioning `parameter` itself is checked once
-   * settling has substituted it, as is one met past `maximumDepth` bounds deep.
+   * incorporates a variable's bounds; a bound that is `parameter` itself is checked once settling
+   * has substituted it, as is one met past `maximumDepth` bounds deep.
    */
   #agree(parameter: OpenKey, below: Bound | LowerBound, above: Bound): boolean {
     const { isOpen, fits, takesShape, constrain, orderOf, same } = this.#rules;
@@ -428,4 +433,10 @@ function copyInto<Value>(from: ReadonlyMap<OpenKey, Value>, to: Map<OpenKey, Val
  */
 function checkedAgainst(bounds: VariableBounds, bound: Bound): VariableBounds {
   return isAdvice(bound) ? bounds : requirementsOf(bounds);
+}
+
+/** Whether `type` holds `parameter` inside it, being more than `parameter` alone. */
+function holdsItself(parameter: OpenKey, type: Type): boolean {
+  const alone = type.kind === 'variable' || type.kind === 'parameter';
+  return !alone && openKeysIn(type).includes(parameter);
 }

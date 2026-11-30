@@ -1,7 +1,8 @@
 /**
  * Which two uses of a body's local a report of uses no one type allows names (proposal 21, Rule
  * 3): in code order, the later is the first whose bound leaves the uses so far with no one type,
- * and the earlier is the first of those it can't share one with alone. What a choice made now
+ * and the earlier is the first of those it can't share one with alone; a first use leaving none on
+ * its own, as one holding the local inside itself does, names no pair. What a choice made now
  * settled is a use at the choice's node (role `chosen`), named as the choice; a bound no use wrote
  * counts toward both, though neither names it; advice, which an expected type gives and which only
  * advises (types/inference/system/bounding/bounds.ts), counts toward neither.
@@ -47,7 +48,7 @@ export function conflictingUses(
   const written = outermostInOrder(uses);
   for (const [index, later] of written.entries()) {
     const before = written.slice(0, index);
-    if (index > 0 && !haveOneType([...unwritten, ...before, later])) {
+    if (!haveOneType([...unwritten, ...before, later])) {
       const apart = (use: BoundUse) => !haveOneType([...unwritten, use, later]);
       const earlier = before.find(apart) ?? before[0];
       return earlier === undefined ? undefined : { local, earlier, later, unwritten };
