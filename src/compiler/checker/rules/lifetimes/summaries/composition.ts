@@ -7,13 +7,8 @@
 import type { Binding } from '../../../surface/calls/call-bindings.ts';
 import type { Type } from '../../../types/type/index.ts';
 import type { Input } from '../input.ts';
-import {
-  type GivenValue,
-  mappedCycle,
-  type Requirement,
-  type Summary,
-  summaryOf,
-} from './summary.ts';
+import { type GivenValue, type Summary, summaryOf } from './summary.ts';
+import { mappedCycle, type Requirement } from './summary-items.ts';
 
 /** What a check of a function's writes reads of its summary (escaping.ts). */
 type Checked = Pick<Summary, 'requirements' | 'always'>;

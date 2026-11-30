@@ -24,13 +24,8 @@ import { membersOf, type Type } from '../../../../types/type/index.ts';
 import { type Input, sameInput } from '../../input.ts';
 import { instantiated } from '../../summaries/composition.ts';
 import { escapingCycles, typesBreak } from '../../summaries/escaping.ts';
-import {
-  type Conversion,
-  emptySummary,
-  mappedCycle,
-  type Requirement,
-  type Summary,
-} from '../../summaries/summary.ts';
+import { emptySummary, type Summary } from '../../summaries/summary.ts';
+import { type Conversion, mappedCycle, type Requirement } from '../../summaries/summary-items.ts';
 import { type Holder, placeHolds } from '../body.ts';
 import { cycleOf } from '../cycles/cycles.ts';
 import {

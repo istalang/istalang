@@ -35,7 +35,7 @@ import { UnfoldingPairs } from '../../../types/identity/unfolding-pairs.ts';
 import { isKnown } from '../../../types/parts/knowing.ts';
 import { mentionsError } from '../../../types/parts/type-parts.ts';
 import { anyOfTrait, membersOf, type Type } from '../../../types/type/index.ts';
-import type { Conversion } from './summary.ts';
+import type { Conversion } from './summary-items.ts';
 
 type DispatchRules = PartRules & Pick<CheckerContext, 'traitObjects'>;
 

@@ -11,7 +11,8 @@
  */
 
 import type { FlowFunction, ValueId } from '../../../../surface/flow/flow-ir.ts';
-import type { ResultRelation, Summary } from '../../summaries/summary.ts';
+import type { Summary } from '../../summaries/summary.ts';
+import type { ResultRelation } from '../../summaries/summary-items.ts';
 import { isInputRooted } from '../inputs.ts';
 import { relateByTypes } from '../unseen.ts';
 import type { NodeId } from './node-numbering.ts';

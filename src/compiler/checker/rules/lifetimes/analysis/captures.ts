@@ -8,7 +8,7 @@ import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { FlowFunction, Operation } from '../../../surface/flow/flow-ir.ts';
 import { inputKey } from '../input.ts';
 import { escapingCycles } from '../summaries/escaping.ts';
-import type { Conversion } from '../summaries/summary.ts';
+import type { Conversion } from '../summaries/summary-items.ts';
 import type { At, Bound } from './state/bindings.ts';
 import { type MadeClosure, materialize } from './state/flow-state.ts';
 import type { NodeId } from './state/node-numbering.ts';
