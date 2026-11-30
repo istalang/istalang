@@ -17,12 +17,16 @@ import type { ModuleId } from '../program/module-ids.ts';
 import { idOf } from '../program/program.test-kit.ts';
 import type { Program } from '../program/program.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
+import type { Declaration } from '../syntax/declarations/index.ts';
+import type { SyntaxTree } from '../syntax/tree/index.ts';
 import { extentIn, nodesUnder } from '../syntax/tree/traversal.ts';
 import { isWrittenType } from '../syntax/types/readings.ts';
 import type { Checker } from './check.ts';
 import { checkerDiagnostics } from './diagnostics/index.ts';
 import type { DecidedWording } from './diagnostics/patterns.ts';
+import { itemHolding } from './lookup/holders.ts';
 import type { Type } from './types/type/index.ts';
+import { namedPathOf } from './types/written/names/named-paths.ts';
 import { type CheckerOptions, ProgramChecker } from './wiring/program/program-checker.ts';
 
 /** Everything reported for `text` as module `main.ista`, beside the std modules and `others`. */
@@ -71,9 +75,10 @@ export function reportedAt(key: string, files: Readonly<Record<string, string>>)
 }
 
 /**
- * The written types of `text`, as `main.ista`, that check as the error type though nothing in it
- * is reported as an error: the error type means a mistake already explained, so each is one that
- * nobody was told of, and every consumer would stay silent about it.
+ * The written types of `text`, as `main.ista`, that check as the error type though nothing
+ * explains it: the error type means a mistake already reported, so every consumer stays silent
+ * about it. A top-level item's error explains what reads as the error type in it, and in every
+ * item naming it, directly or through others; a mistake outside every item explains all.
  */
 export function unexplainedErrorTypes(text: string): readonly string[] {
   const program = stdProgramOf({ 'main.ista': text });
@@ -81,13 +86,72 @@ export function unexplainedErrorTypes(text: string): readonly string[] {
   const { source, diagnostics } = diagnosedAt(program, 'main.ista');
   const module = idOf('main.ista');
   const tree = program.modules.get(module)?.tree;
-  if (tree === undefined || diagnostics.some(isError)) {
+  if (tree === undefined) {
     return [];
   }
+  const errors = diagnostics.filter(isError).map(({ span }) => span);
+  const explained = explainedItems(checker, module, tree, errors);
   return nodesUnder(tree, tree.root)
     .filter((node) => isWrittenType(node) && node.kind !== 'RestType')
     .filter((node) => checker.lookup.typeOfNode(module, node)?.kind === 'error')
+    .filter((node) => {
+      const item = itemHolding(tree, node);
+      return item === undefined ? errors.length === 0 : !explained.has(item);
+    })
     .map((node) => textOf(source, extentIn(tree, node)));
+}
+
+/** The items of `tree` an error of `errors` explains (`unexplainedErrorTypes`). */
+function explainedItems(
+  checker: Checker,
+  module: ModuleId,
+  tree: SyntaxTree,
+  errors: readonly Span[],
+): ReadonlySet<Declaration> {
+  const items = tree.root.items.filter((item): item is Declaration => item.kind !== 'Invalid');
+  const named = new Map(items.map((item) => [item, itemsNamedIn(checker, module, tree, item)]));
+  const holds = (item: Declaration, span: Span) => {
+    const extent = extentIn(tree, item);
+    return span.start <= extent.end && extent.start <= span.end;
+  };
+  // A mistake outside every item, such as an import's, may explain what any item names.
+  if (errors.some((span) => !items.some((item) => holds(item, span)))) {
+    return new Set(items);
+  }
+  const explained = new Set(items.filter((item) => errors.some((span) => holds(item, span))));
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const item of items) {
+      if (
+        !explained.has(item) &&
+        [...(named.get(item) ?? [])].some((each) => explained.has(each))
+      ) {
+        explained.add(item);
+        grew = true;
+      }
+    }
+  }
+  return explained;
+}
+
+/** The items of `tree` that the named types written in `item` name. */
+function itemsNamedIn(
+  checker: Checker,
+  module: ModuleId,
+  tree: SyntaxTree,
+  item: Declaration,
+): ReadonlySet<Declaration> {
+  const named = new Set<Declaration>();
+  for (const node of nodesUnder(tree, item)) {
+    const entity =
+      node.kind === 'NamedType' ? namedPathOf(checker.bindings, module, node).entity : undefined;
+    // A declaration of another module has no holder here.
+    const holder = entity?.kind === 'type' ? itemHolding(tree, entity.declaration) : undefined;
+    if (holder !== undefined) {
+      named.add(holder);
+    }
+  }
+  return named;
 }
 
 /**
