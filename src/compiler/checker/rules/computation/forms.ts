@@ -27,13 +27,10 @@ import { laidOutTupleOf } from '../../types/traits/fields/field-reads.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
 import type { Type } from '../../types/type/index.ts';
 
-/**
- * How computing a part of an initializer went: computed, refused (`form` or `endless`), or already
- * in error.
- */
+/** How computing a part of an initializer went: computed, refused, or already in error. */
 export type Outcome =
   | { readonly kind: 'computed'; readonly form: ConstantForm }
-  | { readonly kind: 'refused'; readonly part: NodeOf<string>; readonly why: 'form' | 'endless' }
+  | { readonly kind: 'refused'; readonly part: NodeOf<string> }
   | { readonly kind: 'unknown' };
 
 export const unknown: Outcome = { kind: 'unknown' };
@@ -43,7 +40,7 @@ export function computed(form: ConstantForm): Outcome {
 }
 
 export function refused(part: NodeOf<string>): Outcome {
-  return { kind: 'refused', part, why: 'form' };
+  return { kind: 'refused', part };
 }
 
 /** What converting a form reads of the checker. */

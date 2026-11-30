@@ -25,7 +25,7 @@ import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { CheckedConstant } from '../../check.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { computeConstant, refusalOf } from '../../rules/computation/index.ts';
+import { computeConstant } from '../../rules/computation/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import { formAt, sameForm } from '../../surface/declared/constant-form.ts';
 import type { TargetBinding } from '../../surface/patterns/checked-pattern.ts';
@@ -180,7 +180,7 @@ export class ConstantChecks {
       valueNamed: (name) => this.constantNamed(module, name),
     });
     if (outcome.kind === 'refused') {
-      checker.report(module, refusalOf(outcome, checkerDiagnostics.notConstant));
+      checker.report(module, checkerDiagnostics.notConstant(outcome.part.span));
     }
     const form = outcome.kind === 'computed' ? outcome.form : undefined;
     return {

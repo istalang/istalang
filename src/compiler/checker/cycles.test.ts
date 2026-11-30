@@ -42,6 +42,22 @@ describe('top-level constants defined through themselves', () => {
   });
 });
 
+describe('a default building its own declaration, the defaulted part left out', () => {
+  it.each([
+    ['struct Order { id: String, retries: Int = Order{id: "x"}.retries }', 'Order'],
+    ['fn f(x: Int = f()) -> Int: x', 'f'],
+  ])('is reported at the declaration, as it would never end: %s', (text, name) => {
+    expect(reported(text)).toEqual({ codes: [reports.defaultCycle.code], spanTexts: [name] });
+  });
+
+  it('checks where it passes the part itself', () => {
+    expect(
+      reported('struct Order { id: String, retries: Int = Order{id: "x", retries: 1}.retries }')
+        .codes,
+    ).toEqual([]);
+  });
+});
+
 describe('a default reaching its own function while its types wait on it', () => {
   const text = 'fn f(x: Int = 1, y = f(1, 2)) -> Int: x\nfn g() -> Int: f(1, 2)';
 

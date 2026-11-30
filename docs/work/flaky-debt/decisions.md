@@ -33,3 +33,10 @@ Each was a checker crash; every case now reports a diagnostic or checks. The spe
 7. **A parameter's member union and default name only earlier parameters** (as TypeScript):
    `<A = B, B = Int>`, `<T = T>` and `K in Array<K> | "b"` are errors. One binder rule; it subsumes
    decision 2 and the bare forms of the cycles.
+8. **A kind derivable only through itself is `"simple"`** unless `DataKind<…>` is written on the bound;
+   a self-referencing bound with a live field is then refused, and the message names the workaround
+   (write `DataKind<"live">`). Part of decision 5.
+9. **A default building its own declaration, leaving a default to itself, is an error** (5112), as it
+   would never end: `struct Order { retries: Int = Order{id: "x"}.retries }`, `fn f(x: Int = f())`.
+   Found through the same value-default cycle as B224: checking a default reads the defaults of
+   every call it leaves parameters to, so one reaching itself is that cycle.

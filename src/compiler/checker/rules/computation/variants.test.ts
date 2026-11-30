@@ -101,11 +101,9 @@ live async fn main() -> Bool: saved.end == End.Inclusive(-1)`;
   });
 });
 
-it('reports an endless variant default at the construction that needs it', () => {
+it('reports a variant default building its own variant, as it would never end', () => {
   const text = 'enum Tree { Leaf, Branch(next: Tree = Tree.Branch()) }\nconst root = Tree.Branch()';
-  expect(reported(text)).toEqual(
-    reportedOnce(checkerDiagnostics.endlessDefault.code, 'Tree.Branch()'),
-  );
+  expect(reported(text)).toEqual(reportedOnce(checkerDiagnostics.defaultCycle.code, 'Branch'));
 });
 
 it('reports a runtime-only annotation argument at the supplied expression', () => {
