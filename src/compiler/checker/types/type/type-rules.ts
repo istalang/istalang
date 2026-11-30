@@ -46,9 +46,10 @@ export interface TypeRules {
   /**
    * The associated type `name` of `of` (§5.2): a known type's own, substituted and written through
    * it; on a type not known yet, the opaque type naming it (`AssociatedOfType`), when one of its
-   * constraints requires it; the error type when `of` has none.
+   * constraints requires it. As `fieldType`, undefined when `of` has none, and the error type when
+   * it is read through a mistake: the error type, or a bound standing for one.
    */
-  readonly associatedType: (of: Type, name: string) => Type;
+  readonly associatedType: (of: Type, name: string) => Type | undefined;
   /**
    * The type of the field `key` names in `of` (§8.1): a known struct's field's, a struct type
    * not known yet's opaque `FieldOfType`; undefined when `of` has no such field, the error type

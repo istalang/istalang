@@ -19,10 +19,10 @@ export function reducedComputed(
   rules: TypeRules,
 ): Type {
   switch (type.kind) {
+    // An associated type or a field none has is reported where it is written; it stands for none.
     case 'associated':
-      return rules.associatedType(map(type.of), type.name);
+      return rules.associatedType(map(type.of), type.name) ?? errorType;
     case 'field':
-      // A field no struct has is reported where it is written; its type stands for none.
       return rules.fieldType(map(type.of), map(type.key)) ?? errorType;
     case 'keys':
       return rules.keysOf(map(type.of), type.without);

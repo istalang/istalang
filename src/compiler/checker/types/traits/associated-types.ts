@@ -26,20 +26,21 @@ import { associatedDeclarationsOn } from './known-constraints.ts';
  * The associated type `name` of `of` (§5.2): a known nominal type's own, its declaration's alias
  * substituted for the type's arguments and written through it; on a type not known yet, the opaque
  * type naming it when one of its constraints requires it; `Never`'s is `Never`, which has no value
- * to give one (§8.2); else the error type.
+ * to give one (§8.2); undefined for none. Read through a mistake, the error type or a bound
+ * standing for one (§8.2), it is the error type, the mistake reported where it is declared.
  */
 export function associatedTypeOf(
   checker: CheckerContext,
   of: Type,
   name: string,
   underWay: Expansion[],
-): Type {
+): Type | undefined {
   if (of.kind === 'error' || isPrimitive(of, 'Never')) {
     return of;
   }
   const declared = associatedDeclarationOf(checker, of, name);
   if (declared === undefined) {
-    return errorType;
+    return checker.typeRules.memberUnionOf(of)?.kind === 'error' ? errorType : undefined;
   }
   if (of.kind !== 'nominal' || declared.kind !== 'AssociatedType') {
     return { kind: 'associated', of, name };

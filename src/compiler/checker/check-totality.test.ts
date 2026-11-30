@@ -177,6 +177,12 @@ describe('checking is total', () => {
       codes: [5137],
     },
     {
+      // A bound written with a mistake reads alike: its fields are the error type.
+      name: 'a field read through a struct bound whose other fields are a mistake',
+      text: 'fn g<S is struct { [_]: Undeclared }>(s: S) -> S["a"]: s.a\n',
+      codes: [4000],
+    },
+    {
       // A cycle's report is one diagnostic among its members' own, which stay.
       name: 'an alias cycle beside a wrong argument count',
       text: 'type Id<T> = T\ntype A = Id<A, Int>\n',

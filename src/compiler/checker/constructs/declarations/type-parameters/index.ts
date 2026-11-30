@@ -227,7 +227,10 @@ function checkKey(note: ConstraintNote): string {
 /** What bounds an associated type no trait requires, as an unknown module's. */
 const unbounded: AssociatedBounds = { traits: [], structs: [], memberOf: undefined };
 
-/** What a bound that needs itself to be known stands for once reported (`boundReported`). */
+/**
+ * What a bound that needs itself to be known stands for once reported: members, or other fields, of
+ * the error type, so what is read through it is the error type (associated-types.ts, field-bounds.ts).
+ */
 const reportedAssociatedBounds: AssociatedBounds = { traits: [], structs: [], memberOf: errorType };
 const reportedStructBound: StructConstraintModel = {
   named: [],

@@ -2,7 +2,9 @@
  * The named and remaining fields established by several struct bounds (§8.1). A name must occur
  * in a bound to establish its presence. Once established, each bound contributes its rule for
  * that name, including a wildcard on a different bound. An explicit exact type remains the
- * projection in a contradictory row with no possible instance.
+ * projection in a contradictory row with no possible instance. Other fields of the error type, a
+ * mistake reported (`[_]: Undeclared`, or a bound needing itself, §8.2), establish every name: a
+ * field read through them is the error type, which says nothing more.
  */
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type {
@@ -61,9 +63,10 @@ export class FieldBounds {
         applicable.push(model.others);
       }
     }
-    return named.length === 0
+    const exact = exactType(named) ?? exactType(applicable);
+    return named.length === 0 && exact?.kind !== 'error'
       ? undefined
-      : { exactType: exactType(named) ?? exactType(applicable), applicable };
+      : { exactType: exact, applicable };
   }
 }
 

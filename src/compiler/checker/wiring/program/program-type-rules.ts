@@ -45,7 +45,7 @@ import { sameConstraint, sameNormalForm } from '../../types/identity/identity.ts
 import { typeKeys } from '../../types/identity/type-keys.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
-import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
+import { sameOptionalType } from '../../types/parts/spellings.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';
 import { programQualifiers } from '../../types/properties/kind-entries.ts';
 import { associatedTypeOf, type Expansion } from '../../types/traits/associated-types.ts';
@@ -110,12 +110,13 @@ export function programTypeRules(
   const reductions = new TypeMatchReductions(checker);
   // The associated types being expanded: what is under way, the only state.
   const associating: Expansion[] = [];
-  const associatedTypes: EntryTable<CheckerNote, string, Type, Associated> = checker.entries.table({
-    name: 'associated types',
-    compute: (_key, { of, name }: Associated) => associatedTypeOf(checker, of, name, associating),
-    equal: sameNormalFormSpelled,
-    cyclic: { standIn: () => errorType },
-  });
+  const associatedTypes: EntryTable<CheckerNote, string, Type | undefined, Associated> =
+    checker.entries.table({
+      name: 'associated types',
+      compute: (_key, { of, name }: Associated) => associatedTypeOf(checker, of, name, associating),
+      equal: sameOptionalType,
+      cyclic: { standIn: () => errorType },
+    });
   const futures = futuresOf(checker);
   const variances: EntryTable<CheckerNote, VariedDeclaration, readonly Variance[]> =
     checker.entries.table({
