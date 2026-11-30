@@ -5,6 +5,7 @@
  */
 
 import type { Value } from '../../../definition/values/values.ts';
+import type { Waiting } from '../../natives/prelude-primitives.ts';
 import type { Execution } from './execution.ts';
 import { RunObject } from './run-object.ts';
 
@@ -34,16 +35,6 @@ export class Future extends RunObject {
  */
 export function watchFuture(kept: Future | undefined, made: () => Future): Future {
   return kept === undefined || kept.disposed ? made() : kept;
-}
-
-/**
- * What waits on a pending future (prelude.ista `_Waiters`), with the closures the run calls as it
- * settles, with its value, or as it is disposed first.
- */
-export interface Waiting {
-  readonly waiters: Value;
-  readonly arrived: Value;
-  readonly disposed: Value;
 }
 
 /** What `waiting` holds, which its future holds while it is pending. */

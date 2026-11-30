@@ -8,8 +8,9 @@
  */
 
 import type { Value } from '../../../definition/values/values.ts';
+import type { Waiting } from '../../natives/prelude-primitives.ts';
 import type { Lifetimes } from '../holders/lifetimes.ts';
-import { type Future, type Waiting, waitingValues } from '../objects/future.ts';
+import { type Future, waitingValues } from '../objects/future.ts';
 
 /** Each future with the value it settles with, which it holds. */
 export type Settling = readonly (readonly [Future, Value])[];
