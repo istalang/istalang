@@ -37,21 +37,25 @@ export function memo<Key, Value>(
  * same order find a value again, and a value goes once one of its objects is collected.
  */
 export class SequenceMemo<Item extends object, Value> {
-  readonly #root: SequenceNode<Item, Value> = { next: new WeakMap() };
+  readonly #root: SequenceNode<Item, Value> = {};
 
   /** The value `compute` gives for `items`, computed the first time they are asked for. */
   get(items: readonly Item[], compute: () => Value): Value {
     let node = this.#root;
     for (const item of items) {
-      node = memo(node.next, item, () => ({ next: new WeakMap() }));
+      node.next ??= new WeakMap();
+      node = memo(node.next, item, () => ({}));
     }
     node.found ??= { value: compute() };
     return node.found.value;
   }
 }
 
-/** One step of a sequence: the steps after it, and the value of the sequence ending at it. */
+/**
+ * One step of a sequence: the steps after it, and the value of the sequence ending at it. Most
+ * steps end a sequence, so `next` is made only once a longer sequence goes through the step.
+ */
 interface SequenceNode<Item extends object, Value> {
-  readonly next: WeakMap<Item, SequenceNode<Item, Value>>;
+  next?: WeakMap<Item, SequenceNode<Item, Value>>;
   found?: { readonly value: Value };
 }
