@@ -37,7 +37,7 @@ import { widened } from '../../types/parts/widening.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import { declareTargets } from '../patterns/targets.ts';
-import { teach, variantsHeldBy } from './assignments.ts';
+import { assignedType, teach, variantsHeldBy } from './assignments.ts';
 
 /**
  * What a body recorded of its variables, read without the scope that recorded them: a checked
@@ -208,7 +208,6 @@ export function checkVariableDeclaration(context: BodyContext, node: VariableDec
   declareTargets(context, node, held);
   const name = wholeBindingName(node);
   if (name !== undefined) {
-    // Its one name starts as an assignment of its initializer leaves it (proposal 19, Rule 2).
     const variants = variantsHeldBy(context, node.initializer);
     teach(context, name, { type: starts, variants }, held);
   }
@@ -230,11 +229,12 @@ export function initializedType(
 }
 
 /**
- * The type `node` declares its names with, and the type of the value its one name starts holding,
- * its initializer's as read. An un-annotated `let` initialized by a value narrowed where it stands
- * (a name, or a part of one) declares that value's type before narrowing, as C#'s `var` does
- * (proposal 19, Rule 2), so it may later hold what the value might have, fitted to the type
- * declared. A type written is the upper bound of what its names hold, as their declared type.
+ * The type `node` declares its names with, and the type of the value its one name starts holding.
+ * An un-annotated `let` initialized by a value narrowed where it stands (a name, or a part of one)
+ * declares that value's type before narrowing, as C#'s `var` does (proposal 19, Rule 2), so it may
+ * later hold what the value might have, fitted to the type declared; without a type written, a name
+ * starts at its initializer's type as read, literal types too (§11.3). A type written is the upper
+ * bound of what its names hold, as their declared type, and they start as an assignment leaves it.
  */
 function initializing(
   context: BodyContext,
@@ -247,13 +247,14 @@ function initializing(
     declared === undefined && node.isMutable
       ? context.narrowing.narrowedFrom(node.initializer)
       : undefined;
+  const starts = declared === undefined ? initial : assignedType(context, initial, declared);
   if (stored === undefined) {
     const held = declared ?? (node.isMutable ? widened(initial, 'kept', typeRules) : initial);
-    return { held, starts: initial };
+    return { held, starts };
   }
   const held = widened(stored, 'kept', typeRules);
   context.fit(initial, held, node.initializer);
-  return { held, starts: initial };
+  return { held, starts };
 }
 
 /** §7.1: a transient's place, and its one name, which lives in a cell. */

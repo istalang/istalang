@@ -45,8 +45,10 @@ import { checkExplicitDiscard } from '../../rules/disposal/must-use.ts';
 import type { AssignedPart } from '../../surface/body/checked-fit.ts';
 import { variantOfName } from '../../surface/fields/named-variants.ts';
 import type { FieldStep } from '../../surface/patterns/checked-steps.ts';
+import { membersHolding } from '../../types/algebra/index.ts';
 import { isExact } from '../../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
+import { widened } from '../../types/parts/widening.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import { binaryApplied, resolveOperator } from '../expressions/operators/operator-calls.ts';
@@ -82,7 +84,7 @@ export function checkAssignment(context: BodyContext, node: Assignment): void {
   const variants = more.length === 0 ? variantsHeldBy(context, node.value) : undefined;
   for (const part of assigning.parts) {
     const value = { type: part.type, variants: part.target === only ? variants : undefined };
-    teach(context, part.target, value, part.place);
+    teachAssigned(context, part.target, value, part.place);
   }
 }
 
@@ -98,14 +100,28 @@ export function variantsHeldBy(context: BodyContext, from: Expression): Variants
 }
 
 /**
- * Notes what assigning `value` to `target`, of type `place`, teaches (proposal 19, Rules 2 and 3):
- * a variable assigned whole holds that value from here on, its type and the variant of an enum it
- * holds. A type a local's uses still decide is known only once the scope settles, after what
- * follows is checked, so it teaches nothing: the place reads as declared.
+ * Notes that `target`, of type `place`, holds `value` from here on (proposal 19, Rules 2 and 3): its
+ * type and the variant of an enum it holds. A type a local's uses still decide is known only once
+ * the scope settles, after what follows is checked, so it teaches nothing: the place reads as
+ * declared.
  */
 export function teach(context: BodyContext, target: Expression, value: Known, place: Type): void {
   const settled = context.scopes.holds(value.type) ? { type: place } : value;
   context.narrowing.assigned(target, settled, place);
+}
+
+/** Notes what assigning `value` to `target`, of type `place`, teaches (`assignedType`). */
+function teachAssigned(context: BodyContext, target: Expression, value: Known, place: Type): void {
+  teach(context, target, { ...value, type: assignedType(context, value.type, place) }, place);
+}
+
+/**
+ * The type a place of type `place` holds once assigned a value of `value` (§11.3): the value's
+ * type widened, as a `let` holds a value, of the members of `place` it may land in.
+ */
+export function assignedType(context: BodyContext, value: Type, place: Type): Type {
+  const { typeRules } = context.checker;
+  return membersHolding(place, widened(value, 'kept', typeRules), typeRules);
 }
 
 /** `x op= v`: one place, read and written. */
@@ -139,7 +155,7 @@ function checkCompound(
       source: undefined,
     },
   ]);
-  teach(context, target, { type: result }, place);
+  teachAssigned(context, target, { type: result }, place);
 }
 
 /**

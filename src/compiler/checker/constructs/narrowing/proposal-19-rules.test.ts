@@ -165,6 +165,11 @@ describe('proposal 19 rules beyond the table', () => {
     expect(await gives('`${f()}`', fn('', 'Int', 'let x: Int? = 5', 'x + 1'))).toBe('6');
   });
 
+  it('an un-annotated `let y = x` starts at x’s literal type and declares its base', () => {
+    expect(codesButUnassigned(fn('x: 1', '1', 'let y = x', 'y'))).toEqual([]);
+    expect(codesButUnassigned(fn('x: 1', 'Int', 'let y = x', 'y = 2', 'y'))).toEqual([]);
+  });
+
   it('writing through a narrowed let acts on the present value', async () => {
     const decls = [
       'struct Box { v: Int }',
