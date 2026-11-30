@@ -12,13 +12,15 @@
  * fields alone. Braces after a variant's name build nothing, a variant
  * being built by its call (§5.3), so they offer no field. A visible variable named like a field
  * not given yet is offered too, as the shorthand writing both (`Pair{first}`); the leading spread
- * and a struct comprehension's `for` only where they may stand, the first item and the last.
+ * and a struct comprehension's `for` only where they may stand, the first item and the last (§5.2:
+ * spread first, fields, comprehension last), in an anonymous struct's braces too.
  */
 
 import { nameableField } from '../../../../compiler/checker/surface/fields/checked-keys.ts';
 import { itemField } from '../../../../compiler/checker/surface/fields/struct-items.ts';
 import type { FieldMember, Type } from '../../../../compiler/checker/types/type/index.ts';
 import { membersOf } from '../../../../compiler/checker/types/type/index.ts';
+import { spreadOpener } from '../../../../compiler/syntax/expressions/collections.ts';
 import type {
   IndentedEntry,
   IndentedValue,
@@ -33,7 +35,6 @@ import {
 } from '../../../../compiler/syntax/expressions/structs/index.ts';
 import type { Token } from '../../../../compiler/syntax/tokens/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../../compiler/syntax/tree/index.ts';
-import type { Identifier } from '../../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
 import { childrenOf, nodesAt } from '../../../../compiler/syntax/tree/traversal.ts';
 import { indentationAt, lineStartAt } from '../../../../foundation/text/line-map.ts';
@@ -147,15 +148,22 @@ function isFieldsLiteral(node: SyntaxNode | undefined): node is FieldsLiteral {
 }
 
 export function offerLiteralFields(cursor: Cursor, place: LiteralFieldPlace): readonly Candidate[] {
-  const { literal, item, opens } = place;
+  const { literal, item } = place;
   const { checker, module } = cursor;
   const body = checker.lookup.bodyHolding(module, literal);
   const built = literal.kind === 'IndentedValue' ? body?.coreOf(literal) : literal;
   const items = literal.kind === 'IndentedValue' ? literal.entries : literal.items;
+  const start = writingStart(cursor);
+  const ended = items.some(
+    (each) => each.kind === 'StructComprehension' && spanIn(cursor.tree, each.span).end <= start,
+  );
+  if (ended) {
+    // A struct comprehension is its literal's last item (§5.2): nothing may follow it.
+    return [];
+  }
   const others = items.flatMap((each) =>
     each !== item && isFieldItem(each) ? [itemName(each)] : [],
   );
-  const first = items.every((each) => each === item);
   if (built?.kind === 'MapLiteral') {
     const keys = items.flatMap((each) =>
       each !== item && each.kind === 'QuotedEntry' ? [each.key.value] : [],
@@ -164,14 +172,35 @@ export function offerLiteralFields(cursor: Cursor, place: LiteralFieldPlace): re
   }
   const fields =
     built === undefined || !isFieldsLiteral(built) ? [] : (body?.literalFieldsOf(built) ?? []);
-  const startsItems = first && (opens || literal.kind === 'IndentedValue');
+  const given = new Set(others.map((named) => fields[itemField(named, fields)]));
+  const left = fields.filter((field) => !given.has(field));
+  // A literal naming a type takes no more items once it has no field left to give, or none known
+  // (`Nope{‸}`); an anonymous struct's fields are its items.
+  const anonymous = built?.kind === 'StructLiteral' && built.type === undefined;
+  const openers = left.length > 0 || anonymous ? itemOpeners(cursor, place, items) : [];
+  return literalItems(cursor, place, { fields, left, openers });
+}
+
+/**
+ * What may open the item `place` writes among `items` besides a field (§5.2): the leading spread
+ * where the first item stands, and, invoked, the `for` of a struct comprehension where the last
+ * stands, beside no spread.
+ */
+function itemOpeners(
+  cursor: Cursor,
+  { literal, item, opens }: LiteralFieldPlace,
+  items: readonly (FieldsLiteral['items'][number] | IndentedEntry)[],
+): readonly string[] {
+  const besides = items.filter((each) => each !== item);
   const start = writingStart(cursor);
-  const endsItems = items.every(
-    (each) => each === item || spanIn(cursor.tree, each.span).start < start,
+  const startsItems = besides.length === 0 && (opens || literal.kind === 'IndentedValue');
+  const endsItems = besides.every(
+    (each) => spanIn(cursor.tree, each.span).start < start && each.kind !== 'Spread',
   );
-  const spreads = items.some((each) => each !== item && each.kind === 'Spread');
-  const comprehends = endsItems && !spreads;
-  return literalItems(cursor, place, { fields, others, startsItems, comprehends });
+  return [
+    ...(startsItems ? [spreadOpener] : []),
+    ...(endsItems && cursor.trigger === undefined ? [structComprehensionOpener] : []),
+  ];
 }
 
 function isFieldItem(item: FieldsLiteral['items'][number] | IndentedEntry): item is FieldItem {
@@ -196,43 +225,30 @@ function mapKeys(type: Type | undefined, given: readonly string[]): readonly Can
 interface LiteralItemSlot {
   /** The fields the literal builds. */
   readonly fields: readonly FieldMember[];
-  /** The name each of its other items gives its field by; undefined for one given by position. */
-  readonly others: readonly (Identifier | undefined)[];
-  /** Whether it is the first item, where the leading spread may stand. */
-  readonly startsItems: boolean;
-  /**
-   * Whether it is the last item, beside no spread, where a struct comprehension may stand (§5.2).
-   */
-  readonly comprehends: boolean;
+  /** Those its other items don't give. */
+  readonly left: readonly FieldMember[];
+  /** What may open the item besides a field (`itemOpeners`). */
+  readonly openers: readonly string[];
 }
 
 /**
- * The candidates for an item of a literal building `fields`: those its `others` don't give, each
- * after a variable that would write it as shorthand; the leading spread where a struct literal's
- * first item stands; and, invoked, the `for` of a struct comprehension where it may stand, and,
- * after the `{` of a struct literal building one field, the values it may take unnamed.
+ * The candidates for an item of a literal building `fields`: those `left`, each after a variable
+ * that would write it as shorthand; what else may open the item; and, after the `{` of a struct
+ * literal building one field, invoked, the values it may take unnamed.
  */
 function literalItems(
   cursor: Cursor,
   place: LiteralFieldPlace,
-  { fields, others, startsItems, comprehends }: LiteralItemSlot,
+  { fields, left, openers }: LiteralItemSlot,
 ): readonly Candidate[] {
   const variables = visibleNames(cursor, (entity) => entity.kind === 'variable');
-  const given = new Set(others.map((named) => fields[itemField(named, fields)]));
-  const offered = fields
-    .filter((field) => !given.has(field) && nameableField(cursor.checker, cursor.module, field))
+  const offered = left
+    .filter((field) => nameableField(cursor.checker, cursor.module, field))
     .flatMap((field): readonly Candidate[] => [
       ...variables.filter((variable) => variable.name === field.name),
       { name: field.name, subject: { kind: 'field', field } },
     ]);
-  const invoked = cursor.trigger === undefined;
-  const takesValue = place.opens && fields.length === 1 && invoked;
+  const takesValue = place.opens && fields.length === 1 && cursor.trigger === undefined;
   const values = takesValue ? expressionCandidates(cursor, place) : [];
-  const spreads = startsItems && fields.length > 0;
-  const comprehension =
-    comprehends && fields.length > 0 && invoked ? wordCandidates([structComprehensionOpener]) : [];
-  return [...offered, ...(spreads ? [spread] : []), ...comprehension, ...values];
+  return [...offered, ...wordCandidates(openers), ...values];
 }
-
-/** The leading spread, `...value`, which only the first item may be (§3.1). */
-const spread: Candidate = { name: '...', subject: { kind: 'keyword' } };

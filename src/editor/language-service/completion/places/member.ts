@@ -2,10 +2,10 @@
  * A member's place: after a member's operator (`.`, `?.`, `->`, `?->`), what the value before it
  * has: its fields and getters (§5.2), and the methods and statics a call through it may choose
  * (checker lookup/members.ts); after a namespace, what its module exports; after a type, its
- * statics and variants, a type written as more than a name (`S[K]`) as checking read it there. A
- * qualified name offers only what its place takes: in a type, or before
- * braces, a namespace's types and a type's associated types; naming what a pattern matches, a
- * namespace's types and a type's variants.
+ * statics and variants, a type written as more than a name (`S[K]`) as checking read it there,
+ * each pass of a field loop's alike (§11.2). A qualified name offers only what its place takes: in
+ * a type, or before braces, a namespace's types and a type's associated types; naming what a
+ * pattern matches, a namespace's types and a type's variants.
  *
  * Only a member can follow a `.` or `?.`, so where none can stand there, as after a name on a line
  * of its own at the top level, the place is still a member's and nothing is offered: never the
@@ -25,7 +25,7 @@ import type { NamespaceEntity } from '../../../../compiler/binder/entities/names
 import { boundTypeEntity } from '../../../../compiler/binder/entities/types.ts';
 import { directFunction } from '../../../../compiler/binder/function-names.ts';
 import type { Checker } from '../../../../compiler/checker/check.ts';
-import type { TypeMembers } from '../../../../compiler/checker/surface/denotation.ts';
+import type { JoinedBody, TypeMembers } from '../../../../compiler/checker/surface/denotation.ts';
 import type { Type } from '../../../../compiler/checker/types/type/index.ts';
 import { chainStepOf } from '../../../../compiler/syntax/expressions/access/chains.ts';
 import type { MemberAccess } from '../../../../compiler/syntax/expressions/access/index.ts';
@@ -137,13 +137,27 @@ export function offerMembers(
       return typeMembers(checker, module, type, names);
     }
   }
-  if (access === undefined || startsFraction(cursor, access)) {
+  const body = access && checker.lookup.bodyHolding(module, access);
+  if (access === undefined || body === undefined || startsFraction(cursor, access)) {
     return [];
   }
-  const typeTarget = checker.lookup.bodyHolding(module, access)?.writtenTypeOf(access.target);
-  return typeTarget === undefined
-    ? valueMembers(checker, module, tree, access)
-    : typeMembers(checker, module, typeTarget, names);
+  const typeTargets = body.writtenTypesOf(access.target);
+  return typeTargets.length === 0
+    ? valueMembers(checker, module, { tree, body, access })
+    : offeredByEvery(typeTargets.map((type) => typeMembers(checker, module, type, names)));
+}
+
+/**
+ * Of what each pass of the field loops around an access offers (§11.2), one list per pass, what
+ * every one offers: each pass's target has members of its own.
+ */
+function offeredByEvery([
+  first,
+  ...others
+]: readonly (readonly Candidate[])[]): readonly Candidate[] {
+  return (first ?? []).filter(({ name }) =>
+    others.every((offered) => offered.some((each) => each.name === name)),
+  );
 }
 
 /** What `namespace`'s module exports; its types alone where no value is named. */
@@ -196,27 +210,26 @@ function startsFraction({ trigger }: Cursor, access: MemberAccess): boolean {
   return trigger === '.' && access.target.kind === 'IntegerLiteral';
 }
 
+/** Where a value's member is written: the access, its tree and the body holding it. */
+interface ValueAccess {
+  readonly tree: SyntaxTree;
+  readonly body: JoinedBody;
+  readonly access: MemberAccess;
+}
+
 function valueMembers(
   checker: Checker,
   module: Cursor['module'],
-  tree: SyntaxTree,
-  access: MemberAccess,
+  { tree, body, access }: ValueAccess,
 ): readonly Candidate[] {
-  const body = checker.lookup.bodyHolding(module, access);
-  if (body === undefined) {
-    return [];
-  }
   const base = body.chainOf(linkOf(tree, access))?.base;
   const receivers = base === undefined ? body.typesOf(access.target) : [base];
   // A value its tests left some variants of its enum has the fields they share (proposal 19).
   const variants = body.variantsOf(access.target);
-  // Each pass of the field loops around the access has a receiver of its own (§11.2): a member is
-  // offered where every one has it.
-  const [first, ...others] = receivers.map((value) =>
-    membersOffered(checker.lookup.accessibleMembersOf(module, value, access, variants)),
-  );
-  return (first ?? []).filter(({ name }) =>
-    others.every((offered) => offered.some((each) => each.name === name)),
+  return offeredByEvery(
+    receivers.map((value) =>
+      membersOffered(checker.lookup.accessibleMembersOf(module, value, access, variants)),
+    ),
   );
 }
 

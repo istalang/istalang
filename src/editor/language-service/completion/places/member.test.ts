@@ -56,12 +56,12 @@ interface MemberSite {
 
 /**
  * The fields and methods offered at `site` that don't resolve when written in its place: each
- * offered member is written after the site's receiver, a method called with as many arguments as
- * a method of its name takes, each `panic("")`, which fits any parameter. It resolves when its
- * name then denotes a declaration, or when what is reported is only what such arguments leave
- * undecided among the functions taking the receiver (`undecided`); what is reported of the
- * receiver alone, ending before the name, is the receiver's. A site inside a reported error is aside: a probe
- * there may change the receiver it probes, as a local's uses decide its type (proposal 21).
+ * offered member is written after the site's receiver, a method called with as many arguments as a
+ * method of its name takes, each `panic("")`, which fits any parameter. It resolves when its name
+ * then denotes a declaration, or when what is reported is only what such arguments leave undecided
+ * among the functions taking the receiver (`undecided`); what is reported of the receiver alone,
+ * ending before the name, is the receiver's. A site inside a reported error is aside: a probe there
+ * may change the receiver it probes, as a local's uses decide its type (proposal 21).
  */
 function unresolvedOffers({ main, access }: MemberSite): readonly string[] {
   if (insideReportedError(main)(access)) {
@@ -227,6 +227,17 @@ describe('member completion offers only what resolves there', () => {
     expect(completionsAt(program, module, offset).map(({ name }) => name)).toContain('make');
   });
 
+  it('offers a static function through an indexed type every pass of a field loop has', () => {
+    const { program, module, offset } = programAt(
+      'trait Node { fn Self.make(seed: Int) -> Self }',
+      'struct Tag { text: String }',
+      'fn Tag.make(seed: Int) -> Tag: Tag{text: ""}',
+      'fn build<S is struct { id: Tag, [_] is Node }>() -> S:',
+      '  struct{for K in keyof(S): [K]: S[K].ma‸ke(1)}',
+    );
+    expect(completionsAt(program, module, offset).map(({ name }) => name)).toContain('make');
+  });
+
   it("offers what each pass's receiver has in a loop over a struct's fields", () => {
     const { program, module, offset } = programAt(
       'struct Pair { a: Int, b: String }',
@@ -252,10 +263,14 @@ describe('member completion offers only what resolves there', () => {
     ['computed/form-schema.ista', 'self.row.validate'],
     ['computed/keyed-members.ista', 'self.m[key].scope'],
     ['computed/invalid-keyed-members.ista', 'self.m[key].scope'],
-    ['generics/invalid-local-uses.ista', 'xs.push'],
     ['values/invalid-shared-structs.ista', 'log?->value.push'],
   ])('at %s, %s', (name, written) => {
     expect(unresolvedOffers(corpusSite(name, written))).toEqual([]);
+  });
+
+  it('leaves aside a site inside a reported error, which a probe there may change', () => {
+    const site = corpusSite('generics/invalid-local-uses.ista', 'xs.push');
+    expect(insideReportedError(site.main)(site.access)).toBe(true);
   });
 
   it.each([

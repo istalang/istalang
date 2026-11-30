@@ -96,25 +96,25 @@ const refusals = new Set(
  */
 const misplacements = new Set([parserDiagnostics.structComprehensionLast.code]);
 
-/** How many misplaced items the parser reports in `text`. */
-function misplacedIn(text: string): number {
+/** What the parser reports of `text`. */
+function reportedIn(text: string) {
   const source = createSourceText('main.ista', text);
-  return parse(source, scan(source)).diagnostics.filter(({ code }) => misplacements.has(code))
-    .length;
+  return parse(source, scan(source)).diagnostics;
+}
+
+/** How many misplaced items `reported` holds. */
+function misplacedAmong(reported: ReturnType<typeof reportedIn>): number {
+  return reported.filter(({ code }) => misplacements.has(code)).length;
 }
 
 /**
  * Whether the parser reads `word` written at `site` with no error where it stands, nor an item it
- * starts misplaced.
+ * starts misplaced: no more than the `misplaced` the site's own text holds.
  */
-function takes(site: Site, word: string): boolean {
-  const { text, offset, after } = site;
-  const written = text.slice(0, offset) + word + after + text.slice(offset);
-  const source = createSourceText('main.ista', written);
-  const refused = parse(source, scan(source)).diagnostics.some(
-    ({ code, span }) => refusals.has(code) && span.start === offset,
-  );
-  return !refused && misplacedIn(written) <= misplacedIn(text);
+function takes({ text, offset, after }: Site, word: string, misplaced: number): boolean {
+  const reported = reportedIn(text.slice(0, offset) + word + after + text.slice(offset));
+  const refused = reported.some(({ code, span }) => refusals.has(code) && span.start === offset);
+  return !refused && misplacedAmong(reported) <= misplaced;
 }
 
 /** The words completion offers only where the code around gives them meaning. */
@@ -129,11 +129,12 @@ function misofferedWords(site: Site): readonly string[] {
   const offered = completionsAt(program, module, site.offset)
     .filter(({ kind }) => kind === 'keyword')
     .map(({ name }) => name);
+  const misplaced = misplacedAmong(reportedIn(site.text));
   const missing = keywords.filter(
-    (word) => !(offered.includes(word) || situational.has(word)) && takes(site, word),
+    (word) => !(offered.includes(word) || situational.has(word)) && takes(site, word, misplaced),
   );
   return [
-    ...offered.filter((word) => !takes(site, word)).map((word) => `${word} refused`),
+    ...offered.filter((word) => !takes(site, word, misplaced)).map((word) => `${word} refused`),
     ...missing.map((word) => `${word} not offered`),
   ];
 }

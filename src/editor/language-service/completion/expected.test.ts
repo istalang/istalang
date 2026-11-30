@@ -118,6 +118,12 @@ describe('the variants written bare', () => {
     expect(variants('  judge(Approve‸d(by: col))')).toContain('Approved');
   });
 
+  it("are the expected result's at a variant named as a value with type arguments", () => {
+    expect(variants('  const v: fn(Color) -> Verdict<Color> = Approve‸d<Color>')).toContain(
+      'Approved',
+    );
+  });
+
   it('are none where no enum is expected', () => {
     expect(variants('  let x = ‸')).toEqual([]);
     expect(variants('  paint(Color.Red, ‸')).toEqual([]);

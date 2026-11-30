@@ -63,7 +63,7 @@ describe('completion in an annotation', () => {
     expect(names('@Pair{first: 1, ‸')).toEqual(['second', 'for']);
     expect(names('@Pair{first, ‸')).toEqual(['second', 'for']);
     expect(names('@Pair{first: Pair{first: 1, second: 2}.first, ‸')).toEqual(['second', 'for']);
-    expect(names('@json.JsonName{"n", ‸')).toEqual(['for']);
+    expect(names('@json.JsonName{"n", ‸')).toEqual([]);
     expect(names('@Pair{1, ‸')).toEqual(['first', 'second', 'for']);
   });
 
