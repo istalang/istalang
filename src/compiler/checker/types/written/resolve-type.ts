@@ -251,17 +251,20 @@ function namedType(resolution: Resolution, node: NamedType): Type {
   if (isFnType(checker, entity)) {
     checkFnArguments(resolution, node, type);
   }
+  const named = members.reduce((owner, member) => associatedAt(resolution, owner, member), type);
   const last = members.at(-1) ?? name;
-  if (
-    node.typeArguments.length > 0 &&
-    (members.length > 0 || entity.kind !== 'type' || entity.declaration.kind === 'AssociatedType')
-  ) {
+  // A member that names nothing is reported once, for itself: no count is owed on its arguments.
+  const takesNone =
+    members.length > 0
+      ? named.kind !== 'error'
+      : entity.kind !== 'type' || entity.declaration.kind === 'AssociatedType';
+  if (node.typeArguments.length > 0 && takesNone) {
     reportWritten(
       resolution,
       checkerDiagnostics.typeArgumentCount(node.span, last.text, 0, node.typeArguments.length),
     );
   }
-  return members.reduce((owner, member) => associatedAt(resolution, owner, member), type);
+  return named;
 }
 
 /** The associated type `name` names on `owner` (§5.2), reported when it has none. */
