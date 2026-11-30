@@ -7,7 +7,7 @@ Istalang is one layered package in which each phase is a memoized function of an
 - Every open set of handlers is a `Handlers` table, exhaustive by node or instruction kind.[](source:kindtable)
 - I/O happens only behind seams the consumer owns: `ModuleLoader`, `InstanceStore`, `Natives`, `Clock` and `seed`.[](source:host)
 
-@answer scope="Implementation, not the language spec · worktree p4-computed at 5403091 · 2026-11-05; runtime re-traced 2026-11-11"
+@answer scope="Implementation, not the language spec · worktree p4-computed at 5403091 · 2026-11-05; runtime re-traced 2026-11-30"
 @meta locale=en
 @source compile title="Phase coordinator" path=src/compiler/compile.ts lines=38:88
 @source cruiser title="Layer allow-list" path=dependency-layers.mjs
@@ -16,8 +16,8 @@ Istalang is one layered package in which each phase is a memoized function of an
 @source bind title="bindProgram and per-module binding" path=src/compiler/binder/module/bind-module.ts lines=40:54
 @source link title="Linker: imports, prelude, overloads" path=src/compiler/binder/link/index.ts lines=65:105
 @source lower title="lower: start entries and the worklist" path=src/compiler/lowering/lower.ts lines=46:92
-@source host title="Runtime host API and seams" path=src/runtime/host/index.ts lines=59:128
-@source wake title="advance: segment, commit, repeat" path=src/runtime/scheduler/wake.ts lines=149:197
+@source host title="Runtime host API and seams" path=src/runtime/host/index.ts lines=33:59
+@source wake title="A segment runs, then commits" path=src/runtime/host/durable-world.ts lines=334:355
 @source run title="ista run" path=src/cli/commands/run.ts lines=64:96
 @source memo title="memo over immutable inputs" path=src/foundation/structures/memo/index.ts lines=1:50
 @source workspace title="Language-service workspace" path=src/editor/language-service/workspace.ts lines=1:40
@@ -120,8 +120,9 @@ The CLI picks every implementation at its composition root: `memoryStore` or `di
 
 @diagram architecture id=runtime-map source=runtime-map.architecture.json title="Runtime parts"
 
-- A frame is data: a function index, a pc and registers, so any `await` can be persisted.
-- A segment restores the last commit, resolves due timers and watches, runs, then commits; a panic commits nothing.[](source:wake)
+- A Definition is emitted once per hash as one ES module, `function(rt)`, which every `Run` instantiates over itself; there is no interpreter.
+- An `ista` frame is data: a frame record of registers and the label it parked at, so any `await` can be persisted.
+- A segment runs an instance until nothing is ready or a call parks, then commits; a panicked segment commits the instance as it stood before.[](source:wake)
 - A live run never commits: it runs in memory to its end, waiting on the host's promises and clock, and drives its contexts, the instances its ista work runs in, inside its own loop.
 - The runtime holds no timers of its own. A waiting state names the next due time, and its driver wakes it then on the host's `Clock`.
 - `crashEveryAwait` runs each segment twice from one snapshot and panics if the runs differ.
@@ -134,9 +135,9 @@ The CLI picks every implementation at its composition root: `memoryStore` or `di
 | Operators | operator text: level, associativity, meaning | `syntax/expressions/operators/index.ts` |
 | Binder handlers | node kind | `binder/constructs/`: `declarations.ts`, `expressions.ts`, `statements.ts`, `patterns.ts`, `types.ts` |
 | Checker handlers | node kind (six tables) | `checker/constructs/expressions/expressions.ts`, `statements/`, `declarations/`, `types/written/resolve-type.ts` |
-| Flow constructs | node kind | `checker/rules/flow/forward.ts` |
+| Flow constructs | node kind | `checker/rules/flow/build/expressions/index.ts`, `checker/rules/flow/build/statements.ts` |
 | Lowering writers | flow operation and exit kind | `lowering/flow/operations.ts`, `lowering/flow/exits.ts` |
-| Interpreter | instruction kind | `runtime/interpreter/instructions.ts` |
+| Codegen emitters | instruction kind | `codegen/instructions.ts` |
 | Completion | place kind and subject kind | `editor/language-service/completion/` |
 | LSP providers, CLI commands, std natives | request, command, extern key | `editor/lsp/providers/`, `cli/commands/`, `stdlib/natives.ts` |
 

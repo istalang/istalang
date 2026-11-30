@@ -121,7 +121,7 @@
       "id": "runtime",
       "type": "backend",
       "label": "runtime",
-      "sublabel": "interpreter",
+      "sublabel": "runs codegen's module",
       "pos": [440, 296],
       "size": [128, 56]
     },

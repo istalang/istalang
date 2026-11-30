@@ -24,18 +24,18 @@
   },
   "components": [
     {
-      "id": "loaded",
+      "id": "emit",
       "type": "backend",
-      "label": "loadDefinition",
-      "sublabel": "validate, bind",
+      "label": "emitProgram",
+      "sublabel": "codegen/emit.ts",
       "pos": [40, 40],
       "size": [128, 56]
     },
     {
       "id": "hostapi",
       "type": "frontend",
-      "label": "host/index.ts",
-      "sublabel": "createRuntime",
+      "label": "createRuntime",
+      "sublabel": "deploy, start, wake",
       "pos": [245, 40],
       "size": [128, 56]
     },
@@ -43,48 +43,40 @@
       "id": "store",
       "type": "database",
       "label": "InstanceStore",
-      "sublabel": "texts by key",
+      "sublabel": "runtime/store.ts",
       "pos": [450, 40],
       "size": [128, 56]
     },
     {
-      "id": "wake",
+      "id": "world",
       "type": "backend",
-      "label": "advance, runLive",
-      "sublabel": "wake.ts, live-run.ts",
+      "label": "DurableWorld",
+      "sublabel": "segments, commits",
       "pos": [245, 150],
       "size": [128, 56]
     },
     {
       "id": "lifetimes",
       "type": "backend",
-      "label": "Collector",
-      "sublabel": "lifetimes/",
+      "label": "Lifetimes",
+      "sublabel": "run/holders/",
       "pos": [40, 260],
       "size": [128, 56]
     },
     {
-      "id": "segment",
+      "id": "run",
       "type": "backend",
-      "label": "runSegment",
-      "sublabel": "one segment",
+      "label": "Run",
+      "sublabel": "one per instance",
       "pos": [245, 260],
       "size": [128, 56]
     },
     {
-      "id": "interp",
+      "id": "compiled",
       "type": "backend",
-      "label": "instruction table",
-      "sublabel": "interpreter/",
+      "label": "compiled code",
+      "sublabel": "function(rt), run/compiled/",
       "pos": [450, 260],
-      "size": [128, 56]
-    },
-    {
-      "id": "calls",
-      "type": "backend",
-      "label": "startCall",
-      "sublabel": "mock, native, code",
-      "pos": [245, 370],
       "size": [128, 56]
     },
     {
@@ -98,9 +90,9 @@
   ],
   "connections": [
     {
-      "id": "host-loaded",
+      "id": "host-emit",
       "from": "hostapi",
-      "to": "loaded",
+      "to": "emit",
       "label": "deploy"
     },
     {
@@ -110,57 +102,51 @@
       "label": "by hash"
     },
     {
-      "id": "host-wake",
+      "id": "host-world",
       "from": "hostapi",
-      "to": "wake",
+      "to": "world",
       "label": "start, wake",
       "fromSide": "bottom",
       "toSide": "top",
       "variant": "emphasis"
     },
     {
-      "id": "wake-store",
-      "from": "wake",
+      "id": "world-store",
+      "from": "world",
       "to": "store",
-      "label": "advance commits",
+      "label": "commit per segment",
       "fromSide": "right",
       "toSide": "bottom",
       "variant": "emphasis"
     },
     {
-      "id": "wake-segment",
-      "from": "wake",
-      "to": "segment",
-      "label": "run",
+      "id": "world-run",
+      "from": "world",
+      "to": "run",
+      "label": "advance",
       "fromSide": "bottom",
       "toSide": "top",
       "variant": "emphasis"
     },
     {
-      "id": "segment-interp",
-      "from": "segment",
-      "to": "interp",
-      "label": "step"
+      "id": "run-compiled",
+      "from": "run",
+      "to": "compiled",
+      "label": "instantiate, call"
     },
     {
-      "id": "segment-lifetimes",
-      "from": "segment",
+      "id": "run-lifetimes",
+      "from": "run",
       "to": "lifetimes",
       "label": "dispose"
     },
     {
-      "id": "segment-calls",
-      "from": "segment",
-      "to": "calls",
-      "label": "call",
+      "id": "compiled-natives",
+      "from": "compiled",
+      "to": "natives",
+      "label": "extern",
       "fromSide": "bottom",
       "toSide": "top"
-    },
-    {
-      "id": "calls-natives",
-      "from": "calls",
-      "to": "natives",
-      "label": "extern"
     }
   ]
 }
