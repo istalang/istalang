@@ -87,6 +87,10 @@ function perItem<W>(
   });
 }
 
+/**
+ * Ranks as an editor lists completions: preselected first, then by `sortText` as the client
+ * compares it, not by the language's code-unit order.
+ */
 export const rankIn = (items: readonly CompletionItem[]): Rank => {
   const sorted = items.toSorted(
     (a, b) =>
