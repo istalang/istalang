@@ -87,7 +87,7 @@ interface IntoUnion {
 }
 
 /** The fit of a value that has the expected type. */
-export const exactFit: Fit = { conversion: { kind: 'none' } };
+const exactFit: Fit = { conversion: { kind: 'none' } };
 
 /**
  * What fitting needs of the program: the rules types are built by (../../type/type-rules.ts), the
