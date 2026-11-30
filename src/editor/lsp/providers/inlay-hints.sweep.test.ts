@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { InlayHintRequest } from 'vscode-languageserver/node';
 import { checkProgram } from '../../../compiler/checker/check.ts';
+import { mentionsError } from '../../../compiler/checker/types/parts/type-parts.ts';
 import { typeText } from '../../../compiler/checker/types/text/type-text.ts';
 import { parameterNames } from '../../../compiler/syntax/expressions/closures/parameters.ts';
 import { targetNames } from '../../../compiler/syntax/patterns/readings.ts';
@@ -67,7 +68,7 @@ describe('inlay hints over the corpus', () => {
         const type =
           checker.lookup.bodyHolding(module, name)?.declaredTypeOf(name) ??
           contextConstantTypes.get(name);
-        return type === undefined || type.kind === 'error'
+        return type === undefined || mentionsError(type)
           ? []
           : [hintAt(spanIn(tree, name.span).end, `: ${typeText(type)}`)];
       });

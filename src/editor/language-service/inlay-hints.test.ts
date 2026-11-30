@@ -36,7 +36,15 @@ describe('inlay hints', () => {
     ).toEqual(['  for item: Int', '  const g: fn(Int, Int) -> Int = fn(x: Int']);
   });
 
-  it('give none for a name whose type checking failed to find', () => {
-    expect(hints('fn f() -> Int:', '  let a = missing', '  1')).toEqual([]);
+  it('give none for a name whose type checking failed to find, in whole or in part', () => {
+    expect(
+      hints(
+        'fn f() -> Int:',
+        '  let a = missing',
+        '  let b = (missing, 1)',
+        '  const g = fn(x) -> Int: 1',
+        '  1',
+      ),
+    ).toEqual([]);
   });
 });

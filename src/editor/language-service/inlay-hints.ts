@@ -2,9 +2,11 @@
  * The types an editor shows inline where source leaves them out (§7.1, §8.2, §6.4): after each
  * name a `let` or `const` declares with no written type, destructured ones included; after each
  * name a `for` binds; and after each parameter of a lambda written without its type. Each is the
- * type the identifier query gives the declaring name, the one a hover there shows.
+ * type the identifier query gives the declaring name, the one a hover there shows. A type that
+ * mentions the error type gets no hint: `fn(?) -> ?` tells the reader nothing the error doesn't.
  */
 
+import { mentionsError } from '../../compiler/checker/types/parts/type-parts.ts';
 import { typeText } from '../../compiler/checker/types/text/type-text.ts';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import type { Program } from '../../compiler/program/program.ts';
@@ -35,7 +37,7 @@ export function inlayHintsIn(program: Program, module: ModuleId, span: Span): re
     const type = declaredType(checked, name);
     const { end } = spanIn(checked.tree, name.span);
     const stands = span.start <= end && end <= span.end;
-    return stands && type !== undefined && type.kind !== 'error'
+    return stands && type !== undefined && !mentionsError(type)
       ? [{ offset: end, label: `: ${typeText(type)}` }]
       : [];
   });
