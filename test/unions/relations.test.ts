@@ -74,11 +74,20 @@ describe('an invariant position', () => {
     ]);
   });
 
-  it('requires explicit arguments for an ambiguous pairing of record-shaped members', () => {
-    const declared = 'fn pair<A, B>(s: Shared<{ x: A } | { y: B }>) -> Int: 0';
+  it('asks for the type arguments where several pairings of the members could hold (B148)', () => {
+    const records = 'fn pair<A, B>(s: Shared<{ x: A } | { y: B }>) -> Int: 0';
     const head = 'fn f(s: Shared<{ x: Int } | { y: Bool }>) -> Int: ';
-    expect(codesOf(declared, `${head}pair(s)`)).toEqual([checkerDiagnostics.typeMismatch.code]);
-    expect(codesOf(declared, `${head}pair<Int, Bool>(s)`)).toEqual([]);
+    expect(codesOf(records, `${head}pair(s)`)).toEqual([checkerDiagnostics.cannotInfer.code]);
+    expect(codesOf(records, `${head}pair<Int, Bool>(s)`)).toEqual([]);
+    const boxes = [
+      'shared struct Box<T> { v: T }',
+      'fn first<A, B>(s: Shared<Box<A> | Box<B>>) -> Array<A>: []',
+    ];
+    const call = 'fn g(s: Shared<Box<Int> | Box<String>>): _ = first(s)';
+    expect(codesOf(...boxes, call)).toEqual([checkerDiagnostics.cannotInfer.code]);
+    // No pairing at all is a mismatch, not a call short of its type arguments.
+    const none = 'fn h(s: Shared<Box<Int> | Array<String>>): _ = first(s)';
+    expect(codesOf(...boxes, none)).toEqual([checkerDiagnostics.typeMismatch.code]);
   });
 
   it('preserves the diagnosed order of repeated-trait witness candidates (B191)', () => {
