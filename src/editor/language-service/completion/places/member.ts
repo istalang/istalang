@@ -134,10 +134,27 @@ export function offerMembers(
   if (typeTargets.length > 0) {
     return offeredByEvery(typeTargets.map((type) => typeMembers(checker, module, type, names)));
   }
-  // A namespace names no type; a type named where no body holds it, in a type or a pattern, has
-  // no checked body to say so.
-  const named = head === undefined ? [] : checker.lookup.denotationsOf(module, head);
-  for (const { declared, type } of named) {
+  const throughHead = head === undefined ? undefined : headMembers(cursor, head, names, body);
+  if (throughHead !== undefined) {
+    return throughHead;
+  }
+  return access === undefined || body === undefined || startsFraction(cursor, access)
+    ? []
+    : valueMembers(checker, module, { tree, body, access });
+}
+
+/**
+ * What `head`'s denotation offers through it: a namespace's exports, and a type's members where no
+ * body holds the head, in a type or a pattern, with no checked body to say what it names (a
+ * namespace names no type); undefined for anything else.
+ */
+function headMembers(
+  { checker, module }: Cursor,
+  head: Identifier,
+  names: MemberPlace['names'],
+  body: JoinedBody | undefined,
+): readonly Candidate[] | undefined {
+  for (const { declared, type } of checker.lookup.denotationsOf(module, head)) {
     if (declared.kind === 'namespace') {
       return exportsNaming(checker, declared.entity, names);
     }
@@ -145,9 +162,7 @@ export function offerMembers(
       return typeMembers(checker, module, type, names);
     }
   }
-  return access === undefined || body === undefined || startsFraction(cursor, access)
-    ? []
-    : valueMembers(checker, module, { tree, body, access });
+  return undefined;
 }
 
 /**
