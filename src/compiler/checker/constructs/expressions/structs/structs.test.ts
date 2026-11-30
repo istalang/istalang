@@ -40,3 +40,14 @@ describe('a literal of a struct with no field', () => {
     expect(reported(text).codes).toEqual([5206]);
   });
 });
+
+describe('a struct comprehension expected as a struct whose fields are not all known', () => {
+  const comprehending = (subject: string) =>
+    `fn g<S is struct { a: Int }>(n: ${subject}) -> S: struct{for k, v in ...n: [k]: v}\n`;
+  it.each([
+    ['over a value with no fields, reported once by its loop', 'Int', [5166]],
+    ['over a struct whose keys are not the expected ones', '{ b: Int }', [5168]],
+  ])('%s', (_, subject, codes) => {
+    expect(reported(comprehending(subject)).codes).toEqual(codes);
+  });
+});
