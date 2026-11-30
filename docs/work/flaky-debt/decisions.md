@@ -27,6 +27,9 @@ Each was a checker crash; every case now reports a diagnostic or checks. The spe
 5. **An associated type's bound may name it through `Self` one level deep.**
    `trait Link { type Child is Link & struct { next: Self.Child } }` checks; `next: Self.Child.Child`,
    which needs `Child`'s bound to resolve `Child`'s bound, is an error.
-6. **Implied constraints keep reading the alias body (§4.6 unchanged in reach).** `W<infer T>` keeps
-   the constraints declarations inside `W`'s body imply; the re-entry of the alias's type match while
-   deriving them (B188, B50 c) gets a stand-in instead of a new derivation.
+6. **Implied constraints come from the written pattern only.** `W<infer T>` gets the constraints of
+   `W`'s parameters at `T`'s position; an alias body is already checked against its own declared
+   constraints (5101/5134), so reading it adds nothing. Removes the B188 / B50 c cycle.
+7. **A parameter's member union and default name only earlier parameters** (as TypeScript):
+   `<A = B, B = Int>`, `<T = T>` and `K in Array<K> | "b"` are errors. One binder rule; it subsumes
+   decision 2 and the bare forms of the cycles.
