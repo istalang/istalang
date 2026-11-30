@@ -47,7 +47,7 @@ it.each([
   'struct S<T> { field: Int @Tag{cb: fn(): value<T>()} }',
 ])('refuses a hidden type dependency in %s', (declaration) => {
   const main = `struct Tag { cb: fn() -> Int }
-fn value<V>() -> Int: 3
+fn value<V>() -> Int: { const v: V? = none; 3 }
 ${declaration}`;
   expect(reported(main)).toEqual(
     reportedOnce(checkerDiagnostics.annotationOfInstances.code, '@Tag{cb: fn(): value<T>()}'),

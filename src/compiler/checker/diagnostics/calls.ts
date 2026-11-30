@@ -222,6 +222,11 @@ export const callTemplates = {
     message: (parameter: string) =>
       `'${parameter}' stands for one member of a union, and a member parameter is one type already, with no members to choose from: write the union itself after 'in' (§8.1).`,
   },
+  unstatedTypeParameter: {
+    code: 5144,
+    message: (parameter: string, name: string) =>
+      `'${name}' never names its type parameter '${parameter}', so no call can infer it, and what it stands for changes nothing '${name}' does: remove it, or name it where '${name}' takes or gives a value (§8.1).`,
+  },
   severalMembersArgument: {
     code: 5130,
     message: (parameter: string, union: string, found: string) =>

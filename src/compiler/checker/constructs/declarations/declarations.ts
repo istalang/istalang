@@ -61,6 +61,7 @@ import { checkFunctionHeader } from './functions/function-aliases.ts';
 import { checkGetter } from './functions/members/getters.ts';
 import { checkMemberName } from './functions/members/member-names.ts';
 import { checkFiniteBody, checkFiniteFields } from './layout/struct-rules.ts';
+import { checkStatedTypeParameters } from './type-parameters/stated-type-parameters.ts';
 import { checkVarianceMarkers } from './variance-markers.ts';
 
 /**
@@ -127,6 +128,7 @@ function checkFunction(
   checker.defaultsOf(node);
   checker.resultOf(node);
   checker.bodyOf(node);
+  checkStatedTypeParameters(checker, module, node);
   checkMemberName(checker, module, node);
   checkSignatureKind(checker, module, node);
   checkDataKinds(checker, module, node);

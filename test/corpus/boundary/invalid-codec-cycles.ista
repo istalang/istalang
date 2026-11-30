@@ -17,8 +17,8 @@ struct D { c: C }
 
 type Probe = A | any(Encodable)
 
-fn writes<T is Encodable>() -> Int: 1
-fn reads<T is Decodable>() -> Int: 1
+fn writes<T is Encodable>(of: T? = none) -> Int: 1
+fn reads<T is Decodable>(of: T? = none) -> Int: 1
 
 fn bFirst() -> Int: writes<B>() + writes<A>()
 fn aFirst() -> Int: writes<A>() + writes<B>()

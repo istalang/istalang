@@ -72,7 +72,10 @@ const cases: readonly ChoiceCase[] = [
   },
   {
     rule: 'only functions taking that many type arguments are considered',
-    overloads: ['fn f<T>(a: T) -> Bool: true', 'fn f<T, U>(a: T) -> String: "c"'],
+    overloads: [
+      'fn f<T>(a: T) -> Bool: true',
+      'fn f<T, U>(a: T) -> String: { const u: U? = none; "c" }',
+    ],
     call: 'f<Int, String>(5)',
     chosen: 'String',
   },

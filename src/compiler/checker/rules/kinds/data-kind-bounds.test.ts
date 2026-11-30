@@ -52,7 +52,7 @@ describe('an associated type of a type not known yet', () => {
       `trait Linked { type Child is struct { next: Self.Child?, r: LiveResource }${bound} }`,
       'struct Chain { next: Chain?, r: LiveResource }',
       'struct Owner { type Child = Chain }',
-      'fn hold<T is Linked>() -> Int: 0',
+      'fn hold<T is Linked>(of: T? = none) -> Int: 0',
       'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
       'ista async fn _main() -> Int: hold<Owner>()',
     ];
@@ -79,7 +79,7 @@ describe('an associated type of a type not known yet', () => {
       'struct Inner { j: Socket }',
       'trait HasInner { type Data is struct { j: Socket } }',
       'struct Envelope { type Data = Inner }',
-      'fn need<T is HasInner>() -> Int: 0',
+      'fn need<T is HasInner>(of: T? = none) -> Int: 0',
     ];
     expect(codesOf(...source, 'live fn main() -> Int: need<Envelope>()')).toEqual([]);
   });
@@ -159,7 +159,7 @@ describe('a type match of types not known yet', () => {
 });
 
 describe('meeting DataKind', () => {
-  const needs = (marks: string) => `fn need<U is DataKind<${marks}>>() -> Int: 0`;
+  const needs = (marks: string) => `fn need<U is DataKind<${marks}>>(of: U? = none) -> Int: 0`;
 
   it('is met by a type whose kind is among its marks, simple where it holds none', () => {
     expect(codesOf(...liveResource, needs('"simple"'), 'fn main() -> Int: need<Int>()')).toEqual(

@@ -48,7 +48,7 @@ it.each([
   'type K<T> = match T:\n  case Int: keyof(Box)\n  case _: String\nfn key() -> K<Int>: "_n"',
   'struct Entry<K in keyof(Box)> { id: Int }\nfn f() -> Int: { const e = Entry<"_n">{id: 1}; e.id }',
   'type Key<K in keyof(Box)> = K\ntype N = Key<"_n">',
-  'fn key<K in keyof(Box)>() -> Int: 0\nfn f() -> Int: key<"_n">()',
+  'fn key<K in keyof(Box)>() -> K?: none\nfn f() -> Int: { _ = key<"_n">(); 0 }',
 ])('refuses a foreign nominal field name in %s', (use) => {
   expect(reported(`import Box, Ref, Choice from '/pkg/lib'\n${use}`, { lib }).codes).toEqual([
     5031,

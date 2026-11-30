@@ -85,7 +85,7 @@ describe('ista run', () => {
 
   it.each([
     ['no main at all', 'fn helper() -> Int: 1\n'],
-    ['a generic main', 'live async fn main<T>(): 1\n'],
+    ['a generic main', 'live async fn main<T>() -> T?: none\n'],
     ['a main that is not async', 'fn main() -> Int: 1\n'],
     ['a main that takes parameters', 'live async fn main(n: Int): n\n'],
     ['an ista main', 'ista async fn main() -> Int: 1\n'],

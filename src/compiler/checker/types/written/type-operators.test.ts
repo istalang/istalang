@@ -75,14 +75,14 @@ describe('written meets and differences (§4.2)', () => {
     ['any(Shows) & any(Sized)', 'any(Shows & Sized)'],
     ['(fn(Int) -> Int?) & (fn(String) -> Int)', 'fn(Int | String) -> Int'],
   ])('%s is %s', (written, spelled) => {
-    expect(codesOf(...traits, `fn f<T>(x: ${written}): ()`)).toEqual([]);
+    expect(codesOf(...traits, `fn f<T>(x: ${written}, t: T): ()`)).toEqual([]);
     expect(spelledTypeOf(written, traits, ['T'])).toBe(spelled);
   });
 
   it.each(['Int? - Array<Int>', 'Int - Never', 'Int - (fn() -> Int)', 'Int - Point["x"]'])(
     'refuses %s, whose right side no test tells apart (5140)',
     (written) => {
-      expect(codesOf(...traits, `fn f<T>(x: ${written}): ()`)).toEqual([5140]);
+      expect(codesOf(...traits, `fn f<T>(x: ${written}, t: T): ()`)).toEqual([5140]);
     },
   );
 
