@@ -11,7 +11,7 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { holdsItself, selfHoldingField } from '../../../types/properties/finiteness.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { unfoldRecursive } from '../../../types/type/computed-types.ts';
-import type { BodyOwner } from '../aliases/alias-recursion.ts';
+import type { BodyOwner } from '../aliases/body-recursion.ts';
 
 /** Reports each field of `declaration` that makes its values hold themselves. */
 export function checkFiniteFields(checker: CheckerContext, declaration: StructDeclaration): void {

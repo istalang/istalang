@@ -4,7 +4,7 @@
  * substitute. One reaching itself where it would have to be known first, directly or through
  * others, is reported at each member of the cycle, which then stands for the error type.
  *
- * One naming itself only inside types built from others is recursive (alias-recursion.ts): it
+ * One naming itself only inside types built from others is recursive (body-recursion.ts): it
  * stands for the recursive type its group closes to, its parameters given for themselves
  * (recursive-bodies.ts), which a use substitutes as any alias's.
  *
@@ -45,7 +45,7 @@ import {
   type TypeMatchQueries,
 } from '../../../types/written/matches/type-match.ts';
 import { TypeMatchExpansion } from '../expansion/type-matches.ts';
-import { AliasRecursions, type BodyOwner } from './alias-recursion.ts';
+import { type BodyOwner, BodyRecursions } from './body-recursion.ts';
 import { RecursiveBodies, reportCycle } from './recursive-bodies.ts';
 
 export class Aliases implements TypeMatchQueries {
@@ -56,7 +56,7 @@ export class Aliases implements TypeMatchQueries {
   readonly #caseTypes: EntryTable<CheckerNote, TypeCase, Type, ModuleId>;
   readonly #defaults: EntryTable<CheckerNote, TypeParameter, Type>;
   readonly #expansion: TypeMatchExpansion;
-  readonly #recursions: AliasRecursions;
+  readonly #recursions: BodyRecursions;
   readonly #recursiveBodies: RecursiveBodies;
 
   constructor(checker: CheckerContext) {
@@ -92,7 +92,7 @@ export class Aliases implements TypeMatchQueries {
       },
     });
     this.#expansion = new TypeMatchExpansion(checker, this, moduleOf);
-    this.#recursions = new AliasRecursions(checker, moduleOf);
+    this.#recursions = new BodyRecursions(checker, moduleOf);
     this.#recursiveBodies = new RecursiveBodies(checker, moduleOf, this.#recursions);
   }
 
@@ -139,7 +139,7 @@ export class Aliases implements TypeMatchQueries {
     if (body.kind === 'TypeMatch') {
       return this.useOf(alias, typeParametersOf(this.#parametersOf(alias)).map(parameterType));
     }
-    // An associated type takes no part in recursion (alias-recursion.ts).
+    // An associated type takes no part in recursion (body-recursion.ts).
     return alias.kind === 'TypeAliasDeclaration'
       ? this.#bodyType(alias, body)
       : this.#checker.resolveType(this.#moduleOf(alias), body);
