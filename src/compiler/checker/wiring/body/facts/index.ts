@@ -17,13 +17,7 @@ import type { FieldPass } from '../../../surface/body/checked-iteration.ts';
 import { mappedPropagation } from '../../../surface/body/propagation.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { type Instantiation, instantiationBy } from './instantiation.ts';
-import {
-  type AcrossPasses,
-  type JoinedFact,
-  type Joins,
-  joinedOf,
-  type ToolName,
-} from './joined-body.ts';
+import { type Joins, joinedOf, type ToolRead } from './joined-body.ts';
 import {
   distinctCallees,
   everyDistinct,
@@ -47,8 +41,7 @@ interface BodyFact<Fact> {
 type FactName = keyof BodyFacts;
 
 /** How a body answers one fact, and how tools read it across passes if they do. */
-type FactEntry<Name extends FactName> = BodyFact<BodyFacts[Name]> &
-  (Name extends ToolName ? JoinedFact<BodyFacts[Name], AcrossPasses<Name>> : unknown);
+type FactEntry<Name extends FactName> = BodyFact<BodyFacts[Name]> & ToolRead<Name>;
 
 /**
  * How a body answers each fact of the contract: an entry per `BodyFacts` member, none missing, and
@@ -80,12 +73,12 @@ const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
   resolved: {
     at: (recorded, pass) => throughCore(recorded, pass, recorded.units.calls.at(pass)),
     instantiated: asChecked,
-    joined: distinctCallees,
+    listed: distinctCallees,
   },
   functionValues: {
     at: (recorded, pass) => recorded.units.calls.valuesAt(pass),
     instantiated: asChecked,
-    joined: distinctCallees,
+    listed: distinctCallees,
   },
   valueCalls: {
     at: (recorded, pass) => throughCore(recorded, pass, recorded.units.valueCalls.at(pass)),
@@ -180,7 +173,7 @@ const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
       (node) =>
         units.functions.checkedOf(node, pass),
     instantiated: (functionOf, by) => readThrough(functionOf, by.function),
-    joined: (answers) =>
+    listed: (answers) =>
       everyDistinct(answers, (one, other) => sameNormalForm(one.type, other.type)),
   },
   sourcesOf: {

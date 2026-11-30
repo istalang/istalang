@@ -40,6 +40,7 @@ import type {
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { StringLiteral } from '../../../../syntax/expressions/literals/literals.ts';
 import { isStringKind } from '../../../../syntax/tokens/index.ts';
+import { structComprehensionOpener } from '../../../../syntax/tokens/words/grammar-words.ts';
 import type { Missing } from '../../../../syntax/tree/node.ts';
 import type { NamedType } from '../../../../syntax/types/index.ts';
 import { parserDiagnostics } from '../../../diagnostics.ts';
@@ -50,11 +51,7 @@ import { skipUntil } from '../../layout/recovery.ts';
 import { nested } from '../../nesting.ts';
 import { parseLiteral } from '../../parts/literals.ts';
 import { parseSpread, spreadOpener } from '../../parts/spreads.ts';
-import {
-  parseStructComprehension,
-  reportAfterComprehension,
-  structComprehensionOpener,
-} from './struct-literals.ts';
+import { parseStructComprehension, reportAfterComprehension } from './struct-literals.ts';
 
 /**
  * The value after `=`, `return` or a key's `:`, which `opener` starts the line or entry of: an
