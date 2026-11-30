@@ -58,13 +58,13 @@ describe('completion in an annotation', () => {
     expect(names('struct S:', '  a: @‸')).toEqual([]);
   });
 
-  it("offers the fields a literal annotating nothing yet doesn't give, the spread first, `for` last", () => {
-    expect(names('@Pair{‸')).toEqual(['first', 'second', '...', 'for']);
-    expect(names('@Pair{first: 1, ‸')).toEqual(['second', 'for']);
-    expect(names('@Pair{first, ‸')).toEqual(['second', 'for']);
-    expect(names('@Pair{first: Pair{first: 1, second: 2}.first, ‸')).toEqual(['second', 'for']);
+  it("offers the fields a literal annotating nothing yet doesn't give, and the spread first", () => {
+    expect(names('@Pair{‸')).toEqual(['first', 'second', '...']);
+    expect(names('@Pair{first: 1, ‸')).toEqual(['second']);
+    expect(names('@Pair{first, ‸')).toEqual(['second']);
+    expect(names('@Pair{first: Pair{first: 1, second: 2}.first, ‸')).toEqual(['second']);
     expect(names('@json.JsonName{"n", ‸')).toEqual([]);
-    expect(names('@Pair{1, ‸')).toEqual(['first', 'second', 'for']);
+    expect(names('@Pair{1, ‸')).toEqual(['first', 'second']);
   });
 
   it("offers a one-field struct's value unnamed too, its struct qualified or given types", () => {
