@@ -7,7 +7,6 @@
 
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
-import type { MemberAccess } from '../../syntax/expressions/access/index.ts';
 import { argumentValue } from '../../syntax/expressions/calls/arguments.ts';
 import type { Call } from '../../syntax/expressions/calls/index.ts';
 import { calledName } from '../../syntax/expressions/calls/readings.ts';
@@ -17,11 +16,10 @@ import type { Identifier } from '../../syntax/tree/node.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
 import { valuedMember } from '../constructs/expressions/access/member-access.ts';
 import type { CheckerContext } from '../contexts/context.ts';
-import type { Variants } from '../contexts/narrowing-facts.ts';
 import { bodyHolding } from '../contexts/passes/holding-body.ts';
 import { signatureOf } from '../resolution/choosing/choice.ts';
 import { membersNamed, methodsNamed } from '../resolution/choosing/members/member-meaning.ts';
-import type { Denotation, JoinedBody, LookupQueries, TypeMembers } from '../surface/denotation.ts';
+import type { Denotation, JoinedBody, LookupQueries } from '../surface/denotation.ts';
 import { isSimpleKindBound } from '../types/traits/derived/data-kind.ts';
 import { knownConstraints } from '../types/traits/known-constraints.ts';
 import type { Constraint, Type } from '../types/type/index.ts';
@@ -29,13 +27,15 @@ import { readsThroughConstraints } from '../types/type/value-guarantees.ts';
 import { denotationsOf } from './denotations/index.ts';
 import { itemHolding } from './holders.ts';
 import { keyDenotationsOf } from './key-denotations.ts';
-import { accessibleMembersOf } from './members.ts';
+import { accessibleMembers } from './members.ts';
 
 export class Lookup implements LookupQueries {
   readonly #checker: CheckerContext;
+  readonly accessibleMembersOf: LookupQueries['accessibleMembersOf'];
 
   constructor(checker: CheckerContext) {
     this.#checker = checker;
+    this.accessibleMembersOf = accessibleMembers(checker);
   }
 
   parameterDefaultsOf(declaration: FunctionDeclaration): readonly boolean[] {
@@ -59,15 +59,6 @@ export class Lookup implements LookupQueries {
       this.bodyHolding(module, node)?.writtenTypeOf(node) ??
       this.#itemChecked(module, node).resolvedTypeOf(node)
     );
-  }
-
-  accessibleMembersOf(
-    module: ModuleId,
-    type: Type,
-    access?: MemberAccess,
-    variants?: Variants,
-  ): TypeMembers {
-    return accessibleMembersOf(this.#checker, module, { type, variants }, access);
   }
 
   memberCallTargets(

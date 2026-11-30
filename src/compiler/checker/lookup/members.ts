@@ -23,7 +23,6 @@
 import { uniqueFunctions } from '../../binder/function-names.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
-import type { MemberAccess } from '../../syntax/expressions/access/index.ts';
 import { stops } from '../constructs/expressions/stopped-operations.ts';
 import type { CheckerContext } from '../contexts/context.ts';
 import {
@@ -33,9 +32,9 @@ import {
 } from '../resolution/choosing/candidates.ts';
 import { candidateSignature } from '../resolution/choosing/choice.ts';
 import { keyedReadType, keyNamesOf } from '../resolution/choosing/members/keyed-indexes.ts';
-import { everyMember, type Receiver } from '../resolution/choosing/members/member-meaning.ts';
+import { everyMember } from '../resolution/choosing/members/member-meaning.ts';
 import { selfInference } from '../resolution/choosing/members/receivers.ts';
-import type { ReadMember, TypeMembers } from '../surface/denotation.ts';
+import type { LookupQueries, ReadMember, TypeMembers } from '../surface/denotation.ts';
 import { namedStorage } from '../surface/fields/checked-field.ts';
 import { nameableField } from '../surface/fields/checked-keys.ts';
 import { fieldsSharedBy } from '../surface/fields/named-variants.ts';
@@ -54,38 +53,48 @@ const noMembers: TypeMembers = {
   associatedTypes: [],
 };
 
-export function accessibleMembersOf(
-  checker: CheckerContext,
-  module: ModuleId,
-  { type, variants }: Pick<Receiver, 'type' | 'variants'>,
-  access: MemberAccess | undefined,
-): TypeMembers {
-  if (stops(type)) {
-    return noMembers;
-  }
-  const { methods, getters, keyed } = everyMember(checker, module, type);
-  const callable = (candidates: readonly Candidate[]) =>
-    access === undefined ? candidates : callableThrough(checker, access, candidates);
-  const fields =
-    variants === undefined
-      ? fieldMembersOf(checker, type)
-      : fieldsSharedBy(checker, type, variants).map(({ member }) => member);
-  return {
-    fields: fields.filter((field) =>
-      nameableField(checker, module, field, namedStorage(type, access?.target)),
-    ),
-    variants: (type.kind === 'nominal' ? checker.variantsOf(type) : undefined) ?? [],
-    methods: uniqueFunctions(callable(methods.met)),
-    getters: gettersOf(checker, type, callable(getters.met)),
-    keys: keyed.flatMap((each) =>
-      keyNamesOf(each).map((name) => ({
-        name,
-        declaration: each.candidate.declaration,
-        type: keyedReadType(checker, each, name),
-      })),
-    ),
-    statics: staticsOf(checker, module, type),
-    associatedTypes: associatedDeclarationsOn(checker, type),
+/**
+ * The checker's `accessibleMembersOf`: a type's methods, getters and keyed indexes are kept as an
+ * entry per module and spelling of the type, since a tool asks again at every access to it; only
+ * what the access and the variants decide is read afresh.
+ */
+export function accessibleMembers(checker: CheckerContext): LookupQueries['accessibleMembersOf'] {
+  const typeMembers = checker.entries.table({
+    name: 'type members',
+    compute: (_key: string, { module, type }: { readonly module: ModuleId; readonly type: Type }) =>
+      everyMember(checker, module, type),
+  });
+  return (module, type, access, variants) => {
+    if (stops(type)) {
+      return noMembers;
+    }
+    const { methods, getters, keyed } = typeMembers.get(
+      `${module}\0${checker.typeKeys.spelledKey(type)}`,
+      { module, type },
+    );
+    const callable = (candidates: readonly Candidate[]) =>
+      access === undefined ? candidates : callableThrough(checker, access, candidates);
+    const fields =
+      variants === undefined
+        ? fieldMembersOf(checker, type)
+        : fieldsSharedBy(checker, type, variants).map(({ member }) => member);
+    return {
+      fields: fields.filter((field) =>
+        nameableField(checker, module, field, namedStorage(type, access?.target)),
+      ),
+      variants: (type.kind === 'nominal' ? checker.variantsOf(type) : undefined) ?? [],
+      methods: uniqueFunctions(callable(methods.met)),
+      getters: gettersOf(checker, type, callable(getters.met)),
+      keys: keyed.flatMap((each) =>
+        keyNamesOf(each).map((name) => ({
+          name,
+          declaration: each.candidate.declaration,
+          type: keyedReadType(checker, each, name),
+        })),
+      ),
+      statics: staticsOf(checker, module, type),
+      associatedTypes: associatedDeclarationsOn(checker, type),
+    };
   };
 }
 
