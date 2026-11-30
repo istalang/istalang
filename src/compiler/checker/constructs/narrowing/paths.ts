@@ -27,7 +27,7 @@ import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { PathStep, ValuePath } from '../../contexts/narrowing-facts.ts';
 import { originOf } from '../../contexts/synthesized.ts';
 import type { AlgebraRules } from '../../types/algebra/algebra-rules.ts';
-import { laidOutTupleOf } from '../../types/traits/fields/field-reads.ts';
+import { laidOutElementsOf } from '../../types/algebra/layout.ts';
 import type { Type } from '../../types/type/index.ts';
 import { literalType } from '../../types/type/literals.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
@@ -214,7 +214,7 @@ export function declaredAt(
       type &&
       (step.kind === 'field'
         ? rules.fieldType(type, literalType(step.name))
-        : laidOutTupleOf(type, rules)?.elements[step.index]);
+        : laidOutElementsOf(type, rules)?.[step.index]);
   }
   return type;
 }

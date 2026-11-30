@@ -19,10 +19,11 @@ import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { isTestable, optionalOf, unionOf } from '../../algebra/index.ts';
-import { outerLayoutOf, unfolded } from '../../type/computed-types.ts';
+import { laidOutElementsOf } from '../../algebra/layout.ts';
+import { unfolded } from '../../type/computed-types.ts';
 import { membersOf, type Type } from '../../type/index.ts';
 import { neverType } from '../../type/primitives.ts';
-import { tupleElements, tupleType } from '../../type/tuples.ts';
+import { tupleType } from '../../type/tuples.ts';
 import { namedPathOf } from '../names/named-paths.ts';
 import type { Written } from '../written.ts';
 import { namedSelection, selectionRefused } from './named-selection.ts';
@@ -148,7 +149,9 @@ function namedCover(covering: Covering, node: NamedType, of: Type): Covered {
 function elementsAt(covering: Covering, of: Type, count: number, index: number): Type {
   const tuples = kindMembers(covering.checker, { kind: 'tuple', count }, membersOf(unfolded(of)));
   return unionOf(
-    tuples.map((tuple) => tupleElements(outerLayoutOf(tuple))?.[index] ?? neverType),
+    tuples.map(
+      (tuple) => laidOutElementsOf(tuple, covering.checker.typeRules)?.[index] ?? neverType,
+    ),
     covering.checker.typeRules,
   );
 }

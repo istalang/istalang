@@ -16,6 +16,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import type { FitStep } from '../../surface/body/checked-fit.ts';
 import { type ConstantForm, formSemantics } from '../../surface/declared/constant-form.ts';
 import { numericForm } from '../../surface/declared/literal-forms.ts';
+import { laidOutElementsOf } from '../../types/algebra/layout.ts';
 import {
   type ConversionParts,
   conversionParts,
@@ -23,9 +24,9 @@ import {
   type PartRules,
 } from '../../types/fitting/conversion-parts.ts';
 import type { Fit } from '../../types/fitting/fit/index.ts';
-import { laidOutTupleOf } from '../../types/traits/fields/field-reads.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
 import type { Type } from '../../types/type/index.ts';
+import { tupleType } from '../../types/type/tuples.ts';
 
 /** How computing a part of an initializer went: computed, refused, or already in error. */
 export type Outcome =
@@ -141,12 +142,12 @@ function partsForm(
       return fittedPart(form.value, { from: form.member, to: unfolded(to) }, checker);
     case 'tuple': {
       // A declared tuple can exclude a value; the constant's slots follow its layout.
-      const value = laidOutTupleOf(from, checker.typeRules);
-      const target = laidOutTupleOf(to, checker.typeRules);
+      const value = laidOutElementsOf(from, checker.typeRules);
+      const target = laidOutElementsOf(to, checker.typeRules);
       if (value === undefined || target === undefined) {
         return undefined;
       }
-      const parts = conversionParts(checker, value, target);
+      const parts = conversionParts(checker, tupleType(value), tupleType(target));
       if (parts.kind !== 'tuple') {
         return undefined;
       }

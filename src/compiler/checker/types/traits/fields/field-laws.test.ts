@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { checkedApart, parameterTypesOf } from '../../../check.test-kit.ts';
 import { differenceOf, isTestable, meetOf, meetOfAll, unionOf } from '../../algebra/index.ts';
+import { laidOutElementsOf } from '../../algebra/layout.ts';
 import { universe } from '../../algebra/universe.test-kit.ts';
 import { typeKeys } from '../../identity/type-keys.ts';
 import { typeText } from '../../text/type-text.ts';
@@ -16,7 +17,6 @@ import { membersOf, type Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
 import { errorType, intType, stringType } from '../../type/primitives.ts';
 import { tupleType } from '../../type/tuples.ts';
-import { laidOutTupleOf } from './field-reads.ts';
 import { isKeyWithin } from './struct-keys.ts';
 
 const { rules, types } = universe();
@@ -27,7 +27,7 @@ const name = fc.constantFrom('x', 'y', 'v', 'n', 'put');
 /** `type`'s identity, or `-` for none. */
 const keyOf = (each: Type | undefined) => (each === undefined ? '-' : typeKeys.typeKey(each));
 const fieldOf = (of: Type, field: string) => rules.fieldType(of, literalType(field));
-const itemsOf = (of: Type) => laidOutTupleOf(of, rules)?.elements.map(keyOf);
+const itemsOf = (of: Type) => laidOutElementsOf(of, rules)?.map(keyOf);
 
 describe("a value's fields through its parts", () => {
   it("retains each open owner's exclusions when a meet contributes two key domains", () => {
