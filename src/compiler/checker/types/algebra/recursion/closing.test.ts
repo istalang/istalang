@@ -3,11 +3,13 @@
  * generated groups of recursive bodies (closing.test-kit.ts), two closed
  * types have one key exactly when a reference bisimulation says their unfoldings hold the same
  * values, a recursive union in a union counting as its members, normalized as any union's (§4.2);
- * and substituting into a closed type is closing the substituted bodies.
+ * substituting into a closed type is closing the substituted bodies; and a computed type closing
+ * leaves naming no node is reduced.
  */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import { bisimilar } from '../../identity/recursive-bisimulation.test-kit.ts';
 import { typeKeys } from '../../identity/type-keys.ts';
 import { substitute } from '../../parts/substitution.ts';
@@ -15,6 +17,7 @@ import type { ParameterKey, Type } from '../../type/index.ts';
 import { boolType, intType, stringType } from '../../type/primitives.ts';
 import { unionOf } from '../index.ts';
 import {
+  aliases,
   bodiesOf,
   closed,
   duplicated,
@@ -25,6 +28,7 @@ import {
   showingRules,
   shows,
 } from './closing.test-kit.ts';
+import { closeRecursive } from './closing.ts';
 
 /** The trait whose `Self` the parameter `self` is. */
 function traitOf(self: Type): ParameterKey {
@@ -86,6 +90,22 @@ describe('equi-recursive identity', () => {
       alone,
       alone,
     ]);
+  });
+
+  it('reduces a computed type over a body closing no cycle, which rebuilds in place', () => {
+    const forwarding: Type = {
+      kind: 'match',
+      declaration: aliases[3] ?? unreachable('No alias.'),
+      arguments: [{ kind: 'parameter', declaration: aliases[0] ?? open }],
+    };
+    const types = closeRecursive({
+      bodies: [{ kind: 'tuple', elements: [intType] }, forwarding],
+      placeholderOf: (type) =>
+        type.kind === 'parameter' && type.declaration === aliases[0] ? 0 : undefined,
+      labels: [undefined, undefined],
+      rules: { ...showingRules, matchType: () => stringType },
+    });
+    expect(types[1]).toBe(stringType);
   });
 
   it('keys two closed types alike exactly when their unfoldings are bisimilar', () => {
