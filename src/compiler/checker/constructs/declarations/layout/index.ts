@@ -77,11 +77,30 @@ function sameField(first: FieldMember, second: FieldMember): boolean {
 /** Whether two lists of fields name, type and declare their fields alike, in order. */
 const sameFields = sameItems<FieldMember>(sameField);
 
-/** Name order is fixed by syntax even while a field default is being checked. */
-const namedFields = new WeakMap<
-  DeclaredStruct,
-  readonly { readonly name: string; readonly field: DeclaredField }[]
->();
+/** A struct's field as written, and its position in declaration order. */
+interface NamedField {
+  readonly name: string;
+  readonly field: DeclaredField;
+  readonly declared: number;
+}
+
+const namedFields = new WeakMap<DeclaredStruct, readonly NamedField[]>();
+
+/**
+ * A struct's fields in name order, the one order its layout follows, fixed by syntax even while a
+ * field default is being checked.
+ */
+function namedFieldsOf(declaration: DeclaredStruct): readonly NamedField[] {
+  return memo(namedFields, declaration, () =>
+    inFieldOrder(
+      writtenFieldGroupOf(declaration).fields.map((field, declared) => ({
+        name: field.name.text,
+        field,
+        declared,
+      })),
+    ),
+  );
+}
 
 export class Layouts {
   readonly #checker: CheckerContext;
@@ -94,7 +113,7 @@ export class Layouts {
    */
   readonly #typed: EntryTable<CheckerNote, DeclaredField, FieldMember, FieldedDeclaration>;
   readonly #expansion: TypeExpansion;
-  /** Each struct's declared fields in name order, keyed by the declared list they sort. */
+  /** Each struct's typed fields in name order, keyed by the declared list they reorder. */
   readonly #laidOut = new WeakMap<readonly FieldMember[], readonly FieldMember[]>();
 
   constructor(checker: CheckerContext) {
@@ -146,7 +165,11 @@ export class Layouts {
       return undefined;
     }
     const typed = this.#fields.get(declaration);
-    const laidOut = memo(this.#laidOut, typed, () => inFieldOrder(typed));
+    const laidOut = memo(this.#laidOut, typed, () =>
+      namedFieldsOf(declaration).map(
+        ({ declared }) => typed[declared] ?? unreachable('A struct types each field it declares.'),
+      ),
+    );
     return this.#instantiated(declaration, laidOut, substitutionOf(type));
   }
 
@@ -165,12 +188,7 @@ export class Layouts {
       return undefined;
     }
     const { declaration } = type.entity;
-    const named = memo(namedFields, declaration, () =>
-      inFieldOrder(
-        writtenFieldGroupOf(declaration).fields.map((field) => ({ name: field.name.text, field })),
-      ),
-    );
-    return positioned(named, name, ({ field }) =>
+    return positioned(namedFieldsOf(declaration), name, ({ field }) =>
       this.#member(declaration, this.#typed.get(field, declaration), substitutionOf(type)),
     );
   }
