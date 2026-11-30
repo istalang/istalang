@@ -247,7 +247,7 @@ export type PackType = TypeParameterType | VariableType | ErrorType;
  * them by a key of its own (§11.2), a struct pattern's rest, whose struct maps each key it takes to
  * its field by one (§11.3), or a recursive alias, whose own uses inside its group's bodies stand
  * for the type being closed while the group closes
- * (constructs/declarations/aliases/recursive-bodies.ts), and nowhere else.
+ * (constructs/declarations/bodies/recursive-bodies.ts), and nowhere else.
  */
 export type ParameterKey =
   | TypeParameter

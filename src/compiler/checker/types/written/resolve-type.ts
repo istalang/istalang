@@ -86,7 +86,7 @@ interface Resolution extends Written {
 
 /**
  * A recursive group of bodies, aliases' and defaults', resolved to close it
- * (constructs/declarations/aliases/recursive-bodies.ts).
+ * (constructs/declarations/bodies/recursive-bodies.ts).
  */
 interface ClosingGroup {
   readonly owners: ReadonlySet<TypeAliasDeclaration | TypeParameter>;

@@ -1,8 +1,9 @@
 /**
- * Type aliases (§4.6) and associated types (§5.2), which are aliases too: each one's type,
- * resolved once in its module, its declaration's own parameters left open for each use to
- * substitute. One reaching itself where it would have to be known first, directly or through
- * others, is reported at each member of the cycle, which then stands for the error type.
+ * The types written as bodies: type aliases (§4.6), associated types (§5.2), which are aliases
+ * too, and type parameters' defaults (§8.1), each resolved once in its module, its declaration's
+ * own parameters (a default's, those before it) left open for each use to substitute. One reaching
+ * itself where it would have to be known first, directly or through others, is reported at each
+ * member of the cycle, which then stands for the error type.
  *
  * One naming itself only inside types built from others is recursive (body-recursion.ts): it
  * stands for the recursive type its group closes to, its parameters given for themselves
@@ -48,7 +49,7 @@ import { TypeMatchExpansion } from '../expansion/type-matches.ts';
 import { type BodyOwner, BodyRecursions } from './body-recursion.ts';
 import { RecursiveBodies, reportCycle } from './recursive-bodies.ts';
 
-export class Aliases implements TypeMatchQueries {
+export class Bodies implements TypeMatchQueries {
   readonly #checker: CheckerContext;
   readonly #moduleOf: (owner: AliasDeclaration | TypeParameter) => ModuleId;
   readonly #types: EntryTable<CheckerNote, AliasDeclaration, Type>;

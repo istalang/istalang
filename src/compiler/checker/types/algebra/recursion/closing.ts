@@ -4,7 +4,7 @@
  * however the aliases writing them are named or nested (equi-recursive identity).
  *
  * - A group of alias bodies closes together: each body resolved with a placeholder wherever a use
- *   of the group's aliases stands (constructs/declarations/aliases/recursive-bodies.ts). Their term
+ *   of the group's aliases stands (constructs/declarations/bodies/recursive-bodies.ts). Their term
  *   graph is minimized (../../identity/recursive-terms.ts), and each class holding a body, or a
  *   node of another graph a body reached, becomes a node: its body rebuilt from its representative
  *   term, a node's own type wherever a node is reached again, any other class rebuilt in place. So
