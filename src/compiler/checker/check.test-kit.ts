@@ -19,7 +19,7 @@ import type { Program } from '../program/program.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import type { Declaration } from '../syntax/declarations/index.ts';
 import { isModuleDirective } from '../syntax/declarations/module-directives.ts';
-import type { SyntaxNode, SyntaxTree } from '../syntax/tree/index.ts';
+import type { SyntaxTree } from '../syntax/tree/index.ts';
 import { extentIn, nodesUnder } from '../syntax/tree/traversal.ts';
 import { isWrittenType } from '../syntax/types/readings.ts';
 import type { Checker } from './check.ts';
@@ -80,7 +80,7 @@ export function reportedAt(key: string, files: Readonly<Record<string, string>>)
  * explains it: the error type means a mistake already reported, so every consumer stays silent
  * about it. A top-level item's error explains what reads as the error type in it, and in every
  * item naming it, directly or through others; an import's mistake, or one outside every item,
- * explains all.
+ * explains all. An item the parser couldn't read is the unread rest of the one before it.
  */
 export function unexplainedErrorTypes(text: string): readonly string[] {
   const program = stdProgramOf({ 'main.ista': text });
@@ -112,25 +112,12 @@ function explainedItems(
 ): ReadonlySet<Declaration> {
   const items = tree.root.items.filter((item): item is Declaration => item.kind !== 'Invalid');
   const named = new Map(items.map((item) => [item, itemsNamedIn(checker, module, tree, item)]));
-  const holds = (item: SyntaxNode, span: Span) => {
-    const extent = extentIn(tree, item);
-    return span.start <= extent.end && extent.start <= span.end;
-  };
-  // A mistake in an import, or outside every item, may explain what any item names. One in an
-  // item the parser couldn't read explains nothing elsewhere: what it lost is reported where named.
-  const loose = (span: Span) => {
-    const holder = tree.root.items.find((item) => holds(item, span));
-    return holder === undefined || isModuleDirective(holder);
-  };
-  if (errors.some(loose)) {
+  const owners = errors.map((span) => ownerOf(tree, span));
+  // A mistake in an import, or outside every item, may explain what any item names.
+  if (owners.some((owner) => owner === undefined || isModuleDirective(owner))) {
     return new Set(items);
   }
-  // A node the parser left missing or unread was reported by it, though maybe past the item.
-  const parsedShort = (item: Declaration) =>
-    nodesUnder(tree, item).some((node) => node.kind === 'Missing' || node.kind === 'Invalid');
-  const explained = new Set(
-    items.filter((item) => parsedShort(item) || errors.some((span) => holds(item, span))),
-  );
+  const explained = new Set(items.filter((item) => owners.includes(item)));
   for (let grew = true; grew; ) {
     grew = false;
     for (const item of items) {
@@ -144,6 +131,25 @@ function explainedItems(
     }
   }
   return explained;
+}
+
+/**
+ * The item `span`'s mistake belongs to: the one holding it, or for an item the parser couldn't
+ * read, the one before it, whose unread rest it is (`import Duration '/std/time'` reads as an
+ * import and an unread `'/std/time'`); undefined outside every item.
+ */
+function ownerOf(tree: SyntaxTree, span: Span): Declaration | undefined {
+  const { items } = tree.root;
+  const index = items.findIndex((item) => {
+    const extent = extentIn(tree, item);
+    return span.start <= extent.end && extent.start <= span.end;
+  });
+  const holder = items[index];
+  if (holder?.kind !== 'Invalid') {
+    return holder;
+  }
+  const before = items[index - 1];
+  return before?.kind === 'Invalid' ? undefined : before;
 }
 
 /** The items of `tree` that the named types written in `item` name. */
