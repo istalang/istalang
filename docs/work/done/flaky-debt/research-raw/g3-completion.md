@@ -1,7 +1,7 @@
 ---
 description: G3 research (B165, B207, B210, B104, B169, B64) — why the editor's corpus completion properties flake or fail, every failing site found by exhaustive sweeps on e9f9bb8c7, the six mechanisms behind them, the fix at the level owning each, and whether B64's skipped test comes back in the same work; read before planning or fixing these rows, completion's grammar or literal-field places, member completion, or the corpus completion tests
 owner: tech-lead
-status: active
+status: done
 last_verified: 2026-11-30
 last_updated: 2026-11-30
 tags: [flaky-debt, editor, completion, grammar, literal-field, member, expected-type, short-form, corpus-sweep]

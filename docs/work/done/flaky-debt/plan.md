@@ -1,7 +1,7 @@
 ---
 description: plan to fix the flaky tests and the checker-totality, completion, cut-name, recursive-closing and harness debt — read before working on any of tracker B24–B215 listed here
 owner: tech-lead
-status: active
+status: done # merged 2026-11-30
 applies_to: istalang
 last_verified: 2026-11-30
 last_updated: 2026-11-30

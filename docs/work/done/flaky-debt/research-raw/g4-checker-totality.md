@@ -1,7 +1,7 @@
 ---
 description: G4 research — why the checker throws, overflows or hangs on self-referential or broken programs (B35, B48, B50, B188, B193, B194, B197, B198, B199, B204), the mechanism behind each, and the fix plan with partition, sizes, red tests and spec decisions; read before fixing any of these items or adding a cycle stand-in to an entry table
 owner: tech-lead
-status: active
+status: done
 applies_to: istalang
 last_verified: 2026-11-30
 last_updated: 2026-11-30

@@ -1,7 +1,7 @@
 ---
 description: G4b addendum to g4. Designs for decisions 1, 5 and 6 (P5b), which the human turned from "reject" into "accept". Covers a default naming its own declaration, an associated bound naming itself through Self, and implied constraints keeping alias-body reach. Also covers the shared groundwork, how they fit the rest of WS1, ordering against P2 and P5a, spec text, sizes and red-first tests. Read before planning or implementing P5b.
 owner: tech-lead
-status: active
+status: done
 applies_to: istalang
 last_verified: 2026-11-30
 last_updated: 2026-11-30

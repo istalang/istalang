@@ -1,7 +1,7 @@
 ---
 description: cold phase review of flaky-debt P1 (cut names, B137 B167 B206 B211) — read before merging P1 or touching the "already explained → silent" contract
 owner: reviewer
-status: active
+status: done
 applies_to: istalang
 last_verified: 2026-11-30
 last_updated: 2026-11-30

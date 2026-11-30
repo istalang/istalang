@@ -1,7 +1,7 @@
 ---
 description: human's spec decisions for the checker's self-referential declarations (P5b of flaky-debt) — read before changing type-parameter defaults, member unions, bounds, associated bounds or implied constraints
 owner: tech-lead
-status: active
+status: done
 applies_to: istalang
 last_verified: 2026-11-30
 last_updated: 2026-11-30

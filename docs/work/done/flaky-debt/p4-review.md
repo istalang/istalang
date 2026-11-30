@@ -1,7 +1,7 @@
 ---
 description: phase review of flaky-debt P4 (harness, bare variants: B215 B179 B93 B24 B121 B34), diff 670041387..67107fbcc — read before fixing P4 or merging it
 owner: reviewer
-status: active
+status: done
 applies_to: istalang
 last_verified: 2026-11-30
 last_updated: 2026-11-30

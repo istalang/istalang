@@ -1,7 +1,7 @@
 ---
 description: review of Q163 (one representation for "already reported" in the checker), 5e90c7a2c..d056e3adb — read before reworking the reported-bound or cut-short-pattern paths
 owner: flaky-debt
-status: active
+status: done
 applies_to: src/compiler/checker
 last_verified: 2026-11-30
 last_updated: 2026-11-30

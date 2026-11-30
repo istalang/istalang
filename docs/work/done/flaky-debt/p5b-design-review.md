@@ -1,7 +1,7 @@
 ---
 description: cold review of the P5b design (g4b-accept-designs.md at 670041387) against the code and decisions.md — stand-in semantics, placeholder punning, unprototyped tables, stale text; read before implementing P5b
 owner: reviewer
-status: active
+status: done
 applies_to: istalang
 last_verified: 2026-11-30
 last_updated: 2026-11-30

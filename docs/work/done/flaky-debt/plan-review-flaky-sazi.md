@@ -1,7 +1,7 @@
 ---
 description: cold plan review of flaky-debt (plan.md, decisions.md, research-raw) against the code at 3be0e8344 — read before revising the plan or starting P3, P4 or P5b
 owner: tech-lead
-status: active
+status: done
 applies_to: istalang
 last_verified: 2026-11-30
 last_updated: 2026-11-30

@@ -1,7 +1,7 @@
 ---
 description: G1 research (B137, B167, B206, B211) — why `cut-names.test.ts` "is reported by the parser alone" flakes, every currently failing cut found by an exhaustive sweep, the four mechanisms behind them and the fix at the level owning each; read before planning or fixing these rows, the cut-names property, or how the checker stays silent on a name the parser reported missing
 owner: tech-lead
-status: active
+status: done
 last_verified: 2026-11-30
 last_updated: 2026-11-30
 tags: [flaky-debt, checker, parser, recovery, cut-names, speculation, constants, closures]

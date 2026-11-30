@@ -1,7 +1,7 @@
 ---
 description: cold plan review of flaky-debt (plan.md at 3be0e8344) — findings on the partitions' contracts, P5b's unresearched designs, test policy and acceptance; read before revising the plan or forking its partitions
 owner: reviewer
-status: active
+status: done
 applies_to: istalang
 last_verified: 2026-11-30
 last_updated: 2026-11-30

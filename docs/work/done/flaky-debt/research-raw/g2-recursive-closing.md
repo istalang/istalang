@@ -1,7 +1,7 @@
 ---
 description: G2 research. Why "substitutes then closes as it closes then substitutes" fails at random seeds (B152, B164, B205, B212), the one root cause in recursive closing, and the fix plan.
 owner: tech-lead
-status: active
+status: done
 applies_to: checker
 last_verified: 2026-11-30
 last_updated: 2026-11-30

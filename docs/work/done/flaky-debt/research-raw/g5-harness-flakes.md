@@ -1,7 +1,7 @@
 ---
 description: G5 research (B215, B179, B93, B34, B24/B121) — what each test-harness flake really is, reproduced, and the fix at the level that owns it; read before planning or fixing these rows or any wall-clock, GC-timing or bench-precondition test
 owner: tech-lead
-status: active
+status: done
 last_verified: 2026-11-30
 last_updated: 2026-11-30
 tags: [flaky-debt, testing, timing, gc, benchmarks, rename, binder]
