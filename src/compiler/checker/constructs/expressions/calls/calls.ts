@@ -58,6 +58,7 @@ import {
 } from '../../../resolution/calls/resolve/index.ts';
 import { staticTargetOf } from '../../../resolution/choosing/argument-homes.ts';
 import { callableThrough, staticCandidates } from '../../../resolution/choosing/candidates.ts';
+import { valuedMember } from '../../../resolution/choosing/members/member-clashes.ts';
 import { mentionsError } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -65,13 +66,7 @@ import { errorType } from '../../../types/type/primitives.ts';
 import { accessOwner, namedType } from '../../../types/written/names/named-types.ts';
 import { namedCandidates } from '../access/function-values/named-candidates.ts';
 import { insideOptional } from '../access/inside-optional.ts';
-import {
-  keyMissed,
-  missedStatic,
-  readsNothing,
-  recordFieldRead,
-  valuedMember,
-} from '../access/member-access.ts';
+import { keyMissed, missedStatic, readsNothing, recordFieldRead } from '../access/member-access.ts';
 import { stoppedOperation } from '../stopped-operations.ts';
 import { checkVariantCall } from '../structs/variants.ts';
 import { writtenArgument } from './call-arguments.ts';

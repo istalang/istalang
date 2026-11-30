@@ -14,10 +14,10 @@ import type { StringLiteral } from '../../syntax/expressions/literals/literals.t
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
-import { valuedMember } from '../constructs/expressions/access/member-access.ts';
 import type { CheckerContext } from '../contexts/context.ts';
 import { bodyHolding } from '../contexts/passes/holding-body.ts';
 import { signatureOf } from '../resolution/choosing/choice.ts';
+import { valuedMember } from '../resolution/choosing/members/member-clashes.ts';
 import { membersNamed, methodsNamed } from '../resolution/choosing/members/member-meaning.ts';
 import type { Denotation, JoinedBody, LookupQueries } from '../surface/denotation.ts';
 import { heldTypes } from '../types/properties/value-walk.ts';

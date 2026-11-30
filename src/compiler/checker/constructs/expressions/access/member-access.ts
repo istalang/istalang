@@ -13,8 +13,9 @@
  *   (proposal 19, Rule 2). A value of an enum its tests left some variants alone has the fields all
  *   of those have with one type, read-only (Rule 3). A name on a type means one member (§5.2): a
  *   use finding a getter beside a field, or beside a method taking the receiver, is reported where
- *   it is used (`readClash`, `callClash`), the getters and methods counted being those taking the
- *   receiver, and so is any member beside a keyed index taking the name.
+ *   it is used, the getters and methods counted being those taking the receiver, and so is any
+ *   member beside a keyed index taking the name
+ *   (resolution/choosing/members/member-clashes.ts).
  * - A member qualified by a namespace or a type is what it names there: a variant, a function as
  *   a value, a constant; a type's member naming nothing is no static function of it. One cut
  *   short or not exported was reported already, so it reads as nothing (`readsNothing`).
@@ -35,10 +36,8 @@ import {
   keyedIndexes,
   keyNamesOf,
 } from '../../../resolution/choosing/members/keyed-indexes.ts';
-import {
-  membersNamed,
-  type NamedMembers,
-} from '../../../resolution/choosing/members/member-meaning.ts';
+import { readClash } from '../../../resolution/choosing/members/member-clashes.ts';
+import { membersNamed } from '../../../resolution/choosing/members/member-meaning.ts';
 import type { FieldRead, FieldReading, FoundField } from '../../../surface/fields/checked-field.ts';
 import { namedStorage } from '../../../surface/fields/checked-field.ts';
 import { optionalInner } from '../../../types/identity/identity.ts';
@@ -121,112 +120,6 @@ export function checkMemberAccess(
       checkerDiagnostics.unknownField(node.member.span, typeText(type), node.member.text),
   );
   return errorType;
-}
-
-/**
- * What gives `x.name` a value to read: the field, else a getter, else a keyed index; none for
- * methods alone.
- */
-export function valuedMember({
-  field,
-  getters,
-  keyed,
-}: NamedMembers): 'field' | 'getter' | 'keyed' | undefined {
-  if (field !== undefined) {
-    return 'field';
-  }
-  if (getters.met.length > 0) {
-    return 'getter';
-  }
-  return keyed.length > 0 ? 'keyed' : undefined;
-}
-
-/** What `x.name` names among the members of its receiver: a field, a getter or a method taking it. */
-function memberKind({
-  field,
-  getters,
-  methods,
-}: NamedMembers): 'field' | 'getter' | 'method' | undefined {
-  if (field !== undefined) {
-    return 'field';
-  }
-  if (getters.met.length > 0) {
-    return 'getter';
-  }
-  return methods.met.length > 0 ? 'method' : undefined;
-}
-
-/**
- * Why reading `x.name` means two things on its receiver (§5.2): a field and a getter, any member
- * and a keyed index taking the name, or a getter beside a method taking the receiver; a read reads
- * a field whatever methods share its name.
- */
-function readClash(
-  name: Identifier,
-  receiver: Type,
-  members: NamedMembers,
-): Diagnostic<AnchoredSpan> | undefined {
-  const clash =
-    fieldBesideGetter(name, receiver, members) ?? keyedBesideMember(name, receiver, members);
-  return clash ?? (members.field === undefined ? besideMethod(name, receiver, members) : undefined);
-}
-
-/**
- * Why calling `x.name(…)` means two things on its receiver: a field and a getter, any member and a
- * keyed index taking the name, or a field or a getter beside a method taking the receiver, which
- * the call could call as well (§5.2, §6.2).
- */
-export function callClash(
-  name: Identifier,
-  receiver: Type,
-  members: NamedMembers,
-): Diagnostic<AnchoredSpan> | undefined {
-  return (
-    fieldBesideGetter(name, receiver, members) ??
-    keyedBesideMember(name, receiver, members) ??
-    besideMethod(name, receiver, members)
-  );
-}
-
-/** Why a keyed index taking `name` stands beside a member of the name (§5.2, §10.2). */
-function keyedBesideMember(
-  name: Identifier,
-  receiver: Type,
-  members: NamedMembers,
-): Diagnostic<AnchoredSpan> | undefined {
-  if (members.keyed.length === 0) {
-    return undefined;
-  }
-  const member = memberKind(members);
-  return member === undefined
-    ? undefined
-    : checkerDiagnostics.keyedOrMember(name.span, typeText(receiver), name.text, member);
-}
-
-function fieldBesideGetter(
-  name: Identifier,
-  receiver: Type,
-  { field, getters }: NamedMembers,
-): Diagnostic<AnchoredSpan> | undefined {
-  return field !== undefined && getters.met.length > 0
-    ? checkerDiagnostics.fieldOrGetter(name.span, typeText(receiver), name.text)
-    : undefined;
-}
-
-/**
- * Why the field or getter `members` give `x.name` stands beside a method of the name taking the
- * receiver; a keyed index beside one is `keyedBesideMember`'s.
- */
-function besideMethod(
-  name: Identifier,
-  receiver: Type,
-  members: NamedMembers,
-): Diagnostic<AnchoredSpan> | undefined {
-  const valued = valuedMember(members);
-  const beside = valued !== undefined && valued !== 'keyed' && members.methods.met.length > 0;
-  return beside
-    ? checkerDiagnostics.fieldOrMethod(name.span, typeText(receiver), name.text, valued)
-    : undefined;
 }
 
 /**
