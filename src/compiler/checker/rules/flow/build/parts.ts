@@ -30,7 +30,7 @@ import type {
 } from '../../../surface/patterns/checked-pattern.ts';
 import type { ArrayStep, PartStep } from '../../../surface/patterns/checked-steps.ts';
 import type { PatternTest } from '../../../surface/patterns/checked-tests.ts';
-import { laidOutTupleOf } from '../../../types/traits/fields/field-reads.ts';
+import { laidOutElementsOf } from '../../../types/algebra/layout.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { literalType } from '../../../types/type/literals.ts';
 import { boolType, intType } from '../../../types/type/primitives.ts';
@@ -183,7 +183,7 @@ function partTypeAt(
   within: Type | undefined,
 ): Type | undefined {
   if (typeof step === 'number') {
-    return within && laidOutTupleOf(within, builder.inputs.checker.typeRules)?.elements[step];
+    return within && laidOutElementsOf(within, builder.inputs.checker.typeRules)?.[step];
   }
   switch (step.kind) {
     case 'field':

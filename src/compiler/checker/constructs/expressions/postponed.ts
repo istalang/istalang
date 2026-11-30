@@ -28,6 +28,7 @@ import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { bodySite } from '../../contexts/use-site.ts';
 import { settlingAt } from '../../resolution/conformance/conformance.ts';
 import type { FunctionNaming } from '../../surface/calls/call-sites.ts';
+import { laidOutElementsOf } from '../../types/algebra/layout.ts';
 import type { Admits } from '../../types/fitting/expected.ts';
 import {
   builtFrom,
@@ -35,7 +36,6 @@ import {
   expectedFunction,
   takingUnfolded,
 } from '../../types/fitting/expected.ts';
-import { laidOutTupleOf } from '../../types/traits/fields/field-reads.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive } from '../../types/type/primitives.ts';
@@ -173,8 +173,7 @@ function formAdmits(context: BodyContext, node: Expression, expected: Type): Adm
     case 'Tuple':
       // Laid out as a tuple, as a difference over one is (Rule 6), it takes a tuple too.
       return (member) =>
-        laidOutTupleOf(unfolded(member), checker.typeRules)?.elements.length ===
-        node.elements.length;
+        laidOutElementsOf(unfolded(member), checker.typeRules)?.length === node.elements.length;
     default:
       return undefined;
   }

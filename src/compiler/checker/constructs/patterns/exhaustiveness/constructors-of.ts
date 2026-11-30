@@ -13,21 +13,21 @@
 
 import type { AlgebraRules } from '../../../types/algebra/algebra-rules.ts';
 import { isTestedNow, membersSharing } from '../../../types/algebra/index.ts';
+import { laidOutElementsOf } from '../../../types/algebra/layout.ts';
 import { isBelow, isEmpty } from '../../../types/algebra/questions.ts';
 import { mustHold } from '../../../types/type/answers.ts';
 import { outerLayoutOf } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { literalType } from '../../../types/type/literals.ts';
-import { tupleElements } from '../../../types/type/tuples.ts';
 import type { NominalVariant } from '../../../types/type/type-rules.ts';
 
 /**
  * What exhaustiveness splits a type into: a union's members, `Bool`'s two literals, a literal's one
  * value, an enum's variants holding a value (Rule 8), a struct's, a shape's or a tuple's one constructor, a
- * member parameter's union's (§8.1), each instantiation making its value one member's, a
- * difference's left side's, which its value is laid out as (Rule 6); else it is open (`Int`,
- * `String`, an `any` type, a type parameter, a meet over one), and only a pattern taking anything
- * covers it.
+ * meet's laid out as a tuple too, a member parameter's union's (§8.1), each instantiation making
+ * its value one member's, a difference's left side's, which its value is laid out as (Rule 6); else
+ * it is open (`Int`, `String`, an `any` type, a type parameter, any other meet over one), and only a
+ * pattern taking anything covers it.
  */
 export function constructorsOf(type: Type, rules: AlgebraRules): Constructors {
   const ranged = rules.memberUnionOf(type);
@@ -42,6 +42,10 @@ export function constructorsOf(type: Type, rules: AlgebraRules): Constructors {
       return constructorsOf(outerLayoutOf(type), rules);
     case 'literal':
       return { kind: 'members', members: [type] };
+    case 'meet': {
+      const items = laidOutElementsOf(type, rules);
+      return items === undefined ? { kind: 'open' } : { kind: 'tuple', items };
+    }
     case 'tuple':
       return { kind: 'tuple', items: type.elements };
     case 'primitive':
@@ -127,7 +131,7 @@ export function constructorsTaken<R extends object>(
     case 'tuple':
       return alternatives(
         membersSharing(part, taking, rules).flatMap((member) => {
-          const items = tupleElements(member);
+          const items = laidOutElementsOf(member, rules);
           if (items === undefined || items.length !== split.items.length || items.length === 0) {
             return [];
           }

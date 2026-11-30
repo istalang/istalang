@@ -5,6 +5,7 @@ import type { AnchoredSpan } from '../../../../../syntax/tree/positions.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { itemField } from '../../../../surface/fields/struct-items.ts';
 import type { FieldStep, PartStep } from '../../../../surface/patterns/checked-steps.ts';
+import { laidOutElementsOf } from '../../../../types/algebra/layout.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
 import { unfolded } from '../../../../types/type/computed-types.ts';
 import type { FieldMember, Type } from '../../../../types/type/index.ts';
@@ -15,22 +16,23 @@ import { otherTypeNamed, type ValuePart } from './parts.ts';
 import type { Reporting } from './taking.ts';
 
 /**
- * The `count` elements of `part`, a tuple of that many or a recursive type unfolding to one
- * (§4.6), at `span`; each of the error type, after a report, when it is anything else.
+ * The `count` elements of `part`, laid out as a tuple of that many (`laidOutElementsOf`), a
+ * recursive type unfolding to one (§4.6) or a meet with one among its parts, at `span`; each of the
+ * error type, after a report, when it is anything else.
  */
 export function elementParts<Step extends PartStep>(
-  taking: Pick<Reporting, 'report'>,
+  taking: Reporting,
   part: ValuePart<Step | number>,
   count: number,
   span: AnchoredSpan,
 ): readonly ValuePart<Step | number>[] {
-  const type = unfolded(part.type);
-  const fits = type.kind === 'error' || (type.kind === 'tuple' && type.elements.length === count);
-  if (!fits) {
-    taking.report(checkerDiagnostics.tupleArity(span, count, typeText(type)));
+  const elements = laidOutElementsOf(part.type, taking.context.checker.typeRules);
+  const fits = elements?.length === count;
+  if (!fits && part.type.kind !== 'error') {
+    taking.report(checkerDiagnostics.tupleArity(span, count, typeText(unfolded(part.type))));
   }
   return Array.from({ length: count }, (_, index) => ({
-    type: type.kind === 'tuple' && fits ? (type.elements[index] ?? errorType) : errorType,
+    type: (fits && elements[index]) || errorType,
     path: [...part.path, index],
   }));
 }

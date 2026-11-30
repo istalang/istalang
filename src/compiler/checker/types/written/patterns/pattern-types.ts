@@ -29,6 +29,7 @@ import { boundTypeEntity } from '../../../../binder/entities/types.ts';
 import type { TypeAliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { Checker } from '../../../check.ts';
 import type { AlgebraRules } from '../../algebra/algebra-rules.ts';
+import { laidOutElementsOf } from '../../algebra/layout.ts';
 import { coverJudged } from '../../algebra/patterns/coverage.ts';
 import { sameNormalForm } from '../../identity/identity.ts';
 import { outerLayoutOf, unfoldRecursive } from '../../type/computed-types.ts';
@@ -39,7 +40,6 @@ import {
   typeParameterOf,
 } from '../../type/index.ts';
 import { isPrimitive } from '../../type/primitives.ts';
-import { tupleElements } from '../../type/tuples.ts';
 import { arrayElement } from '../../type/well-known.ts';
 import { type Aliases, entityType } from '../names/named-types.ts';
 
@@ -261,10 +261,11 @@ type PatternKind =
 
 /**
  * The members a pattern of `pattern`'s kind selects, as `PatternKind` says, each read as it is taken
- * apart (`outerLayoutOf`): a recursive type as what it unfolds to (§4.6), a difference as its left side.
+ * apart (`outerLayoutOf`): a recursive type as what it unfolds to (§4.6), a difference as its left
+ * side; a tuple pattern's as the tuple it is laid out as (`laidOutElementsOf`), a meet's included.
  */
 export function kindMembers(
-  checker: Pick<Checker, 'wellKnownType' | 'fieldNamed'>,
+  checker: Pick<Checker, 'wellKnownType' | 'fieldNamed' | 'typeRules'>,
   pattern: PatternKind,
   members: readonly Type[],
 ): readonly Type[] {
@@ -272,13 +273,13 @@ export function kindMembers(
 }
 
 function isOfKind(
-  checker: Pick<Checker, 'wellKnownType' | 'fieldNamed'>,
+  checker: Pick<Checker, 'wellKnownType' | 'fieldNamed' | 'typeRules'>,
   pattern: PatternKind,
   member: Type,
 ): boolean {
   switch (pattern.kind) {
     case 'tuple':
-      return tupleElements(member)?.length === pattern.count;
+      return laidOutElementsOf(member, checker.typeRules)?.length === pattern.count;
     case 'array':
       return arrayElement(checker, member) !== undefined;
     default:
