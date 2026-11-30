@@ -10,6 +10,7 @@ import { exactInputKey } from '../../input.ts';
 import type { BodyAnalysis } from '../body.ts';
 import type { At, Bound } from './bindings.ts';
 import type { NodeId } from './node-numbering.ts';
+import type { InputSlot } from './nodes.ts';
 import { carryPaths, endPathsFrom, endPathsThrough } from './paths.ts';
 
 type Change =
@@ -79,20 +80,29 @@ function copyValue(
   }
 }
 
-/** A write to caller-visible storage is observable independently of any newly reachable value. */
+/** A write to a variable starting as an input reassigns that input. */
 function recordReassignment(analysis: BodyAnalysis, variable: NodeId): void {
-  const { nodes } = analysis;
-  if (!analysis.recording || nodes.flow.values[variable]?.kind !== 'variable') {
+  if (analysis.nodes.flow.values[variable]?.kind !== 'variable') {
     return;
   }
-  for (const { input, node, value } of nodes.inputs) {
-    const external =
-      (input.kind === 'parameter' && analysis.references.has(value)) ||
-      input.kind === 'cell' ||
-      (input.kind === 'global' && nodes.isCellNode(node));
-    if (variable === value && external) {
-      analysis.reassigns.set(exactInputKey(input), input);
+  for (const slot of analysis.nodes.inputs) {
+    if (slot.value === variable) {
+      recordWrite(analysis, slot);
     }
+  }
+}
+
+/**
+ * A write to caller-visible storage, a reference parameter, a captured cell or a global, is
+ * observable independently of any newly reachable value.
+ */
+function recordWrite(analysis: BodyAnalysis, { input, value }: InputSlot): void {
+  const callerVisible =
+    input.kind === 'cell' ||
+    input.kind === 'global' ||
+    (input.kind === 'parameter' && analysis.references.has(value));
+  if (analysis.recording && callerVisible) {
+    analysis.reassigns.set(exactInputKey(input), input);
   }
 }
 
@@ -123,11 +133,10 @@ export function cellMayChange(at: At, cell: NodeId): void {
     if (variable !== undefined) {
       changeValue(at, variable, { kind: 'mutation' });
     }
-    if (analysis.recording && variable === undefined) {
-      const slot = analysis.nodes.inputs.find(({ node }) => node === each);
-      if (slot?.input.kind === 'global') {
-        analysis.reassigns.set(exactInputKey(slot.input), slot.input);
-      }
+    const slot =
+      variable === undefined ? analysis.nodes.inputs.find(({ node }) => node === each) : undefined;
+    if (slot !== undefined) {
+      recordWrite(analysis, slot);
     }
   }
 }
