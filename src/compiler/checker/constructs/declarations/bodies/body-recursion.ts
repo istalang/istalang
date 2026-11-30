@@ -23,7 +23,8 @@
  *   use leaving the parameter out refers to the default, standing where its declaration puts the
  *   parameter (guarded for a nominal type's or a trait's argument), so `struct Tag<T = Array<Tag>>`
  *   closes as `type D = Array<Tag<D>>` would. The rules above hold of it alike, with its earlier
- *   parameters as its own; one reached again unguarded is a default reaching itself (5112).
+ *   parameters as its own, irregular as 5142; one reached again unguarded is a default reaching
+ *   itself (5112).
  */
 
 import { nodesReachedFrom } from '../../../../../foundation/structures/graphs/reachable.ts';

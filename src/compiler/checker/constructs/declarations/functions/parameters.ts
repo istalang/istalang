@@ -201,7 +201,8 @@ export class Parameters {
    * Whether `declaration`'s defaults end: each call they make while they compute, leaving
    * parameters to defaults, runs those defaults too, so a cycle of them answers no, for each of its
    * members alone, reported; what a callee answers is not read, so a function only calling into a
-   * cycle answers yes, the cycle reported at its members.
+   * cycle answers yes, the cycle reported at its members. It computes only yes: no is the cycle's
+   * stand-in, which every member of the cycle keeps as its answer.
    */
   #endsOf(declaration: FunctionDeclaration): boolean {
     const checked = this.#checkedDefaults(declaration);
