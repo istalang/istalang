@@ -125,7 +125,12 @@ function explainedItems(
   if (errors.some(loose)) {
     return new Set(items);
   }
-  const explained = new Set(items.filter((item) => errors.some((span) => holds(item, span))));
+  // A node the parser left missing or unread was reported by it, though maybe past the item.
+  const parsedShort = (item: Declaration) =>
+    nodesUnder(tree, item).some((node) => node.kind === 'Missing' || node.kind === 'Invalid');
+  const explained = new Set(
+    items.filter((item) => parsedShort(item) || errors.some((span) => holds(item, span))),
+  );
   for (let grew = true; grew; ) {
     grew = false;
     for (const item of items) {
