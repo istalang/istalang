@@ -7,7 +7,6 @@
  * "parsed all of it" from "stopped early".
  */
 
-import { specExamples } from '../../../test/corpus/spec-examples.ts';
 import { soupOf } from '../../../test/soup.ts';
 import { type Reported, reportedIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
@@ -51,14 +50,6 @@ export function parseText(text: string): SyntaxTree {
   const source = createSourceText('example.ista', text);
   return parse(source, scan(source));
 }
-
-/**
- * The spec's module examples that parse clean as written: not those eliding code with `…`, nor
- * those holding `...` as a placeholder, which only parsing tells from a spread.
- */
-export const cleanModuleExamples = specExamples.filter(
-  (example) => example.form === 'module' && parseText(example.code).diagnostics.length === 0,
-);
 
 export function parseAs(category: Category, text: string): Parsed {
   const source = createSourceText('test.ista', text);

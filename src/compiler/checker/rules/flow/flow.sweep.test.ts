@@ -15,7 +15,7 @@ import { runPrograms } from '../../../../../test/corpus/programs.ts';
 import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { diagnoseModule } from '../../../compile.ts';
-import { cleanModuleExamples } from '../../../parser/parse.test-kit.ts';
+import { cleanModuleExamples } from '../../../parser/clean-examples.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';

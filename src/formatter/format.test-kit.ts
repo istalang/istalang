@@ -5,6 +5,7 @@
 
 import { corpusFiles } from '../../test/corpus/programs.ts';
 import { specExamples } from '../../test/corpus/spec-examples.ts';
+import { parsesClean } from '../compiler/parser/clean-examples.test-kit.ts';
 import { parseText } from '../compiler/parser/parse.test-kit.ts';
 import { scan } from '../compiler/parser/parse.ts';
 import {
@@ -33,7 +34,7 @@ export const lines = (...text: readonly string[]): string => `${text.join('\n')}
 export const formattableInputs: readonly { readonly name: string; readonly text: string }[] = [
   ...corpusFiles,
   ...specExamples.map(({ document, line, code }) => ({ name: `${document}:${line}`, text: code })),
-].filter(({ text }) => parseText(text).diagnostics.length === 0);
+].filter(({ text }) => parsesClean(text));
 
 /**
  * Acceptance 1–3 for `text` (formatter.md): what its format re-parses to (diagnostics, tree,
