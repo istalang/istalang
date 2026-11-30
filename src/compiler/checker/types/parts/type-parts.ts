@@ -12,7 +12,7 @@
 
 import { mappedItems } from '../../../../foundation/structures/equality.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
-import { normalFormFrom } from '../algebra/index.ts';
+import { normalFormFrom } from '../algebra/normal-forms.ts';
 import { mapRecursive } from '../algebra/recursion/index.ts';
 import { mappedAsWritten } from '../type/alias-uses.ts';
 import { reducedComputed } from '../type/computed-reduction.ts';
