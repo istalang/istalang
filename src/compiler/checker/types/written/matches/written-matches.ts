@@ -87,7 +87,7 @@ export function asWrittenInMatch(
   node: NamedType,
   type: Type | undefined,
 ): Type | undefined {
-  if (type?.kind !== 'parameter' || typeParameterOf(type) === undefined) {
+  if (type?.kind !== 'parameter') {
     return type;
   }
   const found = structCaseOf(treeOf(written), node);
@@ -95,7 +95,8 @@ export function asWrittenInMatch(
     found === undefined ? undefined : written.checker.typeMatches.typeMatchOf(found.alias);
   const pattern = form?.cases.find((each) => each.node === found?.node)?.pattern;
   if (
-    form?.subjectParameter !== type.declaration ||
+    form?.subjectParameter === undefined ||
+    form.subjectParameter !== typeParameterOf(type) ||
     pattern?.kind !== 'struct' ||
     found === undefined
   ) {

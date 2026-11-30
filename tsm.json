@@ -510,8 +510,9 @@
       "src/compiler/checker/types/type/type-children.ts=11",
       // The cursor's regions, one shape per kind side by side: a new kind is one more constructor here.
       "src/compiler/parser/cursor/regions.ts=11",
-      // The Type union, its variants and their constructors: normalized at construction, in one place.
-      "src/compiler/checker/types/type/index.ts=46",
+      // The Type union, its variants and their constructors: normalized at construction, in one place;
+      // a type parameter read as itself and as what a variable stands for are two questions, two readers.
+      "src/compiler/checker/types/type/index.ts=47",
       // One rule (§5.2, §5.3): fields read as one function's parameters, beside the written rows
       // they come from, all of them, a struct's one or a variant's by name.
       "src/compiler/syntax/declarations/field-defaults.ts=11",

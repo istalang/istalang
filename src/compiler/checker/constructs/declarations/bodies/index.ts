@@ -161,10 +161,11 @@ export class Bodies implements TypeMatchQueries {
     const module = this.#moduleOf(alias);
     const parameters = this.#parametersOf(alias);
     const subject = checker.resolveType(module, body.subject);
-    const subjectDeclaration = subject.kind === 'parameter' ? typeParameterOf(subject) : undefined;
-    const subjectParameter = typeParametersOf(parameters).find(
-      (each) => each === subjectDeclaration,
-    );
+    const subjectDeclaration = typeParameterOf(subject);
+    const subjectParameter =
+      subjectDeclaration === undefined
+        ? undefined
+        : typeParametersOf(parameters).find((each) => each === subjectDeclaration);
     const cases = body.cases.flatMap((node): CaseForm[] => {
       if (node.kind !== 'TypeCase') {
         return [];

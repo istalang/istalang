@@ -99,7 +99,7 @@ function keyedIndexOf(
     candidate.requirement?.substitution,
   );
   const keyType = takesReceiverAndKey(parameters) ? parameters[1]?.type : undefined;
-  const key = keyType?.kind === 'parameter' ? typeParameterOf(keyType) : undefined;
+  const key = keyType === undefined ? undefined : typeParameterOf(keyType);
   const union = key && declaredMemberUnionOf(checker, key);
   const inference = union && metSelfInference(checker, candidate, receiver);
   if (key === undefined || union === undefined || inference === undefined) {

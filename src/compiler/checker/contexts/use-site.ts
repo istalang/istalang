@@ -16,7 +16,7 @@ import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { functionCallsWithin } from '../surface/calls/call-walks.ts';
 import type { FunctionCall, Witnesses } from '../surface/calls/resolved-call.ts';
 import { type Substitution, substitutionFor } from '../types/parts/substitution.ts';
-import type { Type } from '../types/type/index.ts';
+import { type Type, typeParameterOf } from '../types/type/index.ts';
 import type { CheckerContext, Instantiable } from './context.ts';
 
 export interface UseSite {
@@ -109,9 +109,8 @@ export function useSite(checker: CheckerContext, module: ModuleId, at: AnchoredS
 /** The type parameter `type` is, when `site` takes it as meeting every bound. */
 export function meetingEveryBoundAt(site: UseSite, type: Type): TypeParameter | undefined {
   const declaration =
-    type.kind === 'parameter' && type.within === undefined ? type.declaration : undefined;
-  return declaration?.kind === 'TypeParameter' &&
-    site.meetingEveryBound?.includes(declaration) === true
+    type.kind === 'parameter' && type.within === undefined ? typeParameterOf(type) : undefined;
+  return declaration !== undefined && site.meetingEveryBound?.includes(declaration) === true
     ? declaration
     : undefined;
 }
