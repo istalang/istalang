@@ -101,14 +101,19 @@ export class Parameters {
   readonly #unit: ParameterUnit;
   /** Each function's parameters; a function's whose defaults reach them stand as written. */
   readonly #types: EntryTable<CheckerNote, FunctionDeclaration, readonly SignatureParameter[]>;
-  /** The defaults of a function whose parameters all declare their types. */
-  readonly #defaults: EntryTable<CheckerNote, FunctionDeclaration, CheckedBody>;
+  /** The defaults of a function whose parameters all declare their types; none in a cycle. */
+  readonly #defaults: EntryTable<CheckerNote, FunctionDeclaration, CheckedBody | undefined>;
   /** Types and defaults together, for a function whose types wait on a default. */
   readonly #together: EntryTable<CheckerNote, FunctionDeclaration, Checked>;
 
   constructor(unit: ParameterUnit) {
     this.#unit = unit;
     const { checker } = unit;
+    const reportMember = (member: FunctionDeclaration) =>
+      checker.report(
+        checker.moduleOf(member),
+        checkerDiagnostics.defaultCycle(member.name.span, member.name.text),
+      );
     this.#types = checker.entries.table({
       name: 'parameters',
       compute: (declaration) =>
@@ -119,16 +124,15 @@ export class Parameters {
       cyclic: {
         standIn: (declaration) =>
           writtenParameters(checker, checker.moduleOf(declaration), declaration),
-        reportMember: (member) =>
-          checker.report(
-            checker.moduleOf(member),
-            checkerDiagnostics.defaultCycle(member.name.span, member.name.text),
-          ),
+        reportMember,
       },
     });
+    // A default reaching its own function's defaults, `retries = o.retries` for a constant `o`
+    // built by the struct, has nothing checked to read: readers take none, as for no defaults.
     this.#defaults = checker.entries.table({
       name: 'parameter defaults',
-      compute: (declaration) => this.#checkDefaults(declaration),
+      compute: (declaration): CheckedBody | undefined => this.#checkDefaults(declaration),
+      cyclic: { standIn: () => undefined, reportMember },
     });
     this.#together = checker.entries.table({
       name: 'parameters with defaults',

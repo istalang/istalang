@@ -110,6 +110,12 @@ describe('checking is total', () => {
       'struct Box<T { value: T }\nfn f(x: Box<String>) -> Bool: x == Box{value: "s"}',
       [2002, 2001, 5206],
     ],
+    [
+      // Each member of the cycle is told: the struct's default and the constant.
+      'struct Order { id: String, retries: Int = o.retries }\nconst o = Order{id: "o1"}',
+      [5112, 5027],
+    ],
+    ['struct Order { id: String, retries: Int = o }\nconst o = Order{id: "o1"}', [5112, 5027]],
   ])('reports what it once crashed or hung on: %s', (text, codes) => {
     expect(reported(text).codes).toEqual(codes);
   });
