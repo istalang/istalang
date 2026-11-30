@@ -23,18 +23,22 @@ import type { Relevance } from '../../../contexts/context.ts';
 import type { WrittenFit } from '../../../surface/body/checked-fit.ts';
 import type { FunctionCall, RequirementCall } from '../../../surface/calls/resolved-call.ts';
 import type { FlowFunction, ValueId } from '../../../surface/flow/flow-ir.ts';
+import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import { moreRelevant } from '../../../types/traits/derived/sendability.ts';
 import type { Type } from '../../../types/type/index.ts';
 import type { Violation } from '../findings/finding.ts';
-import { type Input, inputKey } from '../input.ts';
+import { exactInputKey, type Input } from '../input.ts';
 import { cycleRelevance } from '../summaries/escaping.ts';
 import type { CallSummary } from '../summaries/producer.ts';
-import type {
-  Conversion,
-  GivenValue,
-  Requirement,
-  Summary,
-  TypedCycle,
+import {
+  type Conversion,
+  conversionKey,
+  cycleKey,
+  type GivenValue,
+  type Requirement,
+  requirementPlaceKey,
+  type Summary,
+  type TypedCycle,
 } from '../summaries/summary.ts';
 import { cycleOf } from './cycles/cycles.ts';
 import type { ReachPairs } from './cycles/reach-pairs.ts';
@@ -297,7 +301,7 @@ export class BodyAnalysis {
               slot.value === named && (slot.input.kind === 'capture' || slot.input.kind === 'self'),
           )?.input;
     if (input !== undefined && this.recording) {
-      this.calls.set(inputKey(input), input);
+      this.calls.set(exactInputKey(input), input);
     }
     return input;
   }
@@ -309,15 +313,14 @@ export class BodyAnalysis {
 
   /** Notes `requirement`; two alike but for what is written require it of any value. */
   require(requirement: Requirement): void {
-    const { keyOf } = this.context.facts;
-    const key = `${requirement.kind}|${requirement.lands}|${inputKey(requirement.holder)}|${inputKey(requirement.value)}|${keyOf(requirement.holderType)}`;
+    const key = requirementPlaceKey(requirement);
     const known = this.requirements.get(key);
     if (known === undefined) {
       this.requirements.set(key, requirement);
     } else if (
       known.valueType !== undefined &&
       (requirement.valueType === undefined ||
-        keyOf(requirement.valueType) !== keyOf(known.valueType))
+        !sameNormalFormSpelled(requirement.valueType, known.valueType))
     ) {
       this.requirements.set(key, { ...known, valueType: undefined });
     }
@@ -346,9 +349,7 @@ export class BodyAnalysis {
         at.set(`${kind}:${keyOf(holderType)}`, { kind, site, holderType, callee });
       }
     } else if (relevance === 'depends') {
-      const key = [cycle.kind, cycle.holder, cycle.deciding, ...cycle.through]
-        .map((each) => (typeof each === 'string' ? each : keyOf(each)))
-        .join('|');
+      const key = cycleKey(cycle);
       if (!this.always.has(key)) {
         this.always.set(key, cycle);
       }
@@ -358,8 +359,7 @@ export class BodyAnalysis {
   /** Leaves `conversion`'s witnesses to each call instantiating this function to name and check. */
   liftConversion(conversion: Conversion): void {
     if (this.recording) {
-      const { keyOf } = this.context.facts;
-      this.conversions.set(`${keyOf(conversion.to)}|${keyOf(conversion.member)}`, conversion);
+      this.conversions.set(conversionKey(conversion), conversion);
     }
   }
 
@@ -371,7 +371,7 @@ export class BodyAnalysis {
     if (this.recording) {
       for (const slot of this.nodes.inputs) {
         if (state.reach.shares(node, this.inputNodeOf(slot))) {
-          this.leaks.set(inputKey(slot.input), slot.input);
+          this.leaks.set(exactInputKey(slot.input), slot.input);
         }
       }
     }
