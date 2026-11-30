@@ -10,31 +10,48 @@ tags: [flaky, debt, checker, completion, tests]
 
 # Flaky tests and related debt
 
-**Process.** Five partitions in parallel, one implementer fork each in its own worktree, all ff'ing the
-integration branch `flaky-debt`; each gets a cold `reviewer`, QA where named; the tech-lead runs the
-full verify after each merge and a merge review at the end. Reason: the five areas share no root
-cause and almost no files (only `rules/computation/` is touched by P1 and P5), so nothing forces
-sequence; P5b waits only for spec decisions.
+**Process.** One implementer fork per partition, each in its own worktree, ff'ing the integration
+branch `flaky-debt`; a cold `reviewer` per partition, QA where named; the tech-lead runs the full
+verify after each merge and a merge review at the end. P1–P5a run in parallel; the shared surfaces
+below have one owner each, consumers rebase onto it. P5b runs after its design spike, and its
+generator after P5a merges. Plan reviews: `plan-review-*.md`.
 
-**Bar.** Simplest fix that owns the cause; net lines near zero or falling, never a dramatic rise. DRY,
-cohesion and no double standards first; every behaviour intuitive to the developer.
+**Bar.** No line not owed to a fix; the simplest fix that owns the cause; DRY, cohesion and no double
+standards first; every behaviour intuitive. Normalize at construction (P2, WS4, WS5 are instances).
 
-**Policy for flaky properties.** A random property that fails now and then is a property finding real
-bugs: fix the bugs, keep random sampling, and prove zero failures once by a full sweep of every site
-(recorded in the phase report, not added to the suite). Every fixed seed becomes a deterministic
-example test from its shrunk text, never a seed alone.
+**Flaky properties.** Random sampling stays (cheap, keeps exploring), but a failure prints its site and
+input text, never only a seed. Check the oracle before the product: several of these rows were
+generator or oracle defects. Fixed rows become deterministic examples from their shrunk text.
 
-Research per partition: `research-raw/g<N>-*.md` (root causes, files, red-first tests).
+## Contracts
 
-| Part | Items | Scope | QA |
+| Surface | Owner | Rule |
+| --- | --- | --- |
+| "already explained → silent" | P1 | `stops(type)` stays the one predicate; `Computation.of` gets one "operand stops → `unknown`" branch (P1 R3); P5a's misfit step feeds that branch, never a second one; `cutShort(path)` beside `isMissingName` for the three path-form repeats |
+| `stops` home | P3 | may move to `types/type/primitives.ts` if member lookup can't import it; others rebase |
+| `Linker.visibleAt`, bare variants | P4 | B34 changes it; P3's B64 sweep lands after P4's B34 merges |
+| spec-example selector | P4 | one exported "module examples that parse clean" used by `check.test.ts`, the flow sweep, the bench and `formattableInputs`; one `parseText` kit |
+
+## Partitions
+
+Research: `research-raw/g<N>-*.md`; P5b also `g4b-accept-designs.md` and [decisions.md](decisions.md).
+
+| Part | Items | Phases (structure first) | QA |
 | --- | --- | --- | --- |
-| P1 cut names | B137 B167 B206 B211 | g1: R1 cuts only where the parser reports an error; R2 lambda parameter cut, R3 const cut, one "already reported" helper for the ~8 quiet-after-missing sites; R4 cut type arguments, one rule for expression and pattern `<` | no: cut-names property, full sweep of all cuts must find 0 |
-| P2 recursive closing | B152 B164 B205 B212 | g2: `rebuiltFrom` builds recursion-free parts through the algebra's constructors; one shared `builtFrom` with `type-parts.ts`; drop the no-graph merge branch | no: closing properties plus the deterministic examples |
-| P3 completion | B165 B207 B210 B104 B169 B64 | g3: R1 `for` opener in grammar-words / literal-field, test counts misplacement; R2 trailing-head callee; R3 variant-call expected type; R4 `stops()` in member lookup; R5 skip reported sites (shared helper); R6/R7; B64 unskipped as a document-sliced sweep; member test random seed; split `placeholder/index.ts` | yes |
-| P4 harness + bare variants | B215 B179 B93 B24 B121 B34 | g5: CPU-time best-of-5 linearity; shared `test/garbage.ts`, collect-until-released; bench filter: modules that parse clean alone; bench inputs and preconditions run by an ordinary test (no experimental API), keys read from the program; B34 bare variants resolve only through the expected type (§5.3) in binder and checker | yes |
-| P5a totality, independent | B204 B197 B35 B193 | g4: WS3 one proposals table with stand-in; WS5 canonical summaries; WS4 a misfit is its own step; B193 regression test | yes |
-| P5b totality, cycles | B50 B198 B48 B199 B194 B188 | g4 WS1/WS2 as revised by [decisions.md](decisions.md): each declaration fact answered by one table with stand-in and cycle diagnostic, single entry point; defaults resolved lazily (self-naming legal); associated bounds allow one `Self` level; implied constraints keep body reading, its type-match re-entry gets a stand-in; named `answerOf` message; self-reference generator; spec §8.1/§8.2/§4.6 text | yes |
+| P1 cut names | B137 B167 B206 B211 | g1 R1 cuts only where the parser reports an error; R2, R3 with the contract above | no: all 8612 cuts swept once, 0 failures |
+| P2 recursive closing | B152 B164 B205 B212 | g2: `rebuiltFrom` builds recursion-free parts through the algebra's constructors, one `builtFrom` shared with `type-parts.ts`, no-graph merge branch gone; B216 if it falls out | no: closing properties, 20 000 runs |
+| P3 completion | B165 B207 B210 B104 B169 B64 | (a) R1–R5 (R5's skip-reported-sites helper shared with B64); (b) R6, R7; (c) after P4.2: B64 unskipped, sliced by (document, name) under the slow timeout | yes |
+| P4 harness, bare variants | B215 B179 B93 B24 B121 B34 | P4.1 g5 harness: CPU-time best-of-5 linearity; `test/garbage.ts` collect-until-released; the selector contract; bench inputs built in one module the bench and an ordinary test both import, keys read from the program. P4.2 B34 (§5.3) in binder and checker, plus a corpus-isolation property (each module reports in the project what it reports alone) | yes |
+| P5a totality | B204 B197 B35 B193 | g4 WS3, WS5, WS4 (through P1's branch), B193 regression example | yes |
+| P5b cycles | B50 B198 B48 B199 B194 B188 | g4b order: `resolved types` stand-in → binder scoping (a parameter's union and default see only earlier parameters) → decision 6 (implied constraints from the written pattern) → decision 5 (derived `DataKind` bound in its own table) → `alias-recursion.ts` split, then decision 1 (defaults join the alias recursion graph) → decisions 3, 4 (one table per fact) → generator (after P5a) → spec §8.1/§8.2/§4.6 | yes |
 
-**Acceptance (all).** Each item's shrunk reproducer is a deterministic test that was red first and is
-green; the property it came from passes a full sweep (P1, P2, P3) or 20 000 runs (P5); `npm run verify`
-green on `flaky-debt`; each closed row removed from the tracker, B48 folded into B198.
+**Out of scope, filed:** g1 R4 (cut type arguments re-read as comparisons), Q162, B216.
+
+## Acceptance
+
+- Red first, then green, as a deterministic example from the shrunk text: every item except those below.
+- Regression example, then close: B104, B193. Closed as obsolete: B93. Mutation goes red: B179 (an
+  injected leak), B215 (an injected quadratic `_find`).
+- P1, P3: the property's whole site list swept once with 0 failures (in the report); P2, P5: 20 000 runs.
+- `npm run verify` green on `flaky-debt`. Tracker: closed rows removed; B152/B164/B205/B212 → one row
+  until P2 lands, B24 = B121, B48 → B198; rows keep shrunk text, not seeds.
