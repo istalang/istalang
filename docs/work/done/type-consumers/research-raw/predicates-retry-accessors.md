@@ -1,6 +1,6 @@
 # Brief
 
-Repo checkout (read only): /Users/arash/Projects/istalang/.claude/worktrees/ta-research (TypeScript compiler for Istalang; checker under src/compiler/checker/). Read docs/work/type-consumers/plan.md and phases.md, and the review at /Users/arash/Projects/istalang/.claude/worktrees/tc-review-fable/docs/work/type-consumers/plan-review-fable.md (findings 5, 3, 1).
+Repo checkout (read only): /Users/arash/Projects/istalang/.claude/worktrees/ta-research (TypeScript compiler for Istalang; checker under src/compiler/checker/). Read docs/work/done/type-consumers/plan.md and phases.md, and the review at /Users/arash/Projects/istalang/.claude/worktrees/tc-review-fable/docs/work/done/type-consumers/plan-review-fable.md (findings 5, 3, 1).
 
 WHY: a plan reviewer asked that two contracts be decided in the plan before phase B forks, instead of deferring them to the implementer, and proposed typing raw accessors so the compiler refuses an undecomposed type. The tech-lead must write fixed names, homes and one acceptance row, and judge whether the typed-accessor approach is feasible. Flag anything that would change these decisions, including bugs or inconsistencies.
 

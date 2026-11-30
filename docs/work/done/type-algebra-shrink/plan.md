@@ -1,7 +1,7 @@
 ---
 description: Proposed cross-feature refactors and acceptance criteria for concentrating Istalang’s type algebra. Read before selecting an implementation phase.
 owner: compiler
-status: active
+status: done             # integrated at b0b5024d0
 applies_to: checker, lowering
 last_verified: 2026-11-23
 last_updated: 2026-11-23
@@ -25,6 +25,6 @@ Use independent baseline-versus-candidate comparisons for each replacement. Star
 
 **Conditional follow-up.** Closed witness proof and open trait enumeration could share their binder for another **38–113** lines, working estimate **75**. B189 demonstrates an existing acceptance difference. Price and approve this separately once its desired behavior is settled. A whole-engine Boolean decision graph remains an experiment because budget answers and source-specific witness text still need their own algorithms.
 
-Before each commit run `npm run verify` and record old lines, additions, deletions and measured net against the phase parent. Land a shrink only when it reduces production LOC and passes its differential checks. Compare the integrated branch against the baseline with fresh, warm and edited programs. Compiler behavior changes go through the [tracker](../tracker.md).
+Before each commit run `npm run verify` and record old lines, additions, deletions and measured net against the phase parent. Land a shrink only when it reduces production LOC and passes its differential checks. Compare the integrated branch against the baseline with fresh, warm and edited programs. Compiler behavior changes go through the [tracker](../../tracker.md).
 
 [Review for phase forks](fork-review.md) · [System designs and examples](systems.md) · [Algebra and recursion experiments](kernel.md) · [Baseline, reproducers and parity checks](verification.md) · [Consumer inventory](consumers.md) · [Earlier local alternatives](findings.md)

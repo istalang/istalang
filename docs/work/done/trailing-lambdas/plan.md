@@ -1,7 +1,7 @@
 ---
 description: phase plan for proposal 20 (trailing lambdas) — process, phases, acceptance criteria and verification; read before forking or reviewing any of its phases
 owner: tech-lead
-status: active
+status: done             # completed 2026-11-25
 applies_to: istalang
 last_verified: 2026-11-24
 last_updated: 2026-11-24

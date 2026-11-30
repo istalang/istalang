@@ -11,7 +11,7 @@ probed_commit: a233f1502
 
 # Plan Review (Pass 2): Trailing Lambdas (Proposal 20)
 
-Reviewed the revised `docs/proposals/done/20-trailing-lambdas.md`, `docs/work/trailing-lambdas/design.md`, `docs/work/trailing-lambdas/plan.md`, `docs/work/trailing-lambdas/decisions.md`, and `docs/arch/architecture.md` against the codebase at `HEAD`.
+Reviewed the revised `docs/proposals/done/20-trailing-lambdas.md`, `docs/work/done/trailing-lambdas/design.md`, `docs/work/done/trailing-lambdas/plan.md`, `docs/work/done/trailing-lambdas/decisions.md`, and `docs/arch/architecture.md` against the codebase at `HEAD`.
 
 ---
 
@@ -36,7 +36,7 @@ Reviewed the revised `docs/proposals/done/20-trailing-lambdas.md`, `docs/work/tr
 ### 1. [CRITICAL] Desugaring `Call.trailing` via `CheckedBody.coreOf` is architecturally incompatible with `isSugar`, `Call` being a `CoreExpression`, postponed constraint solving, and `flow.sweep.test.ts` — and is unnecessary
 
 - **Evidence:**
-  - `docs/work/trailing-lambdas/design.md` §1:
+  - `docs/work/done/trailing-lambdas/design.md` §1:
     > "**It is sugar for an argument.** The checker matches a trailing lambda as the named argument of each candidate's last parameter (the last positional argument of a function value), then records the call's core form (`CheckedBody.coreOf`, as other sugar does): an ordinary call taking an ordinary lambda with explicit parameters (`it`, `_` patterns, or none) and its async qualifier. Flow, lowering, lifetimes, kinds and the rules read the core and never see a trailing lambda."
   - `docs/arch/architecture.md:408`:
     > "**Desugared by the checker** ... a call's trailing lambda is an ordinary argument, an ordinary lambda with explicit parameters and its async qualifier. The core is checked where the sugar is written and recorded (`CheckedBody.coreOf`); flow, lowering, the rules and tools read it, and no later phase knows the sugar."
@@ -58,7 +58,7 @@ Reviewed the revised `docs/proposals/done/20-trailing-lambdas.md`, `docs/work/tr
 ### 2. [CRITICAL] Parser-built `Parameter(it)` + binder declaration + checker outward resolution breaks `SyntaxTree` invariants, `LocalBinder`/`Linker`, `FlowBuilder`, `places.ts`, `assignments.ts`, `disposal.ts`, and `lookup/denotations`
 
 - **Evidence:**
-  - `docs/work/trailing-lambdas/design.md` §1 & §3:
+  - `docs/work/done/trailing-lambdas/design.md` §1 & §3:
     > §1: "Its parameters are built by the parser, one owner shared by binder, checker, flow and lowering (§3, `it`)."
     > §3: "**`it`, one owner:** the parser gives every block lambda one `it` parameter node. The binder declares it; whether it is bound is decided by the expected arity in the checker, which records the block's parameters for flow and lowering from that same node (one `it`, or `_` patterns for ignored ones). Where the block binds no `it`, a use of `it` resolves outward (Kotlin), so resolution of `it` inside a block is the checker's, against the binder's outer lookup."
   - Code verified:
@@ -92,7 +92,7 @@ Reviewed the revised `docs/proposals/done/20-trailing-lambdas.md`, `docs/work/tr
   - `docs/proposals/done/20-trailing-lambdas.md` §3:
     > "**Parameters with defaults and a rest may come before a function-typed last parameter** (§6.1), so a callback with options stays last. Positional arguments fill parameters in order; a rest takes the remaining ones; a later parameter is given by name."
     > `fn log(level: String, ...parts: Array<String>, done: fn())`
-  - `docs/work/trailing-lambdas/design.md` §3 mentions only: "§6.1 relaxed: parameters with defaults and a rest may precede a function-typed last parameter; positional arguments fill in order, a rest takes the remaining ones."
+  - `docs/work/done/trailing-lambdas/design.md` §3 mentions only: "§6.1 relaxed: parameters with defaults and a rest may precede a function-typed last parameter; positional arguments fill in order, a rest takes the remaining ones."
   - Code verified — **none** of these 7 broken seams are accounted for in `design.md`:
     1. **`src/compiler/checker/resolution/choosing/binding.ts:78-87,223-239` (`positionalCounts`, `filled`) + `explanations.ts:127-130`:**
        - For `fn retry(times: Int = 3, backoff: Duration = 1s, attempt: fn())`, `positionalCounts` gives `{ minimum: 1, maximum: 3 }`. A positional call with no trailing lambda, `retry(5)`, binds `times = 5`, leaves `attempt` missing, and `filled(..., byName = false)` returns `arityOf(slots)` → `explanations.ts:127-130` computes `count = 1`, `expected = 1` → emits **`"Expected 1 argument, found 1"`**!
@@ -123,7 +123,7 @@ Reviewed the revised `docs/proposals/done/20-trailing-lambdas.md`, `docs/work/tr
 ### 4. [HIGH] Removing `isDeferred` ("a trailing lambda is a named argument") breaks overloads with different parameter names, function values, positional overflow `f(1, 2) { go() }`, `written-expectations.ts:58`, and short-form 5641 missing-comma hints
 
 - **Evidence:**
-  - `docs/work/trailing-lambdas/design.md` §1 & §3:
+  - `docs/work/done/trailing-lambdas/design.md` §1 & §3:
     > §1: "`isDeferred` goes: a trailing lambda is a named argument."
     > §3: "**Binding:** no rule of its own. A candidate whose last parameter isn't function-typed (`unfolded(type)`; an optional function or a bare type parameter isn't) takes no trailing lambda (5641 reworded); otherwise the lambda is that parameter's named argument, so existing matching reports `retry(…, attempt: f) { … }` as given twice and a missing parameter as missing. ... `valueParameterTypes` types a function value's trailing lambda by its last parameter, after the same check."
   - Code verified:
@@ -145,7 +145,7 @@ Reviewed the revised `docs/proposals/done/20-trailing-lambdas.md`, `docs/work/tr
 ### 5. [HIGH] Parser & formatter contracts contain a direct `canTakeTrailing` contradiction (`f()() { … }`), omit `infixParselets`/`grammar-words.ts`/`lineStartRole` couplings, break static/indexed/optional short-form callees, and miss compound condition heads
 
 - **Evidence:**
-  - `docs/work/trailing-lambdas/design.md` §2 & §4:
+  - `docs/work/done/trailing-lambdas/design.md` §2 & §4:
     > §2: "a `{` on its line (`onOperandLine`, never `atPostfix`) after a `canTakeTrailing` left: an `Identifier` or `MemberAccess` (optional or not, any target) whose name is camelCase, a `TypeApplication` of one, or any `Call`. ... A `{` after a call that already has a trailing lambda calls its result."
     > §2: "**Declared form:** an infix `fn` (with its modifiers, `async fn`, `live fn`) after a `canTakeTrailing` left on its line parses `parseLambda` as the trailing lambda, at postfix level"
     > §2: "**Short form:** after a `canTakeTrailing` left, a camelCase name or path followed on its line by `(`, `{`, `fn` or type arguments starts the operand; nothing else does"

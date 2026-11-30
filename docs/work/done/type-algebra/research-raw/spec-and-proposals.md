@@ -422,7 +422,7 @@ normalization of spreads is idempotent and commutes with substitution.
   type" has to be a first-class query (a union of function types, an `Fn` with open parameters, a
   generic expected type).
 
-### 2.5 Second review, "Your choice 2": marks decided by use (`docs/work/familiar-forms/second-review.md`)
+### 2.5 Second review, "Your choice 2": marks decided by use (`docs/work/done/familiar-forms/second-review.md`)
 
 - Direction: "the mark is decided where the holder is used, `hold start(job)`, never taken from the
   code around it".

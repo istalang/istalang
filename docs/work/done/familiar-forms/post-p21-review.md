@@ -10,7 +10,7 @@ tags: [proposal-6, proposal-21, review, familiar-forms]
 
 # P6 decision and spec review after P21
 
-Claude reviewer `p6review-fofe` reviewed the working-tree proposal against the spec twice, including a second pass explicitly allowed to overturn previous answers. Its **changes required** verdict refers to the earlier draft, which treated two exact decimal inputs as different singleton types even when they materialized as one Float. The current [proposal](../../proposals/done/6-familiar-forms.md) and [decisions 75–83](decisions.md#decisions-after-the-independent-review) include the two subsequent user decisions restoring branches and futures aliases (82–83).
+Claude reviewer `p6review-fofe` reviewed the working-tree proposal against the spec twice, including a second pass explicitly allowed to overturn previous answers. Its **changes required** verdict refers to the earlier draft, which treated two exact decimal inputs as different singleton types even when they materialized as one Float. The current [proposal](../../../proposals/done/6-familiar-forms.md) and [decisions 75–83](decisions.md#decisions-after-the-independent-review) include the two subsequent user decisions restoring branches and futures aliases (82–83).
 
 **Final independent check: PASS on the draft through decision 81.** Decisions 82–83 followed that review. Its remaining observation concerned `x: Float | Decimal`. The lead verified with the source CLI that `x == 1.5` and `case 1.5:` both succeed on the Float member and both fail on the equal-looking Decimal member. Rule 3 now states that explicitly: extracting the literal into a constant annotated with the same union preserves the result.
 

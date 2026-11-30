@@ -12,8 +12,8 @@ tags: [proposal, language, patterns, flow, narrowing]
 
 A name tested by `is` reads with the type the test leaves it, as in TypeScript, Kotlin and Swift.
 Split out of proposal 6 (familiar forms) on 2026-11-20 with its decisions. The questions and their
-answers are in `docs/work/narrowing/decisions.md`, and the research in
-`docs/work/narrowing/research.md`. Section numbers refer to the spec (`docs/spec/`).
+answers are in `docs/work/done/narrowing/decisions.md`, and the research in
+`docs/work/done/narrowing/research.md`. Section numbers refer to the spec (`docs/spec/`).
 
 The [plan](../../work/narrowing/plan.md) and [design](../../work/narrowing/design.md) implement it.
 
@@ -211,7 +211,7 @@ TypeScript, because a value inferred from a narrowed name is narrower:
    IR is built after checking (`rules/flow/solve.ts`). The checker carries the facts forward as
    an immutable value, as it checks, and a postponed lambda captures them through `here()`.
    `decidedValue` already composes `not`, `and` and `or`, so share its shape. See
-   `docs/work/narrowing/design.md`.
+   `docs/work/done/narrowing/design.md`.
 3. **The type a test leaves.** What a pattern selects is the walked pattern's matched type (what
    `case P as x` binds), and what it leaves comes from
    `constructs/patterns/exhaustiveness/remaining.ts`. Narrowing reads both, so no second rule
@@ -239,7 +239,7 @@ TypeScript, because a value inferred from a narrowed name is narrower:
 6. **A test narrowing decides warns** like any decided condition, the message suggesting `else:`.
 7. **A constant tuple's positions narrow** as a field path does.
 8. **Split out of proposal 6** (2026-11-20), so its design and plan stand on their own.
-9. **Settled 2026-11-25** (`docs/work/narrowing/decisions.md`), each answer chosen to surprise a
+9. **Settled 2026-11-25** (`docs/work/done/narrowing/decisions.md`), each answer chosen to surprise a
    developer from a common language least: the generic `??` boundary, module constants narrowing
    and accessor constants not, the added test regions, chained comparisons, positive-only variant
    fields, and the textual `else:` hint.

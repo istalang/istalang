@@ -15,7 +15,7 @@ lists where the scout was wrong.
 
 **Conventions.**
 - `§4.2` means `docs/spec/04-types/02-unions.md`, and so on by chapter and file number.
-- `P6`, `P12`, `P19` and `P20` are `docs/proposals/6-familiar-forms.md`, `12-variadic-tuples.md`, `19-narrowing.md` and `20-trailing-lambdas.md`. `SR` is `docs/work/familiar-forms/second-review.md`.
+- `P6`, `P12`, `P19` and `P20` are `docs/proposals/6-familiar-forms.md`, `12-variadic-tuples.md`, `19-narrowing.md` and `20-trailing-lambdas.md`. `SR` is `docs/work/done/familiar-forms/second-review.md`.
 - Code paths are under `src/compiler/checker/` unless they start with `src/`.
 - **[V]** verified against the document's text, and against code or a probe where one is named.
 - **[I]** inferred; the reasoning follows.
@@ -173,7 +173,7 @@ The scout's §2 is accurate except where noted. Below: verdicts and additions.
     - `shared struct Holder<M in Mark>` and `M fn holder<M in Mark>()` (`src/stdlib/lifetimes/lifetimes.ista:22,26`). The holder is a handle, so it is invariant in `M`.
     - Decision 39: "A function value stays simple data … simple code may pass along and release a closure or `Holder` keeping ista values". So a `Holder<M>` is simple data whatever `M` is. That answers the scout's G15.
   - **Rule 24 (`op_call`)** [V]: "It stays a struct, not a function type: it fits no `fn(…)` parameter". This is an explicit no-fit, and the engine must not derive one.
-  - **Rule 2 (`@AliasFor`)** [V] needs signature equality up to renaming of type parameters (R13). The P20 review adds that callback parameter names must match too (`docs/work/trailing-lambdas/review-findings.md` item 1).
+  - **Rule 2 (`@AliasFor`)** [V] needs signature equality up to renaming of type parameters (R13). The P20 review adds that callback parameter names must match too (`docs/work/done/trailing-lambdas/review-findings.md` item 1).
 
 ### 3.2 P12: variadic tuples
 

@@ -237,7 +237,7 @@ Decided 2026-11-19, from the traps of the 2026-11-18 spec audit (its T-numbers; 
 38. **`Holder`'s call is `it` until this proposal lands** (Rules 18, 24): `hold.it e` today, renamed `op_call` with Rule 24.
 39. **A function value stays simple data** (Rule 18): simple code may pass along and release a closure or `Holder` keeping ista values, since it can't run them.
 
-Decided 2026-11-19 and 2026-11-20, from the plan's questions (their record: `docs/work/familiar-forms/decisions.md`).
+Decided 2026-11-19 and 2026-11-20, from the plan's questions (their record: `docs/work/done/familiar-forms/decisions.md`).
 
 40. **A negative position counts from the end** (Rule 7): range bounds and single indexes alike, as in Python; past either end a single index still panics. `slice` stays, under `@Warn` (Rule 2).
 41. **`x?` on a non-optional is the error `??` gives** (Rule 11); proposal 19 makes the three of them warnings.
@@ -257,7 +257,7 @@ Decided 2026-11-19 and 2026-11-20, from the plan's questions (their record: `doc
 55. **JSON reads any union with `None` as optional** (Rule 16).
 56. **Narrowing and deferred calls move out** (2026-11-20): Rules 1 and 10 to proposal 19, Rule 12 to proposal 20, with decisions 1, 12's variant facts, 13 and 21, and decision 20's `g expr` part.
 
-Decided 2026-11-20, from the second review (its record: `docs/work/familiar-forms/second-review.md`) and the type-algebra decisions (`docs/work/done/type-algebra/decisions.md`).
+Decided 2026-11-20, from the second review (its record: `docs/work/done/familiar-forms/second-review.md`) and the type-algebra decisions (`docs/work/done/type-algebra/decisions.md`).
 
 57. **A primitive's functions live in its home module** (Rule 4): `String`'s in `strings`, `Int`'s and `Float`'s in `math`, so trait matching needs no exception for the prelude.
 58. **The number conversion is a step in checking, with literal types joining before values are built** (Rule 3), narrowing the rule's "reaches inside other types as the conversion into a union does": a value already built never converts, since an `Int` is a `bigint` at run time and a `Float` a `number`. `[[1], [2.5]]` is an `Array<Array<Float>>`; a literal where `Float | Decimal` is expected asks which. (Revised by 75–76; see below.)

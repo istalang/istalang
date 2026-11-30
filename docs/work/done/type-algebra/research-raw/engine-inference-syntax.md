@@ -45,7 +45,7 @@ code; **inferred** = reasoning, stated as such. No design recommendations.
 - **Proposal 6's alias rename does not exist.** `ista fmt` and LSP formatting format a tree alone
   (`cli/commands/fmt.ts`, `editor/lsp/providers/formatting.ts`); the formatter layer may not import
   the checker (`.dependency-cruiser.mjs:77`), nor may `cli` (only `compiler/compile`). Proposal 6's
-  plan (`docs/work/familiar-forms/plan.md`) starts after proposal 21 lands, so Rule 6's "as it
+  plan (`docs/work/done/familiar-forms/plan.md`) starts after proposal 21 lands, so Rule 6's "as it
   renames aliases (proposal 6)" has no seam to reuse.
 
 ## 1. Inference variables and solving today
@@ -426,7 +426,7 @@ Layers: `formatter` may import `foundation/text`, `foundation/diagnostics`, `com
 formatter (`.dependency-cruiser.mjs:29–119`). Proposal 6 states the alias rename "needs the checked
 program … `ista fmt` and the language server's formatting check the module and hand the formatter
 the renames as data" (`docs/proposals/6-familiar-forms.md:44`, `:377`, decision 64); its plan
-starts after proposal 21 (`docs/work/familiar-forms/plan.md` description).
+starts after proposal 21 (`docs/work/done/familiar-forms/plan.md` description).
 
 ### 5.7 VS Code grammar
 

@@ -1,5 +1,5 @@
 ---
-description: implementation design for proposal 20 (trailing lambdas) — the syntax contract, parser, checker, binder, formatter and editor decisions with their seam rules, and what each part deletes; read before implementing any phase of docs/work/trailing-lambdas/plan.md
+description: implementation design for proposal 20 (trailing lambdas) — the syntax contract, parser, checker, binder, formatter and editor decisions with their seam rules, and what each part deletes; read before implementing any phase of docs/work/done/trailing-lambdas/plan.md
 owner: tech-lead
 status: active
 applies_to: istalang

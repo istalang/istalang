@@ -11,7 +11,7 @@ probed_commit: a233f1502
 
 # Plan Review: Trailing Lambdas (Proposal 20)
 
-Reviewed `docs/work/trailing-lambdas/plan.md`, `design.md`, `research.md`, `research-raw/{parser,checker,migration}.md`, `decisions.md`, and `docs/proposals/done/20-trailing-lambdas.md` against the codebase at `HEAD` (`AGENTS.md`, `docs/arch/architecture.md`, `docs/reuse/*.md`, and `clean-dev`).
+Reviewed `docs/work/done/trailing-lambdas/plan.md`, `design.md`, `research.md`, `research-raw/{parser,checker,migration}.md`, `decisions.md`, and `docs/proposals/done/20-trailing-lambdas.md` against the codebase at `HEAD` (`AGENTS.md`, `docs/arch/architecture.md`, `docs/reuse/*.md`, and `clean-dev`).
 
 ---
 
@@ -20,7 +20,7 @@ Reviewed `docs/work/trailing-lambdas/plan.md`, `design.md`, `research.md`, `rese
 ### 1. [CRITICAL] Unconditional binder-declared `it` breaks nested trailing lambdas (`xs.each { retry save(it) }`), splits entity identity across phases, and corrupts editor features
 
 - **Evidence:**
-  - `docs/work/trailing-lambdas/design.md` §3:
+  - `docs/work/done/trailing-lambdas/design.md` §3:
     > "**`it`**: the binder declares an implicit `it` in each block lambda; a use where an outer `it` is reachable (scope chain, then the linker's module, imports and prelude) is an error at the use. The checker reports a use of `it` when the arity isn't one."
     > "**Arity**: ... Its parameters are synthesized `Parameter` nodes (`it`, or anonymous), so closures lower with the right arity."
   - `docs/proposals/done/20-trailing-lambdas.md` §2:
@@ -49,9 +49,9 @@ Reviewed `docs/work/trailing-lambdas/plan.md`, `design.md`, `research.md`, `rese
 ### 2. [CRITICAL] Deciding block-lambda asyncness "where its scope is built" breaks overload filtering, return typing, lifetimes, and lowering — and misses `await select:`
 
 - **Evidence:**
-  - `docs/work/trailing-lambdas/design.md` §3:
+  - `docs/work/done/trailing-lambdas/design.md` §3:
     > "**Async**: a block lambda is async when its own body awaits, decided once where its scope is built; its kind still comes from the expected type."
-  - Compare `docs/work/trailing-lambdas/research-raw/checker.md` §5 (which got this right, and `design.md` regressed from it):
+  - Compare `docs/work/done/trailing-lambdas/research-raw/checker.md` §5 (which got this right, and `design.md` regressed from it):
     > "A block must be marked async when its body contains `await`; doing it at node construction (parser or desugaring) lets `lambdaAccepts`, `bodyResultGiven` and lowering follow unchanged."
   - Code verified — **all** downstream phases read `awaits(node.qualifiers)` / `qualifiers.async` directly off the `Lambda` node:
     - `src/compiler/checker/constructs/closures/lambdas.ts:117` (`lambdaAccepts` filters overloads *before* checking the lambda or building `FunctionScope`)
@@ -70,7 +70,7 @@ Reviewed `docs/work/trailing-lambdas/plan.md`, `design.md`, `research.md`, `rese
 ### 3. [CRITICAL] Parser design breaks chained/arbitrary method receivers (`xs.map { … }.filter { … }`), leaves `[a b]` vs `retry x` contradictory, and omits `hold onExit { … }` and several parser couplings
 
 - **Evidence:**
-  - `docs/work/trailing-lambdas/design.md` §2:
+  - `docs/work/done/trailing-lambdas/design.md` §2:
     > "`{` after a camelCase path, its type arguments, or a call, on its line: a trailing block; after a PascalCase one, a struct literal. One postfix parselet decides by `casedAsType` on the last segment."
     > "An infix `fn` after a call head on its line parses a lambda (`parseLambda`) as the trailing lambda; it must declare at least one parameter."
     > "The short form's operand is one call: a path callee, receiver and arguments with no call, `await` or `?` (lambda literals excepted), or a nested short form. Anything else is a parser error suggesting braces; `[a b]` no longer starts a short form, so it is a plain missing comma."
@@ -101,7 +101,7 @@ Reviewed `docs/work/trailing-lambdas/plan.md`, `design.md`, `research.md`, `rese
 ### 4. [CRITICAL] Moving error 5642 (`missingComma`) to the parser is impossible for `[a b(c)]`
 
 - **Evidence:**
-  - `docs/work/trailing-lambdas/design.md` §1 & §2:
+  - `docs/work/done/trailing-lambdas/design.md` §1 & §2:
     > "`DeferredCall` goes. ... How it was spelled is kept only for the formatter. ... `checker/desugaring/deferred-calls.ts` and its hoisting helpers are deleted, with no desugaring left for trailing lambdas."
     > "5640 and 5642 leave the checker for the parser's catalog."
   - `docs/proposals/done/20-trailing-lambdas.md` §4:
@@ -118,7 +118,7 @@ Reviewed `docs/work/trailing-lambdas/plan.md`, `design.md`, `research.md`, `rese
 ### 5. [CRITICAL — Process / Plan] Phase 2 cannot pass `npm run verify` before Phase 1 merges
 
 - **Evidence:**
-  - `docs/work/trailing-lambdas/plan.md`:
+  - `docs/work/done/trailing-lambdas/plan.md`:
     > "Two phases in parallel worktrees, then a merge review."
     > "Phase 1 — spec text ... Merges after phase 2, rebased onto it, since spec examples are compiled by tests."
     > "Phase 2 — trailing lambdas ... The tech-lead runs `npm run verify` before merge."
@@ -141,7 +141,7 @@ Reviewed `docs/work/trailing-lambdas/plan.md`, `design.md`, `research.md`, `rese
 ### 6. [HIGH] `written-expectations.ts` punning `hasDefault: true` breaks Rule 3 completion for every incomplete call with a trailing lambda
 
 - **Evidence:**
-  - `docs/work/trailing-lambdas/design.md` §3 & §4:
+  - `docs/work/done/trailing-lambdas/design.md` §3 & §4:
     > "**Binding** (`binding.ts`): the trailing slot is the candidate's last parameter with no default and not a rest"
     > "**Editor**: ... written expectations include it"
   - Code verified: `src/compiler/checker/resolution/calls/resolve/written-expectations.ts:34-39`:
@@ -161,7 +161,7 @@ Reviewed `docs/work/trailing-lambdas/plan.md`, `design.md`, `research.md`, `rese
 ### 7. [HIGH] Changing `Lambda.body` from `Expression` to statements/`Block` omits multiple `Lambda.body` consumers (including transient declarations and flow scoping)
 
 - **Evidence:**
-  - `docs/work/trailing-lambdas/design.md` §1:
+  - `docs/work/done/trailing-lambdas/design.md` §1:
     > "Its body is the statements, not a `BlockExpression`, so the one-line `;` rule (2012) never sees it."
   - Code verified — `Lambda.body` (`src/compiler/syntax/expressions/index.ts:213`) is currently `Expression`, and consumers assume that:
     1. `src/compiler/syntax/statements/readings.ts:86-91` (`leadsFunctionBody` / `runsAsBody`): checks `holder?.kind === 'BlockExpression' && outer?.kind === 'Lambda' && outer.body === holder`. A `Block` directly on `Lambda.body` breaks `transient let` leading a trailing block (§7.1) and `surroundings.ts:39`.
@@ -177,7 +177,7 @@ Reviewed `docs/work/trailing-lambdas/plan.md`, `design.md`, `research.md`, `rese
 ### 8. [HIGH] Rule 3 binding, `value-calls.ts`, and overload arity diagnostics have concrete edge-case gaps
 
 - **Evidence:**
-  - `docs/work/trailing-lambdas/design.md` §3:
+  - `docs/work/done/trailing-lambdas/design.md` §3:
     > "**Binding** (`binding.ts`): the trailing slot is the candidate's last parameter with no default and not a rest; its declared type must be a function type (a bare type parameter isn't). ... Positional arguments fill only slots before it; later slots are named or defaulted. 5641 is reworded for the new rule. Methods, `op_call` and function values (`value-calls.ts`, which must count the trailing lambda) all go through it."
     > "Overload candidates left disagreeing on the callback's arity: a new diagnostic asking for `fn(…)`."
   - Code verified:
@@ -200,7 +200,7 @@ Reviewed `docs/work/trailing-lambdas/plan.md`, `design.md`, `research.md`, `rese
 ### 9. [HIGH] Kotlin `{ x -> x * 2 }` suggestion collides with `arrowParselet` in the parser and crosses the binder→linker boundary
 
 - **Evidence:**
-  - `docs/work/trailing-lambdas/design.md` §3:
+  - `docs/work/done/trailing-lambdas/design.md` §3:
     > "Kotlin's `{ x -> … }` with `x` unresolved: the unresolved-name report suggests `fn(x): …`."
   - Code verified:
     - `src/compiler/parser/grammar/expressions/postfix.ts:250-276` (`arrowParselet` parses `x -> <member>` via `parseMember`)
@@ -242,7 +242,7 @@ Verified directly in code; none of these are accounted for in `design.md`:
 
 - **Evidence:**
   - `AGENTS.md`: "**400 lines per file at most.**"
-  - `docs/work/trailing-lambdas/plan.md` Phase 2:
+  - `docs/work/done/trailing-lambdas/plan.md` Phase 2:
     > "Structural commits (splitting `lambdas.ts` under 400 lines, the `ReturnScope` flag) come first."
     > "`DeferredCall`, `Call.given`, the deferred-call desugaring, 5643 and the duplicates named in `research.md` (Risks) are gone; no file passes 400 lines."
   - Actual line counts (`wc -l`) of files Phase 2 edits:
