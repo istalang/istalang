@@ -144,6 +144,12 @@ export interface Bindings {
   readonly topLevelNamed: (module: ModuleId, name: string) => Entity | undefined;
   /** Every name the top level of `module` sees, each denoting what `topLevelNamed` finds for it. */
   readonly topLevelNames: (module: ModuleId) => readonly string[];
+  /**
+   * Every entity the top level of `module` brings in, those of a name whose use would be ambiguous
+   * included: its own declarations and imports, what its `*` imports bind, and the prelude's exports
+   * no name of its own hides. `topLevelNames` leaves out the ambiguous names.
+   */
+  readonly topLevelEntities: (module: ModuleId) => readonly Entity[];
   /** The transients `module` declares (§7.1), wherever the function bodies they lead stand. */
   readonly transientsOf: (module: ModuleId) => readonly VariableEntity[];
   /**
