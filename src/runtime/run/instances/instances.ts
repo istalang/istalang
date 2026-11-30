@@ -7,7 +7,8 @@
  * - A **context** is an ista instance named by key in a store (§17.1), made by the first call into
  *   it; each call is an invocation running a function in it, answered with `Ok` of what it gave or,
  *   once the context panics, `Err` of its panic. Its panic ends it and every call still waiting, and
- *   no other instance.
+ *   no other instance. A call from a run of another program than the context's is answered `Err` at
+ *   once (§14): its function id names code of its own program alone.
  * - A **spawned** instance (§17.1) runs a function of its parent's as an instance of its own, named
  *   after its parent; its end settles what waits on its `result()`.
  */
@@ -81,7 +82,7 @@ export class Instance {
  * How an instance or a call into it ended, as a wait on it is told (§17.1): what it gave alone, or none
  * with its panic's message and trace, which the std's Istalang makes the `Result` code reads.
  */
-export function instanceEnding(end: InvocationEnd): Value {
+export function instanceEnding(end: ContextCallEnd): Value {
   const tuple = (outcome: readonly Value[], message: string, trace: string): Value => ({
     kind: 'tuple',
     elements: [{ kind: 'array', elements: [...outcome] }, message, trace],
@@ -93,6 +94,8 @@ export function instanceEnding(end: InvocationEnd): Value {
       return tuple([end.value], '', '');
     case 'unanswered':
       return tuple([], `The context '${end.instance}' has ended.`, '');
+    case 'otherProgram':
+      return tuple([], `The context '${end.instance}' runs another program.`, '');
     default:
       return tuple([], end.message, end.trace);
   }
@@ -108,3 +111,11 @@ export type InvocationEnd =
   | InstanceEnd
   | { readonly kind: 'returned'; readonly value: Value; readonly holder: Value }
   | { readonly kind: 'unanswered'; readonly instance: string };
+
+/**
+ * How a call into a context ended: how its invocation there ended, or none ran, the context running
+ * another program than its caller's, whose code the call's function id doesn't name (§14).
+ */
+export type ContextCallEnd =
+  | InvocationEnd
+  | { readonly kind: 'otherProgram'; readonly instance: string };
