@@ -46,8 +46,6 @@ describe('a default building its own declaration, the defaulted part left out', 
   it.each([
     ['struct Order { id: String, retries: Int = Order{id: "x"}.retries }', 'Order'],
     ['fn f(x: Int = f()) -> Int: x', 'f'],
-    // A lambda called where it is built runs then (decision 9 and 10).
-    ['fn f(a: Int = (fn() -> Int: f())()) -> Int: a', 'f'],
   ])('is reported at the declaration, as it would never end: %s', (text, name) => {
     expect(reported(text)).toEqual({ codes: [reports.defaultCycle.code], spanTexts: [name] });
   });
@@ -65,6 +63,8 @@ describe('a default holding a lambda that names its own declaration', () => {
   // called, so nothing here reaches the default again before it ends.
   it.each([
     'fn f(g: fn() -> Int = fn() -> Int: f()) -> Int: 1',
+    // Only a call the default makes itself counts, never one inside a lambda (decision 10).
+    'fn f(a: Int = (fn() -> Int: f())()) -> Int: a',
     'struct S { n: Int = 1, g: fn() -> Int = fn() -> Int: S{}.n }',
   ])('checks: %s', (text) => {
     expect(reported(text).codes).toEqual([]);
