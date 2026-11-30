@@ -85,7 +85,8 @@ export function declaredParameters(
       module,
       report: (found: Diagnostic<AnchoredSpan>) => checker.report(module, found),
     };
-    checkPatternParameter(site, node, writtenByReference(node));
+    const byReference = writtenByReference(node);
+    checkPatternParameter(site, node, byReference);
     const declared = declaredTypes[index];
     if (node.isRest) {
       const isLast =
@@ -95,7 +96,7 @@ export function declaredParameters(
     }
     const { defaultValue } = node;
     const defaultBefore = afterDefault && inOrder && node !== callback;
-    checkGiven(checker, module, node, { declared, defaultBefore });
+    checkGiven(checker, module, node, { declared, defaultBefore, byReference });
     afterDefault ||= defaultValue !== undefined;
     const valueType =
       defaultValue === undefined || defaults === undefined
@@ -139,7 +140,12 @@ function checkGiven(
   {
     declared,
     defaultBefore,
-  }: { readonly declared: Type | undefined; readonly defaultBefore: boolean },
+    byReference,
+  }: {
+    readonly declared: Type | undefined;
+    readonly defaultBefore: boolean;
+    readonly byReference: boolean;
+  },
 ): void {
   const { span } = parameterSite(node);
   const name = node.name?.text;
@@ -149,7 +155,7 @@ function checkGiven(
   if (declared === undefined && node.defaultValue === undefined) {
     checker.report(module, checkerDiagnostics.parameterTypeMissing(span, name));
   }
-  if (node.defaultValue !== undefined && writtenByReference(node)) {
+  if (node.defaultValue !== undefined && byReference) {
     checker.report(module, checkerDiagnostics.referenceDefault(node.defaultValue.span));
   }
 }
