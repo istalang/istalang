@@ -12,6 +12,7 @@ import type { OpenKey, Type, Variable } from '../../type/index.ts';
 import { baseOf } from '../../type/literals.ts';
 import { typeChildren } from '../../type/type-children.ts';
 import type { LowerBound } from '../variable-bounds.ts';
+import { producesValue, sitedVariable } from '../variables.ts';
 import type { SettlingView } from './settle.ts';
 
 /** Joint numeric destinations for the fresh parts of aggregates and branches under the same join. */
@@ -67,14 +68,6 @@ function needsNumericContext(bound: LowerBound, target: Type, view: SettlingView
   return !view.fits({ type: base }, target) && view.fits({ type: base, numeric: source }, target);
 }
 
-/**
- * Whether `key` is an expression's placeholder, standing for a value an expression produces; an
- * expected field shape guides construction but produces no value of its own.
- */
-function producesValue(key: OpenKey): boolean {
-  return key.kind === 'Variable' && key.origin.of === 'expression';
-}
-
 /** The producer variables that supplied the pending numbers of a branch used in another join. */
 function* pendingBelow(key: OpenKey, view: SettlingView): Generator<OpenKey> {
   const pending = [...view.relatedOf(key).below];
@@ -101,11 +94,7 @@ export function constructionVariable(key: OpenKey | undefined): Variable | undef
   if (producesValue(key)) {
     return key;
   }
-  const { origin } = key;
-  if (origin.of !== 'parameter' || origin.site.kind !== 'at') {
-    return undefined;
-  }
-  switch (origin.site.node.kind) {
+  switch (sitedVariable(key)?.node.kind) {
     case 'ArrayLiteral':
     case 'MapLiteral':
     case 'StructLiteral':

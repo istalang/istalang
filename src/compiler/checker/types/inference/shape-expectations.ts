@@ -9,10 +9,7 @@ import type { FieldExpectations, OpenKey, Type } from '../type/index.ts';
 import { shapeType } from '../type/index.ts';
 import type { SystemReading } from './system-reading.ts';
 import type { LowerBound } from './variable-bounds.ts';
-
-export function shapeFields(key: OpenKey): FieldExpectations | undefined {
-  return key.kind === 'Variable' && key.origin.of === 'fields' ? key.origin.fields : undefined;
-}
+import { shapeFields } from './variables.ts';
 
 export function expectedField(
   fields: FieldExpectations | undefined,

@@ -25,6 +25,7 @@ import type { Fitting } from '../fitting/fit/index.ts';
 import { type Substitution, substitute } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import {
+  type FieldExpectations,
   type OpenKey,
   type ParameterKey,
   parameterType,
@@ -73,8 +74,34 @@ export function mentionsOnlyPlaceholders(type: Type): boolean {
 }
 
 /** Whether `key` is a placeholder's: a variable no type parameter stands for. */
-function isPlaceholderKey(key: OpenKey): key is Variable {
+export function isPlaceholderKey(key: OpenKey): key is Variable {
   return key.kind === 'Variable' && key.origin.of !== 'parameter';
+}
+
+/**
+ * Whether `key` is an expression's placeholder, standing for a value an expression produces; an
+ * expected field shape (`shapeFields`) guides construction but produces no value of its own.
+ */
+export function producesValue(key: OpenKey): boolean {
+  return key.kind === 'Variable' && key.origin.of === 'expression';
+}
+
+/** The fields an assignment target expects of a placeholder for its shape; undefined otherwise. */
+export function shapeFields(key: OpenKey): FieldExpectations | undefined {
+  return key.kind === 'Variable' && key.origin.of === 'fields' ? key.origin.fields : undefined;
+}
+
+/**
+ * Where a call's variable stands and the parameter it infers there: the call, literal or function
+ * named as a value; undefined for an unsited variable, a placeholder or a parameter.
+ */
+export function sitedVariable(
+  key: OpenKey | undefined,
+): { readonly node: NodeOf<string>; readonly standing: ParameterKey } | undefined {
+  const origin = key?.kind === 'Variable' ? key.origin : undefined;
+  return origin?.of === 'parameter' && origin.site.kind === 'at'
+    ? { node: origin.site.node, standing: origin.standing }
+    : undefined;
 }
 
 /** Whether `type` mentions a variable, of any system. */
