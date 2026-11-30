@@ -18,7 +18,8 @@ import { idOf } from '../program/program.test-kit.ts';
 import type { Program } from '../program/program.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import type { Declaration } from '../syntax/declarations/index.ts';
-import type { SyntaxTree } from '../syntax/tree/index.ts';
+import { isModuleDirective } from '../syntax/declarations/module-directives.ts';
+import type { SyntaxNode, SyntaxTree } from '../syntax/tree/index.ts';
 import { extentIn, nodesUnder } from '../syntax/tree/traversal.ts';
 import { isWrittenType } from '../syntax/types/readings.ts';
 import type { Checker } from './check.ts';
@@ -78,7 +79,8 @@ export function reportedAt(key: string, files: Readonly<Record<string, string>>)
  * The written types of `text`, as `main.ista`, that check as the error type though nothing
  * explains it: the error type means a mistake already reported, so every consumer stays silent
  * about it. A top-level item's error explains what reads as the error type in it, and in every
- * item naming it, directly or through others; a mistake outside every item explains all.
+ * item naming it, directly or through others; an import's mistake, or one outside every item,
+ * explains all.
  */
 export function unexplainedErrorTypes(text: string): readonly string[] {
   const program = stdProgramOf({ 'main.ista': text });
@@ -110,12 +112,17 @@ function explainedItems(
 ): ReadonlySet<Declaration> {
   const items = tree.root.items.filter((item): item is Declaration => item.kind !== 'Invalid');
   const named = new Map(items.map((item) => [item, itemsNamedIn(checker, module, tree, item)]));
-  const holds = (item: Declaration, span: Span) => {
+  const holds = (item: SyntaxNode, span: Span) => {
     const extent = extentIn(tree, item);
     return span.start <= extent.end && extent.start <= span.end;
   };
-  // A mistake outside every item, such as an import's, may explain what any item names.
-  if (errors.some((span) => !items.some((item) => holds(item, span)))) {
+  // A mistake in an import, or outside every item, may explain what any item names. One in an
+  // item the parser couldn't read explains nothing elsewhere: what it lost is reported where named.
+  const loose = (span: Span) => {
+    const holder = tree.root.items.find((item) => holds(item, span));
+    return holder === undefined || isModuleDirective(holder);
+  };
+  if (errors.some(loose)) {
     return new Set(items);
   }
   const explained = new Set(items.filter((item) => errors.some((span) => holds(item, span))));
