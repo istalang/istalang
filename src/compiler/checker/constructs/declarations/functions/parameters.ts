@@ -23,12 +23,12 @@ import {
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
-import { bodyChildrenOf } from '../../../../syntax/tree/traversal.ts';
 import type { SignatureParameter } from '../../../check.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { FlowRoot } from '../../../rules/flow/build/index.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
+import { childrenRunning } from '../../../surface/body/sugars.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import type { RestSlot } from '../../../types/type/functions/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -192,7 +192,9 @@ export class Parameters {
     // defaults too, so one building its own declaration that way, `retries = Order{id: "x"}`,
     // reaches itself and would never end: the table's cycle, reported (5112). Only a call made
     // while the default computes counts: one in a lambda it builds runs when that is called.
-    const running = new Set<NodeOf<string>>(values.flatMap(nodesRunningUnder));
+    const running = new Set<NodeOf<string>>(
+      values.flatMap((value) => nodesRunningUnder(value, checked)),
+    );
     for (const made of checked.madeCalls()) {
       const { call } = made;
       if (
@@ -218,7 +220,10 @@ function typesWaitOnDefaults(declaration: FunctionDeclaration): boolean {
   );
 }
 
-/** `node` and what under it runs where it stands (`bodyChildrenOf`): a lambda's body runs later. */
-function nodesRunningUnder(node: SyntaxNode): readonly SyntaxNode[] {
-  return [node, ...bodyChildrenOf(node).flatMap(nodesRunningUnder)];
+/** `node` and what under it runs where it stands, as `checked` (`childrenRunning`). */
+function nodesRunningUnder(node: SyntaxNode, checked: CheckedBody): readonly SyntaxNode[] {
+  return [
+    node,
+    ...childrenRunning(node, checked.coreOf).flatMap((child) => nodesRunningUnder(child, checked)),
+  ];
 }
