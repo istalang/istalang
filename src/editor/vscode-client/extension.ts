@@ -12,10 +12,20 @@
  *
  * Starting the server runs the workspace's own `ista`, so in a workspace the user hasn't trusted
  * the server waits for that trust (package.json `untrustedWorkspaces`). A changed `ista.server.path`
- * restarts it, one restart after another, so a run of edits leaves one server running.
+ * restarts it, one restart after another, so a run of edits leaves one server running. Every client
+ * writes to one output channel, so restarts keep one log and a failed start leaves nothing behind:
+ * the client reports the failure itself, there and in a notification.
  */
 
-import { commands, type ExtensionContext, Range, Uri, window, workspace } from 'vscode';
+import {
+  commands,
+  type ExtensionContext,
+  type LogOutputChannel,
+  Range,
+  Uri,
+  window,
+  workspace,
+} from 'vscode';
 import { LanguageClient } from 'vscode-languageclient/node';
 import { stdScheme } from '../../foundation/language/well-known/std-paths.ts';
 import {
@@ -30,7 +40,7 @@ const serverPathSetting = 'ista.server.path';
 
 /** The running client, which `deactivate` stops; VS Code awaits that stop, not a disposal. */
 let client: LanguageClient | undefined;
-/** The last restart asked for, which the next one waits on. */
+/** The last restart asked for, which the next one, and `deactivate`, wait on; it never rejects. */
 let restarted: Promise<void> = Promise.resolve();
 
 export async function activate(context: ExtensionContext): Promise<void> {
@@ -38,21 +48,23 @@ export async function activate(context: ExtensionContext): Promise<void> {
     context.subscriptions.push(workspace.onDidGrantWorkspaceTrust(() => activate(context)));
     return;
   }
+  const log = window.createOutputChannel('Istalang', { log: true });
   context.subscriptions.push(
+    log,
     workspace.registerTextDocumentContentProvider(stdScheme, {
       provideTextDocumentContent: (uri) =>
         client?.sendRequest(stdSourceRequest, { uri: uri.toString() }),
     }),
     commands.registerCommand(openLocationCommand, openLocation),
     workspace.onDidChangeConfiguration((event) =>
-      event.affectsConfiguration(serverPathSetting) ? restart() : undefined,
+      event.affectsConfiguration(serverPathSetting) ? restart(log) : undefined,
     ),
   );
-  await restart();
+  await restart(log);
 }
 
-export function deactivate(): Promise<void> | undefined {
-  return stopClient();
+export function deactivate(): Promise<void> {
+  return restarted.then(stopClient);
 }
 
 /** Stops the client if it runs: one whose server failed to start throws on a stop. */
@@ -61,10 +73,10 @@ function stopClient(): Promise<void> | undefined {
 }
 
 /**
- * Stops the running client, if any, then starts one of the server the settings name now, whether
- * the restart before succeeded or not.
+ * Stops the running client, if any, then starts one of the server the settings name now, writing
+ * to `log`, once the restart before has ended.
  */
-function restart(): Promise<void> {
+function restart(log: LogOutputChannel): Promise<void> {
   const started = async () => {
     await stopClient();
     const folder = workspace.workspaceFolders?.[0]?.uri.fsPath;
@@ -76,10 +88,12 @@ function restart(): Promise<void> {
         { scheme: stdScheme, language },
       ],
       markdown: { isTrusted: { enabledCommands: [openLocationCommand] } },
+      outputChannel: log,
     });
-    await client.start();
+    // A failed start the client has already reported; a later restart replaces it.
+    await client.start().catch(() => undefined);
   };
-  restarted = restarted.then(started, started);
+  restarted = restarted.then(started);
   return restarted;
 }
 
