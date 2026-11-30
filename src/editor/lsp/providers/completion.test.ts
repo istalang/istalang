@@ -1,79 +1,13 @@
 /**
- * Completion over every corpus and std module, through the protocol: at every name the binder
- * resolved by looking it up in scope, the name is offered, unless checking rejects it as no
- * annotation, which an annotation's place doesn't offer; at every member the identifier query
- * answers, after its `.`, `?.`, `->` or `?->`, or as a qualified name's later segment in a type or
- * a pattern, the member is offered. A name inside an error the checker reports, or inside a
- * pattern or comparison its operands' types rule out (§11.3, §11.1), is aside: completion offers what
- * fits where it is written, as a pattern offers what its subject may hold, not a type the subject
- * can't be.
+ * Completion a typed character asks for, through the protocol; completion over the whole corpus is
+ * its sweep (completion-corpus.sweep.ts).
  */
 
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import {
-  type CompletionItem,
-  CompletionRequest,
-  CompletionTriggerKind,
-} from 'vscode-languageserver/node';
+import { CompletionRequest, CompletionTriggerKind } from 'vscode-languageserver/node';
 import { corpusDirectory } from '../../../../test/corpus/programs.ts';
-import { isLookedUp, resolvedNames } from '../../../compiler/binder/bind.test-kit.ts';
-import { checkProgram } from '../../../compiler/checker/check.ts';
-import { checkerDiagnostics } from '../../../compiler/checker/diagnostics/index.ts';
-import type { Identifier } from '../../../compiler/syntax/tree/node.ts';
-import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
-import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
-import { insideReportedError } from '../../language-service/language-service.test-kit.ts';
-import {
-  programDocuments as documents,
-  corpusProgram as program,
-  sharedCorpusClient,
-} from '../corpus-client.test-kit.ts';
-import { rangeOf } from '../locations.ts';
 import { connectedClient } from '../server.test-kit.ts';
-
-const checker = checkProgram(program);
-
-// biome-ignore lint/suspicious/noSkippedTests: times out under load; disabled until it is made faster
-describe.skip('completion over the corpus', () => {
-  const client = sharedCorpusClient();
-
-  it.each(documents)('$uri', async ({ uri, module, tree }) => {
-    const notAnnotations = checker
-      .diagnosticsOf(module)
-      .filter(({ code }) => code === checkerDiagnostics.notAnnotation.code)
-      .map(({ span }) => span.start);
-    const scoped = resolvedNames(program, module)
-      .filter((resolved) => isLookedUp(program, resolved))
-      .map(({ name }) => name)
-      .filter((name) => !notAnnotations.includes(spanIn(tree, name.span).start));
-    const members = nodesUnder(tree, tree.root)
-      .flatMap((node) => {
-        if (node.kind === 'MemberAccess') {
-          return [node.member];
-        }
-        return node.kind === 'NamedType' || node.kind === 'NamePattern' ? node.path.slice(1) : [];
-      })
-      .filter((member) => checker.lookup.denotationsOf(module, member).length > 0);
-    const inError = insideReportedError({ program, module, tree });
-    const unoffered = await Promise.all(
-      [...scoped, ...members]
-        .filter((name) => !inError(name))
-        .map(async (name: Identifier) => {
-          const position = rangeOf(tree.source, spanIn(tree, name.span)).end;
-          const items = await client().connection.sendRequest(CompletionRequest.type, {
-            textDocument: { uri },
-            position,
-          });
-          const offered = (Array.isArray(items) ? items : (items?.items ?? [])).some(
-            ({ label }: CompletionItem) => label === name.text,
-          );
-          return offered ? [] : [`${position.line}:${position.character} ${name.text}`];
-        }),
-    );
-    expect(unoffered.flat()).toEqual([]);
-  });
-});
 
 describe('completion a typed character asks for', () => {
   it('offers fields alone after a `{` or `,` in a literal, and nothing after one elsewhere', async () => {
