@@ -46,6 +46,7 @@ import {
   settlesFreely,
 } from '../../../types/inference/settling/settle.ts';
 import type { BoundUse } from '../../../types/inference/variable-bounds.ts';
+import { sitedVariable } from '../../../types/inference/variables.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -231,18 +232,17 @@ export class OpenLocals {
    * a call, whose type arguments are (5100).
    */
   #reportUndecided(variable: OpenKey): void {
-    const origin = variable.kind === 'Variable' ? variable.origin : undefined;
-    if (origin?.of !== 'parameter' || origin.site.kind !== 'at') {
+    const sited = sitedVariable(variable);
+    if (sited === undefined) {
       return;
     }
-    const { node } = origin.site;
+    const { node, standing } = sited;
     const { report, ownerNameOf } = this.#reporting;
     if (node.kind === 'ArrayLiteral' || node.kind === 'MapLiteral') {
       const literal = node.kind === 'ArrayLiteral' ? '[]' : '[:]';
       report(checkerDiagnostics.emptyCollection(node.span, literal));
       return;
     }
-    const { standing } = origin;
     const name = 'name' in standing ? standing.name.text : standing.kind;
     report(checkerDiagnostics.cannotInfer(node.span, ownerNameOf(standing), name));
   }

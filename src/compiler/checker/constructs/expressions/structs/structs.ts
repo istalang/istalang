@@ -26,11 +26,8 @@ import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { FieldSource } from '../../../surface/body/checked-body.ts';
 import { builtFrom } from '../../../types/fitting/expected.ts';
-import {
-  expectedField,
-  shapeFields,
-  takesShape,
-} from '../../../types/inference/shape-expectations.ts';
+import { expectedField, takesShape } from '../../../types/inference/shape-expectations.ts';
+import { shapeFields } from '../../../types/inference/variables.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { inFieldOrder } from '../../../types/type/fields/field-order.ts';
 import {
