@@ -15,12 +15,14 @@
  */
 
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { AssociatedType } from '../../../../syntax/declarations/associated-types.ts';
 import type {
   AliasBody,
   AliasDeclaration,
 } from '../../../../syntax/declarations/type-declarations.ts';
+import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
 import {
   type TypeParameters,
   typeParametersOf,
@@ -29,7 +31,6 @@ import { parentOf } from '../../../../syntax/tree/traversal.ts';
 import type { TypeCase, TypeMatch } from '../../../../syntax/types/type-matches.ts';
 import { inferTypesIn } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
-import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import { resolveConstraintSet } from '../../../types/traits/struct-constraints.ts';
 import type { MatchType } from '../../../types/type/computed-types.ts';
@@ -44,20 +45,21 @@ import {
 } from '../../../types/written/matches/type-match.ts';
 import { TypeMatchExpansion } from '../expansion/type-matches.ts';
 import { AliasRecursions } from './alias-recursion.ts';
-import { RecursiveBodies } from './recursive-bodies.ts';
+import { RecursiveBodies, reportCycle } from './recursive-bodies.ts';
 
 export class Aliases implements TypeMatchQueries {
   readonly #checker: CheckerContext;
-  readonly #moduleOf: (alias: AliasDeclaration) => ModuleId;
+  readonly #moduleOf: (owner: AliasDeclaration | TypeParameter) => ModuleId;
   readonly #types: EntryTable<CheckerNote, AliasDeclaration, Type>;
   readonly #matches: EntryTable<CheckerNote, AliasDeclaration, TypeMatchForm | undefined>;
   readonly #caseTypes: EntryTable<CheckerNote, TypeCase, Type, ModuleId>;
+  readonly #defaults: EntryTable<CheckerNote, TypeParameter, Type>;
   readonly #expansion: TypeMatchExpansion;
   readonly #recursions: AliasRecursions;
   readonly #recursiveBodies: RecursiveBodies;
 
-  /** `moduleOf` answers the module writing each alias, where its type resolves. */
-  constructor(checker: CheckerContext, moduleOf: (alias: AliasDeclaration) => ModuleId) {
+  constructor(checker: CheckerContext) {
+    const moduleOf = (owner: AliasDeclaration | TypeParameter) => moduleWriting(checker, owner);
     this.#checker = checker;
     this.#moduleOf = moduleOf;
     this.#types = checker.entries.table({
@@ -66,11 +68,7 @@ export class Aliases implements TypeMatchQueries {
       equal: sameNormalFormSpelled,
       cyclic: {
         standIn: () => errorType,
-        reportMember: (member) =>
-          checker.report(
-            moduleOf(member),
-            checkerDiagnostics.aliasCycle(member.name.span, member.name.text),
-          ),
+        reportMember: (member) => reportCycle(checker, moduleOf(member), member),
       },
     });
     this.#matches = checker.entries.table({
@@ -83,6 +81,15 @@ export class Aliases implements TypeMatchQueries {
       equal: sameNormalFormSpelled,
       cyclic: { standIn: () => errorType },
     });
+    this.#defaults = checker.entries.table({
+      name: 'type parameter defaults',
+      compute: (parameter) => this.#defaultOf(parameter),
+      equal: sameNormalFormSpelled,
+      cyclic: {
+        standIn: () => errorType,
+        reportMember: (member) => reportCycle(checker, moduleOf(member), member),
+      },
+    });
     this.#expansion = new TypeMatchExpansion(checker, this, moduleOf);
     this.#recursions = new AliasRecursions(checker, moduleOf);
     this.#recursiveBodies = new RecursiveBodies(checker, moduleOf, this.#recursions);
@@ -94,6 +101,24 @@ export class Aliases implements TypeMatchQueries {
 
   aliasedType(alias: AliasDeclaration): Type {
     return this.#types.get(alias);
+  }
+
+  defaultTypeOf(parameter: TypeParameter): Type {
+    return this.#defaults.get(parameter);
+  }
+
+  #defaultOf(parameter: TypeParameter): Type {
+    if (parameter.defaultType === undefined) {
+      return errorType;
+    }
+    const recursion = this.#recursions.recursionOf(parameter);
+    if (recursion.kind === 'recursive') {
+      return this.#recursiveBodies.closed(parameter);
+    }
+    if (recursion.kind === 'irregular') {
+      return errorType;
+    }
+    return this.#checker.resolveType(this.#moduleOf(parameter), parameter.defaultType);
   }
 
   /** The subject and cases of `alias`'s type `match` (§4.6); undefined when its body is a type. */
@@ -195,4 +220,11 @@ export class Aliases implements TypeMatchQueries {
   #ownerOf(alias: AssociatedType) {
     return parentOf(this.#checker.inputs.treeOf(this.#moduleOf(alias)), alias);
   }
+}
+
+/** The module writing `owner`, where its type resolves: an associated type's item's. */
+function moduleWriting(checker: CheckerContext, owner: AliasDeclaration | TypeParameter): ModuleId {
+  return owner.kind === 'AssociatedType'
+    ? (checker.bindings.itemModuleOf(owner) ?? unreachable("An associated type is an item's part."))
+    : checker.moduleOf(owner);
 }

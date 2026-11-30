@@ -34,6 +34,7 @@
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
+import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
 import { type Identifier, isMissingName } from '../../../syntax/tree/node.ts';
 import { parentOf } from '../../../syntax/tree/traversal.ts';
@@ -88,7 +89,7 @@ interface Resolution extends Written {
  * (constructs/declarations/aliases/recursive-bodies.ts).
  */
 interface ClosingGroup {
-  readonly aliases: ReadonlySet<TypeAliasDeclaration>;
+  readonly aliases: ReadonlySet<TypeAliasDeclaration | TypeParameter>;
   /** Whether `node` writes a use of one of `aliases`, at any depth. */
   readonly writesUse: (node: TypeNode) => boolean;
 }
@@ -293,11 +294,17 @@ function argumentsOf(
   const { checker, module } = resolution;
   const written = node.typeArguments.map((argument) => resolve(resolution, argument));
   // Closing a recursive group re-reads its types. The ordinary written resolution owns name diagnostics.
+  const { closing } = resolution;
   const list = {
     at: node.span,
     declaration,
     types: written,
-    nodes: resolution.closing === undefined ? node.typeArguments : undefined,
+    nodes: closing === undefined ? node.typeArguments : undefined,
+    placeholderOf:
+      closing === undefined
+        ? undefined
+        : (parameter: TypeParameter) =>
+            closing.aliases.has(parameter) ? parameterType(parameter) : undefined,
   };
   const typeArguments = typeArgumentsFor(resolution, list);
   if (typeArguments === undefined) {

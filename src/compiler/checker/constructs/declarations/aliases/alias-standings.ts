@@ -18,7 +18,7 @@ export interface Standing {
   readonly blocks: boolean;
 }
 
-const guardedStanding: Standing = { guards: true, blocks: false };
+export const guardedStanding: Standing = { guards: true, blocks: false };
 export const unguardedStanding: Standing = { guards: false, blocks: false };
 const blockingStanding: Standing = { guards: false, blocks: true };
 

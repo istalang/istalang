@@ -179,7 +179,7 @@ function traitAsCalled(
     const argument =
       parameter.defaultType === undefined
         ? parameterType(parameter)
-        : defaultArgument(checker, trait, parameter, substitution);
+        : defaultArgument(checker, parameter, substitution);
     substitution.set(parameter, argument);
     typeArguments.push(argument);
   }
