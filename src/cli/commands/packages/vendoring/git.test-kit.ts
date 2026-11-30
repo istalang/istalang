@@ -19,14 +19,24 @@ export interface TestRepository {
   readonly git: (...args: string[]) => string;
 }
 
-/** Who commits, given to each call so no setting of the machine's is read or changed. */
-const author = ['-c', 'user.name=test', '-c', 'user.email=test@example.com'];
+/**
+ * Who commits, given to each call so no setting of the machine's is read or changed, and no
+ * automatic maintenance after each commit, which a repository living for one test never needs.
+ */
+const settings = [
+  '-c',
+  'user.name=test',
+  '-c',
+  'user.email=test@example.com',
+  '-c',
+  'maintenance.auto=false',
+];
 
 /** A repository on branch `main` whose first commit holds `files`. */
 export function testRepository(files: Readonly<Record<string, string>>): TestRepository {
   const directory = tempProject({});
   const git = (...args: string[]) =>
-    execFileSync('git', [...author, '-C', directory, ...args], { encoding: 'utf8' }).trim();
+    execFileSync('git', [...settings, '-C', directory, ...args], { encoding: 'utf8' }).trim();
   git('init', '-q', '-b', 'main');
   const repository: TestRepository = {
     url: pathToFileURL(directory).href,
