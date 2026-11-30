@@ -8,6 +8,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterAll } from 'vitest';
+import { distRoot } from '../../test/built-modules.test-kit.ts';
 import { builtModule, emitProgram } from '../codegen/emit.ts';
 import { type EncodedDefinition, embeddedText } from '../definition/definition.ts';
 import type { LiveProgram } from './program.ts';
@@ -15,7 +16,7 @@ import type { LiveProgram } from './program.ts';
 /** `encoded` built into a folder under `dist/`, removed after the file's tests, and loaded. */
 export async function builtProgram(encoded: EncodedDefinition): Promise<LiveProgram> {
   const text = builtModule(embeddedText(encoded), emitProgram(encoded.definition));
-  const folder = mkdtempSync(fileURLToPath(new URL('../../dist/bench-', import.meta.url)));
+  const folder = mkdtempSync(fileURLToPath(new URL('bench-', distRoot)));
   afterAll(() => {
     rmSync(folder, { recursive: true, force: true });
   });

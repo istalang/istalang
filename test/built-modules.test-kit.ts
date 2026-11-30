@@ -4,7 +4,10 @@
  * more than the call.
  */
 
+/** The build's folder, `dist/`, which the test setup builds before any test runs. */
+export const distRoot = new URL('../dist/', import.meta.url);
+
 /** The built module at `path` under `dist/`, typed as its source. */
 export async function built<Module>(path: string): Promise<Module> {
-  return (await import(new URL(`../dist/${path}`, import.meta.url).href)) as Module;
+  return (await import(new URL(path, distRoot).href)) as Module;
 }

@@ -62,7 +62,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - a Definition without where its code stands (spans, line starts), to compare two layouts of one program → `withoutPlaces` (`src/definition/definition.test-kit.ts`); a program's diagnostics positions aside → `diagnosticsWithoutPlaces` (`src/compiler/compile.test-kit.ts`)
 - a Definition's verified code with a dropped let-go or a dropped or doubled hold, which the verifier must refuse → `brokenMutants` (`src/definition/validation/ownership.test-kit.ts`)
 - read what a run shows as a pipeline-independent observation (ending, log lines, host-call lines) → `Observation`, `logLine`, `hostCallLine`, `panicEnding` (`test/golden/observation.ts`)
-- time the build (`dist/`), the code that ships, in a benchmark, not the sources through vitest's module runner → `built` (`test/built-modules.test-kit.ts`)
+- time the build (`dist/`), the code that ships, in a benchmark, not the sources through vitest's module runner → `built`; the build's folder, for a file written or read there → `distRoot` (`test/built-modules.test-kit.ts`)
 - time a Definition as `ista build` builds it → `builtProgram` (`src/live/built-program.test-kit.ts`); the programs the live benchmarks time, which an ordinary test runs once since benchmarks never run in `verify` → `intLoop`, `mixByHand`, `supplierDemo`, `startedForm` (`src/live/bench-programs.test-kit.ts`)
 - generate canonical JSON values or non-canonical JSON texts → `exactJson`, `reverseKeys`, `looseText` (`src/definition/formats/codec.test-kit.ts`)
 - a compiled Definition's text edited into one a compiler never writes, a code entry's mode changed → `withModeChanged` (`src/definition/definition.test-kit.ts`)
