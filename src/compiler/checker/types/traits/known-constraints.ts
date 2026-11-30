@@ -25,7 +25,7 @@ import { constraintOn, substituteConstraint } from '../parts/substitution.ts';
 import { isOpaque } from '../type/computed-types.ts';
 import type { EntryRule, StructConstraintModel } from '../type/fields/struct-constraint-model.ts';
 import type { Constraint, Type, TypeParameterType, VariableType } from '../type/index.ts';
-import { parameterType, typeParameterOf } from '../type/index.ts';
+import { parameterType, standingTypeParameterOf } from '../type/index.ts';
 import { askGuaranteed, type Guaranteed } from '../type/value-guarantees.ts';
 import { constraintSubstitution } from './constraints/index.ts';
 import { requiredAssociatedTypes } from './constraints/required-members.ts';
@@ -91,7 +91,7 @@ const parameterConstraints = (
   checker: CheckerContext,
   type: TypeParameterType | VariableType,
 ): readonly Constraint[] => {
-  const parameter = typeParameterOf(type);
+  const parameter = standingTypeParameterOf(type);
   return parameter === undefined ? [] : checker.constraintsOf(parameter);
 };
 
@@ -130,14 +130,14 @@ const structConstraintsByKind: Handlers<
   readonly StructConstraintModel[]
 > = {
   parameter: (checker, type) => {
-    const parameter = typeParameterOf(type);
+    const parameter = standingTypeParameterOf(type);
     return [
       ...(parameter === undefined ? [] : checker.structConstraintsOf(parameter)),
       ...(type.meeting === undefined ? [] : [type.meeting.constraint]),
     ];
   },
   variable: (checker, type) => {
-    const parameter = typeParameterOf(type);
+    const parameter = standingTypeParameterOf(type);
     return parameter === undefined ? [] : checker.structConstraintsOf(parameter);
   },
   associated: (checker, type) => boundsOf(checker, type).structs,

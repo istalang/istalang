@@ -21,9 +21,9 @@ import { awaits, type FunctionQualifiers } from '../../../../syntax/tokens/words
 import {
   type FunctionType,
   type ParameterSlot,
+  standingTypeParameterOf,
   type Type,
   type TypeParameterType,
-  typeParameterOf,
   type VariableType,
   type WrittenThrough,
 } from '../index.ts';
@@ -96,7 +96,7 @@ export const packRestSlot: RestSlot = { kind: 'pack' };
  * variable inferring one.
  */
 export function isPack(type: Type): type is TypeParameterType | VariableType {
-  return typeParameterOf(type)?.isPack === true;
+  return standingTypeParameterOf(type)?.isPack === true;
 }
 
 /** Whether `type` can stand for a pack: a tuple, `Unit` (the empty tuple), or a pack (§8.1). */

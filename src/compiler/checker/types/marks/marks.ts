@@ -8,7 +8,7 @@
 
 import { marks, persistences } from '../../../../foundation/language/well-known/marks.ts';
 import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
-import { membersOf, type Type, typeParameterOf } from '../type/index.ts';
+import { membersOf, standingTypeParameterOf, type Type } from '../type/index.ts';
 import { markOrder, persistenceOf } from '../type/mark-orders.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 
@@ -37,7 +37,7 @@ export function kindAdmits(
 export function isOneKind(lookup: QualifierLookup, kind: Type): boolean {
   return (
     persistenceOf(kind) !== undefined ||
-    standsForOneKindOf(lookup, typeParameterOf(kind)) ||
+    standsForOneKindOf(lookup, standingTypeParameterOf(kind)) ||
     isBoundTo(lookup, kind, persistences)
   );
 }
@@ -47,7 +47,7 @@ export function isOneKind(lookup: QualifierLookup, kind: Type): boolean {
  * associated type bounded to marks, `type Mode in Persistence` (§8.2).
  */
 export function isMarkVariable(lookup: QualifierLookup, type: Type): boolean {
-  return isMarkParameterOf(lookup, typeParameterOf(type)) || isBoundTo(lookup, type, marks);
+  return isMarkParameterOf(lookup, standingTypeParameterOf(type)) || isBoundTo(lookup, type, marks);
 }
 
 /** Whether `type` is an associated type bounded to one member of `members` (§8.2). */

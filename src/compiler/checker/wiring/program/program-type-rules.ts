@@ -63,8 +63,8 @@ import { functionType } from '../../types/type/functions/function-types.ts';
 import { futuresOf } from '../../types/type/functions/futures.ts';
 import {
   type Constraint,
+  standingTypeParameterOf,
   type Type,
-  typeParameterOf,
   type VariedDeclaration,
 } from '../../types/type/index.ts';
 import { literalType } from '../../types/type/literals.ts';
@@ -224,7 +224,7 @@ function memberUnionOf(checker: CheckerContext, type: Type): Type | undefined {
       return associatedMemberUnion(checker, type);
     case 'parameter':
     case 'variable': {
-      const parameter = typeParameterOf(type);
+      const parameter = standingTypeParameterOf(type);
       return (
         type.within ?? (parameter === undefined ? undefined : checker.memberUnionOf(parameter))
       );
@@ -242,7 +242,7 @@ function algebraSeams(
     meets: (type, target) => membership(checker, type, target),
     partsOf: (type) => nominalPartsOf(checker, type),
     constraintsOf: (type) => {
-      const parameter = typeParameterOf(type);
+      const parameter = standingTypeParameterOf(type);
       return parameter === undefined ? [] : checker.constraintsOf(parameter);
     },
     // A struct's keys are its field names, its field what its entries say; no other computed

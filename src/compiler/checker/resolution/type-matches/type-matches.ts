@@ -57,7 +57,7 @@ import { selfHoldingField } from '../../types/properties/finiteness.ts';
 import type { RecursiveLabel } from '../../types/type/alias-uses.ts';
 import { budgetAnswer, mustHold, type NotYet, pendingAnswer } from '../../types/type/answers.ts';
 import { type MatchType, unfoldRecursive } from '../../types/type/computed-types.ts';
-import { nominalType, type Type, typeParameterOf } from '../../types/type/index.ts';
+import { nominalType, standingTypeParameterOf, type Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../types/type/primitives.ts';
 import { writtenUnion } from '../../types/written/keys/literal-key.ts';
 import type {
@@ -458,7 +458,7 @@ function mayBecomeUnion(checker: CheckerContext, type: Type): boolean {
   if (type.kind !== 'parameter' && type.kind !== 'variable') {
     return true;
   }
-  const declaration = typeParameterOf(type);
+  const declaration = standingTypeParameterOf(type);
   if (type.within !== undefined || declaration === undefined) {
     return type.within === undefined;
   }

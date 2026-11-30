@@ -353,10 +353,20 @@ export function standingParameter(key: OpenKey): ParameterKey | undefined {
  * The declared type parameter `type` stands for: a parameter type's own, or the one a call's
  * variable infers; undefined for any other type, a `Self` or a key among them.
  */
-export function typeParameterOf(type: Type): TypeParameter | undefined {
+export function standingTypeParameterOf(type: Type): TypeParameter | undefined {
   const key = openKeyOf(type);
   const standing = key === undefined ? undefined : standingParameter(key);
   return standing?.kind === 'TypeParameter' ? standing : undefined;
+}
+
+/**
+ * The type parameter a parameter type is itself; undefined for any other type: a `Self`, a key, or
+ * a variable standing for one (`standingTypeParameterOf`).
+ */
+export function typeParameterOf(type: Type): TypeParameter | undefined {
+  return type.kind === 'parameter' && type.declaration.kind === 'TypeParameter'
+    ? type.declaration
+    : undefined;
 }
 
 /** The key of `type` when it is a type parameter or a variable; undefined for any other type. */
@@ -412,7 +422,7 @@ export function namesOneType(type: Type): boolean {
 function isMemberParameter(type: Type): type is TypeParameterType | VariableType {
   return (
     (type.kind === 'parameter' || type.kind === 'variable') &&
-    (type.within !== undefined || typeParameterOf(type)?.memberOf !== undefined)
+    (type.within !== undefined || standingTypeParameterOf(type)?.memberOf !== undefined)
   );
 }
 
