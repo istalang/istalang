@@ -2,10 +2,11 @@
  * A member's place: after a member's operator (`.`, `?.`, `->`, `?->`), what the value before it
  * has: its fields and getters (§5.2), and the methods and statics a call through it may choose
  * (checker lookup/members.ts); after a namespace, what its module exports; after a type, its
- * statics and variants, a type written as more than a name (`S[K]`) as checking read it there,
- * each pass of a field loop's alike (§11.2). A qualified name offers only what its place takes: in
- * a type, or before braces, a namespace's types and a type's associated types; naming what a
- * pattern matches, a namespace's types and a type's variants.
+ * statics and variants. Where a body holds the access, the type its target names is the one
+ * checking recorded there, `Pair` or `S[K]` alike, each pass of a field loop's apart (§11.2); a
+ * name's denotation says so only where no body holds it. A qualified name offers only what its
+ * place takes: in a type, or before braces, a namespace's types and a type's associated types;
+ * naming what a pattern matches, a namespace's types and a type's variants.
  *
  * Only a member can follow a `.` or `?.`, so where none can stand there, as after a name on a line
  * of its own at the top level, the place is still a member's and nothing is offered: never the
@@ -128,23 +129,25 @@ export function offerMembers(
     const type = checker.lookup.typeOfNode(module, owner);
     return type === undefined ? [] : typeMembers(checker, module, type, names);
   }
+  const body = access && checker.lookup.bodyHolding(module, access);
+  const typeTargets = access === undefined ? [] : (body?.writtenTypesOf(access.target) ?? []);
+  if (typeTargets.length > 0) {
+    return offeredByEvery(typeTargets.map((type) => typeMembers(checker, module, type, names)));
+  }
+  // A namespace names no type; a type named where no body holds it, in a type or a pattern, has
+  // no checked body to say so.
   const named = head === undefined ? [] : checker.lookup.denotationsOf(module, head);
   for (const { declared, type } of named) {
     if (declared.kind === 'namespace') {
       return exportsNaming(checker, declared.entity, names);
     }
-    if (declared.kind === 'type' && type !== undefined) {
+    if (declared.kind === 'type' && type !== undefined && body === undefined) {
       return typeMembers(checker, module, type, names);
     }
   }
-  const body = access && checker.lookup.bodyHolding(module, access);
-  if (access === undefined || body === undefined || startsFraction(cursor, access)) {
-    return [];
-  }
-  const typeTargets = body.writtenTypesOf(access.target);
-  return typeTargets.length === 0
-    ? valueMembers(checker, module, { tree, body, access })
-    : offeredByEvery(typeTargets.map((type) => typeMembers(checker, module, type, names)));
+  return access === undefined || body === undefined || startsFraction(cursor, access)
+    ? []
+    : valueMembers(checker, module, { tree, body, access });
 }
 
 /**

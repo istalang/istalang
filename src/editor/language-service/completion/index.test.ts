@@ -48,6 +48,14 @@ describe('completion', () => {
       'Red',
       'Green',
     ]);
+    expect(names('enum Color:', '  Red', '  Green', 'fn f() -> Color: Color.‸')).toEqual([
+      'Red',
+      'Green',
+    ]);
+    expect(
+      names('enum Shape { Circle(r: Int), Dot }', 'fn f() -> Shape: Shape.Ci‸rcle(1)'),
+    ).toEqual(['Circle', 'Dot']);
+    expect(names('fn f() -> Int: [1].map(Result.O‸k<Int, String>).length()')).toContain('Ok');
   });
 
   it("offers an alias's statics and variants, and an alias of a shape as a static's owner (§4.6)", () => {

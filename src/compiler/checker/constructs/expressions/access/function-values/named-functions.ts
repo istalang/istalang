@@ -110,11 +110,12 @@ export function namedFunctions(
   if (node.isOptional) {
     return undefined;
   }
+  // Asked first, so the type a target names is recorded for tools whatever it names.
+  const owner = namedType(context, node.target);
   const qualified = context.entityOf(node.member);
   if (qualified !== undefined) {
     return namedBy(context, node, qualified);
   }
-  const owner = namedType(context, node.target);
   const target = owner === undefined ? undefined : staticTargetOf(context.checker, owner);
   if (owner === undefined || target === undefined) {
     return undefined;

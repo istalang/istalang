@@ -64,6 +64,8 @@ export function checkMemberAccess(
   if (nothing !== undefined) {
     return nothing;
   }
+  // Asked first, so the type a target names is recorded for tools whatever the member is.
+  const owner = node.isOptional ? undefined : namedType(context, node.target);
   const qualified = node.isOptional ? undefined : context.entityOf(node.member);
   if (qualified?.kind === 'variant') {
     return checkVariantValue(context, node, qualified, expected);
@@ -75,7 +77,6 @@ export function checkMemberAccess(
   if (qualified !== undefined) {
     return entityValueType(context, { name: node.member, read: node }, qualified, expected);
   }
-  const owner = node.isOptional ? undefined : namedType(context, node.target);
   if (owner !== undefined) {
     const missed = { node, written: node.target, name: node.member.text, at: node.member.span };
     return missedStatic(context, missed, owner);
