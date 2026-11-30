@@ -184,8 +184,8 @@ export function offerLiteralFields(cursor: Cursor, place: LiteralFieldPlace): re
 /**
  * What may open the item `place` writes among `items` besides a field (§5.2): the leading spread
  * where the first item stands, and the `for` of a struct comprehension where an indented value's
- * last entry stands, beside no spread. Braces take no keyword: after their `{` or `,` the list is
- * the fields, whether invoked or typed (docs/work/done/completion LI-01, LI-02, TR-07).
+ * last entry stands, beside no spread. Braces take no `for`: after their `,` the list is exactly the
+ * fields left, and invoked or typed it is one list (docs/work/done/completion LI-02, LI-05, TR-07).
  */
 function itemOpeners(
   cursor: Cursor,

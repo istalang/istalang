@@ -100,6 +100,16 @@ export function namedType(context: Naming, node: Expression): Type | undefined {
 }
 
 /**
+ * The type `access`'s target names, the owner of a static (`Pair.zero`) or a qualified variant's
+ * enum (`Color.Red`), recorded for tools: every reader of a member access asks it first, before
+ * what the member names, so the record never hangs on which member it is. Undefined for an
+ * optional access or a target naming no type.
+ */
+export function accessOwner(context: Naming, access: MemberAccess): Type | undefined {
+  return access.isOptional ? undefined : namedType(context, access.target);
+}
+
+/**
  * The type of the field a type indexed by a key names, `S[K]` (§5.2): written before `.`, a type
  * indexed by a type names a type, never an index into a value, the error type for a key naming no
  * field of it; undefined for any other index.
@@ -111,7 +121,6 @@ function indexedNamed(context: Naming, node: Index): Type | undefined {
     return undefined;
   }
   const field = context.checker.typeRules.fieldType(owner, key) ?? errorType;
-  context.recordWritten(node.index, key);
   context.recordWritten(node, field);
   return field;
 }

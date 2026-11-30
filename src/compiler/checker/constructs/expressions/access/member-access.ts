@@ -46,7 +46,7 @@ import { typeText } from '../../../types/text/type-text.ts';
 import { fieldOf } from '../../../types/traits/fields/field-reads.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../../types/type/primitives.ts';
-import { namedType, nameNodeOf } from '../../../types/written/names/named-types.ts';
+import { accessOwner, namedType, nameNodeOf } from '../../../types/written/names/named-types.ts';
 import { stoppedOperation } from '../stopped-operations.ts';
 import { checkVariantValue } from '../structs/variants.ts';
 import { checkFunctionValue } from './function-values/function-values.ts';
@@ -64,8 +64,7 @@ export function checkMemberAccess(
   if (nothing !== undefined) {
     return nothing;
   }
-  // Asked first, so the type a target names is recorded for tools whatever the member is.
-  const owner = node.isOptional ? undefined : namedType(context, node.target);
+  const owner = accessOwner(context, node);
   const qualified = node.isOptional ? undefined : context.entityOf(node.member);
   if (qualified?.kind === 'variant') {
     return checkVariantValue(context, node, qualified, expected);
