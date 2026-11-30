@@ -116,7 +116,7 @@ export class Parameters {
   readonly #defaults: EntryTable<CheckerNote, FunctionDeclaration, CheckedBody | undefined>;
   /** Types and defaults together, for a function whose types wait on a default. */
   readonly #together: EntryTable<CheckerNote, FunctionDeclaration, Checked>;
-  /** Whether each function's defaults end, followed through the calls they make (the banner). */
+  /** Whether each function's defaults end: no only for a member of a cycle of them (the banner). */
   readonly #ends: EntryTable<CheckerNote, FunctionDeclaration, boolean>;
 
   constructor(unit: ParameterUnit) {
@@ -199,7 +199,9 @@ export class Parameters {
 
   /**
    * Whether `declaration`'s defaults end: each call they make while they compute, leaving
-   * parameters to defaults, runs those defaults too (a cycle of them answers no, reported).
+   * parameters to defaults, runs those defaults too, so a cycle of them answers no, for each of its
+   * members alone, reported; what a callee answers is not read, so a function only calling into a
+   * cycle answers yes, the cycle reported at its members.
    */
   #endsOf(declaration: FunctionDeclaration): boolean {
     const checked = this.#checkedDefaults(declaration);
