@@ -1,10 +1,10 @@
 /**
  * Indexing and slicing (§10.2): `x[k]` calls `op_index(x, k)`, found like an operator's function
  * and chosen as the method call `x.index(k)` is, `x` giving its type parameters exactly (§8.1), as
- * the keyed read `x.k` is (constructs/declarations/functions/getters.ts), among the `op_index`
- * functions taking both by value, as the brackets pass them; so any type with an `op_index` can be
- * indexed, and slicing is indexing with a `Range`. Writing an element is the rule of places
- * (resolution/calls/places.ts). An index can be a link of an optional chain
+ * the keyed read `x.k` is (constructs/declarations/functions/members/getters.ts), among the
+ * `op_index` functions taking both by value, as the brackets pass them; so any type with an
+ * `op_index` can be indexed, and slicing is indexing with a `Range`. Writing an element is the rule
+ * of places (resolution/calls/places.ts). An index can be a link of an optional chain
  * (constructs/expressions/access/optionals.ts), as in `a?.items[0]`.
  *
  * A struct is indexed by its keys first (§5.2, §10.2): `s[k]` with `k` within `keyof(S)` reads the

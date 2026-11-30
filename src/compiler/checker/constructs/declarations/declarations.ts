@@ -58,8 +58,8 @@ import { outcomeOf } from '../../types/type/functions/futures.ts';
 import { namesOneType } from '../../types/type/index.ts';
 import { checkWrittenKeys } from '../../types/written/keys/key-types.ts';
 import { checkFunctionHeader } from './functions/function-aliases.ts';
-import { checkGetter } from './functions/getters.ts';
-import { checkMemberName } from './functions/member-names.ts';
+import { checkGetter } from './functions/members/getters.ts';
+import { checkMemberName } from './functions/members/member-names.ts';
 import { checkFiniteBody, checkFiniteFields } from './layout/struct-rules.ts';
 import { checkVarianceMarkers } from './variance-markers.ts';
 
