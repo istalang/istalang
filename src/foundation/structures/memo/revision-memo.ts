@@ -52,9 +52,7 @@ export class RevisionMemo<Key, Value> {
       value = compute();
     } catch (error) {
       this.#reached.pop();
-      for (const member of this.#open.splice(place)) {
-        this.#placeOf.delete(member);
-      }
+      this.#close(place);
       throw error;
     }
     const reached = this.#reached.pop() ?? Number.POSITIVE_INFINITY;
@@ -63,12 +61,19 @@ export class RevisionMemo<Key, Value> {
       this.#reach(reached);
       return whileComputing;
     }
-    const members = this.#open.splice(place);
-    for (const member of members) {
-      this.#placeOf.delete(member);
+    for (const member of this.#close(place)) {
       this.#values.set(member, reached === place ? whileComputing : value);
     }
     return reached === place ? whileComputing : value;
+  }
+
+  /** Closes the keys open from `place` up, which are open no more; they are returned. */
+  #close(place: number): Key[] {
+    const members = this.#open.splice(place);
+    for (const member of members) {
+      this.#placeOf.delete(member);
+    }
+    return members;
   }
 
   /** Notes that the key computing reached the open key at `place`. */
