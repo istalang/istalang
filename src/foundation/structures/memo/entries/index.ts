@@ -21,6 +21,8 @@
  *   algorithm, run as entries compute). A member answers its table's stand-in, which is also what
  *   reaching a running entry answers, so every member sees every other as its stand-in whichever
  *   was entered first. A member is never taken over: what it answers depends on its whole cycle.
+ *   So a table's stand-in answers in every cycle its entries join, not only where one reaches
+ *   itself: giving a table one decides what it answers in each of them.
  *   Reaching an entry of a table with no stand-in while it computes is a broken invariant; a table
  *   that can answer such a reach itself asks whether the entry is running first.
  * - A note belongs to the entry computing when it is made, and is read back by walking what an
