@@ -104,7 +104,9 @@ export function answerOf<Note>(entry: Entry<Note>): unknown {
     return entry.madeStandIn.value;
   }
   return entry.running
-    ? unreachable('An entry was reached again while it computed, in a table with no stand-in.')
+    ? unreachable(
+        `An entry of '${entry.table.options.name}' was reached again while it computed, and the table has no stand-in.`,
+      )
     : entry.value;
 }
 

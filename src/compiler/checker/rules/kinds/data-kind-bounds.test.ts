@@ -42,6 +42,24 @@ describe('an associated type of a type not known yet', () => {
     expect(found).toEqual([codes.notConforming.code]);
     expect(messages[0]).toContain('Box');
     expect(messages[0]).toContain('DataKind<"simple">');
+    expect(messages[0]).toContain('DataKind<"live" | "simple">');
+  });
+
+  it('is simple where its struct constraints derive its kind only through itself', () => {
+    const linked = (bound: string) => [
+      "import * as runtime from '/std/runtime'",
+      ...liveResource,
+      `trait Linked { type Child is struct { next: Self.Child?, r: LiveResource }${bound} }`,
+      'struct Chain { next: Chain?, r: LiveResource }',
+      'struct Owner { type Child = Chain }',
+      'fn hold<T is Linked>() -> Int: 0',
+      'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
+      'ista async fn _main() -> Int: hold<Owner>()',
+    ];
+    const { codes: found, messages } = reportedMessages(...linked(''));
+    expect(found).toEqual([codes.notConforming.code]);
+    expect(messages[0]).toContain('DataKind<"live" | "simple">');
+    expect(codesOf(...linked(' & DataKind<"live" | "simple">'))).toEqual([]);
   });
 
   it('may be live in live code when its bound allows it, which ista code may not call', () => {

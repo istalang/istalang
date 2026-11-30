@@ -27,6 +27,7 @@ import type {
   Instantiable,
 } from '../../../contexts/context.ts';
 import { useSite } from '../../../contexts/use-site.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
   boundWitnesses,
   givenMembers,
@@ -66,6 +67,7 @@ export class TypeParameters {
     readonly StructConstraintModel[]
   >;
   readonly #bounds: EntryTable<CheckerNote, RequiredAssociatedType, AssociatedBounds>;
+  readonly #kindBounds: EntryTable<CheckerNote, RequiredAssociatedType, readonly Constraint[]>;
   /** Each check by `checkKey`, run with the note that asked for it. */
   readonly #checks: EntryTable<CheckerNote, string, void, ConstraintNote>;
   readonly #requirements: ReductionRequirements;
@@ -88,7 +90,7 @@ export class TypeParameters {
           ? []
           : [
               ...resolveConstraints(checker, module, parameter),
-              ...impliedConstraints(checker, checker.inputs.treeOf(module), parameter).traits,
+              ...impliedConstraints(checker, module, parameter).traits,
             ];
       },
       equal: sameItems(sameConstraintSpelled),
@@ -101,21 +103,13 @@ export class TypeParameters {
           ? []
           : [
               ...resolveStructConstraints(checker, module, parameter),
-              ...impliedConstraints(checker, checker.inputs.treeOf(module), parameter).structs,
+              ...impliedConstraints(checker, module, parameter).structs,
             ];
       },
       equal: sameItems(sameStructConstraint),
     });
-    this.#bounds = checker.entries.table({
-      name: 'associated type bounds',
-      compute: (requirement) => {
-        const module = moduleOf(requirement);
-        return module === undefined
-          ? unbounded
-          : resolveAssociatedBounds(checker, module, requirement);
-      },
-      equal: sameAssociatedBounds,
-    });
+    this.#bounds = writtenBoundsTable(checker, moduleOf);
+    this.#kindBounds = kindBoundsTable(checker, this.#bounds);
     this.#checks = checker.entries.table({
       name: 'constraint checks',
       compute: (_key, { module, check }) => this.#check(module, check),
@@ -131,7 +125,10 @@ export class TypeParameters {
   }
 
   associatedBoundsOf(requirement: RequiredAssociatedType): AssociatedBounds {
-    return this.#bounds.get(requirement);
+    const written = this.#bounds.get(requirement);
+    return written.memberOf === undefined
+      ? { ...written, traits: this.#kindBounds.get(requirement) }
+      : written;
   }
 
   constrainLater(module: ModuleId, check: ConstraintCheck): void {
@@ -227,6 +224,57 @@ function checkKey(note: ConstraintNote): string {
 /** What bounds an associated type no trait requires, as an unknown module's. */
 const unbounded: AssociatedBounds = { traits: [], structs: [], memberOf: undefined };
 
+/**
+ * What each associated type requirement bounds its type by, as written. Only a written bound read
+ * through itself reaches its entry again, as `Self.Child.Child` in `Child`'s own bound does: the
+ * kind derived from it is a table of its own (`kindBoundsTable`).
+ */
+function writtenBoundsTable(
+  checker: CheckerContext,
+  moduleOf: (node: RequiredAssociatedType) => ModuleId | undefined,
+): EntryTable<CheckerNote, RequiredAssociatedType, AssociatedBounds> {
+  return checker.entries.table({
+    name: 'associated type bounds',
+    compute: (requirement) => {
+      const module = moduleOf(requirement);
+      return module === undefined
+        ? unbounded
+        : resolveAssociatedBounds(checker, module, requirement);
+    },
+    equal: sameAssociatedBounds,
+    cyclic: {
+      standIn: () => unbounded,
+      reportMember: (requirement) => {
+        const module = moduleOf(requirement);
+        if (module !== undefined) {
+          const { name } = requirement;
+          checker.report(module, checkerDiagnostics.associatedBoundCycle(name.span, name.text));
+        }
+      },
+    },
+  });
+}
+
+/**
+ * The traits of each requirement's written bounds with the kind its struct constraints imply
+ * (§8.2), which may read the associated type itself, `next: Self.Child`: a kind derived only
+ * through itself is "simple", as where no bound is written.
+ */
+function kindBoundsTable(
+  checker: CheckerContext,
+  written: EntryTable<CheckerNote, RequiredAssociatedType, AssociatedBounds>,
+): EntryTable<CheckerNote, RequiredAssociatedType, readonly Constraint[]> {
+  return checker.entries.table({
+    name: 'associated kind bounds',
+    compute: (requirement) => withKindBound(checker, written.get(requirement)),
+    equal: sameItems(sameConstraintSpelled),
+    cyclic: {
+      standIn: (requirement) =>
+        withKindBound(checker, { traits: written.get(requirement).traits, structs: [] }),
+    },
+  });
+}
+
 /** What `requirement` bounds its associated type by, resolved in `module`, its trait's. */
 function resolveAssociatedBounds(
   checker: CheckerContext,
@@ -240,7 +288,7 @@ function resolveAssociatedBounds(
   const self: Type = { kind: 'associated', of: parameterType(trait), name: requirement.name.text };
   const bounds = resolveConstraintSet(checker, module, requirement.constraints, () => self);
   if (requirement.memberOf === undefined) {
-    return { ...bounds, traits: withKindBound(checker, bounds), memberOf: undefined };
+    return { ...bounds, memberOf: undefined };
   }
   // Its members say its kind, and a union of no known members bounds nothing (`namesOneType`).
   const written = checker.resolveType(module, requirement.memberOf);

@@ -9,6 +9,7 @@ import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { sameNormalFormSpelled } from '../parts/spellings.ts';
 import type { Type } from '../type/index.ts';
+import { errorType } from '../type/primitives.ts';
 import { resolveTypeNode } from './resolve-type.ts';
 
 /** Each written type node's type, by the module it is written in. */
@@ -20,5 +21,8 @@ export function resolvedTypesOf(checker: CheckerContext): ResolvedTypes {
     name: 'resolved types',
     compute: (node, module) => resolveTypeNode(checker, module, node),
     equal: sameNormalFormSpelled,
+    // A cycle entered at a written node before the declaration it reaches: the declaration's own
+    // table reports the cycle, so the node's answer stays silent.
+    cyclic: { standIn: () => errorType },
   });
 }

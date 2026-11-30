@@ -22,7 +22,7 @@ import { preludeProgramOf } from '../binder/bind.test-kit.ts';
 import { diagnose } from '../compile.ts';
 import { cleanModuleExamples } from '../parser/clean-examples.test-kit.ts';
 import { idOf } from '../program/program.test-kit.ts';
-import { inFunction, reported } from './check.test-kit.ts';
+import { inFunction, reported, reportedCodes } from './check.test-kit.ts';
 import { checkProgram } from './check.ts';
 import { checkerDiagnostics as reports } from './diagnostics/index.ts';
 
@@ -341,11 +341,6 @@ function checkedExamples(): readonly CheckedExample[] {
       text: program.map(({ code }) => code).join('\n'),
     },
   ];
-}
-
-/** The codes `text` reports, each once, in order. */
-function reportedCodes(text: string): readonly number[] {
-  return [...new Set(reported(text).codes)].sort((left, right) => left - right);
 }
 
 describe('doc examples', () => {
