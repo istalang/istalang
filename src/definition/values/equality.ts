@@ -98,7 +98,7 @@ function headKey(value: CompositeValue, body: (index: number) => number): string
 
 /**
  * Whether two extern payloads are one value: one canonical JSON text (../formats/codec.ts), since a
- * snapshot round trip rebuilds every object a payload holds and decodes a safe bigint as a number.
+ * snapshot round trip rebuilds every object a payload holds.
  */
 function samePayload(first: unknown, second: unknown): boolean {
   return first === second || encodeJson(first) === encodeJson(second);

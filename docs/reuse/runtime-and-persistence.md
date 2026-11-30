@@ -15,6 +15,7 @@ How the run works: docs/arch/runtime.md.
 ## Units
 
 - encode/decode canonical JSON text, refuse text nesting too deeply before it is parsed → `encodeJson`, `decodeJson`, `NestingError` (`src/definition/formats/codec.ts`)
+- give JSON whose integers its text can't tell from whole floats (an extern payload) its one form, every whole number a bigint → `exactIntegers` (`src/definition/formats/codec.ts`)
 - define a versioned JSON format `{ format, version, body }` with depth/zod validation → `defineFormat`, `Format`, `FormatError`; check an envelope's name and version → `requireEnvelope` (`src/definition/formats/format.ts`)
 - define a versioned binary format over a zod schema, avsc bytes with no zod run on a value; hash bytes → `defineBinaryFormat`, `contentHash`, `contentHashText` (`src/definition/formats/binary-format.ts`); a zod schema's values as Avro bytes and back, decoded as plain objects → `avroCodecOf` (`src/definition/formats/avro/index.ts`), a custom schema's Avro primitive → `avroForms` (`avro/forms.ts`)
 - carry a Definition with its bytes and hash: encode the toolchain's own once → `encodeDefinition`; admit an in-memory artifact by its binary envelope before caching or storing it → `requireDefinitionEnvelope`; bytes from a store or file, decoded and validated → `readDefinition`; validate in memory → `requireValid`; embed in a built module and read it back unvalidated → `embeddedText`, `embeddedDefinition`; types `EncodedDefinition`, `KeyedDefinition` (`src/definition/definition.ts`)
