@@ -20,7 +20,7 @@ import {
   writesType,
   writtenByReference,
 } from '../../../../syntax/expressions/closures/parameters.ts';
-import type { Expression } from '../../../../syntax/expressions/index.ts';
+import { type Expression, unparenthesized } from '../../../../syntax/expressions/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { SignatureParameter } from '../../../check.ts';
@@ -139,7 +139,7 @@ export class Parameters {
     });
     this.#together = checker.entries.table({
       name: 'parameters with defaults',
-      compute: (declaration) => {
+      compute: (declaration): Checked => {
         const module = checker.moduleOf(declaration);
         return this.#unit.withDefaults(declaration, (body) => {
           const parameters = declaredParameters(checker, module, declaration, body);
@@ -159,9 +159,10 @@ export class Parameters {
   }
 
   /**
-   * The checked defaults of `declaration`; none, without an entry, where it writes none. Those
-   * its types wait on are reached through its types, so a cycle through them always reaches the
-   * types first.
+   * The checked defaults of `declaration`; none, without an entry, where it writes none, or where
+   * they reach themselves (5112). Those its types wait on are checked with its types, and are none
+   * yet while those are being checked: what reads them then (a constant its default builds) reads
+   * no defaults, as the types read through their own stand-in.
    */
   defaultsOf(declaration: FunctionDeclaration): CheckedBody | undefined {
     if (defaultValuesOf(declaration.parameters).length === 0) {
@@ -169,7 +170,9 @@ export class Parameters {
     }
     if (typesWaitOnDefaults(declaration)) {
       this.parametersOf(declaration);
-      return this.#together.get(declaration).defaults;
+      return this.#together.running(declaration)
+        ? undefined
+        : this.#together.get(declaration).defaults;
     }
     return this.#defaults.get(declaration);
   }
@@ -220,10 +223,17 @@ function typesWaitOnDefaults(declaration: FunctionDeclaration): boolean {
   );
 }
 
-/** `node` and what under it runs where it stands, as `checked` (`childrenRunning`). */
+/**
+ * `node` and what under it runs where it stands, as `checked` (`childrenRunning`): a lambda's body
+ * runs when it is called, so where the lambda is called right where it is built, then.
+ */
 function nodesRunningUnder(node: SyntaxNode, checked: CheckedBody): readonly SyntaxNode[] {
+  const callee = node.kind === 'Call' ? unparenthesized(node.callee) : undefined;
+  const calledNow = callee?.kind === 'Lambda' ? [callee.body] : [];
   return [
     node,
-    ...childrenRunning(node, checked.coreOf).flatMap((child) => nodesRunningUnder(child, checked)),
+    ...[...childrenRunning(node, checked.coreOf), ...calledNow].flatMap((child) =>
+      nodesRunningUnder(child, checked),
+    ),
   ];
 }

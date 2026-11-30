@@ -46,6 +46,8 @@ describe('a default building its own declaration, the defaulted part left out', 
   it.each([
     ['struct Order { id: String, retries: Int = Order{id: "x"}.retries }', 'Order'],
     ['fn f(x: Int = f()) -> Int: x', 'f'],
+    // A lambda called where it is built runs then (decision 9 and 10).
+    ['fn f(a: Int = (fn() -> Int: f())()) -> Int: a', 'f'],
   ])('is reported at the declaration, as it would never end: %s', (text, name) => {
     expect(reported(text)).toEqual({ codes: [reports.defaultCycle.code], spanTexts: [name] });
   });
