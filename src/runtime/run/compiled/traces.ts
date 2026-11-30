@@ -11,7 +11,9 @@
  * - A frame on a frame record shows only from where it last resumed: the stack holds nothing of
  *   what awaited it.
  * - A frame standing at its `rebound` handed its call over to the function bound to its slot
- *   (§18), whose frames stand for it: it runs none of its own code, so it shows none.
+ *   (§18), whose frames stand for it: it runs none of its own code, so it shows none. A `wrapping`
+ *   entry, which only converts a widened function value's arguments and result (§8.1), shows
+ *   none either: the call is the wrapped function's own.
  * - A panic is a thrown `Panic`, or a host limit `panicOf` names (a stack overflow is the recursion
  *   panic); anything else thrown is a bug.
  * - The recursion panic's trace starts at the call that nested too deep, the innermost frame
@@ -103,7 +105,7 @@ export class Traces {
   #frameAt(line: number): LocatedFrame | undefined {
     const [index, pc] = this.#lines[line - 1] ?? [];
     const entry = index === undefined ? undefined : this.#definition.functions[index];
-    if (entry?.kind !== 'code' || pc === undefined) {
+    if (entry?.kind !== 'code' || entry.wrapping === true || pc === undefined) {
       return undefined;
     }
     const instruction = entry.instructions[pc];
