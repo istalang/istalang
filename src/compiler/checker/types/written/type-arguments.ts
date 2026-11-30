@@ -23,7 +23,6 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { type Substitution, substitute, substitutionFor } from '../parts/substitution.ts';
 import type { OpenKey, ParameterKey, Type } from '../type/index.ts';
-import { errorType } from '../type/primitives.ts';
 import { checkKeyArguments } from './keys/key-types.ts';
 import { reportWritten, type Written } from './written.ts';
 
@@ -36,6 +35,8 @@ interface ArgumentList {
   readonly types: readonly Type[];
   readonly nodes?: readonly TypeNode[] | undefined;
   readonly self?: Type;
+  /** What a default closing as a recursive body stands for; undefined to resolve it. */
+  readonly placeholderOf?: ((parameter: TypeParameter) => Type | undefined) | undefined;
 }
 
 /**
@@ -44,7 +45,7 @@ interface ArgumentList {
  */
 export function typeArgumentsFor(
   where: Written,
-  { at, declaration, types: written, nodes, self }: ArgumentList,
+  { at, declaration, types: written, nodes, self, placeholderOf }: ArgumentList,
 ): readonly Type[] | undefined {
   const { checker } = where;
   const parameters = typeParametersOf(declaration.typeParameters);
@@ -63,7 +64,9 @@ export function typeArgumentsFor(
   }
   const args = parameters.map((parameter, index) => {
     const argument =
-      written[index] ?? defaultArgument(checker, declaration, parameter, substitution);
+      written[index] ??
+      placeholderOf?.(parameter) ??
+      defaultArgument(checker, parameter, substitution);
     substitution.set(parameter, argument);
     return argument;
   });
@@ -79,23 +82,15 @@ export function typeArgumentsFor(
 }
 
 /**
- * The default of `parameter`, resolved where `declaration` is written, with the parameters
- * before it (and `Self`) as `earlier` maps them; the error type when it has none.
+ * The default of `parameter`, with the parameters before it (and `Self`) as `earlier` maps them;
+ * the error type when it has none.
  */
 export function defaultArgument(
   checker: CheckerContext,
-  declaration: GenericDeclaration,
   parameter: TypeParameter,
   earlier: ReadonlyMap<OpenKey, Type>,
 ): Type {
-  if (parameter.defaultType === undefined) {
-    return errorType;
-  }
-  return substitute(
-    checker.resolveType(checker.moduleOf(declaration), parameter.defaultType),
-    earlier,
-    checker.typeRules,
-  );
+  return substitute(checker.defaultTypeOf(parameter), earlier, checker.typeRules);
 }
 
 /**

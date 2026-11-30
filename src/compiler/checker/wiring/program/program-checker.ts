@@ -201,7 +201,7 @@ export class ProgramChecker implements CheckerContext {
     ({ disposalOf: this.disposalOf, disposeKindsOf: this.disposeKindsOf } = programDisposals(this));
     ({ kindOf: this.kindOf, valueKindsOf: this.valueKindsOf } = programKinds(this));
     this.sendabilityOf = programSendability(this);
-    this.#aliases = new Aliases(this, (alias) => this.#aliasModuleOf(alias));
+    this.#aliases = new Aliases(this);
     this.#layouts = new Layouts(this);
     ({ typeRules: this.typeRules, fitting: this.fitting } = programTypeRules(this, this.#layouts));
     this.#functions = new FunctionChecks({
@@ -377,19 +377,16 @@ export class ProgramChecker implements CheckerContext {
     return this.#statics.in(module, owner);
   }
 
-  /** The module writing `alias`, where its type resolves: an associated type's item's. */
-  #aliasModuleOf(alias: AliasDeclaration): ModuleId {
-    return alias.kind === 'TypeAliasDeclaration'
-      ? this.moduleOf(alias)
-      : (this.bindings.itemModuleOf(alias) ?? unreachable("An associated type is an item's part."));
-  }
-
   get typeMatches(): TypeMatchQueries {
     return this.#aliases;
   }
 
   aliasedType(alias: AliasDeclaration): Type {
     return this.#aliases.aliasedType(alias);
+  }
+
+  defaultTypeOf(parameter: TypeParameter): Type {
+    return this.#aliases.defaultTypeOf(parameter);
   }
 
   resultOf(declaration: FunctionDeclaration): Type {

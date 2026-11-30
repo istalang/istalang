@@ -328,6 +328,6 @@ function defaultsToSelf(
   trait: TraitDeclaration,
   parameter: TypeParameter,
 ): boolean {
-  const written = defaultArgument(checker, trait, parameter, new Map());
+  const written = defaultArgument(checker, parameter, new Map());
   return written.kind === 'parameter' && written.declaration === trait;
 }

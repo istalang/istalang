@@ -59,7 +59,7 @@ import { namesOneType } from '../../types/type/index.ts';
 import { checkWrittenKeys } from '../../types/written/keys/key-types.ts';
 import { checkFunctionHeader } from './functions/function-aliases.ts';
 import { checkGetter } from './functions/getters.ts';
-import { checkFiniteAlias, checkFiniteFields } from './layout/struct-rules.ts';
+import { checkFiniteBody, checkFiniteFields } from './layout/struct-rules.ts';
 import { checkVarianceMarkers } from './variance-markers.ts';
 
 /**
@@ -83,6 +83,7 @@ function checkTypeParameters(checker: CheckerContext, declaration: GenericDeclar
     }
     if (parameter.defaultType !== undefined) {
       const module = checker.moduleOf(declaration);
+      checkFiniteBody(checker, parameter);
       checker.resolveType(module, parameter.defaultType);
       checkWrittenKeys(
         { checker, module, report: (d) => checker.report(module, d) },
@@ -218,7 +219,7 @@ function checkAssociatedTypes(
 function checkAlias(checker: CheckerContext, alias: AliasDeclaration): void {
   checker.aliasedType(alias);
   if (alias.kind === 'TypeAliasDeclaration') {
-    checkFiniteAlias(checker, alias);
+    checkFiniteBody(checker, alias);
   }
   const { typeMatches } = checker;
   for (const { node } of typeMatches.typeMatchOf(alias)?.cases ?? []) {

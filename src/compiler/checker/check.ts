@@ -207,6 +207,8 @@ export interface Checker {
   readonly typeRules: TypeRules;
   /** The type an alias stands for, its own type parameters left open (§4.6). */
   readonly aliasedType: (alias: AliasDeclaration) => Type;
+  /** A type parameter's default, resolved where it is written, the parameters before it open. */
+  readonly defaultTypeOf: (parameter: TypeParameter) => Type;
   /** The kind of a function's code (§9.1; types/marks/function-kinds.ts). */
   readonly kindOf: (declaration: FunctionDeclaration) => Type;
   /**

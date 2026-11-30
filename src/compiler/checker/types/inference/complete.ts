@@ -35,7 +35,7 @@ const admitsAll: Admits = () => true;
 /** How `declaration`'s `parameters` settle: by what `admits`, and their defaults. */
 export function settlingOf(
   checker: CheckerContext,
-  declaration: GenericDeclaration,
+  _declaration: GenericDeclaration,
   parameters: readonly TypeParameter[],
   admits: Admits = admitsAll,
 ): Settling {
@@ -51,7 +51,7 @@ export function settlingOf(
       const parameter = byKey.get(key);
       return parameter?.defaultType === undefined
         ? undefined
-        : defaultArgument(checker, declaration, parameter, found);
+        : defaultArgument(checker, parameter, found);
     },
   };
 }

@@ -9,10 +9,10 @@ import {
   cyclicEdges,
   type GraphEdge,
 } from '../../../../../foundation/structures/graphs/strongly-connected.ts';
-import type { TypeAliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { NamedType } from '../../../../syntax/types/index.ts';
+import type { BodyOwner } from './alias-recursion.ts';
 
-export interface AliasReference extends GraphEdge<TypeAliasDeclaration> {
+export interface AliasReference extends GraphEdge<BodyOwner> {
   readonly node: NamedType;
   readonly guarded: boolean;
   readonly blocking: boolean;
@@ -25,8 +25,8 @@ type AliasComponent =
 
 /** The reference graph reached from `root`, restricted to the cyclic component to which it belongs. */
 export function componentThrough(
-  root: TypeAliasDeclaration,
-  referencesOf: (alias: TypeAliasDeclaration) => readonly AliasReference[],
+  root: BodyOwner,
+  referencesOf: (alias: BodyOwner) => readonly AliasReference[],
 ): AliasComponent {
   const edges = edgesReachedFrom([root], referencesOf, (edge) => edge.to);
   if (!edges.some(({ to }) => to === root)) {

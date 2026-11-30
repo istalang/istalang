@@ -147,7 +147,7 @@ export const genericTemplates = {
   },
   defaultCycle: {
     code: 5112,
-    message: (name: string) => `A default value of '${name}' depends on '${name}' itself.`,
+    message: (name: string) => `A default of '${name}' depends on '${name}' itself.`,
   },
   defaultMissing: {
     code: 5113,

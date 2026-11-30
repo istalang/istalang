@@ -1,5 +1,5 @@
 /**
- * Rules a struct declaration, and a recursive alias, must keep (§5.2, §4.6): every value of it
+ * Rules a struct declaration, and a recursive alias or default, must keep (§5.2, §4.6, §8.1): every value of it
  * must be finite, so no field may hold another value of the same type by value
  * (types/properties/finiteness.ts, the one rule, which holds a recursive type `match` use's values
  * too). A recursive alias's shape is reported at the field, any other body at the alias.
@@ -7,6 +7,7 @@
 
 import type { StructDeclaration } from '../../../../syntax/declarations/structs.ts';
 import type { TypeAliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
+import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { holdsItself, selfHoldingField } from '../../../types/properties/finiteness.ts';
@@ -26,25 +27,32 @@ export function checkFiniteFields(checker: CheckerContext, declaration: StructDe
   });
 }
 
-/** Reports a recursive `alias` whose values would hold themselves by value. */
-export function checkFiniteAlias(checker: CheckerContext, alias: TypeAliasDeclaration): void {
-  const use = checker.aliasedType(alias);
+/**
+ * Reports a recursive body whose values would hold themselves by value: an alias's, or a type
+ * parameter's default (§8.1), `struct Tag<T = Tag> { t: T }`.
+ */
+export function checkFiniteBody(
+  checker: CheckerContext,
+  owner: TypeAliasDeclaration | TypeParameter,
+): void {
+  const use =
+    owner.kind === 'TypeParameter' ? checker.defaultTypeOf(owner) : checker.aliasedType(owner);
   if (use.kind !== 'recursive') {
     return;
   }
   const body = unfoldRecursive(use);
-  const name = alias.name.text;
-  const module = checker.moduleOf(alias);
+  const name = owner.name.text;
+  const module = checker.moduleOf(owner);
   if (body.kind === 'anonymous') {
     const field = selfHoldingField(checker, body.fields, use);
     if (field !== undefined) {
-      const at = field.declared?.node.name.span ?? alias.name.span;
+      const at = field.declared?.node.name.span ?? owner.name.span;
       checker.report(module, checkerDiagnostics.recursiveField(at, name, field.name));
     }
   } else if (holdsItself(checker, body, use)) {
     checker.report(
       module,
-      checkerDiagnostics.recursiveField(alias.name.span, name, typeText(body)),
+      checkerDiagnostics.recursiveField(owner.name.span, name, typeText(body)),
     );
   }
 }
