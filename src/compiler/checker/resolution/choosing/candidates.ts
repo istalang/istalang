@@ -140,23 +140,29 @@ function traitCallCandidates(
     : [];
 }
 
-/** The traits visible in `module`: its own, and those the modules it sees export. */
+/**
+ * The traits visible in `module` (§8.2): every trait its top level names, its own, imported or the
+ * prelude's, and those a namespace it imports exports; an imported module's other traits aren't.
+ */
 export function visibleTraits(
   checker: CheckerContext,
   module: ModuleId,
 ): readonly TraitDeclaration[] {
-  const { inputs, bindings } = checker;
-  const own = inputs.itemsOf(module).filter((item) => item.kind === 'TraitDeclaration');
-  const exported = modulesSeenFrom(checker, module)
-    .filter((each) => each !== module)
-    .flatMap((each) =>
-      [...bindings.exportsOf(each).values()].flatMap((entity) =>
-        entity.kind === 'type' && entity.declaration.kind === 'TraitDeclaration'
+  const { bindings } = checker;
+  const named = bindings.topLevelNames(module).map((name) => bindings.topLevelNamed(module, name));
+  const throughNamespaces = named.flatMap((entity) => {
+    const namespaced = entity?.kind === 'namespace' ? bindings.namespaceModule(entity) : undefined;
+    return namespaced === undefined ? [] : [...bindings.exportsOf(namespaced).values()];
+  });
+  return [
+    ...new Set(
+      [...named, ...throughNamespaces].flatMap((entity) =>
+        entity?.kind === 'type' && entity.declaration.kind === 'TraitDeclaration'
           ? [entity.declaration]
           : [],
       ),
-    );
-  return [...new Set([...own, ...exported])];
+    ),
+  ];
 }
 
 /** The candidates of a call of `name`: `named` in scope, then those its arguments bring. */

@@ -115,6 +115,26 @@ describe('a call on a union', () => {
     ).toEqual([noMember.code]);
   });
 
+  it("sees an imported module's trait only when the import names it, or its namespace or every name", () => {
+    const shows = [
+      'trait Shows:',
+      '  fn shows(self: Self) -> Int',
+      'fn shows(self: Int) -> Int: 1',
+      'fn shows(self: Bool) -> Int: 2',
+      'fn helper() -> Int: 0',
+    ];
+    const codesImporting = (importLine: string, call: string) =>
+      reported([importLine, `fn f(x: Int | Bool) -> Int: ${call}`].join('\n'), {
+        'shows.ista': shows.join('\n'),
+      }).codes;
+    expect(codesImporting("import helper from '/pkg/shows.ista'", 'x.shows()')).toEqual([
+      noMember.code,
+    ]);
+    expect(codesImporting("import Shows from '/pkg/shows.ista'", 'x.shows()')).toEqual([]);
+    expect(codesImporting("import * as s from '/pkg/shows.ista'", 'x.shows()')).toEqual([]);
+    expect(codesImporting("import * from '/pkg/shows.ista'", 'x.shows()')).toEqual([]);
+  });
+
   it('reports several visible traits the union meets that require the function', () => {
     const main = [
       ...named,
