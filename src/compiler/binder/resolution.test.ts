@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { reportedOnce } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { type Files, idOf, moduleAt } from '../program/program.test-kit.ts';
+import { type Files, idOf, moduleAt, programOf } from '../program/program.test-kit.ts';
 import type { Program } from '../program/program.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import {
@@ -251,6 +251,20 @@ describe('what a name denotes', () => {
     ],
   ])('%s', (_, source, name, kind) => {
     expect(kindOf(source, name)).toBe(kind);
+  });
+
+  it('a bare name is a variant only of an enum its own program loads, whatever its project declares', () => {
+    const files = {
+      main: 'fn f(x: Int?) -> Int:\n  match x:\n    case Some{value}: value\n    case _: 0',
+      other: 'enum E { Some(value: Int) }',
+    };
+    const project = programOf(files, { roots: Object.keys(files) });
+    const codesOfMain = (program: Program) =>
+      bindProgram(program)
+        .diagnosticsOf(idOf('main'))
+        .map(({ code }) => code);
+    expect(entityOfName(project, 'main', 'Some', 0)?.kind).toBeUndefined();
+    expect(codesOfMain(project)).toEqual(codesOfMain(programOf({ main: files.main })));
   });
 
   it('a module function named like a prelude one overloads it, seen the same way everywhere', () => {

@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-11-28
+last_updated: 2026-11-30
 tags: [reuse, language, modules, program, binder, names]
 ---
 
@@ -13,6 +13,7 @@ tags: [reuse, language, modules, program, binder, names]
 ## Units
 
 - resolve access to private names → `mayNamePrivate` covers the owner and the test modules of its package with a direct import; `mayImportPrivate` grants the latter access during named import lookup. Both use the import rule in `src/compiler/program/modules.ts`. Re-exports confer no access. The checker records the result as a revision input.
+- the modules a module's own program loads, what its imports and re-exports lead to and the language's own modules, so what it reports never hangs on what else its project declares → `modulesLoadedWith` (`src/compiler/program/modules.ts`)
 - list the language's built-in primitive type names, or the one a lowercase leftover (`int`) became → `primitiveHomes`, `primitiveNames`, `PrimitiveName`, `primitiveOnceSpelled` (`src/foundation/language/primitives.ts`)
 - spell a static function name `Owner.name` (`Time.parse`) → `staticName` (`src/foundation/language/names/static-names.ts`)
 - test a name against the naming conventions, its privacy, whether it is the unnamed `_`, whether a bare name binds in a pattern, whether it is cased as a type's (as an expression's `<…>` asks of its names), or whether a built-in type takes it → `followsConvention`, `Convention`, `isPrivate`, `isUnnamed`, `bindsInPattern`, `casedAsType`, `isBuiltInTypeName` (`src/foundation/language/names/naming.ts`)

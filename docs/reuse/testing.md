@@ -68,7 +68,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - generate programs of writes through arrays, maps, structs, closures and `&` paths, each with what value semantics says it gives → `caseSteps`, `aliasingProgram` (`src/runtime/run/aliasing.test-kit.ts`)
 - parse a text as a whole module through the parser's entry → `parseText`; the spec's module examples that parse clean as written, neither eliding code with `…` nor holding `...` as a placeholder → `cleanModuleExamples` (`src/compiler/parser/parse.test-kit.ts`)
 - read fenced code examples from the chapters of `docs/spec/` and `docs/guide.md`, or from a document's text in hand with where each code line stands → `specExamples`, `specCode`, `isPlaceholder`, `extractExamples`, `documentPaths`; whether a document is a spec chapter, and an example's section key (the spec as one document) → `isSpecDocument`, `sectionKey` (`test/corpus/spec-examples.ts`)
-- load `test/corpus/` valid/invalid programs → `runPrograms`, `invalidPrograms`, `corpusDirectory` (`test/corpus/programs.ts`)
+- load `test/corpus/` valid/invalid programs → `runPrograms`, `invalidPrograms`, `corpusDirectory` (`test/corpus/programs.ts`); a module's errors as a corpus header states them → `errorsAsStated` (`src/compiler/compile.test-kit.ts`)
 - see what a `FinalizationRegistry` is told: collect garbage until it is, a bounded number of times, since one collection is a sample, not a proof → `collectWhile` (`test/garbage.ts`)
 - use the M2.4 subset program and its outcome → `subsetSource`, `subsetOutcome` (`test/subset.ts`)
 

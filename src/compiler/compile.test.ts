@@ -7,12 +7,11 @@
 import { describe, expect, it } from 'vitest';
 import { invalidPrograms } from '../../test/corpus/programs.ts';
 import { reportedIn } from '../foundation/diagnostics/diagnostic.test-kit.ts';
-import { lineMapOf } from '../foundation/text/line-map.ts';
 import { stdlibLoader, stdRoles } from '../stdlib/stdlib-loader.ts';
 import { stdProgramOf } from './binder/bind.test-kit.ts';
 import { binderDiagnostics } from './binder/diagnostics.ts';
 import { checkerDiagnostics } from './checker/diagnostics/index.ts';
-import { diagnosedAt } from './compile.test-kit.ts';
+import { diagnosedAt, errorsAsStated } from './compile.test-kit.ts';
 import { diagnose, diagnoseModule } from './compile.ts';
 import { programDiagnostics } from './program/diagnostics.ts';
 import { idOf, programOf } from './program/program.test-kit.ts';
@@ -63,15 +62,7 @@ describe('the corpus', () => {
   it.each(invalidPrograms)(
     '$name reports exactly the errors it states',
     ({ name, text, errors }) => {
-      const { source, diagnostics } = diagnosedAt(stdProgramOf({ [name]: text }), name);
-      const lines = lineMapOf(source);
-      const reported = diagnostics
-        .filter((diagnostic) => diagnostic.severity === 'error')
-        .map((diagnostic) => {
-          const { line, column } = lines.positionAt(diagnostic.span.start);
-          return { code: diagnostic.code, line: line + 1, column: column + 1 };
-        });
-      expect(reported).toEqual(errors);
+      expect(errorsAsStated(diagnosedAt(stdProgramOf({ [name]: text }), name))).toEqual(errors);
     },
   );
 });
