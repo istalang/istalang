@@ -32,8 +32,12 @@ import type { AlgebraRules } from '../../algebra/algebra-rules.ts';
 import { coverJudged } from '../../algebra/patterns/coverage.ts';
 import { sameNormalForm } from '../../identity/identity.ts';
 import { outerLayoutOf, unfoldRecursive } from '../../type/computed-types.ts';
-import type { NominalDeclaration, Type } from '../../type/index.ts';
-import { membersOf } from '../../type/index.ts';
+import {
+  membersOf,
+  type NominalDeclaration,
+  type Type,
+  typeParameterOf,
+} from '../../type/index.ts';
 import { isPrimitive } from '../../type/primitives.ts';
 import { tupleElements } from '../../type/tuples.ts';
 import { arrayElement } from '../../type/well-known.ts';
@@ -75,7 +79,7 @@ export function patternTypeOf(checker: Aliases, entity: Entity): PatternType {
   const type = entityType(checker, entity);
   const namesNoType =
     type === undefined ||
-    (type.kind === 'parameter' && type.declaration.kind !== 'TypeParameter') ||
+    (type.kind === 'parameter' && typeParameterOf(type) === undefined) ||
     isPrimitive(type, 'Never');
   return namesNoType ? namesNone : { kind: 'type', type };
 }

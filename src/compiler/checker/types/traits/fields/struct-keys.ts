@@ -21,6 +21,7 @@
  *   yet (`fieldPassesOver`), as a mapped type's value is.
  */
 
+import { namesTypeParameter } from '../../../../binder/entities/index.ts';
 import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';
@@ -195,10 +196,7 @@ export function keyOwnerOfValue(
 ): KeySource | undefined {
   const bare = unparenthesized(value);
   const entity = bare.kind === 'Identifier' ? context.entityOf(bare) : undefined;
-  const keys =
-    entity?.kind === 'type' && entity.declaration.kind === 'TypeParameter'
-      ? entity.declaration.memberOf
-      : undefined;
+  const keys = namesTypeParameter(entity) ? entity.declaration.memberOf : undefined;
   if (keys !== undefined) {
     return context.resolveType(keys);
   }

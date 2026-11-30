@@ -12,6 +12,7 @@
  */
 
 import type { Handlers } from '../../../../../../foundation/structures/kind-table.ts';
+import { namesTypeParameter } from '../../../../../binder/entities/index.ts';
 import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
 import type { Index, MemberAccess } from '../../../../../syntax/expressions/access/index.ts';
 import type { Lambda } from '../../../../../syntax/expressions/closures/lambdas.ts';
@@ -86,7 +87,7 @@ function named(builder: FlowBuilder, name: Identifier, read: Identifier | Member
     return into;
   }
   const entity = entityInBody(builder.inputs, name);
-  if (entity?.kind === 'type' && entity.declaration.kind === 'TypeParameter') {
+  if (namesTypeParameter(entity)) {
     return builder.compute(builder.temporaryOf(read), read, { kind: 'typeValue' });
   }
   if (entity?.kind === 'type') {

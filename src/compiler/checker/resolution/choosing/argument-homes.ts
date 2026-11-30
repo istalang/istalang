@@ -6,7 +6,7 @@ import type { ModuleId } from '../../../program/module-ids.ts';
 import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { type ComputedType, isComputed } from '../../types/type/computed-types.ts';
-import type { Type } from '../../types/type/index.ts';
+import { type Type, typeParameterOf } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/literals.ts';
 import { type StaticOwner, staticOwnerOf } from '../../types/written/names/static-owners.ts';
 
@@ -64,9 +64,8 @@ export function declaringModule(checker: CheckerContext, type: Type): ModuleId |
 /** What static calls through `type` look at; undefined for a type with no static functions. */
 export function staticTargetOf(checker: CheckerContext, type: Type): StaticTarget | undefined {
   if (type.kind === 'parameter') {
-    return type.declaration.kind === 'TypeParameter'
-      ? { kind: 'constrained', on: type.declaration }
-      : undefined;
+    const on = typeParameterOf(type);
+    return on === undefined ? undefined : { kind: 'constrained', on };
   }
   if (isComputed(type)) {
     return { kind: 'constrained', on: type };
