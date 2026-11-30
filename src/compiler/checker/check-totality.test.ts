@@ -116,6 +116,10 @@ describe('checking is total', () => {
       [5112, 5027],
     ],
     ['struct Order { id: String, retries: Int = o }\nconst o = Order{id: "o1"}', [5112, 5027]],
+    [
+      'struct Counter:\n  next =(c: Counter) -> Int: 1\nimport fn m() -> Int:\n  const c = Counter{}\n  1',
+      [5112, 5220, 2001, 2001, 2001, 2008, 5027, 2008, 2013],
+    ],
   ])('reports what it once crashed or hung on: %s', (text, codes) => {
     expect(reported(text).codes).toEqual(codes);
   });
