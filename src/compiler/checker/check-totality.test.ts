@@ -219,6 +219,12 @@ describe('checking is total', () => {
       text: 'fn f<S is struct { [_]: Undeclared }>(s: S) -> Int: s["a"]\n',
       codes: [4000],
     },
+    {
+      // Pre-existing (5001 at 5e90c7a2c): `l["a"]` is silent here, `l[1]` is not.
+      name: "an index of a number through an associated type whose bound is a cycle's mistake",
+      text: 'trait Link { type Child is Link & struct { next: Self.Child.Child } }\nfn f<X is Link>(l: X.Child) -> Int: l[1]\n',
+      codes: [5137],
+    },
     ...[
       'struct { [_]: Int } & struct { [_]: Undeclared }',
       'struct { [_]: Undeclared } & struct { [_]: Int }',
