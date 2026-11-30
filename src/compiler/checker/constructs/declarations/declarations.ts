@@ -126,7 +126,8 @@ function checkFunction(
   checker.defaultsOf(node);
   checker.resultOf(node);
   checker.bodyOf(node);
-  checkDataKinds(checker, module, node, checkSignatureKind(checker, module, node));
+  checkSignatureKind(checker, module, node);
+  checkDataKinds(checker, module, node);
   if (node.isExtern) {
     checkHostBoundary(checker, module, node);
     refusePatterns(checker, module, node, 'an extern function');
@@ -148,7 +149,7 @@ function checkFieldDefaults(
   if (fieldsFunction !== undefined) {
     checker.parametersOf(fieldsFunction);
     checker.defaultsOf(fieldsFunction);
-    checkDataKinds(checker, checker.moduleOf(fieldsFunction), fieldsFunction, false);
+    checkDataKinds(checker, checker.moduleOf(fieldsFunction), fieldsFunction);
   }
 }
 

@@ -2,7 +2,9 @@
  * The signature rule (proposal 8, Rule 2): a function whose signature holds a value of a kind, a
  * future or resolver of it, a handle bound to the process, or a value whose release runs code of
  * it, is of that kind, and its head says so. It is checked once per function, a nested one's
- * included, on what its parameters take and its call gives.
+ * included, on what its parameters take and its call gives; the data rule (data-kinds.ts) judges a
+ * top-level function's signature (`signatureRefusal`) with its defaults and body, so one value per
+ * function is reported.
  *
  * - An unmarked function holding a value of a kind is missing its mark, which the error says to
  *   write; one of a kind holding the other kind's is the kinds meeting, which no mark mends; and so
@@ -44,14 +46,30 @@ interface HeldInSignature {
 }
 
 /**
- * Reports the first value of a kind `declaration`'s signature holds that its kind refuses; whether
- * it reported one, since the data rule reports one value per function.
+ * Reports what `declaration`'s head says of its kind that no head may: an async head of no kind, or
+ * a mark naming none.
  */
 export function checkSignatureKind(
   checker: CheckerContext,
   module: ModuleId,
   declaration: FunctionDeclaration,
-): boolean {
+): void {
+  if (awaits(declaration.qualifiers) && isSimpleMark(kindOfFunction(checker, declaration))) {
+    checker.report(module, checkerDiagnostics.unkindedFuture(declaration.name.span));
+  }
+  checkNamedMark(checker, module, declaration);
+}
+
+/**
+ * Why `declaration`, of kind `own`, can't hold what its signature holds: a host's extern that is
+ * no code a host may run, else the first value of a kind its kind refuses; undefined where none is.
+ */
+export function signatureRefusal(
+  checker: CheckerContext,
+  module: ModuleId,
+  declaration: FunctionDeclaration,
+  own: Type,
+): Diagnostic<AnchoredSpan> | undefined {
   const { returnType } = declaration;
   const writtenResult =
     awaits(declaration.qualifiers) && returnType !== undefined
@@ -65,25 +83,15 @@ export function checkSignatureKind(
     { at: returnType?.span ?? declaration.name.span, type: checker.resultOf(declaration) },
     ...writtenResult,
   ];
-  const own = kindOfFunction(checker, declaration);
-  if (awaits(declaration.qualifiers) && isSimpleMark(own)) {
-    checker.report(module, checkerDiagnostics.unkindedFuture(declaration.name.span));
-  }
-  checkNamedMark(checker, module, declaration);
   if (isHostExtern(checker, declaration) && !isHostKind(checker, own, held)) {
     const { name } = declaration;
-    checker.report(module, checkerDiagnostics.hostExternMark(name.span, name.text));
-    return false;
+    return checkerDiagnostics.hostExternMark(name.span, name.text);
   }
-  const refusal = heldKindRefusal(checker, {
+  return heldKindRefusal(checker, {
     own,
     holder: `'${declaredFunctionName(declaration)}'`,
     held,
   });
-  if (refusal !== undefined) {
-    checker.report(module, refusal);
-  }
-  return refusal !== undefined;
 }
 
 /**
