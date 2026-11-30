@@ -79,7 +79,7 @@ interface VariantChoosing extends CheckedModule {
 
 /**
  * The type a type named in value position denotes, as the owner of a static call or the target
- * of a conversion; undefined when `node` names no type.
+ * of a conversion, recorded for tools at `node`; undefined when `node` names no type.
  */
 export function namedType(context: Naming, node: Expression): Type | undefined {
   if (node.kind === 'Index') {
@@ -91,7 +91,12 @@ export function namedType(context: Naming, node: Expression): Type | undefined {
     return associatedNamed(context, node);
   }
   const type = entityType(context.checker, entity);
-  return type === undefined ? undefined : context.inPass(type);
+  if (type === undefined) {
+    return undefined;
+  }
+  const named = context.inPass(type);
+  context.recordWritten(node, named);
+  return named;
 }
 
 /**

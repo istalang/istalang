@@ -135,11 +135,12 @@ function calledBy(context: BodyContext, call: WrittenCall, value: CalledValue | 
       if (nothing !== undefined) {
         return nothing;
       }
+      // Asked first, so the type a callee's target names is recorded for tools whatever it calls.
+      const owner = namedType(context, callee.target);
       const entity = context.entityOf(callee.member);
       if (entity !== undefined) {
         return callEntity(context, call, callee, entity);
       }
-      const owner = namedType(context, callee.target);
       return owner === undefined
         ? callMethod(context, call, callee, value)
         : callStatic(context, call, owner, callee.member.text);
