@@ -142,7 +142,7 @@ describe('an associated type bounded to members', () => {
     expect(
       codesOf(
         'trait Modes:\n  type Mode in Persistence',
-        'fn f<W is Modes, K in W.Mode>(x: K, w: W): ()',
+        'fn f<W is Modes, K in W.Mode>(x: K): ()',
       ),
     ).toEqual([memberOfMemberParameter.code]);
   });
