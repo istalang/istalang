@@ -37,7 +37,7 @@ describe('a getter in the editor', () => {
       [optional, 'full', 'String'],
       [shared, 'twice', 'Int'],
     ] as const) {
-      const offered = completionsAt(at.program, at.module, at.offset).filter(
+      const offered = completionsAt(at.program, at.module, at.offset).items.filter(
         (item) => item.name === name,
       );
       expect(offered.map(({ kind, detail: d }) => ({ kind, detail: d }))).toEqual([
@@ -49,7 +49,7 @@ describe('a getter in the editor', () => {
   it("offers `get` where a module's function's name begins, never an extern's or a local's", () => {
     const offered = (...lines: string[]) => {
       const at = programAt(...lines);
-      return completionsAt(at.program, at.module, at.offset).map(({ name }) => name);
+      return completionsAt(at.program, at.module, at.offset).items.map(({ name }) => name);
     };
     expect(offered(...person, 'fn ‸')).toEqual(expect.arrayContaining(['get', 'Person']));
     expect(offered('extern fn ‸')).not.toContain('get');
@@ -63,7 +63,7 @@ describe('a getter in the editor', () => {
       'fn get first<T>(self: Box<T>) -> T?: self.items.at(0)',
       'fn peek(b: Box<Int>) -> Int?: b.‸',
     );
-    const offered = completionsAt(at.program, at.module, at.offset).filter(
+    const offered = completionsAt(at.program, at.module, at.offset).items.filter(
       (item) => item.name === 'first',
     );
     expect(offered.map(({ detail }) => detail)).toEqual(['Int?']);

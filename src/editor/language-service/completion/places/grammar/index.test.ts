@@ -127,7 +127,7 @@ const situational: ReadonlySet<string> = new Set([...Object.keys(wordNeeds), ...
 function misofferedWords(site: Site): readonly string[] {
   const { program, module } = mainProgram(site.text);
   const offered = completionsAt(program, module, site.offset)
-    .filter(({ kind }) => kind === 'keyword')
+    .items.filter(({ kind }) => kind === 'keyword')
     .map(({ name }) => name);
   const misplaced = misplacedAmong(reportedIn(site.text));
   const missing = keywords.filter(

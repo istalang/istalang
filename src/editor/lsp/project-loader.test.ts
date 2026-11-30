@@ -25,7 +25,7 @@ function pathsAt(
   const offset = marked.indexOf(cursor);
   const text = marked.replace(cursor, '');
   const program = projectProgramLoader(root)(new Map(open).set(module, text), undefined);
-  return completionsAt(program, module, offset).map(({ name }) => name);
+  return completionsAt(program, module, offset).items.map(({ name }) => name);
 }
 
 describe('an unsaved buffer', () => {

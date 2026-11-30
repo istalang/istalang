@@ -124,7 +124,7 @@ export function hoverCodeAt(...lines: readonly string[]): readonly string[] | un
 /** Completion item names offered at the `‸` cursor in `lines`. */
 export function completionNamesAt(...lines: readonly string[]): readonly string[] {
   const { program, module, offset } = programAt(...lines);
-  return completionsAt(program, module, offset).map(({ name }) => name);
+  return completionsAt(program, module, offset).items.map(({ name }) => name);
 }
 
 /** Compiles `lines` as `main` beside the std modules and returns its `Definition`. */

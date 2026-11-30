@@ -24,13 +24,13 @@ function hover(...lines: readonly string[]) {
 function completedFields(...lines: readonly string[]): readonly string[] {
   const { program, module, offset } = programAt(...lines);
   return completionsAt(program, module, offset)
-    .filter(({ kind }) => kind === 'field')
+    .items.filter(({ kind }) => kind === 'field')
     .map(({ name }) => name);
 }
 
 function completedNames(...lines: readonly string[]): readonly string[] {
   const { program, module, offset } = programAt(...lines);
-  return completionsAt(program, module, offset).map(({ name }) => name);
+  return completionsAt(program, module, offset).items.map(({ name }) => name);
 }
 
 function highlighted(...lines: readonly string[]): readonly (readonly [string, string])[] {

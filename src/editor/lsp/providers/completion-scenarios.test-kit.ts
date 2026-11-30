@@ -19,7 +19,6 @@ import { describe, expect, it } from 'vitest';
 import {
   type CompletionItem,
   type CompletionOptions,
-  CompletionRequest,
   CompletionTriggerKind,
 } from 'vscode-languageserver/node';
 import { corpusDirectory } from '../../../../test/corpus/programs.ts';
@@ -149,7 +148,7 @@ async function requestAt(
   documents += 1;
   const uri = pathToFileURL(`${corpusDirectory}completion-scenario-${documents}.ista`).href;
   await client.open(uri, text);
-  const reply = await client.connection.sendRequest(CompletionRequest.type, {
+  const items = await client.completed({
     textDocument: { uri },
     position: { line: lines.length - 1, character: lines.at(-1)?.length ?? 0 },
     context:
@@ -158,7 +157,7 @@ async function requestAt(
         : { triggerKind: CompletionTriggerKind.TriggerCharacter, triggerCharacter: trigger },
   });
   await client.close(uri);
-  return Array.isArray(reply) ? reply : (reply?.items ?? []);
+  return items;
 }
 
 function opening(where: Scenario['where']): string {

@@ -18,5 +18,5 @@ export const decision = [
 /** The names completion offers at the `‸` of `lines`, a body line closing them. */
 export function labelsAt(...lines: readonly string[]): readonly string[] {
   const { program, module, offset } = programAt(...lines, '  0');
-  return completionsAt(program, module, offset).map(({ name }) => name);
+  return completionsAt(program, module, offset).items.map(({ name }) => name);
 }

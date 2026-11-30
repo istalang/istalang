@@ -23,7 +23,9 @@ const declarations = [
 /** The completions at the cursor in `lines`, in the order the list shows them. */
 function listed(...lines: readonly string[]): readonly Completion[] {
   const { program, module, offset } = programAt(...declarations, ...lines);
-  return completionsAt(program, module, offset).toSorted((a, b) => (ranksBefore(a, b) ? -1 : 1));
+  return completionsAt(program, module, offset).items.toSorted((a, b) =>
+    ranksBefore(a, b) ? -1 : 1,
+  );
 }
 
 function preselected(...lines: readonly string[]): string | undefined {

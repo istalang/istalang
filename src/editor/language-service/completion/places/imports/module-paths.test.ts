@@ -83,7 +83,7 @@ function offeredAt(
   );
   const module: ModuleId = moduleIdIn(fileOf(importer), root);
   const offset = text.indexOf("'") + 1 + written.length;
-  return completionsAt(previous, module, offset, { stdModules: importableStdModules });
+  return completionsAt(previous, module, offset, { stdModules: importableStdModules }).items;
 }
 
 const importerId = moduleIdIn(fileOf('purchase/approve'), root);

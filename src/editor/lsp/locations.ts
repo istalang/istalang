@@ -110,14 +110,14 @@ function offsetOf(source: SourceText, position: Position): number {
   return lineMapOf(source).offsetAt({ line: position.line, column: position.character });
 }
 
-/** The module a request's document stands for, and the offset its position stands at there. */
+/** The module a request's document stands for, its text, and the offset its position stands at. */
 export function documentOffset(
   { workspace, documents }: ServedProject,
   { textDocument, position }: TextDocumentPositionParams,
-): { readonly module: ModuleId; readonly offset: number } | undefined {
+): { readonly module: ModuleId; readonly offset: number; readonly source: SourceText } | undefined {
   const module = documents.moduleOf(textDocument.uri);
   const source = workspace.treeOf(module)?.source;
-  return source && { module, offset: offsetOf(source, position) };
+  return source && { module, offset: offsetOf(source, position), source };
 }
 
 /** Where `span` of `module` of `program` is. */

@@ -70,7 +70,7 @@ function unresolvedOffers({ main, access }: MemberSite): readonly string[] {
   const { program, module, tree } = main;
   const { text } = tree.source;
   const member = spanIn(tree, access.member.span);
-  const offered = completionsAt(program, module, member.end).filter(
+  const offered = completionsAt(program, module, member.end).items.filter(
     ({ kind }) => kind === 'field' || kind === 'method',
   );
   const before = text.slice(spanIn(tree, access.target.span).start, member.start);
@@ -213,7 +213,7 @@ describe('member completion offers only what resolves there', () => {
       '@AliasFor{"actual"} fn get old<U>(self: Box<U>) -> U',
       'fn read(x: Box<Int>): x.‸',
     );
-    const offered = completionsAt(program, module, offset);
+    const offered = completionsAt(program, module, offset).items;
     expect(offered.find(({ name }) => name === 'actual')?.detail).toBe('Int');
     expect(offered.find(({ name }) => name === 'old')?.detail).toBe('Int');
   });
@@ -224,7 +224,7 @@ describe('member completion offers only what resolves there', () => {
       'fn build<S is struct { [_] is Node }>() -> S:',
       '  struct{for K in keyof(S): [K]: S[K].ma‸ke(1)}',
     );
-    expect(completionsAt(program, module, offset).map(({ name }) => name)).toContain('make');
+    expect(completionsAt(program, module, offset).items.map(({ name }) => name)).toContain('make');
   });
 
   it('offers a static function through an indexed type every pass of a field loop has', () => {
@@ -235,7 +235,7 @@ describe('member completion offers only what resolves there', () => {
       'fn build<S is struct { id: Tag, [_] is Node }>() -> S:',
       '  struct{for K in keyof(S): [K]: S[K].ma‸ke(1)}',
     );
-    expect(completionsAt(program, module, offset).map(({ name }) => name)).toContain('make');
+    expect(completionsAt(program, module, offset).items.map(({ name }) => name)).toContain('make');
   });
 
   it("offers what each pass's receiver has in a loop over a struct's fields", () => {
@@ -245,7 +245,7 @@ describe('member completion offers only what resolves there', () => {
       '  for _, value in ...pair:',
       '    _ = [value].‸',
     );
-    const offered = completionsAt(program, module, offset).map(({ name }) => name);
+    const offered = completionsAt(program, module, offset).items.map(({ name }) => name);
     expect(offered).toEqual(expect.arrayContaining(['map', 'length']));
   });
 

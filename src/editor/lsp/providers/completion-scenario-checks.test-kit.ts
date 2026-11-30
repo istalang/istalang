@@ -58,10 +58,7 @@ export interface Answer {
   readonly options: CompletionOptions;
 }
 
-const insertedBy = (item: CompletionItem): string =>
-  (item.textEdit && 'newText' in item.textEdit ? item.textEdit.newText : undefined) ??
-  item.insertText ??
-  item.label;
+const insertedBy = (item: CompletionItem): string => item.textEdit?.newText ?? item.label;
 
 const itemFor = (answer: Answer, label: string) =>
   answer.items.find((item) => item.label === label);

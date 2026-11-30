@@ -16,7 +16,7 @@ describe("a struct pattern's braces", () => {
     expect(labelsAt(...struct, '  match p:', '    case struct{‸')).toEqual(['first', 'second']);
     // A parameter's pattern is completed before its function has a body.
     const bodiless = programAt(...struct.slice(0, 3), 'fn g(Pair{‸})');
-    const offered = completionsAt(bodiless.program, bodiless.module, bodiless.offset);
+    const offered = completionsAt(bodiless.program, bodiless.module, bodiless.offset).items;
     expect(offered.map(({ name }) => name)).toEqual(['first', 'second']);
   });
 

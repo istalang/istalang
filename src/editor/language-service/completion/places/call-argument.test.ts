@@ -42,8 +42,8 @@ function argumentMistakesOf({ main, call }: CallSite, kept: number): readonly nu
       : `${text.slice(0, spanIn(tree, lastKept.span).end)}, `;
   const tail = text.slice(end - 1);
   const emptied = mainProgram(`${head}${tail}`);
-  const named = completionsAt(emptied.program, emptied.module, head.length).filter(({ name }) =>
-    name.endsWith(':'),
+  const named = completionsAt(emptied.program, emptied.module, head.length).items.filter(
+    ({ name }) => name.endsWith(':'),
   );
   const items = named.map(({ name }) => `${name} panic("")`).join(', ');
   const probed = mainProgram(`${head}${items}${tail}`);
@@ -96,7 +96,7 @@ function callSites(main: MainProgram): readonly CallSite[] {
 /** The labels offered at the cursor of `lines`. */
 function offered(...lines: readonly string[]): readonly string[] {
   const { program, module, offset } = programAt(...lines);
-  return completionsAt(program, module, offset).map(({ name }) => name);
+  return completionsAt(program, module, offset).items.map(({ name }) => name);
 }
 
 describe('call argument completion', () => {
@@ -166,7 +166,7 @@ describe('call argument completion', () => {
       '  target = target + by',
       'fn f() -> Int: bump(‸',
     );
-    const items = completionsAt(program, module, offset);
+    const { items } = completionsAt(program, module, offset);
     expect(items.find(({ name }) => name === 'by:')).toMatchObject({
       kind: 'variable',
       detail: 'Int',

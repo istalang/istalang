@@ -1,12 +1,12 @@
 /**
  * The item model as the protocol's items: a rank orders a list the way the client sorts it, by
- * `sortText`, and what an item inserts or runs once accepted is said in the protocol's terms.
+ * `sortText`, and what an item writes over the list's range or runs once accepted is said in the
+ * protocol's terms.
  */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { CompletionItemKind, InsertTextFormat, MarkupKind } from 'vscode-languageserver/node';
-import { createSourceText } from '../../../foundation/text/source-text.ts';
 import {
   type Completion,
   type Rank,
@@ -14,8 +14,8 @@ import {
 } from '../../language-service/completion/presentation/item.ts';
 import { completionItem } from './completion.ts';
 
-/** The text the items are offered in. */
-const source = createSourceText('a.ista', "import * as p from './pa'\n");
+/** What the items are written over once accepted. */
+const range = { start: { line: 0, character: 22 }, end: { line: 0, character: 24 } };
 
 const ranked = fc.record({
   name: fc.string({ minLength: 1, maxLength: 6 }),
@@ -48,7 +48,7 @@ describe('completion items', () => {
       fc.property(fc.array(ranked, { maxLength: 12 }), (offered) => {
         const items = offered.map((each) => ({
           ...each,
-          sortText: completionItem({ ...each, kind: 'variable' }, source).sortText ?? '',
+          sortText: completionItem({ ...each, kind: 'variable' }, range).sortText ?? '',
         }));
         const bySortText = items.toSorted((a, b) =>
           a.sortText < b.sortText ? -1 : Number(a.sortText > b.sortText),
@@ -70,11 +70,11 @@ describe('completion items', () => {
       preselect: true,
       commit: [],
     };
-    expect(completionItem(field, source)).toEqual({
+    expect(completionItem(field, range)).toEqual({
       label: 'first',
       kind: CompletionItemKind.Field,
       documentation: { kind: MarkupKind.Markdown, value: 'The first.' },
-      insertText: 'first: ',
+      textEdit: { range, newText: 'first: ' },
       insertTextFormat: InsertTextFormat.PlainText,
       command: { title: 'Complete', command: 'editor.action.triggerSuggest' },
       preselect: true,
@@ -87,36 +87,21 @@ describe('completion items', () => {
       insert: { kind: 'snippet', snippet: 'plus($0)' },
       next: 'signatureHelp',
     };
-    expect(completionItem(call, source)).toEqual({
+    expect(completionItem(call, range)).toEqual({
       label: 'plus',
       kind: CompletionItemKind.Function,
       detail: 'fn plus(a: Int, b = 1) -> Int',
-      insertText: 'plus($0)',
+      textEdit: { range, newText: 'plus($0)' },
       insertTextFormat: InsertTextFormat.Snippet,
       command: { title: 'Signature help', command: 'editor.action.triggerParameterHints' },
     });
   });
 
-  it('carry nothing but the label and kind when the model says nothing more', () => {
-    expect(completionItem({ name: 'while', kind: 'keyword' }, source)).toEqual({
+  it('write the name over the range when the model says nothing more', () => {
+    expect(completionItem({ name: 'while', kind: 'keyword' }, range)).toEqual({
       label: 'while',
       kind: CompletionItemKind.Keyword,
-    });
-  });
-
-  it('write what they replace as a text edit, the name when they insert nothing else', () => {
-    const path: Completion = {
-      name: 'panic-after',
-      kind: 'module',
-      replaces: { start: 22, end: 24 },
-    };
-    expect(completionItem(path, source)).toEqual({
-      label: 'panic-after',
-      kind: CompletionItemKind.Module,
-      textEdit: {
-        range: { start: { line: 0, character: 22 }, end: { line: 0, character: 24 } },
-        newText: 'panic-after',
-      },
+      textEdit: { range, newText: 'while' },
       insertTextFormat: InsertTextFormat.PlainText,
     });
   });

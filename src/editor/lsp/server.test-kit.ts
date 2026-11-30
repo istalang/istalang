@@ -17,6 +17,9 @@ import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll } from 'vitest';
 import {
   type ClientCapabilities,
+  type CompletionItem,
+  type CompletionParams,
+  CompletionRequest,
   createConnection,
   createProtocolConnection,
   type Diagnostic,
@@ -57,6 +60,8 @@ export interface TestClient {
   readonly nextDiagnostics: (uri: string) => Promise<readonly Diagnostic[]>;
   /** The tokens a document's highlighting holds, at absolute positions, by their kinds' names. */
   readonly highlighted: (uri: string) => Promise<readonly HighlightedToken[]>;
+  /** The items a completion request lists, whether the server answers with a list or an array. */
+  readonly completed: (params: CompletionParams) => Promise<readonly CompletionItem[]>;
 }
 
 interface HighlightedToken {
@@ -164,6 +169,10 @@ export async function connectedClient(
       });
       const legend = initialized.capabilities.semanticTokensProvider?.legend.tokenTypes ?? [];
       return decoded(tokens?.data ?? [], legend);
+    },
+    completed: async (params) => {
+      const reply = await connection.sendRequest(CompletionRequest.type, params);
+      return Array.isArray(reply) ? reply : (reply?.items ?? []);
     },
   };
 }

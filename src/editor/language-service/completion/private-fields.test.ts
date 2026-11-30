@@ -20,9 +20,11 @@ it.each([
   const text = `import Box, Ref, Pick from '/pkg/lib'\n${code}`;
   const offset = text.indexOf('‸');
   const names = (module: string) =>
-    completionsAt(stdProgramOf({ [module]: text.replace('‸', ''), lib }), idOf(module), offset).map(
-      ({ name }) => name,
-    );
+    completionsAt(
+      stdProgramOf({ [module]: text.replace('‸', ''), lib }),
+      idOf(module),
+      offset,
+    ).items.map(({ name }) => name);
   expect(names('main.ista')).not.toContain(affected);
   expect(names('main.test.ista')).toContain(affected);
 });
@@ -34,7 +36,7 @@ it.each([
 ])('offers structural keys in %s', (code) => {
   const text = `import Box, Ref from '/pkg/lib'\n${code}`;
   const program = stdProgramOf({ main: text.replace('‸', ''), lib });
-  expect(completionsAt(program, idOf('main'), text.indexOf('‸')).map((c) => c.name)).toContain(
-    '_hidden',
-  );
+  expect(
+    completionsAt(program, idOf('main'), text.indexOf('‸')).items.map((c) => c.name),
+  ).toContain('_hidden');
 });
