@@ -27,7 +27,7 @@ generator or oracle defects. Fixed rows become deterministic examples from their
 
 | Surface | Owner | Rule |
 | --- | --- | --- |
-| "already explained → silent" | P1 | `stops(type)` stays the one predicate; `Computation.of` gets one "operand stops → `unknown`" branch (P1 R3); P5a's misfit step feeds that branch, never a second one; `cutShort(path)` beside `isMissingName` for the three path-form repeats |
+| "already explained → silent" | P1 | `Computation.of` gets one "already reported here → `unknown`" branch and helper (P1 R3: an error-typed operand; `Never` still refuses, so not `stops`); P5a adds `misfitAt(node)` to that one helper, no second branch, no error-type overwrite; `cutShort(path)` beside `isMissingName` for the three path-form repeats |
 | `stops` home | P3 | may move to `types/type/primitives.ts` if member lookup can't import it; others rebase |
 | `Linker.visibleAt`, bare variants | P4 | B34 changes it; P3's B64 sweep lands after P4's B34 merges |
 | "error type is explained" assertion | P5b | in the total-check property: every error-typed node lies in a reported span or a reported cycle member |
