@@ -38,6 +38,11 @@ export interface Desugar<Node extends Sugar> {
   readonly core: (context: BodyContext, node: Node) => CoreExpression | undefined;
   /** What the sugar reports of `node` itself once its core is checked, from what that found. */
   readonly checked?: (context: BodyContext, node: Node) => void;
+  /**
+   * Whether `node` is a mistake already reported: its core is still checked, so tools read what
+   * was being written there, but `node` is of the error type, so nothing it meets reports again.
+   */
+  readonly reported?: (node: Node) => boolean;
   /** How the core diagnostics `node` can cause read for it, by code. */
   readonly wording: { readonly [code: number]: Reword<Node> };
 }
@@ -92,6 +97,10 @@ export class Desugarings implements Sugars {
     this.#cores.set(node, core);
     const type = context.expression(core, expected);
     desugar.checked?.(context, node);
+    if (desugar.reported?.(node) === true) {
+      context.recordType(node, errorType);
+      return errorType;
+    }
     return type;
   }
 

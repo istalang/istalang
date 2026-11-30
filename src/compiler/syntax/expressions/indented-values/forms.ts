@@ -38,6 +38,14 @@ export function formOf(value: IndentedValue): LiteralForm {
   }
 }
 
+/**
+ * Whether `value` holds no entry and names no type: no block stood below its line, which the parser
+ * reported, so it builds nothing. Tools still read it, as the value being written there.
+ */
+export function isBlockMissing(value: IndentedValue): boolean {
+  return value.type === undefined && value.entries.length === 0;
+}
+
 /** The entries `value` holds that what it builds leaves out, for the parser to report. */
 export function entriesLeftOut(value: IndentedValue): readonly IndentedEntry[] {
   const holds = holdsOf[formOf(value)];
