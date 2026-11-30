@@ -42,6 +42,8 @@ describe('punctuators', () => {
     ['r? ->name', ['identifier', '?', '->', 'identifier']],
     ['[:]', ['[', ':', ']']],
     ['@JsonSkip', ['@', 'identifier']],
+    ['f()?..5', ['identifier', '(', ')', '?', '..', 'integer']],
+    ['f()?..=5', ['identifier', '(', ')', '?', '..=', 'integer']],
   ])('reads %s by longest match', (text, kinds) => {
     expect(kindsAndTexts(scanText(text)).map(([kind]) => kind)).toEqual(kinds);
   });

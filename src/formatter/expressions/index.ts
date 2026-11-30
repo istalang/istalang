@@ -383,8 +383,7 @@ export const expressionPrinters: Printers<ExpressionKind> = {
     const operator = node.isInclusive ? '..=' : '..';
     return [
       start,
-      // A `?` ending the start (`f()?`, `x as Int?`) and `..` would scan as `?.`.
-      lastCodeText(start)?.endsWith('?') === true ? [' ', operator, ' '] : operator,
+      operator,
       node.end === undefined ? '' : printer.print(node.end),
       node.step === undefined ? '' : [' by ', printer.print(node.step)],
     ];
