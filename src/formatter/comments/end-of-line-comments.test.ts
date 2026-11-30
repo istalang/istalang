@@ -8,9 +8,10 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { parseText } from '../../compiler/parser/parse.test-kit.ts';
 import { scan } from '../../compiler/parser/parse.ts';
 import type { SyntaxTree } from '../../compiler/syntax/tree/index.ts';
-import { parseText, roundTripOf } from '../format.test-kit.ts';
+import { roundTripOf } from '../format.test-kit.ts';
 import { describeComment } from './comments.ts';
 
 /** Each comment of `tree`: whether it stands on a line of its own, and its anchoring token. */

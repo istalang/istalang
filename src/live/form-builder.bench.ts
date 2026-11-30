@@ -27,7 +27,7 @@ if ('problem' in compiled) {
   throw new Error(compiled.problem);
 }
 const { definition } = compiled;
-const form = definition.starts.find(({ key }) => key.startsWith('supplier.gen.supplierForm'));
+const form = definition.starts.find(({ key }) => key.startsWith('/pkg/supplier.gen.supplierForm'));
 const params = {
   region: 'eu',
   tier: 'gold',
@@ -44,22 +44,22 @@ function browser(): {
   let next: ((event: unknown) => void) | undefined;
   let shown: (() => void) | undefined;
   const externs: HostExterns = {
-    'forms/form.nextEvent()': () =>
+    '/pkg/forms/form.nextEvent()': () =>
       new Promise((resolve) => {
         next = resolve;
         shown?.();
       }),
-    'forms/form.show(forms/tree.Node)': () => null,
-    'geo.countries(String)': () => [{ id: 'de', name: 'Germany' }],
-    'geo.cities(String)': () => [{ id: 'ber', name: 'Berlin' }],
-    'geo.regions()': () => [{ code: 'eu', name: 'Europe' }],
-    'crm.users(String)': () => [],
-    'crm.user(String)': () => null,
-    'crm.creditLimit(String)': () => null,
-    'crm.orders(String)': () => [],
-    'forms-catalog.list(String)': () => [],
-    'forms-catalog.get(String)': () => null,
-    'approvals.ask(String, String)': () => true,
+    '/pkg/forms/form.show(/pkg/forms/tree.Node)': () => null,
+    '/pkg/geo.countries(String)': () => [{ id: 'de', name: 'Germany' }],
+    '/pkg/geo.cities(String)': () => [{ id: 'ber', name: 'Berlin' }],
+    '/pkg/geo.regions()': () => [{ code: 'eu', name: 'Europe' }],
+    '/pkg/crm.users(String)': () => [],
+    '/pkg/crm.user(String)': () => null,
+    '/pkg/crm.creditLimit(String)': () => null,
+    '/pkg/crm.orders(String)': () => [],
+    '/pkg/forms-catalog.list(String)': () => [],
+    '/pkg/forms-catalog.get(String)': () => null,
+    '/pkg/approvals.ask(String, String)': () => true,
   };
   const change = (value: string): Promise<void> => {
     const { promise, resolve } = Promise.withResolvers<void>();

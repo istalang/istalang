@@ -24,6 +24,7 @@ import {
 } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { preludeProgramOf } from '../binder/bind.test-kit.ts';
 import { diagnose } from '../compile.ts';
+import { cleanModuleExamples } from '../parser/parse.test-kit.ts';
 import { idOf } from '../program/program.test-kit.ts';
 import { inFunction, reported } from './check.test-kit.ts';
 import { checkProgram } from './check.ts';
@@ -287,14 +288,10 @@ const programSection = '20.1 Purchase approval';
  */
 const uncheckedExamples = new Map<string, readonly number[]>([
   ['docs/spec › 5.2 Structs #1', [4000]],
-  ['docs/spec › 6.1 Function declarations #1', [2001, 4000, 5001]],
   ['docs/spec › 17.2 Extern declarations #1', [4000]],
   ['docs/spec › 7.3 References #1', [4000, 5103]],
-  ['docs/spec › 6.3 Overloading #1', [2001, 4000]],
   ['docs/spec › 6.2 Methods and static functions #2', [4000]],
   ['docs/spec › 10.2 Operators #1', [4000]],
-  ['docs/spec › 8.2 Traits #1', [2001, 4008, 5001]],
-  ['docs/spec › 13.1 Modules #1', [2001, 3000, 5001]],
   ['docs/spec › 6.4 Function types and closures #2', [5105]],
   ['docs/spec › 14. Persistence #1', [4000, 5103]],
   ['docs/spec › 15.3 Inboxes #1', [4000]],
@@ -331,9 +328,7 @@ function isProgramExample(example: SpecExample): boolean {
 
 /** Each doc module example to check, and §20.1's joined as one program. */
 function checkedExamples(): readonly CheckedExample[] {
-  const modules = specExamples.filter(
-    (example) => example.form === 'module' && !example.elided && !isProgramExample(example),
-  );
+  const modules = cleanModuleExamples.filter((example) => !isProgramExample(example));
   const bySection = Map.groupBy(modules, sectionKey);
   const program = specExamples.filter(isProgramExample);
   return [

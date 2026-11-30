@@ -5,17 +5,13 @@
  * whoever read it: diagnosing or lowering.
  */
 
-import { setFlagsFromString } from 'node:v8';
-import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
+import { collectWhile } from '../../../test/garbage.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { compileProgram } from '../compile.ts';
 import { idOf } from '../program/program.test-kit.ts';
 import type { Program } from '../program/program.ts';
 import { checkProgram } from './check.ts';
-
-setFlagsFromString('--expose_gc');
-const collectGarbage = runInNewContext('gc') as () => void;
 
 /**
  * A program whose bodies, checked once, every later revision takes over: one of each kind of body
@@ -68,15 +64,17 @@ describe('a checker made after an earlier one', () => {
   it('lets go of revisions before that one, though it took their bodies over', async () => {
     let previous = revision(0, undefined);
     expect(checkedAfter(previous, undefined)).toBe('compiled');
-    const first = new WeakRef(checkProgram(previous));
+    let released = false;
+    const registry = new FinalizationRegistry(() => {
+      released = true;
+    });
+    registry.register(checkProgram(previous), undefined);
     for (let n = 1; n <= 3; n += 1) {
       const next = revision(n, previous);
       expect(checkedAfter(next, previous)).toBe('compiled');
       previous = next;
     }
-    // A WeakRef keeps what it refers to until the job that made it ends.
-    await new Promise((resolve) => setImmediate(resolve));
-    collectGarbage();
-    expect(first.deref()).toBeUndefined();
+    await collectWhile(() => !released, 20);
+    expect(released).toBe(true);
   });
 });

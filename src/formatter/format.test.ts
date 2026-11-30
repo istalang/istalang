@@ -6,13 +6,8 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { printType, typeTree } from '../compiler/parser/grammar/type-precedence.test-kit.ts';
-import {
-  formattableInputs,
-  lines,
-  parseText,
-  roundTripOf,
-  unexplainedLongLines,
-} from './format.test-kit.ts';
+import { parseText } from '../compiler/parser/parse.test-kit.ts';
+import { formattableInputs, lines, roundTripOf, unexplainedLongLines } from './format.test-kit.ts';
 import { formatText, formatTree } from './format.ts';
 
 describe('formatting every corpus file and spec example', () => {

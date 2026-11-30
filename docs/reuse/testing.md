@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-11-27
+last_updated: 2026-11-30
 tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 ---
 
@@ -19,7 +19,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - make nodes or spans by hand, in a segment that starts the text → `handMadeSpan` (`src/compiler/syntax/tree/tree.test-kit.ts`)
 - read where a node of a program's module stands in its text → `textSpanOf` (`src/compiler/program/program.test-kit.ts`)
 - read every corpus module, programs and module corpora alike → `corpusFiles` (`test/corpus/programs.ts`)
-- run a property over every corpus file and spec example that parses clean, or explain a line past the width → `formattableInputs`, `parseText`, `commentTexts`, `unexplainedLongLines`; what a module's format re-parses to beside what it must, its imports compared as a set since the formatter merges and sorts them, and a struct value as the braced literal it builds since the formatter picks its form by width → `roundTripOf` (`src/formatter/format.test-kit.ts`); a dump that shows nodes as a reader takes them → `dumpViewed` (`src/compiler/syntax/tree/tree.test-kit.ts`)
+- run a property over every corpus file and spec example that parses clean, or explain a line past the width → `formattableInputs`, `commentTexts`, `unexplainedLongLines`; what a module's format re-parses to beside what it must, its imports compared as a set since the formatter merges and sorts them, and a struct value as the braced literal it builds since the formatter picks its form by width → `roundTripOf` (`src/formatter/format.test-kit.ts`); a dump that shows nodes as a reader takes them → `dumpViewed` (`src/compiler/syntax/tree/tree.test-kit.ts`)
 - check syntax tree span nesting or list error nodes → `spanViolations`, `errorNodes` (`src/compiler/syntax/tree/tree.test-kit.ts`)
 - parse a single grammar category or dump a clean parse → `parseAs`, `dumpClean`, `reported`, `lines` (`src/compiler/parser/parse.test-kit.ts`)
 - generate random token soup in parser tests → `tokenSoup`, `parenFreeSoup` (`src/compiler/parser/parse.test-kit.ts`)
@@ -66,8 +66,10 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - generate canonical JSON values or non-canonical JSON texts → `exactJson`, `reverseKeys`, `looseText` (`src/definition/formats/codec.test-kit.ts`)
 - a compiled Definition's text edited into one a compiler never writes, a code entry's mode changed → `withModeChanged` (`src/definition/definition.test-kit.ts`)
 - generate programs of writes through arrays, maps, structs, closures and `&` paths, each with what value semantics says it gives → `caseSteps`, `aliasingProgram` (`src/runtime/run/aliasing.test-kit.ts`)
+- parse a text as a whole module through the parser's entry → `parseText`; the spec's module examples that parse clean as written, neither eliding code with `…` nor holding `...` as a placeholder → `cleanModuleExamples` (`src/compiler/parser/parse.test-kit.ts`)
 - read fenced code examples from the chapters of `docs/spec/` and `docs/guide.md`, or from a document's text in hand with where each code line stands → `specExamples`, `specCode`, `isPlaceholder`, `extractExamples`, `documentPaths`; whether a document is a spec chapter, and an example's section key (the spec as one document) → `isSpecDocument`, `sectionKey` (`test/corpus/spec-examples.ts`)
 - load `test/corpus/` valid/invalid programs → `runPrograms`, `invalidPrograms`, `corpusDirectory` (`test/corpus/programs.ts`)
+- see what a `FinalizationRegistry` is told: collect garbage until it is, a bounded number of times, since one collection is a sample, not a proof → `collectWhile` (`test/garbage.ts`)
 - use the M2.4 subset program and its outcome → `subsetSource`, `subsetOutcome` (`test/subset.ts`)
 
 ## One-way rules

@@ -6,11 +6,11 @@
  */
 
 import fc from 'fast-check';
+import { parseText } from '../../src/compiler/parser/parse.test-kit.ts';
 import { dump } from '../../src/compiler/syntax/tree/tree.test-kit.ts';
 import { programAt } from '../../src/editor/language-service/language-service.test-kit.ts';
 import { nameAt } from '../../src/editor/language-service/navigation/declarations.ts';
 import { placeOf } from '../../src/editor/language-service/navigation/navigation.test-kit.ts';
-import { parseText } from '../../src/formatter/format.test-kit.ts';
 import { formatText } from '../../src/formatter/format.ts';
 import type { TypeComparison } from '../written-types.test-kit.ts';
 
