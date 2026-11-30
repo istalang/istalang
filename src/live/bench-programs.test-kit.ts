@@ -3,7 +3,8 @@
  * is started. Benchmarks never run in `npm run verify`, so bench-programs.test.ts runs each once,
  * as its benchmark does: a key or a host that no longer fits fails there, not unseen.
  *
- * Start and extern keys are spelled as a host spells them (§17.3), the contract a test holds them to.
+ * Start and extern keys are spelled as a host spells them (§17.3), the contract a test holds them
+ * to.
  */
 
 import { readFileSync } from 'node:fs';
@@ -50,8 +51,8 @@ export function mixByHand(n: bigint): bigint {
 
 const formBuilder = fileURLToPath(new URL('../../examples/FormBuilder/', import.meta.url));
 
-/** FormBuilder's supplier demo, compiled. */
-export const supplierDemo: EncodedDefinition = (() => {
+/** FormBuilder's supplier demo, compiled when asked, as only its benchmark and test need it. */
+export function supplierDemo(): EncodedDefinition {
   const compiled = compiledAt(
     formBuilder,
     'supplier-demo.ista',
@@ -61,7 +62,7 @@ export const supplierDemo: EncodedDefinition = (() => {
     throw new Error(compiled.problem);
   }
   return encodeDefinition(compiled.definition);
-})();
+}
 
 const supplierForm =
   '/pkg/supplier.gen.supplierForm(/pkg/supplier.gen.SupplierParams, /pkg/forms/form.User)';

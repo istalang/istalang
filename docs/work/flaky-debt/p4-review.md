@@ -106,3 +106,25 @@ B24 = B121 in the tracker match the plan. I didn't re-run the mutations, which a
 
 Still accurate for the binder. If item 4 or debt 2 is resolved by documenting the "loaded with"
 scope, add one line on bare-variant scope (a module's loaded closure) to the binder/program section.
+
+## Re-check at a5bc35e95
+
+VERDICT: **approve with debt**
+
+- Must-fix 1 is resolved. `bench-programs.test-kit.ts` and `bench-programs.test.ts` run each bench's
+  program once, and B218 is closed. Keys stay spelled as a host spells them (§17.3), and the test now
+  catches a change: accepted.
+- Must-fix 2 and 3 are resolved. `parsesClean` is the one predicate, and `cleanModuleExamples` lives in
+  its own kit, so `parse.test-kit` no longer loads the spec.
+- Must-fix 4 is resolved as a stated decision: `candidatesOf` stays program-wide, and its TSDoc says
+  why. The `modulesLoadedWith` property in `program.test.ts` closes debt 2, and `namesIn` is memoized.
+- Correctness 1 (isolation compares errors only) is accepted with its reason.
+
+Nits, no row needed:
+- `bench-programs.test-kit.ts` compiles both programs when it loads, so `int-loop.bench.ts` also pays
+  for FormBuilder's compile. Making each a memoized function would separate them. Cheap and optional.
+- The `Bindings.candidatesOf` TSDoc's first sentence doesn't parse ("Every variant of the program
+  named as a bare name is, which…"). Suggested: "Every variant in the program with the bare name's
+  spelling; the expected type picks one (§5.3)."
+- New comment lines past 100 columns: `bench-programs.test-kit.ts:6`, `entities/types.ts:79`,
+  `clean-examples.test-kit.ts:3`.

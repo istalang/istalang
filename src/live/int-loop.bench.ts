@@ -9,7 +9,7 @@ import { test as it } from 'vitest';
 import { intLoop, mixByHand } from './bench-programs.test-kit.ts';
 import { builtProgram } from './built-program.test-kit.ts';
 
-// biome-ignore lint/suspicious/useExpect: a benchmark times; bench-programs.test.ts holds what the program does.
+// biome-ignore lint/suspicious/useExpect: bench-programs.test.ts holds what the program does.
 it(`an Int loop of ${intLoop.iterations} iterations`, async ({ bench }) => {
   const built = await builtProgram(intLoop.compiled);
   await bench('compiled', async () => {

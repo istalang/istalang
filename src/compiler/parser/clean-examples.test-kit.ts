@@ -1,7 +1,7 @@
 /**
  * Which texts tests may take as valid source: those that parse with no diagnostic. A spec example
- * may elide code with `…` or hold `...` as a placeholder, which only parsing tells from a spread, so
- * parsing is the one test of it, and every selection of clean inputs derives from it.
+ * may elide code with `…` or hold `...` as a placeholder, which only parsing tells from a spread,
+ * so parsing is the one test of it, and every selection of clean inputs derives from it.
  */
 
 import { specExamples } from '../../../test/corpus/spec-examples.ts';

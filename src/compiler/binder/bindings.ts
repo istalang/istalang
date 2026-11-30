@@ -125,9 +125,9 @@ export interface Bindings {
   /** A function set's overloads, the prelude's of the same name joined (§13.1). */
   readonly functionsNamed: (module: ModuleId, name: string) => readonly NamedFunction[];
   /**
-   * Every variant of the program named as a bare name is, which the expected type picks one of
-   * (§5.3). Only an enum the name's module loads can be expected there, so a pick never reaches past
-   * what linking took the name for (`visibleAt`).
+   * Every variant of the program with a bare name's name, of which the expected type picks one
+   * (§5.3). Only an enum the name's module loads can be expected there, so a pick never reaches
+   * past what linking took the name for (`visibleAt`).
    */
   readonly candidatesOf: (variants: VariantsEntity) => readonly VariantEntity[];
   /**

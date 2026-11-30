@@ -13,9 +13,9 @@ import { test as it } from 'vitest';
 import { startedForm, supplierDemo } from './bench-programs.test-kit.ts';
 import { builtProgram } from './built-program.test-kit.ts';
 
-// biome-ignore lint/suspicious/useExpect: a benchmark times; bench-programs.test.ts holds what the program does.
+// biome-ignore lint/suspicious/useExpect: bench-programs.test.ts holds what the program does.
 it('a change of the supplier form, compiled to JavaScript', async ({ bench }) => {
-  const change = await startedForm(await builtProgram(supplierDemo));
+  const change = await startedForm(await builtProgram(supplierDemo()));
   let changes = 0;
   await bench('compiled', async () => {
     changes += 1;
