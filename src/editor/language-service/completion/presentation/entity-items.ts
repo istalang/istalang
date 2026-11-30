@@ -20,13 +20,14 @@ import {
 } from '../../../../compiler/binder/entities/variables.ts';
 import type { Checker } from '../../../../compiler/checker/check.ts';
 import { typeText } from '../../../../compiler/checker/types/text/type-text.ts';
-import { nominalType, type Type } from '../../../../compiler/checker/types/type/index.ts';
+import { nominalType } from '../../../../compiler/checker/types/type/index.ts';
 import type { ModuleId } from '../../../../compiler/program/module-ids.ts';
 import { isMethod } from '../../../../compiler/syntax/declarations/function-roles.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { documentationOf } from '../../reading/documentation.ts';
 import { importedModule } from '../../reading/namespaces.ts';
+import { variableType } from '../../reading/variable-type.ts';
 import { signatureOf } from '../../signatures/signatures.ts';
 import { annotationValue, calledOrNamed, functionGivenAsValue } from './accepted-text.ts';
 import type { CompletionKind, RankGroup } from './item.ts';
@@ -154,12 +155,4 @@ function variableKind(checker: Checker, entity: VariableEntity): CompletionKind 
       !owner.isMutable &&
       checker.bindings.isTopLevel(entity));
   return isConstant ? 'constant' : 'variable';
-}
-
-/** The type `entity` holds, as its declaring module checks its name. */
-function variableType(checker: Checker, entity: VariableEntity): Type | undefined {
-  const module = checker.bindings.moduleOf(entity);
-  return module === undefined
-    ? undefined
-    : checker.lookup.denotationsOf(module, entity.name)[0]?.type;
 }
