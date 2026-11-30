@@ -23,6 +23,10 @@
  * - Taking a value apart writes each place once: no target is another's place, or a part of it,
  *   so the order the parts are written in never decides a value (§4.5).
  * - What lowering needs is recorded: each place written, with its part of the value and its fit.
+ * - What a value teaches its place (proposal 19, Rules 2 and 3; §11.3) has two rules, an entry
+ *   each, so no caller reaches narrowing without choosing one: `teachAssigned` widens, for an
+ *   assignment and a declaration with a type written; `teachAsRead` keeps the value as read, for
+ *   a declaration without one, whose declared type is that value's widened already.
  */
 
 import type { Expression } from '../../../syntax/expressions/index.ts';
@@ -100,28 +104,41 @@ export function variantsHeldBy(context: BodyContext, from: Expression): Variants
 }
 
 /**
- * Notes that `target`, of type `place`, holds `value` from here on (proposal 19, Rules 2 and 3): its
- * type and the variant of an enum it holds. A type a local's uses still decide is known only once
- * the scope settles, after what follows is checked, so it teaches nothing: the place reads as
- * declared.
+ * Notes what assigning `value` to `target`, of type `place`, teaches: its type widened, as a `let`
+ * holds a value, of the members of `place` it may land in, and the variant of an enum it holds.
  */
-export function teach(context: BodyContext, target: Expression, value: Known, place: Type): void {
-  const settled = context.scopes.holds(value.type) ? { type: place } : value;
-  context.narrowing.assigned(target, settled, place);
-}
-
-/** Notes what assigning `value` to `target`, of type `place`, teaches (`assignedType`). */
-function teachAssigned(context: BodyContext, target: Expression, value: Known, place: Type): void {
-  teach(context, target, { ...value, type: assignedType(context, value.type, place) }, place);
+export function teachAssigned(
+  context: BodyContext,
+  target: Expression,
+  value: Known,
+  place: Type,
+): void {
+  const { typeRules } = context.checker;
+  const type = membersHolding(place, widened(value.type, 'kept', typeRules), typeRules);
+  teach(context, target, { ...value, type }, place);
 }
 
 /**
- * The type a place of type `place` holds once assigned a value of `value` (§11.3): the value's
- * type widened, as a `let` holds a value, of the members of `place` it may land in.
+ * Notes that `target`, a declaration's name with no type written, of type `place`, starts holding
+ * `value` as read: literal types and function qualifiers kept, which its widened `place` drops.
  */
-export function assignedType(context: BodyContext, value: Type, place: Type): Type {
-  const { typeRules } = context.checker;
-  return membersHolding(place, widened(value, 'kept', typeRules), typeRules);
+export function teachAsRead(
+  context: BodyContext,
+  target: Expression,
+  value: Known,
+  place: Type,
+): void {
+  teach(context, target, value, place);
+}
+
+/**
+ * Notes that `target`, of type `place`, holds `value` from here on. A type a local's uses still
+ * decide is known only once the scope settles, after what follows is checked, so it teaches
+ * nothing: the place reads as declared.
+ */
+function teach(context: BodyContext, target: Expression, value: Known, place: Type): void {
+  const settled = context.scopes.holds(value.type) ? { type: place } : value;
+  context.narrowing.assigned(target, settled, place);
 }
 
 /** `x op= v`: one place, read and written. */

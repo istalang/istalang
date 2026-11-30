@@ -17,6 +17,7 @@ import {
   gives,
   heldNoValue,
   operatorTypes,
+  typeMismatch,
 } from './narrowing.test-kit.ts';
 
 const {
@@ -168,6 +169,16 @@ describe('proposal 19 rules beyond the table', () => {
   it('an un-annotated `let y = x` starts at x’s literal type and declares its base', () => {
     expect(codesButUnassigned(fn('x: 1', '1', 'let y = x', 'y'))).toEqual([]);
     expect(codesButUnassigned(fn('x: 1', 'Int', 'let y = x', 'y = 2', 'y'))).toEqual([]);
+    // An assignment widens, by §11.3's own rule: the same value read after `y = x` is an `Int`.
+    expect(codesButUnassigned(fn('x: 1', '1', 'let y = x', 'y = x', 'y'))).toEqual([typeMismatch]);
+  });
+
+  it('an un-annotated `let` keeps a sendable initializer sendable; an assignment widens', () => {
+    const run = 'fn run(f: sendable fn(Int) -> Int) -> Int: f(1)\n';
+    const lambda = 'fn(n: Int) -> Int: n + 1';
+    expect(codesButUnassigned(run + fn('', 'Int', `let g = ${lambda}`, 'run(g)'))).toEqual([]);
+    const reassigned = fn('', 'Int', `let g = ${lambda}`, `g = ${lambda}`, 'run(g)');
+    expect(codesButUnassigned(run + reassigned)).toEqual([typeMismatch]);
   });
 
   it('writing through a narrowed let acts on the present value', async () => {
