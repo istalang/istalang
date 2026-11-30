@@ -24,7 +24,8 @@ import { typeText } from '../../types/text/type-text.ts';
 import { isDisposable } from '../../types/traits/derived/disposable.ts';
 import { awaitedOf } from '../../types/type/functions/futures.ts';
 import { membersOf, type Type } from '../../types/type/index.ts';
-import { errorType, unitType } from '../../types/type/primitives.ts';
+import { neverType, unitType } from '../../types/type/primitives.ts';
+import { knownKeys } from '../../types/type/type-rules.ts';
 import { resultPartsOf } from '../../types/type/well-known.ts';
 
 /** Reports the statement `node` when the value it discards, of `type`, must be used. */
@@ -142,7 +143,7 @@ export function heldType(
     // A literal row key establishes a stored field. Other keys and trait getters promise no
     // storage.
     boundedFields: (part) =>
-      membersOf(rules.keysOf(part, []) ?? errorType).flatMap((key) =>
+      membersOf(knownKeys(rules.keysOf(part, [])) ?? neverType).flatMap((key) =>
         key.kind === 'literal' ? (rules.fieldType(part, key) ?? []) : [],
       ),
   };

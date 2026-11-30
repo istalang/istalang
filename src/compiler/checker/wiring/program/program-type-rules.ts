@@ -69,7 +69,7 @@ import {
 } from '../../types/type/index.ts';
 import { literalType } from '../../types/type/literals.ts';
 import { errorType, stringType } from '../../types/type/primitives.ts';
-import type { TypeRules } from '../../types/type/type-rules.ts';
+import { knownKeys, type TypeRules } from '../../types/type/type-rules.ts';
 import type { Variance } from '../../types/type/variance-lattice.ts';
 import {
   type DerivedDeclaration,
@@ -139,7 +139,7 @@ export function programTypeRules(
     // associated type expanded around it, reached inside, is no cycle of expansions.
     matchType: (declaration, typeArguments) =>
       withEmptied(associating, () => reductions.reduce(declaration, typeArguments)),
-    isKeyOf: (key, of) => isKeyWithin(checker, key, checker.typeRules.keysOf(of, []) ?? errorType),
+    isKeyOf: (key, of) => isKeyOf(checker, key, of),
     memberUnionOf: (type) => memberUnionOf(checker, type),
     qualifierOf: programQualifiers(checker),
     awaitedOf: futures.awaitedOf,
@@ -205,6 +205,12 @@ function unsolved(inputs: readonly Type[]): boolean {
     inputs.some((input) => awaitsInstantiation(input) && mentionsAnyVariable(input)) &&
     !inputs.some((input) => mentionsError(input))
   );
+}
+
+/** Whether `key` is one of the keys `of` is known to have (`knownKeys`). */
+function isKeyOf(checker: CheckerContext, key: Type, of: Type): boolean {
+  const keys = knownKeys(checker.typeRules.keysOf(of, []));
+  return keys !== undefined && isKeyWithin(checker, key, keys);
 }
 
 /**
