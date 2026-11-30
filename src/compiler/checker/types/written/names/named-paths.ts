@@ -6,7 +6,8 @@
  * - The name is the last part the binder resolved: namespaces qualifying it resolve too, to the
  *   module they name.
  * - The parts past it are the associated types read through what it names (`T.Data`, §5.2), which
- *   the binder leaves unresolved, since only checking knows the type.
+ *   the binder leaves unresolved, since only checking knows the type. A namespace has none: a part
+ *   past one is an export its module lacks, which the binder reported, so the path names nothing.
  */
 
 import type { Bindings } from '../../../../binder/bindings.ts';
@@ -18,7 +19,7 @@ import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';
 
 /** A named type's path split: its name and what that denotes, and the associated types past it. */
 interface NamedPath {
-  /** The last part the binder resolved; undefined when even the first resolves to nothing. */
+  /** The last part the binder resolved; undefined when the path names nothing (the banner). */
   readonly name: Identifier | undefined;
   readonly entity: Entity | undefined;
   readonly members: readonly Identifier[];
@@ -29,11 +30,10 @@ export function namedPathOf(bindings: Bindings, module: ModuleId, node: NamedTyp
   const unresolved = node.path.findIndex((part) => bindings.entityOf(module, part) === undefined);
   const named = unresolved === -1 ? node.path.length : unresolved;
   const name = node.path[named - 1];
-  return {
-    name,
-    entity: name === undefined ? undefined : bindings.entityOf(module, name),
-    members: node.path.slice(named),
-  };
+  const entity = name === undefined ? undefined : bindings.entityOf(module, name);
+  return entity?.kind === 'namespace' && named < node.path.length
+    ? { name: undefined, entity: undefined, members: [] }
+    : { name, entity, members: node.path.slice(named) };
 }
 
 /**
