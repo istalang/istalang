@@ -478,10 +478,7 @@
       "src/compiler/checker/constructs/expressions/collections/collections.ts",
       // The three disjoint keys a call is recorded under (resolved site, function naming, implicit
       // role), with `isCalling` the `ResolvedSite` guard.
-      "src/compiler/checker/surface/calls/call-sites.ts",
-      // What a sugar is: the one list the sugar types, the sugar test and the checked-children
-      // walks all derive from.
-      "src/compiler/checker/surface/body/sugars.ts"
+      "src/compiler/checker/surface/calls/call-sites.ts"
     ],
     "max-entries-for": [
       // The representation layer: one file per subject of the type model, functions/ and fields/ grouped.
