@@ -251,7 +251,7 @@ describe('visibleAt', () => {
     const visible = visibleAtMarker(program, '\nfn');
     expect(visible.get('Shade')).toBe(entityOfName(program, 'lib', 'Shade', 0));
     expect(visible.get('main')?.kind).toBe('functions');
-    expect(visible.get('Dark')).toEqual({ kind: 'variants', name: 'Dark' });
+    expect(visible.get('Dark')).toEqual({ kind: 'variants', module: idOf('main'), name: 'Dark' });
     const prelude = bindProgram(program).topLevelNamed(idOf('main'), 'take');
     expect(prelude?.kind).toBe('functions');
     expect(visible.get('take')).toBe(prelude);

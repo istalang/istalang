@@ -35,15 +35,10 @@ export class VariantIndex {
     }
   }
 
-  /** The variants named `name`, of every enum the program declares. */
-  named(name: string): readonly VariantEntity[] {
-    return this.#byName.get(name) ?? [];
-  }
-
   /** The variants named `name` that a bare name in `module` may be: of enums its program loads. */
   namedIn(module: ModuleId, name: string): readonly VariantEntity[] {
     const loaded = memo(this.#loadedWith, module, () => modulesLoadedWith(this.#program, module));
-    return this.named(name).filter((variant) => loaded.has(variant.module));
+    return (this.#byName.get(name) ?? []).filter((variant) => loaded.has(variant.module));
   }
 
   /** The names a bare name in `module` may take as a variant. */
