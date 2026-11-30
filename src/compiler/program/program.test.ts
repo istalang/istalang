@@ -19,6 +19,7 @@ import { diagnoseModule } from '../compile.ts';
 import { spanIn } from '../syntax/tree/positions.ts';
 import { programDiagnostics } from './diagnostics.ts';
 import { type ModuleId, projectModuleId } from './module-ids.ts';
+import { modulesLoadedWith } from './modules.ts';
 import {
   type Files,
   idOf,
@@ -223,6 +224,19 @@ describe('a random module graph', () => {
           const targets = imports[index] ?? [];
           const { diagnostics } = moduleAt(program, `m${index}`);
           expect(diagnostics.length).toBe(targets.filter((target) => target >= count).length);
+        }
+      }),
+    );
+  });
+
+  it('says a module loads with it exactly what a program of it alone holds', () => {
+    fc.assert(
+      fc.property(graph, ([, imports]) => {
+        const files = filesOf(imports);
+        const whole = programOf(files, { roots: Object.keys(files) });
+        for (const key of Object.keys(files)) {
+          const alone = programOf(files, { roots: [key] });
+          expect(modulesLoadedWith(whole, idOf(key))).toEqual(new Set(alone.modules.keys()));
         }
       }),
     );

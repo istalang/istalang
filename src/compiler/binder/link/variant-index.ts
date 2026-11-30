@@ -21,6 +21,7 @@ export class VariantIndex {
   readonly #byName = new Map<string, VariantEntity[]>();
   readonly #ofEnum = new Map<EnumDeclaration, ReadonlyMap<string, VariantEntity>>();
   readonly #loadedWith = new Map<ModuleId, ReadonlySet<ModuleId>>();
+  readonly #namesIn = new Map<ModuleId, readonly string[]>();
 
   constructor(program: Program, locals: Iterable<ModuleBindings>) {
     this.#program = program;
@@ -47,7 +48,9 @@ export class VariantIndex {
 
   /** The names a bare name in `module` may take as a variant. */
   namesIn(module: ModuleId): readonly string[] {
-    return [...this.#byName.keys()].filter((name) => this.namedIn(module, name).length > 0);
+    return memo(this.#namesIn, module, () =>
+      [...this.#byName.keys()].filter((name) => this.namedIn(module, name).length > 0),
+    );
   }
 
   /** The variant `name` of `declaration`. */

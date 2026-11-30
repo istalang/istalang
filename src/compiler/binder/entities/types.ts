@@ -76,7 +76,7 @@ export interface VariantEntity {
   readonly variant: Variant;
 }
 
-/** A bare name that may be any variant so named (`candidatesOf`); the expected type decides. */
+/** A bare name that may be a variant so named of an enum its module loads; the expected type decides. */
 export interface VariantsEntity {
   readonly kind: 'variants';
   readonly name: string;

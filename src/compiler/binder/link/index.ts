@@ -190,9 +190,9 @@ class Linker {
       return new Map();
     }
     const scoped = links.local.visibility.namesAt(tree, offset);
-    const variants = this.variants.namesIn(module).map(
-      (name) => [name, links.local.variantsNamed(name)] as const,
-    );
+    const variants = this.variants
+      .namesIn(module)
+      .map((name) => [name, links.local.variantsNamed(name)] as const);
     const linked = [...scoped].map(
       ([name, entity]) => [name, resolvedImport(links, entity)] as const,
     );
