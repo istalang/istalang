@@ -70,12 +70,12 @@ function sameRecursion(a: AliasRecursion, b: AliasRecursion): boolean {
 
 export class AliasRecursions {
   readonly #checker: CheckerContext;
-  readonly #moduleOf: (alias: BodyOwner) => ModuleId;
+  readonly #moduleOf: (owner: BodyOwner) => ModuleId;
   readonly #references: EntryTable<CheckerNote, BodyOwner, readonly AliasReference[]>;
   readonly #recursions: EntryTable<CheckerNote, BodyOwner, AliasRecursion>;
   readonly #parameterStandings: EntryTable<CheckerNote, TypeAliasDeclaration, readonly Standing[]>;
 
-  constructor(checker: CheckerContext, moduleOf: (alias: BodyOwner) => ModuleId) {
+  constructor(checker: CheckerContext, moduleOf: (owner: BodyOwner) => ModuleId) {
     this.#checker = checker;
     this.#moduleOf = moduleOf;
     this.#references = checker.entries.table({
@@ -101,61 +101,61 @@ export class AliasRecursions {
    * The regular recursive members of this component, rooted in written depth-first order.
    * Reading every reached alias also contributes its irregularity diagnostics in that order.
    */
-  groupOf(alias: BodyOwner): readonly BodyOwner[] {
-    const component = this.recursionOf(alias);
+  groupOf(owner: BodyOwner): readonly BodyOwner[] {
+    const component = this.recursionOf(owner);
     if (component.kind !== 'recursive') {
       return unreachable('Only a recursive alias closes a group of bodies.');
     }
-    const reached = nodesReachedFrom([alias], (from) =>
+    const reached = nodesReachedFrom([owner], (from) =>
       this.#references
         .get(from)
         .map(({ to }) => to)
         .reverse(),
     );
     return [...reached].filter(
-      (each) => each === alias || sameRecursion(this.recursionOf(each), component),
+      (each) => each === owner || sameRecursion(this.recursionOf(each), component),
     );
   }
 
   /** Whether `node` writes a reference to one of `aliases`, at any depth, in `module`. */
-  writesReference(module: ModuleId, node: TypeNode, aliases: ReadonlySet<BodyOwner>): boolean {
+  writesReference(module: ModuleId, node: TypeNode, owners: ReadonlySet<BodyOwner>): boolean {
     if (
       node.kind === 'NamedType' &&
-      this.#ownersNamed(module, node).some(({ to }) => aliases.has(to))
+      this.#ownersNamed(module, node).some(({ to }) => owners.has(to))
     ) {
       return true;
     }
     return typeChildrenOf(node, () => []).some(({ child }) =>
-      this.writesReference(module, child, aliases),
+      this.writesReference(module, child, owners),
     );
   }
 
   /** What `alias`'s body makes of it (the banner); an irregular one is reported once. */
-  recursionOf(alias: BodyOwner): AliasRecursion {
-    return alias.kind === 'TypeAliasDeclaration' && isMatchAlias(alias)
+  recursionOf(owner: BodyOwner): AliasRecursion {
+    return owner.kind === 'TypeAliasDeclaration' && isMatchAlias(owner)
       ? { kind: 'none' }
-      : this.#recursions.get(alias);
+      : this.#recursions.get(owner);
   }
 
-  #recursionOf(alias: BodyOwner): AliasRecursion {
-    const component = componentThrough(alias, this.#references.get);
+  #recursionOf(owner: BodyOwner): AliasRecursion {
+    const component = componentThrough(owner, this.#references.get);
     if (component.kind !== 'guarded') {
       return component;
     }
-    const irregular = this.#irregularReference(alias, component.edges);
+    const irregular = this.#irregularReference(owner, component.edges);
     if (irregular === undefined) {
       // The least declaration identity names this group whichever alias the query started from.
       const { identityOf } = this.#checker.typeKeys;
       const representative = component.edges.reduce(
         (least, { from }) => (identityOf(from) < identityOf(least) ? from : least),
-        alias,
+        owner,
       );
       return { kind: 'recursive', representative };
     }
-    const named = irregular.path.at(-1)?.text ?? alias.name.text;
+    const named = irregular.path.at(-1)?.text ?? owner.name.text;
     this.#checker.report(
-      this.#moduleOf(alias),
-      checkerDiagnostics.irregularAlias(alias.name.span, alias.name.text, named),
+      this.#moduleOf(owner),
+      checkerDiagnostics.irregularAlias(owner.name.span, owner.name.text, named),
     );
     return { kind: 'irregular' };
   }
@@ -164,10 +164,10 @@ export class AliasRecursions {
    * The first reference in `alias`'s body to an alias of its cycle that doesn't pass `alias`'s own
    * type parameters, in order; undefined when every one does.
    */
-  #irregularReference(alias: BodyOwner, edges: readonly AliasReference[]): NamedType | undefined {
-    const module = this.#moduleOf(alias);
+  #irregularReference(owner: BodyOwner, edges: readonly AliasReference[]): NamedType | undefined {
+    const module = this.#moduleOf(owner);
     const { bindings } = this.#checker;
-    const own = this.ownParametersOf(alias);
+    const own = this.ownParametersOf(owner);
     const passesOwn = ({ typeArguments }: NamedType, to: BodyOwner): boolean =>
       typeArguments.length === own.length &&
       this.ownParametersOf(to).length === own.length &&
@@ -183,7 +183,7 @@ export class AliasRecursions {
           entity.declaration === own[index]
         );
       });
-    return edges.find(({ from, node, to }) => from === alias && !passesOwn(node, to))?.node;
+    return edges.find(({ from, node, to }) => from === owner && !passesOwn(node, to))?.node;
   }
 
   /** The parameters a body is written over: an alias's own, a default's the ones before it. */
@@ -240,16 +240,16 @@ export class AliasRecursions {
   }
 
   /** The references to owners taking part in recursion that `alias`'s body makes. */
-  #referencesOf(alias: BodyOwner): readonly AliasReference[] {
-    const body = bodyNodeOf(alias);
+  #referencesOf(owner: BodyOwner): readonly AliasReference[] {
+    const body = bodyNodeOf(owner);
     if (body === undefined) {
       return [];
     }
-    const module = this.#moduleOf(alias);
+    const module = this.#moduleOf(owner);
     return this.#namedIn(module, body, unguardedStanding).flatMap(({ node, standing }) =>
       this.#ownersNamed(module, node).map(({ to, standing: there }) => ({
         node,
-        from: alias,
+        from: owner,
         to,
         guarded: standing.guards || there.guards,
         blocking: standing.blocks || there.blocks,

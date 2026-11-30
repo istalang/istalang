@@ -192,13 +192,9 @@ export function settlingAt(
   signature: Signature,
   search: Search = startSearch(),
 ): Settling {
-  const { declaration, typeParameters } = signature;
+  const { typeParameters } = signature;
   const admits = admitting(site.checker, silentMeets(site, search));
-  return kindsSettledAt(
-    site,
-    signature,
-    settlingOf(site.checker, declaration, typeParameters, admits),
-  );
+  return kindsSettledAt(site, signature, settlingOf(site.checker, typeParameters, admits));
 }
 
 /** How a goal is searched from its root at a site, which root-goals.ts keeps the answer of. */

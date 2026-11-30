@@ -85,12 +85,12 @@ interface Resolution extends Written {
 }
 
 /**
- * A recursive alias group whose bodies are resolved to close it
+ * A recursive group of bodies, aliases' and defaults', resolved to close it
  * (constructs/declarations/aliases/recursive-bodies.ts).
  */
 interface ClosingGroup {
-  readonly aliases: ReadonlySet<TypeAliasDeclaration | TypeParameter>;
-  /** Whether `node` writes a use of one of `aliases`, at any depth. */
+  readonly owners: ReadonlySet<TypeAliasDeclaration | TypeParameter>;
+  /** Whether `node` writes a use of one of `owners`, at any depth. */
   readonly writesUse: (node: TypeNode) => boolean;
 }
 
@@ -225,7 +225,7 @@ function namedType(resolution: Resolution, node: NamedType): Type {
   if (
     entity.kind === 'type' &&
     entity.declaration.kind === 'TypeAliasDeclaration' &&
-    resolution.closing?.aliases.has(entity.declaration) === true
+    resolution.closing?.owners.has(entity.declaration) === true
   ) {
     return parameterType(entity.declaration);
   }
@@ -304,7 +304,7 @@ function argumentsOf(
       closing === undefined
         ? undefined
         : (parameter: TypeParameter) =>
-            closing.aliases.has(parameter) ? parameterType(parameter) : undefined,
+            closing.owners.has(parameter) ? parameterType(parameter) : undefined,
   };
   const typeArguments = typeArgumentsFor(resolution, list);
   if (typeArguments === undefined) {

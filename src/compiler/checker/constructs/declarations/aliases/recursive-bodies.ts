@@ -41,14 +41,14 @@ import { type AliasRecursions, type BodyOwner, bodyNodeOf } from './alias-recurs
 
 export class RecursiveBodies {
   readonly #checker: CheckerContext;
-  readonly #moduleOf: (alias: BodyOwner) => ModuleId;
+  readonly #moduleOf: (owner: BodyOwner) => ModuleId;
   readonly #recursions: AliasRecursions;
   /** Each alias's body resolved for closing, its group's uses placeholders. */
   readonly #bodies: EntryTable<CheckerNote, BodyOwner, Type>;
 
   constructor(
     checker: CheckerContext,
-    moduleOf: (alias: BodyOwner) => ModuleId,
+    moduleOf: (owner: BodyOwner) => ModuleId,
     recursions: AliasRecursions,
   ) {
     this.#checker = checker;
@@ -56,7 +56,7 @@ export class RecursiveBodies {
     this.#recursions = recursions;
     this.#bodies = checker.entries.table({
       name: 'recursive alias bodies',
-      compute: (alias) => this.#bodyOf(alias),
+      compute: (owner) => this.#bodyOf(owner),
       equal: sameNormalFormSpelled,
       cyclic: {
         standIn: () => errorType,
@@ -66,12 +66,12 @@ export class RecursiveBodies {
   }
 
   /** The type the recursive `alias` closes to, its own parameters open (the banner). */
-  closed(alias: BodyOwner): Type {
-    const group = this.#recursions.groupOf(alias);
-    const parameters = this.#recursions.ownParametersOf(alias).map(parameterType);
+  closed(owner: BodyOwner): Type {
+    const group = this.#recursions.groupOf(owner);
+    const parameters = this.#recursions.ownParametersOf(owner).map(parameterType);
     const rules = this.#checker.typeRules;
     const bodies = group.map((member) =>
-      member === alias
+      member === owner
         ? this.#bodies.get(member)
         : substitute(
             this.#bodies.get(member),
@@ -97,21 +97,21 @@ export class RecursiveBodies {
     });
     if (mentionsError(closed) && !bodies.some(mentionsError)) {
       // A cycle no guard breaks once its aliases and type `match`es are expanded names no type.
-      reportCycle(this.#checker, this.#moduleOf(alias), alias);
+      reportCycle(this.#checker, this.#moduleOf(owner), owner);
       return errorType;
     }
     return closed;
   }
 
-  #bodyOf(alias: BodyOwner): Type {
-    const body = bodyNodeOf(alias);
+  #bodyOf(owner: BodyOwner): Type {
+    const body = bodyNodeOf(owner);
     if (body === undefined) {
       return errorType;
     }
-    const module = this.#moduleOf(alias);
-    const group = new Set(this.#recursions.groupOf(alias));
+    const module = this.#moduleOf(owner);
+    const group = new Set(this.#recursions.groupOf(owner));
     return resolveClosing(this.#checker, module, body, {
-      aliases: group,
+      owners: group,
       writesUse: (node) => this.#recursions.writesReference(module, node, group),
     });
   }

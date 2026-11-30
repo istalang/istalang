@@ -4,10 +4,7 @@
  * bounds disagreed, can't be inferred; calls and literals report it alike.
  */
 
-import type {
-  GenericDeclaration,
-  TypeParameter,
-} from '../../../syntax/declarations/type-parameters.ts';
+import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { type Substitution, substitute } from '../parts/substitution.ts';
 import type { OpenKey, Type } from '../type/index.ts';
@@ -32,10 +29,9 @@ export type Admits = (parameter: TypeParameter, type: Type) => boolean;
 
 const admitsAll: Admits = () => true;
 
-/** How `declaration`'s `parameters` settle: by what `admits`, and their defaults. */
+/** How a declaration's `parameters` settle: by what `admits`, and their defaults. */
 export function settlingOf(
   checker: CheckerContext,
-  _declaration: GenericDeclaration,
   parameters: readonly TypeParameter[],
   admits: Admits = admitsAll,
 ): Settling {

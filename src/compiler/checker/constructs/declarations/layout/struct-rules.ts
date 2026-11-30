@@ -6,13 +6,12 @@
  */
 
 import type { StructDeclaration } from '../../../../syntax/declarations/structs.ts';
-import type { TypeAliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
-import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { holdsItself, selfHoldingField } from '../../../types/properties/finiteness.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { unfoldRecursive } from '../../../types/type/computed-types.ts';
+import type { BodyOwner } from '../aliases/alias-recursion.ts';
 
 /** Reports each field of `declaration` that makes its values hold themselves. */
 export function checkFiniteFields(checker: CheckerContext, declaration: StructDeclaration): void {
@@ -31,10 +30,7 @@ export function checkFiniteFields(checker: CheckerContext, declaration: StructDe
  * Reports a recursive body whose values would hold themselves by value: an alias's, or a type
  * parameter's default (§8.1), `struct Tag<T = Tag> { t: T }`.
  */
-export function checkFiniteBody(
-  checker: CheckerContext,
-  owner: TypeAliasDeclaration | TypeParameter,
-): void {
+export function checkFiniteBody(checker: CheckerContext, owner: BodyOwner): void {
   const use =
     owner.kind === 'TypeParameter' ? checker.defaultTypeOf(owner) : checker.aliasedType(owner);
   if (use.kind !== 'recursive') {

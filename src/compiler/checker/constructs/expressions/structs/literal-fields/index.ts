@@ -108,8 +108,7 @@ export function checkLiteralFields(
     inference,
     isGiven: (index) => items.given.has(index),
   });
-  const settling =
-    shape.owner === undefined ? settlesFreely : settlingOf(checker, shape.owner, parameters);
+  const settling = shape.owner === undefined ? settlesFreely : settlingOf(checker, parameters);
   const literal = { items, comprehended, spread, spreadType, settling };
   return context.scopes.join({
     node,
