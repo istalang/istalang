@@ -44,6 +44,11 @@ export function isMissingName(name: Identifier): boolean {
   return name.text === '';
 }
 
+/** Whether `path` is cut short, `a.` as code being typed leaves it: it names nothing. */
+export function cutShort(path: QualifiedName): boolean {
+  return isMissingName(lastName(path));
+}
+
 export type Missing = NodeOf<'Missing'>;
 
 export interface Invalid extends NodeOf<'Invalid'>, Annotatable {}

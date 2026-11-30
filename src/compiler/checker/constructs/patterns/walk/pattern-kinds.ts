@@ -5,7 +5,7 @@
 import type { Handlers } from '../../../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Pattern, PatternPart } from '../../../../syntax/patterns/index.ts';
-import { isMissingName, lastName } from '../../../../syntax/tree/node.ts';
+import { cutShort } from '../../../../syntax/tree/node.ts';
 import type { PatternTest } from '../../../surface/patterns/checked-tests.ts';
 import { anyShape, guardShape } from '../exhaustiveness/shape-forms.ts';
 import { takeArray } from './kinds/arrays.ts';
@@ -59,7 +59,7 @@ export const patternHandlers: Handlers<
   },
   NamePattern: (walk, node, part, head) => {
     // `a.` cut short, as code being typed leaves it, names nothing: the parser reported it.
-    if (isMissingName(lastName(node.path))) {
+    if (cutShort(node.path)) {
       return shapedTake(guardShape);
     }
     return tested(walk, node, part, () => reference(walk, node, part, head));
