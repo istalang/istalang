@@ -10,24 +10,24 @@ import {
   type GraphEdge,
 } from '../../../../../foundation/structures/graphs/strongly-connected.ts';
 import type { NamedType } from '../../../../syntax/types/index.ts';
-import type { BodyOwner } from './alias-recursion.ts';
+import type { BodyOwner } from './body-recursion.ts';
 
-export interface AliasReference extends GraphEdge<BodyOwner> {
+export interface BodyReference extends GraphEdge<BodyOwner> {
   readonly node: NamedType;
   readonly guarded: boolean;
   readonly blocking: boolean;
 }
 
 /** A guarded component's internal references allow the caller to check regularity in written order. */
-type AliasComponent =
+type BodyComponent =
   | { readonly kind: 'none' | 'cycle' }
-  | { readonly kind: 'guarded'; readonly edges: readonly AliasReference[] };
+  | { readonly kind: 'guarded'; readonly edges: readonly BodyReference[] };
 
 /** The reference graph reached from `root`, restricted to the cyclic component to which it belongs. */
 export function componentThrough(
   root: BodyOwner,
-  referencesOf: (owner: BodyOwner) => readonly AliasReference[],
-): AliasComponent {
+  referencesOf: (owner: BodyOwner) => readonly BodyReference[],
+): BodyComponent {
   const edges = edgesReachedFrom([root], referencesOf, (edge) => edge.to);
   if (!edges.some(({ to }) => to === root)) {
     return { kind: 'none' };

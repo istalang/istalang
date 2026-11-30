@@ -1,6 +1,6 @@
 /**
  * The types recursive aliases close to (§4.6), and recursive defaults (§8.1), a default being a
- * body too: each owner's group (alias-recursion.ts) closes together, so mutually recursive owners
+ * body too: each owner's group (body-recursion.ts) closes together, so mutually recursive owners
  * are one graph (types/algebra/recursion/closing.ts).
  *
  * - A body is resolved for closing apart from the checker's own resolution of its nodes, each use
@@ -19,7 +19,7 @@
  *   depends on its group alone, whichever alias was asked first.
  * - A group closing to the error type none of its bodies holds is a cycle no guard breaks once its
  *   aliases and type `match`es are expanded: reported as one (5106), so no error type is left
- *   unexplained (alias-recursion.ts decides guards from what aliases do with their arguments, so
+ *   unexplained (body-recursion.ts decides guards from what aliases do with their arguments, so
  *   this is what it can't see).
  */
 
@@ -37,25 +37,25 @@ import type { ParameterKey, Type } from '../../../types/type/index.ts';
 import { parameterType } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { resolveClosing } from '../../../types/written/resolve-type.ts';
-import { type AliasRecursions, type BodyOwner, bodyNodeOf } from './alias-recursion.ts';
+import { type BodyOwner, type BodyRecursions, bodyNodeOf } from './body-recursion.ts';
 
 export class RecursiveBodies {
   readonly #checker: CheckerContext;
   readonly #moduleOf: (owner: BodyOwner) => ModuleId;
-  readonly #recursions: AliasRecursions;
-  /** Each alias's body resolved for closing, its group's uses placeholders. */
+  readonly #recursions: BodyRecursions;
+  /** Each owner's body resolved for closing, its group's uses placeholders. */
   readonly #bodies: EntryTable<CheckerNote, BodyOwner, Type>;
 
   constructor(
     checker: CheckerContext,
     moduleOf: (owner: BodyOwner) => ModuleId,
-    recursions: AliasRecursions,
+    recursions: BodyRecursions,
   ) {
     this.#checker = checker;
     this.#moduleOf = moduleOf;
     this.#recursions = recursions;
     this.#bodies = checker.entries.table({
-      name: 'recursive alias bodies',
+      name: 'recursive bodies',
       compute: (owner) => this.#bodyOf(owner),
       equal: sameNormalFormSpelled,
       cyclic: {
@@ -65,7 +65,7 @@ export class RecursiveBodies {
     });
   }
 
-  /** The type the recursive `alias` closes to, its own parameters open (the banner). */
+  /** The type the recursive `owner` closes to, its own parameters open (the banner). */
   closed(owner: BodyOwner): Type {
     const group = this.#recursions.groupOf(owner);
     const parameters = this.#recursions.ownParametersOf(owner).map(parameterType);
