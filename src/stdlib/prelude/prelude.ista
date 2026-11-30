@@ -1028,10 +1028,10 @@ M fn _merged<T, M in Mark>(left: Array<T>, right: Array<T>, order: Fn<(T, T), In
 # changing the original meanwhile changes nothing, and it persists as any closure does: a range's
 # holds its progress, never its items.
 fn iterate<T>(self: Array<T>) -> fn() -> Step<T>:
-  cursor(self.length(), fn position: self[position])
+  _cursor(self.length(), fn position: self[position])
 
 fn iterate<K, V>(self: Map<K, V>) -> fn() -> Step<(K, V)>:
-  cursor(self.size(), fn position: self._entryAt(position))
+  _cursor(self.size(), fn position: self._entryAt(position))
 
 fn iterate(self: Range) -> fn() -> Step<Int>:
   const step = self.step
@@ -1042,15 +1042,15 @@ fn iterate(self: Range) -> fn() -> Step<Int>:
       const start, length = self._boundedSteps()
       (start, length)
   const first, count = bounds
-  cursor(count, fn position: first + position * step)
+  _cursor(count, fn position: first + position * step)
 
 # The cursor takes an optional count. Istalang supplies none in the open case and wraps the
 # bounded count in the other, so each path reads the range once and natives return only ints.
 extern fn _first(self: Range) -> Int
 extern fn _boundedSteps(self: Range) -> (Int, Int)
 
-# A cursor over positions from 0 below `count`, reading the item at each; an open count never ends.
-fn cursor<T>(count: Int?, item: fn(Int) -> T) -> fn() -> Step<T>:
+# The cursor reads the item at each position; an open count keeps advancing.
+fn _cursor<T>(count: Int?, item: fn(Int) -> T) -> fn() -> Step<T>:
   let position = 0
   fn next() -> Step<T>:
     if position == count: return Done
