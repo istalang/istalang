@@ -145,7 +145,7 @@ describe('completion', () => {
     expect(names('fn f() -> Int:', '  [1].‸', '  1')).not.toContain('push');
   });
 
-  it('offers a union the methods of a trait another module declares and its members meet', () => {
+  it('offers a union the methods of a trait it imports and its members meet, and only then', () => {
     const shapes = [
       'trait Named:',
       '  fn label(self: Self) -> String',
@@ -156,10 +156,15 @@ describe('completion', () => {
       'fn label(self: A) -> String: "a"',
       'fn label(self: B) -> String: "b"',
     ].join('\n');
-    const main = 'import A, B from \'/pkg/shapes\'\nfn f(x: A | B) -> String:\n  x.\n  ""\n';
-    const program = stdProgramOf({ main, shapes });
-    const offered = completionsAt(program, idOf('main'), main.indexOf('x.') + 2);
-    expect(offered.map(({ name }) => name)).toContain('label');
+    const offered = (imported: string) => {
+      const main = `import ${imported} from '/pkg/shapes'\nfn f(x: A | B) -> String:\n  x.\n  ""\n`;
+      const program = stdProgramOf({ main, shapes });
+      return completionsAt(program, idOf('main'), main.indexOf('x.') + 2).map(({ name }) => name);
+    };
+    expect(offered('A, B, Named')).toContain('label');
+    expect(offered('A, B'), "a trait the module doesn't import isn't visible (§8.2)").not.toContain(
+      'label',
+    );
   });
 
   it("offers the fields of the variant tests proved a value holds, as its enum's module has them", () => {
