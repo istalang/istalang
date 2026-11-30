@@ -14,7 +14,7 @@
  * yet, and a member holding no value changes no set.
  */
 
-import { coreUnionOf } from '../identity/identity.ts';
+import { unionMergedBy } from '../identity/identity.ts';
 import { mustHold } from '../type/answers.ts';
 import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
@@ -29,7 +29,7 @@ import { holdsOneValueByForm, isBelow, isEmpty } from './questions.ts';
  * merged into it (Rule 4), an equivalent one into the first listed (the banner).
  */
 export function mergedUnionOf(types: readonly Type[], rules: AlgebraRules): Type {
-  return coreUnionOf(types, (members) => mergedByInclusion(members, rules));
+  return unionMergedBy(types, (members) => mergedByInclusion(members, rules));
 }
 
 /** `members` but each below another kept one (the banner). */

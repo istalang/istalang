@@ -79,22 +79,34 @@ const typeReading: MemberReading<Type> = {
  */
 export function optionalInner(type: Type): Type | undefined {
   return type.kind === 'union' && type.members.some((member) => isPrimitive(member, 'None'))
-    ? folded(coreUnionOf(type.members.filter((member) => !isPrimitive(member, 'None'))))
+    ? folded(
+        unionMergedBy(
+          type.members.filter((member) => !isPrimitive(member, 'None')),
+          alreadyMerged,
+        ),
+      )
     : undefined;
 }
 
 /**
- * The union of `types`, their members flattened, by the rules-free core (union-members.ts),
- * then `merge`, which the algebra passes to merge members by inclusion (../algebra/inclusion.ts
- * `mergedUnionOf`), since that reads the program's rules; merging none, it is an already
- * merged union's members respelled or read apart (`optionalInner`, `unaliased`). Every other
- * union is the algebra's `unionOf`. Never a union of fewer than two.
+ * The union of `types`, their members flattened, by the rules-free core (union-members.ts), then
+ * merged by `merge`: by inclusion (Rule 4) for the algebra (../algebra/inclusion.ts
+ * `mergedUnionOf`), which reads the program's rules, or `alreadyMerged`. Every other union is the
+ * algebra's `unionOf`. Never a union of fewer than two.
  */
-export function coreUnionOf(
+export function unionMergedBy(
   types: readonly Type[],
-  merge: (members: readonly Type[]) => readonly Type[] = (members) => members,
+  merge: (members: readonly Type[]) => readonly Type[],
 ): Type {
   const members = merge(normalizedMembers(types.flatMap(membersOf), typeReading));
   const [only] = members;
   return members.length <= 1 ? (only ?? neverType) : { kind: 'union', members };
+}
+
+/**
+ * Members of a union already merged by inclusion, respelled or read apart (`optionalInner`,
+ * `unaliased`): Rule 4 still holds among them, so `unionMergedBy` merges none again.
+ */
+export function alreadyMerged(members: readonly Type[]): readonly Type[] {
+  return members;
 }

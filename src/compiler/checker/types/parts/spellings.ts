@@ -5,7 +5,7 @@
 
 import { mappedItems, sameItems } from '../../../../foundation/structures/equality.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
-import { coreUnionOf } from '../identity/identity.ts';
+import { alreadyMerged, unionMergedBy } from '../identity/identity.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import type { Constraint, Type, UnionType } from '../type/index.ts';
 import { mapParts } from './type-parts.ts';
@@ -46,7 +46,7 @@ export function unaliased(type: Type): Type {
     switch (bare.kind) {
       case 'union': {
         const members = mappedItems(bare.members, unaliased);
-        return members === bare.members ? bare : coreUnionOf(members);
+        return members === bare.members ? bare : unionMergedBy(members, alreadyMerged);
       }
       case 'recursive':
         return bare;
