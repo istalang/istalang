@@ -5,18 +5,16 @@
 
 import { stdProgramOf } from '../../compiler/binder/bind.test-kit.ts';
 import { editedProgramOf } from '../../compiler/compile.test-kit.ts';
-import { parse, scan } from '../../compiler/parser/parse.ts';
+import { parseText } from '../../compiler/parser/parse.test-kit.ts';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import { programModule } from '../../compiler/program/modules.ts';
 import { idOf } from '../../compiler/program/program.test-kit.ts';
 import type { Program } from '../../compiler/program/program.ts';
 import type { SyntaxTree } from '../../compiler/syntax/tree/index.ts';
-import { createSourceText } from '../../foundation/text/source-text.ts';
 
 /** `lines` joined as a module's text, parsed. */
 export function treeOf(...lines: readonly string[]): SyntaxTree {
-  const source = createSourceText('main.ista', `${lines.join('\n')}\n`);
-  return parse(source, scan(source));
+  return parseText(`${lines.join('\n')}\n`);
 }
 
 /** Where a test's cursor stands in its text; the mark is taken out. */

@@ -8,9 +8,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { parse, scan } from '../../src/compiler/parser/parse.ts';
+import { parseText } from '../../src/compiler/parser/parse.test-kit.ts';
 import { formatText, formatTree } from '../../src/formatter/format.ts';
-import { createSourceText } from '../../src/foundation/text/source-text.ts';
 import { brokenText } from '../broken.ts';
 import { soupOf } from '../soup.ts';
 import { codesOf, completionNamesAt, hoverCodeAt } from '../written-types.test-kit.ts';
@@ -41,8 +40,7 @@ const computedSource = [
 
 /** The text formatted, then formatted again; undefined twice where it has syntax errors. */
 function formattedTwice(text: string): readonly [string | undefined, string | undefined] {
-  const source = createSourceText('soup.ista', text);
-  const once = formatTree(parse(source, scan(source)));
+  const once = formatTree(parseText(text));
   return [once, once === undefined ? undefined : formatText(once)];
 }
 

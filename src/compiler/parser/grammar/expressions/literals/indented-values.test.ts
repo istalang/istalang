@@ -8,10 +8,8 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { reportedOnce } from '../../../../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { createSourceText } from '../../../../../foundation/text/source-text.ts';
 import type { StructDeclaration } from '../../../../syntax/declarations/structs.ts';
 import type { VariableDeclaration } from '../../../../syntax/statements/index.ts';
-import type { SyntaxTree } from '../../../../syntax/tree/index.ts';
 import {
   dump,
   errorNodes,
@@ -19,16 +17,10 @@ import {
   strayBodies,
 } from '../../../../syntax/tree/tree.test-kit.ts';
 import { parserDiagnostics } from '../../../diagnostics.ts';
-import { lines, reported } from '../../../parse.test-kit.ts';
-import { parse, scan } from '../../../parse.ts';
-
-function parseModuleText(text: string): SyntaxTree {
-  const source = createSourceText('test.ista', text);
-  return parse(source, scan(source));
-}
+import { lines, parseText, reported } from '../../../parse.test-kit.ts';
 
 function moduleProblems(text: string): readonly string[] {
-  const tree = parseModuleText(text);
+  const tree = parseText(text);
   return [
     ...tree.diagnostics.map((diagnostic) => `${diagnostic.code}: ${diagnostic.message}`),
     ...spanViolations(tree, tree.root),
@@ -38,7 +30,7 @@ function moduleProblems(text: string): readonly string[] {
 }
 
 function initializerDump(header: string, body: string): string {
-  const tree = parseModuleText(`${header}\n${body}`);
+  const tree = parseText(`${header}\n${body}`);
   const declaration = tree.root.items[0] as VariableDeclaration;
   return `${moduleProblems(`${header}\n${body}`).join('|')}:${dump(tree, declaration.initializer)}`;
 }
@@ -143,7 +135,7 @@ describe('indented value openings (§1)', () => {
       '    backoffMs: 200',
     );
     expect(moduleProblems(text)).toEqual([]);
-    const tree = parseModuleText(text);
+    const tree = parseText(text);
     const declaration = tree.root.items[0] as StructDeclaration;
     const [typeField, defaultField] = declaration.fields;
     expect(typeField?.kind === 'DeclaredField' && typeField.type?.kind).toBe('StructType');
@@ -261,7 +253,7 @@ describe('entries, items, alignment and continuation (§1)', () => {
       '  a.retry.times + b',
     );
     expect(moduleProblems(text)).toEqual([]);
-    expect(parseModuleText(text).root.items).toHaveLength(1);
+    expect(parseText(text).root.items).toHaveLength(1);
   });
 });
 

@@ -13,11 +13,9 @@ import { describe, expect, it } from 'vitest';
 import { runPrograms } from '../../../test/corpus/programs.ts';
 import { slowTestTimeout } from '../../../test/timeouts.ts';
 import { reportedOnce } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { createSourceText } from '../../foundation/text/source-text.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { checkedAfterStd, diagnosedAt } from '../compile.test-kit.ts';
-import { parse, scan } from '../parser/parse.ts';
-import type { SyntaxTree } from '../syntax/tree/index.ts';
+import { parseText } from '../parser/parse.test-kit.ts';
 import { lastName } from '../syntax/tree/node.ts';
 import { spanIn } from '../syntax/tree/positions.ts';
 import { nodesUnder } from '../syntax/tree/traversal.ts';
@@ -33,11 +31,6 @@ interface Cut {
 }
 
 /** `text` parsed as module `main.ista`. */
-function parsed(text: string): SyntaxTree {
-  const source = createSourceText('main.ista', text);
-  return parse(source, scan(source));
-}
-
 /**
  * Every cut of `text` the parser reports: a dot after each named type's and pattern's name, each
  * member's name dropped.
@@ -47,7 +40,7 @@ function cutsOf(text: string): readonly Cut[] {
 }
 
 function candidateCutsOf(text: string): readonly Cut[] {
-  const tree = parsed(text);
+  const tree = parseText(text);
   return nodesUnder(tree, tree.root).flatMap((node): Cut[] => {
     if (node.kind === 'NamedType' || node.kind === 'NamePattern') {
       const [first] = node.path;
@@ -67,7 +60,7 @@ function candidateCutsOf(text: string): readonly Cut[] {
 
 /** Whether the parser reports something at `cut`'s name, with only whitespace before it. */
 function parserReportsAt({ text, at }: Cut): boolean {
-  return parsed(text).diagnostics.some(
+  return parseText(text).diagnostics.some(
     ({ span }) => span.start >= at && text.slice(at, span.start).trim() === '',
   );
 }
