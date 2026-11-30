@@ -8,8 +8,8 @@
  *   runs in the contexts live code calls (§17.1), each an instance of the world, which a start's
  *   options (`crashEveryAwait`, §18) hold for.
  * - What crosses is JSON: arguments are decoded by the start entry, and the outcome encoded by
- *   the start's encoder, its type's codec, the moment the root call's outcome settles; an outcome JSON can't
- *   hold refuses the start, once the run finished.
+ *   the start's encoder, its type's codec, the moment the root call's outcome settles; an outcome
+ *   JSON can't hold refuses the start, once the run finished.
  * - A host's misuse of a resolver panics the run, even in the step its root returned in
  *   (runtime/natives/run-capabilities.ts `HostFilling`).
  */

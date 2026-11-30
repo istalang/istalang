@@ -6,8 +6,9 @@
  * its codecs for the declared types, and closes them within its instance, so a type parameter's
  * codec is the witness its caller gave.
  *
- * Which way a derived codec goes is which json module function it is (`derivedCodecDirection`), so
- * how one is recognized lives with the codecs, not with what asks (tables/instances/own-entries.ts).
+ * Which way a derived codec goes is which json module function it is (`derivedCodecDirection`),
+ * so how one is recognized lives with the codecs, not with what asks
+ * (tables/instances/own-entries.ts).
  */
 
 import { derivedCodecs } from '../../../../foundation/language/well-known/codecs.ts';

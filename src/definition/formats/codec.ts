@@ -12,7 +12,9 @@
  * - A reader may bound how deeply the text nests: that is checked on the text itself, before the
  *   parser, which recurses on the host's stack, walks it (`NestingError`).
  * - JSON has no float that differs from an integer. Schemas that need the distinction tag their
- *   floats (values/on-disk.ts); this layer stays type-agnostic.
+ *   floats (values/on-disk.ts); this layer stays type-agnostic. JSON that keeps none, such as an
+ *   extern payload, takes one form instead, every whole number a bigint (`exactIntegers`), which
+ *   its decoders give it back in, since a decoded safe integer is a number.
  */
 
 import { parse } from 'lossless-json';
