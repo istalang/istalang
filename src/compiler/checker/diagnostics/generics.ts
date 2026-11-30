@@ -184,6 +184,11 @@ export const genericTemplates = {
     message: (name: string) =>
       `The rest parameter '${name}' can't have a default: it is empty when no argument fills it.`,
   },
+  referenceDefault: {
+    code: 5955,
+    message: () =>
+      "A '&' parameter can't have a default: a default is a value, while '&' passes the caller's place (§6.1, §7.3).",
+  },
   noParameterNamed: {
     code: 5118,
     message: (name: string, parameter: string) =>

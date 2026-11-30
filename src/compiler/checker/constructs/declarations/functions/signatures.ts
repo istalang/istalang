@@ -6,7 +6,7 @@
  *   names (`Point{x, y}`), never both, since one type would be written twice; else its default
  *   gives one, and a parameter with none of these is reported. A pattern naming it by a name cut
  *   short (`Point.{x}`), which the parser reported, names the error type. `&T` takes a reference
- *   (§7.3), which a pattern can't take apart, since it passes a place.
+ *   (§7.3), which a pattern can't take apart and a default can't give, since it passes a place.
  * - An async function declares its real result, `Future<T>`; its body produces the `T` (§6.1).
  * - A parameter's default (§6.1) is checked as part of one body per function, in which each default
  *   sees the parameters before it (`DefaultValues`). A parameter with a default may omit its type,
@@ -128,8 +128,9 @@ function callbackLast(
 }
 
 /**
- * Reports a parameter a call could leave without a value, after one with a default, and one with
- * no type: neither written nor taken from a default (§6.1).
+ * Reports a parameter a call could leave without a value, after one with a default, one with no
+ * type: neither written nor taken from a default (§6.1), and a `&` one with a default, a value
+ * where `&` passes a place (§7.3).
  */
 function checkGiven(
   checker: CheckerContext,
@@ -147,6 +148,9 @@ function checkGiven(
   }
   if (declared === undefined && node.defaultValue === undefined) {
     checker.report(module, checkerDiagnostics.parameterTypeMissing(span, name));
+  }
+  if (node.defaultValue !== undefined && writtenByReference(node)) {
+    checker.report(module, checkerDiagnostics.referenceDefault(node.defaultValue.span));
   }
 }
 
