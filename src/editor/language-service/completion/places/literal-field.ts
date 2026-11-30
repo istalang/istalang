@@ -12,8 +12,8 @@
  * fields alone. Braces after a variant's name build nothing, a variant
  * being built by its call (§5.3), so they offer no field. A visible variable named like a field
  * not given yet is offered too, as the shorthand writing both (`Pair{first}`); the leading spread
- * and a struct comprehension's `for` only where they may stand, the first item and the last (§5.2:
- * spread first, fields, comprehension last), in an anonymous struct's braces too.
+ * and a struct comprehension's `for` only where they may stand, the first item and an indented
+ * value's last entry (§5.2: spread first, fields, comprehension last).
  */
 
 import { nameableField } from '../../../../compiler/checker/surface/fields/checked-keys.ts';
@@ -176,15 +176,16 @@ export function offerLiteralFields(cursor: Cursor, place: LiteralFieldPlace): re
   const left = fields.filter((field) => !given.has(field));
   // A literal naming a type takes no more items once it has no field left to give, or none known
   // (`Nope{‸}`); an anonymous struct's fields are its items.
-  const anonymous = built?.kind === 'StructLiteral' && built.type === undefined;
+  const anonymous = literal.kind === 'StructLiteral' && literal.type === undefined;
   const openers = left.length > 0 || anonymous ? itemOpeners(cursor, place, items) : [];
   return literalItems(cursor, place, { fields, left, openers });
 }
 
 /**
  * What may open the item `place` writes among `items` besides a field (§5.2): the leading spread
- * where the first item stands, and, invoked, the `for` of a struct comprehension where the last
- * stands, beside no spread.
+ * where the first item stands, and the `for` of a struct comprehension where an indented value's
+ * last entry stands, beside no spread. Braces take no keyword: after their `{` or `,` the list is
+ * the fields, whether invoked or typed (docs/work/done/completion LI-01, LI-02, TR-07).
  */
 function itemOpeners(
   cursor: Cursor,
@@ -199,7 +200,7 @@ function itemOpeners(
   );
   return [
     ...(startsItems ? [spreadOpener] : []),
-    ...(endsItems && cursor.trigger === undefined ? [structComprehensionOpener] : []),
+    ...(endsItems && literal.kind === 'IndentedValue' ? [structComprehensionOpener] : []),
   ];
 }
 

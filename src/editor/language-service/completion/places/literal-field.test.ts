@@ -110,32 +110,34 @@ describe('field completion offers exactly what a literal may set', () => {
 });
 
 describe("completion at a struct literal's item offers `for` where a struct comprehension may stand", () => {
-  const offersFor = (request: { readonly trigger?: string }, ...lines: readonly string[]) => {
+  const offersFor = (...lines: readonly string[]) => {
     const declared = ['struct Pair:', '  first: Int', '  second: Int', 'fn t(q: Pair) -> Pair:'];
     const { program, module, offset } = programAt(...declared, ...lines);
-    return completionsAt(program, module, offset, request).some(
+    return completionsAt(program, module, offset).some(
       ({ name, kind }) => name === 'for' && kind === 'keyword',
     );
   };
 
-  it.each([
-    ['the last item in braces', '  Pair{first: 1, ‸}'],
-    ['the only item in braces', '  Pair{‸}'],
-    ["an indented value's last entry", '  const p: Pair =', '    first: 1', '    ‸', '  p'],
-    ["an anonymous struct's braces", '  const id = 1', '  const s = struct{id, ‸}', '  q'],
-  ])('offers it at %s', (_place, ...lines) => {
-    expect(offersFor({}, ...lines)).toBe(true);
+  it("offers it at an indented value's last entry", () => {
+    expect(offersFor('  const p: Pair =', '    first: 1', '    ‸', '  p')).toBe(true);
   });
 
-  it.each<[string, { readonly trigger?: string }, ...string[]]>([
-    ['an entry with entries below', {}, '  const p: Pair =', '    ‸', '    second: 2', '  p'],
-    ['an item beside a spread', {}, '  Pair{...q, ‸}'],
-    ['an item after a comprehension', {}, '  Pair{for k, v in ...q: [k]: v, ‸}'],
-    ['an item after every field given', {}, '  Pair{first: 1, second: 2, ‸}'],
-    ["an indented map's key", {}, '  const m: Map<String, Int> =', '    "a": 1', '    ‸', '  q'],
-    ['an item its `{` asked for', { trigger: '{' }, '  Pair{‸}'],
-  ])("doesn't offer it at %s", (_place, request, ...lines) => {
-    expect(offersFor(request, ...lines)).toBe(false);
+  it.each([
+    ['an entry with entries below', '  const p: Pair =', '    ‸', '    second: 2', '  p'],
+    ['an entry beside a spread', '  const p: Pair =', '    ...q', '    ‸', '  p'],
+    [
+      'an entry after every field given',
+      '  const p: Pair =',
+      '    first: 1',
+      '    second: 2',
+      '    ‸',
+      '  p',
+    ],
+    ["an indented map's key", '  const m: Map<String, Int> =', '    "a": 1', '    ‸', '  q'],
+    ["braces, whose list after `{` and `,` is the fields'", '  Pair{first: 1, ‸}'],
+    ["an anonymous struct's braces", '  const id = 1', '  const s = struct{id, ‸}', '  q'],
+  ])("doesn't offer it at %s", (_place, ...lines) => {
+    expect(offersFor(...lines)).toBe(false);
   });
 
   it('offers nothing after a struct comprehension, the last item', () => {
