@@ -4,9 +4,10 @@
  */
 
 import { functionKey, type NativeKeys, parameterKey } from '../../definition/keys/native-keys.ts';
+import { elementsOf } from '../../definition/values/kinds.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
-import type { WithRun } from '../../runtime/natives/run-capabilities.ts';
+import type { WithRun } from '../../runtime/natives/prelude-primitives.ts';
 import { knownTypeKey } from '../std-module.ts';
 import { arrayOf, given } from '../values/arguments.ts';
 
@@ -47,7 +48,7 @@ const futureNatives = (keys: NativeKeys): RunNatives => {
       [futures, settled],
       { run },
     ) => {
-      run.settleAll(given(futures), given(settled));
+      run.settleAll(elementsOf(futures), given(settled));
       return null;
     },
     [keys.of('_pendingFuture')]: (_, { run }) => run.pendingFuture(),

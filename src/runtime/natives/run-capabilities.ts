@@ -1,14 +1,13 @@
 /**
  * The capabilities a native reaches the running instance through, one per part of it: its futures
  * and host fillings (§17.2), weak references and resources (§16), random source and log (§19.2),
- * the run's own primitives, and the JSON it wrote values as (§17.4).
+ * and the JSON it wrote values as (§17.4); the run's own primitives are prelude-primitives.ts's.
  */
 
 import type { TypeId } from '../../definition/table-ids.ts';
 import type { TypeReference } from '../../definition/tables/types.ts';
 import type { Value } from '../../definition/values/values.ts';
 import type { LogRecord } from '../instance-state.ts';
-import type { RunPrimitives } from '../run/run-primitives.ts';
 import type { Panic } from './panic.ts';
 
 /** The futures the runtime makes for an extern returning one (§17.2). */
@@ -107,9 +106,6 @@ export interface WithRandom {
 }
 export interface WithLogs {
   readonly logs: NativeLogs;
-}
-export interface WithRun {
-  readonly run: RunPrimitives;
 }
 export interface WithEncodings {
   readonly encodings: NativeEncodings;

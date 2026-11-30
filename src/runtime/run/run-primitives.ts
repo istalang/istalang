@@ -1,8 +1,8 @@
 /**
  * The run's own primitives (ir-first design, decision 6): what the prelude's futures, resolvers and
  * waits, written in Istalang, stand on, given to its natives as a capability
- * (runtime/natives/run-capabilities.ts `WithRun`). Every backend implements these; the std's other
- * natives reach the run only through the other capabilities they are given (capabilities.ts).
+ * (runtime/natives/prelude-primitives.ts `WithRun`). Every backend implements these; the std's
+ * other natives reach the run only through the other capabilities they are given (capabilities.ts).
  *
  * - A pending future keeps what waits on it as the prelude keeps it (`waiting`, prelude.ista
  *   `_Waiters`): the run calls it as the future settles (`Run.settle`, §15.2), or, as code its disposal
@@ -18,28 +18,10 @@
  */
 
 import type { Value } from '../../definition/values/values.ts';
+import type { RunPrimitives, Waiting } from '../natives/prelude-primitives.ts';
 import type { Execution } from './objects/execution.ts';
-import { Future, type Waiting, waitingValues } from './objects/future.ts';
+import { Future, waitingValues } from './objects/future.ts';
 import type { Run } from './run.ts';
-
-/** The run's primitives; a future and a call are given and taken as their handles. */
-export interface RunPrimitives {
-  readonly settled: (future: Value) => boolean;
-  readonly valueOf: (future: Value) => Value;
-  /** The prelude's record of what waits on `future`, once something came to; none before. */
-  readonly waitersOf: (future: Value) => Value | undefined;
-  readonly wait: (future: Value, waiting: Waiting) => void;
-  /** Settles each of the `Array` `futures` with `value`, together. */
-  readonly settleAll: (futures: Value, value: Value) => void;
-  readonly pendingFuture: () => Value;
-  readonly settle: (future: Value, value: Value) => void;
-  readonly later: (callback: Value) => void;
-  readonly unpark: (call: Value, position: Value) => void;
-  readonly awaiting: (call: Value, holding: Value) => void;
-  readonly waitEnded: (call: Value) => void;
-  readonly stayRunning: (call: Value) => void;
-  readonly disposingWins: (call: Value) => boolean;
-}
 
 /** `future` given as a value, the handle of one. */
 const futureOf = (value: Value) => value as unknown as Future;
@@ -64,8 +46,8 @@ function futurePrimitives(run: Run) {
       }
       futureOf(given).waiting = waiting;
     },
-    settleAll: (given: Value, value: Value) => {
-      const futures = (given as { readonly elements: readonly Value[] }).elements.map(futureOf);
+    settleAll: (given: readonly Value[], value: Value) => {
+      const futures = given.map(futureOf);
       for (const _ of futures) {
         run.lifetimes.hold(value);
       }
