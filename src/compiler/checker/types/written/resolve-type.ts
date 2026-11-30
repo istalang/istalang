@@ -253,12 +253,11 @@ function namedType(resolution: Resolution, node: NamedType): Type {
   }
   const named = members.reduce((owner, member) => associatedAt(resolution, owner, member), type);
   const last = members.at(-1) ?? name;
-  // A member that names nothing is reported once, for itself: no count is owed on its arguments.
-  const takesNone =
+  const countOwed =
     members.length > 0
       ? named.kind !== 'error'
       : entity.kind !== 'type' || entity.declaration.kind === 'AssociatedType';
-  if (node.typeArguments.length > 0 && takesNone) {
+  if (node.typeArguments.length > 0 && countOwed) {
     reportWritten(
       resolution,
       checkerDiagnostics.typeArgumentCount(node.span, last.text, 0, node.typeArguments.length),
