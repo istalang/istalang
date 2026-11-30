@@ -6,8 +6,8 @@
  *   arguments, so no reference names a type parameter.
  * - **Reach facts on every entry.** `disposable` says a value of the entry may reach a disposable
  *   (the checker's `reachesDisposable`): only such values are counted to dispose them (§16), and no
- *   cycle passes through one. `heap` says a value is an allocation a backend counts to free it
- *   (LLVM) or to change it in place when unique: anything but a scalar.
+ *   cycle passes through one. `heap` says a value is an allocation: anything but a scalar. Its
+ *   lifetime class is `lifetimeOf`'s (type-facts.ts).
  * - **One kind per meaning.** A struct, an enum, a shared struct (a handle to a cell holding its
  *   struct, §5.4), an extern type the runtime or a host implements, and a recursive alias that
  *   unfolds to a structural type (§4.6, `type Step = fn(Int) -> Step`), which a reference holding
