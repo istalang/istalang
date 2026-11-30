@@ -17,8 +17,10 @@ import type { ValueId } from '../../../surface/flow/flow-ir.ts';
 import { type Input, inputKey, sameInput } from '../input.ts';
 import {
   type Effect,
+  effectKey,
   type GivenValue,
   type ResultRelation,
+  relationKey,
   type Summary,
   summaryOf,
 } from '../summaries/summary.ts';
@@ -113,7 +115,7 @@ function effectsOf(
     for (const to of named) {
       const effect = effectOf(analysis, { entry, joined }, { from, to }, rootOf);
       if (effect !== undefined) {
-        effects.set(`${inputKey(from.input)}>${inputKey(to.input)}:${effect.inside}`, effect);
+        effects.set(effectKey(effect), effect);
       }
     }
   }
@@ -193,7 +195,8 @@ function resultsOf(
         ),
       ];
       for (const [into, relation] of relations) {
-        into.set(`${inputKey(slot.input)}:${relation}`, { input: slot.input, relation });
+        const toInput = { input: slot.input, relation };
+        into.set(relationKey(toInput), toInput);
       }
     }
   }

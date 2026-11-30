@@ -152,24 +152,33 @@ export const emptySummary: Summary = {
 };
 
 const spelled = typeKeys.spelledKey;
-const effectKey = (effect: Effect) =>
+// Each key is equal exactly for items a summary tells alike: the one identity of an item, which the
+// analysis collecting them dedupes by too.
+
+/** The identity of an effect. */
+export const effectKey = (effect: Effect) =>
   `${exactInputKey(effect.from)} ${exactInputKey(effect.to)} ${effect.inside}`;
-const relationKey = (relation: ResultRelation) =>
+/** The identity of a result's relation to an input. */
+export const relationKey = (relation: ResultRelation) =>
   `${exactInputKey(relation.input)} ${relation.relation}`;
-const requirementKey = (requirement: Requirement) =>
+/** What two requirements alike but for the type of what is written share. */
+export const requirementPlaceKey = (requirement: Requirement) =>
   [
     requirement.kind,
     requirement.lands,
     exactInputKey(requirement.holder),
     exactInputKey(requirement.value),
     spelled(requirement.holderType),
-    requirement.valueType === undefined ? '' : spelled(requirement.valueType),
   ].join(' ');
-const cycleKey = (cycle: TypedCycle) =>
+const requirementKey = (requirement: Requirement) =>
+  `${requirementPlaceKey(requirement)} ${requirement.valueType === undefined ? '' : spelled(requirement.valueType)}`;
+/** The identity of a cycle an instantiation decides. */
+export const cycleKey = (cycle: TypedCycle) =>
   [cycle.kind, spelled(cycle.holder), spelled(cycle.deciding)]
     .concat(cycle.through.map(spelled), '|', cycle.sources.map(spelled))
     .join(' ');
-const conversionKey = (conversion: Conversion) =>
+/** The identity of a conversion an instantiation names witnesses for. */
+export const conversionKey = (conversion: Conversion) =>
   `${spelled(conversion.to)} ${spelled(conversion.member)}`;
 
 /** `items` once each, in their keys' order: the one form a list of a summary takes. */

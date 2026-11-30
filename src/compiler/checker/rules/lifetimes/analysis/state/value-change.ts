@@ -6,7 +6,7 @@
 
 import { isKeyedFit, type WrittenFit } from '../../../../surface/body/checked-fit.ts';
 import { isExact } from '../../../../types/fitting/fit/index.ts';
-import { inputKey } from '../../input.ts';
+import { exactInputKey } from '../../input.ts';
 import type { BodyAnalysis } from '../body.ts';
 import type { At, Bound } from './bindings.ts';
 import type { NodeId } from './node-numbering.ts';
@@ -91,7 +91,7 @@ function recordReassignment(analysis: BodyAnalysis, variable: NodeId): void {
       input.kind === 'cell' ||
       (input.kind === 'global' && nodes.isCellNode(node));
     if (variable === value && external) {
-      analysis.reassigns.set(inputKey(input), input);
+      analysis.reassigns.set(exactInputKey(input), input);
     }
   }
 }
@@ -126,7 +126,7 @@ export function cellMayChange(at: At, cell: NodeId): void {
     if (analysis.recording && variable === undefined) {
       const slot = analysis.nodes.inputs.find(({ node }) => node === each);
       if (slot?.input.kind === 'global') {
-        analysis.reassigns.set(inputKey(slot.input), slot.input);
+        analysis.reassigns.set(exactInputKey(slot.input), slot.input);
       }
     }
   }

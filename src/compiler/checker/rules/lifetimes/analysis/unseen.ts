@@ -14,7 +14,7 @@
  */
 
 import { isHandleType } from '../../../types/properties/handles.ts';
-import { inputKey } from '../input.ts';
+import { exactInputKey } from '../input.ts';
 import { type HandleReach, mayAlias, mayReach, mayShare } from '../type-facts/type-reach.ts';
 import type { BodyAnalysis } from './body.ts';
 import { apart, candidatesIn } from './inputs.ts';
@@ -101,7 +101,7 @@ function separate(
   const candidates = candidatesIn(analysis, state);
   const inside = candidates.filter(({ node }) => reached.has(node));
   for (const { input } of inside.filter(({ input: each }) => each.kind !== 'path')) {
-    analysis.access.set(inputKey(input), input);
+    analysis.access.set(exactInputKey(input), input);
   }
   const outside = candidates.filter(
     ({ node }) =>
