@@ -28,7 +28,7 @@ import { substituteStructConstraint } from '../../../types/parts/struct-constrai
 import { substituteConstraint, substitutionFor } from '../../../types/parts/substitution.ts';
 import type { ConstraintSet } from '../../../types/type/fields/struct-constraint-model.ts';
 import { parameterType } from '../../../types/type/index.ts';
-import { namedPathOf } from '../../../types/written/names/named-paths.ts';
+import { namedPathOf, namesBare } from '../../../types/written/names/named-paths.ts';
 
 /** The constraints `parameter`, an `infer` variable, carries from where it stands; else none. */
 export function impliedConstraints(
@@ -112,12 +112,7 @@ function standsFor(
   node: TypeNode | undefined,
   variable: TypeParameter,
 ): boolean {
-  if (node?.kind === 'InferType') {
-    return node.parameter === variable;
-  }
-  if (node?.kind !== 'NamedType' || node.typeArguments.length > 0) {
-    return false;
-  }
-  const { entity, members } = namedPathOf(checker.bindings, module, node);
-  return members.length === 0 && entity?.kind === 'type' && entity.declaration === variable;
+  return node?.kind === 'InferType'
+    ? node.parameter === variable
+    : node !== undefined && namesBare(checker.bindings, module, node, variable);
 }
