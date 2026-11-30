@@ -58,7 +58,7 @@ import { typeText } from '../text/type-text.ts';
 import { ownAssociatedType } from '../type/computed-types.ts';
 import { sendOf } from '../type/functions/function-qualifiers.ts';
 import { functionType, headResult, isPack } from '../type/functions/function-types.ts';
-import { type NominalDeclaration, type PackType, parameterType, type Type } from '../type/index.ts';
+import type { NominalDeclaration, PackType, Type } from '../type/index.ts';
 import { simpleMark } from '../type/mark-orders.ts';
 import { errorType, noneType, unitType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';
@@ -90,6 +90,8 @@ interface Resolution extends Written {
  */
 interface ClosingGroup {
   readonly owners: ReadonlySet<TypeAliasDeclaration | TypeParameter>;
+  /** What a use of one of `owners` stands as, keyed by what only that owner holds. */
+  readonly placeholderOf: (owner: TypeAliasDeclaration | TypeParameter) => Type;
   /** Whether `node` writes a use of one of `owners`, at any depth. */
   readonly writesUse: (node: TypeNode) => boolean;
 }
@@ -227,7 +229,7 @@ function namedType(resolution: Resolution, node: NamedType): Type {
     entity.declaration.kind === 'TypeAliasDeclaration' &&
     resolution.closing?.owners.has(entity.declaration) === true
   ) {
-    return parameterType(entity.declaration);
+    return resolution.closing.placeholderOf(entity.declaration);
   }
   const written = members.length === 0 ? node : { ...node, typeArguments: [] };
   const argumentsFor = (declaration: NominalDeclaration | TypeAliasDeclaration) =>
@@ -304,7 +306,7 @@ function argumentsOf(
       closing === undefined
         ? undefined
         : (parameter: TypeParameter) =>
-            closing.owners.has(parameter) ? parameterType(parameter) : undefined,
+            closing.owners.has(parameter) ? closing.placeholderOf(parameter) : undefined,
   };
   const typeArguments = typeArgumentsFor(resolution, list);
   if (typeArguments === undefined) {

@@ -10,7 +10,7 @@ import {
   type GraphEdge,
 } from '../../../../../foundation/structures/graphs/strongly-connected.ts';
 import type { NamedType } from '../../../../syntax/types/index.ts';
-import type { BodyOwner } from './body-recursion.ts';
+import type { BodyOwner } from './body-owners.ts';
 
 export interface BodyReference extends GraphEdge<BodyOwner> {
   readonly node: NamedType;

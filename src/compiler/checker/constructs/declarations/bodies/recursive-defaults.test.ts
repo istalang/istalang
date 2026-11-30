@@ -54,13 +54,13 @@ describe('a default naming its own declaration', () => {
     [
       'an earlier default in its place',
       'struct Node<V = Int, C = Array<Node>> { v: V, c: C }',
-      checkerDiagnostics.irregularAlias.code,
+      checkerDiagnostics.irregularBody.code,
     ],
     // Two defaults of one declaration never close one group: each passes the other's parameters.
     [
       'a later default naming an earlier one',
       'struct P<B = Array<P>, C = Map<B, P>> { b: B, c: C }',
-      checkerDiagnostics.irregularAlias.code,
+      checkerDiagnostics.irregularBody.code,
     ],
   ])('reports %s', (_, text, code) => {
     expect(reportedCodes(text)).toEqual([code]);

@@ -54,8 +54,14 @@ function placed(name: string, node: NodeOf<string>): string {
   return `${name}@${node.span.segment.kind}:${node.span.from}`;
 }
 
-/** How a type parameter is spelled: by its name where it is written, else by its kind. */
+/**
+ * How a type parameter is spelled: by its name where it is written, else by its kind; a default's
+ * closing placeholder by its parameter's, marked apart from it.
+ */
 function parameterName(declaration: ParameterKey): string {
+  if (declaration.kind === 'DefaultBody') {
+    return `=${parameterName(declaration.parameter)}`;
+  }
   return 'name' in declaration
     ? placed(declaration.name.text, declaration)
     : placed(declaration.kind, declaration);

@@ -404,6 +404,8 @@ function keyedText(declaration: ParameterKey, within: Type | undefined, identity
       return within === undefined ? 'keyof(…)' : typeText(within);
     case 'TypeParameter':
       return `${boundName(declaration)}${primesOf(declaration.name.text, identity)}`;
+    case 'DefaultBody':
+      return boundName(declaration.parameter);
     default:
       return boundName(declaration);
   }
