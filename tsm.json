@@ -99,8 +99,6 @@
       "src/compiler/syntax/expressions/operators/comparisons.ts",
       // Operator levels, derived from the one table; parser and formatter.
       "src/compiler/syntax/expressions/operators/precedence.ts",
-      // Type parameters and the generic declarations.
-      "src/compiler/syntax/declarations/type-parameters.ts",
       // Struct declaration nodes.
       "src/compiler/syntax/declarations/structs.ts",
       // Enum, trait and alias declaration nodes.
@@ -300,9 +298,6 @@
       // The entries build on each other (`requirementParts` on `requiredTypes` on `requiredFields`,
       // `declaredFieldType`): one reading of §8.2.
       "src/compiler/checker/types/traits/constraints/required-members.ts",
-      // One `DataKind` rule (proposal 8, Rule 3; §8.4): which marks a type's kind meets, for
-      // declarations and conformance alike.
-      "src/compiler/checker/types/traits/derived/data-kind.ts",
       // One rule (§6.4, §7.4): what a value lets a capturing function be, derived in one fold every
       // reader takes, so none classifies parts again.
       "src/compiler/checker/types/traits/derived/sendability.ts",
