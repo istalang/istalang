@@ -329,3 +329,33 @@ This is still a second opinion. Check it yourself. The totality and `types/writt
 - **Nit resolved.** "Cut short" is spelled `members.some(isMissingName)` in both readers.
 - **Nit, optional:** `name` is undefined exactly when `entity` is, so `resolve-type.ts` checks both,
   which is redundant. Not blocking.
+
+---
+
+# Re-check: Q166, 09efcb423 (diff 3d36333d0..09efcb423)
+
+```
+REVIEW: phase (Q166)
+VERDICT: approve
+```
+
+This is still a second opinion. Check it yourself. The checker suite passes (186 files, 5421 tests).
+
+- **Done as directed.** One named reader, `knownKeys`, sits beside the `TypeRules` contract. All
+  five predicate sites now make one `undefined` check. The `?? errorType` folds are gone: the
+  remaining `?? errorType` sites are reductions that must yield a type (`computed-reduction`,
+  `substitution`, `withoutKeys`, now commented as such). `checkIndex` keeps the raw three-way answer
+  on purpose, since a mistake there has to reach the silent `fit`. That is legitimate.
+- **`must-use` `?? neverType`.** It behaves the same as before (`membersOf(error)` produced no
+  literal key either), and it now says what it means: no keys, so no stored fields.
+- **`isKeyOf`.** An error key against unknown keys now answers false where it used to answer true.
+  The only caller, `checkIndex`, then reaches `fit(_, errorType)` and returns `errorType`, the same
+  outcome as before. No behaviour change.
+- **Question (possibly load-bearing):** `givesKeysOf` now answers true when the subject's keys are
+  unknown, so a comprehension over a subject with *no* keys records its literal as fitting and drops
+  the 5xxx `comprehendedFields`. The comment says "none" was reported where the keys are read (the
+  field-pass header). If a header over a keyless, non-error subject can go unreported, this silences
+  it. A one-row test (a comprehension over `Int` fields into an opaque struct) would settle it.
+- **Nit, optional:** every call is `knownKeys(rules.keysOf(x, w))`. A reader shaped
+  `knownKeysOf(rules, of, without)`, as the merge review suggested, would shorten each site and keep
+  the raw answer out of the callers' reach.
