@@ -4,7 +4,7 @@
  * that name, including a wildcard on a different bound. An explicit exact type remains the
  * projection in a contradictory row with no possible instance. Other fields of the error type, a
  * mistake reported (`[_]: Undeclared`, or a bound needing itself, §8.2), establish every name: a
- * field read through them is the error type, which says nothing more.
+ * field read through them is the error type, whatever else bounds it, which says nothing more.
  */
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type {
@@ -12,6 +12,7 @@ import type {
   StructConstraintModel,
 } from '../../type/fields/struct-constraint-model.ts';
 import type { Type } from '../../type/index.ts';
+import { errorType } from '../../type/primitives.ts';
 import { commonRules } from './common-entry-rules.ts';
 import { keyMembers, keyName } from './struct-keys.ts';
 
@@ -63,10 +64,12 @@ export class FieldBounds {
         applicable.push(model.others);
       }
     }
-    const exact = exactType(named) ?? exactType(applicable);
-    return named.length === 0 && exact?.kind !== 'error'
-      ? undefined
-      : { exactType: exact, applicable };
+    const mistaken = applicable.some((rule) => rule.kind === 'type' && rule.type.kind === 'error');
+    if (named.length === 0 && !mistaken) {
+      return;
+    }
+    const exact = mistaken ? errorType : (exactType(named) ?? exactType(applicable));
+    return { exactType: exact, applicable };
   }
 }
 

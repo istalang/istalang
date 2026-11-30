@@ -183,6 +183,46 @@ describe('checking is total', () => {
       codes: [4000],
     },
     {
+      name: 'a field read through two keys of a struct bound whose other fields are a mistake',
+      text: 'fn g<S is struct { [_]: Undeclared }>(s: S) -> S["a"]["b"]: s.a.b\n',
+      codes: [4000],
+    },
+    {
+      // Q163: what is read through a bound reported as a cycle says nothing more, keys included.
+      name: "keys of an associated type whose bound is a cycle's mistake",
+      text: 'trait Link { type Child is Link & struct { next: Self.Child.Child } }\nfn f<L is Link>(l: L) -> L.Child["x"]: l\n',
+      codes: [5137],
+    },
+    {
+      name: "keys of an associated type whose bound reads its own bound's keys",
+      text: 'trait T { type A is struct { x: Self.A.A } }\nfn f<L is T>(l: L) -> L.A["x"]: l\n',
+      codes: [5137],
+    },
+    {
+      name: "keyof an associated type whose bound is a cycle's mistake",
+      text: 'trait Link:\n  type Child is Link & struct { next: Self.Child.Child }\n  type K is struct { k: keyof(Self.Child) }\n',
+      codes: [5137],
+    },
+    ...[
+      'struct { [_]: Int } & struct { [_]: Undeclared }',
+      'struct { [_]: Undeclared } & struct { [_]: Int }',
+    ].map((bound) => ({
+      name: `a field read through a mistaken bound beside another, in either order: ${bound}`,
+      text: `fn g<S is ${bound}>(s: S) -> S["a"]: s.a\n`,
+      codes: [4000],
+    })),
+    {
+      // Control: silence is only for what a reported mistake explains.
+      name: 'a key no field of an ordinary struct bound has',
+      text: 'fn g<S is struct { x: Int }>(s: S) -> S["nope"]: s.x\n',
+      codes: [5161],
+    },
+    {
+      name: 'an associated type no trait of an ordinary bound requires',
+      text: 'trait Show { fn show(self: Self) -> String }\nfn f<T is Show>(t: T) -> T.Missing: t\n',
+      codes: [5132],
+    },
+    {
       // A cycle's report is one diagnostic among its members' own, which stay.
       name: 'an alias cycle beside a wrong argument count',
       text: 'type Id<T> = T\ntype A = Id<A, Int>\n',
