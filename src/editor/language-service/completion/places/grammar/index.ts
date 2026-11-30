@@ -6,15 +6,17 @@
  *   after an `if` chain still open, or whatever an operand starts with.
  * - After a short form's head, a name starts the call it is given, beside the words going on
  *   after an operand (§6.5).
- * - `&` passes a place that may change: a `let` variable, or a reference parameter passing its
- *   caller's on (§7.3). A shared struct's cell or an element reached through others is left to the
- *   member list after the name.
+ * - `&` passes a place that may change: a `let` variable, a reference parameter passing its
+ *   caller's on, or a shared struct's handle, `const` too, whose cells `->` reaches (§7.3). An
+ *   element reached through one of those is left to the member list after the name.
  * - `break`, `continue` and `hold(` name a scope around the cursor by its label (§7.1, §11.1).
  */
 
 import type { Entity } from '../../../../../compiler/binder/entities/index.ts';
+import type { Checker } from '../../../../../compiler/checker/check.ts';
 import { unparenthesizedType } from '../../../../../compiler/syntax/types/readings.ts';
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
+import { variableType } from '../../../reading/variable-type.ts';
 import type { Candidate } from '../../candidate.ts';
 import type { Cursor } from '../../cursor.ts';
 import type { ParsedPlace } from '../../placeholder/index.ts';
@@ -38,10 +40,20 @@ const byPosition: Handlers<Cursor, GrammarPosition, [place: GrammarPlace], reado
     ...wordCandidates([...statementWordsIn(surroundings), ...(continuesIf ? ifClauseWords : [])]),
   ],
   operand: (cursor, { surroundings }, place) => operandCandidates(cursor, place, surroundings),
-  referenced: (cursor) => visibleNames(cursor, isChangeable),
+  referenced: (cursor) =>
+    visibleNames(cursor, (entity) => isChangeable(entity) || holdsShared(cursor.checker, entity)),
   labels: (_cursor, { labels }) =>
     labels.map(({ text }): Candidate => ({ name: text, subject: { kind: 'label' } })),
 };
+
+/** A variable holding a shared struct's handle, through which its cells change (§5.4). */
+function holdsShared(checker: Checker, entity: Entity): boolean {
+  if (entity.kind !== 'variable') {
+    return false;
+  }
+  const type = variableType(checker, entity);
+  return type !== undefined && checker.sharedValueOf(type) !== undefined;
+}
 
 /** A `let` variable, or a reference parameter, which passes the caller's place on (§7.1, §7.3). */
 function isChangeable(entity: Entity): boolean {
