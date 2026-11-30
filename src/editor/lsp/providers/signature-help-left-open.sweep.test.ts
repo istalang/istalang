@@ -1,67 +1,56 @@
 /**
- * Signature help at a call being typed, over the corpus's own files, through the protocol: the
- * text cut right after one of a call's arguments gets the help the same cut gets with the call
- * closed. The cut drops what follows, a function declared further down included, so the two are
- * compared with each other rather than with the whole module's help.
+ * Signature help at a call being typed, over the corpus's own files: the text cut right after one
+ * of a call's arguments gets the help the same cut gets with the call closed. The cut drops what
+ * follows, a function declared further down included, so the two are compared with each other
+ * rather than with the whole module's help.
  *
- * Every cut rebuilds and re-checks the whole corpus program twice, so the cuts are sampled, a
- * property's `sampledCuts` runs, slow-tier work (test/timeouts.ts): taking every one held a worker
- * for minutes.
+ * It drives the workspace the server serves, loaded as the server loads the corpus, not the
+ * protocol: a server re-diagnoses every open document once changes pause, which a loaded machine
+ * makes happen between a cut's own changes, so each cut cost a whole corpus pass. The checker
+ * takes over from the corpus checked whole, as the server's does once it has published.
+ *
+ * Every cut rebuilds the program, so a property samples `sampledCuts` of them, as one slow-tier
+ * test (test/timeouts.ts).
  */
 
 import fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
-import { type Position, SignatureHelpRequest } from 'vscode-languageserver/node';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { corpusDirectory } from '../../../../test/corpus/programs.ts';
 import { slowTestTimeout } from '../../../../test/timeouts.ts';
+import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
-import type { SourceText } from '../../../foundation/text/source-text.ts';
-import { programDocuments as documents, sharedCorpusClient } from '../corpus-client.test-kit.ts';
-import { rangeOf } from '../locations.ts';
-import type { TestClient } from '../server.test-kit.ts';
-import { activeOf } from './signature-help.test-kit.ts';
+import { signatureHelpAt } from '../../language-service/signatures/signature-help.ts';
+import { Workspace } from '../../language-service/workspace.ts';
+import { programDocuments as documents } from '../corpus-client.test-kit.ts';
+import { projectProgramLoader } from '../project-loader.ts';
 
-/** The active signature at `position` once `client`'s text of `uri` is `text`. */
-async function helpIn(client: TestClient, uri: string, text: string, position: Position) {
-  await client.change(uri, text);
-  return activeOf(
-    await client.connection.sendRequest(SignatureHelpRequest.type, {
-      textDocument: { uri },
-      position,
-    }),
-  );
+const workspace = new Workspace(projectProgramLoader(corpusDirectory));
+
+/** The active signature and parameter at `offset` once `module`'s text is `text`. */
+function helpIn(module: ModuleId, text: string, offset: number): string {
+  workspace.write(module, text);
+  const help = signatureHelpAt(workspace.program, module, offset);
+  const active = help?.active === undefined ? undefined : help.signatures[help.active];
+  return `${active?.label ?? ''} [${active?.activeParameter ?? ''}]`;
 }
 
-/**
- * Where help at the end of `source` cut at `end` differs from the help the cut closed by `)` gets.
- * The document gets its whole text back after.
- */
-async function leftOpenMismatch(
-  client: TestClient,
-  uri: string,
-  source: SourceText,
-  end: number,
-): Promise<readonly string[]> {
-  const position = rangeOf(source, { start: end, end }).start;
-  const cut = source.text.slice(0, end);
-  const open = await helpIn(client, uri, cut, position);
-  const closed = await helpIn(client, uri, `${cut})`, position);
-  await client.change(uri, source.text);
-  return open.label === closed.label && open.parameter === closed.parameter
-    ? []
-    : [`${open.label} [${open.parameter}] ≠ ${closed.label} [${closed.parameter}]`];
+/** Where help at the end of `text` cut at `end` differs from the help the cut closed by `)` gets. */
+function leftOpenMismatch(module: ModuleId, text: string, end: number): readonly string[] {
+  const cut = text.slice(0, end);
+  const open = helpIn(module, cut, end);
+  const closed = helpIn(module, `${cut})`, end);
+  workspace.write(module, text);
+  return open === closed ? [] : [`${open} ≠ ${closed}`];
 }
 
 /** The end of every argument of every call in the corpus's own files. */
 const argumentEnds = documents
   .filter(({ uri }) => uri.startsWith('file:'))
-  .flatMap(({ uri, tree }) =>
+  .flatMap(({ module, tree }) =>
     nodesUnder(tree, tree.root).flatMap((node) =>
       node.kind === 'Call'
-        ? node.arguments.map((argument) => {
-            const { end } = spanIn(tree, argument.span);
-            return { uri, source: tree.source, end };
-          })
+        ? node.arguments.map((argument) => ({ module, end: spanIn(tree, argument.span).end }))
         : [],
     ),
   );
@@ -70,13 +59,18 @@ const argumentEnds = documents
 const sampledCuts = 60;
 
 describe('signature help over the corpus', () => {
-  const client = sharedCorpusClient();
+  beforeAll(() => {
+    for (const { module } of documents) {
+      workspace.diagnosticsOf(module);
+    }
+  }, slowTestTimeout);
 
-  it('gives a call left open the help it gets closed', { timeout: slowTestTimeout }, async () => {
+  it('gives a call left open the help it gets closed', { timeout: slowTestTimeout }, () => {
     expect(argumentEnds.length).toBeGreaterThan(0);
-    await fc.assert(
-      fc.asyncProperty(fc.constantFrom(...argumentEnds), async ({ uri, source, end }) => {
-        expect(await leftOpenMismatch(client(), uri, source, end)).toEqual([]);
+    fc.assert(
+      fc.property(fc.constantFrom(...argumentEnds), ({ module, end }) => {
+        const text = workspace.treeOf(module)?.source.text ?? '';
+        expect(leftOpenMismatch(module, text, end)).toEqual([]);
       }),
       { numRuns: sampledCuts },
     );
