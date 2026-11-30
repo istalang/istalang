@@ -31,6 +31,7 @@ import { qualifiedPath } from '../../../syntax/expressions/access/index.ts';
 import { isPlace } from '../../../syntax/expressions/access/places.ts';
 import { misplacedArgument } from '../../../syntax/expressions/calls/arguments.ts';
 import type { Call, CallArgument } from '../../../syntax/expressions/calls/index.ts';
+import { spreadOpener } from '../../../syntax/expressions/collections.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
@@ -41,10 +42,10 @@ import type { Parser } from '../../parser.ts';
 import { atPostfix, breakSeparatesItems } from '../layout/item-breaks.ts';
 import { parseDelimited, parseEnclosed } from '../layout/lists.ts';
 import { namedTypeFrom } from '../parts/names.ts';
-import { parseSpread, spreadOpener } from '../parts/spreads.ts';
 import { parseStructLiteralBody } from './literals/struct-literals.ts';
 import { parseReference } from './operators/prefix.ts';
 import type { InfixParselet } from './parselet.ts';
+import { parseSpread } from './spreads.ts';
 import { startsDeclaredTrailing } from './trailing-lambdas.ts';
 
 /**

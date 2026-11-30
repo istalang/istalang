@@ -16,6 +16,7 @@ import type {
   MapLiteral,
   Spread,
 } from '../../../../syntax/expressions/collections.ts';
+import { spreadOpener } from '../../../../syntax/expressions/collections.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Invalid } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
@@ -25,7 +26,7 @@ import type { Parser } from '../../../parser.ts';
 import { parseCommaSeparated, parseList } from '../../layout/lists.ts';
 import { atFieldLoopSource, parseFieldLoopHeaderAfter } from '../../parts/field-headers.ts';
 import { parseTargets } from '../../parts/names.ts';
-import { parseSpread, spreadOpener } from '../../parts/spreads.ts';
+import { parseSpread } from '../spreads.ts';
 
 type CollectionItem = Expression | Spread | MapEntry;
 

@@ -22,6 +22,7 @@
 import { isUnnamed } from '../../../../../foundation/language/names/naming.ts';
 import type { DeclaredField } from '../../../../syntax/declarations/fields.ts';
 import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
+import { spreadOpener } from '../../../../syntax/expressions/collections.ts';
 import type { Invalid, Missing } from '../../../../syntax/tree/node.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type {
@@ -36,7 +37,6 @@ import { parseBody } from '../../layout/bodies.ts';
 import { type ItemRules, parseItemEntries } from '../../layout/index.ts';
 import { type Enclosed, parseEnclosed } from '../../layout/lists.ts';
 import { nested } from '../../nesting.ts';
-import { spreadOpener } from '../spreads.ts';
 import { parseConstraintEntry } from './constraints.ts';
 
 /**

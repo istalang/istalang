@@ -63,3 +63,6 @@ export interface FieldComprehension extends NodeOf<'FieldComprehension'> {
   readonly header: FieldLoopHeader;
   readonly body: Expression;
 }
+
+/** What opens a spread, the token a parser and a completion of an item read alike. */
+export const spreadOpener = '...';

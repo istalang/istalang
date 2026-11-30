@@ -3,6 +3,7 @@
  * `P{x}` names a field `x` whatever `P` declares.
  */
 
+import type { Word } from '../../tokens/words/grammar-words.ts';
 import type { Identifier, Invalid, NodeOf } from '../../tree/node.ts';
 import type { NamedType } from '../../types/index.ts';
 import type { FieldLoopHeader, Spread } from '../collections.ts';
@@ -69,3 +70,6 @@ export function itemValue(item: FieldItem): Expression {
 export function itemName(item: FieldItem): Identifier | undefined {
   return item.kind === 'FieldInitializer' ? item.name : undefined;
 }
+
+/** What opens a struct comprehension, the last item of a struct literal (§5.2). */
+export const structComprehensionOpener = 'for' satisfies Word;

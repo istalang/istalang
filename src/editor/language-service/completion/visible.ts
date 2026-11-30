@@ -7,14 +7,15 @@
 
 import type { Entity } from '../../../compiler/binder/entities/index.ts';
 import type { Candidate } from './candidate.ts';
-import type { Cursor } from './cursor.ts';
+import { type Cursor, writingStart } from './cursor.ts';
 
 /** The names visible at `cursor`, those `keeps` alone when given. */
 export function visibleNames(
-  { checker, module, name, offset }: Cursor,
+  cursor: Cursor,
   keeps: (entity: Entity) => boolean = () => true,
 ): readonly Candidate[] {
-  return [...checker.bindings.visibleAt(module, name?.span.start ?? offset)].flatMap(
+  const { checker, module } = cursor;
+  return [...checker.bindings.visibleAt(module, writingStart(cursor))].flatMap(
     ([named, entity]): Candidate[] =>
       keeps(entity) ? [{ name: named, subject: { kind: 'entity', entity } }] : [],
   );

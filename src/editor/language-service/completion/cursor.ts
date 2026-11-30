@@ -53,9 +53,15 @@ export function cursorAt(
   };
 }
 
+/** Where what the cursor writes starts: its name's start, or the cursor where it writes none. */
+export function writingStart({ name, offset }: Pick<Cursor, 'name' | 'offset'>): number {
+  return name?.span.start ?? offset;
+}
+
 /** The token right before what the cursor writes; undefined when space parts them. */
-export function touchingBefore({ name, before, offset }: Cursor): Token | undefined {
-  return before?.span.end === (name?.span.start ?? offset) ? before : undefined;
+export function touchingBefore(cursor: Cursor): Token | undefined {
+  const { before } = cursor;
+  return before?.span.end === writingStart(cursor) ? before : undefined;
 }
 
 /**
@@ -63,10 +69,9 @@ export function touchingBefore({ name, before, offset }: Cursor): Token | undefi
  * on from it; undefined across a line break, a comment or a template's text, whose text and `${`
  * are no tokens of their own.
  */
-export function adjoinsBefore({ tree, name, before, offset }: Cursor): Token | undefined {
-  return before === undefined || adjoins(tree, before, name?.span.start ?? offset)
-    ? before
-    : undefined;
+export function adjoinsBefore(cursor: Cursor): Token | undefined {
+  const { tree, before } = cursor;
+  return before === undefined || adjoins(tree, before, writingStart(cursor)) ? before : undefined;
 }
 
 /** Whether only spaces and tabs part `token` from `offset` of `tree`'s text (`adjoinsBefore`). */

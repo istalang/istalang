@@ -14,12 +14,12 @@ import type {
   Parameter,
   ParameterBinding,
 } from '../../../syntax/expressions/closures/parameters.ts';
+import { spreadOpener } from '../../../syntax/expressions/collections.ts';
 import type { Pattern } from '../../../syntax/patterns/index.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
 import type { CursorKind } from '../../cursor/index.ts';
 import type { Parser } from '../../parser.ts';
 import { parseDelimited } from '../layout/lists.ts';
-import { spreadOpener } from './spreads.ts';
 
 /** `(a: Int, b = 1, Point{x, y}, ...rest: Array<T>)`, starting at the `(`. */
 export function parseParameters(parser: Parser): readonly (Parameter | Invalid)[] {
