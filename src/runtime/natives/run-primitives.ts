@@ -1,7 +1,9 @@
 /**
  * The run's own primitives as natives reach them (ir-first design, decision 6): what the prelude's
  * futures, resolvers and waits, written in Istalang, stand on, given to its natives as one
- * capability (`WithRun`), which every backend implements (run/run-primitives.ts).
+ * capability (`WithRun`), which every backend implements (run/run-primitives.ts). A file of its
+ * own beside run-capabilities.ts, the other capabilities', since with these that one would pass ten
+ * exports (tsm.json, cohesion).
  */
 
 import type { Value } from '../../definition/values/values.ts';

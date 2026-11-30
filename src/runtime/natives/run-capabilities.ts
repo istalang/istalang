@@ -1,7 +1,7 @@
 /**
  * The capabilities a native reaches the running instance through, one per part of it: its futures
  * and host fillings (§17.2), weak references and resources (§16), random source and log (§19.2),
- * and the JSON it wrote values as (§17.4); the run's own primitives are prelude-primitives.ts's.
+ * and the JSON it wrote values as (§17.4); the run's own primitives are run-primitives.ts's.
  */
 
 import type { TypeId } from '../../definition/table-ids.ts';

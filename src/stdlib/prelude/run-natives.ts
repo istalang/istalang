@@ -7,7 +7,7 @@ import { functionKey, type NativeKeys, parameterKey } from '../../definition/key
 import { elementsOf } from '../../definition/values/kinds.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
-import type { WithRun } from '../../runtime/natives/prelude-primitives.ts';
+import type { WithRun } from '../../runtime/natives/run-primitives.ts';
 import { knownTypeKey } from '../std-module.ts';
 import { arrayOf, given } from '../values/arguments.ts';
 

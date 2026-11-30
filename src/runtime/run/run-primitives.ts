@@ -1,7 +1,7 @@
 /**
  * The run's own primitives (ir-first design, decision 6): what the prelude's futures, resolvers and
  * waits, written in Istalang, stand on, given to its natives as a capability
- * (runtime/natives/prelude-primitives.ts `WithRun`). Every backend implements these; the std's
+ * (runtime/natives/run-primitives.ts `WithRun`). Every backend implements these; the std's
  * other natives reach the run only through the other capabilities they are given (capabilities.ts).
  *
  * - A pending future keeps what waits on it as the prelude keeps it (`waiting`, prelude.ista
@@ -18,7 +18,7 @@
  */
 
 import type { Value } from '../../definition/values/values.ts';
-import type { RunPrimitives, Waiting } from '../natives/prelude-primitives.ts';
+import type { RunPrimitives, Waiting } from '../natives/run-primitives.ts';
 import type { Execution } from './objects/execution.ts';
 import { Future, waitingValues } from './objects/future.ts';
 import type { Run } from './run.ts';
