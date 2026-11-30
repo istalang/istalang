@@ -32,8 +32,6 @@ function partsOf(value: Value | undefined): bigint[] {
     unreachable('A Decimal holds its units and scale.');
   }
   return payload.map((part: unknown) =>
-    typeof part === 'bigint' || typeof part === 'number'
-      ? BigInt(part)
-      : unreachable('A Decimal holds ints.'),
+    typeof part === 'bigint' ? part : unreachable('A Decimal holds ints.'),
   );
 }

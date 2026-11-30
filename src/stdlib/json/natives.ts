@@ -6,14 +6,16 @@
  * - `Json` is a union of the language's own values (json.ista), so building one is compiled code;
  *   writing it is definition/values/json-values.ts's, which writes a float JSON can't hold, NaN or
  *   an infinity, as `null`, as `JSON.stringify` does, and sorts an object's keys.
- * - A host type's value is whatever JSON its host gave it, handed back unchanged (§17.2). A host type
- *   a `dispose` makes disposable keeps that JSON in a resource, made as the value arrives (§16).
+ * - A host type's value is whatever JSON its host gave it, handed back unchanged (§17.2), kept with
+ *   every whole number a bigint, as a snapshot reads it back (`exactIntegers`). A host type a
+ *   `dispose` makes disposable keeps that JSON in a resource, made as the value arrives (§16).
  * - Text that isn't JSON is an `Err` saying why, never a panic: it comes from outside. The json
  *   module makes it the `Error` every failed read gives.
  * - What `json.encode` wrote a value as is the instance's to keep (`encodings`), by the type it was
  *   written as: the extern's one type argument.
  */
 
+import { exactIntegers } from '../../definition/formats/codec.ts';
 import { type NativeKeys, parameterKey } from '../../definition/keys/native-keys.ts';
 import { isResourceType } from '../../definition/tables/type-facts.ts';
 import type { TypeReference } from '../../definition/tables/types.ts';
@@ -82,7 +84,7 @@ export const jsonNatives = (
     jsonOfPlain(hostPayloadOf(given(value), context), jsonTypeOf(context.types)),
   [keys.of(codecHelpers.decodeHandle, json, 'String')]: ([value], context) => {
     const type = namedType(context.signature.result);
-    const payload = plainOfJson(given(value), jsonTypeOf(context.types));
+    const payload = exactIntegers(plainOfJson(given(value), jsonTypeOf(context.types)));
     return isResourceType(context.types, type)
       ? context.resources.create(type, payload)
       : externValue(type, payload);

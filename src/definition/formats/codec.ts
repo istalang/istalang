@@ -106,6 +106,26 @@ export function jsonDepth(value: unknown): number {
   return deepest;
 }
 
+/**
+ * `json` with every whole number a bigint, the one form of JSON whose integers its text can't tell
+ * from whole floats, such as an extern payload (values/on-disk.ts), which decoding gives back as
+ * written.
+ */
+export function exactIntegers(json: unknown): unknown {
+  if (typeof json === 'number') {
+    return Number.isInteger(json) ? BigInt(json) : json;
+  }
+  if (Array.isArray(json)) {
+    return json.map(exactIntegers);
+  }
+  if (json !== null && typeof json === 'object') {
+    return Object.fromEntries(
+      Object.entries(json).map(([key, item]) => [key, exactIntegers(item)]),
+    );
+  }
+  return json;
+}
+
 function decodeNumber(text: string): number | bigint {
   const number = Number(text);
   if (integerSyntax.test(text) && !Number.isSafeInteger(number)) {

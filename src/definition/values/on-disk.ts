@@ -9,6 +9,7 @@
 
 import { z } from 'zod';
 import { avroForms } from '../formats/avro/forms.ts';
+import { exactIntegers } from '../formats/codec.ts';
 import { variantIndex } from '../operands.ts';
 import { functionId, objectId, typeId } from '../table-ids.ts';
 import { type SpecialFloat, specialFloats, type Value, type ValueOnDisk } from './values.ts';
@@ -96,9 +97,13 @@ const closure = z.strictObject({
 
 /**
  * What a value of an extern type keeps of the runtime or the host that made it: plain JSON, every
- * integer a bigint, which the canonical codec writes exactly (`samePayload`).
+ * integer a bigint, which the canonical codec writes exactly (`samePayload`); read back with every
+ * whole number a bigint again (`exactIntegers`).
  */
-export const externPayload = z.unknown();
+export const externPayload = z.codec(z.unknown(), z.unknown(), {
+  decode: exactIntegers,
+  encode: (inMemory) => inMemory,
+});
 
 /** A value of an extern type the runtime or host implements. */
 const external = z.strictObject({

@@ -10,6 +10,7 @@
 
 import fc from 'fast-check';
 import { exactJson } from '../formats/codec.test-kit.ts';
+import { exactIntegers } from '../formats/codec.ts';
 import { handleTo } from './kinds.ts';
 import type { Value } from './values.ts';
 
@@ -47,7 +48,9 @@ export function valueArbitrary(options: ValueOptions = {}): fc.Arbitrary<Value> 
         .record({ type: id, variant: fc.nat({ max: 5 }), fields: values })
         .map((parts) => ({ kind: 'variant', ...parts })),
       fc.record({ function: id, captures: values }).map((parts) => ({ kind: 'closure', ...parts })),
-      fc.record({ type: id, payload: exactJson }).map((parts) => ({ kind: 'extern', ...parts })),
+      fc
+        .record({ type: id, payload: exactJson.map(exactIntegers) })
+        .map((parts) => ({ kind: 'extern', ...parts })),
     ];
     const handleKinds: fc.Arbitrary<Value>[] =
       handles.length === 0 ? [] : [fc.constantFrom(...handles).map(handleTo)];
