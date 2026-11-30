@@ -139,8 +139,8 @@ export class DurableWorld implements World {
   };
 
   /**
-   * Makes `into` in the context `key` (§17.1); `answer` is told how it ended as the context commits,
-   * or at once when the context runs another program than `caller`'s.
+   * Makes `into` in the context `key` (§17.1); `answer` is told how it ended as the context
+   * commits, or at once when the context runs another program than `caller`'s.
    */
   invokeIn(caller: Run, key: string, into: CallInto, answer: (end: ContextCallEnd) => void): void {
     // Only a live run calls into a context, the call rule keeping ista code from its natives

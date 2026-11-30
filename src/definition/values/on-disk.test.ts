@@ -1,4 +1,4 @@
-/** A value's JSON on disk (on-disk.ts): it reads back as the value written, its payloads included. */
+/** A value's JSON on disk (on-disk.ts) reads back as the value written, payloads included. */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
