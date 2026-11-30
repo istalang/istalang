@@ -31,3 +31,5 @@
 - [Encapsulation means less](feedback_encapsulation-means-less.md) — cleanup tasks must shrink code; never relax "lines fall" or add behaviour scope
 - [Plan changes need no approval](feedback_plan-changes-no-approval.md) — update plan/phases/design mid-flight yourself; only proposal/spec behaviour goes to the human
 - [No Gemini](feedback_no-gemini.md) — no agy/Gemini reviewer; reviews are Claude only
+- [Session autonomy](feedback_session-autonomy.md) — "don't wait on me": decide all yourself, record decisions, run a hung-agent watchdog
+- [Cheap gates, stalled QA](feedback_cheap-gates-and-stalled-qa.md) — forks run cohesion/knip before ff; nudge idle QA after long runs; compare timeouts vs main
