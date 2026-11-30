@@ -18,6 +18,11 @@ interface Cyclic<Key, Value, Context> {
   readonly standIn: (key: Key, context: Context) => Value;
   /** Reports one member of a cycle, once, inside the member's own entry. */
   readonly reportMember?: (key: Key) => void;
+  /**
+   * Whether a member drops the notes it made itself: what it computed read the cycle's stand-ins,
+   * and its own stand-in says another member's report explains it.
+   */
+  readonly dropsMemberNotes?: boolean;
 }
 
 /** One kind of result: how it is named, computed and compared, and how it answers in a cycle. */
