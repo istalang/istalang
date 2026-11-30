@@ -39,4 +39,6 @@ Each was a checker crash; every case now reports a diagnostic or checks. The spe
 9. **A default building its own declaration, leaving a default to itself, is an error** (5112), as it
    would never end: `struct Order { retries: Int = Order{id: "x"}.retries }`, `fn f(x: Int = f())`.
    Found through the same value-default cycle as B224: checking a default reads the defaults of
-   every call it leaves parameters to, so one reaching itself is that cycle.
+   every call it makes while it computes leaving parameters to defaults, so one reaching itself is
+   that cycle; it is refused even where a condition would stop it, and a call inside a lambda the
+   default builds runs later, so it counts for nothing.

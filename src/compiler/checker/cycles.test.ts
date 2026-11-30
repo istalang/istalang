@@ -58,6 +58,17 @@ describe('a default building its own declaration, the defaulted part left out', 
   });
 });
 
+describe('a default holding a lambda that names its own declaration', () => {
+  // §6.1 (Order): the default is computed at the call and the lambda's body runs only when it is
+  // called, so nothing here reaches the default again before it ends.
+  it.each([
+    'fn f(g: fn() -> Int = fn() -> Int: f()) -> Int: 1',
+    'struct S { n: Int = 1, g: fn() -> Int = fn() -> Int: S{}.n }',
+  ])('checks: %s', (text) => {
+    expect(reported(text).codes).toEqual([]);
+  });
+});
+
 describe('a default reaching its own function while its types wait on it', () => {
   const text = 'fn f(x: Int = 1, y = f(1, 2)) -> Int: x\nfn g() -> Int: f(1, 2)';
 

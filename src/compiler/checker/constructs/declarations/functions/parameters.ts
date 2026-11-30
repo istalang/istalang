@@ -21,6 +21,9 @@ import {
   writtenByReference,
 } from '../../../../syntax/expressions/closures/parameters.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
+import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
+import type { NodeOf } from '../../../../syntax/tree/node.ts';
+import { bodyChildrenOf } from '../../../../syntax/tree/traversal.ts';
 import type { SignatureParameter } from '../../../check.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
@@ -187,9 +190,17 @@ export class Parameters {
     });
     // A default running a function with some of its parameters left to their defaults runs those
     // defaults too, so one building its own declaration that way, `retries = Order{id: "x"}`,
-    // reaches itself and would never end: the table's cycle, reported (5112).
-    for (const { call } of checked.madeCalls()) {
-      if (call.kind === 'function' && call.binding.some((source) => source.kind === 'default')) {
+    // reaches itself and would never end: the table's cycle, reported (5112). Only a call made
+    // while the default computes counts: one in a lambda it builds runs when that is called.
+    const running = new Set<NodeOf<string>>(values.flatMap(nodesRunningUnder));
+    for (const made of checked.madeCalls()) {
+      const { call } = made;
+      if (
+        made.kind === 'call' &&
+        running.has(made.site) &&
+        call.kind === 'function' &&
+        call.binding.some((source) => source.kind === 'default')
+      ) {
         this.defaultsOf(call.function);
       }
     }
@@ -205,4 +216,9 @@ function typesWaitOnDefaults(declaration: FunctionDeclaration): boolean {
       parameter.defaultValue !== undefined &&
       !writesType(parameter),
   );
+}
+
+/** `node` and what under it runs where it stands (`bodyChildrenOf`): a lambda's body runs later. */
+function nodesRunningUnder(node: SyntaxNode): readonly SyntaxNode[] {
+  return [node, ...bodyChildrenOf(node).flatMap(nodesRunningUnder)];
 }
