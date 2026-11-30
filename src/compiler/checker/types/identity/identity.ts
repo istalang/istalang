@@ -86,10 +86,9 @@ export function optionalInner(type: Type): Type | undefined {
 /**
  * The union of `types`, their members flattened, by the rules-free core (union-members.ts),
  * then `merge`, which the algebra passes to merge members by inclusion (../algebra/inclusion.ts
- * `mergedUnionOf`), since that reads the program's rules; merging none, it is what closing a
- * recursive graph builds and an already merged union's members respelled or read apart
- * (`optionalInner`, `unaliased`). Every other union is the algebra's `unionOf`. Never a union of
- * fewer than two.
+ * `mergedUnionOf`), since that reads the program's rules; merging none, it is an already
+ * merged union's members respelled or read apart (`optionalInner`, `unaliased`). Every other
+ * union is the algebra's `unionOf`. Never a union of fewer than two.
  */
 export function coreUnionOf(
   types: readonly Type[],

@@ -19,6 +19,7 @@
  */
 
 import { distinctItems } from '../../../../foundation/structures/equality.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { folded } from '../identity/folding.ts';
 import { sameConstraint, sameNormalForm } from '../identity/identity.ts';
 import { type Answer, mustHold, negatedAnswer } from '../type/answers.ts';
@@ -29,7 +30,16 @@ import {
   childVariances,
   type FormVariance,
 } from '../type/form-variance.ts';
-import { type AnyType, anyOfTrait, type Constraint, membersOf, type Type } from '../type/index.ts';
+import {
+  type AnyType,
+  anyOfTrait,
+  type Constraint,
+  type DifferenceType,
+  type MeetType,
+  membersOf,
+  type Type,
+  type UnionType,
+} from '../type/index.ts';
 import { literalType } from '../type/literals.ts';
 import { qualifierMeet } from '../type/mark-orders.ts';
 import { isPrimitive, neverType, noneType } from '../type/primitives.ts';
@@ -263,6 +273,42 @@ export function differenceOf(of: Type, minus: Type, rules: AlgebraRules): Type {
     );
   }
   return { kind: 'difference', of, minus: unionOf(membersSharing(of, minus, rules), rules) };
+}
+
+/**
+ * A union, meet or difference built again from `children` (in `typeChildren`'s order) through its
+ * constructor, so it is a normal form whatever path rebuilt it; undefined for any other type.
+ */
+export function normalFormFrom(
+  type: UnionType | MeetType | DifferenceType,
+  children: readonly Type[],
+  rules: AlgebraRules,
+): Type;
+export function normalFormFrom(
+  type: Type,
+  children: readonly Type[],
+  rules: AlgebraRules,
+): Type | undefined;
+export function normalFormFrom(
+  type: Type,
+  children: readonly Type[],
+  rules: AlgebraRules,
+): Type | undefined {
+  switch (type.kind) {
+    case 'union':
+      return unionOf(children, rules);
+    case 'meet':
+      return meetOfAll(children, rules);
+    case 'difference': {
+      const [of, minus] = children;
+      if (of === undefined || minus === undefined) {
+        return unreachable('A difference was rebuilt from fewer parts.');
+      }
+      return differenceOf(of, minus, rules);
+    }
+    default:
+      return undefined;
+  }
 }
 
 /**

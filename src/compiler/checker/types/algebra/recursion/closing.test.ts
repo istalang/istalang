@@ -13,6 +13,7 @@ import { typeKeys } from '../../identity/type-keys.ts';
 import { substitute } from '../../parts/substitution.ts';
 import type { ParameterKey, Type } from '../../type/index.ts';
 import { boolType, intType, stringType } from '../../type/primitives.ts';
+import { unionOf } from '../index.ts';
 import {
   bodiesOf,
   closed,
@@ -22,6 +23,7 @@ import {
   type Spec,
   selfOf,
   showingRules,
+  shows,
 } from './closing.test-kit.ts';
 
 /** The trait whose `Self` the parameter `self` is. */
@@ -47,6 +49,43 @@ describe('equi-recursive identity', () => {
     expect(closed(bodies).map((type) => typeKeys.typeKey(type))).toEqual(
       new Array<string>(3).fill('~[(~0)]'),
     );
+  });
+
+  it('merges Int into an any member it meets in a body closing no cycle, with or without a graph beside it', () => {
+    const showsOrTuple: Spec = {
+      kind: 'union',
+      leaves: ['Shows'],
+      parts: [{ kind: 'tuple', elements: [{ kind: 'primitive', name: 'Int' }] }],
+    };
+    const holder: Spec = {
+      kind: 'union',
+      leaves: ['Int'],
+      parts: [{ kind: 'unguarded', body: 0 }],
+    };
+    const key = (specs: readonly Spec[]) => typeKeys.typeKey(closed(bodiesOf(specs))[1] ?? intType);
+    const showsObject: Type = { kind: 'any', constraints: [{ trait: shows, arguments: [] }] };
+    const alone = key([showsOrTuple, holder]);
+    expect(alone).toBe(
+      typeKeys.typeKey(
+        unionOf([intType, showsObject, { kind: 'tuple', elements: [intType] }], showingRules),
+      ),
+    );
+    const looping: Spec = {
+      kind: 'function',
+      parameter: { kind: 'primitive', name: 'Int' },
+      result: { kind: 'body', body: 2 },
+    };
+    const holding: Spec = {
+      kind: 'tuple',
+      elements: [
+        { kind: 'body', body: 1 },
+        { kind: 'body', body: 2 },
+      ],
+    };
+    expect([key([showsOrTuple, holder, looping]), key([showsOrTuple, holder, holding])]).toEqual([
+      alone,
+      alone,
+    ]);
   });
 
   it('keys two closed types alike exactly when their unfoldings are bisimilar', () => {

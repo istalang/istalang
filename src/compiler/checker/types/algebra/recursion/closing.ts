@@ -24,7 +24,6 @@
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import { coreUnionOf } from '../../identity/identity.ts';
 import { TermGraph } from '../../identity/recursive-terms.ts';
 import type { Slot } from '../../identity/term-signatures.ts';
 import { typeKeys } from '../../identity/type-keys.ts';
@@ -39,6 +38,7 @@ import {
   withTypeChildren,
 } from '../../type/type-children.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
+import { normalFormFrom } from '../index.ts';
 
 /** A group of bodies closing together, and what each one reads as. */
 export interface RecursiveGroup {
@@ -79,7 +79,7 @@ function closedOnce(group: RecursiveGroup): Closed {
   });
   const roots = group.bodies.map((_, index) => terms.bodySlot(index));
   terms.minimize();
-  const nodes = new GraphNodes(terms);
+  const nodes = new GraphNodes(terms, group.rules);
   for (const [index, slot] of roots.entries()) {
     nodes.name(slot, group.labels[index]);
   }
@@ -177,7 +177,7 @@ function reducedOver(type: Type, graph: RecursiveGraph, rules: TypeRules): Type 
   const reduced = children.map((child) => reducedOver(child, graph, rules));
   const rebuilt = reduced.every((child, at) => child === children[at])
     ? type
-    : rebuiltFrom(type, reduced);
+    : rebuiltFrom(type, reduced, rules);
   return isComputed(rebuilt) && namesNodeOf(rebuilt, graph)
     ? reducedComputed(rebuilt, (child) => child, rules)
     : rebuilt;
@@ -189,8 +189,10 @@ class GraphNodes {
   readonly #nodeOfClass = new Map<number, number>();
   readonly #representatives: number[] = [];
   readonly #labels: (RecursiveLabel | undefined)[] = [];
-  constructor(terms: TermGraph) {
+  readonly #rules: TypeRules;
+  constructor(terms: TermGraph, rules: TypeRules) {
     this.#terms = terms;
+    this.#rules = rules;
   }
 
   /**
@@ -296,7 +298,7 @@ class GraphNodes {
         : (types[node] ?? unreachable('A node has no type.'));
     };
     const rebuilt = (term: number): Type =>
-      rebuiltFrom(terms.typeOf(term), terms.partsOf(term).map(typeOfSlot));
+      rebuiltFrom(terms.typeOf(term), terms.partsOf(term).map(typeOfSlot), this.#rules);
     for (const term of this.#representatives) {
       nodes.push(rebuilt(term));
     }
@@ -305,16 +307,16 @@ class GraphNodes {
 }
 
 /**
- * `type` rebuilt from `children`: a union holding recursion as the set of them, which closing
- * normalizes, flattening the recursive members only it can; one holding none normalized here by the
- * union core (../../identity/union-members.ts), its members flattened, since it reaches no
- * recursive type to flatten or fold into.
+ * `type` rebuilt from `children`: one holding recursion as it stands, a union as the set of them,
+ * which closing normalizes, flattening the recursive members only it can; one holding none through
+ * the algebra's constructors (`normalFormFrom`), a normal form at once, since what it merges or
+ * reduces names no node still being built.
  */
-export function rebuiltFrom(type: Type, children: readonly Type[]): Type {
-  if (type.kind !== 'union') {
-    return withTypeChildren(type, children);
+export function rebuiltFrom(type: Type, children: readonly Type[], rules: TypeRules): Type {
+  if (children.some(holdsRecursion)) {
+    return type.kind === 'union'
+      ? { kind: 'union', members: children }
+      : withTypeChildren(type, children);
   }
-  return children.some(holdsRecursion)
-    ? { kind: 'union', members: children }
-    : coreUnionOf(children);
+  return normalFormFrom(type, children, rules) ?? withTypeChildren(type, children);
 }
