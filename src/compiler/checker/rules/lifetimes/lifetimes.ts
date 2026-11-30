@@ -24,6 +24,7 @@
 import { sameEntries, sameItems } from '../../../../foundation/structures/equality.ts';
 import { edgesReachedFrom } from '../../../../foundation/structures/graphs/reachable.ts';
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import { functionsOf, isFieldsFunction } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
@@ -74,6 +75,13 @@ import {
 } from './summaries/summary.ts';
 import { summarizedByDeclaration } from './type-facts/externs.ts';
 import { transientsIn } from './type-facts/transients.ts';
+
+/**
+ * The rounds a recursive group's analyses may take before they settle. Each round's summaries only
+ * add to the last's, over a group's finitely many inputs, so real groups settle in a handful; one
+ * that doesn't is a summary with two forms, which the limit turns from a hang into a failure.
+ */
+const groupRoundLimit = 1000;
 
 export class Lifetimes {
   readonly #checker: CheckerContext;
@@ -267,13 +275,17 @@ export class Lifetimes {
     const [first] = members as [FunctionDeclaration];
     const recursive = members.length > 1 || this.#callees.get(first).includes(first);
     let current: GroupAnalyses = new Map(members.map((member) => [member, doesNothing] as const));
-    for (;;) {
+    for (let round = 0; round < groupRoundLimit; round += 1) {
       const next = this.#analyzeRound(members, current, recursive);
       if (!recursive || sameGroupAnalyses(current, next)) {
         return next;
       }
       current = next;
     }
+    return unreachable(
+      `The lifetime analyses of ${members.map(({ name }) => name.text).join(', ')} never settled: ` +
+        'a summary built in more than one form tells two rounds apart.',
+    );
   }
 
   /** One round of a group's analyses, reading the round before's as `guesses`. */
