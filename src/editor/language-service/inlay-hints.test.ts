@@ -2,13 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { inlayHintsIn } from './inlay-hints.ts';
 import { programAt } from './language-service.test-kit.ts';
 
-/** Each hint, as the text before it on its line and its label. */
-function hints(...lines: readonly string[]): readonly string[] {
-  const { program, module } = programAt('‸', ...lines);
+/** Each hint from the cursor mark to the end, as the text before it on its line and its label. */
+function hintsFromMark(...lines: readonly string[]): readonly string[] {
+  const { program, module, offset: start } = programAt(...lines);
   const { text } = program.modules.get(module)?.tree.source ?? { text: '' };
-  return inlayHintsIn(program, module, { start: 0, end: text.length }).map(
+  return inlayHintsIn(program, module, { start, end: text.length }).map(
     ({ offset, label }) => `${text.slice(text.lastIndexOf('\n', offset - 1) + 1, offset)}${label}`,
   );
+}
+
+/** Each hint in the whole text. */
+function hints(...lines: readonly string[]): readonly string[] {
+  return hintsFromMark('‸', ...lines);
 }
 
 describe('inlay hints', () => {
@@ -46,5 +51,18 @@ describe('inlay hints', () => {
         '  1',
       ),
     ).toEqual([]);
+  });
+
+  it('give only the hints within the span, in a node it covers in part or whole', () => {
+    expect(
+      hintsFromMark(
+        'fn f() -> Int:',
+        '  let a = 1',
+        '  ‸let b = a',
+        '  for item in [b]:',
+        '    let c = item',
+        '  a',
+      ),
+    ).toEqual(['  let b: Int', '  for item: Int', '    let c: Int']);
   });
 });
