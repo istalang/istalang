@@ -37,6 +37,20 @@ describe('the language server the extension starts', () => {
     });
   });
 
+  it("is on Windows the workspace's ista.cmd, or the setting's, quoted and run through a shell", () => {
+    const root = tempProject({ 'node_modules/.bin/ista.cmd': '' });
+    expect(serverExecutable('', root, 'win32')).toEqual({
+      command: `"${join(root, 'node_modules', '.bin', 'ista.cmd')}"`,
+      args: ['lsp', '--stdio'],
+      options: { cwd: root, shell: true },
+    });
+    expect(serverExecutable('C:\\Program Files\\ista\\ista.cmd', undefined, 'win32')).toEqual({
+      command: '"C:\\Program Files\\ista\\ista.cmd"',
+      args: ['lsp', '--stdio'],
+      options: { shell: true },
+    });
+  });
+
   it('starts a server that answers and ends as the protocol says', async () => {
     const { command, args = [], options } = serverExecutable(builtCli, tempProject({}));
     const { client, exited } = clientOf(spawn(command, args, options));
