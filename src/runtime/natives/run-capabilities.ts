@@ -13,8 +13,6 @@ import type { Panic } from './panic.ts';
 
 /** The futures the runtime makes for an extern returning one (§17.2). */
 interface NativeFutures {
-  /** A future already resolved with `value`. */
-  readonly resolved: (value: Value) => Value;
   /** A future that resolves at `at`, in milliseconds since the Unix epoch (`time.at`). */
   readonly timer: (at: bigint) => Value;
   /** How a host fills `future`, the pending future its extern's call gives (§17.2). */

@@ -87,13 +87,6 @@ function testingOf(run: Run): WithTesting['testing'] {
 
 function futuresOf(run: Run): WithFutures['futures'] {
   return {
-    resolved: (value) => {
-      const future = new Future(run.newId());
-      future.settled = true;
-      future.value = value;
-      run.lifetimes.hold(value);
-      return future as unknown as Value;
-    },
     timer: (at) => run.timer(at) as unknown as Value,
     filling: (future) => run.filling(future as unknown as Future),
   };

@@ -108,7 +108,6 @@
 /std/runtime._jobServer()
 /std/runtime._raise(/std/prelude.Error)
 /std/runtime._served(/std/runtime._Runtime, Int)
-/std/runtime.commit()
 /std/runtime.dispose(/std/runtime._Runtime)
 /std/runtime.hostStore()
 /std/runtime.id()
