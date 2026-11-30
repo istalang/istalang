@@ -23,7 +23,7 @@ import { typeText } from '../../../../types/text/type-text.ts';
 import { type FieldMember, keyParameter, type Type } from '../../../../types/type/index.ts';
 import { literalType } from '../../../../types/type/literals.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
-import { keyedFieldType, type TypeRules } from '../../../../types/type/type-rules.ts';
+import { keyedFieldType, knownKeys, type TypeRules } from '../../../../types/type/type-rules.ts';
 import { guardShape } from '../../exhaustiveness/shape-forms.ts';
 import type { Refusing } from '../outcomes/refusals.ts';
 import type { HeadName } from '../taking/covers.ts';
@@ -36,9 +36,10 @@ import { partTaken, type Reporting, type Taking, takeStructFields } from '../tak
  * Whether a pattern takes `type` apart by its fields' names: a struct whose fields aren't known.
  */
 function isStructNotKnown(context: BodyContext, type: Type): boolean {
-  const keys = context.checker.typeRules.keysOf(type, []);
+  const { checker } = context;
   return (
-    context.checker.fieldsOf(type) === undefined && keys !== undefined && keys.kind !== 'error'
+    checker.fieldsOf(type) === undefined &&
+    knownKeys(checker.typeRules.keysOf(type, [])) !== undefined
   );
 }
 
@@ -90,8 +91,8 @@ function fieldTypeNamed(taking: Reporting, part: ValuePart, name: Identifier): T
  * was reported where the pattern took it apart.
  */
 function restType(rules: TypeRules, of: Type, named: readonly string[], rest: RestPattern): Type {
-  const keys = rules.keysOf(of, named);
-  if (keys === undefined || keys.kind === 'error') {
+  const keys = knownKeys(rules.keysOf(of, named));
+  if (keys === undefined) {
     return errorType;
   }
   const value = keyedFieldType(rules, of, keyParameter(rest, keys));

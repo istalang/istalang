@@ -21,7 +21,7 @@ import { partitionKeys } from '../../types/traits/fields/struct-keys.ts';
 import { keyParameter, type Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../types/type/primitives.ts';
 import { tupleType } from '../../types/type/tuples.ts';
-import { keyedFieldType } from '../../types/type/type-rules.ts';
+import { keyedFieldType, knownKeys } from '../../types/type/type-rules.ts';
 import { declareTargets } from '../patterns/targets.ts';
 
 /** The passes over the fields `header` visits, which this checks. */
@@ -114,8 +114,8 @@ function fieldPassesOver(
   if (isPrimitive(subject, 'Never')) {
     return [noFieldPass];
   }
-  const keys = keysOf(checker, subject, []);
-  if (keys === undefined || keys.kind === 'error') {
+  const keys = knownKeys(keysOf(checker, subject, []));
+  if (keys === undefined) {
     return undefined;
   }
   const domain = partitionKeys(keys);

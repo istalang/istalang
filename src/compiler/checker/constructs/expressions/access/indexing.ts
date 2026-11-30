@@ -27,7 +27,7 @@ import { keyedFieldRead } from '../../../types/traits/fields/field-reads.ts';
 import { aliasedAs, type KeysUse } from '../../../types/type/alias-uses.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { keyedFieldType } from '../../../types/type/type-rules.ts';
+import { keyedFieldType, knownKeys } from '../../../types/type/type-rules.ts';
 import { writtenLiteral } from '../../../types/written/written-literals.ts';
 import { stoppedOperation } from '../stopped-operations.ts';
 import { insideOptional } from './inside-optional.ts';
@@ -47,7 +47,7 @@ export function checkIndex(context: BodyContext, node: Index, expected: Type | u
   };
   // Keys read through a mistake are the error type, which takes any key silently.
   const keys = rules.keysOf(container, []);
-  const indexed = keys !== undefined && keys.kind !== 'error' && declaresIndex(context, container);
+  const indexed = knownKeys(keys) !== undefined && declaresIndex(context, container);
   const expectedKey =
     keys === undefined || selected.storage === undefined ? keys : aliasedAs(keys, selected);
   const key = context.settled(node.index, indexed ? undefined : expectedKey);

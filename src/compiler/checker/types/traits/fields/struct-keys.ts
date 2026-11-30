@@ -99,6 +99,7 @@ export function withoutKeys(checker: CheckerContext, keys: Type, names: readonly
     if (name !== undefined) {
       return names.includes(name) ? [] : [member];
     }
+    // Reducing an opaque `keys` member, as a computed type reduces (computed-reduction.ts).
     return member.kind === 'keys'
       ? [checker.typeRules.keysOf(member.of, [...member.without, ...names]) ?? errorType]
       : [member];

@@ -43,6 +43,7 @@ import {
   type UnionType,
 } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
+import { knownKeys } from '../../../types/type/type-rules.ts';
 import { placeholderOf } from '../../agreement/placeholders.ts';
 import { builtItem } from '../literals/built-item.ts';
 import { checkLiteralFields } from './literal-fields/index.ts';
@@ -188,8 +189,7 @@ function checkAnonymousLiteral(
  * (§5.2).
  */
 function hasKeys(context: BodyContext, type: Type): boolean {
-  const keys = context.checker.typeRules.keysOf(type, []);
-  return keys !== undefined && keys.kind !== 'error';
+  return knownKeys(context.checker.typeRules.keysOf(type, [])) !== undefined;
 }
 
 /**

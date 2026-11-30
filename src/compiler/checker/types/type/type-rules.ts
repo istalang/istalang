@@ -137,6 +137,14 @@ export function budgetHolding<Rules extends TypeRules>(rules: Rules): Rules {
   return { ...rules, budgetHolds: true };
 }
 
+/**
+ * The keys a `keysOf` answer knows: undefined both for none, which is reported where they are
+ * written, and for keys read through a mistake, which says nothing more.
+ */
+export function knownKeys(keys: Type | undefined): Type | undefined {
+  return keys?.kind === 'error' ? undefined : keys;
+}
+
 /** The type of the field `key` names in `of`, `key` already taken as one of `of`'s keys. */
 export function keyedFieldType(rules: Pick<TypeRules, 'fieldType'>, of: Type, key: Type): Type {
   return rules.fieldType(of, key) ?? unreachable('A key of a struct names no field.');
