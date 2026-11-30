@@ -143,16 +143,15 @@ const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
       ({ records }, pass) =>
       (site) => {
         const step = records.fits.get(site, pass);
-        return step === undefined || step === 'misfit' ? [] : [step];
+        if (step === 'misfit') {
+          return step;
+        }
+        return step === undefined ? [] : [step];
       },
-    instantiated: (fitsAt, by) => (site) => fitsAt(site).flatMap(by.fits),
-  },
-  misfitAt: {
-    at:
-      ({ records }, pass) =>
-      (site) =>
-        records.fits.get(site, pass) === 'misfit',
-    instantiated: asChecked,
+    instantiated: (fitsAt, by) => (site) => {
+      const fitted = fitsAt(site);
+      return fitted === 'misfit' ? fitted : fitted.flatMap(by.fits);
+    },
   },
   targetsOf: {
     at:

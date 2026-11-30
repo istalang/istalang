@@ -9,6 +9,7 @@
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { VariableOwner } from '../../../binder/entities/variables.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
@@ -117,19 +118,26 @@ class Computation {
   }
 
   /**
-   * Whether a mistake at `node` is reported already, so computing it reports nothing more: the error
+   * Whether a mistake at `site` is reported already, so computing it reports nothing more: the error
    * type stands for one reported where it arose, and a value that doesn't fit where it is given was
    * reported there. `Never` is no mistake, so it is still refused.
    */
-  #alreadyReported(node: Expression): boolean {
+  #alreadyReported(site: Expression | Spread): boolean {
     const { body } = this.scope;
-    return body.typeOf(node)?.kind === 'error' || body.misfitAt(node);
+    return (
+      body.fitsAt(site) === 'misfit' ||
+      (site.kind !== 'Spread' && body.typeOf(site)?.kind === 'error')
+    );
   }
 
   /** Applies the implicit conversions recorded at `node`, or refuses one only the runtime makes. */
   #fitted(node: Expression, form: ConstantForm): Outcome {
     const { body, checker } = this.scope;
-    const converted = fittedBy(form, body.fitsAt(node), checker);
+    const fitted = body.fitsAt(node);
+    if (fitted === 'misfit') {
+      return unreachable('A misfit is reported already, so its value is never computed.');
+    }
+    const converted = fittedBy(form, fitted, checker);
     return converted === undefined ? refused(node) : computed(converted);
   }
 
@@ -278,12 +286,16 @@ class Computation {
    * they are added are refused, as a wrapped element is.
    */
   spread(spread: Spread): Outcome {
+    if (this.#alreadyReported(spread)) {
+      return unknown;
+    }
     const spreading = this.of(spread.expression);
     if (spreading.kind !== 'computed') {
       return spreading;
     }
     const { kind } = spreading.form;
-    const isExactItems = this.scope.body.fitsAt(spread).length === 0;
+    const fitted = this.scope.body.fitsAt(spread);
+    const isExactItems = fitted !== 'misfit' && fitted.length === 0;
     return (kind === 'array' || kind === 'map') && isExactItems ? spreading : refused(spread);
   }
 

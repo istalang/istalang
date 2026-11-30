@@ -268,7 +268,8 @@ function nullishFlow(builder: FlowBuilder, node: Binary): ValueId {
   const whole = builder.unfitted(node.left);
   const result = builder.temporaryOf(node);
   const join = builder.newBlock();
-  const steps = builder.body.fitsAt(node.left);
+  const fitted = builder.body.fitsAt(node.left);
+  const steps = fitted === 'misfit' ? [] : fitted;
   const [first] = steps;
   const inside = first === undefined ? result : builder.temporary(node.left, first.from);
   presentOr(builder, whole, { site: node, into: inside }, () => {

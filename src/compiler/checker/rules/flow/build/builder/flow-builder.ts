@@ -121,9 +121,13 @@ export class FlowBuilder {
     }
   }
 
-  /** `value`, converted to the type expected at `site`, as checking fitted it there. */
+  /**
+   * `value`, converted to the type expected at `site`, as checking fitted it there; as it is where
+   * it doesn't fit, a mistake reported there.
+   */
   fit(site: ValueSite, value: ValueId): ValueId {
-    return this.converted(site, value, this.#body.fitsAt(site));
+    const fitted = this.#body.fitsAt(site);
+    return fitted === 'misfit' ? value : this.converted(site, value, fitted);
   }
 
   /**
