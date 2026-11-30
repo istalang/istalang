@@ -42,7 +42,6 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { StringLiteral } from '../../../../syntax/expressions/literals/literals.ts';
 import { structComprehensionOpener } from '../../../../syntax/expressions/structs/index.ts';
 import { isStringKind } from '../../../../syntax/tokens/index.ts';
-import type { Missing } from '../../../../syntax/tree/node.ts';
 import type { NamedType } from '../../../../syntax/types/index.ts';
 import { parserDiagnostics } from '../../../diagnostics.ts';
 import type { Parser } from '../../../parser.ts';
@@ -60,7 +59,7 @@ import { parseStructComprehension, reportAfterComprehension } from './struct-lit
  */
 export function parseValue(parser: Parser, opener: number): Expression {
   if (endsLine(parser)) {
-    return parseUnnamedValue(parser, opener);
+    return parseBlockValue(parser, opener, undefined);
   }
   return parseNamedValue(parser, opener) ?? parser.expression();
 }
@@ -108,34 +107,24 @@ function namedOpening(parser: Parser): Named | undefined {
   return { type, isNew, start };
 }
 
-/** The block below an opening, of the type `named` gives. */
-function parseBlockValue(parser: Parser, opener: number, named: Named): IndentedValue {
-  const { items } = parseBlockBelow(parser, entryRules, columnAbove(parser, opener));
-  return withEntriesReported(parser, {
-    kind: 'IndentedValue',
-    span: parser.spanFrom(named.start),
-    type: named.type,
-    isNew: named.isNew,
-    entries: items,
-  });
-}
-
-/**
- * The block below a line ending where a value stands, of no type named; a placeholder where no
- * entry stands below, the missing block reported, since nothing was written to build a value of.
- */
-function parseUnnamedValue(parser: Parser, opener: number): IndentedValue | Missing {
+/** The block below an opening, of the type `named` gives, or of none. */
+function parseBlockValue(parser: Parser, opener: number, named: Named | undefined): IndentedValue {
   const { items, span } = parseBlockBelow(parser, entryRules, columnAbove(parser, opener));
-  if (items.length === 0) {
-    return parser.placeholder();
-  }
-  return withEntriesReported(parser, {
-    kind: 'IndentedValue',
-    span,
-    type: undefined,
-    isNew: false,
-    entries: items,
-  });
+  return named === undefined
+    ? withEntriesReported(parser, {
+        kind: 'IndentedValue',
+        span,
+        type: undefined,
+        isNew: false,
+        entries: items,
+      })
+    : withEntriesReported(parser, {
+        kind: 'IndentedValue',
+        span: parser.spanFrom(named.start),
+        type: named.type,
+        isNew: named.isNew,
+        entries: items,
+      });
 }
 
 /**
@@ -268,7 +257,7 @@ function parseItem(parser: Parser): IndentedItem {
 function parseItemValue(parser: Parser, dash: number): IndentedItem['value'] {
   const { cursor } = parser;
   if (endsLine(parser)) {
-    return parseUnnamedValue(parser, dash);
+    return parseBlockValue(parser, dash, undefined);
   }
   if (cursor.at(spreadOpener)) {
     return parseSpread(parser);

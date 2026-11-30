@@ -8,7 +8,7 @@
  * - The literal keeps the entries' own nodes, so what checking records of them, lowering and tools
  *   read.
  * - Entries it leaves out were reported by the parser; their values are checked alone, so tools
- *   still read them.
+ *   still read them. One standing over no block, which the parser reported, builds nothing.
  */
 
 import type { ArrayLiteral, MapLiteral } from '../../../syntax/expressions/collections.ts';
@@ -16,6 +16,7 @@ import {
   entriesLeftOut,
   formOf,
   isArrayItem,
+  isBlockMissing,
   isMapItem,
   type LiteralForm,
   structItemsOf,
@@ -34,6 +35,7 @@ export const indentedValues: Desugar<IndentedValue> = {
     checkValuesAlone(context, entriesLeftOut(node));
     return synthesized({ sugar: node, role: 'literal' }, builders[formOf(node)](node));
   },
+  reported: isBlockMissing,
   wording: {},
 };
 
