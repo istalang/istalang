@@ -13,8 +13,8 @@ import type { TypeRules } from './type-rules.ts';
 /** TypeRules of a program declaring nothing. */
 export const noProgramRules: TypeRules = {
   associatedType: () => undefined,
-  fieldType: () => errorType,
-  keysOf: () => errorType,
+  fieldType: () => undefined,
+  keysOf: () => undefined,
   mappedType: () => errorType,
   matchType: () => errorType,
   isKeyOf: () => false,

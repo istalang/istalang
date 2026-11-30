@@ -4,7 +4,8 @@
  * that name, including a wildcard on a different bound. An explicit exact type remains the
  * projection in a contradictory row with no possible instance. Other fields of the error type, a
  * mistake reported (`[_]: Undeclared`, or a bound needing itself, §8.2), establish every name: a
- * field read through them is the error type, whatever else bounds it, which says nothing more.
+ * field or the keys read through them are the error type, whatever else bounds it, which says
+ * nothing more.
  */
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type {
@@ -29,6 +30,11 @@ export class FieldBounds {
 
   get others(): readonly EntryRule[] {
     return this.#models.flatMap((model) => model.others ?? []);
+  }
+
+  /** Whether other fields are of the error type (the banner): every read through them is one. */
+  get mistaken(): boolean {
+    return this.others.some((rule) => rule.kind === 'type' && rule.type.kind === 'error');
   }
 
   /** A symbolic field must satisfy the rules common to every key it can denote. */
@@ -64,11 +70,10 @@ export class FieldBounds {
         applicable.push(model.others);
       }
     }
-    const mistaken = applicable.some((rule) => rule.kind === 'type' && rule.type.kind === 'error');
-    if (named.length === 0 && !mistaken) {
+    if (named.length === 0 && !this.mistaken) {
       return;
     }
-    const exact = mistaken ? errorType : (exactType(named) ?? exactType(applicable));
+    const exact = this.mistaken ? errorType : (exactType(named) ?? exactType(applicable));
     return { exactType: exact, applicable };
   }
 }

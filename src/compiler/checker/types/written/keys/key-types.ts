@@ -47,8 +47,9 @@ import { checkKeyName } from './field-visibility.ts';
 /** `keyof(S)` (§5.2): the union of `S`'s keys; the error type, reported, for no struct type. */
 export function keysWritten(written: Written, node: TypeNode, owner: Type): Type {
   const keys = written.checker.typeRules.keysOf(owner, []);
-  if (keys.kind === 'error' && owner.kind !== 'error') {
+  if (keys === undefined) {
     reportWritten(written, checkerDiagnostics.noStructKeys(node.span, typeText(owner)));
+    return errorType;
   }
   return keys.alias?.kind === 'keyof' && keys.alias.of === owner
     ? keys

@@ -45,7 +45,7 @@ export function checkIndex(context: BodyContext, node: Index, expected: Type | u
     of: container,
     storage: namedStorage(container, node.target),
   };
-  const keys = rules.keysOf(container, []);
+  const keys = rules.keysOf(container, []) ?? errorType;
   const byKey = keys.kind !== 'error';
   const indexed = byKey && declaresIndex(context, container);
   const expectedKey = selected.storage === undefined ? keys : aliasedAs(keys, selected);

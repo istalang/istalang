@@ -139,7 +139,7 @@ export function programTypeRules(
     // associated type expanded around it, reached inside, is no cycle of expansions.
     matchType: (declaration, typeArguments) =>
       withEmptied(associating, () => reductions.reduce(declaration, typeArguments)),
-    isKeyOf: (key, of) => isKeyWithin(checker, key, checker.typeRules.keysOf(of, [])),
+    isKeyOf: (key, of) => isKeyWithin(checker, key, checker.typeRules.keysOf(of, []) ?? errorType),
     memberUnionOf: (type) => memberUnionOf(checker, type),
     qualifierOf: programQualifiers(checker),
     awaitedOf: futures.awaitedOf,

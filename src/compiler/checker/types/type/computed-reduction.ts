@@ -19,13 +19,13 @@ export function reducedComputed(
   rules: TypeRules,
 ): Type {
   switch (type.kind) {
-    // An associated type or a field none has is reported where it is written; it stands for none.
+    // An associated type, a field or keys none has is reported where written; it stands for none.
     case 'associated':
       return rules.associatedType(map(type.of), type.name) ?? errorType;
     case 'field':
       return rules.fieldType(map(type.of), map(type.key)) ?? errorType;
     case 'keys':
-      return rules.keysOf(map(type.of), type.without);
+      return rules.keysOf(map(type.of), type.without) ?? errorType;
     case 'mapped':
       return rules.mappedType(mappedParts(type, map));
     case 'match':

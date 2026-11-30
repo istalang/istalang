@@ -62,6 +62,9 @@ function fieldSource(checker: CheckerContext, of: Type): FieldSource | undefined
     return undefined;
   }
   const keys = (without: readonly string[]) => {
+    if (bounds.mistaken) {
+      return errorType;
+    }
     const names = bounds.names.toSorted(compareOrdered);
     return rowKeys(checker, names, without, {
       kind: 'keys',
@@ -124,16 +127,20 @@ export function recordRowOfPart(checker: CheckerContext, of: Type): RecordRow | 
 }
 
 /** The keys of a value's rows, with the written keyof alias on an unfiltered closed row. */
-export function keysOf(checker: CheckerContext, of: Type, without: readonly string[]): Type {
+export function keysOf(
+  checker: CheckerContext,
+  of: Type,
+  without: readonly string[],
+): Type | undefined {
   if (of.kind === 'error') {
     return of;
   }
   return askLaidOut(
     of,
-    (part) => recordRowOfPart(checker, part)?.keys(without) ?? errorType,
+    (part) => recordRowOfPart(checker, part)?.keys(without),
     (keys) => {
-      const found = keys.filter((key) => key.kind !== 'error');
-      return found.length < 2 ? (found[0] ?? errorType) : unionOf(found, checker.typeRules);
+      const found = keys.filter((key) => key !== undefined);
+      return found.length < 2 ? found[0] : unionOf(found, checker.typeRules);
     },
   );
 }

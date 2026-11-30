@@ -100,7 +100,7 @@ export function withoutKeys(checker: CheckerContext, keys: Type, names: readonly
       return names.includes(name) ? [] : [member];
     }
     return member.kind === 'keys'
-      ? [checker.typeRules.keysOf(member.of, [...member.without, ...names])]
+      ? [checker.typeRules.keysOf(member.of, [...member.without, ...names]) ?? errorType]
       : [member];
   });
   return unionOf(left, checker.typeRules);
