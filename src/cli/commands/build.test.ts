@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { execPath } from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
+import { distRoot } from '../../../test/built-modules.test-kit.ts';
 import { tempProject as project } from '../../project/project.test-kit.ts';
 import { ista } from '../cli.test-kit.ts';
 
@@ -20,9 +21,7 @@ const panicked = /^panic: /u;
 const reportsError = /error/u;
 
 // Inside the package, so its module imports `istalang/live` as an installed package's would.
-const outputs = mkdtempSync(
-  join(fileURLToPath(new URL('../../../dist/', import.meta.url)), 'build-'),
-);
+const outputs = mkdtempSync(fileURLToPath(new URL('build-', distRoot)));
 afterAll(() => {
   rmSync(outputs, { recursive: true, force: true });
 });

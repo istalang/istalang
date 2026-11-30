@@ -7,12 +7,13 @@ import { spawnSync } from 'node:child_process';
 import process, { env } from 'node:process';
 import { PassThrough, Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
+import { distRoot } from '../../test/built-modules.test-kit.ts';
 import { slowTestTimeout } from '../../test/timeouts.ts';
 import { runCli } from './cli.ts';
 import type { CliEnvironment } from './command.ts';
 
 /** The built `ista` executable, which the test setup builds before any test runs. */
-export const builtCli = fileURLToPath(new URL('../../dist/cli/main.js', import.meta.url));
+export const builtCli = fileURLToPath(new URL('cli/main.js', distRoot));
 
 /** What one `ista` run produced. */
 export interface Run {
