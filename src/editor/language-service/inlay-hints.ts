@@ -16,8 +16,8 @@ import { declaredTargets } from '../../compiler/syntax/statements/declared-targe
 import type { SyntaxNode, SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { type Identifier, isMissingName } from '../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../compiler/syntax/tree/positions.ts';
-import { childrenOf, extentIn } from '../../compiler/syntax/tree/traversal.ts';
-import type { Span } from '../../foundation/text/span.ts';
+import { childrenOf, extentIn, nodesUnder } from '../../compiler/syntax/tree/traversal.ts';
+import { encloses, type Span } from '../../foundation/text/span.ts';
 import { type CheckedModule, checkedModule } from './reading/checked-module.ts';
 
 interface InlayHint {
@@ -43,16 +43,26 @@ export function inlayHintsIn(program: Program, module: ModuleId, span: Span): re
   });
 }
 
-/** The names declared with no written type in the nodes `span` reaches, in source order. */
+/**
+ * The names declared with no written type in the nodes `span` reaches, in source order. A subtree
+ * `span` covers whole is walked without testing its nodes' extents, which costs most of the hints.
+ */
 function untypedNames(tree: SyntaxTree, node: SyntaxNode, span: Span): readonly Identifier[] {
   const extent = extentIn(tree, node);
   if (extent.end < span.start || span.end < extent.start) {
     return [];
   }
+  if (encloses(span, extent)) {
+    return nodesUnder(tree, node).flatMap(namedUntypedNames);
+  }
   return [
-    ...ownUntypedNames(node).filter((name) => !isMissingName(name)),
+    ...namedUntypedNames(node),
     ...childrenOf(tree, node).flatMap((child) => untypedNames(tree, child, span)),
   ];
+}
+
+function namedUntypedNames(node: SyntaxNode): readonly Identifier[] {
+  return ownUntypedNames(node).filter((name) => !isMissingName(name));
 }
 
 function ownUntypedNames(node: SyntaxNode): readonly Identifier[] {
