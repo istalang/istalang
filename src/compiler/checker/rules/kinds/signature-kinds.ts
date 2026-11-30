@@ -43,12 +43,15 @@ interface HeldInSignature {
   readonly type: Type;
 }
 
-/** Reports the first value of a kind `declaration`'s signature holds that its kind refuses. */
+/**
+ * Reports the first value of a kind `declaration`'s signature holds that its kind refuses; whether
+ * it reported one, since the data rule reports one value per function.
+ */
 export function checkSignatureKind(
   checker: CheckerContext,
   module: ModuleId,
   declaration: FunctionDeclaration,
-): void {
+): boolean {
   const { returnType } = declaration;
   const writtenResult =
     awaits(declaration.qualifiers) && returnType !== undefined
@@ -70,7 +73,7 @@ export function checkSignatureKind(
   if (isHostExtern(checker, declaration) && !isHostKind(checker, own, held)) {
     const { name } = declaration;
     checker.report(module, checkerDiagnostics.hostExternMark(name.span, name.text));
-    return;
+    return false;
   }
   const refusal = heldKindRefusal(checker, {
     own,
@@ -80,6 +83,7 @@ export function checkSignatureKind(
   if (refusal !== undefined) {
     checker.report(module, refusal);
   }
+  return refusal !== undefined;
 }
 
 /**

@@ -20,8 +20,9 @@
  * it is, it reads at the same sites (resolution/applying/call-kinds.ts `handledBy`).
  *
  * The walk takes a node's children where they run, a sugar's being the core it was checked as
- * (`childrenRunning`), so a trailing lambda's call is judged inside the lambda, by its mark (§6.5). One value per function is reported, the first its text holds: the mark it asks
- * for mends them all, or none does.
+ * (`childrenRunning`), so a trailing lambda's call is judged inside the lambda, by its mark (§6.5).
+ * One value per function is reported, the first its text holds, its signature's (signature-kinds.ts)
+ * and its defaults' before its body's: the mark it asks for mends them all, or none does.
  *
  * A type's kinds are read off its fields' written types (properties/value-kinds.ts), so a field
  * whose type its default gives holds no part whose kind the type arguments decide (§6.1).
@@ -85,31 +86,34 @@ interface Judging {
 const fieldsRemedy =
   '; write the type of the field whose default makes it, which gives the type its kind';
 
-/** Reports, per function in `declaration`'s body and defaults, the first value its mark refuses. */
+/**
+ * Reports, per function in `declaration`'s body and defaults, the first value its mark refuses:
+ * none of `declaration`'s own where `refused`, its signature having had one reported.
+ */
 export function checkDataKinds(
   checker: CheckerContext,
   module: ModuleId,
   declaration: FunctionDeclaration,
+  refused: boolean,
 ): void {
-  const own = (): Handler => ({
+  const handler: Handler = {
     own: kindOfFunction(checker, declaration),
     holder: `'${declaredFunctionName(declaration)}'`,
     remedy: isFieldsFunction(declaration) ? fieldsRemedy : undefined,
-    reported: false,
+    reported: refused,
     judged: new Set(),
-  });
-  const body = checker.bodyOf(declaration);
-  const block = checker.inputs.bodyOf(module, declaration);
-  if (body !== undefined && block !== undefined) {
-    judge(judgingOf(checker, module, body), block, own());
-  }
+  };
   const defaults = checker.defaultsOf(declaration);
   if (defaults !== undefined) {
     const judging = judgingOf(checker, module, defaults);
-    const handler = own();
     for (const value of defaultValuesOf(declaration.parameters)) {
       judge(judging, value, handler);
     }
+  }
+  const body = checker.bodyOf(declaration);
+  const block = checker.inputs.bodyOf(module, declaration);
+  if (body !== undefined && block !== undefined) {
+    judge(judgingOf(checker, module, body), block, handler);
   }
   if (isFieldsFunction(declaration)) {
     checkDefaultTypedFields(checker, module, declaration);

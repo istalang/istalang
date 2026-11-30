@@ -57,6 +57,21 @@ describe('the data rule over a body', () => {
     const source = [socket, 'extern live fn get() -> Socket', 'fn f(): _ = (get(), get())'];
     expect(codesOf(...source).filter((code) => code === codes.unmarkedHolds.code)).toHaveLength(1);
   });
+
+  it('reports one value per function across its signature, defaults and body', () => {
+    const opens = [socket, 'extern live fn open() -> Socket'];
+    const unmarkedHolds = (...source: readonly string[]) =>
+      codesOf(...source).filter((code) => code === codes.unmarkedHolds.code);
+    expect(unmarkedHolds(socket, 'fn f(s: Socket) -> Socket: s')).toHaveLength(1);
+    expect(
+      unmarkedHolds(
+        ...opens,
+        'fn g(n: Int = { const s = open(); 1 }) -> Int:',
+        '  const t = open()',
+        '  n',
+      ),
+    ).toHaveLength(1);
+  });
 });
 
 describe('what a body handles', () => {
