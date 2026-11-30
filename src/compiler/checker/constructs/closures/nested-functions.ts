@@ -27,8 +27,9 @@ import {
   parameterSite,
   writtenByReference,
 } from '../../../syntax/expressions/closures/parameters.ts';
+import { patternHead, unparenthesizedPattern } from '../../../syntax/patterns/readings.ts';
 import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
-import type { Identifier, Invalid } from '../../../syntax/tree/node.ts';
+import { cutShort, type Identifier, type Invalid } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { NestedParameter } from '../../check.ts';
@@ -165,12 +166,21 @@ export function nestedParameters(
       context.report(checkerDiagnostics.nestedFunctionForm(site.span, form));
     }
     if (parameter === undefined) {
-      const count = slots?.parameters.length;
-      context.report(checkerDiagnostics.parameterTypeUnknown(site.span, node.name?.text, count));
+      if (!patternCutShort(node)) {
+        const count = slots?.parameters.length;
+        context.report(checkerDiagnostics.parameterTypeUnknown(site.span, node.name?.text, count));
+      }
       return [{ node, type: errorType, reference: false, rest: restOf(node) }];
     }
     return [{ node, ...parameter, rest: restOf(node) }];
   });
+}
+
+/** Whether `node`'s pattern names its type through a name cut short, which the parser reported. */
+function patternCutShort(node: Parameter): boolean {
+  const head =
+    node.pattern === undefined ? undefined : patternHead(unparenthesizedPattern(node.pattern));
+  return head !== undefined && cutShort(head.path);
 }
 
 /** What checking a nested function needs beyond its node. */

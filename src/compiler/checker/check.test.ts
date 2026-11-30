@@ -291,7 +291,7 @@ const uncheckedExamples = new Map<string, readonly number[]>([
   ['docs/spec › 17.2 Extern declarations #1', [4000]],
   ['docs/spec › 7.3 References #1', [4000, 5103]],
   ['docs/spec › 6.3 Overloading #1', [2001, 4000]],
-  ['docs/spec › 6.2 Methods and static functions #2', [4000, 5026]],
+  ['docs/spec › 6.2 Methods and static functions #2', [4000]],
   ['docs/spec › 10.2 Operators #1', [4000]],
   ['docs/spec › 8.2 Traits #1', [2001, 4008, 5001]],
   ['docs/spec › 13.1 Modules #1', [2001, 3000, 5001]],
@@ -310,7 +310,7 @@ const uncheckedExamples = new Map<string, readonly number[]>([
   ['docs/guide.md › 2.1 A whole program #1', [4000]],
   ['docs/guide.md › 2.5 Generics, traits, operators (§8.1, §10.2, §8.2) #1', [4000]],
   ['docs/guide.md › 2.7 Errors (§12) #1', [4000]],
-  ['docs/guide.md › 2.9 Concurrency (§15.1, §15.4, §17.1) #1', [5022, 5026, 5103]],
+  ['docs/guide.md › 2.9 Concurrency (§15.1, §15.4, §17.1) #1', [5022, 5103]],
   ['docs/guide.md › 2.11 Modules, host, JSON, tools (§13, §17) #1', [3000]],
   ['docs/guide.md › 2.12 Testing (§18) #1', [4000, 5214]],
 ]);
