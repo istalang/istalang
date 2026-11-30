@@ -98,11 +98,7 @@ export function asWrittenInMatch(
   const form =
     found === undefined ? undefined : written.checker.typeMatches.typeMatchOf(found.alias);
   const pattern = form?.cases.find((each) => each.node === found?.node)?.pattern;
-  if (
-    form?.subjectParameter !== declaration ||
-    pattern?.kind !== 'struct' ||
-    found === undefined
-  ) {
+  if (form?.subjectParameter !== declaration || pattern?.kind !== 'struct' || found === undefined) {
     return type;
   }
   const constraintNode = found.node.pattern;
