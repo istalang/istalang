@@ -54,6 +54,7 @@ const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
       recorded.records.types.get(coreAt(recorded, pass, expression), pass),
     instantiated: (typeOf, by) => readThrough(typeOf, by.concrete),
     joined: typesJoined,
+    listed: (answers) => everyDistinct(answers, sameNormalForm),
   },
   writtenTypeOf: {
     at:

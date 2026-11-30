@@ -246,6 +246,7 @@ describe('completion', () => {
       { name: 'value', detail: 'Int' },
       { name: 'count', detail: 'Int' },
       { name: '...', detail: undefined },
+      { name: 'for', detail: undefined },
     ]);
   });
 

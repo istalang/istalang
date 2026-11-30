@@ -38,6 +38,8 @@ describe('completion offers the words that go on after what is written', () => {
     ['a block, a name spelled `shared`', ['fn f(shared: Int) -> Int:', '  shared ‸', '  0']],
     ['a head written with arguments', ['fn f(n: Int):', '  _ = retry(times: 5) ‸']],
     ["a method's head", ['fn f(n: Int):', '  _ = n.submit ‸']],
+    ['a head before its call already written', ['fn f(n: Int):', '  _ = retry(times: 5) pl‸us(1)']],
+    ['a head before a call with no arguments', ['fn f(n: Int):', '  _ = retry(times: 5) ‸()']],
   ])("after a short form's head in %s, the names starting its call too (§6.5)", (_title, lines) => {
     const declared = [
       'fn plus(a: Int) -> Int: a',
