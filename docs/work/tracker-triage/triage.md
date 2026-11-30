@@ -17,18 +17,13 @@ verifier's "close"/"fold into" — P13→P41, Q80→Q61, P26→P1), 7 rewritten 
 F31, P1, P6, P17, Q73), 3 filed from the verifiers' findings (B226–B228), and the Size column set from
 pass 2. 191 rows remain.
 
-## Quick fixes (pass-2 confirmed easy, ≲ 50 lines each)
+## Quick fixes — done 2026-11-30
 
-| Area | Rows |
-| --- | --- |
-| Checker diagnostics (one owner: B148 and B181 touch `equalUnion`) | B139, B143, B148, B162, B171, B176, B181, B216, B226 |
-| Checker soundness | B53 (default on a `&` parameter) |
-| Runtime and host | B80, B119, B120, Q63, Q68, Q71, Q72, Q75, Q76, Q162 |
-| Editor and LSP | F15, B20, B23, B209, P12, P20, P31 |
-| Toolchain, tests, benches | F2, F10, Q85, B27, B184, B219, P37 |
-| Small perf | P27, P41, P43 |
-| Code shape | Q84, Q124, Q125, Q128, Q130, Q153, Q159 |
-| Docs | Q54 (whole `linker/` README), Q157 (redraw or delete the runtime map) |
+Seven agents fixed them on `quick-fixes` (brief `quick-fix-brief.md`), each batch reviewed by its own
+cold reviewer (`review-brief.md`) and re-reviewed after fixes; full verify green, merged at
+`44423b2b2`. 40 rows closed, P20 cancelled. Left open: B139 and B176 (rewritten: design needed),
+Q63 (the `'heap'` class's new name), F2 (export reverted: the human keeps `_cursor` private),
+P37 and Q153 (rewritten to their remainders). Findings filed as P65, Q167–Q171, B229–B232.
 
 ## Most important for the language (still open)
 
