@@ -10,7 +10,7 @@ tags: [runtime, executors, native, interpreter, embedding, edge]
 
 # Native interpreter
 
-A runtime in Rust or C that loads the same Definition text and reads and writes the same snapshots, interpreting the instructions as `interpreter/instructions.ts` does. The compiler stays TypeScript, and a Definition built once runs on either runtime.
+A runtime in Rust or C that loads the same Definition text and reads and writes the same snapshots, interpreting the instructions whose meaning codegen writes as JavaScript today (docs/arch/codegen.md). The compiler stays TypeScript, and a Definition built once runs on either runtime.
 
 ## Gains
 
