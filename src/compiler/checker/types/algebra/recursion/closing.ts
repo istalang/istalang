@@ -15,7 +15,8 @@
  *   unreduced while that use is a placeholder, which decides nothing. Once the group has closed,
  *   each one built from a node is reduced, joins the group as a body of its own, and the group
  *   closes again, so no graph keeps a computed type its own nodes decide (stage 2 of
- *   docs/work/done/proposals/p5-equi-recursive-identity.md).
+ *   docs/work/done/proposals/p5-equi-recursive-identity.md). One a body closing no cycle forwards
+ *   to (`match A0 {…}`) names no node once closed, and is reduced as it is rebuilt in place.
  * - A node is labelled with the alias it reads as: the group's own alias holding it, else the label
  *   of the node it copied; one made only to break a cycle has none. A label identifies nothing.
  * - A recursive type's parts replaced (substitution, `mapRecursive`) closes its graph again from
@@ -309,8 +310,8 @@ class GraphNodes {
 /**
  * `type` rebuilt from `children`: one holding recursion as it stands, a union as the set of them,
  * which closing normalizes, flattening the recursive members only it can; one holding none through
- * the algebra's constructors (`normalFormFrom`), a normal form at once, since what it merges or
- * reduces names no node still being built.
+ * the algebra's constructors (`normalFormFrom`), a computed type reduced (`reducedComputed`), a
+ * normal form at once, since what it merges or reduces names no node still being built.
  */
 export function rebuiltFrom(type: Type, children: readonly Type[], rules: TypeRules): Type {
   if (children.some(holdsRecursion)) {
@@ -318,5 +319,6 @@ export function rebuiltFrom(type: Type, children: readonly Type[], rules: TypeRu
       ? { kind: 'union', members: children }
       : withTypeChildren(type, children);
   }
-  return normalFormFrom(type, children, rules) ?? withTypeChildren(type, children);
+  const rebuilt = normalFormFrom(type, children, rules) ?? withTypeChildren(type, children);
+  return isComputed(rebuilt) ? reducedComputed(rebuilt, (child) => child, rules) : rebuilt;
 }
