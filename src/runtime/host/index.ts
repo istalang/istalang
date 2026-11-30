@@ -3,9 +3,10 @@
  * start, and wake, inspect, retry and terminate the instances its code reaches.
  *
  * - A Definition arrives encoded with the bytes the store keeps (definition/definition.ts). Deploy
- *   checks the envelope before caching a program. Each hash is emitted and stored once. Definitions
- *   loaded from the store are fully validated. Deploy also checks the store's extern signatures
- *   (§17.2, host/boundary/extern-signatures.ts).
+ *   checks the envelope and then the store's extern signatures (§17.2,
+ *   host/boundary/extern-signatures.ts) before it stores the Definition, so a refused one is never
+ *   stored. Each hash is emitted and stored once. Definitions loaded from the store are fully
+ *   validated.
  * - Instances are the world's (durable-world.ts): each committed to the store at every segment's
  *   end, so a runtime opened over the same store goes on where an earlier one committed (§14). One
  *   the world doesn't hold is read from the store with the Definition its snapshot names.
@@ -32,27 +33,23 @@ export interface Runtime extends InstanceCalls {
 
 export function createRuntime(binding: HostBinding): Runtime {
   const byHash = new Map<string, WorldProgram>();
-  const bound = (encoded: EncodedDefinition): WorldProgram =>
-    memo(byHash, encoded.hash, () => {
-      binding.store.writeDefinition(encoded.hash, encoded.bytes);
-      return worldProgram(encoded);
+  const bind = (hash: string): WorldProgram =>
+    memo(byHash, hash, () => {
+      const bytes = binding.store.readDefinition(hash);
+      if (bytes === undefined) {
+        throw new Refusal('unknownDefinition', `The store holds no Definition ${hash}.`);
+      }
+      return worldProgram(readDefinition(bytes));
     });
-  const bind = (hash: string): WorldProgram => {
-    const known = byHash.get(hash);
-    if (known !== undefined) {
-      return known;
-    }
-    const bytes = binding.store.readDefinition(hash);
-    if (bytes === undefined) {
-      throw new Refusal('unknownDefinition', `The store holds no Definition ${hash}.`);
-    }
-    return bound(readDefinition(bytes));
-  };
   const world = new DurableWorld(binding, bind);
   const deploy = (encoded: EncodedDefinition): DeployedProgram => {
     requireDefinitionEnvelope(encoded.bytes);
-    const program = bound(encoded);
-    recordExternSignatures(binding.store, program.definition);
+    const program = memo(byHash, encoded.hash, () => {
+      const admitted = worldProgram(encoded);
+      recordExternSignatures(binding.store, admitted.definition);
+      binding.store.writeDefinition(encoded.hash, encoded.bytes);
+      return admitted;
+    });
     return deployed(world, program);
   };
   return { deploy, ...instanceCalls(world) };
