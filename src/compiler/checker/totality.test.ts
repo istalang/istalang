@@ -133,6 +133,25 @@ describe('checking is total', () => {
     expect(reportedCodes(text)).toEqual(codes);
   });
 
+  describe('a type match inferring one trait among two of an `any` type (B188)', () => {
+    const matching = (pattern: string) =>
+      `trait Source<T> { fn read(self: Self) -> T }\ntrait Flag { fn flag(self: Self) -> Bool }\ntype Element<D> = match D:\n  case any(${pattern}): T\n  case _: String\nfn f(x: Element<any(Source<Int> & Flag)>) -> Int: x\n`;
+
+    it.each(['Source<infer T> & Flag', 'Flag & Source<infer T>'])(
+      'is total in whichever order the traits are written: %s',
+      (pattern) => {
+        expect(unexplainedErrorTypes(matching(pattern))).toEqual([]);
+      },
+    );
+
+    // §8.3: an `any` type's traits are a set, so the pattern matches in either order.
+    it('matches the same in either order', () => {
+      expect(reportedCodes(matching('Flag & Source<infer T>'))).toEqual(
+        reportedCodes(matching('Source<infer T> & Flag')),
+      );
+    });
+  });
+
   it.each([
     'struct Box<T> { value: T }\nstruct Tree { value: Box<Int> }\ntype TreeData<D> = match D:\n  case Box<infer T[: T\n  case struct: { [F in keyof(D)]: TreeData<D[F]> }\nfn sum(t: TreeData<Tree>) -> Int: 1\n',
     // A comment cuts the line, so the rest of the function joins `S`'s own bound.

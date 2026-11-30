@@ -62,7 +62,32 @@ export function pairedConstraint(
 }
 
 const sameNames = sameItems<FieldMember>((first, second) => first.name === second.name);
-const sameTraits = sameItems(sameTrait);
+
+/**
+ * Each of `first`'s constraints' arguments paired with those of `second`'s constraint of the same
+ * trait: an `any` type's traits are a set (§8.3), so either may be written in any order, and two of
+ * one trait pair in the order written. Undefined when the traits differ.
+ */
+function pairedTraits(
+  first: readonly Constraint[],
+  second: readonly Constraint[],
+): readonly TypePair[] | undefined {
+  if (first.length !== second.length) {
+    return;
+  }
+  const rest = [...second];
+  const pairs: TypePair[] = [];
+  for (const constraint of first) {
+    const index = rest.findIndex((other) => sameTrait(constraint, other));
+    const paired = index < 0 ? undefined : pairedConstraint(constraint, rest[index] as Constraint);
+    if (paired === undefined) {
+      return;
+    }
+    rest.splice(index, 1);
+    pairs.push(...paired);
+  }
+  return pairs;
+}
 
 /** Fitting uses declaration identity and program variance when comparing nominal arguments. */
 export function pairedFitParts(
@@ -86,8 +111,8 @@ export function pairedParts(first: Type, second: Type): readonly TypePair[] | un
         ? pairedArguments(first.arguments, second.arguments)
         : undefined;
     case 'any':
-      return second.kind === 'any' && sameTraits(first.constraints, second.constraints)
-        ? pairedArguments(typeChildren(first), typeChildren(second))
+      return second.kind === 'any'
+        ? pairedTraits(first.constraints, second.constraints)
         : undefined;
     case 'function':
       return second.kind === 'function' ? fixedFunctionPairs(first, second) : undefined;
