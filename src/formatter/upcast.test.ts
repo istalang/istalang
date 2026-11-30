@@ -67,12 +67,6 @@ const wrap = (e: string) =>
 /** `e` formatted and parsed again, beside what it must give: no diagnostics, its tree, its text. */
 const roundTripOfExpression = (e: string) => roundTripOf(wrap(e));
 
-/**
- * Kept short of the width: clarifying parentheses near it reformat differently a second time,
- * with or without an upcast (tracker B209).
- */
-const fitsOneLine = (e: string) => e.length < 50;
-
 describe('an upcast', () => {
   it('prints as written', () => {
     const text = lines(
@@ -90,7 +84,7 @@ describe('an upcast', () => {
   it('prints and parses again to the same tree, and prints the same again', () => {
     fc.assert(
       fc.property(expression, (e) => {
-        fc.pre(fitsOneLine(e) && parseText(wrap(e)).diagnostics.length === 0);
+        fc.pre(parseText(wrap(e)).diagnostics.length === 0);
         const { actual, expected } = roundTripOfExpression(e);
         expect(actual).toEqual(expected);
       }),

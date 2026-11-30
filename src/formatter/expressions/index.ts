@@ -139,9 +139,12 @@ function patternTest(printer: Printer, node: Is | IsNot): builders.Doc {
   ]);
 }
 
-/** `doc`, `node`'s, in the parentheses it takes as an operand of its parent, if any. */
+/**
+ * `doc`, `node`'s, in the parentheses it takes as an operand of its parent, if any, laid out as
+ * written ones are, since they stand in brackets (layout/brackets.ts).
+ */
 function clarified(printer: Printer, node: Expression, doc: builders.Doc): builders.Doc {
-  return isClarified(printer.tree, node) ? ['(', doc, ')'] : doc;
+  return isClarified(printer.tree, node) ? parenthesized(doc) : doc;
 }
 
 /** Kinds that lay out lines of their own: a run holding one can't stay on one line. */
