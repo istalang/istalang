@@ -204,12 +204,12 @@ describe('a member with no function of its own', () => {
     expect(codesOf(...same)).toEqual([5101]);
   });
 
-  // `none` instantiates no `T` of `T?`, so a union naming a type parameter covers no member. The
-  // refusal reads as the witness's inference failure for now (B181).
+  // `none` instantiates no `T` of `T?`, so a union naming a type parameter covers no member, and
+  // is no member's own witness either (B181).
   it('meets nothing through a union naming a type parameter', () => {
     const generic = [trait, 'fn describe<T>(self: T?) -> String: "t"'];
     const converted = 'fn converted() -> any(Describe): none';
-    expect(codesOf(...generic, converted)).toEqual([5100]);
+    expect(codesOf(...generic, converted)).toEqual([5101]);
   });
 });
 

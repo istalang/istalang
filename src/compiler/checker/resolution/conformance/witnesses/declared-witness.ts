@@ -5,7 +5,8 @@
  * with no function of its own meets the trait through one declared for a union naming no type
  * parameter that holds it, its receiver passed as the union's (`coveredUnion`): coherence asks one
  * witness per type, so two such tying are refused at their declarations
- * (constructs/declarations/functions/witness-overlaps.ts). A field a trait requires and the type
+ * (constructs/declarations/functions/witness-overlaps.ts). One declared for a union naming a type
+ * parameter is the union's alone, never a member's own (`isOwnFor`). A field a trait requires and the type
  * stores none of is met so by a getter, read as `fn get name(self: Self)` giving the field's type
  * would be. Conformance builds on it (../conformance.ts); a derived codec or default may stand only
  * where none is declared.
@@ -88,7 +89,8 @@ export function chooseWitness(
     parameterTypes,
   });
   const wanted = { type, signature: required };
-  const own = chooseWitnessAmong(checker, candidates, wanted, goals);
+  const ownCandidates = candidates.filter((candidate) => isOwnFor(checker, candidate, type));
+  const own = chooseWitnessAmong(checker, ownCandidates, wanted, goals);
   if (own.kind !== 'none') {
     return own;
   }
@@ -103,11 +105,30 @@ export function chooseWitness(
 
 /**
  * The union `declaration` is declared for, whose members with no function of their own meet a
- * trait through it (§8.2): what its receiver takes by value, unfolded (§4.6), a union naming no
- * type parameter; none for any other function. A union naming one covers nothing, `None` in
- * `toJson<T>(self: T?)` included, since no member instantiates `T` there.
+ * trait through it (§8.2): its receiver's (`receiverUnion`), naming no type parameter; none for any
+ * other function. A union naming one covers nothing, `None` in `toJson<T>(self: T?)` included,
+ * since no member instantiates `T` there.
  */
 export function coveredUnion(
+  checker: CheckerContext,
+  declaration: FunctionDeclaration,
+): UnionType | undefined {
+  const union = receiverUnion(checker, declaration);
+  return union !== undefined && openKeysIn(union).length === 0 ? union : undefined;
+}
+
+/**
+ * Whether `candidate` may be `type`'s own witness: one whose receiver's union names a type
+ * parameter is the union's alone (§8.2), so it is no witness of a type that is no union, as `None`
+ * isn't of `describe<T>(self: T?)`.
+ */
+function isOwnFor(checker: CheckerContext, candidate: Candidate, type: Type): boolean {
+  const union = receiverUnion(checker, candidate.declaration);
+  return union === undefined || openKeysIn(union).length === 0 || unfolded(type).kind === 'union';
+}
+
+/** The union `declaration`'s receiver takes by value, unfolded (§4.6); none for any other function. */
+function receiverUnion(
   checker: CheckerContext,
   declaration: FunctionDeclaration,
 ): UnionType | undefined {
@@ -116,7 +137,7 @@ export function coveredUnion(
     return undefined;
   }
   const type = unfolded(receiver.type);
-  return type.kind === 'union' && openKeysIn(type).length === 0 ? type : undefined;
+  return type.kind === 'union' ? type : undefined;
 }
 
 /**

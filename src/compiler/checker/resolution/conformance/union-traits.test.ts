@@ -87,6 +87,14 @@ describe('a union meeting a trait through its members', () => {
       ),
     ).toEqual([]);
   });
+
+  it('meets none for a member through a function whose union names a type parameter', () => {
+    const generic = 'fn name<T>(self: T?) -> String: "maybe"';
+    expect(codesAfterNamed(generic, 'fn f(x: Fax?) -> String: needNamed(x)')).toEqual([]);
+    expect(codesAfterNamed(generic, 'fn f() -> String: needNamed(none)')).toEqual([
+      notConforming.code,
+    ]);
+  });
 });
 
 describe('a call on a union', () => {
