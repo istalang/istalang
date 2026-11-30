@@ -105,7 +105,7 @@ export function chooseWitness(
 
 /**
  * The union `declaration` is declared for, whose members with no function of their own meet a
- * trait through it (§8.2): its receiver's (`receiverUnion`), naming no type parameter; none for any
+ * trait through it (§8.2): its receiver's (`receivedUnion`), naming no type parameter; none for any
  * other function. A union naming one covers nothing, `None` in `toJson<T>(self: T?)` included,
  * since no member instantiates `T` there.
  */
@@ -113,8 +113,8 @@ export function coveredUnion(
   checker: CheckerContext,
   declaration: FunctionDeclaration,
 ): UnionType | undefined {
-  const union = receiverUnion(checker, declaration);
-  return union !== undefined && openKeysIn(union).length === 0 ? union : undefined;
+  const received = receivedUnion(checker, declaration);
+  return received?.generic === false ? received.union : undefined;
 }
 
 /**
@@ -123,21 +123,24 @@ export function coveredUnion(
  * isn't of `describe<T>(self: T?)`.
  */
 function isOwnFor(checker: CheckerContext, candidate: Candidate, type: Type): boolean {
-  const union = receiverUnion(checker, candidate.declaration);
-  return union === undefined || openKeysIn(union).length === 0 || unfolded(type).kind === 'union';
+  const received = receivedUnion(checker, candidate.declaration);
+  return received?.generic !== true || unfolded(type).kind === 'union';
 }
 
-/** The union `declaration`'s receiver takes by value, unfolded (§4.6); none for any other function. */
-function receiverUnion(
+/**
+ * The union `declaration`'s receiver takes by value, unfolded (§4.6), and whether it names a type
+ * parameter, which makes it a function for the union alone (§8.2); none for any other function.
+ */
+function receivedUnion(
   checker: CheckerContext,
   declaration: FunctionDeclaration,
-): UnionType | undefined {
+): { readonly union: UnionType; readonly generic: boolean } | undefined {
   const [receiver] = signatureOf(checker, declaration).parameters;
   if (declaration.owner !== undefined || receiver?.isReceiver !== true || receiver.reference) {
     return undefined;
   }
   const type = unfolded(receiver.type);
-  return type.kind === 'union' ? type : undefined;
+  return type.kind === 'union' ? { union: type, generic: openKeysIn(type).length > 0 } : undefined;
 }
 
 /**
