@@ -7,9 +7,9 @@
  * missing argument), or a file the system refused to read. Any other exception is a bug in the
  * toolchain and propagates with its stack.
  *
- * Every command's module is imported for every command, for its definition, so a subsystem only
- * one command's action runs (the language server, the runtime, the std natives) is imported in
- * that action: `ista check` loads no more than checking needs.
+ * Every command's module is imported for every command, for its definition, so a subsystem
+ * checking never loads (the language server, the runtime, the std natives) is imported in the
+ * actions that run it: `ista check` loads no more than checking needs.
  */
 
 import { Command, CommanderError } from 'commander';
