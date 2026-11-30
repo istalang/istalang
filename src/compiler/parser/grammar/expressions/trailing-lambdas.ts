@@ -34,7 +34,7 @@ import type { Expression } from '../../../syntax/expressions/index.ts';
 import { operatorLevels } from '../../../syntax/expressions/operators/precedence.ts';
 import { clauseWordsAfterOperand } from '../../../syntax/tokens/words/grammar-words.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
-import { isMissingName } from '../../../syntax/tree/node.ts';
+import { cutShort, lastName } from '../../../syntax/tree/node.ts';
 import { bodyChildrenOf } from '../../../syntax/tree/traversal.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import type { Parser } from '../../parser.ts';
@@ -58,10 +58,7 @@ export const braceParselet: InfixParselet = {
     }
     // A name cut short, `Pair.{a}`, keeps the literal its braces would make (§3.1).
     const path = qualifiedPath(left);
-    const last = path?.at(-1);
-    return path === undefined ||
-      last === undefined ||
-      !(casedAsType(last.text) || isMissingName(last))
+    return path === undefined || !(casedAsType(lastName(path).text) || cutShort(path))
       ? undefined
       : parseStructLiteralBody(parser, namedTypeFrom(parser, path, []), parser.startOf(left));
   },

@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-11-28
+last_updated: 2026-11-30
 tags: [reuse, syntax, ast, scanner, parser, operators]
 ---
 
@@ -34,7 +34,7 @@ tags: [reuse, syntax, ast, scanner, parser, operators]
 - where a node stands among type `match`es — in a case's pattern (the one place `infer` may stand, which the checker and completion both read), elsewhere inside one, or outside — and the `infer` types a pattern holds → `matchPlaceOf`, `inferTypesIn` (`src/compiler/syntax/types/type-matches.ts`)
 - parse a grammar whose operators bind at a few fixed levels, as patterns and types do → `leveledGrammar`, `LeveledParselet` (`src/compiler/parser/grammar/parts/types/levels.ts`)
 - read the literal a token denotes, the literal at the cursor, or a negative number where a literal stands alone → `literalFrom`, `parseLiteral`, `parseNegativeLiteral`, `Negatable` (`src/compiler/parser/grammar/parts/literals.ts`)
-- get the last identifier of a `QualifiedName` or check for a missing identifier → `lastName`, `isMissingName` (`src/compiler/syntax/tree/node.ts`)
+- get the last identifier of a `QualifiedName`, check for a missing identifier, or for a path cut short (`a.`, which names nothing) → `lastName`, `isMissingName`, `cutShort` (`src/compiler/syntax/tree/node.ts`)
 - list a syntax node's direct children in source order, its field children alone, or a function's body → `childrenOf`, `fieldChildrenOf` (`src/compiler/syntax/tree/traversal.ts`), `bodyOf`, `isNode` (`src/compiler/syntax/tree/index.ts`); a struct's or an enum's members as written, associated types among them → `membersAsWritten` (`src/compiler/syntax/declarations/associated-types.ts`)
 - parse what follows `is`: a trait or a struct constraint, several joined by `&` → `parseConstraints`, and the traits `any(…)` holds, read alike → `parseTraitsOfAny`, a struct constraint reported where only a trait stands → `traitOnly` (`src/compiler/parser/grammar/parts/types/constraints.ts`); its tree → `ConstraintNode`, `StructConstraint`, `FieldEntry` (`src/compiler/syntax/types/constraints.ts`)
 - check whether an item may stand in a module or a block → `allowedInModule`, `allowedInBlock` (`src/compiler/syntax/items.ts`)

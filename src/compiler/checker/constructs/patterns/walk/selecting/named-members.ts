@@ -6,7 +6,7 @@
  */
 
 import type { NamePattern } from '../../../../../syntax/patterns/index.ts';
-import { isMissingName, lastName } from '../../../../../syntax/tree/node.ts';
+import { cutShort } from '../../../../../syntax/tree/node.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { comparisonOf } from '../../../../surface/body/equality-fit.ts';
 import { areDisjoint } from '../../../../types/algebra/questions.ts';
@@ -33,7 +33,7 @@ export function referredMembers(
 ): MemberCoverage | 'refused' | undefined {
   const named = head?.binding?.type;
   if (
-    isMissingName(lastName(node.path)) ||
+    cutShort(node.path) ||
     (named?.kind === 'type' && named.type.kind === 'union' && sameNormalForm(named.type, union))
   ) {
     return undefined;
