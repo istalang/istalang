@@ -213,6 +213,12 @@ describe('checking is total', () => {
       text: 'trait Link { type Child is Link & struct { next: Self.Child.Child } }\nfn f<X is Link>(k: keyof(X.Child)) -> Int: k\n',
       codes: [5137],
     },
+    {
+      // Pre-existing (5001 at 5e90c7a2c): an index expression on a mistaken bound falls to the `[]` operator.
+      name: 'an index expression on a value of a struct bound whose other fields are a mistake',
+      text: 'fn f<S is struct { [_]: Undeclared }>(s: S) -> Int: s["a"]\n',
+      codes: [4000],
+    },
     ...[
       'struct { [_]: Int } & struct { [_]: Undeclared }',
       'struct { [_]: Undeclared } & struct { [_]: Int }',
