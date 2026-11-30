@@ -15,9 +15,9 @@
  *   its values need it.
  * - A search reports only at its root site, so it searches through a site recording its reports,
  *   and each site asking makes them again at its own span: a silent one makes none.
- * - A goal reached again while its own entry runs, as an entry its own read recomputes while it is
- *   taken over, is searched afresh there, outside its entry: an entry reached while it runs would
- *   answer a stand-in for its whole cycle, and no stand-in is what a search finds.
+ * - A goal reached again while its own entry runs meets nothing more (its stand-in), as a search
+ *   for the instantiations a type meets does: the one way a question is answered, never a second
+ *   search outside its entry.
  */
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
@@ -38,12 +38,14 @@ export function programRootGoals(checker: CheckerContext, searches: RootGoals): 
   const traits = new KeptGoals(checker, {
     name: 'root trait goals',
     search: searches.witnesses,
+    meetsNothing: undefined,
     keyOf: ({ type, constraint, onValues }: TraitGoal) =>
       `${onValues ? 'values ' : ''}${goalKey(typeKeys, type, constraint, key)}`,
   });
   const structs = new KeptGoals(checker, {
     name: 'root struct goals',
     search: searches.structMet,
+    meetsNothing: false,
     keyOf: ({ type, model }: StructGoal) => goalKey(typeKeys, type, model, key),
   });
   return {
@@ -95,6 +97,8 @@ interface Asked<Goal> {
 interface KindOfGoal<Goal, Found> {
   readonly name: string;
   readonly search: (site: UseSite, goal: Goal) => Found;
+  /** What a goal reached again while it is searched finds: nothing more. */
+  readonly meetsNothing: Found;
   readonly keyOf: (goal: Goal) => string;
 }
 
@@ -110,6 +114,7 @@ class KeptGoals<Goal, Found> {
     this.#goals = checker.entries.table({
       name: kind.name,
       compute: (_key, asked) => this.#searched(asked),
+      cyclic: { standIn: () => ({ found: kind.meetsNothing, reports: [] }) },
     });
   }
 
@@ -122,7 +127,7 @@ class KeptGoals<Goal, Found> {
       .map((each) => `${identityOf(each)} meets any `)
       .join('');
     const key = `${toHost ? 'host ' : ''}${meetingAny}${this.#kind.keyOf(goal)}`;
-    const searched = this.#goals.running(key) ? this.#searched(asked) : this.#goals.get(key, asked);
+    const searched = this.#goals.get(key, asked);
     for (const report of searched.reports) {
       site.report(report);
     }
