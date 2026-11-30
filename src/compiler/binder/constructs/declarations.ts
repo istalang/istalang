@@ -306,19 +306,24 @@ function typeParameterScope(
 
 function defineTypeParameters(binder: LocalBinder, parameters: TypeParameters, scope: Scope): void {
   const declared = typeParametersOf(parameters);
+  // A parameter's union and default name only the parameters before it (§8.1), as a statement
+  // names only the variables before it; constraints name them all (`T is Into<T>`).
   for (const parameter of declared) {
+    scope.expect(parameter.name.text);
+  }
+  for (const parameter of declared) {
+    const { memberOf, defaultType } = parameter;
+    if (memberOf !== undefined) {
+      binder.walk.type(binder, memberOf, scope);
+    }
+    if (defaultType !== undefined) {
+      binder.walk.type(binder, defaultType, scope);
+    }
     binder.declare(scope, parameter.name, typeEntity(binder.module, parameter), {
       convention: 'type',
     });
   }
   for (const parameter of declared) {
-    const { memberOf, constraints, defaultType } = parameter;
-    if (memberOf !== undefined) {
-      binder.walk.type(binder, memberOf, scope);
-    }
-    bindConstraints(binder, constraints, scope);
-    if (defaultType !== undefined) {
-      binder.walk.type(binder, defaultType, scope);
-    }
+    bindConstraints(binder, parameter.constraints, scope);
   }
 }

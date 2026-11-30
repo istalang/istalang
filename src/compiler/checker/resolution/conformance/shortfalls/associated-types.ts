@@ -21,6 +21,7 @@ import {
 import { typeText } from '../../../types/text/type-text.ts';
 import { constraintSubstitution } from '../../../types/traits/constraints/index.ts';
 import { requiredAssociatedTypes } from '../../../types/traits/constraints/required-members.ts';
+import { isSimpleKindBound } from '../../../types/traits/derived/data-kind.ts';
 import type { Constraint, Type } from '../../../types/type/index.ts';
 import { type Meets, structShortfall } from './index.ts';
 
@@ -84,8 +85,15 @@ function boundShortfall(
   const structs = bounds.structs.map((each) =>
     substituteStructConstraint(each, substitution, rules),
   );
-  return unmet !== undefined ||
-    structs.some((struct) => structShortfall(checker, associated, struct, meets) !== undefined)
-    ? `its associated type '${requirement.name.text}' (${typeText(associated)}) to be ${constraintSetText(bounds)}`
-    : undefined;
+  if (
+    unmet === undefined &&
+    structs.every((struct) => structShortfall(checker, associated, struct, meets) === undefined)
+  ) {
+    return;
+  }
+  const needed = `its associated type '${requirement.name.text}' (${typeText(associated)}) to be ${constraintSetText(bounds)}`;
+  // The kind bound is most often one nobody wrote (§8.2), so the way to widen it is named.
+  return unmet !== undefined && isSimpleKindBound(checker, unmet)
+    ? `${needed}; an associated type holds only simple data unless its bound allows more, as 'DataKind<"live" | "simple">' does`
+    : needed;
 }

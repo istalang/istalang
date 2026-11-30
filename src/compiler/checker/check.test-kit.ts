@@ -7,7 +7,7 @@
  */
 
 import { reportedIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
-import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
+import { type Diagnostic, isError } from '../../foundation/diagnostics/diagnostic.ts';
 import type { Persistence } from '../../foundation/language/well-known/marks.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { type Span, textOf } from '../../foundation/text/span.ts';
@@ -17,6 +17,8 @@ import type { ModuleId } from '../program/module-ids.ts';
 import { idOf } from '../program/program.test-kit.ts';
 import type { Program } from '../program/program.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
+import { extentIn, nodesUnder } from '../syntax/tree/traversal.ts';
+import { isWrittenType } from '../syntax/types/readings.ts';
 import type { Checker } from './check.ts';
 import { checkerDiagnostics } from './diagnostics/index.ts';
 import type { DecidedWording } from './diagnostics/patterns.ts';
@@ -55,11 +57,58 @@ export function decidedValuesOf(
   );
 }
 
+/** The codes `text` reports as module `main.ista`, each once, in order. */
+export function reportedCodes(text: string): readonly number[] {
+  return [...new Set(reported(text).codes)].sort((left, right) => left - right);
+}
+
 /** Everything reported for module `key` of `files`, beside the std modules. */
 export function reportedAt(key: string, files: Readonly<Record<string, string>>) {
   const program = stdProgramOf(files);
   checkedAfterStd(program);
   const { source, diagnostics } = diagnosedAt(program, key);
+  return reportedIn(source, diagnostics);
+}
+
+/**
+ * The written types of `text`, as `main.ista`, that check as the error type though nothing in it
+ * is reported as an error: the error type means a mistake already explained, so each is one that
+ * nobody was told of, and every consumer would stay silent about it.
+ */
+export function unexplainedErrorTypes(text: string): readonly string[] {
+  const program = stdProgramOf({ 'main.ista': text });
+  const checker = checkedAfterStd(program);
+  const { source, diagnostics } = diagnosedAt(program, 'main.ista');
+  const module = idOf('main.ista');
+  const tree = program.modules.get(module)?.tree;
+  if (tree === undefined || diagnostics.some(isError)) {
+    return [];
+  }
+  return nodesUnder(tree, tree.root)
+    .filter((node) => isWrittenType(node) && node.kind !== 'RestType')
+    .filter((node) => checker.lookup.typeOfNode(module, node)?.kind === 'error')
+    .map((node) => textOf(source, extentIn(tree, node)));
+}
+
+/**
+ * Everything reported for `text` as `main.ista` once each of its written types was resolved first,
+ * from the last to the first: what a module reports must not depend on the order its entries are
+ * asked in, so a cycle may be entered at any of them.
+ */
+export function reportedAskedBackwards(text: string) {
+  const program = stdProgramOf({ 'main.ista': text });
+  const checker = checkedAfterStd(program);
+  if (!(checker instanceof ProgramChecker)) {
+    return unreachable('checkProgram makes a ProgramChecker.');
+  }
+  const module = idOf('main.ista');
+  const tree = program.modules.get(module)?.tree;
+  for (const node of tree === undefined ? [] : nodesUnder(tree, tree.root).toReversed()) {
+    if (isWrittenType(node) && node.kind !== 'RestType') {
+      checker.resolveType(module, node);
+    }
+  }
+  const { source, diagnostics } = diagnosedAt(program, 'main.ista');
   return reportedIn(source, diagnostics);
 }
 

@@ -1,14 +1,18 @@
-# error: 5130 at 18:48
-# error: 5001 at 20:34
-# error: 2027 at 22:28
-# error: 5419 at 26:14
-# error: 5419 at 29:13
-# error: 5020 at 34:10
-# error: 5135 at 37:20
-# error: 5135 at 39:23
-# error: 5135 at 39:31
-# Member parameters (§8.1) take one member of their union, and type arguments in a pattern pick a
-# member of a union only (§11.3).
+# error: 5130 at 22:48
+# error: 5001 at 24:34
+# error: 2027 at 26:28
+# error: 5419 at 30:14
+# error: 5419 at 33:13
+# error: 5020 at 38:10
+# error: 4002 at 41:20
+# error: 4002 at 43:23
+# error: 5135 at 43:31
+# error: 4002 at 45:18
+# error: 4002 at 47:22
+# error: 4002 at 49:16
+# error: 4002 at 51:18
+# Member parameters (§8.1) take one member of their union, whose union and default name only the
+# parameters before them, and type arguments in a pattern pick a member of a union only (§11.3).
 
 type Status = "draft" | "sent" | "failed"
 struct Box<T> { value: T }
@@ -37,3 +41,11 @@ fn arity(x: Box<Int> | Box<String>) -> Int:
 fn selfMember<S in S>(s: S) -> String: s
 
 fn mutualMembers<A in B, B in A>(a: A) -> Int: 0
+
+fn reversed<K in K | "b">(k: K) -> Bool: "b" == k
+
+fn nested<K in Array<K> | "b">(k: K) -> Int: 0
+
+struct Own<T = T> { value: T }
+
+struct Later<A = B, B = Int> { a: A }

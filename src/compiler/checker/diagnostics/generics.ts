@@ -140,6 +140,11 @@ export const genericTemplates = {
     message: (type: string, field: string) =>
       `'${type}' would need endlessly many instantiations: its field '${field}' names it again, directly or not, with a type argument built from its own.`,
   },
+  associatedBoundCycle: {
+    code: 5137,
+    message: (name: string) =>
+      `The bound of '${name}' needs its own bound to be known: through 'Self', a bound names '${name}' only where nothing of it is read (§8.2).`,
+  },
   defaultCycle: {
     code: 5112,
     message: (name: string) => `A default value of '${name}' depends on '${name}' itself.`,

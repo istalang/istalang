@@ -4,68 +4,90 @@
  * any type the case matches. `Field<infer T>`, with `struct Field<T is Encodable>`, gives `T` the
  * constraint `Encodable` in the case's type, beside any written `infer T is C`.
  *
- * - The places are found in the pattern as resolved: each nominal type, alias spelling or `any`
- *   constraint holding the variable as an argument gives its parameter's constraints, substituted
- *   for the arguments written beside it.
- * - A struct case's entries are walked alike: an exact type, or a trait an entry must meet.
+ * - The places are read from the pattern as written, never from the type match it is part of:
+ *   the match's own derivation asks for these constraints, so reading it would ask for itself.
+ * - Each named type written with the variable as an argument, its `infer` or a later bare use,
+ *   gives its declaration's parameter constraints, substituted for the arguments written beside
+ *   it. A nominal type, an alias, an `any` constraint's trait and a struct case's entries are all
+ *   written as named types, so one walk finds them.
+ * - An alias's body adds nothing: it is checked against the alias's own constraints (5101), so
+ *   they entail what the body would imply.
  */
 
+import type { ModuleId } from '../../../../program/module-ids.ts';
 import {
+  isGenericDeclaration,
   type TypeParameter,
   typeParametersOf,
 } from '../../../../syntax/declarations/type-parameters.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../../syntax/tree/index.ts';
-import { parentOf } from '../../../../syntax/tree/traversal.ts';
+import { nodesUnder, parentOf } from '../../../../syntax/tree/traversal.ts';
+import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { substituteStructConstraint } from '../../../types/parts/struct-constraint.ts';
 import { substituteConstraint, substitutionFor } from '../../../types/parts/substitution.ts';
-import type {
-  ConstraintSet,
-  StructConstraintModel,
-} from '../../../types/type/fields/struct-constraint-model.ts';
-import type { Constraint, Type } from '../../../types/type/index.ts';
-import { typeChildren } from '../../../types/type/type-children.ts';
-
-/** A declaration's parameter list and the arguments a use gives it. */
-interface Use {
-  readonly parameters: Parameters<typeof typeParametersOf>[0];
-  readonly arguments: readonly Type[];
-}
+import type { ConstraintSet } from '../../../types/type/fields/struct-constraint-model.ts';
+import { parameterType } from '../../../types/type/index.ts';
+import { namedPathOf } from '../../../types/written/names/named-paths.ts';
 
 /** The constraints `parameter`, an `infer` variable, carries from where it stands; else none. */
 export function impliedConstraints(
   checker: CheckerContext,
-  tree: SyntaxTree,
+  module: ModuleId,
   parameter: TypeParameter,
 ): ConstraintSet {
-  const pattern = casePatternOf(checker, tree, parameter);
-  if (pattern === undefined || pattern.kind === 'any') {
-    return { traits: [], structs: [] };
-  }
-  const uses = pattern.kind === 'type' ? usesIn(pattern.type) : usesInStruct(pattern.constraint);
-  const rules = checker.typeRules;
-  const traits: Constraint[] = [];
-  const structs: StructConstraintModel[] = [];
-  for (const use of uses) {
-    const substitution = substitutionFor(use.parameters, use.arguments);
-    typeParametersOf(use.parameters).forEach((declared, index) => {
-      const argument = use.arguments[index];
-      if (argument?.kind !== 'parameter' || argument.declaration !== parameter) {
-        return;
-      }
-      for (const constraint of checker.constraintsOf(declared)) {
-        traits.push(substituteConstraint(constraint, substitution, rules));
-      }
-      for (const struct of checker.structConstraintsOf(declared)) {
-        structs.push(substituteStructConstraint(struct, substitution, rules));
-      }
-    });
-  }
-  return { traits, structs };
+  const tree = checker.inputs.treeOf(module);
+  const pattern = casePatternOf(tree, parameter);
+  const each = (pattern === undefined ? [] : nodesUnder(tree, pattern)).map((node) =>
+    node.kind === 'NamedType' ? constraintsAt(checker, module, node, parameter) : nothing,
+  );
+  return {
+    traits: each.flatMap(({ traits }) => traits),
+    structs: each.flatMap(({ structs }) => structs),
+  };
 }
 
-/** The resolved pattern of the case whose pattern declares `parameter`; undefined elsewhere. */
-function casePatternOf(checker: CheckerContext, tree: SyntaxTree, parameter: TypeParameter) {
+const nothing: ConstraintSet = { traits: [], structs: [] };
+
+/** What `node` constrains `parameter` to where it is written as one of `node`'s arguments. */
+function constraintsAt(
+  checker: CheckerContext,
+  module: ModuleId,
+  node: NamedType,
+  parameter: TypeParameter,
+): ConstraintSet {
+  const stands = (argument: TypeNode | undefined) =>
+    standsFor(checker, module, argument, parameter);
+  const declaration = node.typeArguments.some(stands)
+    ? constrainedBy(checker, module, node)
+    : undefined;
+  if (declaration === undefined) {
+    return nothing;
+  }
+  const written = node.typeArguments.map((argument) =>
+    stands(argument) ? parameterType(parameter) : checker.resolveType(module, argument),
+  );
+  const substitution = substitutionFor(declaration.typeParameters, written);
+  const rules = checker.typeRules;
+  const standing = typeParametersOf(declaration.typeParameters).filter((_, index) =>
+    stands(node.typeArguments[index]),
+  );
+  return {
+    traits: standing.flatMap((declared) =>
+      checker
+        .constraintsOf(declared)
+        .map((constraint) => substituteConstraint(constraint, substitution, rules)),
+    ),
+    structs: standing.flatMap((declared) =>
+      checker
+        .structConstraintsOf(declared)
+        .map((struct) => substituteStructConstraint(struct, substitution, rules)),
+    ),
+  };
+}
+
+/** The pattern of the case whose pattern declares `parameter`; undefined elsewhere. */
+function casePatternOf(tree: SyntaxTree, parameter: TypeParameter): SyntaxNode | undefined {
   if (parentOf(tree, parameter)?.kind !== 'InferType') {
     return;
   }
@@ -73,57 +95,29 @@ function casePatternOf(checker: CheckerContext, tree: SyntaxTree, parameter: Typ
   while (node !== undefined && node.kind !== 'TypeCase') {
     node = parentOf(tree, node);
   }
-  const typeCase = node;
-  const typeMatch = typeCase === undefined ? undefined : parentOf(tree, typeCase);
-  const alias = typeMatch === undefined ? undefined : parentOf(tree, typeMatch);
-  if (
-    typeCase?.kind !== 'TypeCase' ||
-    (alias?.kind !== 'TypeAliasDeclaration' && alias?.kind !== 'AssociatedType')
-  ) {
-    return;
-  }
-  return checker.typeMatches.typeMatchOf(alias)?.cases.find((each) => each.node === typeCase)
-    ?.pattern;
+  return node?.kind === 'TypeCase' ? node.pattern : undefined;
 }
 
-/** Every use in `type`, at any depth, giving a declaration's parameters their arguments. */
-function usesIn(type: Type): readonly Use[] {
-  const own: Use[] = [];
-  if (type.kind === 'nominal') {
-    own.push({
-      parameters: type.entity.declaration.typeParameters,
-      arguments: type.arguments,
-    });
-  }
-  if (type.alias?.kind === 'alias') {
-    own.push({
-      parameters: type.alias.declaration.typeParameters,
-      arguments: type.alias.arguments,
-    });
-  }
-  if (type.kind === 'any') {
-    own.push(...type.constraints.map(traitUse));
-  }
-  const spelled = type.alias?.kind === 'alias' ? type.alias.arguments : [];
-  return [...own, ...[...typeChildren(type), ...spelled].flatMap(usesIn)];
+/** The generic type, alias or trait `node` names, whose parameters constrain its arguments. */
+function constrainedBy(checker: CheckerContext, module: ModuleId, node: NamedType) {
+  const { entity, members } = namedPathOf(checker.bindings, module, node);
+  const declaration = members.length === 0 && entity?.kind === 'type' ? entity.declaration : null;
+  return declaration !== null && isGenericDeclaration(declaration) ? declaration : undefined;
 }
 
-/** Every use in a struct case's entries: their exact types and the traits they must meet. */
-function usesInStruct(model: StructConstraintModel): readonly Use[] {
-  const rules = [
-    ...model.named.map((entry) => entry.rule),
-    ...(model.others ? [model.others] : []),
-  ];
-  return rules.flatMap((rule) =>
-    rule.kind === 'type'
-      ? usesIn(rule.type)
-      : [
-          ...rule.traits.flatMap((trait) => [traitUse(trait), ...trait.arguments.flatMap(usesIn)]),
-          ...rule.structs.flatMap(usesInStruct),
-        ],
-  );
-}
-
-function traitUse(constraint: Constraint): Use {
-  return { parameters: constraint.trait.typeParameters, arguments: constraint.arguments };
+/** Whether the written argument `node` is `variable`: its `infer`, or a later bare use of it. */
+function standsFor(
+  checker: CheckerContext,
+  module: ModuleId,
+  node: TypeNode | undefined,
+  variable: TypeParameter,
+): boolean {
+  if (node?.kind === 'InferType') {
+    return node.parameter === variable;
+  }
+  if (node?.kind !== 'NamedType' || node.typeArguments.length > 0) {
+    return false;
+  }
+  const { entity, members } = namedPathOf(checker.bindings, module, node);
+  return members.length === 0 && entity?.kind === 'type' && entity.declaration === variable;
 }
