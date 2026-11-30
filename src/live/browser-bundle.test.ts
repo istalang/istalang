@@ -13,6 +13,7 @@ import { Rolldown } from 'tsdown';
 import { expect, it } from 'vitest';
 import { istaTextPlugin } from '../../scripts/ista-text-plugin.ts';
 import { slowTestTimeout } from '../../test/timeouts.ts';
+import { compareOrdered } from '../foundation/language/values/order.ts';
 
 const entry = fileURLToPath(new URL('program.ts', import.meta.url));
 
@@ -50,7 +51,7 @@ async function nodeBuiltinsReached(): Promise<readonly string[]> {
   // The bundler resolves imports as it generates the bundle.
   await bundle.generate({ format: 'esm' });
   await bundle.close();
-  return [...reached].toSorted((left, right) => left.localeCompare(right));
+  return [...reached].toSorted(compareOrdered);
 }
 
 it('needs of Node exactly the built-ins avsc requires', { timeout: slowTestTimeout }, async () => {

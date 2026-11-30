@@ -20,6 +20,7 @@
  *   jumps to; going on, it found none, and the register stays as it was.
  */
 
+import { compareOrdered } from '../../foundation/language/values/order.ts';
 import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { type Instruction, operandsOf, successorsOf } from '../instructions/instruction.ts';
@@ -39,7 +40,7 @@ type State = ReadonlySet<Leaving>;
 const interned = new Map<string, State>();
 
 function stateOf(leaving: Iterable<Leaving>): State {
-  const sorted = [...new Set(leaving)].toSorted((first, second) => first.localeCompare(second));
+  const sorted = [...new Set(leaving)].toSorted(compareOrdered);
   return memo(interned, sorted.join(), () => new Set(sorted));
 }
 

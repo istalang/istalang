@@ -12,6 +12,7 @@
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect } from 'vitest';
+import { compareOrdered } from '../../../src/foundation/language/values/order.ts';
 import { memo } from '../../../src/foundation/structures/memo/index.ts';
 import { type Ending, withoutEmpty } from '../../golden/observation.ts';
 import { runSuite } from '../../golden/pipeline/index.ts';
@@ -101,7 +102,7 @@ function written(): void {
       const kept = Object.entries(recorded).filter(([name]) => names.has(name) && !ran.has(name));
       const sorted = Object.fromEntries(
         [...kept, ...Object.entries(fresh)].toSorted(([first], [second]) =>
-          first.localeCompare(second),
+          compareOrdered(first, second),
         ),
       );
       writeFileSync(file, `${JSON.stringify(sorted, undefined, 2)}\n`);
