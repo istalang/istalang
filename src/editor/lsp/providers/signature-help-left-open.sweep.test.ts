@@ -20,6 +20,7 @@ import { slowTestTimeout } from '../../../../test/timeouts.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
+import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { signatureHelpAt } from '../../language-service/signatures/signature-help.ts';
 import { Workspace } from '../../language-service/workspace.ts';
 import { programDocuments as documents } from '../corpus-client.test-kit.ts';
@@ -69,7 +70,9 @@ describe('signature help over the corpus', () => {
     expect(argumentEnds.length).toBeGreaterThan(0);
     fc.assert(
       fc.property(fc.constantFrom(...argumentEnds), ({ module, end }) => {
-        const text = workspace.treeOf(module)?.source.text ?? '';
+        const text =
+          workspace.treeOf(module)?.source.text ??
+          unreachable(`The workspace holds no ${module}, which the corpus program does.`);
         expect(leftOpenMismatch(module, text, end)).toEqual([]);
       }),
       { numRuns: sampledCuts },
