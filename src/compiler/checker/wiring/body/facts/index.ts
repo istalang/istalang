@@ -63,6 +63,7 @@ const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
         units.writtenTypes.of(node, pass),
     instantiated: (writtenTypeOf, by) => readThrough(writtenTypeOf, by.concrete),
     joined: typesJoined,
+    listed: (answers) => everyDistinct(answers, sameNormalForm),
   },
   expectedOf: {
     at: (recorded, pass) => (site) =>

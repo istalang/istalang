@@ -36,7 +36,7 @@ import type { Identifier } from '../../syntax/tree/node.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
 import type { Variants } from '../contexts/narrowing-facts.ts';
 import type { Constraint, FieldMember, Type } from '../types/type/index.ts';
-import type { BodyFacts } from './body/checked-body.ts';
+import type { BodyFacts, WrittenType } from './body/checked-body.ts';
 import type { CheckedFunction } from './body/checked-function.ts';
 import type { FunctionNaming, ResolvedSite } from './calls/call-sites.ts';
 import type { ResolvedCall } from './calls/resolved-call.ts';
@@ -152,11 +152,12 @@ export interface LookupQueries {
 
 /**
  * The facts a body answers that tools also read once per pass, by the name they read every pass's
- * answer under: a function or a call, which passes don't join, and an expression's type, whose
- * passes each take members of their own.
+ * answer under: a function or a call, which passes don't join, and a type, an expression's or a
+ * written one, whose passes each take members of their own.
  */
 export const listedFacts = {
   typeOf: 'typesOf',
+  writtenTypeOf: 'writtenTypesOf',
   resolved: 'callsAt',
   functionValues: 'functionValuesAt',
   functionOf: 'functionsOf',
@@ -192,6 +193,8 @@ export const joinedFacts = [
 export interface ListedFacts {
   /** The types `expression` has: each distinct one a pass checked it as. */
   readonly typesOf: (expression: Expression) => readonly Type[];
+  /** The types the written type `node` denotes: each distinct one a pass resolved it to. */
+  readonly writtenTypesOf: (node: WrittenType) => readonly Type[];
   /** The functions `site` calls: each one a pass resolved it to. */
   readonly callsAt: (site: ResolvedSite) => readonly ResolvedCall[];
   /** The functions `naming` names as a value: each one a pass resolved it to. */

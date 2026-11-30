@@ -208,14 +208,17 @@ function expectedOfWritten(
 /**
  * The value the name `name` writes, `chain` holding it: the struct or variant literal it names
  * (`Ok‸{(v)}`, `Ok‸:`), whose type the tree holds as a written type, the call it is the callee of
- * (`Ok‸(v)`, `Ok‸<Int, String>(v)`), or the name itself.
+ * (`Ok‸(v)`, `Ok‸<Int, String>(v)`), the function it names given type arguments (`Ok‸<Int, String>`),
+ * or the name itself.
  */
 function valueNamedBy(chain: readonly SyntaxNode[], name: Identifier): Expression {
-  const type = holderIn(chain, name);
+  const holder = holderIn(chain, name);
   const holders = chain.slice(0, chain.indexOf(name)).reverse();
+  const applied = holder?.kind === 'TypeApplication' && holder.target === name ? holder : undefined;
   return (
-    (type === undefined ? undefined : literalNaming(holderIn(chain, type), type)) ??
+    (holder === undefined ? undefined : literalNaming(holderIn(chain, holder), holder)) ??
     callOfCallee(name, holders) ??
+    applied ??
     name
   );
 }

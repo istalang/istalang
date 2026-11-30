@@ -122,6 +122,7 @@ describe("completion at a struct literal's item offers `for` where a struct comp
     ['the last item in braces', '  Pair{first: 1, ‸}'],
     ['the only item in braces', '  Pair{‸}'],
     ["an indented value's last entry", '  const p: Pair =', '    first: 1', '    ‸', '  p'],
+    ["an anonymous struct's braces", '  const id = 1', '  const s = struct{id, ‸}', '  q'],
   ])('offers it at %s', (_place, ...lines) => {
     expect(offersFor({}, ...lines)).toBe(true);
   });
@@ -129,9 +130,26 @@ describe("completion at a struct literal's item offers `for` where a struct comp
   it.each<[string, { readonly trigger?: string }, ...string[]]>([
     ['an entry with entries below', {}, '  const p: Pair =', '    ‸', '    second: 2', '  p'],
     ['an item beside a spread', {}, '  Pair{...q, ‸}'],
+    ['an item after a comprehension', {}, '  Pair{for k, v in ...q: [k]: v, ‸}'],
+    ['an item after every field given', {}, '  Pair{first: 1, second: 2, ‸}'],
     ["an indented map's key", {}, '  const m: Map<String, Int> =', '    "a": 1', '    ‸', '  q'],
     ['an item its `{` asked for', { trigger: '{' }, '  Pair{‸}'],
   ])("doesn't offer it at %s", (_place, request, ...lines) => {
     expect(offersFor(request, ...lines)).toBe(false);
+  });
+
+  it('offers nothing after a struct comprehension, the last item', () => {
+    const declared = ['struct Pair:', '  first: Int', '  second: Int', 'fn t(q: Pair) -> Pair:'];
+    const braces = programAt(...declared, '  Pair{for K in keyof(Pair): [K]: 1, ‸}');
+    const indented = programAt(
+      ...declared,
+      '  const p: Pair =',
+      '    for K in keyof(Pair): [K]: 1',
+      '    ‸',
+      '  p',
+    );
+    for (const { program, module, offset } of [braces, indented]) {
+      expect(completionsAt(program, module, offset)).toEqual([]);
+    }
   });
 });
