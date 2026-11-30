@@ -142,6 +142,12 @@ describe('checking reports', () => {
       'Pair<Int>',
     ],
     [
+      'type arguments on an associated type its owner lacks, reported once, for the name',
+      'fn f() -> Int.Array<Int>: []',
+      reports.noAssociatedType,
+      'Array',
+    ],
+    [
       'a namespace called as a function',
       "import * as other from '/pkg/other.ista'\nfn f(): other()",
       reports.notCallable,
