@@ -263,3 +263,69 @@ This is still a second opinion. Check it yourself. The totality, `types/traits/f
   `expectedKey !== undefined`). It works because `fit(_, errorType)` is silent. One early dispatch
   after `keysOf` would say it in one line and leave the rest about real keys: settle the index for
   tools, then return `errorType` when `keys?.kind === 'error'`. Not blocking.
+
+---
+
+# Re-check: 19d7527cc (diff ca9329122..19d7527cc), `any(Named.Tagged)` (fuzz seed 707)
+
+```
+REVIEW: phase (Q163 follow-up)
+VERDICT: changes required (one new cascade; the fix belongs in namedPathOf)
+```
+
+This is still a second opinion. Check it yourself. I compared probes at ca9329122 and at HEAD.
+
+## Good
+
+- `resolveConstraint` now reads its path through `namedPathOf`, the reader `namedType` already uses,
+  instead of `entityOf(lastName(path))`. That is DRY. `any(Named.Tagged)` now reports 5102, there is
+  a test for it, and the unexplained error type is gone.
+
+## Must fix
+
+1. **New cascade: an unresolved module member is read as "an associated type past a name".**
+   `namedPathOf` puts every part after the last resolved one into `members`. After a *module*
+   entity, that part is a missing export the binder already reported (4009), not an associated
+   type. The new `members.length > 0 ⇒ notTrait` clause can't tell the two apart:
+   - `import * as json from '/std/json'\nfn f(x: any(json.Nope)) -> Int: 1` → ca9329122 `[4009]`,
+     HEAD `[4009, 5102]`
+   - the same with `any(time.Nope.Deeper)` → `[4009]` → `[4009, 5102]`
+
+   One representation, no punning: `members` means two things here. Fix it at the owner.
+   `namedPathOf` should not report members past a module entity (entity undefined, or a variant of
+   its own, for a path stopped at a module), so both consumers see "already reported". Don't add a
+   module check in `resolveConstraint`.
+
+## Pre-existing, same root (filed as debt)
+
+- Type position has the same cascade at base: `fn f(x: json.Nope) -> Int: 1` → `[4009, 5019]`
+  ("'json' is not a type"). The `namedPathOf` fix above removes it too, with no change to
+  `namedType`.
+
+## Nit
+
+- Two spellings of "cut short" now sit side by side: `resolveConstraint` uses `cutShort(node.path)`
+  and `namedType` uses `members.some(isMissingName)`. Once `namedPathOf` owns the path's meaning, it
+  could carry that too (No double standards).
+
+---
+
+# Re-check: 835661c4f (diff 19d7527cc..835661c4f)
+
+```
+REVIEW: phase (Q163 follow-up 2)
+VERDICT: approve
+```
+
+This is still a second opinion. Check it yourself. The totality and `types/written` tests pass
+(141/141).
+
+- **Fixed at the owner.** `namedPathOf` now gives "names nothing" for a path that runs past a
+  namespace. So `members` means only associated types, and every caller (resolve-type,
+  constraints, body-recursion, implied-constraints, pattern-forms, `namesBare`) already handled
+  `entity === undefined` as "reported elsewhere". `any(json.Nope)`, `any(json.Nope.Deeper)` and
+  `json.Nope` give `[4009]` (no extra 5102, and the older 5019 is gone too), and there are tests for
+  all three.
+- **Nit resolved.** "Cut short" is spelled `members.some(isMissingName)` in both readers.
+- **Nit, optional:** `name` is undefined exactly when `entity` is, so `resolve-type.ts` checks both,
+  which is redundant. Not blocking.
