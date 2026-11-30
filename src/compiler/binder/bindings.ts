@@ -124,7 +124,11 @@ export interface Bindings {
   readonly visibleAt: (module: ModuleId, offset: number) => ReadonlyMap<string, Entity>;
   /** A function set's overloads, the prelude's of the same name joined (§13.1). */
   readonly functionsNamed: (module: ModuleId, name: string) => readonly NamedFunction[];
-  /** The variants a bare name may denote; the expected type picks one (§5.3). */
+  /**
+   * Every variant of the program named as a bare name is, which the expected type picks one of
+   * (§5.3). Only an enum the name's module loads can be expected there, so a pick never reaches past
+   * what linking took the name for (`visibleAt`).
+   */
   readonly candidatesOf: (variants: VariantsEntity) => readonly VariantEntity[];
   /**
    * The variable the async function `node` of `module` holds its own call in (§16); undefined
