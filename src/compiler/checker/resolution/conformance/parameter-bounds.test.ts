@@ -78,7 +78,7 @@ describe('a member parameter in a trait bound', () => {
   });
 
   it('takes a member parameter of its union, which each instantiation makes one member', () => {
-    expect(codesOf('fn f<S in Status, T is Tagged<S>>(x: T, status: S) -> T: x')).toEqual([]);
+    expect(codesOf('fn f<S in Status, T is Tagged<S>>(x: T) -> T: x')).toEqual([]);
   });
 
   it('is met by a type meeting the trait for one of the members, as DataKind reads its union', () => {

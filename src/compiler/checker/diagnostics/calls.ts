@@ -225,7 +225,7 @@ export const callTemplates = {
   unstatedTypeParameter: {
     code: 5144,
     message: (parameter: string, name: string) =>
-      `'${name}' never names its type parameter '${parameter}', so no call can infer it, and what it stands for changes nothing '${name}' does: remove it, or name it where '${name}' takes or gives a value (§8.1).`,
+      `'${name}' names its type parameter '${parameter}' only where it declares it, so no call can infer it and no type argument changes what '${name}' does: remove it, or name it where '${name}' takes or gives a value (§8.1).`,
   },
   severalMembersArgument: {
     code: 5130,

@@ -1,27 +1,27 @@
 /**
- * A function names each of its type parameters (§8.1): in its signature, where a call infers it, or
- * in its body, its defaults or its annotations, where what it stands for changes what the function
- * does, as a static call `T.parse(text)` does. A transient variable in its body uses every one: each
- * instance holds its own (§7.1), so the type arguments tell the calls sharing one apart. One named
- * nowhere but its own declaration, its constraints included, changes nothing, so it is refused
- * where it is declared.
- *
- * Naming is read off the tree, each name bound to the parameter (the binder's), so a nested
- * function's own parameter of the same name is no use of it.
+ * A function names each of its type parameters somewhere but that parameter's own declaration, its
+ * name, constraints and default (§8.1): in its signature, where a call infers it, in another type
+ * parameter's constraint or default, which it decides, or in its body, its defaults or its
+ * annotations, where what it stands for changes what the function does, as a static call
+ * `T.parse(text)` does. A transient variable in its body uses every one: each instance holds its
+ * own (§7.1), so the type arguments tell the calls sharing one apart. One named only in its own
+ * declaration, as a parameter only its own constraint names is, changes nothing, so it is refused
+ * where it is declared. Naming is read off the tree, each name bound to the parameter (the
+ * binder's).
  */
 
+import { namesTypeParameter } from '../../../../binder/entities/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import {
   type TypeParameter,
   typeParametersOf,
 } from '../../../../syntax/declarations/type-parameters.ts';
-import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import { childrenOf, nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 
-/** Reports each of `declaration`'s type parameters it names nowhere (the banner). */
+/** Reports each of `declaration`'s type parameters it names only in its own declaration. */
 export function checkStatedTypeParameters(
   checker: CheckerContext,
   module: ModuleId,
@@ -31,9 +31,12 @@ export function checkStatedTypeParameters(
   if (parameters.length === 0) {
     return;
   }
-  const named = namedTypeParameters(checker, module, declaration);
+  const naming = namingIn(checker, module, declaration);
+  if (naming.transient) {
+    return;
+  }
   for (const parameter of parameters) {
-    if (!named.has(parameter)) {
+    if (!naming.named.has(parameter)) {
       const { name } = parameter;
       const diagnostic = checkerDiagnostics.unstatedTypeParameter;
       checker.report(module, diagnostic(name.span, name.text, declaration.name.text));
@@ -42,26 +45,27 @@ export function checkStatedTypeParameters(
 }
 
 /**
- * The type parameters a name in `declaration` binds to, outside its own type parameter list; all
- * of them where it holds a transient variable.
+ * The type parameters a name in `declaration` binds to, outside each one's own declaration, and
+ * whether it holds a transient variable, which uses them all.
  */
-function namedTypeParameters(
+function namingIn(
   checker: CheckerContext,
   module: ModuleId,
   declaration: FunctionDeclaration,
-): ReadonlySet<TypeParameter> {
+): { readonly named: ReadonlySet<TypeParameter>; readonly transient: boolean } {
   const tree = checker.inputs.treeOf(module);
-  const declaring = new Set<SyntaxNode>(declaration.typeParameters);
   const named = new Set<TypeParameter>();
-  const naming = childrenOf(tree, declaration).filter((child) => !declaring.has(child));
-  for (const node of naming.flatMap((child) => nodesUnder(tree, child))) {
-    if (node.kind === 'VariableDeclaration' && node.isTransient) {
-      return new Set(typeParametersOf(declaration.typeParameters));
-    }
-    const entity = node.kind === 'Identifier' ? checker.bindings.entityOf(module, node) : undefined;
-    if (entity?.kind === 'type' && entity.declaration.kind === 'TypeParameter') {
-      named.add(entity.declaration);
+  for (const child of childrenOf(tree, declaration)) {
+    for (const node of nodesUnder(tree, child)) {
+      if (node.kind === 'VariableDeclaration' && node.isTransient) {
+        return { named, transient: true };
+      }
+      const entity =
+        node.kind === 'Identifier' ? checker.bindings.entityOf(module, node) : undefined;
+      if (namesTypeParameter(entity) && entity.declaration !== child) {
+        named.add(entity.declaration);
+      }
     }
   }
-  return named;
+  return { named, transient: false };
 }
