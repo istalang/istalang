@@ -19,7 +19,7 @@ import type { Program } from '../program/program.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import type { Declaration } from '../syntax/declarations/index.ts';
 import { isModuleDirective } from '../syntax/declarations/module-directives.ts';
-import type { SyntaxTree } from '../syntax/tree/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../syntax/tree/index.ts';
 import { extentIn, nodesUnder } from '../syntax/tree/traversal.ts';
 import { isWrittenType } from '../syntax/types/readings.ts';
 import type { Checker } from './check.ts';
@@ -185,8 +185,14 @@ export function reportedAskedBackwards(text: string) {
   }
   const module = idOf('main.ista');
   const tree = program.modules.get(module)?.tree;
+  // A node naming a trait is a constraint, never resolved as a type: only the types are asked.
+  const namesTrait = (node: SyntaxNode) => {
+    const entity =
+      node.kind === 'NamedType' ? namedPathOf(checker.bindings, module, node).entity : undefined;
+    return entity?.kind === 'type' && entity.declaration.kind === 'TraitDeclaration';
+  };
   for (const node of tree === undefined ? [] : nodesUnder(tree, tree.root).toReversed()) {
-    if (isWrittenType(node) && node.kind !== 'RestType') {
+    if (isWrittenType(node) && node.kind !== 'RestType' && !namesTrait(node)) {
       checker.resolveType(module, node);
     }
   }

@@ -125,12 +125,12 @@ describe('checking is total', () => {
     expect(reported('const one: (Int,) =\nconst back: Int = one').codes).toEqual([2010]);
   });
 
-  it.each(['type A = B\ntype B = A\n'])(
-    'reports alike in whatever order its types are asked: %#',
-    (text) => {
-      expect(reportedAskedBackwards(text)).toEqual(reported(text));
-    },
-  );
+  it.each([
+    'type A = B\ntype B = A\n',
+    'trait Show { fn show(self: Self) -> String }\nfn f<T is Show>(t: T, s: any(Show)) -> String: t.show()\n',
+  ])('reports alike in whatever order its types are asked: %#', (text) => {
+    expect(reportedAskedBackwards(text)).toEqual(reported(text));
+  });
 
   it.each([
     {
