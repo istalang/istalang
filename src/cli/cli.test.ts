@@ -3,9 +3,11 @@
  * behaviour, and once through the `ista` executable to cover the process boundary.
  */
 
+import { execFileSync } from 'node:child_process';
 import { chmodSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { tempProject as project } from '../project/project.test-kit.ts';
 import { builtCli, ista, istaProcess } from './cli.test-kit.ts';
@@ -13,6 +15,9 @@ import { builtCli, ista, istaProcess } from './cli.test-kit.ts';
 const summaryOfOneError = /1 error, 0 warnings\.\n$/u;
 const otherPeoplesCode = /node_modules|vendor|hidden/u;
 const versionNumber = /^\d+\.\d+\.\d+/u;
+/** What only one command's action runs, in the build (cli.ts). */
+const commandSubsystems =
+  /\/dist\/(?:editor\/|runtime\/host\/index\.js|runtime\/testing\/|stdlib\/.*natives\.js)/u;
 
 const valid = {
   'main.ista':
@@ -119,5 +124,21 @@ describe('ista', () => {
     const run = istaProcess(project({ 'main.ista': 'fn f(: 1\n' }), 'check');
     expect(run.code).toBe(1);
     expect(run.out).toContain('main.ista:1:');
+  });
+
+  it("loads no language server, runtime or std natives until a command's action needs them", () => {
+    const listing = [
+      "import { registerHooks } from 'node:module';",
+      'const loaded = [];',
+      'registerHooks({ load: (url, context, next) => { loaded.push(url); return next(url, context); } });',
+      `await import(${JSON.stringify(new URL('cli.js', pathToFileURL(builtCli)).href)});`,
+      'process.stdout.write(JSON.stringify(loaded));',
+    ].join('\n');
+    const loaded: readonly string[] = JSON.parse(
+      execFileSync(process.execPath, ['--input-type=module', '--eval', listing], {
+        encoding: 'utf8',
+      }),
+    );
+    expect(loaded.filter((url) => commandSubsystems.test(url))).toEqual([]);
   });
 });

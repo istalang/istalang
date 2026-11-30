@@ -188,6 +188,9 @@
       "src/runtime/program.ts",
       // The std's ModuleLoader, through which project/ and the server load the std.
       "src/stdlib/stdlib-loader.ts",
+      // The std natives table, for every app that runs a program: live/, and `ista run` and `ista test`
+      // through the import their actions make (cli.ts), which the scan doesn't count.
+      "src/stdlib/natives.ts",
       // The language service's entry (architecture, workspace contract).
       "src/editor/language-service/workspace.ts"
     ],

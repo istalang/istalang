@@ -8,12 +8,6 @@
  */
 
 import { finished } from 'node:stream/promises';
-import {
-  createConnection,
-  StreamMessageReader,
-  StreamMessageWriter,
-} from 'vscode-languageserver/node';
-import { serveLanguage } from '../../editor/lsp/server.ts';
 import { type CommandDefinition, exitCodes } from '../command.ts';
 
 export const defineLspCommand: CommandDefinition = (cli, { environment, exitWith }) => {
@@ -22,6 +16,11 @@ export const defineLspCommand: CommandDefinition = (cli, { environment, exitWith
     .description('run the language server over standard input and output')
     .option('--stdio', 'use standard input and output, the only transport')
     .action(async () => {
+      const [{ createConnection, StreamMessageReader, StreamMessageWriter }, { serveLanguage }] =
+        await Promise.all([
+          import('vscode-languageserver/node'),
+          import('../../editor/lsp/server.ts'),
+        ]);
       const { input, output } = environment.stdio;
       serveLanguage(
         createConnection(new StreamMessageReader(input), new StreamMessageWriter(output)),

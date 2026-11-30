@@ -20,8 +20,7 @@ import { packageRootOf } from '../../project/package-root.ts';
 import { loadProject } from '../../project/project.ts';
 import { findSources } from '../../project/sources.ts';
 import { realTime } from '../../runtime/clock.ts';
-import { runTests, type TestReport } from '../../runtime/testing/run-tests.ts';
-import { stdNatives } from '../../stdlib/natives.ts';
+import type { TestReport } from '../../runtime/testing/run-tests.ts';
 import {
   type CliEnvironment,
   type CommandDefinition,
@@ -89,6 +88,10 @@ export async function testModules(
     }
     return exitCodes.problems;
   }
+  const [{ runTests }, { stdNatives }] = await Promise.all([
+    import('../../runtime/testing/run-tests.ts'),
+    import('../../stdlib/natives.ts'),
+  ]);
   const counts = { passed: 0, failed: 0, skipped: 0 };
   for await (const report of runTests(encodeDefinition(compiled.definition), {
     natives: stdNatives,

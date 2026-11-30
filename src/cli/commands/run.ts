@@ -24,13 +24,12 @@ import { resolve } from 'node:path';
 import { FormatError } from '../../definition/formats/format.ts';
 import { realTime } from '../../runtime/clock.ts';
 import type { HostReports } from '../../runtime/host/binding.ts';
-import { createRuntime, type Runtime } from '../../runtime/host/index.ts';
+import type { Runtime } from '../../runtime/host/index.ts';
 import type { DeployedProgram } from '../../runtime/host/programs.ts';
 import type { Advanced } from '../../runtime/instance-state.ts';
 import { seedBytes } from '../../runtime/random-draws.ts';
 import { Refusal } from '../../runtime/refusal.ts';
 import { type InstanceStore, memoryStore } from '../../runtime/store.ts';
-import { stdNatives } from '../../stdlib/natives.ts';
 import {
   type CliEnvironment,
   type CommandDefinition,
@@ -78,6 +77,10 @@ async function run(
       ? memoryStore()
       : directoryStore(resolve(environment.cwd, options.store));
   const reports = errorStreamReports(environment);
+  const [{ createRuntime }, { stdNatives }] = await Promise.all([
+    import('../../runtime/host/index.ts'),
+    import('../../stdlib/natives.ts'),
+  ]);
   const runtime = createRuntime({
     natives: stdNatives,
     store,

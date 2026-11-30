@@ -31,7 +31,13 @@ import { stringNatives } from './sequence.ts';
 
 const optionalIntKey = knownTypeKey(wellKnown.optional, 'Int');
 
-const graphemeSegmenter = new Intl.Segmenter('und', { granularity: 'grapheme' });
+let segmenter: Intl.Segmenter | undefined;
+
+/** The grapheme segmenter, built on first use: building one costs milliseconds every run would pay. */
+function graphemeSegmenter(): Intl.Segmenter {
+  segmenter ??= new Intl.Segmenter('und', { granularity: 'grapheme' });
+  return segmenter;
+}
 
 export const stringsNatives = (keys: NativeKeys): Natives<NativeContext> => ({
   ...stringNatives(keys),
@@ -51,7 +57,7 @@ export const stringsNatives = (keys: NativeKeys): Natives<NativeContext> => ({
   [keys.of('toUpperCase', 'String')]: ([s]) => text(s).toUpperCase(),
   [keys.of('toLowerCase', 'String')]: ([s]) => text(s).toLowerCase(),
   [keys.of('graphemes', 'String')]: ([s]) =>
-    arrayOf([...graphemeSegmenter.segment(text(s))].map(({ segment }) => segment)),
+    arrayOf([...graphemeSegmenter().segment(text(s))].map(({ segment }) => segment)),
   [keys.of('utf16Length', 'String')]: ([s]) => BigInt(text(s).length),
   [keys.of('_find', 'String', 'String', 'Int')]: ([s, search, offset]) =>
     BigInt(text(s).indexOf(text(search), Number(int(offset)))),
