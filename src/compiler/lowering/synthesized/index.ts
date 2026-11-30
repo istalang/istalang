@@ -203,13 +203,16 @@ export class SynthesizedCode implements CodeContext {
 
   /** The finished entry, named and placed by `header`. */
   entry(header: EntryHeader): CodeFunction {
-    return codeEntry(this.code, {
-      header,
-      mode: this.mode,
-      parameters: this.parameters.map(() => ({ hasDefault: false })),
-      captures: this.captures.length,
-      tree: this.tables.treeAt(header.module),
-      span: this.span,
-    });
+    return codeEntry(
+      this.code,
+      {
+        header,
+        mode: this.mode,
+        parameters: this.parameters.map(() => ({ hasDefault: false })),
+        captures: this.captures.length,
+        span: this.span,
+      },
+      this.tables,
+    );
   }
 }

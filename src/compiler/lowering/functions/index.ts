@@ -39,7 +39,6 @@ import { noSubstitution, type Substitution } from '../../checker/types/parts/sub
 import type { Type } from '../../checker/types/type/index.ts';
 import { literalType } from '../../checker/types/type/literals.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
-import { programModule } from '../../program/modules.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { ContextConstantDeclaration } from '../../syntax/declarations/index.ts';
 import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';
@@ -326,14 +325,17 @@ class FunctionLowering implements EntryContext {
   /** The finished entry, taking `parameters`. */
   #entry(parameters: readonly EntryParameter[]): CodeFunction {
     const { header, mode, captures } = this.frame;
-    return codeEntry(this.code, {
-      header,
-      mode,
-      parameters,
-      captures: captures.length,
-      tree: programModule(this.checker.program, this.module).tree,
-      span: this.frame.function.span,
-    });
+    return codeEntry(
+      this.code,
+      {
+        header,
+        mode,
+        parameters,
+        captures: captures.length,
+        span: this.frame.function.span,
+      },
+      this.tables,
+    );
   }
 
   constant(value: Value, type: Type, span: AnchoredSpan): Register {
