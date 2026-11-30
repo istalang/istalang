@@ -62,6 +62,22 @@ const madeLine = /^at \S*made \(\S+:5:3\)$/u;
 const mainLine = /^at \S*main\._main \(\S+:10:3\)$/u;
 const mainMatchLine = /^at \S*main\._main \(\S+:10:9\)$/u;
 
+/**
+ * A function value widened to a wider type, whose call goes through its synthesized wrapping entry;
+ * `main` continues at line 7.
+ */
+const widened = [
+  'fn failure(x: Int?) -> String:',
+  '  Error{message: "m", code: "c"}.trace',
+  '',
+  'fn traced() -> String?:',
+  '  const call: fn(Int) -> String? = failure',
+  '  call(1)',
+].join('\n');
+
+/** `failure`'s frame at the literal, then `traced`'s at the call through the widened value. */
+const widenedLines = [/^at \S*failure \(\S+:2:3\)$/u, /^at \S*traced \(\S+:6:3\)$/u];
+
 /** What `main` gave, one trace line per item; a non-string outcome as its own single item. */
 function linesOf(outcome: unknown): readonly unknown[] {
   return typeof outcome === 'string' ? outcome.split('\n') : [outcome];
@@ -72,6 +88,14 @@ describe("an Error's trace", () => {
     expect(linesOf(await mainGives('String', 'traced()', declarations))).toEqual(
       frameLines.map((line) => expect.stringMatching(line)),
     );
+  });
+
+  it('built through a widened function value, shows no frame of its wrapping entry', async () => {
+    expect(linesOf(await mainGives('String?', 'traced()', widened))).toEqual([
+      ...widenedLines.map((line) => expect.stringMatching(line)),
+      expect.stringMatching(mainLine),
+      expect.stringMatching(liveMainLine),
+    ]);
   });
 
   it("built in a default, starts at the default's line, as a panic there would", async () => {
