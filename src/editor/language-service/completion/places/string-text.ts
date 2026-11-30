@@ -6,6 +6,7 @@
  */
 
 import type { StringLiteral } from '../../../../compiler/syntax/expressions/literals/literals.ts';
+import { rawStringDelimiter } from '../../../../compiler/syntax/tokens/index.ts';
 import type { SyntaxTree } from '../../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -24,9 +25,12 @@ export function offerStringText(cursor: Cursor, place: Place): readonly Candidat
   });
 }
 
-/** Where the text of `literal` in `tree` starts: right after its one-character opening quote. */
+/** Where the text of `literal` in `tree` starts: right after its quote, or a raw String's `"""`. */
 export function literalTextStart(tree: SyntaxTree, literal: StringLiteral): number {
-  return spanIn(tree, literal.span).start + 1;
+  const { start } = spanIn(tree, literal.span);
+  return (
+    start + (tree.source.text.startsWith(rawStringDelimiter, start) ? rawStringDelimiter.length : 1)
+  );
 }
 
 /** Where the text a String literal's place offers starts: its literal's text, the whole of it. */
