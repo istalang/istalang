@@ -47,8 +47,7 @@ export function checkIndex(context: BodyContext, node: Index, expected: Type | u
   };
   // Keys read through a mistake are the error type, which takes any key silently.
   const keys = rules.keysOf(container, []);
-  const byKey = keys !== undefined;
-  const indexed = byKey && declaresIndex(context, container);
+  const indexed = keys !== undefined && keys.kind !== 'error' && declaresIndex(context, container);
   const expectedKey =
     keys === undefined || selected.storage === undefined ? keys : aliasedAs(keys, selected);
   const key = context.settled(node.index, indexed ? undefined : expectedKey);
@@ -59,7 +58,7 @@ export function checkIndex(context: BodyContext, node: Index, expected: Type | u
   if (stoppedByKey !== undefined) {
     return stoppedByKey;
   }
-  if (byKey && rules.isKeyOf(key, container)) {
+  if (keys !== undefined && rules.isKeyOf(key, container)) {
     context.recordKey(node.index, selected);
     context.fieldReads.record(node, keyedFieldRead(context.checker, container, key));
     return keyedFieldType(rules, container, key);
