@@ -67,6 +67,14 @@ function needsNumericContext(bound: LowerBound, target: Type, view: SettlingView
   return !view.fits({ type: base }, target) && view.fits({ type: base, numeric: source }, target);
 }
 
+/**
+ * Whether `key` is an expression's placeholder, standing for a value an expression produces; an
+ * expected field shape guides construction but produces no value of its own.
+ */
+function producesValue(key: OpenKey): boolean {
+  return key.kind === 'Variable' && key.origin.of === 'expression';
+}
+
 /** The producer variables that supplied the pending numbers of a branch used in another join. */
 function* pendingBelow(key: OpenKey, view: SettlingView): Generator<OpenKey> {
   const pending = [...view.relatedOf(key).below];
@@ -74,8 +82,7 @@ function* pendingBelow(key: OpenKey, view: SettlingView): Generator<OpenKey> {
   for (let child = pending.pop(); child !== undefined; child = pending.pop()) {
     if (
       !seen.has(child) &&
-      child.kind === 'Variable' &&
-      child.origin.of === 'expression' &&
+      producesValue(child) &&
       view.boundsOf(child).lower.some((bound) => numericEvidence(bound, view.rules) !== undefined)
     ) {
       seen.add(child);
@@ -91,10 +98,10 @@ export function constructionVariable(key: OpenKey | undefined): Variable | undef
   if (key?.kind !== 'Variable') {
     return undefined;
   }
-  const { origin } = key;
-  if (origin.of === 'expression') {
+  if (producesValue(key)) {
     return key;
   }
+  const { origin } = key;
   if (origin.of !== 'parameter' || origin.site.kind !== 'at') {
     return undefined;
   }

@@ -34,6 +34,7 @@ import {
   nominalType,
   type ParameterKey,
   type ParameterSlot,
+  standingParameter,
   type Type,
   type TypeParameterType,
   type UnionType,
@@ -388,8 +389,8 @@ export function parameterText(type: TypeParameterType): string {
  * expression's as `_`, an argument no type of its own is known for.
  */
 function variableText({ variable, within }: VariableType): string {
-  const { origin } = variable;
-  return origin.of === 'parameter' ? keyedText(origin.standing, within, variable) : '_';
+  const standing = standingParameter(variable);
+  return standing === undefined ? '_' : keyedText(standing, within, variable);
 }
 
 /**
