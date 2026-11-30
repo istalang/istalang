@@ -12,7 +12,7 @@
  * fields alone. Braces after a variant's name build nothing, a variant
  * being built by its call (§5.3), so they offer no field. A visible variable named like a field
  * not given yet is offered too, as the shorthand writing both (`Pair{first}`); the leading spread
- * only where it may stand, as the first item.
+ * and a struct comprehension's `for` only where they may stand, the first item and the last.
  */
 
 import { nameableField } from '../../../../compiler/checker/surface/fields/checked-keys.ts';
@@ -29,6 +29,7 @@ import type {
 } from '../../../../compiler/syntax/expressions/structs/index.ts';
 import { itemName } from '../../../../compiler/syntax/expressions/structs/index.ts';
 import type { Token } from '../../../../compiler/syntax/tokens/index.ts';
+import { structComprehensionOpener } from '../../../../compiler/syntax/tokens/words/grammar-words.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
@@ -38,6 +39,7 @@ import type { Candidate } from '../candidate.ts';
 import type { Cursor } from '../cursor.ts';
 import { visibleNames } from '../visible.ts';
 import { expressionCandidates } from './grammar/expression.ts';
+import { wordCandidates } from './grammar/words.ts';
 
 /**
  * Where a field's name is written in a struct literal: right after the literal's own
@@ -164,7 +166,13 @@ export function offerLiteralFields(cursor: Cursor, place: LiteralFieldPlace): re
   const fields =
     built === undefined || !isFieldsLiteral(built) ? [] : (body?.literalFieldsOf(built) ?? []);
   const startsItems = first && (opens || literal.kind === 'IndentedValue');
-  return literalItems(cursor, place, { fields, others, startsItems });
+  const start = cursor.name?.span.start ?? cursor.offset;
+  const endsItems = items.every(
+    (each) => each === item || spanIn(cursor.tree, each.span).start < start,
+  );
+  const spreads = items.some((each) => each !== item && each.kind === 'Spread');
+  const comprehends = endsItems && !spreads;
+  return literalItems(cursor, place, { fields, others, startsItems, comprehends });
 }
 
 function isFieldItem(item: FieldsLiteral['items'][number] | IndentedEntry): item is FieldItem {
@@ -193,18 +201,22 @@ interface LiteralItemSlot {
   readonly others: readonly (Identifier | undefined)[];
   /** Whether it is the first item, where the leading spread may stand. */
   readonly startsItems: boolean;
+  /**
+   * Whether it is the last item, beside no spread, where a struct comprehension may stand (§5.2).
+   */
+  readonly comprehends: boolean;
 }
 
 /**
  * The candidates for an item of a literal building `fields`: those its `others` don't give, each
  * after a variable that would write it as shorthand; the leading spread where a struct literal's
- * first item stands; and, after the `{` of a struct literal building one field, invoked, the values
- * it may take unnamed.
+ * first item stands; and, invoked, the `for` of a struct comprehension where it may stand, and,
+ * after the `{` of a struct literal building one field, the values it may take unnamed.
  */
 function literalItems(
   cursor: Cursor,
   place: LiteralFieldPlace,
-  { fields, others, startsItems }: LiteralItemSlot,
+  { fields, others, startsItems, comprehends }: LiteralItemSlot,
 ): readonly Candidate[] {
   const variables = visibleNames(cursor, (entity) => entity.kind === 'variable');
   const given = new Set(others.map((named) => fields[itemField(named, fields)]));
@@ -214,10 +226,13 @@ function literalItems(
       ...variables.filter((variable) => variable.name === field.name),
       { name: field.name, subject: { kind: 'field', field } },
     ]);
-  const takesValue = place.opens && fields.length === 1 && cursor.trigger === undefined;
+  const invoked = cursor.trigger === undefined;
+  const takesValue = place.opens && fields.length === 1 && invoked;
   const values = takesValue ? expressionCandidates(cursor, place) : [];
   const spreads = startsItems && fields.length > 0;
-  return [...offered, ...(spreads ? [spread] : []), ...values];
+  const comprehension =
+    comprehends && fields.length > 0 && invoked ? wordCandidates([structComprehensionOpener]) : [];
+  return [...offered, ...(spreads ? [spread] : []), ...comprehension, ...values];
 }
 
 /** The leading spread, `...value`, which only the first item may be (§3.1). */

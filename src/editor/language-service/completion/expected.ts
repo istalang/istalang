@@ -24,6 +24,7 @@ import type { Type } from '../../../compiler/checker/types/type/index.ts';
 import { membersOf } from '../../../compiler/checker/types/type/index.ts';
 import { literalText } from '../../../compiler/checker/types/type/literals.ts';
 import { enumsExpected } from '../../../compiler/checker/types/written/names/named-types.ts';
+import { callOfCallee } from '../../../compiler/syntax/expressions/calls/readings.ts';
 import type { Expression } from '../../../compiler/syntax/expressions/index.ts';
 import { literalNaming } from '../../../compiler/syntax/expressions/structs/built-types.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
@@ -205,12 +206,18 @@ function expectedOfWritten(
 }
 
 /**
- * The value the name `name` writes, `chain` holding it: the name itself, or the struct or variant
- * literal it names (`Ok‸{(v)}`, `Ok‸:`), whose type the tree holds as a written type.
+ * The value the name `name` writes, `chain` holding it: the struct or variant literal it names
+ * (`Ok‸{(v)}`, `Ok‸:`), whose type the tree holds as a written type, the call it is the callee of
+ * (`Ok‸(v)`, `Ok‸<Int, String>(v)`), or the name itself.
  */
 function valueNamedBy(chain: readonly SyntaxNode[], name: Identifier): Expression {
   const type = holderIn(chain, name);
-  return (type === undefined ? undefined : literalNaming(holderIn(chain, type), type)) ?? name;
+  const holders = chain.slice(0, chain.indexOf(name)).reverse();
+  return (
+    (type === undefined ? undefined : literalNaming(holderIn(chain, type), type)) ??
+    callOfCallee(name, holders) ??
+    name
+  );
 }
 
 /** The name the cursor writes as the program's tree holds it, which its own checker answers for. */

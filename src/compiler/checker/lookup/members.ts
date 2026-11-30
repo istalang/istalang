@@ -14,14 +14,17 @@
  * as for a call (resolution/choosing/candidates.ts `callableThrough`). A value of an enum its tests
  * left some variants alone has the fields those share (proposal 19, Rule 3), as a read finds them.
  *
- * The error type has no members: what a value of it is isn't known, and a call on it resolves to
- * nothing, so offering any member would mislead.
+ * A type that stops an operation (constructs/expressions/stopped-operations.ts) has no members: the
+ * error type, whose value isn't known, and `Never`, which has none (the inside of a `?.` on a value
+ * always `none`). A member access through either is checked no further, so offering any member
+ * would mislead.
  */
 
 import { uniqueFunctions } from '../../binder/function-names.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { MemberAccess } from '../../syntax/expressions/access/index.ts';
+import { stops } from '../constructs/expressions/stopped-operations.ts';
 import type { CheckerContext } from '../contexts/context.ts';
 import {
   type Candidate,
@@ -57,7 +60,7 @@ export function accessibleMembersOf(
   { type, variants }: Pick<Receiver, 'type' | 'variants'>,
   access: MemberAccess | undefined,
 ): TypeMembers {
-  if (type.kind === 'error') {
+  if (stops(type)) {
     return noMembers;
   }
   const { methods, getters, keyed } = everyMember(checker, module, type);

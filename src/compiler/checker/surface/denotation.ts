@@ -29,6 +29,7 @@ import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts
 import type { MemberAccess } from '../../syntax/expressions/access/index.ts';
 import type { Call } from '../../syntax/expressions/calls/index.ts';
 import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';
+import type { Expression } from '../../syntax/expressions/index.ts';
 import type { StringLiteral } from '../../syntax/expressions/literals/literals.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
@@ -150,10 +151,12 @@ export interface LookupQueries {
 }
 
 /**
- * The facts a body answers as functions and calls, once per pass, by the name tools read every
- * pass's answer under.
+ * The facts a body answers that tools also read once per pass, by the name they read every pass's
+ * answer under: a function or a call, which passes don't join, and an expression's type, whose
+ * passes each take members of their own.
  */
 export const listedFacts = {
+  typeOf: 'typesOf',
   resolved: 'callsAt',
   functionValues: 'functionValuesAt',
   functionOf: 'functionsOf',
@@ -183,10 +186,12 @@ export const joinedFacts = [
 ] as const satisfies readonly (keyof BodyFacts)[];
 
 /**
- * What tools read of a call or a function across passes: each distinct one a pass checked, in pass
- * order.
+ * What tools read of a type, a call or a function across passes: each distinct one a pass checked,
+ * in pass order.
  */
 export interface ListedFacts {
+  /** The types `expression` has: each distinct one a pass checked it as. */
+  readonly typesOf: (expression: Expression) => readonly Type[];
   /** The functions `site` calls: each one a pass resolved it to. */
   readonly callsAt: (site: ResolvedSite) => readonly ResolvedCall[];
   /** The functions `naming` names as a value: each one a pass resolved it to. */

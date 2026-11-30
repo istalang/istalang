@@ -14,6 +14,7 @@ const declarations = [
   'fn show(cfg: Cfg) -> Int: cfg.n',
   'fn mix(c: Color) -> Int: 1',
   'fn mix(n: Int) -> Int: n',
+  'fn judge(v: Verdict<Color>) -> Int: 1',
   '',
 ];
 
@@ -64,6 +65,27 @@ describe('the type expected where a value is written', () => {
       '  const v: Verdict<Color> = Rejected(by: ‸',
       'Color',
     ],
+    [
+      "a variant's call, its name being written",
+      '  const v: Verdict<Color> = Approve‸d(by: col)',
+      'Verdict<Color>',
+    ],
+    ["a variant's call as an argument", '  judge(Approve‸d(by: col))', 'Verdict<Color>'],
+    [
+      "a variant's call with type arguments",
+      '  const v: Verdict<Color> = Approve‸d<Color>(by: col)',
+      'Verdict<Color>',
+    ],
+    [
+      "a call's name, before its parentheses",
+      '  const v: Verdict<Color> = ‸(by: col)',
+      'Verdict<Color>',
+    ],
+    [
+      "a converted variant's call",
+      '  const v = Approve‸d(by: col) as Verdict<Color>',
+      'Verdict<Color>',
+    ],
   ])('is the checker’s at %s', (_construct, body, expected) => {
     expect(expectedAt(body)).toBe(expected);
   });
@@ -90,6 +112,10 @@ describe('the variants written bare', () => {
     expect(variants('  let c: Color = ‸')).toEqual(['Red', 'Green']);
     expect(variants('  let c: Color? = ‸')).toEqual(['Red', 'Green']);
     expect(variants('  let n: Int? = ‸')).toEqual([]);
+  });
+
+  it("are the expected enum's at a variant's call already written", () => {
+    expect(variants('  judge(Approve‸d(by: col))')).toContain('Approved');
   });
 
   it('are none where no enum is expected', () => {

@@ -26,17 +26,19 @@ import { ifClauseWords, wordNeeds } from './words.ts';
 
 /** A position in a program's text where a statement or an operand starts. */
 interface Site {
+  /** The program's name, for a failure to say where the site is. */
+  readonly name: string;
   readonly text: string;
   readonly offset: number;
   /** Text written after an offered word, so the line holds what followed the cursor. */
   readonly after: string;
 }
 
-/** A corpus program's text and tree. */
-type Parsed = Pick<MainProgram, 'tree'> & { readonly text: string };
+/** A corpus program's name, text and tree. */
+type Parsed = Pick<MainProgram, 'tree'> & { readonly name: string; readonly text: string };
 
 /** A line of its own before each statement standing first on its line, indented alike. */
-function statementSites({ text, tree }: Parsed): readonly Site[] {
+function statementSites({ name, text, tree }: Parsed): readonly Site[] {
   return nodesUnder(tree, tree.root).flatMap((node) => {
     if (node.kind !== 'Block') {
       return [];
@@ -48,6 +50,7 @@ function statementSites({ text, tree }: Parsed): readonly Site[] {
       return indent.trim() === ''
         ? [
             {
+              name,
               text: `${text.slice(0, start)}\n${indent}${text.slice(start)}`,
               offset: start,
               after: '',
@@ -59,12 +62,19 @@ function statementSites({ text, tree }: Parsed): readonly Site[] {
 }
 
 /** The start of each declared value, the word written before the value already there. */
-function operandSites({ text, tree }: Parsed): readonly Site[] {
+function operandSites({ name, text, tree }: Parsed): readonly Site[] {
   return nodesUnder(tree, tree.root).flatMap((node) =>
     node.kind === 'VariableDeclaration'
-      ? [{ text, offset: spanIn(tree, node.initializer.span).start, after: ' ' }]
+      ? [{ name, text, offset: spanIn(tree, node.initializer.span).start, after: ' ' }]
       : [],
   );
+}
+
+/** Where `site` is, for a failure to say: its program, offset and line, the cursor marked. */
+function siteText({ name, text, offset }: Site): string {
+  const lineStart = text.lastIndexOf('\n', offset - 1) + 1;
+  const lineEnd = text.indexOf('\n', offset);
+  return `${name}@${offset} ${text.slice(lineStart, offset)}‸${text.slice(offset, lineEnd)}`;
 }
 
 /**
@@ -80,15 +90,31 @@ const refusals = new Set(
   ].map(({ code }) => code),
 );
 
-/** Whether the parser reads `word` written at `site` with no error where it stands. */
-function takes({ text, offset, after }: Site, word: string): boolean {
-  const source = createSourceText(
-    'main.ista',
-    text.slice(0, offset) + word + after + text.slice(offset),
-  );
-  return !parse(source, scan(source)).diagnostics.some(
+/**
+ * The errors a parser reports where an item a word starts can't stand, wherever it reports them: a
+ * struct comprehension before its literal's last item.
+ */
+const misplacements = new Set([parserDiagnostics.structComprehensionLast.code]);
+
+/** How many misplaced items the parser reports in `text`. */
+function misplacedIn(text: string): number {
+  const source = createSourceText('main.ista', text);
+  return parse(source, scan(source)).diagnostics.filter(({ code }) => misplacements.has(code))
+    .length;
+}
+
+/**
+ * Whether the parser reads `word` written at `site` with no error where it stands, nor an item it
+ * starts misplaced.
+ */
+function takes(site: Site, word: string): boolean {
+  const { text, offset, after } = site;
+  const written = text.slice(0, offset) + word + after + text.slice(offset);
+  const source = createSourceText('main.ista', written);
+  const refused = parse(source, scan(source)).diagnostics.some(
     ({ code, span }) => refusals.has(code) && span.start === offset,
   );
+  return !refused && misplacedIn(written) <= misplacedIn(text);
 }
 
 /** The words completion offers only where the code around gives them meaning. */
@@ -113,14 +139,18 @@ function misofferedWords(site: Site): readonly string[] {
 }
 
 describe('completion offers the words the grammar takes where it stands', () => {
-  const programs = runPrograms.map(({ text }) => ({ text, tree: mainProgram(text).tree }));
+  const programs = runPrograms.map(({ name, text }) => ({
+    name,
+    text,
+    tree: mainProgram(text).tree,
+  }));
   const statements = programs.flatMap(statementSites);
   const operands = programs.flatMap(operandSites);
 
   it('at the statements of the corpus', { timeout: slowTestTimeout }, () => {
     fc.assert(
       fc.property(fc.constantFrom(...statements), (site) => {
-        expect(misofferedWords(site)).toEqual([]);
+        expect(misofferedWords(site), siteText(site)).toEqual([]);
       }),
       { numRuns: 40 },
     );
@@ -129,10 +159,20 @@ describe('completion offers the words the grammar takes where it stands', () => 
   it('at the declared values of the corpus', { timeout: slowTestTimeout }, () => {
     fc.assert(
       fc.property(fc.constantFrom(...operands), (site) => {
-        expect(misofferedWords(site)).toEqual([]);
+        expect(misofferedWords(site), siteText(site)).toEqual([]);
       }),
       { numRuns: 40 },
     );
+  });
+
+  it.each([
+    ['computed/recursive-match.ista', 'const tree: TreeData<Tree> ='],
+    ['computed/form-schema.ista', 'const invalidOrder: Order ='],
+  ])("at an indented value's first entry with entries below, in %s", (name, declared) => {
+    const site = operands.find(
+      (each) => each.name === name && each.text.slice(0, each.offset).trimEnd().endsWith(declared),
+    );
+    expect(site && misofferedWords(site)).toEqual([]);
   });
 
   it("at a declared value a select opens, whose word and `:` read as an indented value's type", () => {
@@ -146,7 +186,8 @@ describe('completion offers the words the grammar takes where it stands', () => 
       '  got ?? 0',
       '',
     ].join('\n');
-    expect(misofferedWords({ text, offset: text.indexOf('select'), after: ' ' })).toEqual([]);
+    const site = { name: 'main.ista', text, offset: text.indexOf('select'), after: ' ' };
+    expect(misofferedWords(site)).toEqual([]);
   });
 });
 

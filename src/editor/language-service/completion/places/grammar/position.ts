@@ -7,9 +7,9 @@
  *   `in`; after an operand, what goes on after one, once a space parts them, and nothing right
  *   against it (`plus(1)‸`), where a word would be glued to the operand. The parser cut off
  *   whatever it could not finish there (a header before its `:`, a guard, a template's `${…}`, a
- *   call's argument), so its tree can't. After an operand shaped as a short form's head, which
- *   the placeholder's parse gives the name as the call it defers (§6.5), a name starting that call
- *   may come too.
+ *   call's argument), so its tree can't. After an operand shaped as a short form's head (§6.5),
+ *   a name starting that call may come too, read from the cursor's tree, which already holds a
+ *   name written before its arguments as the head's short form.
  * - A name the parser can't place (an `Invalid` node) stands in a `match` or `select` body, which
  *   holds only cases, or in a line of a module or a block.
  * - A name starting a block's item, first on its line or after `;`, `:` or `{`, starts a
@@ -125,14 +125,22 @@ function positionAfter(
 
 /**
  * Whether the operand the cursor follows on its line may take a trailing lambda, whose short form
- * a name there starts (§6.5): an expression ending at the token before the cursor may.
+ * a name there starts (§6.5): an expression ending at the token before the cursor may, and so does
+ * a call already parsed as taking that short form, `head(x) na‸me()`, its trailing lambda starting
+ * at the cursor's name.
  */
-function followsTrailingHead({ tree, before }: Cursor): boolean {
+function followsTrailingHead({ tree, before, name, offset }: Cursor): boolean {
   if (before === undefined) {
     return false;
   }
+  const start = name?.span.start ?? offset;
   return nodesAt(tree, before.span.start).some(
-    (node) => extentIn(tree, node).end === before.span.end && canTakeTrailing(node),
+    (node) =>
+      canTakeTrailing(node) &&
+      (extentIn(tree, node).end === before.span.end ||
+        (node.kind === 'Call' &&
+          node.trailing !== undefined &&
+          extentIn(tree, node.trailing).start === start)),
   );
 }
 

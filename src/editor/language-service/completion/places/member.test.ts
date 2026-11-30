@@ -9,7 +9,6 @@ import { describe, expect, it } from 'vitest';
 import { invalidPrograms, runPrograms } from '../../../../../test/corpus/programs.ts';
 import { slowTestTimeout } from '../../../../../test/timeouts.ts';
 import { checkProgram } from '../../../../compiler/checker/check.ts';
-import { isOpaque } from '../../../../compiler/checker/types/type/computed-types.ts';
 import type { Program } from '../../../../compiler/program/program.ts';
 import { isMethod } from '../../../../compiler/syntax/declarations/function-roles.ts';
 import type { MemberAccess } from '../../../../compiler/syntax/expressions/access/index.ts';
@@ -21,7 +20,12 @@ import {
   nodesUnder,
   parentOf,
 } from '../../../../compiler/syntax/tree/traversal.ts';
-import { type MainProgram, mainProgram, programAt } from '../../language-service.test-kit.ts';
+import {
+  insideReportedError,
+  type MainProgram,
+  mainProgram,
+  programAt,
+} from '../../language-service.test-kit.ts';
 import { completionsAt } from '../index.ts';
 
 /**
@@ -45,6 +49,7 @@ const askedForType = 5300;
  * of the call it is the callee of.
  */
 interface MemberSite {
+  readonly name: string;
   readonly main: MainProgram;
   readonly access: MemberAccess;
 }
@@ -54,9 +59,14 @@ interface MemberSite {
  * offered member is written after the site's receiver, a method called with as many arguments as
  * a method of its name takes, each `panic("")`, which fits any parameter. It resolves when its
  * name then denotes a declaration, or when what is reported is only what such arguments leave
- * undecided among the functions taking the receiver (`undecided`).
+ * undecided among the functions taking the receiver (`undecided`); what is reported of the
+ * receiver alone, ending before the name, is the receiver's. A site inside a reported error is aside: a probe
+ * there may change the receiver it probes, as a local's uses decide its type (proposal 21).
  */
 function unresolvedOffers({ main, access }: MemberSite): readonly string[] {
+  if (insideReportedError(main)(access)) {
+    return [];
+  }
   const { program, module, tree } = main;
   const { text } = tree.source;
   const member = spanIn(tree, access.member.span);
@@ -90,14 +100,18 @@ function unresolvedOffers({ main, access }: MemberSite): readonly string[] {
     typesAskedFor(checker.diagnosticsOf(probed.module)) >
     typesAskedFor(checkProgram(program).diagnosticsOf(module));
   const resolves = ({ name, text: written }: (typeof probes)[number], start: number) => {
-    const probedName = nodesAt(probed.tree, start + written.indexOf(name, before.length)).at(-1);
+    const nameStart = start + written.indexOf(name, before.length);
+    const probedName = nodesAt(probed.tree, nameStart).at(-1);
     if (probedName?.kind !== 'Identifier') {
       throw new Error(`No member at ${start} of the probed program.`);
     }
     const denoted = checker.lookup.denotationsOf(probed.module, probedName);
     const reported = checker
       .diagnosticsOf(probed.module)
-      .filter(({ span }) => start <= span.start && span.end <= start + written.length)
+      .filter(
+        ({ span }) =>
+          start <= span.start && nameStart < span.end && span.end <= start + written.length,
+      )
       .map(({ code }) => code);
     return (
       denoted.some(({ declared }) => declared.kind === 'field' || declared.kind === 'function') ||
@@ -109,20 +123,6 @@ function unresolvedOffers({ main, access }: MemberSite): readonly string[] {
     probes.flatMap((probe, index) => (resolves(probe, starts[index] ?? 0) ? [probe.name] : [])),
   );
   return [...new Set(probes.map(({ name }) => name))].filter((name) => !resolved.has(name));
-}
-
-/**
- * Whether offering `name` at `site` is B104's: the prelude's `Resolver` methods, `resolve` and
- * `tryResolve`, offered on an opaque receiver, a type parameter or a computed type, which they
- * don't take. TODO(B104): completion offers only what such a receiver takes.
- */
-function offeredByB104({ main, access }: MemberSite, name: string): boolean {
-  if (name !== 'resolve' && name !== 'tryResolve') {
-    return false;
-  }
-  const body = checkProgram(main.program).lookup.bodyHolding(main.module, access);
-  const receiver = body?.typeOf(access.target);
-  return receiver !== undefined && isOpaque(receiver);
 }
 
 /** The call `access` is the callee of, if it is one. */
@@ -149,8 +149,11 @@ function aritiesOf(program: Program, name: string): ReadonlySet<number> {
   );
 }
 
-/** The member sites of `main` a probe can stand in for: after `.` or `?.`, not assigned to. */
-function memberSites(main: MainProgram): readonly MemberSite[] {
+/**
+ * The member sites of `main`, named `name`, a probe can stand in for: after `.` or `?.`, not
+ * assigned to.
+ */
+function memberSites(name: string, main: MainProgram): readonly MemberSite[] {
   const { tree } = main;
   return nodesUnder(tree, tree.root).flatMap((node) => {
     if (node.kind !== 'MemberAccess' || node.target.span.from === node.target.span.to) {
@@ -162,7 +165,9 @@ function memberSites(main: MainProgram): readonly MemberSite[] {
     const replaced = callOfCallee(node, ancestorsOf(tree, node).slice(1)) ?? node;
     const holder = replaced && parentOf(tree, replaced);
     const isTarget = holder?.kind === 'Assignment' && holder.targets.includes(replaced as never);
-    return (operator === '.' || operator === '?.') && !isTarget ? [{ main, access: node }] : [];
+    return (operator === '.' || operator === '?.') && !isTarget
+      ? [{ name, main, access: node }]
+      : [];
   });
 }
 
@@ -175,13 +180,31 @@ function cursorSite(...lines: readonly string[]): MemberSite {
   if (access?.kind !== 'MemberAccess') {
     throw new Error('No member access at the cursor.');
   }
-  return { main, access };
+  return { name: 'main.ista', main, access };
+}
+
+/** Where `site` stands, for a failure to name: its program, offset and access as written. */
+function siteText({ name, main, access }: MemberSite): string {
+  const { start, end } = spanIn(main.tree, access.span);
+  return `${name}@${start} ${main.tree.source.text.slice(start, end)}`;
+}
+
+const corpus = [...runPrograms, ...invalidPrograms];
+
+/** The member site of the corpus program `name` whose access is written `written`. */
+function corpusSite(name: string, written: string): MemberSite {
+  const text = corpus.find((program) => program.name === name)?.text ?? '';
+  const site = memberSites(name, mainProgram(text)).find((each) =>
+    siteText(each).endsWith(` ${written}`),
+  );
+  if (site === undefined) {
+    throw new Error(`No member access ${written} in ${name}.`);
+  }
+  return site;
 }
 
 describe('member completion offers only what resolves there', () => {
-  const corpusSites = [...runPrograms, ...invalidPrograms].flatMap(({ text }) =>
-    memberSites(mainProgram(text)),
-  );
+  const corpusSites = corpus.flatMap(({ name, text }) => memberSites(name, mainProgram(text)));
 
   it('shows a generic getter and its alias at the concrete receiver type', () => {
     const { program, module, offset } = programAt(
@@ -195,16 +218,48 @@ describe('member completion offers only what resolves there', () => {
     expect(offered.find(({ name }) => name === 'old')?.detail).toBe('Int');
   });
 
+  it("offers a static function through a type indexed by a key, a field's own type", () => {
+    const { program, module, offset } = programAt(
+      'trait Node { fn Self.make(seed: Int) -> Self }',
+      'fn build<S is struct { [_] is Node }>() -> S:',
+      '  struct{for K in keyof(S): [K]: S[K].ma‸ke(1)}',
+    );
+    expect(completionsAt(program, module, offset).map(({ name }) => name)).toContain('make');
+  });
+
+  it("offers what each pass's receiver has in a loop over a struct's fields", () => {
+    const { program, module, offset } = programAt(
+      'struct Pair { a: Int, b: String }',
+      'fn f(pair: Pair):',
+      '  for _, value in ...pair:',
+      '    _ = [value].‸',
+    );
+    const offered = completionsAt(program, module, offset).map(({ name }) => name);
+    expect(offered).toEqual(expect.arrayContaining(['map', 'length']));
+  });
+
   it('at member accesses of the corpus', { timeout: slowTestTimeout }, () => {
     fc.assert(
       fc.property(fc.constantFrom(...corpusSites), (site) => {
-        expect(unresolvedOffers(site).filter((name) => !offeredByB104(site, name))).toEqual([]);
+        expect(unresolvedOffers(site), siteText(site)).toEqual([]);
       }),
       { numRuns: 40, seed: -418_065_609 },
     );
   });
 
   it.each([
+    ['computed/keyed-members.ista', 'maybe?.city'],
+    ['computed/form-schema.ista', 'self.row.validate'],
+    ['computed/keyed-members.ista', 'self.m[key].scope'],
+    ['computed/invalid-keyed-members.ista', 'self.m[key].scope'],
+    ['generics/invalid-local-uses.ista', 'xs.push'],
+    ['values/invalid-shared-structs.ista', 'log?->value.push'],
+  ])('at %s, %s', (name, written) => {
+    expect(unresolvedOffers(corpusSite(name, written))).toEqual([]);
+  });
+
+  it.each([
+    ['a value always none', 'fn f() -> Int:', '  const m: String? = none', '  m?.‸', '  1'],
     ['a function value', 'fn f(g: fn() -> Int) -> Int:', '  g.‸', '  1'],
     ['a function named as a value', 'fn g() -> Int: 1', 'fn f() -> Int:', '  g.‸', '  1'],
     ['the function being declared', 'fn main():', '  main.‸'],

@@ -23,7 +23,7 @@ import { checkerDiagnostics } from '../../../compiler/checker/diagnostics/index.
 import type { Identifier } from '../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
-import { isError } from '../../../foundation/diagnostics/diagnostic.ts';
+import { insideReportedError } from '../../language-service/language-service.test-kit.ts';
 import {
   programDocuments as documents,
   corpusProgram as program,
@@ -33,10 +33,6 @@ import { rangeOf } from '../locations.ts';
 import { connectedClient } from '../server.test-kit.ts';
 
 const checker = checkProgram(program);
-
-/** Whether `diagnostic` warns of code its operands' types rule out (§11.3, §11.1). */
-const ruledOut = ({ code }: { readonly code: number }) =>
-  code === checkerDiagnostics.heldNoValue.code || code === checkerDiagnostics.decidedCondition.code;
 
 // biome-ignore lint/suspicious/noSkippedTests: times out under load; disabled until it is made faster
 describe.skip('completion over the corpus', () => {
@@ -59,11 +55,7 @@ describe.skip('completion over the corpus', () => {
         return node.kind === 'NamedType' || node.kind === 'NamePattern' ? node.path.slice(1) : [];
       })
       .filter((member) => checker.lookup.denotationsOf(module, member).length > 0);
-    const errors = checker.diagnosticsOf(module).filter((each) => isError(each) || ruledOut(each));
-    const inError = (name: Identifier) => {
-      const { start, end } = spanIn(tree, name.span);
-      return errors.some(({ span }) => span.start <= start && end <= span.end);
-    };
+    const inError = insideReportedError({ program, module, tree });
     const unoffered = await Promise.all(
       [...scoped, ...members]
         .filter((name) => !inError(name))
