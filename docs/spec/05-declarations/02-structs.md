@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-11-24
+last_updated: 2026-11-30
 tags: [language, spec]
 ---
 
@@ -112,5 +112,5 @@ fn greeting(p: Person) -> String: `Dear ${p.full}`   # Person{first: "Ada", last
 
 - **What it is.** A method of a module's own, `get` after its `fn` and before its name, taking exactly one parameter, `self`, by value, and not `async`; it may be generic, and of any mark (§9.1), which each read is judged by as its call would be. `get` makes one only before a name: `fn get(`, `fn get<` and `fn get.` declare a function named `get`, and `fn get get(…)` a getter named `get`. A trait's requirement, an extern function or a local function is never one: a trait requires a field instead, which a getter meets (§8.2).
 - **Read as a field.** `x.g` reads it on any type, a shared struct's handle among them, as that type's methods are called (§5.4), and `x?.g` on the value inside an optional (§10.4). `x.g(…)` calls the function it gives, as for a field holding one, and called as a plain function, `g(x)`, it is the method it is. It is found as methods are, by the type of `self`, so a module may declare getters for types it imports (§13.1).
-- **One meaning per name.** On a type, a name is a field, a getter, a method or a key of a keyed `op_index` (§10.2), never two: a use finding a getter beside a field or a method of its name, among those taking its receiver, or any of them beside a keyed `op_index` taking the name, is a compile error, as a call finding a field and a method is (§6.4).
+- **One meaning per name.** On a type, a name is a field, a getter, a method or a key of a keyed `op_index` (§10.2), never two: a use finding a getter beside a field or a method of its name, among those taking its receiver, or any of them beside a keyed `op_index` taking the name, is a compile error, as a call finding a field and a method is (§6.4). Where a getter or a method is declared for a receiver naming no type parameter, what every use would find is known there, so it is reported where it is declared too: a getter beside a field or a method of its name, and a method beside a field of its name. A generic receiver's members, and the keys a keyed `op_index` serves, are judged at each use.
 - **Never stored.** Reading or assigning a field never runs code, and a getter is no field, nor is a keyed read (§10.2): a literal never gives one, nothing assigns one or passes it by `&`, and `==`, hashing, the JSON codecs, struct patterns, `keyof`, spreads, field loops, shapes and struct constraints see the stored fields only; a trait's field requirement, which code only reads, is met by a getter too (§8.2). This keeps structs plain data under value semantics.

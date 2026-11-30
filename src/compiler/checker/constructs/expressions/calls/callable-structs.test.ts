@@ -84,11 +84,11 @@ live async fn main() -> Bool:
   ).toEqual([5506]);
 });
 
-it('requires parentheses to select a callable field beside a method', () => {
+it('requires parentheses to select a callable field beside a method taking any receiver', () => {
   const source = `struct Call { n: Int }
 fn op_call(self: Call, x: Int) -> Int: self.n + x
 struct Row { apply: Call }
-fn apply(self: Row, x: Int) -> Int: x`;
+fn apply<T>(self: T, x: Int) -> Int: x`;
   expect(reported(`${source}\nfn f(r: Row): r.apply(3)`).codes).toEqual([5505]);
   expect(reported(`${source}\nfn f(r: Row): (r.apply)(3)`).codes).toEqual([]);
 });

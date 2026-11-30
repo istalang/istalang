@@ -1,26 +1,27 @@
-# error: 5500 at 36:16
-# error: 5500 at 37:6
-# error: 5500 at 38:11
-# error: 5501 at 39:22
-# error: 5007 at 41:15
-# error: 5502 at 43:23
-# error: 5017 at 46:17
-# error: 5022 at 47:7
-# error: 5503 at 49:18
-# error: 5504 at 50:20
-# error: 5505 at 51:19
-# error: 5506 at 52:17
-# error: 5004 at 53:17
-# error: 5001 at 54:26
-# error: 5502 at 62:54
-# error: 5001 at 69:5
+# error: 5505 at 28:4
+# error: 5500 at 37:16
+# error: 5500 at 38:6
+# error: 5500 at 39:11
+# error: 5501 at 40:22
+# error: 5007 at 42:15
+# error: 5502 at 44:23
+# error: 5017 at 47:17
+# error: 5022 at 48:7
+# error: 5503 at 50:18
+# error: 5504 at 51:20
+# error: 5505 at 52:19
+# error: 5506 at 53:17
+# error: 5004 at 54:17
+# error: 5001 at 55:26
+# error: 5502 at 63:54
+# error: 5001 at 70:5
 # A lambda or local function is one value (§6.4): no default values, rest parameters or type
 # parameters. A parameter's type must be written or come from the expected function type; a
 # local function calling itself declares its result. A closure can't capture a reference, written
 # or taken from the expected function type, and `break`, `continue` and `await` belong to the
 # innermost function. A name of several functions needs an expected function type; a method is
-# called, not taken as a value; `x.f()` naming both a field and a method is ambiguous. Only a
-# function is called, with its parameters' number and types, a reference's exactly.
+# called, not taken as a value; a field beside a method of its name clashes, where declared and at
+# `x.f()`. Only a function is called, with its parameters' number and types, a reference's exactly.
 
 struct Op { run: fn(Int) -> Int }
 
