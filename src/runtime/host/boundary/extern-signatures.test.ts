@@ -9,10 +9,11 @@ import { lines } from '../../../compiler/parser/parse.test-kit.ts';
 import { recordingStore, testRuntime } from '../../runtime.test-kit.ts';
 
 describe('extern signatures across deploys', () => {
+  const declaring = (type: string) =>
+    compiledEncoded(lines(`extern limit: ${type}`, `live async fn main() -> ${type}: limit`));
+  const host = { 'main.limit': () => 1 };
+
   it('refuse a deploy that declares an extern its host provides with another type', () => {
-    const declaring = (type: string) =>
-      compiledEncoded(lines(`extern limit: ${type}`, `live async fn main() -> ${type}: limit`));
-    const host = { 'main.limit': () => 1 };
     const store = recordingStore();
     testRuntime({ store, externs: host }).runtime.deploy(declaring('Int'));
     expect(() =>
@@ -24,5 +25,15 @@ describe('extern signatures across deploys', () => {
         message: expect.stringContaining('main.limit: String'),
       }),
     );
+  });
+
+  it('store nothing of a Definition whose deploy they refuse', () => {
+    const store = recordingStore();
+    testRuntime({ store, externs: host }).runtime.deploy(declaring('Int'));
+    const refused = declaring('String');
+    expect(() => testRuntime({ store, externs: host }).runtime.deploy(refused)).toThrow(
+      expect.objectContaining({ reason: 'externChanged' }),
+    );
+    expect(store.readDefinition(refused.hash)).toBeUndefined();
   });
 });
