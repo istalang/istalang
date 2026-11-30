@@ -5,8 +5,8 @@
  */
 
 import type { CodeFunction, CodeMode } from '../../../definition/tables/functions.ts';
-import type { AnchoredSpan, SegmentBases } from '../../syntax/tree/positions.ts';
-import type { EntryHeader } from '../tables/tables.ts';
+import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
+import type { DefinitionTables, EntryHeader } from '../tables/tables.ts';
 import type { CodeWriter } from './code-writer.ts';
 
 /** What makes written code an entry: where it is and how it is called. */
@@ -16,16 +16,21 @@ interface CodeEntryShape {
   /** Whether each parameter has a default, which the entry's prologue computes (§6.1). */
   readonly parameters: readonly { readonly hasDefault: boolean }[];
   readonly captures: number;
-  /** The tree of the entry's module, which its instructions' spans point into. */
-  readonly tree: SegmentBases;
   /** Where its epilogues stand. */
   readonly span: AnchoredSpan;
 }
 
-/** The entry of the code `code` wrote, shaped as `shape` says. */
-export function codeEntry(code: CodeWriter, shape: CodeEntryShape): CodeFunction {
-  const { header, mode, parameters, captures, tree, span } = shape;
-  const { registers, instructions } = code.finish(tree, span);
+/**
+ * The entry of the code `code` wrote, shaped as `shape` says; its instructions' spans point into
+ * the tree of its header's module, which `tables` hold.
+ */
+export function codeEntry(
+  code: CodeWriter,
+  shape: CodeEntryShape,
+  tables: Pick<DefinitionTables, 'treeAt'>,
+): CodeFunction {
+  const { header, mode, parameters, captures, span } = shape;
+  const { registers, instructions } = code.finish(tables.treeAt(header.module), span);
   return {
     kind: 'code',
     ...header,
