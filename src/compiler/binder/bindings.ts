@@ -118,7 +118,8 @@ export interface Bindings {
   /**
    * The names visible at `offset` in `module`, each with what it denotes there: its scopes'
    * (§7.1), its top level's and imports', then the prelude's exports, then, for any other name an
-   * enum of the program has a variant by, those variants, in the order a free name resolves.
+   * enum the module's own program loads has a variant by, those variants, in the order a free name
+   * resolves.
    */
   readonly visibleAt: (module: ModuleId, offset: number) => ReadonlyMap<string, Entity>;
   /** A function set's overloads, the prelude's of the same name joined (§13.1). */

@@ -6,6 +6,7 @@
 
 import { modulePlaceOf } from '../../foundation/language/names/import-paths.ts';
 import { isPrivate } from '../../foundation/language/names/naming.ts';
+import { nodesReachedFrom } from '../../foundation/structures/graphs/reachable.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { type ModuleId, packageOfModule } from './module-ids.ts';
 import type { Program, ProgramModule } from './program.ts';
@@ -29,6 +30,16 @@ export function importedModules(program: Program, module: ModuleId): readonly Mo
   return [...(program.modules.get(module)?.directiveTargets ?? [])].flatMap(
     ([directive, target]) => (directive.kind === 'ImportDeclaration' ? [target] : []),
   );
+}
+
+/**
+ * The modules a program of `module` alone loads (program.ts `buildProgram`): what its imports and
+ * re-exports lead to, and the language's own modules, which every program loads.
+ */
+export function modulesLoadedWith(program: Program, module: ModuleId): ReadonlySet<ModuleId> {
+  return nodesReachedFrom([module, ...Object.values(program.roles)], (id) => [
+    ...(program.modules.get(id)?.directiveTargets.values() ?? []),
+  ]);
 }
 
 /**

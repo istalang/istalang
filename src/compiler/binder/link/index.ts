@@ -111,7 +111,7 @@ class Linker {
     this.exportsOf = published.exportsOf;
     this.publicationsOf = published.publicationsOf;
     this.#modules = { program, locals, ...published, primitiveNamed: this.primitiveNamed };
-    this.variants = new VariantIndex(locals.values());
+    this.variants = new VariantIndex(program, locals.values());
     for (const [id, local] of locals) {
       this.#links.set(id, linkTopLevel(this.#modules, local, this.#preludeFor(id)));
     }
@@ -190,7 +190,7 @@ class Linker {
       return new Map();
     }
     const scoped = links.local.visibility.namesAt(tree, offset);
-    const variants = [...this.variants.names()].map(
+    const variants = this.variants.namesIn(module).map(
       (name) => [name, links.local.variantsNamed(name)] as const,
     );
     const linked = [...scoped].map(
@@ -265,7 +265,7 @@ class Linker {
       links.diagnostics.push(binderDiagnostics.ambiguousName(name.span, name.text));
       return;
     }
-    const isVariant = variants !== undefined && this.variants.named(name.text).length > 0;
+    const isVariant = variants !== undefined && this.variants.namedIn(id, name.text).length > 0;
     const entity =
       beyond ??
       (isVariant ? variants : undefined) ??
