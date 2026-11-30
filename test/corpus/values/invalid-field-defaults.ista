@@ -1,17 +1,18 @@
-# error: 5001 at 19:12
-# error: 4000 at 22:12
-# error: 5112 at 25:8
-# error: 5026 at 32:17
-# error: 5028 at 44:16
-# error: 5028 at 45:14
-# error: 5410 at 48:14
-# error: 5410 at 50:21
-# error: 2004 at 61:6
-# error: 5101 at 65:3
+# error: 5001 at 20:12
+# error: 4000 at 23:12
+# error: 5112 at 26:8
+# error: 5026 at 33:17
+# error: 5112 at 35:8
+# error: 5112 at 38:8
+# error: 5112 at 42:8
+# error: 5410 at 49:14
+# error: 5410 at 51:21
+# error: 2004 at 62:6
+# error: 5101 at 66:3
 # A field's default must fit its field (§5.2), sees only the fields before it, and can't reach its
-# own field when that field takes its type from it. A constant runs a default only when compile
-# time computes it, which arithmetic it doesn't, and one whose default builds a value needing that
-# default again would never be finished. Only a function returns, so a default has no `return`, as
+# own field when that field takes its type from it, nor build its own struct leaving a field to a
+# default, which would never end (§6.1). A constant runs a default only when compile time computes
+# it, which arithmetic it doesn't. Only a function returns, so a default has no `return`, as
 # a parameter's hasn't. A field with a default is never missing, even where its default can't be
 # called, which is reported once, for itself.
 

@@ -53,7 +53,7 @@ import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { FieldMember } from '../../types/type/index.ts';
 import { declaredFieldOf, type FieldOwner } from '../../types/written/keys/declared-fields.ts';
-import { computeConstant, refusalOf } from '../computation/index.ts';
+import { computeConstant } from '../computation/index.ts';
 import { annotationTypeHead } from './named.ts';
 import {
   instanceDependent,
@@ -345,7 +345,7 @@ export class Annotations implements AnnotationChecks {
       valueNamed: (name) => checker.constantNamed(module, name),
     });
     if (outcome.kind === 'refused') {
-      checker.report(module, refusalOf(outcome, checkerDiagnostics.annotationNotConstant));
+      checker.report(module, checkerDiagnostics.annotationNotConstant(outcome.part.span));
     }
     return outcome.kind === 'computed' ? { node, type, form: outcome.form } : undefined;
   }

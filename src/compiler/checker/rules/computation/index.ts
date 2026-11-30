@@ -4,11 +4,11 @@
  * takes the items of an already computed array or map. Any other iterator requires running code.
  *
  * Struct and enum constructors share field defaults. A default runs in its declaration's module
- * with the constructor's type arguments and its earlier fields. Computing the same default again
- * on that path would build a value needing itself, so the walk reports an endless default.
+ * with the constructor's type arguments and its earlier fields. One building a value that needs
+ * itself again is reported where it is declared (5112, parameters.ts), whose defaults then are
+ * none, so the walk never reaches a default it is computing.
  */
 
-import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { VariableOwner } from '../../../binder/entities/variables.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
@@ -19,9 +19,7 @@ import type { ArrayLiteral, MapLiteral, Spread } from '../../../syntax/expressio
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import { defaultFloat, signedNumberOf } from '../../../syntax/expressions/literals/numbers.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
-import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckedConstant } from '../../check.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import { isSugar } from '../../surface/body/sugars.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
@@ -39,16 +37,6 @@ import type { ComputationScope } from './scope.ts';
 /** What compile time makes of `initializer`. */
 export function computeConstant(initializer: Expression, scope: ComputationScope): Outcome {
   return new Computation(scope, new Map()).of(initializer);
-}
-
-/** Why compile time leaves `outcome` uncomputed, reported where its part stands. */
-export function refusalOf(
-  outcome: Extract<Outcome, { readonly kind: 'refused' }>,
-  notConstant: (at: AnchoredSpan) => Diagnostic<AnchoredSpan>,
-): Diagnostic<AnchoredSpan> {
-  return outcome.why === 'endless'
-    ? checkerDiagnostics.endlessDefault(outcome.part.span)
-    : notConstant(outcome.part.span);
 }
 
 class Computation {
@@ -171,7 +159,7 @@ class Computation {
     }
     const computing = this.#computing.get(declaration) ?? new Set<number>();
     if (computing.has(field)) {
-      return { kind: 'refused', part: value, why: 'endless' };
+      return unreachable('A default computing itself is a cycle its declaration reports.');
     }
     computing.add(field);
     this.#computing.set(declaration, computing);

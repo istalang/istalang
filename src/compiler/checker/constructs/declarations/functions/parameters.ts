@@ -175,7 +175,7 @@ export class Parameters {
   #checkDefaults(declaration: FunctionDeclaration): CheckedBody {
     const values = defaultValuesOf(declaration.parameters);
     const parameters = this.parametersOf(declaration);
-    return this.#unit.withDefaults(declaration, (body) => {
+    const checked = this.#unit.withDefaults(declaration, (body) => {
       for (const parameter of parameters) {
         const { defaultValue } = parameter.node;
         if (defaultValue !== undefined) {
@@ -185,6 +185,15 @@ export class Parameters {
       }
       return body.checked(values);
     });
+    // A default running a function with some of its parameters left to their defaults runs those
+    // defaults too, so one building its own declaration that way, `retries = Order{id: "x"}`,
+    // reaches itself and would never end: the table's cycle, reported (5112).
+    for (const { call } of checked.madeCalls()) {
+      if (call.kind === 'function' && call.binding.some((source) => source.kind === 'default')) {
+        this.defaultsOf(call.function);
+      }
+    }
+    return checked;
   }
 }
 
