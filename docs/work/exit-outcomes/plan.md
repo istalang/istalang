@@ -21,8 +21,8 @@ infers", which only the integration step exercises. Phase 3 uses phase 2's annot
 uses phase 3's async `try`. **Shared checker contract (1 ∥ 2):** phase 2 owns
 `checker/diagnostics/` and the checker's `'diagnostic'` note; it adds an optional
 `involves?: readonly Type[]` (and `subject?` for declaration hints) to the note. Phase 1 needn't set
-`involves` at the 5001/5107 sites it adds or moves — they carry no hint until phase 2's rebase, which
-attaches them. Spec §12 is shared: phase 1 owns its `?`
+`involves` at the 5001/5107 sites it adds or moves — they carry no hint until whichever of 1 and 2 merges
+second attaches them. Spec §12 is shared: phase 1 owns its `?`
 paragraph (exits, the `pass` example); phase 3 owns its opening (replacing "There is no
 `try`/`catch`") and adds the `try`/`catch` section after the `?` paragraph.
 
@@ -54,7 +54,8 @@ with each former 5170 row re-baselined; (3) hints — annotations on traits, typ
 `@OnEmpty`, `@OnUnmet` (5101), `@MustUse` (5025, `Result` moved onto it), 5001/5002 attaching
 `involves`, the alias spelling surviving every type rebuild (the invariant in design.md), template
 check with one new code, and the cascade rule: a call no overload takes reports no inference failure
-of its postponed lambda arguments (also clears F41's spurious 5100). Spec §4.6, §5.5, §16 must-use
+of its postponed lambda arguments (also clears F41's spurious 5100; that commit updates F41's
+tracker row). Spec §4.6, §5.5, §16 must-use
 list, §19; `docs/reuse/diagnostics.md`, `docs/arch/architecture.md` (checker diagnostics flow,
 annotation placement). Detail: `report-diagnostics.md`.
 
@@ -65,7 +66,8 @@ Acceptance:
 - Each former 5170 row (`test/computed/type-match-uses.test.ts`; corpus `computed/invalid-computed`,
   `invalid-witness-match`, `invalid-instantiated-match`, `invalid-bare-struct-match`,
   `invalid-type-match`, `variants/invalid-calls`) states its new outcome: the code and span where a
-  value now meets the `Never`, or listed as now accepted.
+  value now meets the `Never`, or listed as now accepted. Likewise every existing row asserting a
+  5100 after a 5002, which the cascade rule removes.
 - A value passed where a hinted alias instance reduced to `Never` is expected reports 5001 with the
   rendered `@OnEmpty` text, and the default message as a related location at the alias; a call no
   overload takes because an argument's type holds such an instance reports 5002 with it, and no
