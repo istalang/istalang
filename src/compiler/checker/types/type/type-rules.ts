@@ -70,7 +70,7 @@ export interface TypeRules {
   /**
    * The use of `declaration`, an alias or associated type whose body is a type `match`, with
    * `typeArguments` (§4.6): the type of the first case matching its subject, unions distributed;
-   * the opaque `MatchType` while that case isn't decided by what is known yet; the error type when
+   * the opaque `MatchType` while that case isn't decided by what is known yet; `Never` for a member
    * no case matches.
    */
   readonly matchType: (declaration: AliasDeclaration, typeArguments: readonly Type[]) => Type;

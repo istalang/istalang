@@ -231,9 +231,14 @@ describe('type `match` (§4 and pre-P4 debt #1)', () => {
     ).toBeGreaterThan(0);
   });
 
-  it('reports when no case of a type `match` matches at a use site, and refuses inference through a type `match`', () => {
-    expect(codesOf(...dataOfDecls, 'fn badUse(x: DataOf<Int>): ()').length).toBeGreaterThan(0);
+  it('reduces a use no case matches to `Never`, which a union subject loses, with nothing reported at the use', () => {
+    const decls = ['type Strings<T> = match T:', '  case String: T'];
+    expect(compareWrittenTypes('Strings<Int | String>', 'String', decls)).toEqual(sameComputedType);
+    expect(compareWrittenTypes('Strings<Int>', 'Never', decls)).toEqual(sameComputedType);
+    expect(codesOf(...dataOfDecls, 'fn neverCalled(x: DataOf<Int>): ()')).toEqual([]);
+  });
 
+  it('refuses inference through a type `match`', () => {
     expect(
       codesOf(
         ...dataOfDecls,

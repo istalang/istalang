@@ -1,21 +1,20 @@
-# error: 5106 at 28:25
-# error: 4005 at 30:31
-# error: 5171 at 35:6
-# error: 5150 at 45:27
-# error: 5170 at 47:17
-# error: 5167 at 52:41
-# error: 5134 at 56:3
-# error: 5100 at 57:7
-# error: 5100 at 58:7
-# error: 5165 at 60:14
-# error: 5001 at 61:10
-# error: 5016 at 62:3
+# error: 5106 at 27:25
+# error: 4005 at 29:31
+# error: 5171 at 34:6
+# error: 5150 at 44:27
+# error: 5167 at 49:41
+# error: 5134 at 53:3
+# error: 5100 at 54:7
+# error: 5100 at 55:7
+# error: 5165 at 57:14
+# error: 5001 at 58:10
+# error: 5016 at 59:3
 # Invalid computed-type constructs across §1–§8: self-referential associated type, associated
 # type clashing with a variant, non-conforming struct constraint, non-object-safe trait using
-# Self.Data, inference through associated type and type match, no matching case in type match,
-# endless type match reduction, &s[k] with a union key, multi-key write not fitting every field,
-# compound assignment across mixed-type keys, and struct comprehension without expected type over
-# a constrained type parameter.
+# Self.Data, inference through associated type and type match, endless type match reduction,
+# &s[k] with a union key, multi-key write not fitting every field, compound assignment across
+# mixed-type keys, and struct comprehension without expected type over a constrained type
+# parameter.
 
 trait FormNode:
   type Data
@@ -43,8 +42,6 @@ fn inferMatch<D>(x: OnlyField<D>) -> Int: 0
 fn takeRef(r: &(Int | String)): ()
 
 fn badObjectSafety(x: any(FormNode)): ()
-
-fn badNoCase(x: OnlyField<Int>): ()
 
 fn badEndless(x: Endless<Int>): ()
 

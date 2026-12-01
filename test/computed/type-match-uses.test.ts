@@ -3,8 +3,8 @@
  * type when its arguments are substituted, recursive or not as the substituted use decides; a use
  * with fixed arguments in its own case is a finite recursive type; a literal matches a case naming
  * its base only matched whole; and a `struct{…}` literal passed as an argument takes its type from
- * the parameter, as a typed one would. A use no case matches, reached by an instantiation, is
- * refused where the instantiation is written: test/corpus/computed/invalid-instantiated-match.ista.
+ * the parameter, as a typed one would. A use no case matches, however an instantiation reaches it,
+ * is `Never`, which only a value meeting it refuses: test/corpus/computed/invalid-type-match.ista.
  */
 
 import fc from 'fast-check';
@@ -192,31 +192,80 @@ describe('a `struct{…}` literal passed as a call argument', () => {
   });
 });
 
-describe('a type `match` a field default reaches', () => {
-  const helper = [
-    'type OnlyBox<D> = match D:',
-    '  case Box<infer T>: T',
-    'struct Box<T> { value: T }',
-    'fn helper<D>() -> Int:',
-    '  const _: OnlyBox<D>? = none',
-    '  0',
+describe('a use no case matches, reached by an instantiation', () => {
+  const dataOf = [
+    'struct Field<T> { value: T }',
+    'type DataOf<D> = match D:',
+    '  case Field<infer T>: T',
   ];
-  it('is checked where its struct or variant is instantiated, as a field type is', () => {
+
+  it('is `Never`, however the instantiation reaches it, with nothing reported', () => {
+    expect(
+      codesOf(
+        ...dataOf,
+        'struct Repeat<R> { row: R }',
+        'type Nested<D> = match D:',
+        '  case Repeat<infer R>: Array<DataOf<R>>',
+        'struct Holds<D> { data: DataOf<D> }',
+        'type Rows<D> = Array<DataOf<D>>',
+        'fn takes<D>(x: DataOf<D>?) -> Int: 0',
+        'fn writes<D>(x: D) -> Int:',
+        '  const kept: DataOf<D>? = none',
+        '  0',
+        'fn passes<E>(x: E) -> Int: takes<E>(none)',
+        'fn calls() -> Int: takes<Int>(none) + writes<Int>(1) + passes<String>("a")',
+        'fn types(holds: Holds<Int>, rows: Rows<Int>, nested: Nested<Repeat<Int>>): ()',
+      ),
+    ).toEqual([]);
+  });
+
+  it('is `Never` through a witness, a struct without fields and a variant’s associated type', () => {
+    expect(
+      codesOf(
+        ...dataOf,
+        'struct Wrap<T> { inner: T }',
+        'trait Shows { fn show(self: Self) -> String }',
+        'fn show<T>(self: Wrap<T>) -> String:',
+        '  const kept: DataOf<T>? = none',
+        '  "wrap"',
+        'fn display<S is Shows>(x: S) -> String: x.show()',
+        'fn passed() -> String: display(Wrap{inner: 1})',
+        'struct Tag<D> { type Data = DataOf<D> }',
+        'struct Tagged<D> { tag = Tag<D> }',
+        'fn made<D>(x: D) -> D:',
+        '  const _ = Tag<D>',
+        '  x',
+        'fn bare() -> Int:',
+        '  const tagged = Tagged<Int>{}',
+        '  made(1)',
+        'enum Picked<T>:',
+        '  Full(value: T)',
+        '  type Data = match T:',
+        '    case Int: String',
+        'fn picked() -> Picked<String>: Picked.Full("x")',
+      ),
+    ).toEqual([]);
+  });
+
+  it('is `Never` where a field default reaches it, as a field type would be', () => {
+    const helper = [
+      'type OnlyBox<D> = match D:',
+      '  case Box<infer T>: T',
+      'struct Box<T> { value: T }',
+      'fn helper<D>() -> Int:',
+      '  const _: OnlyBox<D>? = none',
+      '  0',
+    ];
     expect(
       codesOf(
         ...helper,
         'struct Wrapper<D>:',
         '  x: Int = helper<D>()',
         'fn g() -> Int: Wrapper<Int>{}.x',
-      ),
-    ).toEqual([5170]);
-    expect(
-      codesOf(
-        ...helper,
         'enum Choice<D>:',
         '  Held(x: Int = helper<D>())',
-        'fn g(c: Choice<Int>): ()',
+        'fn h(c: Choice<Int>): ()',
       ),
-    ).toEqual([5170]);
+    ).toEqual([]);
   });
 });
