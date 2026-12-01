@@ -268,4 +268,19 @@ describe('a use no case matches, reached by an instantiation', () => {
       ),
     ).toEqual([]);
   });
+
+  it('lowers as a phantom type argument, whether a case matches or none does', async () => {
+    const tagged = [
+      'type RowOf<W> = match (W,):',
+      '  case (infer T | None,): "optional"',
+      'struct Tagged<W, R> { work: Fn<(), W> }',
+      'fn tagged<W>(work: Fn<(), W>) -> Tagged<W, RowOf<W>>: Tagged<W, RowOf<W>>{work}',
+    ];
+    const body = [
+      'const optional = tagged { [1].at(0) }',
+      'const plain = tagged { 5 }',
+      '`${optional.work() ?? 0}|${plain.work()}`',
+    ];
+    expect(await runMain('String', body.join('\n  '), tagged)).toBe('1|5');
+  });
 });
