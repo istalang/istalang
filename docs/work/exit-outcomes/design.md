@@ -48,7 +48,8 @@ const r = await try { await ship(item) } catch fn(e): { if e is Cancelled: relea
 - `catch<E, U>(handler: Fn<(E,), U>)` returns `Caught<E, U>`, the value holding the handler.
 - **Work with no row is an error, by one rule:** `RowOf` has no case for it, so (§4.6 below) it
   reduces to `Never`, no `op_call` takes `Tried<W, M, Never>`, and the call reports 5002 with
-  `RowOf`'s `@OnEmpty` text. That covers work typed `Result<T, E>?` (§12: "a union with explicit
+  `RowOf`'s `@OnEmpty` text — the only error: a call no overload takes reports no inference failure
+  of its lambda arguments (`catch`'s handler would otherwise add a 5100). That covers work typed `Result<T, E>?` (§12: "a union with explicit
   `Result` and `None` alternatives requires `match`"; e.g. a body mixing optional and `Result`
   exits, or `try { cache.get(k) }` over a `Map<K, Result<…>>`) and infallible work (`try { 5 }`).
   The final `RowOf` has one case per row (using `infer K` once B234 is fixed) and no `case _`.
@@ -86,7 +87,11 @@ const r = await try { await ship(item) } catch fn(e): { if e is Cancelled: relea
   places. `@OnEmpty{message}` (type alias): a diagnostic whose involved types contain an instance of
   the alias that reduced to `Never` shows the alias's text. The instance is found through the alias
   spelling types already carry (`DeclaredAliasUse`, `types/type/alias-uses.ts`); a `Never` no hinted
-  alias produced (`Result<T, Never>`) never triggers. `@OnUnmet{message, note}` (trait, 5101;
+  alias produced (`Result<T, Never>`) never triggers. **Invariant (the cost of decision 7):**
+  `Never` now means both "empty" and "no case matched", told apart only by that spelling, so every
+  path that rebuilds a type (substitution into `Tried`'s arguments, a 5002 argument list, an
+  instantiation reducing a generic body's use) must keep it, or the hint silently disappears;
+  `alias-uses.ts`'s banner states it. `@OnUnmet{message, note}` (trait, 5101;
   available, no std use yet), `@MustUse{message}` (type, 5025), `@Warn{message}` (function, 5915).
 - **Seam:** report sites attach what a diagnostic is about — its involved types (5001's expected and
   found, 5002's argument types; more sites later) or a subject declaration (5101, 5025, 5915). One

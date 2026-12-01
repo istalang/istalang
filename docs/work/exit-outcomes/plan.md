@@ -18,7 +18,11 @@ tech-lead runs `npm run verify` per phase, then the integration step, then a col
 whole branch before `main`. Why parallel: the row-tag encoding resolves with today's overload
 ranking (report-rows), so phases 2–3 need nothing of phase 1 but "a block ending in bare `Ok(…)`
 infers", which only the integration step exercises. Phase 3 uses phase 2's annotations, phase 4
-uses phase 3's async `try`. Spec §12 is shared: phase 1 owns its `?`
+uses phase 3's async `try`. **Shared checker contract (1 ∥ 2):** phase 2 owns
+`checker/diagnostics/` and the checker's `'diagnostic'` note; it adds an optional
+`involves?: readonly Type[]` (and `subject?` for declaration hints) to the note. Phase 1 needn't set
+`involves` at the 5001/5107 sites it adds or moves — they carry no hint until phase 2's rebase, which
+attaches them. Spec §12 is shared: phase 1 owns its `?`
 paragraph (exits, the `pass` example); phase 3 owns its opening (replacing "There is no
 `try`/`catch`") and adds the `try`/`catch` section after the `?` paragraph.
 
@@ -43,21 +47,30 @@ Acceptance (TS checker tests and corpus rows):
 
 ## Phase 2 — diagnostic hints and `@MustUse` (checker, prelude)
 
-Scope (design.md "Diagnostic hints"), structural first: fold `@Warn` into the seam with no output
-change. Then: a type `match` with no matching case reduces to `Never` (§4.6; 5170 and its corpus
-rows go); the alias spelling survives reduction to `Never`; 5001 and 5002 attach their involved
-types; annotations on traits, type aliases and enums; `@OnEmpty`, `@OnUnmet` (5101), `@MustUse`
-(5025, `Result` moved onto it); template check with one new code; spec §4.6, §5.5, §16 must-use
-list, §19; `docs/reuse/diagnostics.md`. Detail: `report-diagnostics.md`.
+Scope (design.md "Diagnostic hints"), one commit each, in order: (1) structural — the note's
+`involves`/`subject` and the render entry at `diagnosticsIn`, with `@Warn` folded in, no output
+change; (2) semantic — a type `match` with no matching case reduces to `Never` (§4.6; 5170 goes),
+with each former 5170 row re-baselined; (3) hints — annotations on traits, type aliases and enums,
+`@OnEmpty`, `@OnUnmet` (5101), `@MustUse` (5025, `Result` moved onto it), 5001/5002 attaching
+`involves`, the alias spelling surviving every type rebuild (the invariant in design.md), template
+check with one new code, and the cascade rule: a call no overload takes reports no inference failure
+of its postponed lambda arguments (also clears F41's spurious 5100). Spec §4.6, §5.5, §16 must-use
+list, §19; `docs/reuse/diagnostics.md`, `docs/arch/architecture.md` (checker diagnostics flow,
+annotation placement). Detail: `report-diagnostics.md`.
 
 Acceptance:
 - `@Warn` uses report exactly as before.
 - `type Strings<T> = match T: case String: T` gives `Strings<Int | String>` = `String` and
   `Strings<Int>` = `Never`, with no error at the alias use.
+- Each former 5170 row (`test/computed/type-match-uses.test.ts`; corpus `computed/invalid-computed`,
+  `invalid-witness-match`, `invalid-instantiated-match`, `invalid-bare-struct-match`,
+  `invalid-type-match`, `variants/invalid-calls`) states its new outcome: the code and span where a
+  value now meets the `Never`, or listed as now accepted.
 - A value passed where a hinted alias instance reduced to `Never` is expected reports 5001 with the
   rendered `@OnEmpty` text, and the default message as a related location at the alias; a call no
-  overload takes because an argument's type holds such an instance reports 5002 with it; an
-  unhinted `Never` (`Result<Int, Never>`) keeps the default text.
+  overload takes because an argument's type holds such an instance reports 5002 with it, and no
+  5100 for the call's lambda arguments; an unhinted `Never` (`Result<Int, Never>`) keeps the default
+  text.
 - `@OnUnmet` (5101) on a trait and `@MustUse` (5025) on a struct and an enum render likewise; a bare
   `Result` statement is still 5025 and `_ = r` still accepted; a bare future still can't be
   `_ =`-discarded; an unknown placeholder is an error at the annotation.
@@ -72,8 +85,9 @@ then prelude `Cancelled`, `RowOf<W>`, `try`, `catch`, `Tried<W, M, R>`, `Caught<
 
 Acceptance:
 - Check-level (TS test or corpus check rows): each row's exact `e` type and `T | U`; a `Result?`
-  work and an infallible work each give 5002 at the call with `RowOf`'s `@OnEmpty` text; a bare `try { … }` gives 5025 with `Tried`'s `@MustUse` text; generic work (decision 5's default) gives today's
-  5002 over the whole call plus 5100 at `catch`, pinned as is (F41);
+  work and an infallible work each give exactly one error: 5002 at the call with `RowOf`'s
+  `@OnEmpty` text (no 5100 at `catch`); a bare `try { … }` gives 5025 with `Tried`'s `@MustUse` text; generic work (decision 5's default) gives one
+  unhinted 5002 over the whole call (F41);
   a handler with an `await` is a compile error.
 - The final `RowOf` has one case per row, uses `infer K` (B234 fixed) and no `case _`.
 - Runtime (`.ista` suite): each row's value on success and handler result on failure; `?` in the
