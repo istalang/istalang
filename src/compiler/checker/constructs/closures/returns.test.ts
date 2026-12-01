@@ -4,6 +4,7 @@
  * inferred as from the mismatch of assigning it to `Never`.
  */
 
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { diagnosedAt } from '../../../compile.test-kit.ts';
@@ -44,6 +45,72 @@ describe('`?` exits join an inferred result', () => {
   ])('%s', (_name, value, declarations, type) => {
     expect(inferred(value, declarations)).toEqual({ type, others: [] });
   });
+});
+
+describe('producers of one generic type agree on its arguments, guided or not', () => {
+  const returnsOrOk = (ok: string) => `fn f(s: String):\n  if s == "":\n    return e()\n  ${ok}`;
+  it.each([
+    ['a return beside a qualified Ok', 'f(s)', returnsOrOk('Result.Ok(1)'), 'Result<Int, String>'],
+    [
+      'a qualified Ok alone keeps its default',
+      'f(s)',
+      'fn f(s: String): Result.Ok(1)',
+      'Result<Int, Error>',
+    ],
+    [
+      'an exit beside a qualified Ok',
+      'f(s)',
+      'fn f(s: String): Result.Ok(parse(s)? + 1)',
+      'Result<Int, String>',
+    ],
+    ['a lambda left unguided', 'runAny { Result.Ok(parse(s)? + 1) }', '', 'Result<Int, String>'],
+  ])('%s', (_name, value, declarations, type) => {
+    expect(inferred(value, declarations)).toEqual({ type, others: [] });
+  });
+});
+
+/** A step of a body producing a `Result<_, String>`: an early `return`, or a `?` exit. */
+type ExitStep = 'returnFailure' | 'returnErr' | 'propagateParse' | 'propagateFailure';
+
+/** Each step's line, the `at`th of its body. */
+const lineOf = {
+  returnFailure: (at) => `if s == "${at}": return e()`,
+  returnErr: (at) => `if s == "${at}": return Result.Err("${at}")`,
+  propagateParse: (at) => `const v${at} = parse(s)?`,
+  propagateFailure: () => '_ = e()?',
+} satisfies Record<ExitStep, (at: number) => string>;
+
+/** A body of `steps`, ending in an `Ok` of every value they bound, as `fn(): { … }`'s lines. */
+function bodyOf(steps: readonly ExitStep[], ok: string): string {
+  const values = steps.flatMap((step, at) => (step === 'propagateParse' ? [`v${at}`] : []));
+  const lines = [
+    ...steps.map((step, at) => lineOf[step](at)),
+    `${ok}(${[1, ...values].join(' + ')})`,
+  ];
+  return ['fn(): {', ...lines.map((line) => `    ${line}`), '  }'].join('\n');
+}
+
+const exitSteps = fc.constantFrom<ExitStep>(
+  'returnFailure',
+  'returnErr',
+  'propagateParse',
+  'propagateFailure',
+);
+
+it('infers an unguided body’s Result as a call expecting a Result<T, E> of it would', () => {
+  fc.assert(
+    fc.property(
+      fc.array(exitSteps, { minLength: 1, maxLength: 4 }),
+      fc.constantFrom('Result.Ok'),
+      (steps, ok) => {
+        const body = bodyOf(steps, ok);
+        const unguided = inferred(`{ const g = ${body}; g() }`);
+        expect(unguided).toEqual(inferred(`run(${body})`));
+        expect(unguided.others).toEqual([]);
+      },
+    ),
+    { numRuns: 40 },
+  );
 });
 
 describe('an exit an inferred result doesn’t admit', () => {
