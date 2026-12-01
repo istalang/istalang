@@ -21,7 +21,7 @@ Evidence: `research-raw/report-internals.md` (how a call ends here), `research-r
   One writer today: `Executions.stop`.
 - **Panicked** — out of scope: the instance freezes and no cleanup runs (§12), by design.
 
-## Option A (recommended): a query on the call, Go's `recover` shape
+## Option A: a query on the call, Go's `recover` shape
 
 `onExit` stays the `defer`. The function's own name, which already gives the call (`worker.disposing()`,
 §16), gains `ended()`:
@@ -51,7 +51,7 @@ ista async fn reserveAndShip(item: Item) -> Result<Receipt>:
 - Open: async functions only (as `disposing()` today; sync calls have no per-call record and can't
   be disposed), or every function (a per-call record for sync functions that name `f.ended()`).
 
-## Option B: a combinator, Cats' `guaranteeCase` shape
+## Option B (chosen 2026-12-01): a combinator, Cats` `guaranteeCase` shape
 
 `guarded(body) { how -> … }` in std: an async function that awaits `body`'s future in a `select`
 beside its own `disposing()` and calls the cleanup with `Returned(v)` or `Disposed`. No compiler or
