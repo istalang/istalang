@@ -19,6 +19,7 @@ import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { RequiredAssociatedType } from '../../../../syntax/declarations/associated-types.ts';
 import type { TraitDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
+import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type {
   CheckerContext,
   CheckerNote,
@@ -40,13 +41,14 @@ import { sameConstraintSpelled } from '../../../types/parts/spellings.ts';
 import { sameStructConstraint } from '../../../types/parts/struct-constraint.ts';
 import { resolveConstraint } from '../../../types/traits/constraints/index.ts';
 import { withKindBound } from '../../../types/traits/derived/data-kind.ts';
+import { declaredMemberUnionOf } from '../../../types/traits/fields/struct-keys.ts';
 import {
   resolveConstraintSet,
   resolveStructConstraint,
 } from '../../../types/traits/struct-constraints.ts';
 import type {
-  AssociatedBounds,
   StructConstraintModel,
+  TypeBounds,
 } from '../../../types/type/fields/struct-constraint-model.ts';
 import {
   type Constraint,
@@ -55,7 +57,7 @@ import {
   type Type,
 } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { impliedConstraints } from './implied-constraints.ts';
+import { impliedBounds } from './implied-bounds.ts';
 import { failureDiagnostic, ReductionRequirements } from './reduction-requirements.ts';
 
 export class TypeParameters {
@@ -66,7 +68,9 @@ export class TypeParameters {
     TypeParameter,
     readonly StructConstraintModel[]
   >;
-  readonly #bounds: EntryTable<CheckerNote, RequiredAssociatedType, AssociatedBounds>;
+  /** What each `infer` variable carries from where it stands, once for every reader. */
+  readonly #implied: EntryTable<CheckerNote, TypeParameter, TypeBounds>;
+  readonly #bounds: EntryTable<CheckerNote, RequiredAssociatedType, TypeBounds>;
   readonly #kindBounds: EntryTable<CheckerNote, RequiredAssociatedType, readonly Constraint[]>;
   /** Each check by `checkKey`, run with the note that asked for it. */
   readonly #checks: EntryTable<CheckerNote, string, void, ConstraintNote>;
@@ -83,6 +87,15 @@ export class TypeParameters {
     this.#checker = checker;
     this.#requirements = new ReductionRequirements(checker);
     const reportMember = boundCycleReport(checker, moduleOf);
+    this.#implied = checker.entries.table({
+      name: 'implied bounds',
+      compute: (parameter: TypeParameter) => {
+        const module = moduleOf(parameter);
+        return module === undefined ? unbounded : impliedBounds(checker, module, parameter);
+      },
+      equal: sameTypeBounds,
+      cyclic: { standIn: () => reportedBounds, reportMember },
+    });
     this.#constraints = checker.entries.table({
       name: 'constraints',
       compute: (parameter: TypeParameter) => {
@@ -91,7 +104,7 @@ export class TypeParameters {
           ? []
           : [
               ...resolveConstraints(checker, module, parameter),
-              ...impliedConstraints(checker, module, parameter).traits,
+              ...this.#implied.get(parameter).traits,
             ];
       },
       equal: sameItems(sameConstraintSpelled),
@@ -105,7 +118,7 @@ export class TypeParameters {
           ? []
           : [
               ...resolveStructConstraints(checker, module, parameter),
-              ...impliedConstraints(checker, module, parameter).structs,
+              ...this.#implied.get(parameter).structs,
             ];
       },
       equal: sameItems(sameStructConstraint),
@@ -127,7 +140,18 @@ export class TypeParameters {
     return this.#structConstraints.get(parameter);
   }
 
-  associatedBoundsOf(requirement: RequiredAssociatedType): AssociatedBounds {
+  /**
+   * The union `parameter` stands for one member of: written after its `in` (§8.1), or, an `infer`
+   * variable, where it stands (§4.6); else none.
+   */
+  memberUnionOf(parameter: TypeParameter, resolve?: (node: TypeNode) => Type): Type | undefined {
+    return (
+      declaredMemberUnionOf(this.#checker, parameter, resolve) ??
+      this.#implied.get(parameter).memberOf
+    );
+  }
+
+  associatedBoundsOf(requirement: RequiredAssociatedType): TypeBounds {
     const written = this.#bounds.get(requirement);
     return written.memberOf === undefined
       ? { ...written, traits: this.#kindBounds.get(requirement) }
@@ -224,8 +248,8 @@ function checkKey(note: ConstraintNote): string {
   );
 }
 
-/** What bounds an associated type no trait requires, as an unknown module's. */
-const unbounded: AssociatedBounds = { traits: [], structs: [], memberOf: undefined };
+/** What bounds a parameter or an associated type of an unknown module: nothing. */
+const unbounded: TypeBounds = { traits: [], structs: [], memberOf: undefined };
 
 /**
  * What a bound that needs itself to be known stands for once reported: fields, and an associated
@@ -236,7 +260,7 @@ const reportedStructBound: StructConstraintModel = {
   named: [],
   others: { kind: 'type', type: errorType },
 };
-const reportedAssociatedBounds: AssociatedBounds = {
+const reportedBounds: TypeBounds = {
   traits: [],
   structs: [reportedStructBound],
   memberOf: errorType,
@@ -251,7 +275,7 @@ function writtenBoundsTable(
   checker: CheckerContext,
   reportMember: (requirement: RequiredAssociatedType) => void,
   moduleOf: (node: RequiredAssociatedType) => ModuleId | undefined,
-): EntryTable<CheckerNote, RequiredAssociatedType, AssociatedBounds> {
+): EntryTable<CheckerNote, RequiredAssociatedType, TypeBounds> {
   return checker.entries.table({
     name: 'associated type bounds',
     compute: (requirement) => {
@@ -260,8 +284,8 @@ function writtenBoundsTable(
         ? unbounded
         : resolveAssociatedBounds(checker, module, requirement);
     },
-    equal: sameAssociatedBounds,
-    cyclic: { standIn: () => reportedAssociatedBounds, reportMember },
+    equal: sameTypeBounds,
+    cyclic: { standIn: () => reportedBounds, reportMember },
   });
 }
 
@@ -289,7 +313,7 @@ function boundCycleReport(
  */
 function kindBoundsTable(
   checker: CheckerContext,
-  written: EntryTable<CheckerNote, RequiredAssociatedType, AssociatedBounds>,
+  written: EntryTable<CheckerNote, RequiredAssociatedType, TypeBounds>,
 ): EntryTable<CheckerNote, RequiredAssociatedType, readonly Constraint[]> {
   return checker.entries.table({
     name: 'associated kind bounds',
@@ -307,7 +331,7 @@ function resolveAssociatedBounds(
   checker: CheckerContext,
   module: ModuleId,
   requirement: RequiredAssociatedType,
-): AssociatedBounds {
+): TypeBounds {
   const trait = traitRequiring(checker, module, requirement);
   if (trait === undefined) {
     return unbounded;
@@ -322,13 +346,16 @@ function resolveAssociatedBounds(
   return { ...bounds, memberOf: namesOneType(written) ? errorType : written };
 }
 
-function sameAssociatedBounds(first: AssociatedBounds, second: AssociatedBounds): boolean {
-  const sameMembers =
-    first.memberOf === undefined || second.memberOf === undefined
-      ? first.memberOf === second.memberOf
-      : sameNormalForm(first.memberOf, second.memberOf);
+/** Whether two member unions, either none, are the same. */
+function sameMemberUnion(first: Type | undefined, second: Type | undefined): boolean {
+  return first === undefined || second === undefined
+    ? first === second
+    : sameNormalForm(first, second);
+}
+
+function sameTypeBounds(first: TypeBounds, second: TypeBounds): boolean {
   return (
-    sameMembers &&
+    sameMemberUnion(first.memberOf, second.memberOf) &&
     sameItems(sameConstraintSpelled)(first.traits, second.traits) &&
     sameItems(sameStructConstraint)(first.structs, second.structs)
   );

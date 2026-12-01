@@ -461,7 +461,7 @@ function mayBecomeUnion(checker: CheckerContext, type: Type): boolean {
   }
   return (
     !declaration.isPack &&
-    declaration.memberOf === undefined &&
+    checker.memberUnionOf(declaration) === undefined &&
     checker.structConstraintsOf(declaration).length === 0
   );
 }

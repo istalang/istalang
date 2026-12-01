@@ -40,6 +40,19 @@ describe('an infer variable', () => {
     expect(await runMain('String', body.join('\n  '), lines)).toBe('ab|c|3');
   });
 
+  it('standing at a member parameter, stands for one member of its union', async () => {
+    const lines = [
+      'struct Tagged<T, K in "a" | "b"> { value: T }',
+      'struct Kept<K in "a" | "b"> { at: Int }',
+      'type KindOf<W> = match W:',
+      '  case Tagged<infer T, infer K>: Kept<K>',
+      '  case _: Never',
+    ];
+    expect(codesOf(...lines)).toEqual([]);
+    const body = ['const k: KindOf<Tagged<Int, "b">> = Kept<"b">{at: 2}', '`${k.at}`'];
+    expect(await runMain('String', body.join('\n  '), lines)).toBe('2');
+  });
+
   it('carries nothing a written use needs beyond its place: other constraints are refused', () => {
     expect(
       codesOf(...declarations, 'type BothOf<D> = match D:', '  case Field<infer T>: Both<T>'),
