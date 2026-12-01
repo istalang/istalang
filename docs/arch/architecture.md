@@ -232,7 +232,9 @@ src/
                                                                  a checked body's flow IR (build/, one table per kind of node) and forward rules over it
                                                                  (solve.ts)
       constructs/                                                per-construct rules, layers in this order:
-        agreement/                                               producers agreeing on one type, and the placeholders an open agreement settles
+        agreement/                                               producers agreeing on one type, and the placeholders an open agreement settles;
+                                                                 producers of one generic type linked through one instance of it (head-shapes.ts)
+        variants/                                                the variant a bare name means, for a call, a value and a pattern (bare-variants.ts)
         patterns/                                                one walk for every pattern (walk/: taking/, the parts a pattern takes apart and the rows they
                                                                  become; outcomes/, the tests a pattern that may fail asks for and what they prove;
                                                                  selecting/, what a pattern selects first and the member of a union each selects

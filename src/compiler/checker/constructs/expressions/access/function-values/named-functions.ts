@@ -76,7 +76,7 @@ import { openKeyType } from '../../../../types/type/index.ts';
 import { tupleElements } from '../../../../types/type/tuples.ts';
 import type { TypeRules } from '../../../../types/type/type-rules.ts';
 import { accessOwner } from '../../../../types/written/names/named-types.ts';
-import { variantMeant } from '../../../bare-variants.ts';
+import { variantMeant } from '../../../variants/bare-variants.ts';
 import { visibleFunctions } from './named-candidates.ts';
 
 /**
@@ -161,8 +161,8 @@ function topLevelFunctions(
 /**
  * The constructor a variant's name may mean (§5.3): a qualified variant's own, undefined for one
  * without fields, a value and never a function; or, for a bare name where a function is expected,
- * that of the variant its result means (../../../bare-variants.ts): with none expected, or a value
- * of another type, a bare name is the variant itself.
+ * that of the variant its result means (../../../variants/bare-variants.ts): with none expected, or
+ * a value of another type, a bare name is the variant itself.
  */
 function variantConstructors(
   context: BodyContext,

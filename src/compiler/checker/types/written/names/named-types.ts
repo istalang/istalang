@@ -2,9 +2,9 @@
  * What a name in value position names, where the binder alone can't tell (§5.2, §8.2, §5.3): a
  * type, as a static function's owner or a conversion's target, and as what a pattern names
  * (../patterns/pattern-types.ts reads it here); or a struct without fields, the one type a bare
- * name makes a value of. Which variant a bare name means is ../../../constructs/bare-variants.ts's,
- * what static functions are declared on static-owners.ts's. The checker and the editor's completion
- * read the same rules here, so what a name may name and what it then means can't drift apart.
+ * name makes a value of. Which variant a bare name means is constructs/variants/'s, what static
+ * functions are declared on static-owners.ts's. The checker and the editor's completion read the same rules here, so what a
+ * name may name and what it then means can't drift apart.
  *
  * - A name in a value's place gives no type arguments, so it names a generic type only as a whole,
  *   with its own parameters where they are written.
