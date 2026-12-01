@@ -24,9 +24,10 @@
  *   related unreduced it would go into whichever member of a union it is tried against first. The
  *   placeholders giving them that are ready are judged first, as a lambda passed to it; one still
  *   waiting, or a variable nothing bounds yet, which only a default would settle, leaves it open.
- * - Settling judges every placeholder, those joining while that runs included, then solves every
- *   variable together, writes each record that waited, solved, and completes each member in the
- *   order they joined, what it was given before it. One pass writes every record.
+ * - Settling judges every placeholder, those joining while that runs included, what waits on one
+ *   (`whenJudged`) running as it is judged, before the next; then it solves every variable
+ *   together, writes each record that waited, solved, and completes each member in the order they
+ *   joined, what it was given before it. One pass writes every record.
  * - A body's open locals (open-locals.ts) stay open: the scope's system starts as a copy of theirs,
  *   leaves them unsolved, and hands back what it learned of them. A local's initializer's scope
  *   leaves open what nothing bounds in its type, for the local's uses to decide (Rule 3).
@@ -65,6 +66,8 @@ export class ConstraintScope {
   readonly #members: ScopeMember[] = [];
   readonly #postponed: PostponedMember[] = [];
   readonly #judged = new Set<PostponedMember>();
+  /** What waits for a placeholder to be judged, with what it was judged to be (`whenJudged`). */
+  readonly #onJudged = new Map<PostponedMember, ((judged: Type) => void)[]>();
   /** What waits for the scope to be solved: records written open, reports of calls not made. */
   readonly #waiting: ((solved: (type: Type) => Type) => void)[] = [];
 
@@ -145,6 +148,19 @@ export class ConstraintScope {
     return this.#unjudged().some((member) =>
       openKeysIn(member.type).some((key) => mentioned.has(key)),
     );
+  }
+
+  /** Runs `then` once the placeholder `type` is judged (`Scopes.whenJudged`); whether it waits. */
+  whenJudged(type: Type, then: (judged: Type) => void): boolean {
+    const member = this.#unjudged().find(
+      ({ type: own }) =>
+        own.kind === 'variable' && type.kind === 'variable' && own.variable === type.variable,
+    );
+    if (member === undefined) {
+      return false;
+    }
+    this.#onJudged.set(member, [...(this.#onJudged.get(member) ?? []), then]);
+    return true;
   }
 
   /** `type` with the scope's variables as it solved them (`settle`). */
@@ -248,6 +264,9 @@ export class ConstraintScope {
       member.inference.abandon(member.type);
     }
     member.inference.settleAs(member.type, judgedType);
+    for (const then of this.#onJudged.get(member) ?? []) {
+      then(judgedType);
+    }
   }
 
   /**

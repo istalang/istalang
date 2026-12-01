@@ -38,10 +38,10 @@ import type { Type } from '../../../types/type/index.ts';
 import { errorType, noneType } from '../../../types/type/primitives.ts';
 import {
   candidatesOf,
-  chooseVariant,
   enumsExpected,
   nominalEntityOf,
 } from '../../../types/written/names/named-types.ts';
+import { chooseVariant } from '../../bare-variants.ts';
 import { checkFunctionValue } from '../access/function-values/function-values.ts';
 import { functionsAccepted, namedFunctions } from '../access/function-values/named-functions.ts';
 

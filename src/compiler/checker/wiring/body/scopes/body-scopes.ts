@@ -87,6 +87,11 @@ export class BodyScopes implements Scopes {
     return this.#current?.awaitsJudging(type) === true;
   }
 
+  whenJudged(type: Type, then: (judged: Type) => void): boolean {
+    const here = this.#seams.here();
+    return this.#current?.whenJudged(type, (judged) => here(() => then(judged))) === true;
+  }
+
   /** The inference holding the current scope's system; undefined while none is open. */
   get root(): Inference | undefined {
     return this.#current?.root;

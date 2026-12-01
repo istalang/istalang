@@ -10,7 +10,7 @@
  * fit. A producer checked only as the scope settles, such as a `?` exit inside a bare variant's
  * call, which the scope judges once it knows what is expected of it, is included then: the scope
  * solves every variable after judging every placeholder. Producers of one generic type are linked
- * through one instance of it (head-shapes.ts), so they agree on its arguments.
+ * by one instance of it (head-shapes.ts), so they agree on its arguments.
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
@@ -21,7 +21,7 @@ import type { Joining } from '../../types/fitting/join.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';
 import { agreedType, inferredResult, type Produced, settleAgreement } from './agreement.ts';
-import { headShapes } from './head-shapes.ts';
+import { HeadShape } from './head-shapes.ts';
 import { placeholderOf } from './placeholders.ts';
 
 /** Producers agreeing on one value's type: whose value, what they are expected to be, and how
@@ -77,13 +77,18 @@ export function openAgreement(
   }
   const { inference, type } = placeholderOf(context, node);
   const produced: Produced[] = [];
-  const link = headShapes(context, node);
-  const include = (each: Produced) => {
+  const shape = new HeadShape(context, node, { inference, type });
+  const add = (each: Produced) => {
     produced.push(each);
     inference.matchArgument(type, each);
-    link(each);
+    shape.note(each.type);
   };
-  given.forEach(include);
+  given.forEach(add);
+  shape.link();
+  const include = (each: Produced) => {
+    add(each);
+    shape.link();
+  };
   if (expected !== undefined) {
     inference.match(expected, type);
   }

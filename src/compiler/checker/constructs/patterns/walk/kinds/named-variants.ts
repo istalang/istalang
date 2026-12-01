@@ -14,7 +14,7 @@ import type { PatternTest } from '../../../../surface/patterns/checked-tests.ts'
 import { typeText } from '../../../../types/text/type-text.ts';
 import type { FieldMember, NominalDeclaration, Type } from '../../../../types/type/index.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
-import { chooseVariant } from '../../../../types/written/names/named-types.ts';
+import { chooseVariant } from '../../../bare-variants.ts';
 import type { ValuePart } from '../taking/parts.ts';
 import type { Reporting } from '../taking/taking.ts';
 

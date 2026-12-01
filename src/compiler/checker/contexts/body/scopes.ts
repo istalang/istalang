@@ -80,6 +80,11 @@ export interface Scopes {
    */
   readonly awaitsJudging: (type: Type) => boolean;
   /**
+   * Runs `then` with what the current scope judges the placeholder `type` is, once it does, as the
+   * scope it was taken in is current; whether `type` is a placeholder still to be judged.
+   */
+  readonly whenJudged: (type: Type, then: (judged: Type) => void) => boolean;
+  /**
    * The inference holding the current scope's system, which a generic literal infers in and a
    * call's candidates start from (`Inference.commitTo`); undefined while none is open, or none of
    * its members has joined.
