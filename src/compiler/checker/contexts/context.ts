@@ -59,6 +59,7 @@ import type {
 import type { Constraint, FieldMember, NominalDeclaration, Type } from '../types/type/index.ts';
 import type { TypeMatchQueries } from '../types/written/matches/type-match.ts';
 import type { StaticOwner } from '../types/written/names/static-owners.ts';
+import type { CheckerDiagnostic } from './diagnostic-about.ts';
 import type { RootGoals } from './goals.ts';
 
 /** A declaration an instantiation gives type arguments: a function, a nominal type or an alias. */
@@ -93,7 +94,7 @@ export type CheckerNote =
   | {
       readonly kind: 'diagnostic';
       readonly module: ModuleId;
-      readonly diagnostic: Diagnostic<AnchoredSpan, ModuleId>;
+      readonly diagnostic: CheckerDiagnostic;
     }
   | {
       readonly kind: 'annotatedUse';
@@ -187,7 +188,7 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
    */
   readonly checkItem: (module: ModuleId, item: Declaration) => void;
   /** Reports `diagnostic` in `module`, from the entry computing now. */
-  readonly report: (module: ModuleId, diagnostic: Diagnostic<AnchoredSpan, ModuleId>) => void;
+  readonly report: (module: ModuleId, diagnostic: CheckerDiagnostic) => void;
   /**
    * How many errors the entry computing now has reported itself, so far, which a check compares
    * before and after a part to tell whether it reported one.
@@ -314,10 +315,6 @@ export interface AnnotationChecks extends AnnotationQueries {
   readonly aliasOf: (
     declaration: FunctionDeclaration,
   ) => { readonly name: string; readonly node: Annotation; readonly warned: boolean } | undefined;
-  /**
-   * Reports @Warn after the module's uses are settled and the annotations themselves are checked.
-   */
-  readonly checkWarnedUses: (module: ModuleId) => void;
   /**
    * Checks the annotations of each of `fields`, declared together, and reports each field whose
    * JSON name an earlier one already has.
