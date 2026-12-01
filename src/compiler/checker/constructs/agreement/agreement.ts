@@ -38,7 +38,8 @@ import { isPrimitive } from '../../types/type/primitives.ts';
 /**
  * A type some part of a construct produced, where, and the node giving it: an expression, a bare
  * `return`, a block with no tail expression or an array literal's spread; none for a map literal
- * spread's keys and values, given together, which the literal settles itself once both agree.
+ * spread's keys and values, given together, which the literal settles itself once both agree, nor
+ * for a `?` exit, which its return scope checks at the `?` (closures/returns.ts).
  */
 export interface Produced extends TypedProducer {
   readonly span: AnchoredSpan;

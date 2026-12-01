@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-11-28
+last_updated: 2026-12-02
 tags: [language, spec]
 ---
 
@@ -40,7 +40,7 @@ match await pay(req):
 - On a `Result`, it yields the `Ok` payload or returns the `Err` from the enclosing function or lambda. The function must return a `Result` whose error type the payload converts into (§4.2). For example, a function returning `Result<T, NotFound | Timeout>` can propagate a `Result<U, NotFound>`.
 - On an optional, it yields the present value (§10.4) or returns `none` from the enclosing function or lambda. Its result type must admit `None` in every instantiation. For `any(Sendable)`, a boxed `none` is absent and a boxed `Result` is present. A union with explicit `Result` and `None` alternatives requires `match`.
 - On a value whose type provably never holds `none` and is no `Result`, it yields the value and is warned of (5406), as `??` is (§10.4).
-- Ordinary returns and the tail determine an inferred result. Each `?` checks its early exit against that result. For example, `fn pass(x: Int?) -> Int?: x?` works. Omitting `-> Int?` would infer `Int` from the tail and reject the `none` exit. A plain lambda that forwards a future (§6.4) returns that future, so its body cannot propagate a bare `Err` or `none`. A `?` in a parameter default has no enclosing function to return from.
+- The tail, the ordinary returns and each `?` exit determine an inferred result, agreeing as any producers of one value do (§10.1): an `Err` exit produces `Result<Never, E>`, a `none` exit `None`. For example, `fn pass(x: Int?): x?` infers `Int?`. A body with both `none` and `Err` exits infers an optional `Result`, which its callers `match`. Each `?` checks its early exit against the result, declared or inferred, and a mismatch is reported at the `?`. A plain lambda that forwards a future (§6.4) returns that future, so its body cannot propagate a bare `Err` or `none`. A `?` in a parameter default has no enclosing function to return from.
 
 To translate between an absent value and an error, handle the alternatives explicitly.
 

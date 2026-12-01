@@ -75,6 +75,11 @@ export interface Scopes {
   /** Whether `type` mentions a variable of the current scope, open until it settles. */
   readonly holds: (type: Type | undefined) => boolean;
   /**
+   * Whether `type` mentions a placeholder the current scope has yet to judge (`postpone`), so
+   * checking it is still to come, as a bare variant's call's arguments are.
+   */
+  readonly awaitsJudging: (type: Type) => boolean;
+  /**
    * The inference holding the current scope's system, which a generic literal infers in and a
    * call's candidates start from (`Inference.commitTo`); undefined while none is open, or none of
    * its members has joined.
