@@ -32,6 +32,7 @@ import { isValueExpression } from '../../surface/body/checked-fit.ts';
 import { mappedExit, type PropagationExit } from '../../surface/body/propagation.ts';
 import { admitsNone } from '../../types/algebra/index.ts';
 import { misfitOf } from '../../types/fitting/fit/index.ts';
+import { heldBesideNone } from '../../types/fitting/unwrapped.ts';
 import { Inference } from '../../types/inference/infer.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { budgetReadingOf, mustHold } from '../../types/type/answers.ts';
@@ -311,7 +312,8 @@ function checkPropagation(
     }
     return;
   }
-  const target = resultPartsOf(checker, result);
+  // An Err exit is a value of the Result an optional one holds beside `none`.
+  const target = resultPartsOf(checker, heldBesideNone(result, checker.typeRules));
   if (target === undefined) {
     context.report(checkerDiagnostics.propagateOutsideResult(span, typeText(result)));
   } else if (checker.fitOf(exit.error, target.err) === undefined) {

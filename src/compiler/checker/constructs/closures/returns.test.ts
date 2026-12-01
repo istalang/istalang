@@ -69,13 +69,49 @@ describe('producers of one generic type agree on its arguments, guided or not', 
   });
 });
 
+describe('a bare variant whose enum is the one the module names with it', () => {
+  const body = 'Ok(parse(s)? + 1)';
+  it.each([
+    ['a constant', '{ const x = Ok(1); x }', '', 'Result<Int, Error>'],
+    ['a lambda’s tail', `{ const g = fn(): ${body}; g() }`, '', 'Result<Int, String>'],
+    ['an unguided lambda passed', `runAny { ${body} }`, '', 'Result<Int, String>'],
+    [
+      'a local function',
+      'h(s)',
+      `fn h(s: String):\n  fn g(): ${body}\n  g()`,
+      'Result<Int, String>',
+    ],
+    ['a function', 'g(s)', `fn g(s: String): ${body}`, 'Result<Int, String>'],
+    [
+      'beside optional and Result exits',
+      'g(s)',
+      'fn g(s: String):\n  const a = find(s)?\n  Ok(a + parse(s)?)',
+      'Result<Int, String>?',
+    ],
+    ['a function value', '[1].map(Ok)', '', 'Array<Result<Int, Error>>'],
+  ])('%s', (_name, value, declarations, type) => {
+    expect(inferred(value, declarations)).toEqual({ type, others: [] });
+  });
+
+  it('is still qualified where another enum the module names has it', () => {
+    const text = 'enum Health { Ok, Degraded }\nfn f(): Ok(1)';
+    expect(reported(text)).toEqual({ codes: [5107], spanTexts: ['Ok'] });
+  });
+});
+
 /** A step of a body producing a `Result<_, String>`: an early `return`, or a `?` exit. */
-type ExitStep = 'returnFailure' | 'returnErr' | 'propagateParse' | 'propagateFailure';
+type ExitStep =
+  | 'returnFailure'
+  | 'returnErr'
+  | 'returnBareErr'
+  | 'propagateParse'
+  | 'propagateFailure';
 
 /** Each step's line, the `at`th of its body. */
 const lineOf = {
   returnFailure: (at) => `if s == "${at}": return e()`,
   returnErr: (at) => `if s == "${at}": return Result.Err("${at}")`,
+  returnBareErr: (at) => `if s == "${at}": return Err("${at}")`,
   propagateParse: (at) => `const v${at} = parse(s)?`,
   propagateFailure: () => '_ = e()?',
 } satisfies Record<ExitStep, (at: number) => string>;
@@ -93,6 +129,7 @@ function bodyOf(steps: readonly ExitStep[], ok: string): string {
 const exitSteps = fc.constantFrom<ExitStep>(
   'returnFailure',
   'returnErr',
+  'returnBareErr',
   'propagateParse',
   'propagateFailure',
 );
@@ -101,7 +138,7 @@ it('infers an unguided body’s Result as a call expecting a Result<T, E> of it 
   fc.assert(
     fc.property(
       fc.array(exitSteps, { minLength: 1, maxLength: 4 }),
-      fc.constantFrom('Result.Ok'),
+      fc.constantFrom('Result.Ok', 'Ok'),
       (steps, ok) => {
         const body = bodyOf(steps, ok);
         const unguided = inferred(`{ const g = ${body}; g() }`);
@@ -118,7 +155,7 @@ describe('an exit an inferred result doesn’t admit', () => {
     ['an Err beside a value', 'fn f(x: Result<Int>, y: String):\n  _ = x?\n  y', 5404],
     [
       'an Err of another type',
-      'fn f(x: Result<Int, String>, c: Bool):\n  if c:\n    return Result.Err(1)\n  Ok(x? + 1)',
+      'fn count() -> Result<Int, Int>: Result.Ok(1)\nfn f(x: Result<Int, String>):\n  _ = x?\n  count()',
       5405,
     ],
   ])('is reported at its `?`: %s', (_name, text, code) => {

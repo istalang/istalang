@@ -1,32 +1,23 @@
 /**
  * What a name in value position names, where the binder alone can't tell (§5.2, §8.2, §5.3): a
  * type, as a static function's owner or a conversion's target, and as what a pattern names
- * (../patterns/pattern-types.ts reads it here); a variant, which a bare name picks by the enum
- * expected, in a pattern alike; or a struct without fields, the one type a bare name makes a value
- * of. What static functions are declared on is static-owners.ts's. The checker and the editor's
- * completion read the same rules here, so what a name may name and what it then means can't drift
- * apart.
+ * (../patterns/pattern-types.ts reads it here); or a struct without fields, the one type a bare
+ * name makes a value of. Which variant a bare name means is ../../../constructs/bare-variants.ts's,
+ * what static functions are declared on static-owners.ts's. The checker and the editor's completion
+ * read the same rules here, so what a name may name and what it then means can't drift apart.
  *
  * - A name in a value's place gives no type arguments, so it names a generic type only as a whole,
  *   with its own parameters where they are written.
  */
 
-import { staticName } from '../../../../../foundation/language/names/static-names.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Entity } from '../../../../binder/entities/index.ts';
-import type { VariantNaming, VariantsEntity } from '../../../../binder/entities/types.ts';
 import type { StructDeclaration } from '../../../../syntax/declarations/structs.ts';
-import type {
-  EnumDeclaration,
-  Variant,
-} from '../../../../syntax/declarations/type-declarations.ts';
 import type { Index, MemberAccess } from '../../../../syntax/expressions/access/index.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
-import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { Checker } from '../../../check.ts';
-import type { CheckedModule, CheckerContext } from '../../../contexts/context.ts';
-import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
 import { unfolded } from '../../type/computed-types.ts';
 import {
   isNominalEntity,
@@ -35,7 +26,7 @@ import {
   type NominalEntity,
   type Type,
 } from '../../type/index.ts';
-import { errorType, expectsError } from '../../type/primitives.ts';
+import { errorType } from '../../type/primitives.ts';
 import { typeOfEntity } from './entity-types.ts';
 
 export type Aliases = Pick<Checker, 'aliasedType' | 'typeRules' | 'wellKnownEntity' | 'bindings'>;
@@ -70,11 +61,6 @@ interface Naming {
   readonly inPass: (type: Type) => Type;
   /** Records what a type named in an expression denotes, for tools (`recordWritten`). */
   readonly recordWritten: (node: Expression, type: Type) => void;
-}
-
-/** Where a bare variant is chosen: the module's, which reports and records the variant chosen. */
-interface VariantChoosing extends CheckedModule {
-  readonly recordChosen: (name: Identifier, entity: Entity) => void;
 }
 
 /**
@@ -150,43 +136,6 @@ export function nameNodeOf(node: Expression): Identifier | undefined {
   return node.kind === 'MemberAccess' ? node.member : undefined;
 }
 
-/**
- * The variant a name written at `at` means: the one its qualification names, or the one the
- * expected enum has (§5.3), recorded for the bare name. A pattern names a variant the same way,
- * its value's type expected.
- */
-export function chooseVariant(
-  context: VariantChoosing,
-  at: { readonly span: AnchoredSpan; readonly name: Identifier },
-  naming: VariantNaming,
-  expected: Type | undefined,
-): { enum: EnumDeclaration; variant: Variant } | undefined {
-  if (naming.kind === 'variant') {
-    return { enum: naming.enum, variant: naming.variant };
-  }
-  const chosen = context.checker.inputs.variantNamed(naming, enumsExpected(expected));
-  if (chosen === undefined) {
-    if (!expectsError(expected)) {
-      const qualified = qualifiedHere(context, naming);
-      context.report(checkerDiagnostics.bareVariant(at.span, at.name.text, qualified));
-    }
-    return undefined;
-  }
-  context.recordChosen(at.name, chosen);
-  return { enum: chosen.enum, variant: chosen.variant };
-}
-
-/**
- * How the module `context` checks can qualify a bare variant: through each enum having one of its
- * name that the module's top level names, so a message suggests only what it can write, whatever
- * other modules declare (`variantsQualifiableIn`).
- */
-function qualifiedHere(context: CheckedModule, naming: VariantsEntity): readonly string[] {
-  return context.checker.inputs
-    .variantsQualifiableIn(naming)
-    .map((candidate) => staticName(candidate.enum.name.text, candidate.variant.name.text));
-}
-
 /** The struct without fields `entity` names, the one type a bare name makes a value of (§5.2). */
 export function fieldlessStructOf(
   checker: Pick<CheckerContext, 'declaredFieldsOf'>,
@@ -198,6 +147,11 @@ export function fieldlessStructOf(
   return checker.declaredFieldsOf(entity.declaration).length > 0 ? undefined : entity.declaration;
 }
 
+/** The types a value named by its type's member may be of, unfolding recursive declarations (§4.6). */
+export function candidatesOf(expected: Type | undefined): readonly Type[] {
+  return expected === undefined ? [] : membersOf(unfolded(expected)).map(unfolded);
+}
+
 /** The enums a bare variant of `expected` may be of, as `sameNominal` finds them. */
 export function enumsExpected(expected: Type | undefined) {
   return candidatesOf(expected).flatMap((candidate) =>
@@ -205,9 +159,4 @@ export function enumsExpected(expected: Type | undefined) {
       ? [candidate.entity.declaration]
       : [],
   );
-}
-
-/** The types a value named by its type's member may be of, unfolding recursive declarations (§4.6). */
-export function candidatesOf(expected: Type | undefined): readonly Type[] {
-  return expected === undefined ? [] : membersOf(unfolded(expected)).map(unfolded);
 }

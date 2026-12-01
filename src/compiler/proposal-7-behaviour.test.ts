@@ -82,13 +82,17 @@ describe('proposal 7 behaviour table: row by row', () => {
     expect(await mainGives('Bool', body)).toBe(true);
   });
 
-  it('row 9: a bare variant with no enum to find it in is refused, naming it qualified', () => {
+  it('row 9: a bare variant two enums the module names have is refused, naming both qualified', () => {
     const text = lines(
+      'enum Health { Ok, Degraded }',
       'fn f(xs: Array<Int>) -> Int:',
       '  _ = xs.map(Ok)',
       '  0',
       "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): 0",
     );
+    expect(messagesOf(text, checkerDiagnostics.bareVariant.code)).toEqual([
+      expect.stringContaining('Health.Ok'),
+    ]);
     expect(messagesOf(text, checkerDiagnostics.bareVariant.code)).toEqual([
       expect.stringContaining('Result.Ok'),
     ]);

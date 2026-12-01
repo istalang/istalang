@@ -1,25 +1,24 @@
-# error: 2004 at 44:9
+# error: 2004 at 43:9
+# error: 5139 at 46:26
 # error: 5139 at 47:26
 # error: 5139 at 48:26
-# error: 5139 at 49:26
+# error: 5004 at 49:22
 # error: 5004 at 50:22
-# error: 5004 at 51:22
-# error: 5107 at 52:13
-# error: 5139 at 53:29
-# error: 5139 at 54:22
-# error: 5139 at 55:22
-# error: 5020 at 59:13
-# error: 5101 at 60:13
-# error: 5131 at 61:13
-# error: 5004 at 67:15
-# error: 5001 at 68:32
-# error: 5139 at 76:13
-# error: 5139 at 77:13
-# error: 5139 at 80:3
+# error: 5139 at 51:29
+# error: 5139 at 52:22
+# error: 5139 at 53:22
+# error: 5020 at 57:13
+# error: 5101 at 58:13
+# error: 5131 at 59:13
+# error: 5004 at 65:15
+# error: 5001 at 66:32
+# error: 5139 at 74:13
+# error: 5139 at 75:13
+# error: 5139 at 78:3
 # A variant is built only by its call (§5.3): braces after its name, `Ok{42}`, `Ok{v}`,
 # `Rejected{v}` or `Approved{1}`, name the call they mean, and leave no field missing and no type
-# argument to infer. A variant without fields takes no arguments, a call needs the arguments its
-# fields do, and a bare variant an expected enum. A call's written type arguments are counted
+# argument to infer. A variant without fields takes no arguments, and a call needs the arguments its
+# fields do. A call's written type arguments are counted
 # once, and their constraints met, with or without fields. A failed call of a
 # variant with fields can't be spawned for its own failure only, and a field's `&`, refused, takes
 # no reference.
@@ -49,7 +48,6 @@ fn f(v: Int) -> Int:
   const c: Result<Int> = Ok{v}
   const d: Verdict = Approved(1)
   const e: Verdict = Rejected()
-  const g = Rejected("x")
   const h: Result<String> = Ok{"a"}
   const i: Verdict = Rejected{v}
   const j: Verdict = Verdict.Approved{42}
