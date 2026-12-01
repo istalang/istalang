@@ -51,7 +51,7 @@ ista async fn reserveAndShip(item: Item) -> Result<Receipt>:
 - Open: async functions only (as `disposing()` today; sync calls have no per-call record and can't
   be disposed), or every function (a per-call record for sync functions that name `f.ended()`).
 
-## Option B (chosen 2026-12-01): a combinator, Cats` `guaranteeCase` shape
+## Option B (chosen 2026-12-01): a combinator, Cats' `guaranteeCase` shape
 
 `guarded(body) { how -> … }` in std: an async function that awaits `body`'s future in a `select`
 beside its own `disposing()` and calls the cleanup with `Returned(v)` or `Disposed`. No compiler or
