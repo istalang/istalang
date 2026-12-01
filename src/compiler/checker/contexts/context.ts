@@ -52,9 +52,9 @@ import type { Fit, Fitting } from '../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../types/fitting/producer.ts';
 import type { Substitution } from '../types/parts/substitution.ts';
 import type {
-  AssociatedBounds,
   ConstraintSet,
   StructConstraintModel,
+  TypeBounds,
 } from '../types/type/fields/struct-constraint-model.ts';
 import type { Constraint, FieldMember, NominalDeclaration, Type } from '../types/type/index.ts';
 import type { TypeMatchQueries } from '../types/written/matches/type-match.ts';
@@ -248,7 +248,7 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
    * The bound a trait's associated type requirement states (`type Key is C`, §8.2), resolved in
    * the trait's module: each trait's `Self` the associated type of the trait's own `Self`.
    */
-  readonly associatedBoundsOf: (requirement: RequiredAssociatedType) => AssociatedBounds;
+  readonly associatedBoundsOf: (requirement: RequiredAssociatedType) => TypeBounds;
   /**
    * The traits a field meeting a struct constraint `entry` meets: as written, with the kind its own
    * struct constraints imply where no trait says one (§9.2), derived where read. A seam, not a
@@ -257,7 +257,7 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
   readonly entryTraitsOf: (entry: ConstraintSet) => readonly Constraint[];
   /**
    * The union after `in` on a member parameter, which it stands for one member of, resolved where
-   * it is declared (§8.1); undefined for any other parameter.
+   * it is declared (§8.1), or an `infer` variable's standing at one (§4.6); undefined for any other.
    */
   readonly memberUnionOf: (
     parameter: TypeParameter,

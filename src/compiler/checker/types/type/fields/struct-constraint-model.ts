@@ -32,7 +32,7 @@ export interface ConstraintSet {
  * What a trait's associated type requirement bounds it by (§8.2): constraints, or the union after
  * `in`, which it stands for one member of (`type Mode in Persistence`).
  */
-export interface AssociatedBounds extends ConstraintSet {
+export interface TypeBounds extends ConstraintSet {
   readonly memberOf: Type | undefined;
 }
 

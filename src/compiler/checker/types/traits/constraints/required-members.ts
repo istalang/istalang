@@ -10,7 +10,7 @@ import { typeParametersOf } from '../../../../syntax/declarations/type-parameter
 import type { FieldDeclaration } from '../../../../syntax/types/structs.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { substitute } from '../../parts/substitution.ts';
-import type { AssociatedBounds } from '../../type/fields/struct-constraint-model.ts';
+import type { TypeBounds } from '../../type/fields/struct-constraint-model.ts';
 import type { Constraint, FunctionType, Type } from '../../type/index.ts';
 import { constraintSubstitution, requiredFunctions, requirementType } from './index.ts';
 
@@ -28,10 +28,10 @@ export function requiredFields(trait: TraitDeclaration): readonly FieldDeclarati
 export interface RequirementParts {
   readonly functions: readonly {
     readonly type: FunctionType;
-    readonly ownBounds: readonly AssociatedBounds[];
+    readonly ownBounds: readonly TypeBounds[];
   }[];
   readonly fields: readonly Type[];
-  readonly associated: readonly AssociatedBounds[];
+  readonly associated: readonly TypeBounds[];
 }
 
 /**
@@ -51,7 +51,7 @@ export function requiredTypes(
     readonly type: FunctionType;
   }[];
   readonly fields: readonly Type[];
-  readonly associated: readonly AssociatedBounds[];
+  readonly associated: readonly TypeBounds[];
 } {
   return {
     functions: requiredFunctions(trait).map((declaration) => ({

@@ -83,11 +83,10 @@ import { programKinds } from '../../types/properties/kind-entries.ts';
 import { resolveAnyType } from '../../types/traits/constraints/any-types.ts';
 import { boundKindsOf, withKindBound } from '../../types/traits/derived/data-kind.ts';
 import { programSendability } from '../../types/traits/derived/sendability-entries.ts';
-import { declaredMemberUnionOf } from '../../types/traits/fields/struct-keys.ts';
 import type {
-  AssociatedBounds,
   ConstraintSet,
   StructConstraintModel,
+  TypeBounds,
 } from '../../types/type/fields/struct-constraint-model.ts';
 import type { Constraint, NominalType, Type } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
@@ -362,7 +361,7 @@ export class ProgramChecker implements CheckerContext {
     return this.#typeParameters.structConstraintsOf(parameter);
   }
 
-  associatedBoundsOf(requirement: RequiredAssociatedType): AssociatedBounds {
+  associatedBoundsOf(requirement: RequiredAssociatedType): TypeBounds {
     return this.#typeParameters.associatedBoundsOf(requirement);
   }
 
@@ -371,7 +370,7 @@ export class ProgramChecker implements CheckerContext {
   }
 
   memberUnionOf(parameter: TypeParameter, resolve?: (node: TypeNode) => Type): Type | undefined {
-    return declaredMemberUnionOf(this, parameter, resolve);
+    return this.#typeParameters.memberUnionOf(parameter, resolve);
   }
 
   constrainLater(module: ModuleId, check: ConstraintCheck): void {
