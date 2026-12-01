@@ -51,12 +51,34 @@ ista async fn reserveAndShip(item: Item) -> Result<Receipt>:
 - Open: async functions only (as `disposing()` today; sync calls have no per-call record and can't
   be disposed), or every function (a per-call record for sync functions that name `f.ended()`).
 
-## Option B (chosen 2026-12-01): a combinator, Cats' `guaranteeCase` shape
+## Option B: a combinator, Cats' `guaranteeCase` shape
 
-`guarded(body) { how -> … }` in std: an async function that awaits `body`'s future in a `select`
-beside its own `disposing()` and calls the cleanup with `Returned(v)` or `Disposed`. No compiler or
-runtime change, but the guarded work moves into a lambda, and the cleanup runs before the body's own
-cleanups. Unverified.
+`guarded(body) { how -> … }`: superseded by the human's `try`/`catch` shape below.
+
+## Chosen (2026-12-01): `try { … } catch fn(e): { … }`, a std function
+
+Human's decisions:
+1. Written `try { work } catch fn(e): expr` or `catch fn(e): { … }`; no parser change (a lambda body
+   on following lines is out).
+2. The whole expression gives the union of the work's value and the handler's result: `T | U`.
+3. What reaches the handler: `T?` work → nothing (`None`/Unit), the value is the present `T`;
+   `Result<T, E>` → `E`, the value is `T`; async work (a future) → cancellation or its error, so
+   `Future<Result<T, E>>` gives `e: E | Canceled`.
+4. `finally` may follow later; not in scope now.
+5. Panics stay out (a later `wrap(f, panicHandler)` is a separate topic).
+
+Mechanism (prototyped 2026-12-01, runs today): `try { … }` returns a callable struct; `catch fn(e): …`
+is §6.5's short trailing form, so the struct's `op_call` receives `{ catch(fn(e): …) }`; `catch`
+returns a value holding the handler; `op_call` runs the work and calls the handler on the failure.
+`?` in the block returns from its lambda, so an early `Err` lands in `catch`.
+
+Gaps the prototype hit (generic, not `try`-specific):
+- Overloaded `try` (one for `Result`, one for `T?`) with a lambda argument fails to infer (5100);
+  each overload alone infers.
+- A lambda whose tail is `Ok(x)` and whose `?` exits give `Err(e)` doesn't infer its error type:
+  §12 infers a result from returns and the tail only (5107/5100).
+- Async work: cancellation detected via the async `op_call`'s own `disposing()`; its fallback is
+  discarded (nobody receives it). Unprototyped.
 
 ## Rejected
 
