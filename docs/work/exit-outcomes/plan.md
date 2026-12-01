@@ -44,15 +44,16 @@ Acceptance (TS checker tests and corpus rows):
 
 Scope: structural first — B233 (lowering crash) and B234 (5131 on `infer K`), each red→green;
 then prelude `Cancelled`, `RowOf<W>`, `try`, `catch`, `Tried<W, M, R>`, `Caught<E, U>`, one
-`op_call` per row (design.md table), async rows over `onExit` + a flag, the rejected kinds (open
-decisions 2–3); spec §12 opening + `try`/`catch` section, §19 prelude listing, cheat sheet;
+`op_call` per row (design.md table), async rows over `onExit` + a flag, work with no row (open
+decisions 3–5); spec §12 opening + `try`/`catch` section, §19 prelude listing, cheat sheet;
 `docs/reuse/stdlib-and-natives.md`. Tests use bodies ending in a call (`try { parse(s) }`); bare
 `Ok(…)` bodies wait for the integration step.
 
 Acceptance:
 - Check-level (TS test or corpus check rows): each row's exact `e` type and `T | U`; a `Result?`
-  work, an infallible work and (per decision 3) a bare `try` are each rejected at the `try`; a
-  handler with an `await` is a compile error.
+  work and an infallible work each give 5170 at the `try { … }` span; generic work per decision 5;
+  a handler with an `await` is a compile error.
+- The final `RowOf` has one case per row, uses `infer K` (B234 fixed) and no `case _` (B233 fixed).
 - Runtime (`.ista` suite): each row's value on success and handler result on failure; `?` in the
   block reaches `catch`; a successful block never calls the handler; async: disposing the try call
   at its await calls the handler once with `Cancelled`, after the work block's own `onExit`s, and a
@@ -82,9 +83,14 @@ no outcome differs from (1).
 1. `xs.map(Ok)`: route bare-variant function values through A2's one rule (default) or keep §5.3's error.
 2. A2's cost: a module adding or importing an enum with an `Ok`/`Err`/`Next`/`Done` variant must
    qualify bare uses that compiled before. Default: accept.
-3. Bare `try { … }` with no `catch`: make `Tried` a disposable shared struct so 5025 reports it (a
-   heap object per `try`; default), or accept it as dead code.
-4. Infallible work (`try { 5 }`): a compile error (default; 5170 at `try`) or a row with `e: Never`.
+3. Bare `try { … }` with no `catch`: accept it as dead code (default), or a general must-use marker
+   (annotation-style, its own change extending §16) — never a fake `dispose`.
+4. Rejected work (`Result<T, E>?`, infallible): 5170's generic wording ("No case of RowOf<…>
+   matches its subject", naming std internals) accepted (default), or a message in the user's terms
+   (a check of its own).
+5. Generic work: accept that `try` needs a known outer work type and document the `onExit` + flag
+   pattern in §16 for generic code (default; a rule letting a rigid `T` take the "other `T`" row is
+   filed, since the tag must agree with each instantiation's), or design that rule now.
 
 Out of scope: `finally`; a panic handler (`wrap(f, p)`); option (a)'s ranking rule (root of
 B227/Q140 stays filed).

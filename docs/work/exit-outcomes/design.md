@@ -46,10 +46,15 @@ const r = await try { await ship(item) } catch fn(e): { if e is Cancelled: relea
   overload specificity never compares handlers (two rows on `Tried<Result<T,E>>`/`Tried<T?>` give
   5003: a `Result` also fits `T?`). `RowOf` is the row's one home.
 - `catch<E, U>(handler: Fn<(E,), U>)` returns `Caught<E, U>`, the value holding the handler.
-- **Rejected work kinds, by tag with no `op_call`:** a `Result<T, E>?` (a body mixing optional and
-  `Result` exits, §12's "a union with explicit `Result` and `None` alternatives requires `match`")
-  gets `"mixed"`; work that can't fail (`try { 5 }`) matches no case. Both are compile errors at the
-  `try`. [Open decisions 3–4 in plan.md settle the wording and the bare `try`.]
+- **Work with no row is an error at the `try`, by one rule:** `RowOf` has no case for it, so it is
+  5170 at `try { … }`. That covers work typed `Result<T, E>?` (§12: "a union with explicit `Result`
+  and `None` alternatives requires `match`"; e.g. a body mixing optional and `Result` exits, or
+  `try { cache.get(k) }` over a `Map<K, Result<…>>`) and infallible work (`try { 5 }`), per open
+  decision 4. The final `RowOf` has one case per row (using `infer K` once B234 is fixed) and no
+  `case _` (once B233 is fixed).
+- **Generic work:** a `W` whose outer shape depends on a type parameter (`Future<T, K>`, `T?` in a
+  generic body) leaves `RowOf<W>` undecided, so no row applies (5002); `Result<T, E>` work resolves.
+  See open decision 5.
 - `Cancelled` is a prelude type (spec spelling, "cancelled").
 - A future row is async: `await try { … } catch …`. Its `op_call` is plain Istalang over `onExit`
   and a flag (report-disposing "Verdict"): if the try call is disposed at its await, its `Deferred`
