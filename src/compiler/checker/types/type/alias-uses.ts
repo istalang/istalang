@@ -3,6 +3,12 @@
  * type and keyof have names tools can show. Written operators keep their operands when reduction
  * can erase the names a literal denotes. Their text uses the reduced type's ordinary precedence.
  * Folding and display use named spellings. Exact relations and layout read the value alone.
+ *
+ * Invariant: every path rebuilding a type keeps its spelling, its arguments rebuilt alike
+ * (`mappedAsWritten`). A type `match` use no case matches is `Never` (§4.6), told apart from any
+ * other `Never` only by the alias it is spelled through, which an alias's `@OnEmpty` hint names
+ * (rules/annotations/hints/): a rebuild dropping it, a substitution, an instantiation reducing a
+ * generic body's use, or a call's argument list, silently loses the hint.
  */
 
 import { mappedItems } from '../../../../foundation/structures/equality.ts';

@@ -32,7 +32,10 @@ import type { ModuleId } from '../../../program/module-ids.ts';
 import type { Field } from '../../../syntax/declarations/fields.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Declaration } from '../../../syntax/declarations/index.ts';
-import type { ExternStructDeclaration } from '../../../syntax/declarations/structs.ts';
+import {
+  type GenericDeclaration,
+  isGenericDeclaration,
+} from '../../../syntax/declarations/type-parameters.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Annotatable, Annotation } from '../../../syntax/items.ts';
 import type { Statement } from '../../../syntax/statements/index.ts';
@@ -45,15 +48,18 @@ import {
   type AnnotationPlace,
   type CheckedAnnotation,
   canAnnotate,
-  functionPlace,
+  declarationPlace,
   statementPlace,
 } from '../../surface/declared/checked-annotation.ts';
-import { sameForm } from '../../surface/declared/constant-form.ts';
+import { type ConstantForm, sameForm } from '../../surface/declared/constant-form.ts';
 import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
 import { typeText } from '../../types/text/type-text.ts';
+import { namedValues } from '../../types/type/fields/field-order.ts';
 import type { FieldMember } from '../../types/type/index.ts';
 import { declaredFieldOf, type FieldOwner } from '../../types/written/keys/declared-fields.ts';
 import { computeConstant } from '../computation/index.ts';
+import { isHint, placeholdersOf } from './hints/table.ts';
+import { unknownPlaceholder } from './hints/templates.ts';
 import { annotationTypeHead } from './named.ts';
 import {
   instanceDependent,
@@ -168,9 +174,24 @@ export class Annotations implements AnnotationChecks {
       : undefined;
   }
 
+  /** The String fields of `annotation`, by name. */
+  textsOf(annotation: CheckedAnnotation): ReadonlyMap<string, string> {
+    const { form, type } = annotation;
+    if (form.kind !== 'struct') {
+      return new Map();
+    }
+    const named = namedValues(this.#seams.checker.fieldsOf(type) ?? [], form.fields);
+    return new Map(
+      [...named].flatMap(([name, value]) => {
+        const text = textOf(value);
+        return text === undefined ? [] : [[name, text] as const];
+      }),
+    );
+  }
+
   /** Only evaluate annotations whose known type permits the requested declaration. */
   namedOn(
-    declaration: FunctionDeclaration | ExternStructDeclaration,
+    declaration: GenericDeclaration,
     knownType: WellKnownDeclaration,
   ): CheckedAnnotation | undefined {
     if (declaration.annotations === undefined) {
@@ -182,17 +203,14 @@ export class Annotations implements AnnotationChecks {
       return undefined;
     }
     const module = checker.moduleOf(declaration);
-    const place =
-      declaration.kind === 'FunctionDeclaration'
-        ? functionPlace(declaration)
-        : ({ kind: 'struct', isExtern: true } as const);
+    const place = declarationPlace(declaration);
     for (const node of declaration.annotations) {
       const head = annotationTypeHead(checker, module, node.value);
       if (head === undefined || head === wanted) {
         const annotation = this.#values.get(node, module);
         if (
           annotation?.type.entity === wanted &&
-          this.#problem(annotation, [], place, module) === undefined
+          this.#problem(annotation, { found: [], place, module, item: declaration }) === undefined
         ) {
           return annotation;
         }
@@ -245,7 +263,9 @@ export class Annotations implements AnnotationChecks {
     for (const node of item.annotations ?? []) {
       const annotation = this.#values.get(node, module);
       const problem =
-        annotation === undefined ? undefined : this.#problem(annotation, found, placed, module);
+        annotation === undefined
+          ? undefined
+          : this.#problem(annotation, { found, place: placed, module, item });
       if (problem !== undefined) {
         this.#seams.checker.report(module, problem);
       } else if (annotation !== undefined) {
@@ -273,21 +293,20 @@ export class Annotations implements AnnotationChecks {
   }
 
   /**
-   * Why `annotation` doesn't belong at `place`, in a std module or not, after those `found` there
-   * already.
+   * Why `annotation` doesn't belong on `item`, at `place`, in a std module or not, after those
+   * `found` there already.
    */
   #problem(
     annotation: CheckedAnnotation,
-    found: readonly CheckedAnnotation[],
-    place: Placed,
-    module: ModuleId,
+    { found, place, module, item }: Standing,
   ): Diagnostic<AnchoredSpan> | undefined {
     const { node, type } = annotation;
     const name = type.entity.declaration.name.text;
     if (found.some((earlier) => earlier.type.entity === type.entity)) {
       return checkerDiagnostics.repeatedAnnotation(node.span, name);
     }
-    const means = placements[this.knownOf(annotation) ?? 'any'];
+    const toolchains = this.knownOf(annotation);
+    const means = placements[toolchains ?? 'any'];
     const { json } = this.#seams.checker;
     const misplaced = means(place, {
       maySkip: (field) => field.type.kind === 'error' || json.skippedValueOf(field) !== undefined,
@@ -299,10 +318,28 @@ export class Annotations implements AnnotationChecks {
     if (misplaced !== undefined) {
       return misplaced(node.span);
     }
+    if (toolchains !== undefined && isHint(toolchains) && isGenericDeclaration(item)) {
+      return this.#templateProblem(annotation, placeholdersOf(item));
+    }
     const isInstances = place.kind === 'field' || place.kind === 'function';
     return isInstances && instanceDependent(this.#seams.checker, module, annotation)
       ? checkerDiagnostics.annotationOfInstances(node.span, name, placeText(place))
       : undefined;
+  }
+
+  /** The first placeholder of a hint's texts naming none of `names` (§5.5), reported. */
+  #templateProblem(
+    annotation: CheckedAnnotation,
+    names: readonly string[],
+  ): Diagnostic<AnchoredSpan> | undefined {
+    for (const text of this.textsOf(annotation).values()) {
+      const unknown = unknownPlaceholder(text, names);
+      if (unknown !== undefined) {
+        const name = annotation.type.entity.declaration.name.text;
+        return checkerDiagnostics.unknownPlaceholder(annotation.node.span, name, unknown, names);
+      }
+    }
+    return undefined;
   }
 
   /** `node`'s value as an annotation; undefined after reporting why it isn't one. */
@@ -354,8 +391,22 @@ function declaresField(
   }
 }
 
+/** Where an annotation stands, as its check reads it. */
+interface Standing {
+  /** The annotations before it on the same item. */
+  readonly found: readonly CheckedAnnotation[];
+  readonly place: Placed;
+  readonly module: ModuleId;
+  readonly item: Annotatable & NodeOf<string>;
+}
+
 /** The String a toolchain annotation carries as its first field, if it carries one. */
-export function textField(found: CheckedAnnotation | undefined): string | undefined {
-  const text = found?.form.kind === 'struct' ? found.form.fields[0] : undefined;
-  return text?.kind === 'primitive' && typeof text.value === 'string' ? text.value : undefined;
+function textField(found: CheckedAnnotation | undefined): string | undefined {
+  const first = found?.form.kind === 'struct' ? found.form.fields[0] : undefined;
+  return first === undefined ? undefined : textOf(first);
+}
+
+/** The String `form` is; undefined for any other value. */
+function textOf(form: ConstantForm): string | undefined {
+  return form.kind === 'primitive' && typeof form.value === 'string' ? form.value : undefined;
 }

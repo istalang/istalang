@@ -203,9 +203,12 @@ src/
                                                                  (call-kinds.ts), the one seam every recorded call goes through, written or made for a construct
         calls/                                                   above the rest: a call in a body, its arguments checked against the chosen function,
                                                                  the places a call or an assignment changes and the writes of their parts (part-writes.ts)
-      rules/                                                     semantic rules shared by constructs, one folder per feature: annotations/, hints/ (what
-                                                                 a declaration's annotations say about the diagnostics it causes, read where a module's
-                                                                 diagnostics leave the checker, constructs/declarations/module-checks.ts), tests' rules
+      rules/                                                     semantic rules shared by constructs, one folder per feature: annotations/ (with hints/: what
+                                                                 a declaration's annotations say about the diagnostics it causes, `@OnEmpty` on aliases,
+                                                                 `@OnUnmet` on traits, `@MustUse` on structs and enums, `@Warn` on functions: a report site
+                                                                 attaches what a diagnostic is about, contexts/diagnostic-about.ts, and the hint is read and
+                                                                 rendered where a module's diagnostics leave the checker,
+                                                                 constructs/declarations/module-checks.ts), tests' rules
                                                                  (testing.ts) and the calls a body reaches (reach.ts) at its root; computation/ (compile-time computation),
                                                                  disposal/ (disposal, must-use, `drop`), boundary/ (what externs may take, derived JSON codecs),
                                                                  lifetimes/ (what the std's externs hold and keep: `lifetimes`' `@Holds` and `@Keeps`, read

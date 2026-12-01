@@ -9,6 +9,7 @@
  */
 
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import { concerning, subjectOf } from '../../../contexts/diagnostic-about.ts';
 import type { UseSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
@@ -54,7 +55,10 @@ export function requiredOf(meeting: Meeting, declaration: FunctionDeclaration) {
 /** Reports that the type lacks `missing` to meet the constraint. */
 export function lacks({ site, type, constraint }: Meeting, missing: string): Failure {
   const trait = constraint.trait.name.text;
-  site.report((at) => checkerDiagnostics.notConforming(at, typeText(type), trait, missing));
+  const subject = subjectOf(constraint.trait, constraint.arguments, type);
+  site.report((at) =>
+    concerning(checkerDiagnostics.notConforming(at, typeText(type), trait, missing), { subject }),
+  );
   return 'failed';
 }
 

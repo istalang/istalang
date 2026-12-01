@@ -87,6 +87,11 @@ export const boundaryTemplates = {
     message: (name: string) =>
       `Function '${name}' needs a body or a module-level @AliasFor declaration (§6.1).`,
   },
+  unknownPlaceholder: {
+    code: 5918,
+    message: (annotation: string, written: string, names: readonly string[]) =>
+      `'${written}' in '@${annotation}' is no placeholder: a hint's placeholder is a closed '{P}' naming a type parameter of what it annotates${names.length === 0 ? ', which takes none' : `, ${names.map((each) => `{${each}}`).join(', ')}`}, and '{{' and '}}' write braces (§5.5).`,
+  },
 
   // Tests, 5950–5999 (§18): suite functions, and the testing module's calls whose arguments
   // its signatures can't constrain.

@@ -7,6 +7,7 @@
 import type { TypeEntity } from '../../../binder/entities/types.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { GenericDeclaration } from '../../../syntax/declarations/type-parameters.ts';
 import type { Annotatable, Annotation } from '../../../syntax/items.ts';
 import type { Statement } from '../../../syntax/statements/index.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
@@ -25,6 +26,9 @@ export type AnnotationPlace =
   | { readonly kind: 'function'; readonly isExtern: boolean }
   /** A struct declaration, shared or not, or an extern struct. */
   | { readonly kind: 'struct'; readonly isExtern: boolean }
+  | { readonly kind: 'enum' }
+  | { readonly kind: 'trait' }
+  | { readonly kind: 'alias' }
   | { readonly kind: 'statement'; readonly waits: boolean }
   /** Anything else, named as a diagnostic says it: `an enum variant`, `a struct declaration`. */
   | { readonly kind: 'other'; readonly description: string };
@@ -39,6 +43,31 @@ export interface CheckedAnnotation {
 /** Whether what `entity` declares may annotate (§5.5): a struct, not a shared or an extern one. */
 export function canAnnotate(entity: TypeEntity): boolean {
   return entity.declaration.kind === 'StructDeclaration';
+}
+
+/** Where a declaration taking type parameters stands: each kind is a place of its own. */
+export function declarationPlace(
+  declaration: GenericDeclaration,
+): Exclude<AnnotationPlace, { readonly kind: 'field' | 'statement' | 'other' }> {
+  switch (declaration.kind) {
+    case 'FunctionDeclaration':
+      return functionPlace(declaration);
+    case 'StructDeclaration':
+    case 'SharedStructDeclaration':
+      return { kind: 'struct', isExtern: false };
+    case 'ExternStructDeclaration':
+      return { kind: 'struct', isExtern: true };
+    case 'EnumDeclaration':
+      return { kind: 'enum' };
+    case 'TraitDeclaration':
+      return { kind: 'trait' };
+    case 'TypeAliasDeclaration':
+      return { kind: 'alias' };
+    default: {
+      const unhandled: never = declaration;
+      return unhandled;
+    }
+  }
 }
 
 /** Where a function stands, extern or not, at the top level, in a trait or in a body. */

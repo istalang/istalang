@@ -26,7 +26,7 @@ import type { RequiredAssociatedType } from '../../syntax/declarations/associate
 import type { Field } from '../../syntax/declarations/fields.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { Declaration } from '../../syntax/declarations/index.ts';
-import type { DeclaredStruct, ExternStructDeclaration } from '../../syntax/declarations/structs.ts';
+import type { DeclaredStruct } from '../../syntax/declarations/structs.ts';
 import type {
   EnumDeclaration,
   TypeAliasDeclaration,
@@ -309,9 +309,11 @@ export interface ValueSendability {
 /** What declarations ask of annotations beyond later phases' queries (rules/annotations/). */
 export interface AnnotationChecks extends AnnotationQueries {
   readonly namedOn: (
-    declaration: FunctionDeclaration | ExternStructDeclaration,
+    declaration: GenericDeclaration,
     known: WellKnownDeclaration,
   ) => CheckedAnnotation | undefined;
+  /** The String fields of `annotation`, by name. */
+  readonly textsOf: (annotation: CheckedAnnotation) => ReadonlyMap<string, string>;
   readonly aliasOf: (
     declaration: FunctionDeclaration,
   ) => { readonly name: string; readonly node: Annotation; readonly warned: boolean } | undefined;
