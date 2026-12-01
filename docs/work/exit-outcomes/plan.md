@@ -79,20 +79,18 @@ Acceptance: after (1), every rewritten program keeps its outcome but for the ord
 `disposing` member, own-call binding, 4016/4017/5802 code or disposing snapshot field remains, and
 no outcome differs from (1).
 
-## Open decisions (human; settled before forking)
+## Decisions (human, 2026-12-01)
 
-1. `xs.map(Ok)`: route bare-variant function values through A2's one rule (default) or keep §5.3's error.
-2. A2's cost: a module adding or importing an enum with an `Ok`/`Err`/`Next`/`Done` variant must
-   qualify bare uses that compiled before. Default: accept.
-3. Bare `try { … }` with no `catch`: accept it as dead code (default), or a general must-use marker
-   (annotation-style, its own change extending §16) — never a fake `dispose`.
-4. Rejected work: infallible work (`try { 5 }`) is an error (default) or a row with `e: Never`; and
-   for `Result<T, E>?` and infallible work, 5170's generic wording ("No case of RowOf<…>
-   matches its subject", naming std internals) accepted (default), or a message in the user's terms
-   (a check of its own).
-5. Generic work: accept that `try` needs a known outer work type and document the `onExit` + flag
-   pattern in §16 for generic code (default; a rule letting a rigid `T` take the "other `T`" row is
-   filed, since the tag must agree with each instantiation's), or design that rule now.
+1. Bare-variant function values (`xs.map(Ok)`) follow A2's one rule.
+2. A2's cost accepted: a module adding or importing an enum with an `Ok`/`Err`/`Next`/`Done`
+   variant qualifies bare uses that compiled before.
+3. A bare `try { … }` with no `catch` is reported through a general `@MustUse` annotation, in this
+   feature; prelude `Result`/`Future` move onto it if that removes compiler special cases.
+4. Infallible work is a compile error. Its wording comes from a general, Rust-`diagnostic`-style
+   mechanism that lets a declaration customise the diagnostics it causes — generic from day one
+   (design pending research: `research-raw/report-diagnostics.md`).
+5. Generic work: the limit is accepted (F41); §16 documents the `onExit` + flag pattern. No typed-`e`
+   dispatch, no multi-catch: one handler matches on `e`.
 
 Out of scope: `finally`; a panic handler (`wrap(f, p)`); option (a)'s ranking rule (root of
 B227/Q140 stays filed).
