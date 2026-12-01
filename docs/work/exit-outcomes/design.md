@@ -1,88 +1,82 @@
 ---
-description: design options for letting cleanup see how its call ended (returned value incl. Err, disposed) — Go defer/recover analog; read before implementing F7 or touching onExit/disposing()
+description: design of std try/catch (F7) — how work's failure (an Err, a none, a cancellation) reaches a handler, the inference it needs, and why it replaces worker.disposing(); read before implementing or reviewing exit-outcomes
 owner: tech-lead
 status: active
-applies_to: src/stdlib/lifetimes, src/stdlib/prelude, src/runtime/run, docs/spec/16-lifetimes-and-disposal
-last_verified: 2026-11-30
-last_updated: 2026-11-30
-tags: [exit-outcomes, lifetimes, disposal, design, F7]
+applies_to: src/compiler/checker, src/stdlib/prelude, src/stdlib/lifetimes, src/compiler/binder, src/runtime/run, docs/spec
+last_verified: 2026-12-01
+last_updated: 2026-12-01
+tags: [exit-outcomes, try-catch, inference, disposal, F7]
 ---
 
-# Exit outcomes (F7)
+# `try`/`catch` (F7)
 
-Evidence: `research-raw/report-internals.md` (how a call ends here), `research-raw/report-peers.md`
-(peer languages).
+Human decisions of 2026-11-30/12-01. Evidence in `research-raw/`: `report-internals.md` (how a
+call ends), `report-peers.md` (peer languages), `report-inference.md` (G1/G2), `report-disposing.md`
+(replacing `disposing()`), `report-unguided.md` (option A).
 
-## What a call can end with
-
-- **Returned a value** — tail, `return` or `?`; an `Err` or `none` is just the value. All three meet
-  in one result register before any local is released, so every cleanup can see it.
-- **Disposed** — its future let go while it waited at an `await`, or its instance terminated.
-  One writer today: `Executions.stop`.
-- **Panicked** — out of scope: the instance freezes and no cleanup runs (§12), by design.
-
-## Option A: a query on the call, Go's `recover` shape
-
-`onExit` stays the `defer`. The function's own name, which already gives the call (`worker.disposing()`,
-§16), gains `ended()`:
+## Surface
 
 ```ista
-enum Ended<T>:            # prelude
-    Returned(value: T)
-    Disposed
-
-ista async fn reserveAndShip(item: Item) -> Result<Receipt>:
-    const reservation = reserve(item)
-    const cleanup = onExit {
-        if reserveAndShip.ended() is not Returned(Ok(_)):    # Err or Disposed
-            release(reservation)
-    }
-    const receipt = (await ship(item))?
-    Ok(receipt)
+const n = try { Ok(parse(s)? + 1) } catch fn(e): e.length()                # e: String
+const m = try { find(s) } catch { 0 }                                       # e: None
+const r = await try { await ship(item) } catch fn(e): { if e is Cancelled: release(item) }
 ```
 
-- `f.ended() -> Ended<R>?`, `R` the function's result: `none` while the call still runs (a block's
-  cleanup inside a loop sees `none`), as Go's `recover()` returns nil when not panicking.
-- Nothing about `Result`, `?` or cancellation is special-cased: `Err` is a `Returned` value.
-- Cleanup can't change the result (Zig, D, Swift, C#, ZIO, Cats agree; only Go allows it).
-- Cost: `_Call` becomes `_Call<R>` (the checker's one `declareOwnCall`); the return epilogue records
-  the result on the call before releasing; `ended()` derives `Disposed` from the existing stopping
-  state; one prelude extern + native. No binder, flow or lowering rule change.
-- Open: async functions only (as `disposing()` today; sync calls have no per-call record and can't
-  be disposed), or every function (a per-call record for sync functions that name `f.ended()`).
+- Plain std functions, no keywords (`try` and `catch` stay ordinary names, §2.2). A handler body
+  is one line or `{ … }`; no parser change.
+- `try { work }` gives a value whose `op_call` takes §6.5's short trailing form: `catch fn(e): h`
+  is `{ catch(fn(e): h) }`, and `catch` gives a value holding the handler.
+- The whole expression gives `T | U`: the work's value, or the handler's result.
+- `?` in the block returns from its lambda (§6.5), so an early `Err`/`none` lands in `catch`.
 
-## Option B: a combinator, Cats' `guaranteeCase` shape
+## What reaches the handler
 
-`guarded(body) { how -> … }`: superseded by the human's `try`/`catch` shape below.
+| Work gives | Value | `e` |
+|---|---|---|
+| `Result<T, E>` | `T` | `E` |
+| `T?` | `T` | `None` |
+| `Future<Result<T, E>, K>` | `T` | `E \| Cancelled` |
+| `Future<T?, K>` | `T` | `None \| Cancelled` |
+| `Future<T, K>` (other `T`) | `T` | `Cancelled` |
 
-## Chosen (2026-12-01): `try { … } catch fn(e): { … }`, a std function
+- One `try<W>(work: Fn<(), W, M>)` keeps the work's exact type in `Tried<W>`; one `op_call`
+  overload per row is chosen by ordinary resolution on that concrete `W` (`try` itself is not
+  overloaded: the checker chooses before reading a lambda's body, report-inference §1).
+- `Cancelled` is a prelude type (spec spelling, "cancelled").
+- A future row is async: `await try { … } catch …`. Its `op_call` is plain Istalang over `onExit`
+  and a flag (report-disposing "Verdict"): if the try call is disposed at its await, its `Deferred`
+  calls the handler with `Cancelled`; the handler's value is then discarded (nobody receives it).
+- The handler can't await (its type is sync) and can't change anything but its own result.
+- Panics never reach it (§12: the instance freezes, no cleanup runs). `finally` may come later.
 
-Human's decisions:
-1. Written `try { work } catch fn(e): expr` or `catch fn(e): { … }`; no parser change (a lambda body
-   on following lines is out).
-2. The whole expression gives the union of the work's value and the handler's result: `T | U`.
-3. What reaches the handler: `T?` work → nothing (`None`/Unit), the value is the present `T`;
-   `Result<T, E>` → `E`, the value is `T`; async work (a future) → cancellation or its error, so
-   `Future<Result<T, E>>` gives `e: E | Canceled`.
-4. `finally` may follow later; not in scope now.
-5. Panics stay out (a later `wrap(f, panicHandler)` is a separate topic).
+## Inference the work block needs (checker)
 
-Mechanism (prototyped 2026-12-01, runs today): `try { … }` returns a callable struct; `catch fn(e): …`
-is §6.5's short trailing form, so the struct's `op_call` receives `{ catch(fn(e): …) }`; `catch`
-returns a value holding the handler; `op_call` runs the work and calls the handler on the failure.
-`?` in the block returns from its lambda, so an early `Err` lands in `catch`.
+1. **`?` exits join an inferred result** (G2): each `?` adds a producer, `Result<Never, E>` for an
+   `Err` exit and `None` for a `none` exit, beside the tail and `return`s; 5404/5405/5437 stay at
+   the `?` span. §12's `fn pass(x: Int?): x?` then infers `Int?`.
+2. **Unguided result inference** (option A): a lambda or function with no declared result gets one
+   open result variable every producer bounds before defaults apply, and a bare variant whose
+   enum is unambiguous resolves there, so `try { Ok(parse(s)? + 1) }` infers
+   `Result<Int, String>`. Sized in `report-unguided.md`.
 
-Gaps the prototype hit (generic, not `try`-specific):
-- Overloaded `try` (one for `Result`, one for `T?`) with a lambda argument fails to infer (5100);
-  each overload alone infers.
-- A lambda whose tail is `Ok(x)` and whose `?` exits give `Err(e)` doesn't infer its error type:
-  §12 infers a result from returns and the tail only (5107/5100).
-- Async work: cancellation detected via the async `op_call`'s own `disposing()`; its fallback is
-  discarded (nobody receives it). Unprototyped.
+## Replacing `worker.disposing()`
+
+With `try`'s async rows, graceful cleanup is a `catch` on `Cancelled`; every one of the 45 uses
+but a mechanism test is expressible (report-disposing §1). So `disposing()` goes with the own-call
+rule (4016, 4017), `declareOwnCall`, warning 5802, the disposing-wins prelude code and natives, the
+runtime's disposing fields and their snapshot rows (report-disposing §2 lists every unit and what
+stays: `_Call`, `currentCall`, `stop`/`STOP`).
+
+**Accepted change:** on cancellation the handler runs after the work block's own cleanups (today a
+`disposing()` case runs before the function's). Cleanup that must come first goes outside the block.
 
 ## Rejected
 
-- Outcome passed to `onExit`'s lambda (ZIO/Cats value shape on a statement): `Deferred` is block-scoped
-  and disposed with no argument; tying it to the function's result is the use-case-specific compiler
-  link this design avoids.
-- `onCancel`/`compensate` (earlier F7 options): each answers one case; A answers all of them.
+- A query on the call, `f.ended()` (Go `recover` shape): needs a typed per-call result and, for sync
+  functions, a per-call record.
+- `guarded(work) { how -> … }` (Cats `guaranteeCase`): superseded by the human's `try`/`catch`.
+- `onCancel` / `compensate`: each answers one case.
+- Overloading `try` per kind, or one `try` over a union `Result<T, E> | T?`: wrong overload picked
+  or the handler's `e` loses precision (report-inference §1, prototypes 2026-12-01).
+- A lambda body on the lines after `catch fn(e):`: works for a trailing lambda but not inside
+  brackets; `{ … }` suffices.
