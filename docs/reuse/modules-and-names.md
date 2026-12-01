@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-11-30
+last_updated: 2026-12-02
 tags: [reuse, language, modules, program, binder, names]
 ---
 
@@ -53,8 +53,8 @@ tags: [reuse, language, modules, program, binder, names]
 - ask the checker about a node of completion's placeholder parse → its tentative checker, one per parse, `placeholderChecker` (`src/editor/language-service/completion/placeholder/check.ts`)
 - the type a `case`, `is` or parameter pattern being written is matched against, or the fields its struct or call pattern names → `matchedTypeOf`, `fieldsMatchedBy` (`src/editor/language-service/completion/places/patterns/matched-type.ts`), read off `CheckedBody.matchedTypeOf` and `patternFieldsOf`, which the checker's pattern walk records
 - offer the module paths an import's path may go on with, one segment at a time, from the importer or the project root → `modulePathsAt` (`src/editor/language-service/completion/places/imports/module-paths.ts`)
-- tell whether a type may annotate (§5.5: a struct, not a shared or extern one) → `canAnnotate`; where a function stands for its annotations, extern or not → `functionPlace` (`src/compiler/checker/surface/declared/checked-annotation.ts`)
-- read a known annotation on a std declaration (`@Holds`, `@Keeps`, `@_Parametric`) → `checker.annotations.namedOn` (`src/compiler/checker/rules/annotations/index.ts`). The bound struct head and a constant’s written type or initializer can identify metadata before its value is evaluated (`annotationTypeHead` in `rules/annotations/named.ts`).
+- tell whether a type may annotate (§5.5: a struct, not a shared or extern one) → `canAnnotate`; where a function stands for its annotations, extern or not → `functionPlace`; where any declaration taking type parameters stands, each kind a place of its own → `declarationPlace` (`src/compiler/checker/surface/declared/checked-annotation.ts`)
+- read a known annotation on a declaration taking type parameters (`@Holds`, `@Keeps`, `@_Parametric`, `@MustUse`, the hints) → `checker.annotations.namedOn` (`src/compiler/checker/rules/annotations/index.ts`). The bound struct head and a constant’s written type or initializer can identify metadata before its value is evaluated (`annotationTypeHead` in `rules/annotations/named.ts`).
 - what the std's externs hold and keep (§5.5): a value of an extern type one level down → `Checker.externHeldOf`; an extern function's parameters, by position → `Checker.keepsOf`, its unknown names reported by `checkKeeps` (`src/compiler/checker/rules/lifetimes/type-facts/externs.ts`)
 - tell a declaration that takes type parameters, which its annotations see → `isGenericDeclaration`, `GenericDeclaration` (`src/compiler/syntax/declarations/type-parameters.ts`)
 - turn completion candidates into items, or an item into an LSP item → `present` (`src/editor/language-service/completion/presentation/present.ts`)

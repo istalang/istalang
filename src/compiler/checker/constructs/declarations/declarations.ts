@@ -52,7 +52,7 @@ import {
 import { checkSignatureKind } from '../../rules/kinds/signature-kinds.ts';
 import { checkKeeps } from '../../rules/lifetimes/type-facts/externs.ts';
 import { checkSuite } from '../../rules/testing.ts';
-import { functionPlace } from '../../surface/declared/checked-annotation.ts';
+import { declarationPlace, functionPlace } from '../../surface/declared/checked-annotation.ts';
 import { namesMemberParameter } from '../../types/fitting/member-arguments.ts';
 import { outcomeOf } from '../../types/type/functions/futures.ts';
 import { namesOneType } from '../../types/type/index.ts';
@@ -178,7 +178,7 @@ function annotatedNowhere(description: string) {
  * they are finite.
  */
 function checkStruct(checker: CheckerContext, node: DeclaredStruct, module: ModuleId): void {
-  checker.annotations.of(module, node, { kind: 'struct', isExtern: false });
+  checker.annotations.of(module, node, declarationPlace(node));
   checkTypeParameters(checker, node);
   checkAssociatedTypes(checker, node, module);
   checker.annotations.checkFields(checker.declaredFieldsOf(node));
@@ -237,12 +237,12 @@ const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], voi
   ImportDeclaration: annotatedNowhere('an import'),
   ExportDeclaration: annotatedNowhere('a re-export'),
   ExternStructDeclaration: (checker, node, module) => {
-    checker.annotations.of(module, node, { kind: 'struct', isExtern: true });
+    checker.annotations.of(module, node, declarationPlace(node));
     checkTypeParameters(checker, node);
     checkAssociatedTypes(checker, node, module);
   },
   TraitDeclaration: (checker, node, module) => {
-    annotatedNowhere('a trait')(checker, node, module);
+    checker.annotations.of(module, node, declarationPlace(node));
     checkTypeParameters(checker, node);
     for (const member of node.members) {
       if (member.kind === 'FunctionDeclaration') {
@@ -259,7 +259,7 @@ const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], voi
     }
   },
   TypeAliasDeclaration: (checker, node, module) => {
-    annotatedNowhere('a type alias')(checker, node, module);
+    checker.annotations.of(module, node, declarationPlace(node));
     checkTypeParameters(checker, node);
     checkAlias(checker, node);
   },
@@ -269,7 +269,7 @@ const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], voi
   },
   SharedStructDeclaration: checkStruct,
   EnumDeclaration: (checker, node, module) => {
-    annotatedNowhere('an enum declaration')(checker, node, module);
+    checker.annotations.of(module, node, declarationPlace(node));
     checkTypeParameters(checker, node);
     checkAssociatedTypes(checker, node, module);
     for (const variant of node.variants) {

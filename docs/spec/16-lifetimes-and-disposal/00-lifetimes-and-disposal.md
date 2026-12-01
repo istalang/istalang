@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-24
+last_updated: 2026-12-02
 tags: [language, spec]
 ---
 
@@ -33,7 +33,7 @@ Some holds are implicit:
 **Must-use values.** The following types require explicit use (§6.1).
 
 - a future (§6.1)
-- a `Result` (§12)
+- a value of a type declared `@MustUse` (§5.5), as `Result` is (§12)
 - a disposable
 - a union with a must-use member (§4.2)
 - any value holding one of these, at any depth: a struct or tuple with a future in it, an `Array` of futures, a `Result?`

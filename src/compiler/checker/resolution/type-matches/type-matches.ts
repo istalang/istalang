@@ -13,7 +13,7 @@
  *   `match` filters a union subject with no `case _: Never`, and a use whose members all match none
  *   is `Never`, which is no error where it is written: a value meeting it is, where it does (§4.6).
  *   The use's spelling, which the reduced type keeps, is what tells this `Never` apart, for a hint
- *   naming the alias (rules/hints/).
+ *   naming the alias (rules/annotations/hints/).
  * - A use whose matching runs past its budget (proposal 21, Rule 2) is the error type, carrying the
  *   use: the check of the instantiation reaching it reports it there, as too large
  *   (../../constructs/declarations/type-parameters/reduction-requirements.ts), so nothing else

@@ -779,6 +779,7 @@ type Optional<T> = T?
 # Default, as an Array and a Map are: what a skipped JSON field reads back as (§17.4).
 fn Optional.default<T>() -> T?: none
 
+@MustUse{}
 enum Result<T, E = Error> { Ok(value: T), Err(error: E) }
 
 # What a cursor gives each time it is called (§8.4): the next item, or that there are no more. An
@@ -1149,6 +1150,16 @@ trait Parsable { fn Self.parse(text: String) -> Result<Self> }
 
 # Reports its message at every use of the annotated function (§5.5).
 struct Warn { message: String }
+
+# Hints (§5.5): words a diagnostic about the annotated declaration, `{P}` naming what its type
+# parameter `P` stands for there. On a type alias, a value meeting a `Never` a use of it gave.
+struct OnEmpty { message: String }
+
+# On a trait, a type that doesn't meet it, `{Self}` naming the type; `note` explains further.
+struct OnUnmet { message: String, note: String = "" }
+
+# On a struct or an enum: its values must be used (§16); `message` words one left unused.
+struct MustUse { message: String = "" }
 
 # A bodyless module function names one overload with its own argument labels (§5.5).
 struct AliasFor { name: String }

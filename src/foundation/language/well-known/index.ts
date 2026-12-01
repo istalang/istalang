@@ -113,6 +113,10 @@ export const wellKnown = {
   waypoint: { role: 'prelude', name: 'Waypoint' },
   aliasFor: { role: 'prelude', name: 'AliasFor' },
   warn: { role: 'prelude', name: 'Warn' },
+  /** Hints (§5.5): what a declaration says about the diagnostics it causes. */
+  onEmpty: { role: 'prelude', name: 'OnEmpty' },
+  onUnmet: { role: 'prelude', name: 'OnUnmet' },
+  mustUse: { role: 'prelude', name: 'MustUse' },
   /** JSON as a value: what the codecs turn typed values into and back from (§17.4). */
   json: { role: 'json', name: 'Json' },
   /**

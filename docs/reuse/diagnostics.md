@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-11-28
+last_updated: 2026-12-02
 tags: [reuse, diagnostics, errors, testing]
 ---
 
@@ -22,6 +22,7 @@ tags: [reuse, diagnostics, errors, testing]
 - report command-line paths that name no file → `reportUnreadable` (`src/cli/report.ts`)
 - one module's diagnostics from every phase, sorted (an editor's document) → `diagnoseModule` (`src/compiler/compile.ts`); every module's → `diagnose`
 - the packages' catalog (6000–6999: a manifest's or lockfile's values, and a graph's link errors) → `packageDiagnostics` (`src/packages/schema/diagnostics.ts`)
+- word a checker diagnostic by a declaration's hint (§5.5): attach what it is about where it is made → `concerning` (its involved types, or a subject), `subjectOf` (a declaration with its type arguments, a trait's `Self`) (`src/compiler/checker/contexts/diagnostic-about.ts`); the hints wording each code → `hintsWording`, what a hint on a declaration may name → `placeholdersOf` (`src/compiler/checker/rules/annotations/hints/table.ts`); a hint's text → `rendered`, `unknownPlaceholder` (`rules/annotations/hints/templates.ts`); a hint's texts by field name → `checker.annotations.textsOf`; read and rendered where a module's diagnostics leave the checker → `Hints` (`rules/annotations/hints/index.ts`)
 - the checker's one catalog → `checkerDiagnostics` (`src/compiler/checker/diagnostics/index.ts`), whose shared codes (5000–5059) sit there and each feature's blocks in a part beside it, named for the feature, its banner listing its blocks (`lifetimes.ts`: holders and disposal 5700–5799, the weak side 5800–5899; `concurrency.ts`: 5600–5699; `closures.ts`: 5500–5599)
 - state the diagnostics a whole program must report, as a corpus case → its header lines `# error: <code> at <line>:<column>`, one per diagnostic and no other (`test/corpus/<topic>/`, most named `invalid-*.ista`), read by `invalidPrograms` (`test/corpus/programs.ts`)
 
@@ -29,6 +30,7 @@ tags: [reuse, diagnostics, errors, testing]
 
 - Never build a `Diagnostic` literal by hand; call the typed factory in the phase's `diagnostics.ts` catalog (`src/foundation/diagnostics/catalog.ts`). A factory makes a `Diagnostic<Where>` at a span of either kind: the binder and checker report at anchored spans and convert as their diagnostics leave (`diagnosticIn`); the scanner, parser and program report at text spans.
 - Each phase returns its diagnostics as values with its result; there is no global sink (`docs/arch/architecture.md`, Phase contracts).
+- A declaration words a checker diagnostic only through a hint annotation, read where the module's diagnostics leave the checker, never while reporting: a report site attaches what the diagnostic is about with `concerning`, and a channel passing a diagnostic on never rebuilds it without that. A type rebuilt keeps its alias spelling (`types/type/alias-uses.ts` banner), or an `@OnEmpty` hint silently goes.
 - Tests assert `reportedIn(source, diagnostics)` against codes and span texts, never message wording or raw offsets (`src/foundation/diagnostics/diagnostic.test-kit.ts`).
 
 ## Recipes

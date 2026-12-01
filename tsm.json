@@ -417,6 +417,10 @@
       // Written, value and construct calls resolve through `resolveCall`, whose private helpers
       // apply arguments by `appliedArgumentOf`, as value calls do.
       "src/compiler/checker/resolution/calls/resolve/index.ts",
+      // Diagnostic hints (§5.5), one feature: the codes each hint words, its texts' templates (which
+      // the annotations' check validates) and their rendering where a module's diagnostics leave the
+      // checker (module-checks.ts composes it) stay together.
+      "src/compiler/checker/rules/annotations/hints/",
       // One feature (§16), checked from many constructs: must-use.ts admits a `drop` dropped.ts's
       // flow follows, and disposal-entries.ts caches disposal.ts.
       "src/compiler/checker/rules/disposal/",

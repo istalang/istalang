@@ -31,6 +31,9 @@ export const known = {
   waypoint: wellKnown.waypoint,
   suite: wellKnown.suite,
   warn: wellKnown.warn,
+  onEmpty: wellKnown.onEmpty,
+  onUnmet: wellKnown.onUnmet,
+  mustUse: wellKnown.mustUse,
   aliasFor: wellKnown.aliasFor,
   holds: wellKnown.holds,
   keeps: wellKnown.keeps,
@@ -89,6 +92,10 @@ export const placements: Record<
   },
   suite: functionOnly,
   warn: functionOnly,
+  onEmpty: (place) => (place.kind === 'alias' ? undefined : 'elsewhere'),
+  onUnmet: (place) => (place.kind === 'trait' ? undefined : 'elsewhere'),
+  mustUse: (place) =>
+    (place.kind === 'struct' && !place.isExtern) || place.kind === 'enum' ? undefined : 'elsewhere',
   aliasFor: functionOnly,
   holds: (place, { isStd }) => {
     if (place.kind !== 'struct') {
@@ -122,6 +129,12 @@ export function placeText(place: Placed): string {
       return 'a function';
     case 'struct':
       return place.isExtern ? 'an extern struct' : 'a struct declaration';
+    case 'enum':
+      return 'an enum declaration';
+    case 'trait':
+      return 'a trait';
+    case 'alias':
+      return 'a type alias';
     case 'statement':
       return 'a statement';
     case 'other':

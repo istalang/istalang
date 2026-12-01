@@ -12,7 +12,7 @@
  * A module's diagnostics are those reported in it by its check and by everything that check read,
  * transitively, so they never depend on what was asked before; ties at one position are sorted by
  * code and message for the same reason. They leave the checker through an entry of their own,
- * which reads the hints worded for them (rules/hints/) once the check is done.
+ * which reads the hints worded for them (rules/annotations/hints/) once the check is done.
  */
 
 import {
@@ -29,7 +29,7 @@ import {
   type SegmentBases,
 } from '../../../syntax/tree/positions.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
-import { Hints } from '../../rules/hints/index.ts';
+import { Hints } from '../../rules/annotations/hints/index.ts';
 import type { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
 import { checkDeclaration } from './declarations.ts';
 import type { Expansion } from './expansion/functions.ts';

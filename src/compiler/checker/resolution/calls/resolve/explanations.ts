@@ -11,6 +11,7 @@ import { unreachable } from '../../../../../foundation/structures/unreachable.ts
 import { calledName, endsInShortForm } from '../../../../syntax/expressions/calls/readings.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
+import { concerning } from '../../../contexts/diagnostic-about.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
   type FunctionNaming,
@@ -107,11 +108,22 @@ export function explainNone(
       ),
     );
   } else {
-    const list = argumentListText(request.arguments);
     const [first] = request.arguments;
     const onUnion = first?.type?.kind === 'union';
-    context.report(checkerDiagnostics.noMatchingOverload(site.span, name, list, onUnion));
+    context.report(noOverloadTakes(request, onUnion));
   }
+}
+
+/** That no function of the call's name takes its arguments, about their types. */
+function noOverloadTakes(request: ExplainedCall, onUnion = false): Diagnostic<AnchoredSpan> {
+  const { site, name, arguments: given } = request;
+  const diagnostic = checkerDiagnostics.noMatchingOverload(
+    site.span,
+    name,
+    argumentListText(given),
+    onUnion,
+  );
+  return concerning(diagnostic, { involves: given.flatMap(({ type }) => type ?? []) });
 }
 
 /** A call as a report about it reads it: where, of what name, with what written. */
@@ -197,8 +209,7 @@ function explainMisfits(
     }
   }
   if (context.checker.errorCount() === before) {
-    const list = argumentListText(request.arguments);
-    context.report(checkerDiagnostics.noMatchingOverload(request.site.span, request.name, list));
+    context.report(noOverloadTakes(request));
   }
 }
 

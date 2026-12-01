@@ -1,18 +1,22 @@
 /**
- * A bare expression must handle a Result or a value statically known to hold a disposable (§16).
- * A wildcard explicitly acknowledges an ignored failure. An owned variable may be dropped early
+ * A bare expression must handle a value of a type declared `@MustUse`, such as a Result, or a value
+ * statically known to hold a disposable (§16). A wildcard explicitly acknowledges an ignored
+ * failure. An owned variable may be dropped early
  * whenever its type could reach a disposable, including through a closure or an unconstrained T.
  * The flow rule in dropped.ts checks every path after that release. What a value holds one level
  * down is must-use's own fold over the value walk (`heldType`).
  */
 
+import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import { localFunctionOf } from '../../../binder/entities/variables.ts';
+import { isGenericDeclaration } from '../../../syntax/declarations/type-parameters.ts';
 import type { Drop } from '../../../syntax/statements/index.ts';
 import { droppedName } from '../../../syntax/statements/readings.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import { concerning, type DiagnosticSubject, subjectOf } from '../../contexts/diagnostic-about.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import {
   foldValue,
@@ -30,7 +34,16 @@ import { resultPartsOf } from '../../types/type/well-known.ts';
 
 /** Reports the statement `node` when the value it discards, of `type`, must be used. */
 export function checkDiscarded(context: BodyContext, node: NodeOf<string>, type: Type): void {
-  checkUnused(context, node, type, (part) => resultPartsOf(context.checker, part) !== undefined);
+  checkUnused(context, node, type, (part) => declaredMustUse(context.checker, part));
+}
+
+/** Whether `part` is of a type declared `@MustUse` (§5.5). */
+function declaredMustUse(checker: CheckerContext, part: Type): boolean {
+  return (
+    part.kind === 'nominal' &&
+    isGenericDeclaration(part.entity.declaration) &&
+    checker.annotations.namedOn(part.entity.declaration, wellKnown.mustUse) !== undefined
+  );
 }
 
 /**
@@ -58,8 +71,18 @@ function checkUnused(
     }
     const mayDiscard = requiresHandling(held) && heldType(checker, type, needsOwner) === undefined;
     const use = advice(context, type, held);
-    context.report(checkerDiagnostics.unusedValue(node.span, typeText(type), use, mayDiscard));
+    const unused = checkerDiagnostics.unusedValue(node.span, typeText(type), use, mayDiscard);
+    context.report(concerning(unused, { subject: subjectOfHeld(held) }));
   });
+}
+
+/** The declaration of `held`, a value that must be used, whose hint words why. */
+function subjectOfHeld(held: Type): DiagnosticSubject | undefined {
+  if (held.kind !== 'nominal') {
+    return undefined;
+  }
+  const { declaration } = held.entity;
+  return isGenericDeclaration(declaration) ? subjectOf(declaration, held.arguments) : undefined;
 }
 
 /**
