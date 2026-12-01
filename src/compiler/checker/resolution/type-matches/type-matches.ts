@@ -9,12 +9,16 @@
  *   a union, a type parameter or a type computed from one, decides nothing, since it would
  *   distribute, and `Never`, no member, would give `Never` whatever the cases. Otherwise the use
  *   stays unreduced, opaque, and an instantiation reduces it.
- * - A use matching no case is the error type, carrying the use: the check of the instantiation
- *   reaching it reports it there
+ * - A member matching no case gives `Never`, as TypeScript's conditional types do, so a type
+ *   `match` filters a union subject with no `case _: Never`, and a use whose members all match none
+ *   is `Never`, which is no error where it is written: a value meeting it is, where it does (§4.6).
+ *   The use's spelling, which the reduced type keeps, is what tells this `Never` apart, for a hint
+ *   naming the alias (rules/hints/).
+ * - A use whose matching runs past its budget (proposal 21, Rule 2) is the error type, carrying the
+ *   use: the check of the instantiation reaching it reports it there, as too large
  *   (../../constructs/declarations/type-parameters/reduction-requirements.ts), so nothing else
- *   reports it again. So is one whose matching runs past its budget (proposal 21, Rule 2), reported
- *   as too large. So is one whose reduction reaches the use itself with no struct type holding it
- *   on the way (`case _: A<T>`, `case _: A<T> | Int`): it would be itself, as an alias can't be
+ *   reports it again. So is one whose reduction reaches the use itself with no struct type holding
+ *   it on the way (`case _: A<T>`, `case _: A<T> | Int`): it would be itself, as an alias can't be
  *   (§4.6).
  * - An alias reducing to itself with a type built from its own parameter never ends (§8.1); its
  *   declaration reports it (constructs/declarations/expansion/type-matches.ts), and its uses are
@@ -320,11 +324,7 @@ export class TypeMatchReductions {
       if (each.kind === 'notYet') {
         return this.#useOf(declaration, typeArguments);
       }
-      reduced.push(
-        each.kind === 'unmatched'
-          ? unreducedUse({ declaration, typeArguments }, 'unmatched')
-          : each.type,
-      );
+      reduced.push(each.kind === 'unmatched' ? neverType : each.type);
     }
     return writtenUnion(reduced, checker.typeRules);
   }
@@ -396,10 +396,7 @@ function sameRecursion(first: Recursion, second: Recursion): boolean {
 }
 
 /** The error type carrying `use`, which names no type for `cause`. */
-function unreducedUse(
-  { declaration, typeArguments }: MatchUse,
-  cause: 'unmatched' | 'itself' | 'budget',
-): Type {
+function unreducedUse({ declaration, typeArguments }: MatchUse, cause: 'itself' | 'budget'): Type {
   return { kind: 'error', unreduced: { use: { declaration, arguments: typeArguments }, cause } };
 }
 

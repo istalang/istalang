@@ -1,8 +1,9 @@
 /**
  * The type `match`es and associated types an instantiation reaches, every one of which must name a
- * type (§5.2, §8.1, §4.6): no case matching, or an associated type expanding itself, is a compile
- * error where the alias is used, and a generic declaration's uses are used where an instantiation
- * gives its parameters their arguments.
+ * type (§5.2, §8.1, §4.6): a reduction without end, or an associated type expanding itself, is a
+ * compile error where the alias is used, and a generic declaration's uses are used where an
+ * instantiation gives its parameters their arguments. A use no case matches names `Never`, no
+ * error (resolution/type-matches/type-matches.ts).
  *
  * - A declaration's requirements are the types it holds that a type `match` use or an associated
  *   type with arguments not known yet stands in: its fields, variants and associated types, an
@@ -13,15 +14,15 @@
  *   reached again while its requirements are found adds none: the cycle's own uses are among the
  *   others'.
  * - An instantiation substitutes them, and any use whose arguments are then all known reduces:
- *   one naming no type (matching no case, being itself, or recursive with values that would hold
- *   themselves, types/properties/finiteness.ts; an associated type on a cycle of expansions,
- *   types/traits/known-constraints.ts), the error type carrying it, is reported where the
- *   instantiation is written, its arguments written or inferred alike. A nominal type reached on
+ *   one naming no type (running past its budget, being itself, or recursive with values that
+ *   would hold themselves, types/properties/finiteness.ts; an associated type on a cycle of
+ *   expansions, types/traits/known-constraints.ts), the error type carrying it, is reported where
+ *   the instantiation is written, its arguments written or inferred alike. A nominal type reached on
  *   the way brings its declaration's requirements, through its own arguments, and a recursive type
  *   what it unfolds to, each once.
  * - A std function writes no type `match` use, and what its type arguments bring is the caller's
  *   to check, so its code is never checked for one.
- * - A use no case matches, written as such, is reported where it is written, by its own
+ * - A use naming no type, written as such, is reported where it is written, by its own
  *   instantiation's check, so a declaration's requirements keep only the uses its own parameters
  *   stand in, but for an alias's body and a type's associated types, which each use of the alias
  *   or the type reduces, whatever its arity: `Bad.Data` on a `struct Bad` reduces where it is used.
@@ -72,8 +73,6 @@ export function failureDiagnostic(
   const spelled = ({ declaration, arguments: typeArguments }: RecursiveUse) =>
     typeText(queries.useOf(declaration, typeArguments));
   switch (failure.cause) {
-    case 'unmatched':
-      return checkerDiagnostics.noCaseMatches(at, spelled(failure.use));
     case 'budget':
       return checkerDiagnostics.questionTooLarge(
         at,

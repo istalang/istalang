@@ -5,7 +5,7 @@
  *   associated type (§5.2), stays unreduced (type-match.ts): a case's type is resolved once with
  *   its alias's parameters open, and a use substitutes them.
  * - `infer` stands only in a case's pattern; anywhere else it is reported.
- * - A use no case matches is the error type carrying it: the check noted for its instantiation
+ * - A use naming no type is the error type carrying it: the check noted for its instantiation
  *   reports it where it is written, as for any it reaches
  *   (constructs/declarations/type-parameters/reduction-requirements.ts).
  * - The subject written as a type parameter, in the type of a `case struct …:`, stands for a member
