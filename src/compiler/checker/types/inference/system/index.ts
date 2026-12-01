@@ -205,11 +205,14 @@ export class ConstraintSystem {
   /**
    * Notes `result`, a construct's, holding its variables: those at its top; and bounds
    * it by the type it is `expected` to give, if any, which only advises: where the two disagree,
-   * nothing is bounded.
+   * nothing is bounded. Expected to be of the error type, its cause reported, it is given the error
+   * type, so what only the expectation would have bounded settles to it, reporting nothing more.
    */
   yields(result: Type, expected: Type | undefined): void {
     this.#variables.yieldsAtTop(atTopOf(result, this.reading));
-    if (expected !== undefined) {
+    if (expected?.kind === 'error') {
+      this.abandon(result);
+    } else if (expected !== undefined) {
       this.#as(expectedMatch, () => this.#atomic(() => this.#constrain(result, expected)));
     }
   }

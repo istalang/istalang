@@ -144,18 +144,21 @@ export function checkLambda(context: BodyContext, node: Lambda, expected: Type |
     return checked.type;
   }
   const shape = expectedFunction(expected);
-  const slots = shape ?? (expectsError(expected) ? errorSlots(node) : undefined);
+  if (shape === undefined && expectsError(expected)) {
+    return checkLambdaAs(context, node, errorSlots(node), { kind: 'declared', type: errorType });
+  }
   return checkLambdaAs(
     context,
     node,
-    slots,
+    shape,
     shape === undefined ? undefined : { kind: 'declared', type: shape.result },
   );
 }
 
 /**
  * A lambda expected of the error type, its cause reported: every parameter is of the error type,
- * a block's one, so its `it` is that parameter.
+ * a block's one, so its `it` is that parameter, and so is its result, so what only its result
+ * would have bounded in its body, a call's type arguments, settles to it, reporting nothing more.
  */
 function errorSlots(node: Lambda): ParameterSlots {
   const slot = { type: errorType, reference: false };
