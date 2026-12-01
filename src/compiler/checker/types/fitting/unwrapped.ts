@@ -5,6 +5,7 @@
  * only warned of on one that provably never does, which narrowing makes common.
  */
 
+import type { Checker } from '../../check.ts';
 import { admitsNone, mayBeNone, presentPart } from '../algebra/index.ts';
 import { optionalInner } from '../identity/identity.ts';
 import { budgetReadingOf, mayHold, mustHold } from '../type/answers.ts';
@@ -12,6 +13,7 @@ import { outerLayoutOf, unfolded } from '../type/computed-types.ts';
 import { membersOf, type Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
 import type { TypeRules } from '../type/type-rules.ts';
+import { resultPartsOf } from '../type/well-known.ts';
 
 /**
  * The present type of an optional: its written inner type, Never for None, or the difference
@@ -51,4 +53,16 @@ export function besidePossibleNone(type: Type, rules: TypeRules): Type | undefin
 export function heldBesideNone(type: Type, rules: TypeRules): Type | undefined {
   const part = unwrapped(type, rules) ?? type;
   return isPrimitive(part, 'Never') ? undefined : part;
+}
+
+/**
+ * The Result a value of `type` is, or holds beside `none`: what a `?`'s Err exit returns into from
+ * a function giving `type` (§12); undefined where it is no Result, optional or not.
+ */
+export function heldResult(
+  checker: Pick<Checker, 'wellKnownType' | 'typeRules'>,
+  type: Type,
+): Type | undefined {
+  const held = heldBesideNone(type, checker.typeRules);
+  return held !== undefined && resultPartsOf(checker, held) !== undefined ? held : undefined;
 }
