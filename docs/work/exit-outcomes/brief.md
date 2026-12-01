@@ -1,7 +1,7 @@
 ---
 description: implementer brief for F7 exit outcomes — the std `guarded` combinator the human chose; read before implementing or reviewing it
 owner: tech-lead
-status: active
+status: draft
 applies_to: src/stdlib
 last_verified: 2026-12-01
 last_updated: 2026-12-01
