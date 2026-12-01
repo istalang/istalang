@@ -85,7 +85,8 @@ no outcome differs from (1).
    qualify bare uses that compiled before. Default: accept.
 3. Bare `try { … }` with no `catch`: accept it as dead code (default), or a general must-use marker
    (annotation-style, its own change extending §16) — never a fake `dispose`.
-4. Rejected work (`Result<T, E>?`, infallible): 5170's generic wording ("No case of RowOf<…>
+4. Rejected work: infallible work (`try { 5 }`) is an error (default) or a row with `e: Never`; and
+   for `Result<T, E>?` and infallible work, 5170's generic wording ("No case of RowOf<…>
    matches its subject", naming std internals) accepted (default), or a message in the user's terms
    (a check of its own).
 5. Generic work: accept that `try` needs a known outer work type and document the `onExit` + flag
