@@ -43,17 +43,23 @@ Acceptance (TS checker tests and corpus rows):
 
 ## Phase 2 — diagnostic hints and `@MustUse` (checker, prelude)
 
-Scope (design.md "Diagnostic hints"): structural first — fold `@Warn` into the subject seam with no
-output change; then annotations on traits, type aliases and enums; `@OnNoCase` (5170),
-`@OnUnmet` (5101), `@MustUse` (5025, `Result` moved onto it); template check with one new code;
-spec §5.5, §16 must-use list, §19; `docs/reuse/diagnostics.md`. Detail: `report-diagnostics.md`.
+Scope (design.md "Diagnostic hints"), structural first: fold `@Warn` into the seam with no output
+change. Then: a type `match` with no matching case reduces to `Never` (§4.6; 5170 and its corpus
+rows go); the alias spelling survives reduction to `Never`; 5001 and 5002 attach their involved
+types; annotations on traits, type aliases and enums; `@OnEmpty`, `@OnUnmet` (5101), `@MustUse`
+(5025, `Result` moved onto it); template check with one new code; spec §4.6, §5.5, §16 must-use
+list, §19; `docs/reuse/diagnostics.md`. Detail: `report-diagnostics.md`.
 
 Acceptance:
-- `@Warn` uses report exactly as before (corpus unchanged).
-- A user alias with `@OnNoCase{"… {W}"}` reports 5170 with the rendered text at the use, and the
-  default message as a related location at the alias; same for `@OnUnmet` (5101) on a trait and
-  `@MustUse` (5025) on a struct and an enum.
-- A bare `Result` statement is still 5025 and `_ = r` still accepted; a bare future still can't be
+- `@Warn` uses report exactly as before.
+- `type Strings<T> = match T: case String: T` gives `Strings<Int | String>` = `String` and
+  `Strings<Int>` = `Never`, with no error at the alias use.
+- A value passed where a hinted alias instance reduced to `Never` is expected reports 5001 with the
+  rendered `@OnEmpty` text, and the default message as a related location at the alias; a call no
+  overload takes because an argument's type holds such an instance reports 5002 with it; an
+  unhinted `Never` (`Result<Int, Never>`) keeps the default text.
+- `@OnUnmet` (5101) on a trait and `@MustUse` (5025) on a struct and an enum render likewise; a bare
+  `Result` statement is still 5025 and `_ = r` still accepted; a bare future still can't be
   `_ =`-discarded; an unknown placeholder is an error at the annotation.
 
 ## Phase 3 — std `try`/`catch`
@@ -66,11 +72,10 @@ then prelude `Cancelled`, `RowOf<W>`, `try`, `catch`, `Tried<W, M, R>`, `Caught<
 
 Acceptance:
 - Check-level (TS test or corpus check rows): each row's exact `e` type and `T | U`; a `Result?`
-  work and an infallible work each give 5170 at the `try { … }` span with `RowOf`'s `@OnNoCase`
-  text; a bare `try { … }` gives 5025 with `Tried`'s `@MustUse` text; generic work (decision 5's default) gives today's
+  work and an infallible work each give 5002 at the call with `RowOf`'s `@OnEmpty` text; a bare `try { … }` gives 5025 with `Tried`'s `@MustUse` text; generic work (decision 5's default) gives today's
   5002 over the whole call plus 5100 at `catch`, pinned as is (F41);
   a handler with an `await` is a compile error.
-- The final `RowOf` has one case per row, uses `infer K` (B234 fixed) and no `case _` (B233 fixed).
+- The final `RowOf` has one case per row, uses `infer K` (B234 fixed) and no `case _`.
 - Runtime (`.ista` suite): each row's value on success and handler result on failure; `?` in the
   block reaches `catch`; a successful block never calls the handler; async: disposing the try call
   at its await calls the handler once with `Cancelled`, after the work block's own `onExit`s, and a
@@ -95,7 +100,7 @@ Acceptance: after (1), every rewritten program keeps its outcome but for the ord
 `disposing` member, own-call binding, 4016/4017/5802 code or disposing snapshot field remains, and
 no outcome differs from (1).
 
-## Decisions (human, 2026-12-01)
+## Decisions (human, 2026-12-01/02)
 
 1. Bare-variant function values (`xs.map(Ok)`) follow A2's one rule.
 2. A2's cost accepted: a module adding or importing an enum with an `Ok`/`Err`/`Next`/`Done`
@@ -104,20 +109,14 @@ no outcome differs from (1).
    feature; prelude `Result`/`Future` move onto it if that removes compiler special cases.
 4. Infallible work is a compile error. Its wording comes from a general, Rust-`diagnostic`-style
    mechanism that lets a declaration customise the diagnostics it causes — generic from day one
-   (`research-raw/report-diagnostics.md`; open points below).
+   (`research-raw/report-diagnostics.md`).
 5. Generic work: the limit is accepted (F41); §16 documents the `onExit` + flag pattern. No typed-`e`
    dispatch, no multi-catch: one handler matches on `e`.
-
-## Open decisions (human)
-
-6. Hint vocabulary: one struct per situation (`@OnNoCase`, `@OnUnmet`, `@MustUse`, `@Warn`;
-   default), one `@Diagnosed{code, message}`, or type-level `Refused<"…">` cases.
-7. Fold `@Warn` into the seam (default) or keep it beside.
-8. Strict hints — an unknown placeholder is an error (default) — or Rust-lenient warnings.
-9. A subject for overload sets (the receiver's type) so F41's 5002 can be customised: out of scope
-   (default) or now.
-10. §5.5: let any annotation struct stand on every type, trait and alias declaration (default
-    no: placements stay per kind via the typed table).
+6. Hint vocabulary: one prelude struct per situation (`@OnEmpty`, `@OnUnmet`, `@MustUse`, `@Warn`),
+   mapped by one typed table; `@Warn` folds into the seam; an unknown placeholder is an error;
+   placements extend per kind (traits, aliases, enums). No hint for overload sets (F41) now.
+7. A type `match` with no matching case is `Never` (TypeScript), not an error; `@OnEmpty` names the
+   alias at the diagnostic where a value meets it.
 
 Out of scope: `finally`; a panic handler (`wrap(f, p)`); option (a)'s ranking rule (root of
 B227/Q140 stays filed).

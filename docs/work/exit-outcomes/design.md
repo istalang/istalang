@@ -46,12 +46,12 @@ const r = await try { await ship(item) } catch fn(e): { if e is Cancelled: relea
   overload specificity never compares handlers (two rows on `Tried<Result<T,E>>`/`Tried<T?>` give
   5003: a `Result` also fits `T?`). `RowOf` is the row's one home.
 - `catch<E, U>(handler: Fn<(E,), U>)` returns `Caught<E, U>`, the value holding the handler.
-- **Work with no row is an error at the `try`, by one rule:** `RowOf` has no case for it, so it is
-  5170 at `try { … }`. That covers work typed `Result<T, E>?` (§12: "a union with explicit `Result`
-  and `None` alternatives requires `match`"; e.g. a body mixing optional and `Result` exits, or
-  `try { cache.get(k) }` over a `Map<K, Result<…>>`) and infallible work (`try { 5 }`), per open
-  decision 4. The final `RowOf` has one case per row (using `infer K` once B234 is fixed) and no
-  `case _` (once B233 is fixed).
+- **Work with no row is an error, by one rule:** `RowOf` has no case for it, so (§4.6 below) it
+  reduces to `Never`, no `op_call` takes `Tried<W, M, Never>`, and the call reports 5002 with
+  `RowOf`'s `@OnEmpty` text. That covers work typed `Result<T, E>?` (§12: "a union with explicit
+  `Result` and `None` alternatives requires `match`"; e.g. a body mixing optional and `Result`
+  exits, or `try { cache.get(k) }` over a `Map<K, Result<…>>`) and infallible work (`try { 5 }`).
+  The final `RowOf` has one case per row (using `infer K` once B234 is fixed) and no `case _`.
 - **Generic work:** a `W` whose outer shape depends on a type parameter (`Future<T, K>`, `T?` in a
   generic body) leaves `RowOf<W>` undecided, so no row applies (5002); `Result<T, E>` work resolves.
   See open decision 5.
@@ -78,22 +78,30 @@ const r = await try { await ship(item) } catch fn(e): { if e is Cancelled: relea
 
 ## Diagnostic hints and `@MustUse` (generic, `research-raw/report-diagnostics.md`)
 
-- **Subject seam:** a site reporting a diagnostic about a declaration attaches it as the subject
-  (the declaration + its type arguments). One entry at the checker's single exit (`diagnosticsIn`)
-  replaces the message with the subject's hint text; code, span, severity and `arguments` stay, and
-  the compiler's own message becomes a related location at the subject. Reading hints at exit time
-  avoids annotation cycles and records them as incremental inputs. `@Warn` (5915) folds into it.
-- **Vocabulary:** one prelude annotation struct per situation, mapped by one typed table to its
-  codes and places: `@OnNoCase{message}` (type alias, 5170), `@OnUnmet{message, note}` (trait,
-  5101 — available, no std use yet), `@MustUse{message}` (type, 5025), `@Warn{message}` (function,
-  5915). Templates: `{Param}` names a subject type parameter (`{Self}` on a trait); an unknown
-  placeholder is a compile error at the annotation. Hints never change what compiles; only
-  `@MustUse` is semantic.
+- **A type `match` with no matching case is `Never`** (TypeScript's conditional types; Scala 3
+  reports a stuck match instead). It flows on, and the error lands where a value meets it; with
+  union distribution and `Never` vanishing from unions (§4.6), filter-style type functions need no
+  `case _: Never`. 5170 goes.
+- **Hints:** a prelude annotation struct per situation, mapped by one typed table to its trigger and
+  places. `@OnEmpty{message}` (type alias): a diagnostic whose involved types contain an instance of
+  the alias that reduced to `Never` shows the alias's text. The instance is found through the alias
+  spelling types already carry (`DeclaredAliasUse`, `types/type/alias-uses.ts`); a `Never` no hinted
+  alias produced (`Result<T, Never>`) never triggers. `@OnUnmet{message, note}` (trait, 5101;
+  available, no std use yet), `@MustUse{message}` (type, 5025), `@Warn{message}` (function, 5915).
+- **Seam:** report sites attach what a diagnostic is about — its involved types (5001's expected and
+  found, 5002's argument types; more sites later) or a subject declaration (5101, 5025, 5915). One
+  entry at the checker's single exit (`diagnosticsIn`) renders the hint; code, span, severity and
+  `arguments` stay, and the compiler's own message becomes a related location at the hinted
+  declaration. Reading hints at exit time avoids annotation cycles and records them as incremental
+  inputs. `@Warn` folds into it.
+- **Templates:** `{Param}` names a type parameter of the hinted declaration (`{Self}` on a trait),
+  `{{` escapes; an unknown placeholder is a compile error at the annotation. Hints never change what
+  compiles; only `@MustUse` is semantic.
 - **`@MustUse`:** a type declared with it must be used (5025); `Result` moves onto it (its special
   case in `must-use.ts` goes); `Future` stays must-use as a disposable (`_ =` remains an error).
 - **F7 use:**
   ```ista
-  @OnNoCase{"try needs work that can fail: a Result, an optional, or a future of one; this work gives {W}"}
+  @OnEmpty{"try needs work that can fail: a Result, an optional, or a future of one; this work gives {W}"}
   type RowOf<W> = match (W,): …
 
   @MustUse{"'try { … }' runs nothing without a handler: add 'catch fn(e): …'"}
