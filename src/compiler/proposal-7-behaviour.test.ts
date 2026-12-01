@@ -14,6 +14,9 @@ import { diagnosedAt } from './compile.test-kit.ts';
 import { parserDiagnostics } from './parser/diagnostics.ts';
 import { lines } from './parser/parse.test-kit.ts';
 
+/** A message naming both `Health.Ok` and `Result.Ok`, in either order. */
+const bothQualified = /Health\.Ok.*Result\.Ok|Result\.Ok.*Health\.Ok/u;
+
 const verdict = lines(
   'enum Verdict:',
   '  Approved',
@@ -91,10 +94,7 @@ describe('proposal 7 behaviour table: row by row', () => {
       "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): 0",
     );
     expect(messagesOf(text, checkerDiagnostics.bareVariant.code)).toEqual([
-      expect.stringContaining('Health.Ok'),
-    ]);
-    expect(messagesOf(text, checkerDiagnostics.bareVariant.code)).toEqual([
-      expect.stringContaining('Result.Ok'),
+      expect.stringMatching(bothQualified),
     ]);
   });
 

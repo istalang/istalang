@@ -30,12 +30,12 @@ import type { InScope } from '../../contexts/body/scopes.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { isValueExpression } from '../../surface/body/checked-fit.ts';
 import { mappedExit, type PropagationExit } from '../../surface/body/propagation.ts';
-import { admitsNone } from '../../types/algebra/index.ts';
+import { admitsNone, mayBeNone } from '../../types/algebra/index.ts';
 import { misfitOf } from '../../types/fitting/fit/index.ts';
-import { heldBesideNone } from '../../types/fitting/unwrapped.ts';
+import { heldResult } from '../../types/fitting/unwrapped.ts';
 import { Inference } from '../../types/inference/infer.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { budgetReadingOf, mustHold } from '../../types/type/answers.ts';
+import { budgetReadingOf, mayHold, mustHold } from '../../types/type/answers.ts';
 import type { Type } from '../../types/type/index.ts';
 import { neverType, noneType, unitType } from '../../types/type/primitives.ts';
 import { resultPartsOf, wellKnownOf } from '../../types/type/well-known.ts';
@@ -164,7 +164,9 @@ export class ReturnScope implements Returns {
     // none comes once it is solved, and the body's context is let go of then.
     const inBody = context.scopes.here();
     this.#afterResult = (propagation) => {
-      include?.(exitProduced(context, propagation));
+      if (this.#joins(context, propagation)) {
+        include?.(exitProduced(context, propagation));
+      }
       inBody(() => checkSettledExit(context, result, propagation));
     };
     context.scopes.whenSolved(() => {
@@ -184,7 +186,9 @@ export class ReturnScope implements Returns {
    * exit at its `?`.
    */
   #inferred(context: BodyContext, tail: Produced): InferredResult {
-    const exits = this.#propagated.map((propagation) => exitProduced(context, propagation));
+    const exits = this.#propagated
+      .filter((propagation) => this.#joins(context, propagation))
+      .map((propagation) => exitProduced(context, propagation));
     const produced = [...this.#returned, tail, ...exits];
     const mismatch = (span: AnchoredSpan, agreed: Type, found: Type) =>
       misfitOf(context.checker.fitting, span, { type: found }, agreed);
@@ -209,6 +213,21 @@ export class ReturnScope implements Returns {
       settleProduced(context, each, { decided, expected: undefined, mismatch });
     }
     return { type: decided };
+  }
+
+  /**
+   * Whether `propagation`'s exit joins the inferred result: wherever nothing guides it, and where
+   * a call does, only where what it expects may take the exit, a `none` where it may be none, an
+   * Err where it may be a Result, so an exit it can't take is reported at its `?` (5437, 5404).
+   */
+  #joins({ checker }: BodyContext, { exit }: Propagation): boolean {
+    const guide = this.#guide;
+    if (guide === undefined || guide.kind === 'variable') {
+      return true;
+    }
+    return exit.kind === 'none'
+      ? mayHold(mayBeNone(guide, checker.typeRules), 'holds')
+      : heldResult(checker, guide) !== undefined;
   }
 
   /**
@@ -312,8 +331,7 @@ function checkPropagation(
     }
     return;
   }
-  // An Err exit is a value of the Result an optional one holds beside `none`.
-  const target = resultPartsOf(checker, heldBesideNone(result, checker.typeRules));
+  const target = resultPartsOf(checker, heldResult(checker, result));
   if (target === undefined) {
     context.report(checkerDiagnostics.propagateOutsideResult(span, typeText(result)));
   } else if (checker.fitOf(exit.error, target.err) === undefined) {

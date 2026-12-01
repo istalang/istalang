@@ -64,8 +64,30 @@ describe('producers of one generic type agree on its arguments, guided or not', 
       'Result<Int, String>',
     ],
     ['a lambda left unguided', 'runAny { Result.Ok(parse(s)? + 1) }', '', 'Result<Int, String>'],
+    [
+      'an optional producer beside a qualified Ok',
+      'f(none, true)',
+      'fn f(r: Result<Int, String>?, c: Bool):\n  if c:\n    return r\n  Result.Ok(1)',
+      'Result<Int, String>?',
+    ],
   ])('%s', (_name, value, declarations, type) => {
     expect(inferred(value, declarations)).toEqual({ type, others: [] });
+  });
+});
+
+describe('producers of one generic type that disagree', () => {
+  it('agree as unlinked, on the first one’s argument', () => {
+    const declarations = [
+      'fn count(s: String) -> Result<Int, Int>: Result.Ok(1)',
+      'fn g(s: String):\n  const a = parse(s)?\n  const b = count(s)?\n  Result.Ok(a + b)',
+    ].join('\n');
+    const { type, others } = inferred('g(s)', declarations);
+    expect({ type, others: others.length }).toEqual({ type: 'Result<Int, String>', others: 1 });
+  });
+
+  it('leave collection literals to agree on their own, as before', () => {
+    const text = [helpers, 'fn g(s: String):\n  if s == "":\n    return [e()]\n  [Result.Ok(1)]'];
+    expect(reported(text.join('\n'))).toEqual({ codes: [5001], spanTexts: ['[Result.Ok(1)]'] });
   });
 });
 
@@ -89,6 +111,24 @@ describe('a bare variant whose enum is the one the module names with it', () => 
       'Result<Int, String>?',
     ],
     ['a function value', '[1].map(Ok)', '', 'Array<Result<Int, Error>>'],
+    [
+      'a function value given type arguments',
+      '[1].map(Ok<Int, String>)',
+      '',
+      'Array<Result<Int, String>>',
+    ],
+    [
+      'a variant of the module’s own enum',
+      '{ const c = Red; c }',
+      'enum Color { Red, Green }',
+      'Color',
+    ],
+    [
+      'a call of the module’s own enum',
+      '{ const v = Rejected("x"); v }',
+      'enum Verdict:\n  Approved\n  Rejected(by: String)',
+      'Verdict',
+    ],
   ])('%s', (_name, value, declarations, type) => {
     expect(inferred(value, declarations)).toEqual({ type, others: [] });
   });
@@ -96,6 +136,13 @@ describe('a bare variant whose enum is the one the module names with it', () => 
   it('is still qualified where another enum the module names has it', () => {
     const text = 'enum Health { Ok, Degraded }\nfn f(): Ok(1)';
     expect(reported(text)).toEqual({ codes: [5107], spanTexts: ['Ok'] });
+  });
+
+  it('names every enum that has it, as qualifications', () => {
+    const { others } = inferred('g(s)', 'enum Health { Ok, Degraded }\nfn g(s: String): Ok(1)');
+    expect(others).toHaveLength(1);
+    expect(others[0]).toContain('Result.Ok');
+    expect(others[0]).toContain('Health.Ok');
   });
 });
 
@@ -143,14 +190,46 @@ it('infers an unguided body’s Result as a call expecting a Result<T, E> of it 
         const body = bodyOf(steps, ok);
         const unguided = inferred(`{ const g = ${body}; g() }`);
         expect(unguided).toEqual(inferred(`run(${body})`));
-        expect(unguided.others).toEqual([]);
+        // Every exit's error is a String, so agreeing with the guide isn't agreeing on a default.
+        expect(unguided).toEqual({ type: 'Result<Int, String>', others: [] });
       },
     ),
     { numRuns: 40 },
   );
 });
 
+describe('producers of one generic type agree wherever the value is made (§10.1)', () => {
+  it.each([
+    ['a constant of an if', 'if s == "": Result.Ok(1) else: e()'],
+    ['a constant of an if over bare variants', 'if s == "": Ok(1) else: e()'],
+    ['a constant of a match', 'match s:\n    case "": Result.Ok(1)\n    case _: e()'],
+  ])('%s', (_name, value) => {
+    const declarations = `fn g(s: String):\n  const x = ${value}\n  x`;
+    expect(inferred('g(s)', declarations)).toEqual({ type: 'Result<Int, String>', others: [] });
+  });
+});
+
+describe('an exit joins only the result of the body it is in', () => {
+  it.each([
+    [
+      'a lambda’s',
+      'g(s)',
+      'fn g(s: String):\n  const f = fn(): Ok(parse(s)? + 1)\n  _ = f()\n  1',
+      'Int',
+    ],
+    ['a generic function’s', 'g(find(s))', 'fn g<T>(x: T?): x?', 'Int?'],
+  ])('%s', (_name, value, declarations, type) => {
+    expect(inferred(value, declarations)).toEqual({ type, others: [] });
+  });
+});
+
 describe('an exit an inferred result doesn’t admit', () => {
+  it('is reported at its `?` where a guide can’t take it', () => {
+    const text = [helpers, 'fn g(s: String):\n  _ = run { find(s)? + 1 }'].join('\n');
+    const { codes, spanTexts } = reported(text);
+    expect(codes.map((code, at) => [code, spanTexts[at]])).toContainEqual([5437, 'find(s)?']);
+  });
+
   it.each([
     ['an Err beside a value', 'fn f(x: Result<Int>, y: String):\n  _ = x?\n  y', 5404],
     [
