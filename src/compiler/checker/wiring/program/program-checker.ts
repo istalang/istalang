@@ -20,7 +20,7 @@
  *   through program-inputs.ts so each entry records what its answer depends on.
  */
 
-import { type Diagnostic, isError } from '../../../../foundation/diagnostics/diagnostic.ts';
+import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { isPrivate } from '../../../../foundation/language/names/naming.ts';
 import { Entries } from '../../../../foundation/structures/memo/entries/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -41,7 +41,6 @@ import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
-import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckedConstant, SignatureParameter, TraitObjects } from '../../check.ts';
 import { Bodies } from '../../constructs/declarations/bodies/index.ts';
@@ -64,6 +63,7 @@ import type {
   ConstraintCheck,
   ProgramInputs,
 } from '../../contexts/context.ts';
+import type { CheckerDiagnostic } from '../../contexts/diagnostic-about.ts';
 import type { RootGoals } from '../../contexts/goals.ts';
 import { withSynthesizedNames } from '../../contexts/synthesized.ts';
 import { Lookup } from '../../lookup/lookup.ts';
@@ -307,7 +307,7 @@ export class ProgramChecker implements CheckerContext {
     );
   }
 
-  report(module: ModuleId, diagnostic: Diagnostic<AnchoredSpan, ModuleId>): void {
+  report(module: ModuleId, diagnostic: CheckerDiagnostic): void {
     this.entries.note({ kind: 'diagnostic', module, diagnostic });
   }
 

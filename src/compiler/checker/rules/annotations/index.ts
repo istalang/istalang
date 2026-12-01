@@ -168,26 +168,6 @@ export class Annotations implements AnnotationChecks {
       : undefined;
   }
 
-  checkWarnedUses(module: ModuleId): void {
-    const { checker } = this.#seams;
-    for (const note of checker.entries.notesReached()) {
-      if (note.kind === 'annotatedUse' && note.module === module) {
-        const { declaration } = note;
-        // Only invalid headers can survive here as aliases; reporting their own warning would cascade.
-        const message =
-          this.aliasOf(declaration) === undefined
-            ? textField(this.namedOn(declaration, known.warn))
-            : undefined;
-        if (message !== undefined) {
-          checker.report(
-            module,
-            checkerDiagnostics.warnedFunction(note.span, declaration.name.text, message),
-          );
-        }
-      }
-    }
-  }
-
   /** Only evaluate annotations whose known type permits the requested declaration. */
   namedOn(
     declaration: FunctionDeclaration | ExternStructDeclaration,
@@ -374,8 +354,8 @@ function declaresField(
   }
 }
 
-/** A toolchain annotation carrying a single String argument. */
-function textField(found: CheckedAnnotation | undefined): string | undefined {
+/** The String a toolchain annotation carries as its first field, if it carries one. */
+export function textField(found: CheckedAnnotation | undefined): string | undefined {
   const text = found?.form.kind === 'struct' ? found.form.fields[0] : undefined;
   return text?.kind === 'primitive' && typeof text.value === 'string' ? text.value : undefined;
 }

@@ -11,7 +11,8 @@
  *
  * A module's diagnostics are those reported in it by its check and by everything that check read,
  * transitively, so they never depend on what was asked before; ties at one position are sorted by
- * code and message for the same reason.
+ * code and message for the same reason. They leave the checker through an entry of their own,
+ * which reads the hints worded for them (rules/hints/) once the check is done.
  */
 
 import {
@@ -22,8 +23,13 @@ import type { EntryTable } from '../../../../foundation/structures/memo/entries/
 import type { Span } from '../../../../foundation/text/span.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { Declaration } from '../../../syntax/declarations/index.ts';
-import { diagnosticIn, type SegmentBases } from '../../../syntax/tree/positions.ts';
+import {
+  type AnchoredSpan,
+  diagnosticIn,
+  type SegmentBases,
+} from '../../../syntax/tree/positions.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
+import { Hints } from '../../rules/hints/index.ts';
 import type { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
 import { checkDeclaration } from './declarations.ts';
 import type { Expansion } from './expansion/functions.ts';
@@ -45,6 +51,11 @@ export class ModuleChecks {
   readonly #witnessOverlaps: EntryTable<CheckerNote, ModuleId, void>;
   readonly #expansions: EntryTable<CheckerNote, ModuleId, void>;
   readonly #lifetimes: EntryTable<CheckerNote, ModuleId, void>;
+  readonly #diagnostics: EntryTable<
+    CheckerNote,
+    ModuleId,
+    readonly Diagnostic<AnchoredSpan, ModuleId>[]
+  >;
 
   constructor(checker: CheckerContext, rules: ModuleRules) {
     this.#modules = checker.entries.table({
@@ -59,7 +70,6 @@ export class ModuleChecks {
         this.#witnessOverlaps.get(module);
         this.#expansions.get(module);
         rules.typeParameters.checkNoted(module);
-        checker.annotations.checkWarnedUses(module);
         this.#lifetimes.get(module);
       },
     });
@@ -83,6 +93,14 @@ export class ModuleChecks {
       name: 'lifetimes',
       compute: (module) => rules.lifetimes.check(module),
     });
+    const hints = new Hints(checker);
+    this.#diagnostics = checker.entries.table({
+      name: 'module diagnostics',
+      compute: (module) => {
+        this.#modules.get(module);
+        return hints.diagnosticsIn(module, checker.entries.notesReached());
+      },
+    });
   }
 
   /**
@@ -94,8 +112,7 @@ export class ModuleChecks {
     module: ModuleId,
     treeOf: (module: ModuleId) => SegmentBases,
   ): readonly Diagnostic<Span, ModuleId>[] {
-    this.#modules.get(module);
-    return diagnosticsIn(module, treeOf, this.#modules.notesFrom(module));
+    return diagnosticsIn(module, treeOf, this.#diagnostics.get(module));
   }
 
   /** Checks the top-level item `item` of `module` whole, once. */
@@ -105,21 +122,17 @@ export class ModuleChecks {
 }
 
 /**
- * The diagnostics in `notes` reported in `module`, by position, then code and message; one made
- * again at the same place, as each pass of a field loop checks its body's text again (§11.2), once.
+ * `module`'s `diagnostics`, at text positions, by position, then code and message; one made again
+ * at the same place, as each pass of a field loop checks its body's text again (§11.2), once.
  */
 function diagnosticsIn(
   module: ModuleId,
   treeOf: (module: ModuleId) => SegmentBases,
-  notes: readonly CheckerNote[],
+  diagnostics: readonly Diagnostic<AnchoredSpan, ModuleId>[],
 ): readonly Diagnostic<Span, ModuleId>[] {
   const tree = treeOf(module);
-  return notes
-    .flatMap((note) =>
-      note.kind === 'diagnostic' && note.module === module
-        ? [diagnosticIn(tree, note.diagnostic, treeOf)]
-        : [],
-    )
+  return diagnostics
+    .map((diagnostic) => diagnosticIn(tree, diagnostic, treeOf))
     .sort(compareDiagnostics)
     .filter((diagnostic, index, sorted) => {
       const before = sorted[index - 1];
