@@ -11,17 +11,23 @@ import { errorType } from '../../type/primitives.ts';
 import { hasBounds, type Settling, waitedOn } from '../settling/settle.ts';
 import { reachedFrom, type SystemReading, tentativeOf } from '../system-reading.ts';
 import { isAdvice } from '../variable-bounds.ts';
+import { producesValue } from '../variables.ts';
 
 /**
  * The variables a value of `type` given the error type leaves nothing to bound
  * (`CallSystem.abandon`): of those it mentions and every one they reach through their bounds and
- * relations, those bounded by nothing; one bounded on its own still settles by its bounds,
- * reporting what disagrees there.
+ * relations, those bounded by nothing, and every expression's placeholder `type` itself mentions.
+ * A placeholder's own bounds, a lambda's written parameters, say what it gives, never what is
+ * expected of it, and whatever abandons an argument (a call no function takes, a literal's item, a
+ * spread) is what would have said that, so it is expected of the error type and judged so
+ * (constructs/closures/lambdas.ts), its cause reported. The error type is a fallback only: one
+ * bounded on its own still settles by its bounds, reporting what disagrees there.
  */
 export function abandonedFrom(type: Type, reading: SystemReading): readonly OpenKey[] {
+  const given = new Set(openKeysIn(type).filter(producesValue));
   return [...reachedFrom([type], reading)].filter((variable) => {
     const { equal, lower, upper } = reading.boundsOf(variable);
-    return equal === undefined && lower.length === 0 && upper.length === 0;
+    return given.has(variable) || (equal === undefined && lower.length === 0 && upper.length === 0);
   });
 }
 
