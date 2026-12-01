@@ -39,15 +39,27 @@ const r = await try { await ship(item) } catch fn(e): { if e is Cancelled: relea
 | `Future<T?, K>` | `T` | `None \| Cancelled` |
 | `Future<T, K>` (other `T`) | `T` | `Cancelled` |
 
-- One `try<W>(work: Fn<(), W, M>)` keeps the work's exact type in `Tried<W>`; one `op_call`
-  overload per row is chosen by ordinary resolution on that concrete `W` (`try` itself is not
-  overloaded: the checker chooses before reading a lambda's body, report-inference §1).
+- **Row tag** (`research-raw/report-rows.md`, attempt 1): `try<W, M>(work: Fn<(), W, M>)` returns
+  `Tried<W, M, RowOf<W>>`, where `RowOf<W>` is a prelude type `match` over the concrete `W` giving
+  one literal tag per row (`"result"`, `"optional"`, `"futureResult"`, `"futureOptional"`,
+  `"future"`). Each row is one `op_call` whose `self` names its tag, so exactly one applies and
+  overload specificity never compares handlers (two rows on `Tried<Result<T,E>>`/`Tried<T?>` give
+  5003: a `Result` also fits `T?`). `RowOf` is the row's one home.
+- `catch<E, U>(handler: Fn<(E,), U>)` returns `Caught<E, U>`, the value holding the handler.
+- **Rejected work kinds, by tag with no `op_call`:** a `Result<T, E>?` (a body mixing optional and
+  `Result` exits, §12's "a union with explicit `Result` and `None` alternatives requires `match`")
+  gets `"mixed"`; work that can't fail (`try { 5 }`) matches no case. Both are compile errors at the
+  `try`. [Open decisions 3–4 in plan.md settle the wording and the bare `try`.]
 - `Cancelled` is a prelude type (spec spelling, "cancelled").
 - A future row is async: `await try { … } catch …`. Its `op_call` is plain Istalang over `onExit`
   and a flag (report-disposing "Verdict"): if the try call is disposed at its await, its `Deferred`
-  calls the handler with `Cancelled`; the handler's value is then discarded (nobody receives it).
-- The handler can't await (its type is sync) and can't change anything but its own result.
+  calls the handler with `Cancelled`, and the handler's value is discarded (nobody receives it).
+- The handler is an ordinary closure (it may update variables declared before the `try`), but its
+  type is sync, so it can't await.
 - Panics never reach it (§12: the instance freezes, no cleanup runs). `finally` may come later.
+- Two compiler bugs the encoding meets: B233 (lowering crash on a phantom type parameter given a
+  type `match` without `case _`) and B234 (5131 on `infer K` at `Future`'s `K in Persistence`;
+  without the fix each future case is written once per persistence).
 
 ## Inference the work block needs (checker)
 
@@ -76,7 +88,7 @@ stays: `_Call`, `currentCall`, `stop`/`STOP`).
   functions, a per-call record.
 - `guarded(work) { how -> … }` (Cats `guaranteeCase`): superseded by the human's `try`/`catch`.
 - `onCancel` / `compensate`: each answers one case.
-- Overloading `try` per kind, or one `try` over a union `Result<T, E> | T?`: wrong overload picked
-  or the handler's `e` loses precision (report-inference §1, prototypes 2026-12-01).
+- Overloading `try` per kind, rows on `op_call` without a tag, or one `try` over a union
+  `Result<T, E> | T?`: wrong overload, 5003, or an imprecise `e` (report-inference §1, report-rows).
 - A lambda body on the lines after `catch fn(e):`: works for a trailing lambda but not inside
   brackets; `{ … }` suffices.
