@@ -76,6 +76,30 @@ const r = await try { await ship(item) } catch fn(e): { if e is Cancelled: relea
    enum is unambiguous resolves there, so `try { Ok(parse(s)? + 1) }` infers
    `Result<Int, String>`. Sized in `report-unguided.md`.
 
+## Diagnostic hints and `@MustUse` (generic, `research-raw/report-diagnostics.md`)
+
+- **Subject seam:** a site reporting a diagnostic about a declaration attaches it as the subject
+  (the declaration + its type arguments). One entry at the checker's single exit (`diagnosticsIn`)
+  replaces the message with the subject's hint text; code, span, severity and `arguments` stay, and
+  the compiler's own message becomes a related location at the subject. Reading hints at exit time
+  avoids annotation cycles and records them as incremental inputs. `@Warn` (5915) folds into it.
+- **Vocabulary:** one prelude annotation struct per situation, mapped by one typed table to its
+  codes and places: `@OnNoCase{message}` (type alias, 5170), `@OnUnmet{message, note}` (trait,
+  5101 — available, no std use yet), `@MustUse{message}` (type, 5025), `@Warn{message}` (function,
+  5915). Templates: `{Param}` names a subject type parameter (`{Self}` on a trait); an unknown
+  placeholder is a compile error at the annotation. Hints never change what compiles; only
+  `@MustUse` is semantic.
+- **`@MustUse`:** a type declared with it must be used (5025); `Result` moves onto it (its special
+  case in `must-use.ts` goes); `Future` stays must-use as a disposable (`_ =` remains an error).
+- **F7 use:**
+  ```ista
+  @OnNoCase{"try needs work that can fail: a Result, an optional, or a future of one; this work gives {W}"}
+  type RowOf<W> = match (W,): …
+
+  @MustUse{"'try { … }' runs nothing without a handler: add 'catch fn(e): …'"}
+  struct Tried<W, M in Mark, R> { … }
+  ```
+
 ## Replacing `worker.disposing()`
 
 With `try`'s async rows, graceful cleanup is a `catch` on `Cancelled`; every one of the 45 uses
