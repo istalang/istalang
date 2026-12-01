@@ -51,7 +51,8 @@ decisions 3–5); spec §12 opening + `try`/`catch` section, §19 prelude listin
 
 Acceptance:
 - Check-level (TS test or corpus check rows): each row's exact `e` type and `T | U`; a `Result?`
-  work and an infallible work each give 5170 at the `try { … }` span; generic work per decision 5;
+  work and an infallible work each give 5170 at the `try { … }` span; generic work (decision 5's default) gives today's
+  5002 over the whole call plus 5100 at `catch`, pinned as is (F41);
   a handler with an `await` is a compile error.
 - The final `RowOf` has one case per row, uses `infer K` (B234 fixed) and no `case _` (B233 fixed).
 - Runtime (`.ista` suite): each row's value on success and handler result on failure; `?` in the
@@ -71,7 +72,7 @@ Two commits. (1) Behaviour: rewrite every use with `try`/`catch` — report-disp
 future), `navigation/rename.test.ts`, the `calls.ts` banner — and re-baseline outcomes (only the
 accepted order changes); delete `losingDisposingWatch` and the two invalid/defaults corpus files.
 (2) Structure: delete every unit report-disposing §2 lists; outcomes must not change. Spec §16
-graceful disposal around `try`, §15.2:16, §15.4:33, §6.1:66, cheat sheet; `docs/arch/architecture.md`
+graceful disposal around `try` (including decision 5's `onExit` + flag pattern for generic code), §15.2:16, §15.4:33, §6.1:66, cheat sheet; `docs/arch/architecture.md`
 own-call paragraph, `arch/runtime.md`, `arch/definition.md`, `reuse/modules-and-names.md`, diagrams.
 
 Acceptance: after (1), every rewritten program keeps its outcome but for the order; after (2), no
