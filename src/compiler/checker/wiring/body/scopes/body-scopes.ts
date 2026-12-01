@@ -83,6 +83,10 @@ export class BodyScopes implements Scopes {
     return type !== undefined && this.#current?.holds(type) === true;
   }
 
+  awaitsJudging(type: Type): boolean {
+    return this.#current?.awaitsJudging(type) === true;
+  }
+
   /** The inference holding the current scope's system; undefined while none is open. */
   get root(): Inference | undefined {
     return this.#current?.root;

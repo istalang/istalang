@@ -59,7 +59,7 @@ export class Branches {
         produced: this.#produced,
         expected: this.#expected,
         mismatch,
-      }) ??
+      })?.type ??
       settleAgreement(context, this.#produced, this.#expected, mismatch) ??
       neverType
     );

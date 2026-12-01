@@ -11,11 +11,16 @@
  *   scope the lambda stands in however deep in statements it sits, so what it gives joins the
  *   call's; while one is open there, they agree once the scope settles
  *   (../agreement/open-agreement.ts).
- * - A postfix `?` returns an Err or none early (§12). Its operand determines that exit; the
- *   function's ordinary returns and tail determine its result. Validate the exit once that result
- *   is known. Defaults and constants have no enclosing return target.
+ * - A postfix `?` returns an Err or none early (§12). Its operand determines that exit, which a
+ *   declared result must admit; an inferred one is what the exits agree on beside the tail and the
+ *   `return`s, each exit giving `Result<Never, E>` or `None`. A `?` the scope checks only as it
+ *   settles (inside a bare variant's call, judged once what it builds is known) joins then. Either
+ *   way the exit is validated at its `?` once the result is known, never by agreement, so a
+ *   mismatch names the `?` (5404, 5405, 5437). Defaults and constants have no enclosing return
+ *   target.
  */
 
+import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Return } from '../../../syntax/statements/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
@@ -31,8 +36,8 @@ import { Inference } from '../../types/inference/infer.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { budgetReadingOf, mustHold } from '../../types/type/answers.ts';
 import type { Type } from '../../types/type/index.ts';
-import { unitType } from '../../types/type/primitives.ts';
-import { resultPartsOf } from '../../types/type/well-known.ts';
+import { neverType, noneType, unitType } from '../../types/type/primitives.ts';
+import { resultPartsOf, wellKnownOf } from '../../types/type/well-known.ts';
 import {
   agreedType,
   fitProduced,
@@ -40,7 +45,10 @@ import {
   producedBy,
   settleProduced,
 } from '../agreement/agreement.ts';
-import { openAgreement } from '../agreement/open-agreement.ts';
+import { type OpenAgreement, openAgreement } from '../agreement/open-agreement.ts';
+
+/** An inferred result, and, where the scope still infers it, how a later `?` exit joins it. */
+type InferredResult = Pick<OpenAgreement, 'type'> & Partial<Pick<OpenAgreement, 'include'>>;
 
 /** A `?` in the body: the early exit it would take, and where. */
 interface Propagation {
@@ -65,6 +73,8 @@ export class ReturnScope implements Returns {
   readonly #orFuture: Type | undefined;
   readonly #returned: Produced[] = [];
   readonly #propagated: Propagation[] = [];
+  /** How a `?` checked once the result is known joins it; undefined until then. */
+  #afterResult: ((propagation: Propagation) => void) | undefined;
 
   /**
    * One declared to produce a value may produce a future of it instead (`orFuture`), as a plain
@@ -118,8 +128,10 @@ export class ReturnScope implements Returns {
   propagate(context: BodyContext, exit: PropagationExit, span: AnchoredSpan): void {
     if (this.#target === 'value') {
       context.report(checkerDiagnostics.propagateOutsideFunction(span));
-    } else {
+    } else if (this.#afterResult === undefined) {
       this.#propagated.push({ exit, span });
+    } else {
+      this.#afterResult({ exit, span });
     }
   }
 
@@ -140,13 +152,23 @@ export class ReturnScope implements Returns {
   }
 
   #result(context: BodyContext, tail: Produced): Type {
-    const result =
+    const { type: result, include } =
       this.declared === undefined
         ? this.#inferred(context, tail)
-        : this.#settled(context, tail, this.declared);
+        : { type: this.#settled(context, tail, this.declared), include: undefined };
     for (const propagation of this.#propagated) {
       checkSettledExit(context, result, propagation);
     }
+    // A later exit is checked inside a part the scope judges, so its check waits on this scope;
+    // none comes once it is solved, and the body's context is let go of then.
+    const inBody = context.scopes.here();
+    this.#afterResult = (propagation) => {
+      include?.(exitProduced(context, propagation));
+      inBody(() => checkSettledExit(context, result, propagation));
+    };
+    context.scopes.whenSolved(() => {
+      this.#afterResult = undefined;
+    });
     if (this.declared === undefined) {
       // An inferred result is where a local's open type flows out of its function (Rule 3).
       context.locals.escapes(result);
@@ -154,30 +176,38 @@ export class ReturnScope implements Returns {
     return result;
   }
 
-  /** What a body declared to produce nothing in particular produces, `tail` its last producer. */
-  #inferred(context: BodyContext, tail: Produced): Type {
-    const produced = [...this.#returned, tail];
+  /**
+   * What a body declared to produce nothing in particular produces, `tail` its last producer, and,
+   * where the scope still infers it, how a later exit joins it. The `?` exits come last, so where
+   * the producers disagree, they are reported against a `return`'s or the tail's value, and the
+   * exit at its `?`.
+   */
+  #inferred(context: BodyContext, tail: Produced): InferredResult {
+    const exits = this.#propagated.map((propagation) => exitProduced(context, propagation));
+    const produced = [...this.#returned, tail, ...exits];
     const mismatch = (span: AnchoredSpan, agreed: Type, found: Type) =>
       misfitOf(context.checker.fitting, span, { type: found }, agreed);
-    if (produced.some(({ type }) => context.scopes.holds(type))) {
-      if (this.#returned.length === 0) {
-        return tail.type;
+    const { scopes } = context;
+    if (produced.some(({ type }) => scopes.holds(type))) {
+      // A lone producer is the result as it is, unless a `?` exit may still join it.
+      if (produced.length === 1 && !scopes.awaitsJudging(tail.type)) {
+        return { type: tail.type };
       }
       const node = produced.map(({ site }) => site).find(isValueExpression);
-      if (node !== undefined) {
-        return (
-          openAgreement(context, { node, produced, expected: undefined, mismatch }) ?? tail.type
-        );
+      const open =
+        node && openAgreement(context, { node, produced, expected: undefined, mismatch });
+      if (open !== undefined) {
+        return open;
       }
     }
     const { decided, disagreeing } = agreedType(produced, context.checker);
     if (decided === undefined) {
-      return tail.type;
+      return { type: tail.type };
     }
     for (const each of disagreeing) {
       settleProduced(context, each, { decided, expected: undefined, mismatch });
     }
-    return decided;
+    return { type: decided };
   }
 
   /**
@@ -234,6 +264,19 @@ function fitOfEach(
   const probe = new Inference([], checker.fitting, undefined, { copying: scope });
   const fits = produced.every((each) => probe.matchArgument(type, each));
   return fits ? { keep: () => probe.commitTo(scope) } : undefined;
+}
+
+/**
+ * What a `?` exit returns, as a producer of an inferred result: `Result<Never, E>` for an Err,
+ * `None` for a none. It has no node of its own, so agreement never reports it; `checkSettledExit`
+ * does, at its `?`.
+ */
+function exitProduced(context: BodyContext, { exit, span }: Propagation): Produced {
+  const type =
+    exit.kind === 'none'
+      ? noneType
+      : wellKnownOf(context.checker, wellKnown.result, [neverType, exit.error]);
+  return { type, span, site: undefined };
 }
 
 /**

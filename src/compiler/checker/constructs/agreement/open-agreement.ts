@@ -7,7 +7,9 @@
  * each producer a lower bound of it and what is expected an upper bound, so what they agree on is
  * what the scope settles it to, as agreement decides where settling's own rules can't
  * (`agreedDefault`); once the scope is solved, they are fitted to it, which reports what doesn't
- * fit.
+ * fit. A producer checked only as the scope settles, such as a `?` exit inside a bare variant's
+ * call, which the scope judges once it knows what is expected of it, is included then: the scope
+ * solves every variable after judging every placeholder.
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
@@ -27,6 +29,13 @@ interface Producers {
   readonly produced: readonly Produced[];
   readonly expected: Type | undefined;
   readonly mismatch: (span: AnchoredSpan, decided: Type, found: Type) => Diagnostic<AnchoredSpan>;
+}
+
+/** The value producers agree on in an open scope: its type, and how a later producer joins it. */
+export interface OpenAgreement {
+  readonly type: Type;
+  /** Bounds the value by one more producer, checked before the scope is solved. */
+  readonly include: (produced: Produced) => void;
 }
 
 /** What producers agree on once what they mention is settled, if anything. */
@@ -57,17 +66,20 @@ export function agreedDefault(checker: Joining, produced: readonly Produced[]): 
  */
 export function openAgreement(
   context: BodyContext,
-  { node, produced, expected, mismatch }: Producers,
-): Type | undefined {
+  { node, produced: given, expected, mismatch }: Producers,
+): OpenAgreement | undefined {
   const { scopes } = context;
   const isKnown = expected !== undefined && !scopes.holds(expected);
   if (!scopes.isOpen || isKnown) {
     return undefined;
   }
   const { inference, type } = placeholderOf(context, node);
-  for (const each of produced) {
+  const produced: Produced[] = [];
+  const include = (each: Produced) => {
+    produced.push(each);
     inference.matchArgument(type, each);
-  }
+  };
+  given.forEach(include);
   if (expected !== undefined) {
     inference.match(expected, type);
   }
@@ -86,5 +98,5 @@ export function openAgreement(
     widenJoin: (_key: unknown, joined: Type) => inferredResult(joined, produced, context.checker),
     defaultOf: (_key: unknown, settled: Substitution) => agreeing(settled),
   };
-  return scopes.join({ node: undefined, inference, type, settling, complete });
+  return { type: scopes.join({ node: undefined, inference, type, settling, complete }), include };
 }

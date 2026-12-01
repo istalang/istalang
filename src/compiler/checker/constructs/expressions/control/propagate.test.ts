@@ -1,6 +1,7 @@
 /**
  * Postfix propagation diagnostics identify incompatible operands and enclosing function results
- * separately. A generic result must admit the exit for every type argument (§12).
+ * separately. A generic result must admit the exit for every type argument (§12); an inferred
+ * one's exits are in returns.test.ts.
  */
 
 import { expect, it } from 'vitest';
@@ -9,8 +10,6 @@ import { reported } from '../../../check.test-kit.ts';
 it.each([
   ['redundant on Int', 'fn f(x: Int) -> Int?: x?', 5406],
   ['optional in a Result function', 'fn f(x: Int?) -> Result<Int>: Ok(x?)', 5437],
-  ['no optional result inferred', 'fn f(x: Int?): x?', 5437],
-  ['an inferred tail that never yields', 'fn f(): none?', 5437],
   ['a result parameter can exclude none', 'fn f<T>(x: T?) -> T: x?', 5437],
   ['a tuple conversion cannot stand for absence', 'fn f(x: Int?) -> (Int?,): (x?,)', 5437],
   ['an explicit Result/None union', 'fn f(x: Result<Int>?) -> Int?: x?', 5436],

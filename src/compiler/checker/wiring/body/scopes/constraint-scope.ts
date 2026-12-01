@@ -36,7 +36,7 @@ import type { PostponedMember, ScopeMember } from '../../../contexts/body/scopes
 import { builtFrom, expectedFunction } from '../../../types/fitting/expected.ts';
 import { Inference } from '../../../types/inference/infer.ts';
 import type { SettlingOf } from '../../../types/inference/settling/settle.ts';
-import { computedTypesIn } from '../../../types/parts/type-parts.ts';
+import { computedTypesIn, openKeysIn } from '../../../types/parts/type-parts.ts';
 import { formDecidedBy, isComputed } from '../../../types/type/computed-types.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
 import { membersOf } from '../../../types/type/index.ts';
@@ -137,6 +137,14 @@ export class ConstraintScope {
   /** Whether `type` mentions a variable of this scope. */
   holds(type: Type): boolean {
     return this.#root?.mentionsVariables(type) === true;
+  }
+
+  /** Whether `type` mentions a placeholder not judged yet (`Scopes.awaitsJudging`). */
+  awaitsJudging(type: Type): boolean {
+    const mentioned = new Set(openKeysIn(type));
+    return this.#unjudged().some((member) =>
+      openKeysIn(member.type).some((key) => mentioned.has(key)),
+    );
   }
 
   /** `type` with the scope's variables as it solved them (`settle`). */
