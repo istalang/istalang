@@ -159,6 +159,7 @@ export const checkerLayers = [
   'rules/flow', // the order a body's code runs in, which flow rules follow
   'rules',
   'constructs/agreement', // producers agreeing on one type, and the placeholders an open agreement settles
+  'constructs/variants', // the variant a bare name means, for a call, a value and a pattern
   'constructs/patterns',
   'constructs/narrowing', // facts that tests prove, carried forward through expressions and statements
   'constructs/loops', // iteration and a field loop's passes, for `for` and comprehensions

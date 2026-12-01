@@ -41,7 +41,7 @@ import {
   enumsExpected,
   nominalEntityOf,
 } from '../../../types/written/names/named-types.ts';
-import { chooseVariant } from '../../bare-variants.ts';
+import { chooseVariant } from '../../variants/bare-variants.ts';
 import { checkFunctionValue } from '../access/function-values/function-values.ts';
 import { functionsAccepted, namedFunctions } from '../access/function-values/named-functions.ts';
 

@@ -2,19 +2,27 @@
  * The variant a bare name means (§5.3): the one an expected enum has; where none has it, the one
  * of the only enum having it that the module names, so `Ok(1)` is a `Result` unless the module
  * names another enum with an `Ok`. A call, a value, a pattern and a function value read it here.
+ *
+ * - A postponed bare variant's `Admits` (constructs/expressions/structs/variants.ts) asks the
+ *   expected enum alone: choosing among overloads, the module's fallback would let a candidate
+ *   expecting no enum take it, `f(Int)` beside `f(Result)` taking `f(Ok(1))` as either.
  */
 
-import { staticName } from '../../../foundation/language/names/static-names.ts';
-import type { Entity } from '../../binder/entities/index.ts';
-import type { VariantEntity, VariantNaming, VariantsEntity } from '../../binder/entities/types.ts';
-import type { EnumDeclaration, Variant } from '../../syntax/declarations/type-declarations.ts';
-import type { Identifier } from '../../syntax/tree/node.ts';
-import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
-import type { CheckedModule, CheckerContext } from '../contexts/context.ts';
-import { checkerDiagnostics } from '../diagnostics/index.ts';
-import type { Type } from '../types/type/index.ts';
-import { expectsError } from '../types/type/primitives.ts';
-import { enumsExpected } from '../types/written/names/named-types.ts';
+import { staticName } from '../../../../foundation/language/names/static-names.ts';
+import type { Entity } from '../../../binder/entities/index.ts';
+import type {
+  VariantEntity,
+  VariantNaming,
+  VariantsEntity,
+} from '../../../binder/entities/types.ts';
+import type { EnumDeclaration, Variant } from '../../../syntax/declarations/type-declarations.ts';
+import type { Identifier } from '../../../syntax/tree/node.ts';
+import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
+import type { CheckedModule, CheckerContext } from '../../contexts/context.ts';
+import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import type { Type } from '../../types/type/index.ts';
+import { expectsError } from '../../types/type/primitives.ts';
+import { enumsExpected } from '../../types/written/names/named-types.ts';
 
 /** Where a bare variant is chosen: the module's, which reports and records the variant chosen. */
 interface VariantChoosing extends CheckedModule {
@@ -48,11 +56,8 @@ export function chooseVariant(
 }
 
 /**
- * The variant a bare name means where `expected` is expected (§5.3): the one an expected enum has;
- * where none has it, the one the only enum having it that the module names has, so `Ok(1)` is a
- * `Result` unless the module names another enum with an `Ok`, and where something else is expected
- * it is reported as any value that doesn't fit. A postponed variant's `Admits` asks the expected
- * enum alone, so a candidate expecting no enum never takes one.
+ * The variant a bare name means where `expected` is expected (§5.3): an expected enum's, else that
+ * of the only enum having it that the module names, which a misfit then reports as any value's.
  */
 export function variantMeant(
   inputs: Pick<CheckerContext['inputs'], 'variantNamed' | 'variantsQualifiableIn'>,
