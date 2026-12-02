@@ -32,6 +32,12 @@ describe('try/catch', () => {
     ['a Result', 'try { parsed("") }', 'String'],
     ['an optional', 'try { found("") }', 'None'],
     ['a future of a Result', 'await try { await parsedLater("") }', 'String | Cancelled'],
+    ['a Result a bare Ok ends', 'try { Ok(parsed("")? + 1) }', 'String'],
+    [
+      'a future of a Result a bare Ok ends',
+      'await try { Ok((await parsedLater(""))? + 1) }',
+      'String | Cancelled',
+    ],
     ['a future of an optional', 'await try { await foundLater("") }', 'Cancelled?'],
     ['a future of anything else', 'await try { await lengthLater("") }', 'Cancelled'],
   ])(
