@@ -36,7 +36,6 @@ import {
   parameterType,
   type Type,
 } from '../../types/type/index.ts';
-import { isPrimitive } from '../../types/type/primitives.ts';
 import { agreedType, type Produced } from './agreement.ts';
 
 /** The instance the producers fit, and the inference holding it. */
@@ -156,8 +155,7 @@ export class HeadShape {
 
 /** Whether a producer of `type` gives no value beside `none`: `Never`, `None`. */
 function givesNothing(type: Type, context: BodyContext): boolean {
-  const held = heldBesideNone(type, context.checker.typeRules);
-  return held === undefined || isPrimitive(held, 'Never');
+  return heldBesideNone(type, context.checker.typeRules) === undefined;
 }
 
 /**
@@ -166,6 +164,6 @@ function givesNothing(type: Type, context: BodyContext): boolean {
  */
 function headOf(type: Type, context: BodyContext): NominalType | undefined {
   const held = heldBesideNone(type, context.checker.typeRules);
-  const own = held === undefined || givesNothing(held, context) ? undefined : unfolded(held);
+  const own = held && unfolded(held);
   return own?.kind === 'nominal' && own.arguments.length > 0 ? own : undefined;
 }

@@ -9,7 +9,6 @@ import type { Propagate } from '../../../../../syntax/expressions/control/index.
 import { unitForm } from '../../../../surface/declared/literal-forms.ts';
 import type { BlockId, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { heldResult } from '../../../../types/fitting/unwrapped.ts';
-import { resultPartsOf } from '../../../../types/type/well-known.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
 import { readPayload } from '../parts.ts';
 import { madeVariant, variantTest } from '../variants.ts';
@@ -31,8 +30,8 @@ export function propagateErr(builder: FlowBuilder, node: Propagate, operand: Val
   const passed = readPayload(builder, { from: operand, variant: resultVariants.err }, node);
   const { inputs, result } = builder;
   const made = result && heldResult(inputs.checker, result);
-  const converted = builder.fittedTo(node, passed, resultPartsOf(inputs.checker, made)?.err);
-  const err = { site: node, type: made, name: resultVariants.err };
+  const converted = builder.fittedTo(node, passed, made?.err);
+  const err = { site: node, type: made?.type, name: resultVariants.err };
   const value = builder.fittedTo(node, madeVariant(builder, err, [converted]), result);
   builder.end({ kind: 'return', value, site: node });
   builder.resumeIn(ok);

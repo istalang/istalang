@@ -56,13 +56,14 @@ export function heldBesideNone(type: Type, rules: TypeRules): Type | undefined {
 }
 
 /**
- * The Result a value of `type` is, or holds beside `none`: what a `?`'s Err exit returns into from
- * a function giving `type` (§12); undefined where it is no Result, optional or not.
+ * The Result a value of `type` is, or holds beside `none`, with its parts: what a `?`'s Err exit
+ * returns into from a function giving `type` (§12); undefined where it is no Result, optional or not.
  */
 export function heldResult(
   checker: Pick<Checker, 'wellKnownType' | 'typeRules'>,
   type: Type,
-): Type | undefined {
+): { readonly type: Type; readonly ok: Type; readonly err: Type } | undefined {
   const held = heldBesideNone(type, checker.typeRules);
-  return held !== undefined && resultPartsOf(checker, held) !== undefined ? held : undefined;
+  const parts = held && resultPartsOf(checker, held);
+  return held && parts && { type: held, ...parts };
 }

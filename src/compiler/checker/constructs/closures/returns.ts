@@ -38,7 +38,7 @@ import { typeText } from '../../types/text/type-text.ts';
 import { budgetReadingOf, mayHold, mustHold } from '../../types/type/answers.ts';
 import type { Type } from '../../types/type/index.ts';
 import { neverType, noneType, unitType } from '../../types/type/primitives.ts';
-import { resultPartsOf, wellKnownOf } from '../../types/type/well-known.ts';
+import { wellKnownOf } from '../../types/type/well-known.ts';
 import {
   agreedType,
   fitProduced,
@@ -331,7 +331,7 @@ function checkPropagation(
     }
     return;
   }
-  const target = resultPartsOf(checker, heldResult(checker, result));
+  const target = heldResult(checker, result);
   if (target === undefined) {
     context.report(checkerDiagnostics.propagateOutsideResult(span, typeText(result)));
   } else if (checker.fitOf(exit.error, target.err) === undefined) {
