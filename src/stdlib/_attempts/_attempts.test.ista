@@ -117,6 +117,18 @@ fn suite() -> Array<Test>: [
     assertEq(try { doubled(parsed("abc")?) } catch fn e: -e.length(), 6)
     assertEq(try { incremented(found("")?) } catch fn e: -1, -1)
   })
+  test(
+    "a work ending in a bare Ok infers its Result, each '?' an exit to the handler"
+    async fn(): {
+      assertEq(try { Ok(parsed("")? + 1) } catch fn e: -e.length(), -5)
+      assertEq(try { Ok(parsed("abc")? + 1) } catch fn e: -e.length(), 4)
+      const later = await try { Ok((await parsedLater(""))? + 1) } catch fn e: if e is Cancelled:
+        0
+      else: -e.length()
+      const laterOk = await try { Ok((await parsedLater("ab"))? + 1) } catch fn e: -1
+      assertEq((later, laterOk), (-5, 3))
+    }
+  )
   test("a work that succeeds never calls the handler, which may change what it captured", fn(): {
     let calls = 0
     const ok = try { parsed("a") } catch fn e: {
