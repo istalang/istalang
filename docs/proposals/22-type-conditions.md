@@ -1,5 +1,5 @@
 ---
-description: proposal 22 of docs/proposals, type conditions — one condition grammar for every place a type variable is bound (type parameters, associated types, infer, mapped and loop keys, type match cases): `extends` (fits a type, meets a trait or a struct constraint), `in` (exactly one member), struct-constraint entries `:` (fits, read-only) and `:=` (exact, writable), conditions as type-match patterns; read before specifying or implementing a constraint, bound, member parameter or type match case
+description: proposal 22 of docs/proposals, type conditions — one condition grammar for every place a type variable is bound (type parameters, associated types, infer, mapped and loop keys, type match cases): `extends` (fits a type, meets a trait or a struct constraint), `in` (exactly one member), struct-constraint entries `:` (fits, read-only) and `:=` (exact, writable), conditions as type-match patterns, a shape where a condition stands read as the struct constraint, and `where` as the general condition clause; read before specifying or implementing a constraint, bound, member parameter or type match case
 owner: tech-lead
 status: active
 applies_to: istalang
@@ -58,8 +58,10 @@ type IdOf<T> = match T:
   variable, a mapped-type key, a type field loop's key, and `_` in a type `match` pattern.
 - **Form:** `Name [in U] [extends C] [= D]`, each part optional, in that order. `extends` and `in`
   are the loosest operators in a type (§4.2), as `is` is today.
-- **One exception stays:** a pack (`...A`) takes no condition and no default. On a pack a condition
-  would mean "each element", a different quantifier, and nothing needs it yet (Left for later).
+- **One exception stays, until proposal 12:** a pack (`...A`) takes no condition and no default. On
+  a pack a condition would mean "each element", a different quantifier. Proposal 12 replaces packs
+  by type parameters constrained to tuples (`A extends tuple { [_]: Stringable }`, in this
+  proposal's grammar), which takes the exception away.
 - **Removed exceptions:** a member parameter or member bound now takes `extends` beside its union
   (`K in keyof(S) extends Stringable`); `infer` takes `in` and `extends`; associated types take all
   three forms (`type Kind extends Mark`).
@@ -93,10 +95,18 @@ supertype bounds (Java and TypeScript `extends`, Kotlin and Swift `:`, Scala `<:
 - **`extends any(C)` and `extends C` differ,** and both stay: `any(C)` is a type, so the first also
   admits `any(C)` itself, a box of mixed types on which no static requirement is called; the second
   is the trait condition.
-- **A shape as the bound is an error** where the bound is a shape or a union with a shape member:
-  `T extends { x: Int }` is an error suggesting `T extends struct { x: Int }`. A shape is exact and
-  closed, and no declared struct fits under it (§5.2), so a TypeScript reader would expect what it
-  never means. A shape nested deeper, `T extends Array<{ x: Int }>`, is valid.
+- **A shape where a condition stands is the struct constraint** with the same entries:
+  `T extends { x: Int }` is `T extends struct { x: Int }`, as a TypeScript reader expects. This holds
+  through aliases, since an alias is the type it names: with `type P = { x: Int }`, `T extends P` is
+  the same condition. Read as a type, the bound would admit only that closed shape and narrower ones
+  (no declared struct fits under a shape, §5.2), all of which the struct constraint admits too, so
+  nothing useful is lost. `:=` and `[_]` entries are valid inside the braces only there.
+  - `ista fmt` writes the explicit `struct { … }`, so a TypeScript habit is corrected in place and
+    code read later never wonders which of the two a brace means.
+  - A union holding a shape where a condition stands, `T extends { x: Int } | None`, is an error: a
+    struct constraint is no type, so it can't be a member, and reading the braces as a shape there
+    would give them two meanings in one position.
+  - A shape nested deeper, `T extends Array<{ x: Int }>`, is a type as everywhere.
 
 ```ista
 fn label<T extends Status>(s: T) -> String: s         # a T is a Status, a Status a String
@@ -176,13 +186,41 @@ calls the first only "a type" today).
 - **A condition written where a type pattern stands means `_ extends` it.** A trait and a struct
   constraint are never types, so this reads one way: `case struct { id: infer K }:` is
   `case _ extends struct { id: infer K }:`, `case Comparable:` is `case _ extends Comparable:`, and
-  `case Box<struct { id: infer K }>:` works inside too. A type written there keeps meaning its form.
-- **`ista fmt` writes the short form:** `_ extends C` with `C` a trait or a struct constraint is
-  written `C`.
+  `case Box<struct { id: infer K }>:` works inside too. A shape written there is the struct
+  constraint (Rule 2), so `case { id: infer K }: K` reads as TypeScript's
+  `T extends { id: infer K } ? K : never`; matching exactly one anonymous shape's form goes. Any other
+  type written there keeps meaning its form.
+- **`ista fmt` writes the short, explicit form:** `_ extends C` with `C` a trait or a struct
+  constraint is written `C`, and a shape standing for a struct constraint `struct { … }`: both
+  `case _ extends { id: infer K }:` and `case { id: infer K }:` become `case struct { id: infer K }:`.
 - With exit-outcomes' §4.6 rule that a member no case matches gives `Never`,
   `type Strings<T> = match T: case _ extends String: T` filters a union, TypeScript's `Extract`.
 
-### 7. Unchanged
+### 7. `where`: conditions on a written subject
+
+Proposal 12 (variadic tuples, approved, not built) adds a `where` clause after a declaration's
+header for one relation, `keyof(A) == keyof(B)`. It becomes the general home of a condition whose
+subject is not a fresh binder, in the form Rust, Swift, Kotlin and C# give it:
+
+```ista
+fn index<C extends Container>(c: C) -> String where C.Key extends Stringable:
+fn pairs<A extends tuple, B extends tuple>(...a: A, ...b: B) -> ( [I in keyof(A)]: (A[I], B[I]) )
+    where keyof(A) == keyof(B):
+```
+
+- **Placement** is proposal 12's: before the body's `:` or an alias's `=`, or ending a declaration
+  with neither; its scope is the whole declaration. Conditions are joined by `and`.
+- **Forms:** `X extends C`, `X in U`, and `X == Y`, which is `X extends Y and Y extends X`.
+- **A binder's conditions are the inline form** of the same clause: `<T extends Stringable>` is
+  `where T extends Stringable`. `ista fmt` moves a condition on one of the declaration's own type
+  parameters inline, so inline stays canonical and `where` holds only what can't stand there.
+- **Subjects, for now:** the declaration's type parameters, their associated types (`T.Key`, a
+  bound the body then knows, as an associated type's bound in its trait is known, §8.2), and
+  `keyof(X)` as proposal 12 defines it. Each is a fact the body can use. A computed subject such as
+  `X[K] | Y[K]` would need fitting under assumptions, which proposal 12 already leaves for later.
+- **Checked** wherever the parameters get arguments, as a binder's conditions are.
+
+### 8. Unchanged
 
 - **Value tests** keep `is`: `x is Int`, `x is any(Stringable)`, `case Box{v}` (§11.3). A value *is*
   of a type; a type *extends* one, as Kotlin splits `is` and `:`.
@@ -200,7 +238,10 @@ calls the first only "a type" today).
 | `S is struct { x: Int }` given `struct P { x: 1 }` | refused: the entry is exact | `S extends struct { x: Int }` accepts it, read-only |
 | `s.x = 0` for `S is struct { x: Int }`, `s: &S` | accepted | written `x := Int`; with `x: Int` an error: a fitting field is read-only |
 | `S is struct { title is Stringable }` | entry meets a trait | written `title: Stringable` |
-| `T extends { x: Int }` | — | error suggesting `struct { x: Int }` |
+| `T extends { x: Int }` | — | the struct constraint; `ista fmt` writes `struct { x: Int }` |
+| `T extends { x: Int } \| None` | — | error: a struct constraint is no union member |
+| `case { id: infer K }:` on `struct U { id: Int, name: String }` | no match: not that exact shape | matches, `K = Int`; written `case struct { id: infer K }:` |
+| `fn f<C extends Container>(c: C) where C.Key extends Stringable` | not expressible | the body knows `C.Key` meets `Stringable` |
 | `<S in Status is Stringable>` | error: no constraint beside a union | `<S in Status extends Stringable>` valid |
 | `case Box<infer V in Status>:` | parse error | binds a member |
 | `case _ extends Number:` on `Int \| String` | — | `Int`'s case only |
@@ -228,7 +269,8 @@ calls the first only "a type" today).
   condition as a pattern; `case struct …:` restated as that rule's instance.
 - **§5.2.** A mapped-type key is a member parameter (Rule 5).
 - **§8.1.** Constraints, struct constraints, member parameters and defaults restated as Rules 1–5;
-  the trait-argument "any of" exception removed.
+  the trait-argument "any of" exception removed; `where` (Rule 7) as the general clause, binder
+  conditions its inline form. `where` joins the contextual words (§2.2).
 - **§8.2, §8.3.** `is` → `extends` in associated-type bounds and every example; the three binder
   forms on associated types.
 - **§8.4.** `DataKind<K extends Mark>`, implication by fitting.
@@ -259,7 +301,9 @@ fixes:
   test strings), `is struct` (about 63 and 298), entries `name is C` → `name: C`, entries written
   `name: T` read today as exact become `name := T` only where code writes the field (ten functions)
   or a test asserts exactness; the rest keep `:` with the looser meaning.
-- **Order:** after `exit-outcomes` merges, whose §4.6 change Rule 6 builds on.
+- **Order:** after `exit-outcomes` merges, whose §4.6 change Rule 6 builds on, and before proposal
+  12, which is then restated in this grammar (`A extends tuple { … }`, `:`/`:=` entries, `where` as
+  Rule 7) before its plan resumes.
 
 ## Left for later
 
@@ -286,10 +330,15 @@ None.
 3. **A type bound steers inference** as an upper bound (Rule 3).
 4. **One binder grammar everywhere,** packs excepted (Rule 1).
 5. **Struct-constraint entries: `:` fits and is read-only, `:=` is exact and writable** (Rule 4).
-6. **A shape as a bound is an error** suggesting the struct constraint (Rule 2).
+6. **A shape where a condition stands is the struct constraint,** through aliases and in case
+   patterns, `ista fmt` writing the explicit `struct { … }`; a union holding one there is an error
+   (Rule 2, Rule 6).
 7. **`in` stays exactly one member** (Rule 5); a union in a trait's argument is one type.
 8. **Type `match`: `case _ extends C`, `_` anywhere, conditions on `infer`,** and a condition
    written as a pattern means `_ extends` it, `ista fmt` writing the short form (Rule 6).
 9. **`extends any(C)` and `extends C` both stay** (Rule 2).
-10. **No lower bounds; `gives`/`takes` stay** (Rule 7).
+10. **No lower bounds; `gives`/`takes` stay** (Rule 8).
 11. **Marks as sets is a separate proposal 23** after this one.
+12. **`where` is the general condition clause** (Rule 7): binder conditions are its inline form,
+    `ista fmt` moving them inline; subjects are type parameters, their associated types and `keyof`.
+13. **This proposal lands before proposal 12,** which is restated in its grammar.
