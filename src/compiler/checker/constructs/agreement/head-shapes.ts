@@ -115,7 +115,10 @@ export class HeadShape {
   #instanceOf(entity: NominalType['entity']): Instance {
     const { checker, scopes } = this.#context;
     const parameters = typeParametersOf(entity.declaration.typeParameters);
-    const inference = new Inference(parameters, checker.fitting, undefined, { site: this.#node });
+    const inference = new Inference(parameters, checker.fitting, undefined, {
+      site: this.#node,
+      isAgreeing: true,
+    });
     scopes.commit(inference);
     const type = inference.open(nominalType(entity, parameters.map(parameterType)));
     const instance = { inference, type: optionalOf(type, checker.typeRules) };

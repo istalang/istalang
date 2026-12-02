@@ -36,25 +36,34 @@ import {
   variableOf,
   variableType,
 } from '../type/index.ts';
+import type { InferenceSite } from './matching.ts';
 import type { Settling } from './settling/settle.ts';
 
-/** Each parameter's variables, by the node of the site they stand at. */
-const variablesAt = new WeakMap<NodeOf<string>, Map<ParameterKey, Variable>>();
+/** Each parameter's variables, by the node of the site they stand at, a call's or an agreement's. */
+const variablesAt = {
+  at: new WeakMap<NodeOf<string>, Map<ParameterKey, Variable>>(),
+  agreeing: new WeakMap<NodeOf<string>, Map<ParameterKey, Variable>>(),
+};
 
 /** Each parameter's one variable for inferences with no site of their own. */
 const unsitedVariables = new WeakMap<ParameterKey, Variable>();
 
-/** The variable standing for `parameter` while a call at `node`, if any, infers it. */
-function variableAt(parameter: ParameterKey, node: NodeOf<string> | undefined): Variable {
-  if (node === undefined) {
-    const site: VariableSite = { kind: 'unsited' };
-    return memo(unsitedVariables, parameter, () =>
-      variableOf({ of: 'parameter', standing: parameter, site }),
-    );
+/** The variable standing for `parameter` while what stands at `site` infers it. */
+function variableAt(parameter: ParameterKey, site: VariableSite): Variable {
+  const made = () => variableOf({ of: 'parameter', standing: parameter, site });
+  if (site.kind === 'unsited') {
+    return memo(unsitedVariables, parameter, made);
   }
-  const atSite = memo(variablesAt, node, () => new Map<ParameterKey, Variable>());
-  const site: VariableSite = { kind: 'at', node };
-  return memo(atSite, parameter, () => variableOf({ of: 'parameter', standing: parameter, site }));
+  const atSite = memo(variablesAt[site.kind], site.node, () => new Map<ParameterKey, Variable>());
+  return memo(atSite, parameter, made);
+}
+
+/** Where an inference's variables stand (`InferenceSite`). */
+export function variableSiteOf({ site, isAgreeing }: InferenceSite): VariableSite {
+  if (site === undefined) {
+    return { kind: 'unsited' };
+  }
+  return { kind: isAgreeing === true ? 'agreeing' : 'at', node: site };
 }
 
 /**
@@ -118,10 +127,10 @@ export class CallVariables {
   /** The node of the call, literal or function value inferring, if it has one: where its bounds come from. */
   readonly site: NodeOf<string> | undefined;
 
-  /** `site` is the call's own, if it has one; without, each parameter has one variable (the banner). */
-  constructor(inferred: Iterable<OpenKey>, fitting: Fitting, site?: NodeOf<string>) {
+  /** `site` is the call's own, if it has one; unsited, each parameter has one variable (the banner). */
+  constructor(inferred: Iterable<OpenKey>, fitting: Fitting, site: VariableSite) {
     this.#fitting = fitting;
-    this.site = site;
+    this.site = site.kind === 'unsited' ? undefined : site.node;
     const unions = new Map<ParameterKey, Type>();
     for (const key of inferred) {
       const variable = key.kind === 'Variable' ? key : variableAt(key, site);

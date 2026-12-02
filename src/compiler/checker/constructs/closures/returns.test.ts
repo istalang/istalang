@@ -76,10 +76,14 @@ describe('producers of one generic type agree on its arguments, guided or not', 
 });
 
 describe('producers of one generic type that disagree', () => {
-  it('agree as unlinked, on the first one’s argument', () => {
+  it.each([
+    ['Result.Ok(a + b)', 'const b = count(s)?'],
+    ['Ok(a + b)', 'const b = count(s)?'],
+    ['Ok(a + count(s)?)', '_ = 0'],
+  ])('agree as unlinked, on the first one’s argument: %s', (tail, step) => {
     const declarations = [
       'fn count(s: String) -> Result<Int, Int>: Result.Ok(1)',
-      'fn g(s: String):\n  const a = parse(s)?\n  const b = count(s)?\n  Result.Ok(a + b)',
+      `fn g(s: String):\n  const a = parse(s)?\n  ${step}\n  ${tail}`,
     ].join('\n');
     const { type, others } = inferred('g(s)', declarations);
     expect({ type, others: others.length }).toEqual({ type: 'Result<Int, String>', others: 1 });
