@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-11-27
+last_updated: 2026-12-02
 tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 ---
 
@@ -31,6 +31,7 @@ tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 - search and cut a string by UTF-16 offset, so a loop reads on from the last step instead of counting code points from the start → `_find`, `_between` (`src/stdlib/strings/strings.ista`, the module's own)
 - implement `Encodable`/`Decodable` in `.ista` for a `Stringable`/`Parsable` type → `json.encodeText`, `json.decodeText` (`src/stdlib/json/json.ista`)
 - write a part of a value as JSON inside a codec → `json.encode(part)`, never `part.toJson()`, so a host gets the same object for a part kept (`src/stdlib/json/json.ista`)
+- handle a work's failure where it happens, an `Err`, a `none` or a cancellation (§12) → `try`/`catch` in `src/stdlib/_attempts/_attempts.ista`, re-exported by the prelude, whose rows `RowOf` picks; a new row is a `RowOf` case and its `op_call`, never an overload without a row tag
 - keep values through an explicit owner, register cleanup, or start an async job (§16) → `holder`, `onExit`, `start` in `src/stdlib/lifetimes/lifetimes.ista`, re-exported by the prelude
 - wrap a disposable host resource as a `Revertible<T>` in `.ista` → `Revertible.holding` (`src/stdlib/inbox/inbox.ista`)
 - construct a Decimal from a coefficient and base-ten exponent → `decimalParts` in `src/stdlib/decimal/parts.ts`; the compile-time `decimalConstant` operation uses the same normalization with a capacity check. `decimalPayload` in `src/foundation/language/values/decimal.ts` spells its extern payload.

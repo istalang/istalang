@@ -10,7 +10,7 @@ tags: [language, spec]
 
 # 12. Errors and panics
 
-There is no `try`/`catch`. A function that can fail returns a `Result`, from the prelude:
+A function that can fail returns a `Result`, from the prelude; `?` passes its failure on, and `try`/`catch` (below) handles it where it happens:
 
 ```ista fragment
 enum Result<T, E = Error>:
@@ -41,6 +41,29 @@ match await pay(req):
 - On an optional, it yields the present value (§10.4) or returns `none` from the enclosing function or lambda. Its result type must admit `None` in every instantiation. For `any(Sendable)`, a boxed `none` is absent and a boxed `Result` is present. A union with explicit `Result` and `None` alternatives requires `match`.
 - On a value whose type provably never holds `none` and is no `Result`, it yields the value and is warned of (5406), as `??` is (§10.4).
 - The tail, the ordinary returns and each `?` exit determine an inferred result, agreeing as any producers of one value do (§10.1): an `Err` exit produces `Result<Never, E>`, a `none` exit `None`. For example, `fn pass(x: Int?): x?` infers `Int?`. A body with both `none` and `Err` exits infers an optional `Result`, which its callers `match`. Each `?` checks its early exit against the result, declared or inferred, and a mismatch is reported at the `?`. A plain lambda that forwards a future (§6.4) returns that future, so its body cannot propagate a bare `Err` or `none`. A `?` in a parameter default has no enclosing function to return from.
+
+**`try`/`catch`.** The prelude's `try` runs a work block and `catch` gives the handler of its failure; both are ordinary functions, not keywords (§2.2). `try { work }` takes §6.5's short trailing form: `catch fn(e): h` is `{ catch(fn(e): h) }`. The expression gives the work's value, or the handler's result: `T | U`.
+
+```ista statements
+const n = try { parse(s) } catch fn(e): e.length()                  # e: String
+const m = try { find(s) } catch { 0 }                                # e: None
+const r = await try { await ship(item) } catch fn(e): release(item)  # e: ShipError | Cancelled
+```
+
+| Work gives | Value | `e` |
+|---|---|---|
+| `Result<T, E>` | `T` | `E` |
+| `T?` | `T` | `None` |
+| `Future<Result<T, E>, K>` | `T` | `E \| Cancelled` |
+| `Future<T?, K>` | `T` | `None \| Cancelled` |
+| `Future<T, K>`, any other `T` | `T` | `Cancelled` |
+
+- **`?` in the work** returns from its block (§6.5), so an early `Err` or `none` reaches the handler.
+- **A future's rows are async**, awaited as `await try { … } catch …`. When the try call is disposed at its await (§16), the handler is called with `Cancelled`, after the work's own `onExit` cleanups, and its result reaches nobody; a work that finished first never calls it. Cleanup that must run before the work's goes outside the block.
+- **The handler is an ordinary closure**: it may change variables declared before the `try`. It is sync, so it can't `await`, and it takes the try call's mark: a simple work's handler can't call `ista` code. Panics never reach it.
+- **A work fitting no row is a compile error** (5002, worded by `RowOf`'s hint, §5.5): one that can't fail (`try { 5 }`), and one whose type holds both a `Result` and `none`, `Result<T, E>?`, which needs `match`. So is a work whose outer shape a type parameter decides (`T?`, `Future<T, K>` in a generic body); a `Result<T, E>` work resolves.
+- **A `try` with no `catch` runs nothing** and must be used (5025, §16).
+- They are declared as `struct Cancelled`, `try<W, M in Mark>(work: Fn<(), W, M>) -> Tried<W, M, RowOf<W>>` and `catch<E, U, M in Mark>(handler: Fn<(E,), U, M>) -> Caught<E, U, M>`, with one `op_call` per row taking `Tried` and a block giving `Caught`; `RowOf<W>`, a type `match` over the work's type, picks the row. The prelude re-exports `try`, `catch` and `Cancelled` alone (§19.1), so a program's own `op_call`s never meet the rows'.
 
 To translate between an absent value and an error, handle the alternatives explicitly.
 

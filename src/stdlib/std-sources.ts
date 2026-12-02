@@ -12,6 +12,7 @@
  */
 
 import { languageModules } from '../foundation/language/well-known/index.ts';
+import attemptsSource from './_attempts/_attempts.ista';
 import endingsSource from './_endings/_endings.ista';
 import collectionsSource from './collections/collections.ista';
 import cryptoSource from './crypto/crypto.ista';
@@ -40,6 +41,7 @@ export const stdModuleSources = {
   [languageModules.json]: jsonSource,
   [languageModules.lifetimes]: lifetimesSource,
   _endings: endingsSource,
+  _attempts: attemptsSource,
   futures: futuresSource,
   inbox: inboxSource,
   rpc: rpcSource,
