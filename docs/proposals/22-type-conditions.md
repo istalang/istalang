@@ -317,7 +317,7 @@ read open. Both spellings are accepted everywhere and mean the same.
 ### 9. Unchanged, and one definition of "exactly"
 
 - **Value tests** keep `is`: `x is Int`, `x is any(Stringable)`, `case Box{v}` (§11.3). It is the
-  value-level `extends` (Rule 6's grid), spelled as every peer spells it (Kotlin, Swift, Dart `is`;
+  value-level `within` (Rule 6's grid), spelled as every peer spells it (Kotlin, Swift, Dart `is`;
   TypeScript `x is T`; Java `instanceof`), none using `extends` on values. It also takes a pattern,
   destructuring and binding (`x is Point{x, y}`, `x is 0`, `x is none`), which `extends` never
   does: its type-level counterpart is a type `match` case.
