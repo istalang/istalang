@@ -1,11 +1,12 @@
 {
   "cleanup-lets-go.ista": {
     "logs": [
+      "info disposed 0 {}",
       "info disposed 3 {}",
       "info disposed 2 {}",
-      "info disposed 0 {}",
-      "info disposed 4 {}",
       "info disposed 1 {}",
+      "info disposed 4 {}",
+      "info disposed 5 {}",
       "info after both {}"
     ]
   },

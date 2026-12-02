@@ -1,7 +1,7 @@
 # outcome: 0
-# A disposed call's cleanup runs inside its disposal (§16): what it lets go of, its variables as it
-# returns or stops at its next await and what it returns, which settles nothing, is disposed before
-# its call is gone, and so before what was let go of with it, which is older.
+# A disposed call stops where it waits, in the round after the rest of the scope that let go of it
+# (§16), so after what is older there: then it lets go of the work's variables, what its `try`
+# handler returns, which settles nothing, and its own variables, newest first.
 
 import * as log from '/std/log'
 import * as time from '/std/time'
@@ -12,15 +12,17 @@ fn dispose(self: Lease): log.info("disposed " + String(self->id))
 
 live async fn returning() -> Lease:
   const inner = new Lease{id: 2}
-  await select:
-    case returning.disposing(): return new Lease{id: 3}
+  await try {
+    await time.delay(1h)
+    new Lease{id: 6}
+  } catch fn e: new Lease{id: 3}
 
-live async fn waiting() -> Lease:
-  const inner = new Lease{id: 4}
-  await select:
-    case waiting.disposing():
-      await time.delay(1h)
-      new Lease{id: 5}
+live async fn working() -> Lease:
+  await try {
+    const inner = new Lease{id: 4}
+    await time.delay(1h)
+    inner
+  } catch fn e: new Lease{id: 5}
 
 live async fn main() -> Int:
   if true:
@@ -28,6 +30,6 @@ live async fn main() -> Int:
     const call = returning()
   if true:
     const older = new Lease{id: 1}
-    const call = waiting()
+    const call = working()
   log.info("after both")
   0

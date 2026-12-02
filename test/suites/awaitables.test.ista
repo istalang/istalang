@@ -74,9 +74,10 @@ ista async fn convertedOperand() -> Int:
 shared struct Log { text: String }
 
 ista async fn worker(starts: Starts, log: Log):
-  await select:
-    case Cold{starts: starts, value: 1}: log->text = "cold"
-    case worker.disposing(): log->text = "cleaned up"
+  await try {
+    _ = await Cold{starts: starts, value: 1}
+    log->text = "cold"
+  } catch fn e: { log->text = "cleaned up"; () }
 
 ista async fn cleanupCaseWins() -> String:
   const starts = new Starts{count: 0}
@@ -209,9 +210,10 @@ ista async fn losingPosition() -> (Int, Int, Bool):
   (got, seen->cancelled, seen->took)
 
 ista async fn inboxWorker(box: Inbox<Int>, log: Inbox<String>):
-  await select:
-    case box.receive(): log.send("received")
-    case inboxWorker.disposing(): log.send("cleaned up")
+  await try {
+    _ = await box.receive()
+    log.send("received")
+  } catch fn e: log.send("cleaned up")
 
 ista async fn disposedAfterDecision() -> String:
   const box = Inbox.create<Int>()
@@ -311,7 +313,7 @@ fn suite() -> Array<Test>: [
     async fn(): assertEq(await convertedOperand(), 42)
   )
   test(
-    "a disposed call runs its disposing() case in a select even when an earlier case resolved in onAwait"
+    "a disposed call's try handler sees Cancelled even when what its work awaits resolved in onAwait"
     async fn(): assertEq(await cleanupCaseWins(), "cleaned up")
   )
   test(
@@ -361,7 +363,7 @@ fn suite() -> Array<Test>: [
     async fn(): assertEq(await losingPosition(), (1, 11, false))
   )
   test(
-    "a call disposed after its select was decided on its disposing() case resumes there"
+    "a call disposed after what it waits on was decided runs its try handler, not the rest of its work"
     async fn(): assertEq(await disposedAfterDecision(), "cleaned up")
   )
   test(

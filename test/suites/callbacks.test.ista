@@ -105,11 +105,10 @@ ista async fn nestedPositions() -> Int:
   seen->value
 
 ista async fn tracked(seen: Seen, tag: Int) -> Int:
-  await select:
-    case time.delay(10s): tag
-    case tracked.disposing():
-      see(seen, seen->value + tag)
-      0
+  await try { await time.delay(10s); tag } catch fn e: {
+    see(seen, seen->value + tag)
+    0
+  }
 
 ista async fn losersDisposed() -> Int:
   const seen = new Seen{value: 0}

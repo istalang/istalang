@@ -46,16 +46,14 @@ ista async fn disposedWatchedInALoop() -> String:
   }
   answers + ", " + await answering
 
-ista async fn ticksUntilDisposed(ticks: Inbox<Int>, replies: Inbox<String>) -> String:
-  while true:
-    await select:
-      case ticks.receive() as n: replies.send("tick " + String(n))
-      case ticksUntilDisposed.disposing():
-        replies.send("disposing")
-        return "stopped"
-  "never"
+ista async fn ticksUntilDisposed(ticks: Inbox<Int>, replies: Inbox<String>):
+  await try {
+    while true:
+      const n = await ticks.receive()
+      replies.send("tick " + String(n))
+  } catch fn e: replies.send("cleaned up")
 
-ista async fn disposingWatchedInALoop() -> Array<String>:
+ista async fn cleanedUpAfterALoop() -> Array<String>:
   const ticks = Inbox.create<Int>()
   const replies = Inbox.create<String>()
   if true:
@@ -80,10 +78,10 @@ fn suite() -> Array<Test>: [
     )
   )
   test(
-    "a disposing() watch awaited again after nothing held it between waits still resolves, with every segment re-run"
+    "a call disposed in a loop of waits runs its try handler, with every segment re-run"
     async fn(): assertEq(
-      await spawnCrashingEveryAwait(disposingWatchedInALoop).result()
-      Ok(["disposing"])
+      await spawnCrashingEveryAwait(cleanedUpAfterALoop).result()
+      Ok(["cleaned up"])
     )
   )
 ]
