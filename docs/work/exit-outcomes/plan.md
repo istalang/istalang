@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: src/compiler/checker, src/stdlib, src/compiler/binder, src/runtime/run, docs/spec
 last_verified: 2026-12-01
-last_updated: 2026-12-01
+last_updated: 2026-12-02
 tags: [exit-outcomes, try-catch, plan, F7]
 ---
 
@@ -12,7 +12,7 @@ tags: [exit-outcomes, try-catch, plan, F7]
 
 Design: `design.md`. Evidence: `research-raw/` (plan review 1: `review-plan-1.md`).
 
-**Process.** Four phases: 1 ∥ (2 → 3 → 4), each a cold `expert` in its own worktree off integration
+**Process.** Four phases: 1 ∥ (2 → 3 → (3b ∥ 4)), each a cold `expert` in its own worktree off integration
 branch `exit-outcomes`, rebasing and fast-forwarding it; each gets its own cold reviewer and QA; the
 tech-lead runs `npm run verify` per phase, then the integration step, then a cold merge review of the
 whole branch before `main`. Why parallel: the row-tag encoding resolves with today's overload
@@ -102,6 +102,20 @@ Acceptance:
 Add `try { Ok(parse(s)? + 1) } catch fn(e): …` (and its async form) to phase 3's suites for every
 `Result` row; acceptance: they pass, and `npm run verify` is green.
 
+## Phase 3b — variance for `try` (after 3; parallel with 4)
+
+Phase 3 met two §8.1 limits (decisions 8–9). Scope, one commit each: (1) a member parameter of an
+ordered union (`Mark`, `Sendability`) derives its variance like any other parameter, so one used only
+as an `Fn`'s `Kind`/`Send` is ordered; `Tried`/`Caught` then take the higher of the work's and the
+handler's mark; (2) an `exact` variance word beside `gives`/`takes`: declares a parameter invariant
+and counts as its use; `Tried` drops `_row`. Spec §8.1, §6.4, §12, cheat sheet. Integration step
+above goes first, in the same branch.
+
+Acceptance: a simple work's sync `try` takes an `ista` handler and a `live` handler (the call then
+`ista`/`live`); an `ista` work with a `live` handler is still an error; `struct S<exact T>` with no
+field using `T` makes `S<Int>` no `S<Int?>`, and `exact` asserted beside a field is accepted;
+`Tried` has no `_row` and every `_attempts` suite still passes.
+
 ## Phase 4 — remove `worker.disposing()`
 
 Two commits. (1) Behaviour: rewrite every use with `try`/`catch` — report-disposing §1 plus
@@ -133,6 +147,10 @@ no outcome differs from (1).
    placements extend per kind (traits, aliases, enums). No hint for overload sets (F41) now.
 7. A type `match` with no matching case is `Never` (TypeScript), not an error; `@OnEmpty` names the
    alias at the diagnostic where a value meets it.
+
+8. A simple work serves an `ista` and a `live` handler; `ista` and `live` never serve each other
+   (member parameters of an ordered union are ordered, §8.1).
+9. Phantom invariance is written: an `exact` variance word, not a changed default.
 
 Out of scope: `finally`; a panic handler (`wrap(f, p)`); option (a)'s ranking rule (root of
 B227/Q140 stays filed).
