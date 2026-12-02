@@ -183,15 +183,32 @@ calls the first only "a type" today).
 - **`_` stands anywhere in a pattern** as a variable no case's type reads, so a condition can stand
   inside: `case Box<_ extends Number>:`. `infer V extends C` and `infer V in U` bind and test
   together.
-- **A condition written where a type pattern stands means `_ extends` it.** A trait and a struct
-  constraint are never types, so this reads one way: `case struct { id: infer K }:` is
-  `case _ extends struct { id: infer K }:`, `case Comparable:` is `case _ extends Comparable:`, and
-  `case Box<struct { id: infer K }>:` works inside too. A shape written there is the struct
-  constraint (Rule 2), so `case { id: infer K }: K` reads as TypeScript's
-  `T extends { id: infer K } ? K : never`; matching exactly one anonymous shape's form goes. Any other
-  type written there keeps meaning its form.
+- **A condition written where a type pattern stands means `_ extends` it,** at the top of the case
+  or inside it. A trait and a struct constraint are never types, so this reads one way:
+  `case struct { id: infer K }:` is `case _ extends struct { id: infer K }:`, `case Comparable:` is
+  `case _ extends Comparable:`, and `case Box<struct { id: infer K }>:` is
+  `case Box<_ extends struct { id: infer K }>:`. Any other type written there keeps meaning its form.
+- **Braces and `struct` mean the same everywhere.** Today `case { id: Int }:` matches only that
+  exact anonymous shape while `case struct { id: Int }:` is the struct constraint, the keyword alone
+  telling them apart. Now both are the struct constraint in a pattern, as after `extends` (Rule 2),
+  so `case { id: infer K }: K` reads as TypeScript's `T extends { id: infer K } ? K : never`. As a
+  type, both are the shape (§5.2): after `==`, as a type argument of a bound
+  (`T extends Array<{ x: Int }>`), and in every type position.
+- **`case _ == T:`** matches a subject that is exactly `T`, the exact counterpart of `extends` as in
+  `where` (Rule 7). Its operand is a type, so `case _ == { id: Int }:` is the one way to match
+  exactly that anonymous shape.
+- **The grid.** Equality and fitting, for values and for types:
+
+  | | equal | fits |
+  | --- | --- | --- |
+  | values | `x == 1` | `x is Int` |
+  | types | `T == U` | `T extends U` |
+
+  A test on a value is `extends` asked of the type holding only that value: `x is String` holds for
+  `x: "a"` as `"a" extends String` does. So `is` is the value-level `extends`, never the exact
+  relation, and the type-level exact relation is `==`, as for values.
 - **`ista fmt` writes the short, explicit form:** `_ extends C` with `C` a trait or a struct
-  constraint is written `C`, and a shape standing for a struct constraint `struct { … }`: both
+  constraint is written `C`, and a struct constraint in braces `struct { … }`: both
   `case _ extends { id: infer K }:` and `case { id: infer K }:` become `case struct { id: infer K }:`.
 - With exit-outcomes' §4.6 rule that a member no case matches gives `Never`,
   `type Strings<T> = match T: case _ extends String: T` filters a union, TypeScript's `Extract`.
@@ -222,8 +239,11 @@ fn pairs<A extends tuple, B extends tuple>(...a: A, ...b: B) -> ( [I in keyof(A)
 
 ### 8. Unchanged
 
-- **Value tests** keep `is`: `x is Int`, `x is any(Stringable)`, `case Box{v}` (§11.3). A value *is*
-  of a type; a type *extends* one, as Kotlin splits `is` and `:`.
+- **Value tests** keep `is`: `x is Int`, `x is any(Stringable)`, `case Box{v}` (§11.3). It is the
+  value-level `extends` (Rule 6's grid), spelled as every peer spells it (Kotlin, Swift, Dart `is`;
+  TypeScript `x is T`; Java `instanceof`), none using `extends` on values. It also takes a pattern,
+  destructuring and binding (`x is Point{x, y}`, `x is 0`, `x is none`), which `extends` never
+  does: its type-level counterpart is a type `match` case.
 - **`gives` and `takes`** stay: TypeScript's and Kotlin's `out`/`in` would collide with `in`.
 - **No lower bounds** (`super`, `>:`): no use case, and Kotlin, Swift, Rust and TypeScript have none
   on declarations.
@@ -241,6 +261,7 @@ fn pairs<A extends tuple, B extends tuple>(...a: A, ...b: B) -> ( [I in keyof(A)
 | `T extends { x: Int }` | — | the struct constraint; `ista fmt` writes `struct { x: Int }` |
 | `T extends { x: Int } \| None` | — | error: a struct constraint is no union member |
 | `case { id: infer K }:` on `struct U { id: Int, name: String }` | no match: not that exact shape | matches, `K = Int`; written `case struct { id: infer K }:` |
+| `case { id: Int }:` meant as exactly that shape | the one test using it | written `case _ == { id: Int }:` |
 | `fn f<C extends Container>(c: C) where C.Key extends Stringable` | not expressible | the body knows `C.Key` meets `Stringable` |
 | `<S in Status is Stringable>` | error: no constraint beside a union | `<S in Status extends Stringable>` valid |
 | `case Box<infer V in Status>:` | parse error | binds a member |
@@ -265,7 +286,8 @@ fn pairs<A extends tuple, B extends tuple>(...a: A, ...b: B) -> ( [I in keyof(A)
   `infer T`.
 - **§4.2.** Precedence: `extends` and `in` loosest, in place of `is`. `any(X & Y)` joins traits "as
   after `extends`".
-- **§4.6.** Rule 6: `case _ extends C:`, `_` anywhere, `infer V extends C` / `infer V in U`, a
+- **§4.6.** Rule 6: `case _ extends C:`, `case _ == T:`, `_` anywhere, `infer V extends C` /
+  `infer V in U`, braces as the struct constraint in a pattern, a
   condition as a pattern; `case struct …:` restated as that rule's instance.
 - **§5.2.** A mapped-type key is a member parameter (Rule 5).
 - **§8.1.** Constraints, struct constraints, member parameters and defaults restated as Rules 1–5;
@@ -342,3 +364,7 @@ None.
 12. **`where` is the general condition clause** (Rule 7): binder conditions are its inline form,
     `ista fmt` moving them inline; subjects are type parameters, their associated types and `keyof`.
 13. **This proposal lands before proposal 12,** which is restated in its grammar.
+14. **Braces and `struct { … }` never differ in meaning;** position decides: a condition in a
+    pattern or after `extends`, the shape as a type. Exact matching is `case _ == T:` (Rule 6).
+15. **Values keep `is`,** the value-level `extends`; `==` is the exact relation for values and
+    types alike (Rule 6, Rule 8).
