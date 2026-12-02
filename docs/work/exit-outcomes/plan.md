@@ -102,7 +102,7 @@ Acceptance:
 Add `try { Ok(parse(s)? + 1) } catch fn(e): …` (and its async form) to phase 3's suites for every
 `Result` row; acceptance: they pass, and `npm run verify` is green.
 
-## Phase 3b — variance for `try` (after 3; parallel with 4)
+## Phase 3b — variance for `try` (on hold: awaits the human; WIP on `eo-p3b-wip`)
 
 Phase 3 met two §8.1 limits (decisions 8–9). Scope, one commit each: (1) a member parameter of an
 ordered union (`Mark`, `Sendability`) derives its variance like any other parameter, so one used only
@@ -148,8 +148,8 @@ no outcome differs from (1).
 7. A type `match` with no matching case is `Never` (TypeScript), not an error; `@OnEmpty` names the
    alias at the diagnostic where a value meets it.
 
-8. A simple work serves an `ista` and a `live` handler; `ista` and `live` never serve each other
-   (member parameters of an ordered union are ordered, §8.1).
+8. Withdrawn: §9.1's mark rules stay as they are; a sync `try` pinning its handler's mark comes from
+   `op_call`'s `self` (§8.1), a std detail, pending the human.
 9. Phantom invariance is written: an `exact` variance word, not a changed default.
 
 Out of scope: `finally`; a panic handler (`wrap(f, p)`); option (a)'s ranking rule (root of
