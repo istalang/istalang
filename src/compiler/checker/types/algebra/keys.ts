@@ -74,7 +74,11 @@ function variableName({ origin }: Variable): string {
   }
   const { site } = origin;
   const standing = parameterName(origin.standing);
-  return site.kind === 'unsited' ? standing : `${standing}:${placed(site.node.kind, site.node)}`;
+  if (site.kind === 'unsited') {
+    return standing;
+  }
+  const at = site.kind === 'agreeing' ? 'agreeing ' : '';
+  return `${standing}:${at}${placed(site.node.kind, site.node)}`;
 }
 
 /** The ` in …` naming the union a parameter or variable stands for one member of, if any. */

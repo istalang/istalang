@@ -295,11 +295,14 @@ export interface FieldExpectations {
 
 /**
  * Where a call's variable stands: the node of the call, literal or function named as a value
- * inferring it; or, for an inference with no site of its own (a trait requirement's instantiation),
- * none, one variable per parameter.
+ * inferring it; the node producers agree at, for the generic type they share
+ * (../../constructs/agreement/head-shapes.ts), apart from a call's there, as a tail `Ok(1)` is; or,
+ * for an inference with no site of its own (a trait requirement's instantiation), none, one
+ * variable per parameter.
  */
 export type VariableSite =
   | { readonly kind: 'at'; readonly node: NodeOf<string> }
+  | { readonly kind: 'agreeing'; readonly node: NodeOf<string> }
   | { readonly kind: 'unsited' };
 
 /** What a substitution replaces: a type parameter, or a variable of an open system. */

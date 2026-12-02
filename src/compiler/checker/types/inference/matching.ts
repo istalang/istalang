@@ -15,6 +15,8 @@ import type { CallVariables } from './variables.ts';
 export interface InferenceSite {
   /** The call's own site, which its variables stand at (variables.ts). */
   readonly site?: NodeOf<string> | undefined;
+  /** Whether its variables stand for the type producers agreeing at `site` share, not a call's. */
+  readonly isAgreeing?: boolean | undefined;
   /** A scope's inference, whose system this one's copies, so probing leaves it as it is (`commitTo`). */
   readonly copying?: Inference | undefined;
   /** Whether a use a body's local refuses is noted rather than failing (system/index.ts). */
