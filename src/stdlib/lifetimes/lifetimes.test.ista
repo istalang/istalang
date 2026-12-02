@@ -23,9 +23,7 @@ fn keepAnything(log: Events):
 
 # Waits on a slot nothing fills, recording its cancellation.
 ista async fn watched(log: Events, never: Slot<Unit>):
-  await select:
-    case never.take(): ()
-    case watched.disposing(): log->value.push("cancelled")
+  await try { await never.take() } catch fn e: log->value.push("cancelled")
 
 # Keeps a running call in a holder that ends with this call.
 ista fn keepRunning(log: Events, never: Slot<Unit>):

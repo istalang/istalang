@@ -1,7 +1,8 @@
-# outcome: "job 1, pass, job 2, pass, flushed 2, pass, cleaned up | done"
-# Graceful disposal (§16): when the last holder of a call lets go of it, a call waiting on its own
-# `disposing()` resumes there at once, within the disposal, and cleans up; its next `await`, here
-# the loop's next `select`, stops it. A call waiting on anything else is stopped where it waits.
+# outcome: "job 1, pass, job 2, pass, flushed 2, cleaned up | done"
+# Graceful disposal (§16): when the last holder of a call lets go of it, the call is stopped where
+# it waits; a `try` it awaits hands its handler `Cancelled` at once, within the disposal, and the
+# handler cleans up with what was declared before the `try`. A call waiting on anything else is
+# just stopped.
 
 import * as runtime from '/std/runtime'
 import * as time from '/std/time'
@@ -12,16 +13,14 @@ fn note(log: Shared<Array<String>>, entry: String):
 
 ista async fn worker(jobs: Inbox<Int>, acks: Inbox<Int>, log: Shared<Array<String>>) -> Unit:
   let handled = 0
-  while true:
-    await select:
-      case jobs.receive() as job:
-        handled += 1
-        note(log, "job " + String(job))
-        acks.send(job)
-      case worker.disposing():
-        note(log, "flushed " + String(handled))
-    note(log, "pass")
-  ()
+  await try {
+    while true:
+      const job = await jobs.receive()
+      handled += 1
+      note(log, "job " + String(job))
+      acks.send(job)
+      note(log, "pass")
+  } catch fn e: note(log, "flushed " + String(handled))
 
 ista async fn idle(log: Shared<Array<String>>) -> Unit:
   await time.delay(1d)

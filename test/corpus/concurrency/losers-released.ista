@@ -1,16 +1,15 @@
 # outcome: [0,["0"]]
-# A `select` lets go of its losers' holdings before the winner's body runs (§15.4): at the `else` of one
-# that doesn't wait, and at a `disposing()` case resuming as cleanup, a revertible message a losing
-# case sent is already retracted.
+# What a wait held is let go of before what runs after it: at the `else` of a `select` that doesn't
+# wait, a revertible message a losing case sent is already retracted (§15.4), and so is one a disposed
+# call's work sent by the time its try handler runs (§16).
 
 import * as runtime from '/std/runtime'
 import Inbox from '/std/inbox'
 
 ista async fn worker(a: Slot<Int>, log: Inbox<String>):
-  await select:
-    case (log.sendRevertible("other"), a.take()).1: ()
-    case worker.disposing():
-      log.send(String(log.pending().length()))
+  await try { _ = await (log.sendRevertible("other"), a.take()).1 } catch fn e: log.send(
+    String(log.pending().length())
+  )
 
 live async fn main() -> (Int, Array<String>):
   await runtime.run(runtime.id()) _main()

@@ -1,6 +1,6 @@
 # outcome: [10,20,30]
-# An instance's outcome is the value its root returned (§17.1): a background call's `disposing()`
-# cleanup changing that value as the instance exits changes nothing of it.
+# An instance's outcome is the value its root returned (§17.1): a background call's `try` handler
+# cleaning up and changing that value as the instance exits changes nothing of it.
 
 import * as runtime from '/std/runtime'
 
@@ -10,8 +10,8 @@ fn unwrap(r: Result<Array<Int>>) -> Array<Int>:
     case Err(_): []
 
 ista async fn background(onDispose: ista fn() -> Unit):
-  await background.disposing()
-  onDispose()
+  const never = Slot.create<Unit>()
+  await try { await never.take() } catch fn e: onDispose()
 
 ista async fn childWithBackground() -> Array<Int>:
   let xs = [10, 20]

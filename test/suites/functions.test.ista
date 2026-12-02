@@ -106,11 +106,10 @@ ista async fn watchedWaitingAt() -> Array<String>:
   instance.waitingAt()
 
 ista async fn worker(log: Shared<Array<String>>) -> Int:
-  await select:
-    case time.delay(1h): 1
-    case worker.disposing():
-      log->value.push("worker disposing")
-      2
+  await try { await time.delay(1h); 1 } catch fn e: {
+    log->value.push("worker disposing")
+    2
+  }
 
 ista async fn widenedDisposal() -> Array<String>:
   const log = new Shared<Array<String>>{value: []}

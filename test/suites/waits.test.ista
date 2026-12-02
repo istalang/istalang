@@ -100,43 +100,11 @@ ista async fn losingColdTake() -> Int:
   await filling
   got * 100 + left
 
-struct Now { type Mode = "ista" }
-
-ista fn onAwait(self: Now, done: Resolver<Unit, "ista">):
-  done.resolve(())
-
-struct TakeOrDisposed:
-  take: Future<Unit, "ista">
-  disposing: Future<Unit, "ista">
-  type Mode = "ista"
-
-ista fn onAwait(self: TakeOrDisposed, done: Resolver<Unit, "ista">):
-  self.take.onAwait(done)
-  self.disposing.onAwait(done)
-
-ista async fn worker(s: Slot<Unit>) -> String:
-  await select:
-    case TakeOrDisposed{
-      take: s.take()
-      disposing: worker.disposing()
-    }:
-      "took"
-    case Now: "now"
-
-ista async fn losingDisposingWatch() -> String:
-  const s = Slot.create<Unit>()
-  const working = worker(s)
-  const put = s.put(())
-  const got = await working
-  await select:
-    case s.take(): got + ", value kept"
-    case time.delay(1s): got + ", value lost"
-
 ista async fn workerLoserRevertibleAtResume(a: Slot<Int>, log: Inbox<String>) -> Int:
+  const never = Slot.create<Unit>()
   await select:
     case a.take() as x: x
-    case (log.sendRevertible("stale"), workerLoserRevertibleAtResume.disposing()).1:
-      0
+    case (log.sendRevertible("stale"), never.take()).1: 0
 
 ista async fn loserRevertibleAtResume() -> (Array<String>, Array<String>):
   const a = Slot.create<Int>()
@@ -260,10 +228,6 @@ fn suite() -> Array<Test>: [
   test(
     "a losing cold take held only by its resolver leaves the slot's value"
     async fn(): assertEq(await losingColdTake(), 4242)
-  )
-  test(
-    "a losing case keeping only its disposing() watch leaves the slot's value to a later take"
-    async fn(): assertEq(await losingDisposingWatch(), "now, value kept")
   )
   test(
     "a losing case's revertible message is retracted when the winner resumes, not at the decision (select-losers amendment)"

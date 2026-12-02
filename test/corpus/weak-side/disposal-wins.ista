@@ -1,7 +1,7 @@
 # outcome: "cleaned up | job unhandled"
-# The `disposing()` case wins (§16): the job arrives first, readying the worker on its receive, but
-# the worker's last holder lets go of it before it runs, so it resumes on its `disposing()` case,
-# though that case comes later in the `select`.
+# Disposal wins over a decided wait (§16): the job arrives first, readying the worker on its
+# receive, but the worker's last holder lets go of it before it runs, so it is stopped where it
+# waits and its `try`'s handler sees `Cancelled`.
 
 import * as runtime from '/std/runtime'
 import Inbox from '/std/inbox'
@@ -10,9 +10,10 @@ fn note(log: Shared<Array<String>>, entry: String):
   log->value = [...log->value, entry]
 
 ista async fn worker(jobs: Inbox<Int>, log: Shared<Array<String>>) -> Unit:
-  await select:
-    case jobs.receive() as job: note(log, "job " + String(job))
-    case worker.disposing(): note(log, "cleaned up")
+  await try {
+    const job = await jobs.receive()
+    note(log, "job " + String(job))
+  } catch fn e: note(log, "cleaned up")
 
 live async fn main() -> String:
   await runtime.run(runtime.id()) _main()
