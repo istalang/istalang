@@ -502,6 +502,15 @@ names when it lands.
 1. **`testing.setups`:**
    - written once over `enter` (§6), replacing its five overloads. Recommended.
    - The alternative is keeping the overloads.
+2. **The tuple constraint's spelling under proposal 22** (type conditions), which lands first and
+   restates this proposal in its grammar. Proposal 22 spells the open struct constraint as bare
+   braces (`S extends { x: Int }`) and the exact shape type with the keyword (`struct { x: Int }`).
+   Here `tuple { [_] is Stringable }` is the open tuple constraint, so a literal restatement,
+   `A extends tuple { [_]: Stringable }`, would make `struct { … }` exact and `tuple { … }` open.
+   - One candidate: braces as the one open product condition and the bare words as kinds,
+     `A extends tuple & { [_]: Stringable }`, `A extends tuple & { 0: Int }`, tuples being structs
+     keyed by position (decision 1).
+   - Undecided; settled when this proposal is restated.
 
 ## Decisions (the human's)
 
