@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-27
+last_updated: 2026-12-02
 tags: [language, spec]
 ---
 
@@ -152,6 +152,7 @@ if x is not None: x + 1                           # x: Int? reads as an Int wher
 x as Int?                                         # x read at a wider type it fits, never a narrower one
 
 user?.name    name ?? "anonymous"    found!    chargeCard(id)?    # optional chaining, fallback, unwrap or panic, propagate Err
+try { parse(s) } catch fn(e): 0    await try { await ship(item) } catch fn(e): release(item)   # handle Err, none, Cancelled
 { const t = a * b; t + 1 }                        # block expression
 x = 1; y = 2                                      # two statements on one line
 type UserId = String                              # type alias

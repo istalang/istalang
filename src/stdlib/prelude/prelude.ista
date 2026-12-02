@@ -13,6 +13,7 @@ import Holds, Keeps from '/std/lifetimes'
 import Float, Int from '/std/math'
 import String from '/std/strings'
 
+export Cancelled, catch, try from '/std/_attempts'
 export Deferred, Holder, holder, onExit, start from '/std/lifetimes'
 export at, includes, iterate, length, op_add, op_compare, op_index, String, toString from '/std/strings'
 export (

@@ -1,0 +1,99 @@
+# The attempts module: `try { work } catch fn(e): handler` (§12), the work's value or what the
+# handler makes of how the work failed. The prelude re-exports `try`, `catch` and `Cancelled`; the
+# rest lives here, so the rows' `op_call`s, found through `Tried`, never join a program's own.
+#
+# - `try` tags the work with its row, the one `op_call` below taking it, so exactly one applies and
+#   overload specificity never compares handlers; `RowOf` is the rows' one home.
+# - A row per outer shape of the work: `Result<T, E>`, `T?`, and a future of either or of anything,
+#   which a disposal can cancel. A work fitting no row (none fails: `try { 5 }`; or `Result<T, E>?`,
+#   whose two failures want `match`, §12) gets `Never`, which no `op_call` takes, worded by `@OnEmpty`.
+# - `Tried`'s row is invariant (`_row`), or `Never` would fit every row's tag.
+# - A future row's handler meets `Cancelled` when the try call is disposed at its await: its
+#   `Deferred` runs after the work's own (disposal goes newest first, §16) and calls the handler
+#   unless the work finished, whose value then reaches nobody.
+# - The handler takes its mark from the try call's; it can't await (§12).
+
+import onExit from '/std/lifetimes'
+
+struct Cancelled
+
+@OnEmpty{
+  "try needs work that can fail: a Result, an optional, or a future of one; this work gives {W}"
+}
+type RowOf<W> = match (W,):
+  case (Future<Result<infer T, infer E> | None, infer K>,): Never
+  case (Future<Result<infer T, infer E>, infer K>,): "futureResult"
+  case (Future<infer T | None, infer K>,): "futureOptional"
+  case (Future<infer T, infer K>,): "future"
+  case (Result<infer T, infer E> | None,): Never
+  case (Result<infer T, infer E>,): "result"
+  case (infer T | None,): "optional"
+
+@MustUse{
+  "'try {{ … }}' runs nothing without a handler: add 'catch fn(e): …'"
+}
+struct Tried<W, M in Mark, R>:
+  _work: Fn<(), W, M>
+  _row: Fn<(R,), R>
+
+struct Caught<E, U, M in Mark> { _handler: Fn<(E,), U, M> }
+
+M fn try<W, M in Mark>(work: Fn<(), W, M>) -> Tried<W, M, RowOf<W>>:
+  Tried<W, M, RowOf<W>>{_work: work, _row: fn row: row}
+
+M fn catch<E, U, M in Mark>(handler: Fn<(E,), U, M>) -> Caught<E, U, M>:
+  Caught<E, U, M>{_handler: handler}
+
+M fn op_call<T, E, U, M in Mark>(
+  self: Tried<Result<T, E>, M, "result">
+  catching: Fn<(), Caught<E, U, M>, M>
+) -> T | U:
+  _okOr(self._work(), catching()._handler)
+
+M fn op_call<T, U, M in Mark>(
+  self: Tried<T?, M, "optional">
+  catching: Fn<(), Caught<None, U, M>, M>
+) -> T | U:
+  _presentOr(self._work(), catching()._handler)
+
+K async fn op_call<T, E, U, K in Persistence>(
+  self: Tried<Future<Result<T, E>, K>, K, "futureResult">
+  catching: Fn<(), Caught<E | Cancelled, U, K>, K>
+) -> T | U:
+  const handler = catching()._handler
+  _okOr(await _cancellable(self._work, handler), handler)
+
+K async fn op_call<T, U, K in Persistence>(
+  self: Tried<Future<T?, K>, K, "futureOptional">
+  catching: Fn<(), Caught<None | Cancelled, U, K>, K>
+) -> T | U:
+  const handler = catching()._handler
+  _presentOr(await _cancellable(self._work, handler), handler)
+
+K async fn op_call<T, U, K in Persistence>(
+  self: Tried<Future<T, K>, K, "future">
+  catching: Fn<(), Caught<Cancelled, U, K>, K>
+) -> T | U:
+  await _cancellable(self._work, catching()._handler)
+
+M fn _okOr<T, E, U, M in Mark>(result: Result<T, E>, handler: Fn<(E,), U, M>) -> T | U:
+  match result:
+    case Ok(value): value
+    case Err(error): handler(error)
+
+# `??` takes no fallback of another type than the value's, so a handler's `U` needs its own branch.
+M fn _presentOr<T, U, M in Mark>(value: T?, handler: Fn<(None,), U, M>) -> T | U:
+  if value is None: handler(none) else: value
+
+# What `work`'s future gives; disposed at its await, calls `handler` with `Cancelled`.
+K async fn _cancellable<T, U, K in Persistence>(
+  work: Fn<(), Future<T, K>, K>
+  handler: Fn<(Cancelled,), U, K>
+) -> T:
+  let finished = false
+  const cancelled = onExit(
+    fn(): if not finished: _ = handler(Cancelled)
+  )
+  const value = await work()
+  finished = true
+  value
