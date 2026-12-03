@@ -1,7 +1,7 @@
 ---
 description: phase plan for std try/catch (F7) — checker inference, the std functions, and removing worker.disposing(); read before forking or reviewing an exit-outcomes phase
 owner: tech-lead
-status: active
+status: archived
 applies_to: src/compiler/checker, src/stdlib, src/compiler/binder, src/runtime/run, docs/spec
 last_verified: 2026-12-01
 last_updated: 2026-12-02

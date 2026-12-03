@@ -1,7 +1,7 @@
 ---
 description: design of std try/catch (F7) — how work's failure (an Err, a none, a cancellation) reaches a handler, the inference it needs, and why it replaces worker.disposing(); read before implementing or reviewing exit-outcomes
 owner: tech-lead
-status: active
+status: archived
 applies_to: src/compiler/checker, src/stdlib/prelude, src/stdlib/lifetimes, src/compiler/binder, src/runtime/run, docs/spec
 last_verified: 2026-12-01
 last_updated: 2026-12-03

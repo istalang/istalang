@@ -1,7 +1,7 @@
 ---
 description: brief every exit-outcomes phase implementer receives — how to build one phase of plan.md in a worktree, examine it, and fast-forward the `exit-outcomes` branch
 owner: tech-lead
-status: active
+status: archived
 applies_to: docs/work/exit-outcomes/plan.md
 last_verified: 2026-12-02
 last_updated: 2026-12-02
