@@ -33,7 +33,6 @@ import type { OpenKey, Type } from '../../../types/type/index.ts';
 import { typeChildren } from '../../../types/type/type-children.ts';
 import type {
   CasePatternForm,
-  InferVariable,
   TypeMatchQueries,
 } from '../../../types/written/matches/type-match.ts';
 import { type ArgumentEdge, endlessEdgesFrom } from './edges.ts';
@@ -151,13 +150,13 @@ function caseReading(
   own: ReadonlySet<OpenKey>,
   subject: Type,
   pattern: CasePatternForm,
-  variables: readonly InferVariable[],
+  variables: readonly TypeBinder[],
 ): CaseReading {
   const rebuilt = pattern.kind === 'type' ? matchedParts(pattern.type, subject) : [];
   const ownIn = (type: Type) =>
     openKeysIn(type).filter((each): each is TypeBinder => own.has(each));
   const sources = new Map<OpenKey, readonly TypeBinder[]>(
-    variables.map(({ parameter }) => {
+    variables.map((parameter) => {
       const innermost = rebuilt.findLast((each) => openKeysIn(each.pattern).includes(parameter));
       return [parameter, ownIn(innermost?.subject ?? subject)];
     }),

@@ -36,13 +36,13 @@ import {
 import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
 import { conditionOf, sameConditionSpelled, shapeOf } from '../../../types/conditions/condition.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
-import { withKindBounds } from '../../../types/traits/derived/kind-bounds.ts';
-import type { Condition } from '../../../types/type/conditions.ts';
+import { type KindBounding, withKindBounds } from '../../../types/traits/derived/kind-bounds.ts';
+import type { Condition, ConditionStage } from '../../../types/type/conditions.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import type { TypeRules } from '../../../types/type/type-rules.ts';
 import { impliedCondition } from './conditions/implied.ts';
-import { type ResolvedParts, resolveBinderCondition } from './conditions/resolve.ts';
+import { resolveBinderCondition } from './conditions/resolve.ts';
 import { failureDiagnostic, ReductionRequirements } from './reduction-requirements.ts';
 
 export class TypeParameters {
@@ -50,8 +50,8 @@ export class TypeParameters {
   readonly #moduleOf: (binder: TypeBinder) => ModuleId;
   /** What each binder's condition says, with what an `infer` variable carries where it stands. */
   readonly #written: EntryTable<CheckerNote, TypeBinder, Condition>;
-  /** Each condition less its shapes (`CheckerContext.shapelessConditionOf`), resolved apart. */
-  readonly #shapeless: EntryTable<CheckerNote, TypeBinder, Condition>;
+  /** Each condition to its bounds' stage (`ConditionStage`), what set questions read. */
+  readonly #bounds: EntryTable<CheckerNote, TypeBinder, Condition>;
   /**
    * Each written condition with the kinds it implies (§9.2), which may read the binder itself, as
    * `next: Self.Child` does: a kind derived only through itself is `"simple"`, as where none is.
@@ -77,9 +77,9 @@ export class TypeParameters {
       equal: sameConditionSpelled,
       cyclic: { standIn: () => reported, reportMember },
     });
-    this.#shapeless = checker.entries.table({
-      name: 'shapeless conditions',
-      compute: (binder: TypeBinder) => this.#resolved(binder, 'shapeless'),
+    this.#bounds = checker.entries.table({
+      name: 'condition bounds',
+      compute: (binder: TypeBinder) => this.#resolved(binder, 'bounds'),
       equal: sameConditionSpelled,
       cyclic: { standIn: () => reported, reportMember },
     });
@@ -87,7 +87,7 @@ export class TypeParameters {
       name: 'conditions',
       compute: (binder: TypeBinder) => this.#kinded(binder, this.#written.get(binder)),
       equal: sameConditionSpelled,
-      cyclic: { standIn: (binder) => this.#kinded(binder, this.#written.get(binder), true) },
+      cyclic: { standIn: (binder) => this.#kinded(binder, this.#written.get(binder), 'simple') },
     });
     this.#checks = checker.entries.table({
       name: 'constraint checks',
@@ -101,8 +101,8 @@ export class TypeParameters {
       : this.#kinded(binder, this.#resolved(binder, 'whole', resolve));
   }
 
-  shapelessConditionOf(binder: TypeBinder): Condition {
-    return this.#shapeless.get(binder);
+  boundsConditionOf(binder: TypeBinder): Condition {
+    return this.#bounds.get(binder);
   }
 
   constrainLater(module: ModuleId, check: ConstraintCheck): void {
@@ -142,12 +142,12 @@ export class TypeParameters {
   }
 
   /**
-   * `binder`'s condition as written, whole or less its shapes, its types resolved as `resolve`
-   * says, where one is given.
+   * `binder`'s condition as written, to `stage`, its types resolved as `resolve` says, where one
+   * is given.
    */
   #resolved(
     binder: TypeBinder,
-    parts: ResolvedParts,
+    stage: ConditionStage,
     resolve?: (node: TypeNode) => Type,
   ): Condition {
     const module = this.#moduleOf(binder);
@@ -156,9 +156,9 @@ export class TypeParameters {
       [
         {
           kind: 'condition',
-          condition: resolveBinderCondition(checker, module, binder, { parts, resolve }),
+          condition: resolveBinderCondition(checker, module, binder, { stage, resolve }),
         },
-        { kind: 'condition', condition: impliedCondition(checker, module, binder, parts) },
+        { kind: 'condition', condition: impliedCondition(checker, module, binder, stage) },
       ],
       checker.typeRules,
     );
@@ -166,13 +166,17 @@ export class TypeParameters {
 
   /**
    * `written` with the kinds it implies, `binder`'s own only for an associated type requirement's
-   * (`withKindBounds`); `simpleOnly` where they would read the condition itself.
+   * (`withKindBounds`); `"simple"` ones where implied ones would read the condition itself.
    */
-  #kinded(binder: TypeBinder, written: Condition, simpleOnly = false): Condition {
+  #kinded(
+    binder: TypeBinder,
+    written: Condition,
+    kinds: KindBounding['kinds'] = 'implied',
+  ): Condition {
     const module = this.#moduleOf(binder);
-    const ofRequirement =
-      parentOf(this.#checker.inputs.treeOf(module), binder)?.kind === 'RequiredAssociatedType';
-    return withKindBounds(this.#checker, written, ofRequirement, simpleOnly);
+    const parent = parentOf(this.#checker.inputs.treeOf(module), binder);
+    const subject = parent?.kind === 'RequiredAssociatedType' ? 'requirement' : 'parameter';
+    return withKindBounds(this.#checker, written, { subject, kinds });
   }
 
   #check(module: ModuleId, check: ConstraintCheck): void {

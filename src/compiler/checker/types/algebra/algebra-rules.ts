@@ -14,7 +14,7 @@ export type AlgebraRules = Pick<
   | 'awaitedOf'
   | 'qualifierOf'
   | 'partsOf'
-  | 'knownOf'
+  | 'knownBoundsOf'
   | 'boundOf'
   | 'traitImplies'
 >;

@@ -26,7 +26,11 @@ import { membersOf, standingTypeParameterOf } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 
 /** Whether `type` stands for one member of `union`, as a member parameter's argument must. */
-export function isOneMember(union: Type, type: Type, rules: Pick<TypeRules, 'knownOf'>): boolean {
+export function isOneMember(
+  union: Type,
+  type: Type,
+  rules: Pick<TypeRules, 'knownBoundsOf'>,
+): boolean {
   if (hasMember(union, type)) {
     return true;
   }
@@ -123,18 +127,6 @@ function declaringOf(
     }
   }
   return undefined;
-}
-
-/**
- * Whether the member parameter `parameter` is written of a type standing for one type already
- * (`S in S`, `A in B, B in A`, `K in W.Mode`): a mistake (§8.1).
- */
-export function namesMemberParameter(checker: CheckerContext, parameter: TypeBinder): boolean {
-  const memberOf = writtenMemberOf(parameter);
-  return (
-    memberOf !== undefined &&
-    namesOneType(checker.resolveType(checker.moduleOf(parameter), memberOf), checker)
-  );
 }
 
 /**

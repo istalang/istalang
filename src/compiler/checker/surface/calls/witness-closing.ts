@@ -217,9 +217,9 @@ function givenWitness(
   if (given === undefined) {
     return undefined;
   }
-  const position = guaranteedBy(program.typeRules.knownOf(parameterType(on))).traits.findIndex(
-    (each) => sameConstraint(each, constraint),
-  );
+  const position = guaranteedBy(
+    program.typeRules.knownBoundsOf(parameterType(on)),
+  ).traits.findIndex((each) => sameConstraint(each, constraint));
   return position === -1
     ? unreachable(`'${on.name.text}' has no constraint ${constraintText(constraint)}.`)
     : given[position]?.[member];

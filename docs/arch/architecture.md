@@ -133,7 +133,7 @@ src/
                                                                  and recursive types as minimized graphs, equi-recursive (closed by one constructor in
                                                                  algebra/recursion/), a union's members normalized (union-members.ts), and a type
                                                                  folded into the recursive type it equals (folding.ts)
-        text/                                                    a type's text (type-text.ts)
+        text/                                                    a type's text (type-text.ts), a condition's (condition-text.ts)
         marks/                                                   the marks of code (function-kinds.ts; what a mark admits, marks.ts): a function's mark, its
                                                                  head's alone, or for a
                                                                  fields function what its fields' written types hold, which marks fit, and which parameters
@@ -150,8 +150,9 @@ src/
                                                                  (inclusion.ts `mergedUnionOf`), never by hand.
         parts/                                                   construction: walking a type's parts, substitution, widening (widening.ts), spellings
                                                                  compared (spellings.ts), whether a type is known enough to decide (knowing.ts), the type a
-                                                                 literal takes where a type is expected (literal-types.ts), and a struct constraint
-                                                                 substituted, compared and spelled (struct-constraint.ts)
+                                                                 literal takes where a type is expected (literal-types.ts)
+        conditions/                                              a binder's declared condition (proposal 22), one record in normal form, built only by its
+                                                                 constructor (condition.ts); what one guarantees, read below the algebra (reading/)
         written/                                                 written types resolved: the type a name names in a value's place
                                                                  (names/) or a pattern (patterns/), a literal written in place
                                                                  (written-literals.ts), key types (keys/), type arguments, and type `match`es resolved, given,
@@ -251,8 +252,8 @@ src/
                                                                  only once settled, `Entries.tentatively`), and the reads they narrowed, which flow projects
         loops/                                                   iteration, and the passes over a struct's fields, for `for` and comprehensions
         declarations/                                            the handler table, a module's check, constants and context constants (context-constants.ts) at its root,
-                                                                 then type-parameters/ (type parameters as declared, the constraints a match implies, a
-                                                                 reduction's requirements), functions/ (signatures, parameters, statics, overload clashes,
+                                                                 then type-parameters/ (type parameters as declared, the one resolver of written conditions
+                                                                 and what a match's `infer` variable carries, conditions/; a reduction's requirements), functions/ (signatures, parameters, statics, overload clashes,
                                                                  what `fn get` asks of a function: getters.ts), bodies/ (aliases, associated types and type parameters' defaults, their
                                                                  recursion), layout/ (declared types' fields and variants, the rules structs keep), expansion/
                                                                  (generics needing endlessly many instantiations)

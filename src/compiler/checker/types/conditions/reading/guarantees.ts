@@ -9,7 +9,10 @@ import type { Condition, Conjunction, Shape } from '../../type/conditions.ts';
 import type { Type } from '../../type/index.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 
-/** What every subject meeting `condition` meets under each alternative alike. */
+/**
+ * What every subject meeting `condition` meets under each alternative alike. A shape is kept for a
+ * single alternative only: the fields several shapes guarantee together is no shape's spelling.
+ */
 export function guaranteedBy(condition: Condition): Conjunction {
   const [first, ...others] = condition.alternatives;
   if (first === undefined) {
@@ -63,9 +66,12 @@ export function isMistaken(shape: Shape): boolean {
  * for any other type, a meet or a difference over one among them included, none being one member
  * itself.
  */
-export function unionStoodFor(type: Type, rules: Pick<TypeRules, 'knownOf'>): Type | undefined {
+export function unionStoodFor(
+  type: Type,
+  rules: Pick<TypeRules, 'knownBoundsOf'>,
+): Type | undefined {
   return type.kind === 'parameter' || type.kind === 'variable' || type.kind === 'associated'
-    ? memberUnionOf(rules.knownOf(type))
+    ? memberUnionOf(rules.knownBoundsOf(type))
     : undefined;
 }
 
@@ -88,8 +94,6 @@ function typesNamedByShape(shape: Shape): readonly Type[] {
   ];
 }
 
-export const emptyConjunction: Conjunction = { traits: [] };
-
 /**
  * The type every subject meeting `condition` is below: the type it must be, else the union it is
  * one member of, else the type it is within, else an `any` of its traits; undefined where none.
@@ -103,3 +107,5 @@ export function upperBoundOf(condition: Condition): Type | undefined {
     (traits.length === 0 ? undefined : { kind: 'any', constraints: traits })
   );
 }
+
+export const emptyConjunction: Conjunction = { traits: [] };

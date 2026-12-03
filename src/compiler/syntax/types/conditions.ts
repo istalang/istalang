@@ -9,6 +9,12 @@
  * - Braces keep only whether `struct` was written. Whether they are a struct type or a shape is
  *   their site's to say, so it is derived (`fieldsKindOf`), never stored: one parse serves every
  *   site, and the rule deciding it has this one home. Its parent lookups are memoized by the tree.
+ * - The peeks (`writtenMemberOf`, `writtenBounds`, `writtenShape`, `writtenPattern`) serve only the
+ *   readers a resolved condition can't: a field loop's key, resolved anew in each pass
+ *   (constructs/loops/, `keyOwnerOfValue`, `memberParameterValue`); the form a declaration writes,
+ *   whether `in` or `is`, which variance, inference settling and `standsForOneMember` ask while
+ *   bounds resolve; a span to report at (key-types.ts); and type `match` patterns, until type
+ *   matches read conditions. Every other reader asks the resolver's condition.
  */
 
 import { unreachable } from '../../../foundation/structures/unreachable.ts';

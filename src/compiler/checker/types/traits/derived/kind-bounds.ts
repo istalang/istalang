@@ -122,22 +122,32 @@ function entryMarks(checker: CheckerContext, condition: Condition): readonly Typ
  * trait bounds it (`marksAllowedBy`), as a `DataKind` or Sendable does: a `DataKind` of the marks
  * its shape implies (`marksMeeting`), else `"simple"`, the kind never written. A shape is open, its
  * entries saying the kinds only of the fields it names, so the bound holds every other field to
- * those kinds too. Only an associated type's own subject (`ofSubject`) takes one: a type
+ * those kinds too. Only an associated type requirement's own subject takes one: a type
  * parameter's passes through generic code. An entry asking an exact type is that type's kind, and
  * a subject one member of a union of the members' kinds. Kinds are bound inside out, so an outer
- * entry reads the kinds its inner ones are bound to. `simpleOnly` binds `"simple"` where no trait
- * says a kind, reading no field's kind, as where the kinds a shape implies need the bound itself.
+ * entry reads the kinds its inner ones are bound to. Kinds `'simple'` binds `"simple"` where no
+ * trait says a kind, reading no field's kind, as where the kinds a shape implies need the bound
+ * itself.
  */
 export function withKindBounds(
   checker: CheckerContext,
   condition: Condition,
-  ofSubject: boolean,
-  simpleOnly = false,
+  { subject, kinds }: KindBounding,
 ): Condition {
   const entity = checker.wellKnownEntity(wellKnown.dataKind);
   if (entity?.kind !== 'type' || entity.declaration.kind !== 'TraitDeclaration') {
     return condition;
   }
-  const binding: KindBinding = { checker, dataKind: entity.declaration, simpleOnly };
-  return boundCondition(binding, condition, ofSubject);
+  const binding: KindBinding = {
+    checker,
+    dataKind: entity.declaration,
+    simpleOnly: kinds === 'simple',
+  };
+  return boundCondition(binding, condition, subject === 'requirement');
+}
+
+/** Whose kinds a condition binds, and how they are read: implied by shapes, or `"simple"`. */
+export interface KindBounding {
+  readonly subject: 'parameter' | 'requirement';
+  readonly kinds: 'implied' | 'simple';
 }

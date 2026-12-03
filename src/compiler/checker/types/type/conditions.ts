@@ -58,3 +58,9 @@ export type ConditionPart =
   | { readonly kind: 'trait'; readonly bound: TraitBound }
   | { readonly kind: 'shape'; readonly shape: Shape }
   | { readonly kind: 'condition'; readonly condition: Condition };
+
+/**
+ * How far a binder's condition is resolved: its bounds (`in`, `within`, `exactly` and traits),
+ * resolved before its shapes, so a set question asked while a shape resolves reads them; or whole.
+ */
+export type ConditionStage = 'bounds' | 'whole';

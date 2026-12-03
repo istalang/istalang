@@ -247,7 +247,7 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
    * question or a member union reads. Resolved apart, so a shape reading its own subject's union
    * or traits (`T is struct { next: T? }`) is no cycle, as one reading its fields is.
    */
-  readonly shapelessConditionOf: (binder: TypeBinder) => Condition;
+  readonly boundsConditionOf: (binder: TypeBinder) => Condition;
   /**
    * The distinct kinds what a value of `type` holds is of (§9.1; types/properties/value-kinds.ts),
    * read once per type however many signatures hold it.
