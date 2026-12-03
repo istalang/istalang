@@ -43,7 +43,7 @@ import { documentedBy, type WithDocstring } from '../layout/docstrings.ts';
 import { type ItemRules, type Items, parseItemEntries } from '../layout/index.ts';
 import { atPostfix } from '../layout/item-breaks.ts';
 import { headAhead, parseHead } from '../parts/heads.ts';
-import { parseConstraints } from '../parts/types/constraints.ts';
+import { type BinderSite, parseTypeBinder } from '../parts/types/conditions.ts';
 import { declaredFieldRules, parseField, variantFieldRules } from '../parts/types/structs.ts';
 import { parseFunction } from './functions.ts';
 import { parseAliasBody } from './type-matches.ts';
@@ -137,21 +137,18 @@ function parseAssociatedType(parser: Parser): AssociatedType {
   return { kind: 'AssociatedType', span: parser.spanFrom(start), name, type };
 }
 
-/**
- * `type Key`, `type Key is C & D` or `type Mode in Persistence`, at `type`, in a trait. A member
- * bound takes no constraint beside it, as a member parameter takes none (§8.1).
- */
+/** A trait's associated type requirement: a type binder, conditioned as a type parameter is. */
+const requiredAssociatedType: BinderSite = {
+  named: 'an associated type name',
+  isParameter: false,
+  spelling: 'binder',
+};
+
+/** `type Key`, `type Key is C & D` or `type Mode in Persistence`, at `type`, in a trait. */
 function parseRequiredAssociatedType(parser: Parser): RequiredAssociatedType {
-  const { cursor } = parser;
   const { start, name } = parseAssociatedHead(parser);
-  const memberOf = cursor.eat('in') === undefined ? undefined : parser.type();
-  const besides = cursor.token.span.start;
-  const constraints = cursor.eat('is') === undefined ? [] : parseConstraints(parser);
-  if (memberOf !== undefined && constraints.length > 0) {
-    parser.report(parserDiagnostics.memberParameterAlone(parser.textSpanFrom(besides)));
-  }
-  const span = parser.spanFrom(start);
-  return { kind: 'RequiredAssociatedType', span, name, memberOf, constraints };
+  const binder = parseTypeBinder(parser, requiredAssociatedType, name);
+  return { kind: 'RequiredAssociatedType', span: parser.spanFrom(start), binder };
 }
 
 /**

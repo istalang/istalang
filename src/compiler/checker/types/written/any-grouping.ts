@@ -13,7 +13,7 @@ import type { ModuleId } from '../../../program/module-ids.ts';
 import type { SyntaxTree } from '../../../syntax/tree/index.ts';
 import { lastName } from '../../../syntax/tree/node.ts';
 import { nodesUnder } from '../../../syntax/tree/traversal.ts';
-import type { AnyGroupings, AnyType } from '../../../syntax/types/constraints.ts';
+import type { AnyGroupings, AnyType } from '../../../syntax/types/any-types.ts';
 
 /**
  * How many of bare `node`'s names its `any` takes, the rest meeting it; undefined where a name

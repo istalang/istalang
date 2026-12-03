@@ -5,7 +5,7 @@
  */
 
 import { sameItems } from '../../../../foundation/structures/equality.ts';
-import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { functionKindOf } from '../marks/function-kinds.ts';
 import { sameNormalFormSpelled } from '../parts/spellings.ts';
@@ -69,12 +69,12 @@ export function programKinds(
 export function programQualifiers(checker: CheckerContext): TypeRules['qualifierOf'] {
   const qualifiers = checker.entries.table({
     name: 'qualifier parameters',
-    compute: (parameter: TypeParameter) => qualifierParameterOf(checker, parameter),
+    compute: (parameter: TypeBinder) => qualifierParameterOf(checker, parameter),
     equal: (first, second) =>
       first?.order === second?.order && first?.mayBeBottom === second?.mayBeBottom,
   });
   return (key) => {
     const standing = standingParameter(key);
-    return standing?.kind === 'TypeParameter' ? qualifiers.get(standing) : undefined;
+    return standing?.kind === 'TypeBinder' ? qualifiers.get(standing) : undefined;
   };
 }

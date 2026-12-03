@@ -18,22 +18,22 @@
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { AssociatedType } from '../../../../syntax/declarations/associated-types.ts';
+import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
+import { type TypeParameters, typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import type {
   AliasBody,
   AliasDeclaration,
 } from '../../../../syntax/declarations/type-declarations.ts';
-import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
-import {
-  type TypeParameters,
-  typeParametersOf,
-} from '../../../../syntax/declarations/type-parameters.ts';
 import { parentOf } from '../../../../syntax/tree/traversal.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type { TypeCase, TypeMatch } from '../../../../syntax/types/type-matches.ts';
 import { inferTypesIn } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
-import { resolveConstraintSet } from '../../../types/traits/struct-constraints.ts';
+import {
+  resolveConstraintSet,
+  resolveStructConstraint,
+} from '../../../types/traits/struct-constraints.ts';
 import type { MatchType } from '../../../types/type/computed-types.ts';
 import {
   isNominalEntity,
@@ -49,6 +49,11 @@ import {
   type TypeMatchForm,
   type TypeMatchQueries,
 } from '../../../types/written/matches/type-match.ts';
+import {
+  writtenBounds,
+  writtenPattern,
+  writtenShape,
+} from '../../../types/written/written-conditions.ts';
 import { TypeMatchExpansion } from '../expansion/type-matches.ts';
 import { type BodyHolder, type BodyOwner, moduleOfBody, reportCycle } from './body-owners.ts';
 import { BodyRecursions } from './body-recursion.ts';
@@ -60,7 +65,7 @@ export class Bodies implements TypeMatchQueries {
   readonly #types: EntryTable<CheckerNote, AliasDeclaration, Type>;
   readonly #matches: EntryTable<CheckerNote, AliasDeclaration, TypeMatchForm | undefined>;
   readonly #caseTypes: EntryTable<CheckerNote, TypeCase, Type, ModuleId>;
-  readonly #defaults: EntryTable<CheckerNote, TypeParameter, Type>;
+  readonly #defaults: EntryTable<CheckerNote, TypeBinder, Type>;
   readonly #expansion: TypeMatchExpansion;
   readonly #recursions: BodyRecursions;
   readonly #recursiveBodies: RecursiveBodies;
@@ -110,11 +115,11 @@ export class Bodies implements TypeMatchQueries {
     return this.#types.get(alias);
   }
 
-  defaultTypeOf(parameter: TypeParameter): Type {
+  defaultTypeOf(parameter: TypeBinder): Type {
     return this.#defaults.get(parameter);
   }
 
-  #defaultOf(parameter: TypeParameter): Type {
+  #defaultOf(parameter: TypeBinder): Type {
     const body = parameter.defaultType;
     return body === undefined ? errorType : this.#bodyType(parameter, body);
   }
@@ -172,7 +177,7 @@ export class Bodies implements TypeMatchQueries {
       }
       const variables = inferTypesIn(node.pattern).map(({ parameter }) => ({
         parameter,
-        constraints: resolveConstraintSet(checker, module, parameter.constraints),
+        constraints: resolveConstraintSet(checker, module, writtenBounds(parameter.condition)),
       }));
       return [{ node, pattern: this.#patternOf(module, node), variables }];
     });
@@ -180,18 +185,15 @@ export class Bodies implements TypeMatchQueries {
   }
 
   #patternOf(module: ModuleId, { pattern }: TypeCase): CasePatternForm {
-    switch (pattern.kind) {
-      case 'WildcardPattern':
-        return { kind: 'any' };
-      case 'StructConstraint': {
-        const [constraint] = resolveConstraintSet(this.#checker, module, [pattern]).structs;
-        return constraint === undefined
-          ? { kind: 'type', type: errorType }
-          : { kind: 'struct', constraint };
-      }
-      default:
-        return { kind: 'type', type: this.#checker.resolveType(module, pattern) };
+    if (pattern.kind === 'WildcardPattern') {
+      return { kind: 'any' };
     }
+    const checker = this.#checker;
+    const operand = writtenPattern(pattern);
+    const shape = writtenShape(checker.inputs.treeOf(module), operand);
+    return shape === undefined
+      ? { kind: 'type', type: checker.resolveType(module, operand) }
+      : { kind: 'struct', constraint: resolveStructConstraint(checker, module, shape) };
   }
 
   useOf(alias: AliasDeclaration, typeArguments: readonly Type[]): MatchType {

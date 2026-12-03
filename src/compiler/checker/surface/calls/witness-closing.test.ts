@@ -48,7 +48,7 @@ describe('closing a requirement on a type parameter', () => {
   const shown = requirementMadeBy(checker, 'shown');
   const counted = requirementMadeBy(checker, 'counted');
   const { on } = shown.origin;
-  if (on.kind !== 'TypeParameter') {
+  if (on.kind !== 'TypeBinder') {
     unreachable('A requirement of `shown` is on its type parameter.');
   }
 

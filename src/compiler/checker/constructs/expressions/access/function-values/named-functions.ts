@@ -32,11 +32,11 @@ import type { FunctionsEntity } from '../../../../../binder/entities/functions.t
 import type { Entity } from '../../../../../binder/entities/index.ts';
 import type { VariantNaming } from '../../../../../binder/entities/types.ts';
 import { directFunction } from '../../../../../binder/function-names.ts';
+import type { TypeBinder } from '../../../../../syntax/declarations/binders.ts';
 import {
   declaredFunctionName,
   fieldsFunctionOf,
 } from '../../../../../syntax/declarations/field-defaults.ts';
-import type { TypeParameter } from '../../../../../syntax/declarations/type-parameters.ts';
 import type { MemberAccess } from '../../../../../syntax/expressions/access/index.ts';
 import type { Identifier } from '../../../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../../../contexts/body/body-context.ts';
@@ -426,7 +426,7 @@ export function ownChoice(
     return { kind: 'none', reasons: [counted] };
   }
   const given = writtenFor(signature, written);
-  const isOpen = (parameter: TypeParameter) =>
+  const isOpen = (parameter: TypeBinder) =>
     given === undefined || (!given.has(parameter) && parameter.defaultType === undefined);
   if (signature.typeParameters.some(isOpen)) {
     return { kind: 'none', reasons: [] };

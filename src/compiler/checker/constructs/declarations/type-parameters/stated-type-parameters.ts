@@ -12,11 +12,9 @@
 
 import { namesTypeParameter } from '../../../../binder/entities/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
+import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import {
-  type TypeParameter,
-  typeParametersOf,
-} from '../../../../syntax/declarations/type-parameters.ts';
 import { childrenOf, nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
@@ -52,9 +50,9 @@ function namingIn(
   checker: CheckerContext,
   module: ModuleId,
   declaration: FunctionDeclaration,
-): { readonly named: ReadonlySet<TypeParameter>; readonly transient: boolean } {
+): { readonly named: ReadonlySet<TypeBinder>; readonly transient: boolean } {
   const tree = checker.inputs.treeOf(module);
-  const named = new Set<TypeParameter>();
+  const named = new Set<TypeBinder>();
   for (const child of childrenOf(tree, declaration)) {
     for (const node of nodesUnder(tree, child)) {
       if (node.kind === 'VariableDeclaration' && node.isTransient) {

@@ -10,7 +10,8 @@
 
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
-import { type TypeParameter, typeParametersOf } from '../../syntax/declarations/type-parameters.ts';
+import type { TypeBinder } from '../../syntax/declarations/binders.ts';
+import { typeParametersOf } from '../../syntax/declarations/binders.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { functionCallsWithin } from '../surface/calls/call-walks.ts';
@@ -35,7 +36,7 @@ export interface UseSite {
    * every search asked here: a clash check's trial call's (constructs/declarations/functions/
    * clashes.ts). A member union is judged as declared: inference fills one only so.
    */
-  readonly meetingEveryBound?: readonly TypeParameter[] | undefined;
+  readonly meetingEveryBound?: readonly TypeBinder[] | undefined;
   /**
    * Notes that the instantiation made here gives `declaration` `typeArguments` and passes it
    * `witnesses`, each run instantiated with what it is passed for: every type `match` they reach
@@ -107,7 +108,7 @@ export function useSite(checker: CheckerContext, module: ModuleId, at: AnchoredS
 }
 
 /** The type parameter `type` is, when `site` takes it as meeting every bound. */
-export function meetingEveryBoundAt(site: UseSite, type: Type): TypeParameter | undefined {
+export function meetingEveryBoundAt(site: UseSite, type: Type): TypeBinder | undefined {
   const declaration =
     type.kind === 'parameter' && type.memberOf === undefined ? typeParameterOf(type) : undefined;
   return declaration !== undefined && site.meetingEveryBound?.includes(declaration) === true

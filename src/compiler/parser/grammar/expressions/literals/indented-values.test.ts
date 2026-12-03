@@ -124,7 +124,7 @@ describe('indented value openings (§1)', () => {
     expect(moduleProblems(text)).toEqual([]);
   });
 
-  it('keeps a struct field without "=" as an indented field block (StructType), not a default value', () => {
+  it('keeps a struct field without "=" as an indented field block (Fields), not a default value', () => {
     const text = lines(
       'struct Service:',
       '  retry:',
@@ -138,7 +138,7 @@ describe('indented value openings (§1)', () => {
     const tree = parseText(text);
     const declaration = tree.root.items[0] as StructDeclaration;
     const [typeField, defaultField] = declaration.fields;
-    expect(typeField?.kind === 'DeclaredField' && typeField.type?.kind).toBe('StructType');
+    expect(typeField?.kind === 'DeclaredField' && typeField.type?.kind).toBe('Fields');
     expect(typeField?.kind === 'DeclaredField' && typeField.defaultValue).toBeUndefined();
     expect(defaultField?.kind === 'DeclaredField' && defaultField.type).toBeUndefined();
     expect(defaultField?.kind === 'DeclaredField' && defaultField.defaultValue).toBeDefined();

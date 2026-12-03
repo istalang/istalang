@@ -14,7 +14,7 @@
 import {
   type GenericDeclaration,
   typeParametersOf,
-} from '../../../../syntax/declarations/type-parameters.ts';
+} from '../../../../syntax/declarations/binders.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { Known } from '../../../surface/declared/checked-annotation.ts';
 

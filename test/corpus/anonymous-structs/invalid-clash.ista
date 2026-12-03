@@ -1,5 +1,6 @@
-# error: 5105 at 6:4
-# Overloads compare anonymous structs (§6.3): two functions over equal anonymous structs written apart clash.
+# error: 5105 at 7:4
+# Overloads compare anonymous structs (§6.3): two functions over equal anonymous structs written
+# apart clash.
 
 type Point = { x: Int, y: Int }
 fn f(p: Point) -> Int: p.x

@@ -6,7 +6,7 @@
  * inside `resolution/` point strictly downward.
  */
 
-import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
+import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import type { NumericSource } from '../../../../syntax/expressions/literals/numbers.ts';
 import type { ExactMatch, Inference } from '../../../types/inference/infer.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
@@ -33,7 +33,7 @@ export interface ArgumentMatching {
 
 /** What `takenBy` matches: a signature's type parameters and parameters. */
 export interface Takes {
-  readonly typeParameters: readonly TypeParameter[];
+  readonly typeParameters: readonly TypeBinder[];
   readonly parameters: readonly SignatureSlot[];
 }
 
@@ -99,7 +99,7 @@ export type Inapplicability =
   /** The argument at `index` is passed by value where its parameter takes `&` (`reference`), or the reverse. */
   | { readonly kind: 'reference'; readonly index: number; readonly reference: boolean }
   /** Two arguments gave one type parameter types that don't agree (§8.1). */
-  | { readonly kind: 'conflict'; readonly parameter: TypeParameter }
+  | { readonly kind: 'conflict'; readonly parameter: TypeBinder }
   /**
    * The argument at `index` gave a member parameter (`T in U`) a value of `found`, several members
    * of its union where it takes one (§8.1).
@@ -107,7 +107,7 @@ export type Inapplicability =
   | {
       readonly kind: 'severalMembers';
       readonly index: number;
-      readonly parameter: TypeParameter;
+      readonly parameter: TypeBinder;
       readonly found: Type;
     }
   /**
@@ -121,7 +121,7 @@ export type Inapplicability =
       readonly found: Type | undefined;
     }
   /** A written type argument for a pack isn't a tuple type (§8.1). */
-  | { readonly kind: 'packTypeArgument'; readonly parameter: TypeParameter; readonly type: Type }
+  | { readonly kind: 'packTypeArgument'; readonly parameter: TypeBinder; readonly type: Type }
   /** The arguments that don't fit their parameters, by position, with the parameter's type. */
   | {
       readonly kind: 'arguments';

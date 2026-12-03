@@ -19,11 +19,11 @@
 import { staticName } from '../../../../../foundation/language/names/static-names.ts';
 import type { VariantNaming, VariantsEntity } from '../../../../binder/entities/types.ts';
 import { directFunction } from '../../../../binder/function-names.ts';
+import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import {
   declaredFunctionName,
   fieldsFunctionOf,
 } from '../../../../syntax/declarations/field-defaults.ts';
-import { typeParametersOf } from '../../../../syntax/declarations/type-parameters.ts';
 import type { MemberAccess } from '../../../../syntax/expressions/access/index.ts';
 import type { Call } from '../../../../syntax/expressions/calls/index.ts';
 import { calledName, callTypeArguments } from '../../../../syntax/expressions/calls/readings.ts';

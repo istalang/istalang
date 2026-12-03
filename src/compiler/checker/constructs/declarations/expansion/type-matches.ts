@@ -22,11 +22,9 @@
 import { sameItems, sameProperties } from '../../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
+import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import type { AliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
-import {
-  type TypeParameter,
-  typeParametersOf,
-} from '../../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
@@ -135,7 +133,7 @@ interface CaseReading {
    * The declaring alias's parameters the part of the subject an `infer` variable was bound in is
    * built from.
    */
-  readonly sources: ReadonlyMap<OpenKey, readonly TypeParameter[]>;
+  readonly sources: ReadonlyMap<OpenKey, readonly TypeBinder[]>;
 }
 
 interface Matched {
@@ -145,7 +143,7 @@ interface Matched {
 
 /** A type parameter an argument is built from, and whether the argument is no bigger than it. */
 interface ArgumentPart {
-  readonly from: TypeParameter;
+  readonly from: TypeBinder;
   readonly whole: boolean;
 }
 
@@ -157,8 +155,8 @@ function caseReading(
 ): CaseReading {
   const rebuilt = pattern.kind === 'type' ? matchedParts(pattern.type, subject) : [];
   const ownIn = (type: Type) =>
-    openKeysIn(type).filter((each): each is TypeParameter => own.has(each));
-  const sources = new Map<OpenKey, readonly TypeParameter[]>(
+    openKeysIn(type).filter((each): each is TypeBinder => own.has(each));
+  const sources = new Map<OpenKey, readonly TypeBinder[]>(
     variables.map(({ parameter }) => {
       const innermost = rebuilt.findLast((each) => openKeysIn(each.pattern).includes(parameter));
       return [parameter, ownIn(innermost?.subject ?? subject)];
@@ -193,7 +191,7 @@ function partsOf(argument: Type, reading: CaseReading, whole: boolean): readonly
     case 'parameter': {
       const { declaration } = argument;
       const from = reading.own.has(declaration)
-        ? [declaration as TypeParameter]
+        ? [declaration as TypeBinder]
         : (reading.sources.get(declaration) ?? []);
       return from.map((each) => ({ from: each, whole }));
     }

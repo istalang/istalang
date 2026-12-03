@@ -15,7 +15,7 @@
  */
 
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
-import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { isKeyedFit } from '../../surface/body/checked-fit.ts';
 import type {
   BranchTest,
@@ -34,7 +34,7 @@ import type { Type } from '../../types/type/index.ts';
 
 /** The parameter a walk judges, and how it reads a type of it. */
 export interface Judge {
-  readonly parameter: TypeParameter;
+  readonly parameter: TypeBinder;
   /** Whether `type` names the parameter only where layout ignores it (opaque-types.ts). */
   readonly laidOut: (type: Type) => boolean;
   /** Whether `type` names the parameter at all. */

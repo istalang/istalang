@@ -12,11 +12,8 @@
  */
 
 import type { ModuleId } from '../../../program/module-ids.ts';
-import {
-  type GenericDeclaration,
-  type TypeParameter,
-  typeParametersOf,
-} from '../../../syntax/declarations/type-parameters.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
+import { type GenericDeclaration, typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
@@ -36,7 +33,7 @@ interface ArgumentList {
   readonly nodes?: readonly TypeNode[] | undefined;
   readonly self?: Type;
   /** What a default closing as a recursive body stands for; undefined to resolve it. */
-  readonly placeholderOf?: ((parameter: TypeParameter) => Type | undefined) | undefined;
+  readonly placeholderOf?: ((parameter: TypeBinder) => Type | undefined) | undefined;
 }
 
 /**
@@ -87,7 +84,7 @@ export function typeArgumentsFor(
  */
 export function defaultArgument(
   checker: CheckerContext,
-  parameter: TypeParameter,
+  parameter: TypeBinder,
   earlier: ReadonlyMap<OpenKey, Type>,
 ): Type {
   return substitute(checker.defaultTypeOf(parameter), earlier, checker.typeRules);
@@ -156,7 +153,7 @@ export function noteChecks(
   },
 ): void {
   const checked = typeParametersOf(declaration.typeParameters).filter(
-    (each) => each.constraints.length > 0 || each.memberOf !== undefined,
+    (each) => each.condition !== undefined,
   );
   for (const parameter of checked) {
     checker.constrainLater(module, {

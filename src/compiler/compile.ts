@@ -37,7 +37,7 @@ import type { FunctionDeclaration } from './syntax/declarations/functions.ts';
 import { writtenPart } from './syntax/expressions/literals/written-parts.ts';
 import { topLevelConstant } from './syntax/statements/top-level-constants.ts';
 import { spanIn } from './syntax/tree/positions.ts';
-import type { AnyGroupings } from './syntax/types/constraints.ts';
+import type { AnyGroupings } from './syntax/types/any-types.ts';
 
 export interface ModuleDiagnostics {
   readonly source: SourceText;

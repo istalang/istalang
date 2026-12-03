@@ -15,11 +15,11 @@
  */
 
 import fc from 'fast-check';
+import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import type {
   TraitDeclaration,
   TypeAliasDeclaration,
 } from '../../../../syntax/declarations/type-declarations.ts';
-import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
 import { handMadeSpan } from '../../../../syntax/tree/tree.test-kit.ts';
 import { answerFor } from '../../type/answers.ts';
 import { plainSend } from '../../type/functions/function-qualifiers.ts';
@@ -80,10 +80,10 @@ export const aliases = [0, 1, 2, 3].map(
     }) as unknown as TypeAliasDeclaration,
 );
 export const open = {
-  kind: 'TypeParameter',
+  kind: 'TypeBinder',
   name: { text: 'T' },
   span: handMadeSpan(10),
-} as unknown as TypeParameter;
+} as unknown as TypeBinder;
 const traitNamed = (text: string, at: number) =>
   ({
     kind: 'TraitDeclaration',

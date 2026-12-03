@@ -13,6 +13,8 @@ import { isImplicitParameter } from '../../../compiler/binder/entities/implicit-
 import type { Checker } from '../../../compiler/checker/check.ts';
 import type { Denotation } from '../../../compiler/checker/surface/denotation.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
+import { nameDeclaredBy } from '../../../compiler/syntax/declarations/associated-types.ts';
+import { declaredFieldName } from '../../../compiler/syntax/declarations/fields.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { type Identifier, isMissingName } from '../../../compiler/syntax/tree/node.ts';
 import { parentOf } from '../../../compiler/syntax/tree/traversal.ts';
@@ -30,14 +32,18 @@ const declaringNames: Handlers<Checker, Declared, [], DeclaringName | undefined>
   // A block's `it` is declared by no text (§6.5).
   variable: ({ bindings }, { entity }) =>
     isImplicitParameter(entity) ? undefined : named(bindings.moduleOf(entity), entity.name),
-  field: (_, { field }) =>
-    field.declared === undefined
+  field: (_, { field }) => {
+    const { declared } = field;
+    return declared === undefined
       ? undefined
-      : named(field.declared.module, field.declared.node.name),
+      : named(declared.module, declaredFieldName(declared.node));
+  },
   variant: ({ bindings }, { entity }) => named(bindings.moduleOf(entity), entity.variant.name),
   function: (checker, { declaration }) => named(checker.moduleOf(declaration), declaration.name),
   type: ({ bindings }, { entity }) =>
-    entity.kind === 'type' ? named(bindings.moduleOf(entity), entity.declaration.name) : undefined,
+    entity.kind === 'type'
+      ? named(bindings.moduleOf(entity), nameDeclaredBy(entity.declaration))
+      : undefined,
   namespace: ({ bindings }, { entity }) => named(bindings.moduleOf(entity), entity.imported.alias),
 };
 
@@ -62,7 +68,7 @@ const declaringKinds: ReadonlySet<SyntaxNode['kind']> = new Set([
   'TraitDeclaration',
   'TypeAliasDeclaration',
   'VariableDeclaration',
-  'TypeParameter',
+  'TypeBinder',
   'Variant',
   'DeclaredField',
   'AssociatedType',

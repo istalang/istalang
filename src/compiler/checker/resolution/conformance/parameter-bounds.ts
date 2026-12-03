@@ -19,11 +19,8 @@
  *   call through the trait would have no one type.
  */
 
+import type { GenericDeclaration, TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
-import type {
-  GenericDeclaration,
-  TypeParameter,
-} from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite } from '../../contexts/use-site.ts';
 import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
@@ -43,12 +40,13 @@ import {
   typesNamedBy,
 } from '../../types/type/fields/struct-constraint-model.ts';
 import { membersOf, type OpenKey, type TraitBound, type Type } from '../../types/type/index.ts';
+import { writtenMemberOf } from '../../types/written/written-conditions.ts';
 import { type ArgumentGoals, rootGoalsAt } from './witnesses/root-goals.ts';
 import { type Failure, isFailure } from './witnesses/witness-outcomes.ts';
 
 /** What bounds a type parameter (§8.1), read with the arguments given its other parameters. */
 export interface ParameterBounds {
-  readonly parameter: TypeParameter;
+  readonly parameter: TypeBinder;
   readonly memberOf: Type | undefined;
   readonly structs: readonly StructConstraintModel[];
   readonly traits: readonly TraitBound[];
@@ -57,7 +55,7 @@ export interface ParameterBounds {
 /** `parameter`'s bounds, with `substitution` applied. */
 export function parameterBounds(
   checker: CheckerContext,
-  parameter: TypeParameter,
+  parameter: TypeBinder,
   substitution: Substitution,
 ): ParameterBounds {
   const rules = checker.typeRules;
@@ -116,12 +114,12 @@ export function boundWitnesses(
 export function givenMembers(
   checker: CheckerContext,
   declaration: GenericDeclaration,
-  parameter: TypeParameter,
+  parameter: TypeBinder,
   argument: Type,
 ): readonly Type[] {
   const takesUnion =
     declaration.kind === 'TraitDeclaration' &&
-    parameter.memberOf !== undefined &&
+    writtenMemberOf(parameter) !== undefined &&
     !requirementsMention(checker, declaration, parameter);
   return takesUnion ? membersOf(argument) : [argument];
 }
@@ -130,7 +128,7 @@ export function givenMembers(
 function requirementsMention(
   checker: CheckerContext,
   trait: TraitDeclaration,
-  key: TypeParameter,
+  key: TypeBinder,
 ): boolean {
   const { functions, fields, associated } = requirementParts(checker, trait);
   return [
@@ -151,7 +149,7 @@ function requirementsMention(
  */
 export function foundMeetBounds(
   checker: CheckerContext,
-  parameters: readonly TypeParameter[],
+  parameters: readonly TypeBinder[],
   inference: Inference,
   goals: ArgumentGoals = rootGoalsAt(searchSite(checker)),
 ): boolean {

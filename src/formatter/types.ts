@@ -1,10 +1,11 @@
 /**
- * Types (spec §4.1, §5.1). An anonymous struct type prints as its braces alone: in a type position
- * `struct` before `{` changes nothing (§5.2), and the indented field block under a field is sugar
- * for the same type, so braces are the one spelling. A struct constraint (§8.1) keeps its
- * `struct`, which makes it one, and prints bare when it has no entries: `struct` and `struct {}`
- * are the same constraint. A mapped entry prints its parameter as a member type parameter does,
- * `[F in keyof(S)]: T` (§5.2). A type `match`'s cases stand on lines of their own, as a `match`
+ * Types and conditions (spec §4.1, §5.1, §8.1). Braces print by what their site makes them
+ * (`fieldsKindOf`): an anonymous struct type as its braces alone, since in a type position `struct`
+ * before `{` changes nothing (§5.2) and the indented field block under a field is sugar for the
+ * same type; a shape keeps its `struct`, which makes it one, and prints bare when it has no entries:
+ * `struct` and `struct {}` are the same shape. A condition prints its parts as written today, `in
+ * U`, then `is A & B`, its `is` once before its first bound; an entry's bare type follows a `:`. A
+ * mapped entry prints its key as any type binder does, `[F in keyof(S)]: T` (§5.2). A type `match`'s cases stand on lines of their own, as a `match`
  * expression's do; a case's type follows its colon on the same line while it fits, indented below
  * otherwise (§4.6).
  *
@@ -18,7 +19,14 @@
 
 import { builders } from 'prettier/doc';
 import { modifiersText } from '../compiler/syntax/tokens/words/modifiers.ts';
-import type { AnyType, ConstraintNode } from '../compiler/syntax/types/constraints.ts';
+import type { AnyType } from '../compiler/syntax/types/any-types.ts';
+import {
+  bareOperandOf,
+  type ConditionNode,
+  type ConditionPartNode,
+  type ConditionRelation,
+  fieldsKindOf,
+} from '../compiler/syntax/types/conditions.ts';
 import type { TypeNode, TypePart } from '../compiler/syntax/types/index.ts';
 import { annotated, indentedBody } from './layout/bodies.ts';
 import {
@@ -56,7 +64,24 @@ export const typePrinters: Printers<TypeKind> = {
   ],
   RestType: (printer, node) => ['...', printer.print(node.type)],
   AnyType: (printer, node) => anyDoc(printer, node),
-  StructType: (printer, node) => fieldList(printer, node, node.fields),
+  Fields: (printer, node) => {
+    const entries = fieldList(printer, node, node.entries);
+    if (fieldsKindOf(printer.tree, node) === 'structType') {
+      return entries;
+    }
+    return entries === '{}' ? 'struct' : ['struct ', entries];
+  },
+  FieldEntry: (printer, node) =>
+    annotated(printer, node, [
+      printer.print(node.field),
+      bareOperandOf(node.condition) === undefined ? ' ' : ': ',
+      printer.print(node.condition),
+    ]),
+  Condition: (printer, node) => conditionDoc(printer, node),
+  ConditionPart: (printer, node) =>
+    node.relation === undefined
+      ? printer.print(node.operand)
+      : [relationWords[node.relation], ' ', printer.print(node.operand)],
   FieldDeclaration: (printer, node) =>
     annotated(printer, node, [printer.print(node.name), ': ', printer.print(node.type)]),
   ReferenceType: (printer, node) => ['&', printer.print(node.referent)],
@@ -89,16 +114,7 @@ export const typePrinters: Printers<TypeKind> = {
       ': ',
       printer.print(node.type),
     ]),
-  StructConstraint: (printer, node) => {
-    const entries = fieldList(printer, node, node.entries);
-    return entries === '{}' ? 'struct' : ['struct ', entries];
-  },
   OtherFields: () => '[_]',
-  FieldTypeEntry: (printer, node) => [printer.print(node.field), ': ', printer.print(node.type)],
-  FieldConstraintEntry: (printer, node) => [
-    printer.print(node.field),
-    constraintsAfterIs(printer, node.constraints),
-  ],
 };
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
 
@@ -137,18 +153,35 @@ function tighterThanMeet(printer: Printer, node: TypeNode): builders.Doc {
   return splits ? parenthesized(printer.print(node)) : printer.print(node);
 }
 
-/** ` is A & B`, the constraints after `is` (§8.1); nothing for none. */
-export function constraintsAfterIs(
-  printer: Printer,
-  constraints: readonly ConstraintNode[],
-): builders.Doc {
-  return constraints.length === 0
-    ? ''
-    : [
-        ' is ',
-        join(
-          ' & ',
-          constraints.map((constraint) => printer.print(constraint)),
-        ),
-      ];
+/** The word each relation is written with today: a bound after `is`, a member bound after `in`. */
+const relationWords: Record<ConditionRelation, string> = {
+  extends: 'is',
+  within: 'within',
+  in: 'in',
+  exactly: 'exactly',
+};
+
+/** Each alternative of `node`, joined by `or`. */
+function conditionDoc(printer: Printer, node: ConditionNode): builders.Doc {
+  return join(
+    ' or ',
+    node.alternatives.map((parts) => alternativeDoc(printer, parts)),
+  );
+}
+
+/** `in U is A & B`: each part, a bound after another joined to it by `&` (the banner). */
+function alternativeDoc(printer: Printer, parts: readonly ConditionPartNode[]): builders.Doc {
+  return join(
+    ' ',
+    parts.map((part, index) =>
+      joinsBound(part, parts[index - 1])
+        ? printer.withComments(part, ['& ', printer.print(part.operand)])
+        : printer.print(part),
+    ),
+  );
+}
+
+/** Whether `part` is a bound following another, which `&` joins to it. */
+function joinsBound(part: ConditionPartNode, before: ConditionPartNode | undefined): boolean {
+  return part.relation === 'extends' && before?.relation === 'extends';
 }

@@ -7,7 +7,7 @@
  */
 
 import { marks, persistences } from '../../../../foundation/language/well-known/marks.ts';
-import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { membersOf, standingTypeParameterOf, type Type } from '../type/index.ts';
 import { markOrder, persistenceOf } from '../type/mark-orders.ts';
 import type { TypeRules } from '../type/type-rules.ts';
@@ -67,25 +67,22 @@ export interface QualifierLookup {
 }
 
 /** Whether `parameter`, if any, stands for a mark (`isMarkParameter`). */
-function isMarkParameterOf(lookup: QualifierLookup, parameter: TypeParameter | undefined): boolean {
+function isMarkParameterOf(lookup: QualifierLookup, parameter: TypeBinder | undefined): boolean {
   return parameter !== undefined && isMarkParameter(lookup, parameter);
 }
 
 /** Whether `parameter`, if any, stands for one of the two kinds (`standsForOneKind`). */
-function standsForOneKindOf(
-  lookup: QualifierLookup,
-  parameter: TypeParameter | undefined,
-): boolean {
+function standsForOneKindOf(lookup: QualifierLookup, parameter: TypeBinder | undefined): boolean {
   return parameter !== undefined && standsForOneKind(lookup, parameter);
 }
 
 /** Whether `parameter` stands for a mark: `M in Mark`, `K in Persistence`, or a subset. */
-export function isMarkParameter(lookup: QualifierLookup, parameter: TypeParameter): boolean {
+export function isMarkParameter(lookup: QualifierLookup, parameter: TypeBinder): boolean {
   return lookup.typeRules.qualifierOf(parameter)?.order === markOrder;
 }
 
 /** Whether `parameter` stands for one of the two kinds: `K in Persistence`, or a subset. */
-export function standsForOneKind(lookup: QualifierLookup, parameter: TypeParameter): boolean {
+export function standsForOneKind(lookup: QualifierLookup, parameter: TypeBinder): boolean {
   const qualifier = lookup.typeRules.qualifierOf(parameter);
   return qualifier?.order === markOrder && !qualifier.mayBeBottom;
 }

@@ -1,7 +1,8 @@
 # outcome: "5 25 7 3 db | v 1 copy 2"
 # An anonymous struct is its fields, written anywhere and in any order (§5.2): an alias names one, a
-# `struct{…}` literal with nothing to take a type from has one, and the value behind a shared
-# struct is the anonymous struct of its fields (§5.4), which any value of that anonymous struct writes or spreads into.
+# `struct{…}` literal with nothing to take a type from has one, and the value behind a shared struct
+# is the anonymous struct of its fields (§5.4), which any value of that anonymous struct writes or
+# spreads into.
 
 import * as runtime from '/std/runtime'
 

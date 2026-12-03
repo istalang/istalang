@@ -8,7 +8,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { handMadeSpan } from '../../../syntax/tree/tree.test-kit.ts';
-import type { StructType } from '../../../syntax/types/structs.ts';
+import type { FieldsNode } from '../../../syntax/types/conditions.ts';
 import { plainSend } from '../type/functions/function-qualifiers.ts';
 import { functionType } from '../type/functions/function-types.ts';
 import { anonymousStructType, type FieldMember, type Type } from '../type/index.ts';
@@ -19,8 +19,8 @@ import { sameNormalForm } from './identity.ts';
 import { typeKeys } from './type-keys.ts';
 
 /** A `{…}` type node written at `offset`, standing for where an anonymous struct is written. */
-function writtenAt(offset: number): StructType {
-  return { kind: 'StructType', span: handMadeSpan(offset), fields: [] };
+function writtenAt(offset: number): FieldsNode {
+  return { kind: 'Fields', span: handMadeSpan(offset), isStruct: false, entries: [] };
 }
 
 const fieldNames = fc.constantFrom('a', 'b', 'x', 'y', 'value');

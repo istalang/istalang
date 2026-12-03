@@ -27,6 +27,7 @@ import type { VariableDeclaration } from '../statements/index.ts';
 import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
 import type { TypeNode } from '../types/index.ts';
 import type { AssociatedType, RequiredAssociatedType } from './associated-types.ts';
+import type { TypeBinder } from './binders.ts';
 import type { DeclaredField } from './fields.ts';
 import type { FunctionDeclaration } from './functions.ts';
 import type { ImportItem, ModuleDirective } from './module-directives.ts';
@@ -41,7 +42,6 @@ import type {
   TypeAliasDeclaration,
   Variant,
 } from './type-declarations.ts';
-import type { TypeParameter } from './type-parameters.ts';
 
 /** `"""…"""`: what a declaration or module is for, in its own words (§2.3); tools read it. */
 export interface Docstring extends NodeOf<'Docstring'> {
@@ -101,7 +101,7 @@ export interface Module extends NodeOf<'Module'>, Documented {
 /** Nodes that occur only as parts of a declaration. */
 export type DeclarationPart =
   | ImportItem
-  | TypeParameter
+  | TypeBinder
   | Variant
   | DeclaredField
   | AssociatedType

@@ -25,6 +25,8 @@
 import { selfType } from '../../../foundation/language/well-known/index.ts';
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
 import type { AssociatingDeclaration } from '../../syntax/declarations/associated-types.ts';
+import { nameDeclaredBy } from '../../syntax/declarations/associated-types.ts';
+import { type TypeParameters, typeParametersOf } from '../../syntax/declarations/binders.ts';
 import { fieldsFunctionOf } from '../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { Declaration } from '../../syntax/declarations/index.ts';
@@ -35,10 +37,6 @@ import type {
   TypeAliasDeclaration,
   Variant,
 } from '../../syntax/declarations/type-declarations.ts';
-import {
-  type TypeParameters,
-  typeParametersOf,
-} from '../../syntax/declarations/type-parameters.ts';
 import { isBlockLambda, type Lambda } from '../../syntax/expressions/closures/lambdas.ts';
 import type { Parameter } from '../../syntax/expressions/closures/parameters.ts';
 import { bodyOf, type SyntaxNode } from '../../syntax/tree/index.ts';
@@ -53,9 +51,11 @@ import { holdsNoNames } from './shared-handlers.ts';
 import { bindTargets, bindVariableValue, spanThrough } from './statements.ts';
 import {
   bindAliasBody,
-  bindConstraints,
+  bindBinderAhead,
+  bindBinderBehind,
   bindFields,
   bindFieldType,
+  bindTypeBinder,
   checkFieldNames,
 } from './types.ts';
 
@@ -261,7 +261,7 @@ function bindTrait(binder: LocalBinder, node: TraitDeclaration, scope: Scope): v
   checkFieldNames(binder, node.members);
   binder.checkMemberNames(
     node.members.flatMap((member) =>
-      member.kind === 'RequiredAssociatedType' ? [member.name] : [],
+      member.kind === 'RequiredAssociatedType' ? [nameDeclaredBy(member)] : [],
     ),
     'type',
   );
@@ -273,11 +273,8 @@ function bindTrait(binder: LocalBinder, node: TraitDeclaration, scope: Scope): v
       case 'RequiredAssociatedType':
         // A requirement is reached through `Self` or a parameter, never by its bare name, so it is
         // recorded as its name's entity, the tree's own, without standing in a scope.
-        binder.record(member.name, typeEntity(binder.module, member));
-        if (member.memberOf !== undefined) {
-          binder.walk.type(binder, member.memberOf, inner);
-        }
-        bindConstraints(binder, member.constraints, inner);
+        binder.record(member.binder.name, typeEntity(binder.module, member));
+        bindTypeBinder(binder, member.binder, inner);
         return;
       default:
         binder.checkConvention(member.name, 'function');
@@ -312,18 +309,12 @@ function defineTypeParameters(binder: LocalBinder, parameters: TypeParameters, s
     scope.expect(parameter.name.text);
   }
   for (const parameter of declared) {
-    const { memberOf, defaultType } = parameter;
-    if (memberOf !== undefined) {
-      binder.walk.type(binder, memberOf, scope);
-    }
-    if (defaultType !== undefined) {
-      binder.walk.type(binder, defaultType, scope);
-    }
+    bindBinderAhead(binder, parameter, scope);
     binder.declare(scope, parameter.name, typeEntity(binder.module, parameter), {
       convention: 'type',
     });
   }
   for (const parameter of declared) {
-    bindConstraints(binder, parameter.constraints, scope);
+    bindBinderBehind(binder, parameter, scope);
   }
 }

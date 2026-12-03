@@ -36,10 +36,10 @@
 import type { NamedFunction } from '../../../binder/bindings.ts';
 import { directFunction, uniqueFunctions } from '../../../binder/function-names.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { isMethod } from '../../../syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
-import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import { isPlace } from '../../../syntax/expressions/access/places.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
@@ -326,12 +326,12 @@ function staticFunctionsAmong(
 }
 
 /** What brings the functions its constraints require as candidates (§8.2). */
-type RequirementHolder = TypeParameter | AnyType | ComputedType | MeetType;
+type RequirementHolder = TypeBinder | AnyType | ComputedType | MeetType;
 
 /** The type parameters, `any` types, computed types and meets `type` mentions. */
 function requirementHoldersIn(type: Type): readonly RequirementHolder[] {
   return [
-    ...openKeysIn(type).filter((parameter) => parameter.kind === 'TypeParameter'),
+    ...openKeysIn(type).filter((parameter) => parameter.kind === 'TypeBinder'),
     ...anyTypesIn(type),
     ...computedTypesIn(type),
     ...meetsIn(type),
@@ -364,11 +364,11 @@ function requirementsMentioned(
   types: readonly Type[],
 ): readonly Requirement[] {
   const holders = types.flatMap(requirementHoldersIn);
-  const parameters = new Set<TypeParameter>();
+  const parameters = new Set<TypeBinder>();
   const anyTypes = new Map<string, AnyType>();
   const madeKnown = new Map<string, ComputedType | MeetType>();
   for (const holder of holders) {
-    if (holder.kind === 'TypeParameter') {
+    if (holder.kind === 'TypeBinder') {
       parameters.add(holder);
     } else if (holder.kind === 'any') {
       anyTypes.set(checker.typeKeys.typeKey(holder), holder);

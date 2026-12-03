@@ -79,9 +79,10 @@ const rolesOf: RolesOf = {
   EnumDeclaration: named('enum'),
   TraitDeclaration: named('interface'),
   TypeAliasDeclaration: named('type'),
-  TypeParameter: named('typeParameter'),
+  TypeBinder: named('typeParameter'),
   DeclaredField: named('property'),
   FieldDeclaration: named('property'),
+  FieldEntry: (node) => (node.field.kind === 'Identifier' ? [[node.field, 'property']] : []),
   Variant: named('enumMember'),
   // A pattern's names are its own nodes'; a parameter names only the whole, if it has a name.
   Parameter: (node) => (node.name === undefined ? [] : [[node.name, 'parameter']]),

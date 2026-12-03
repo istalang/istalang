@@ -40,9 +40,16 @@ function declaredBy(declaration: Declaration): readonly Declared[] {
     ...('variants' in declaration ? declaration.variants : []),
     ...('members' in declaration ? declaration.members : []),
   ];
-  const members = parts.flatMap((part) =>
-    part.kind === 'Invalid' ? [] : declaredBy(part as unknown as Declaration),
-  );
+  const members = parts.flatMap((part) => {
+    switch (part.kind) {
+      case 'Invalid':
+        return [];
+      case 'RequiredAssociatedType':
+        return [leaf(part.binder.name)];
+      default:
+        return declaredBy(part as unknown as Declaration);
+    }
+  });
   return [{ name: declaration.name, members }];
 }
 

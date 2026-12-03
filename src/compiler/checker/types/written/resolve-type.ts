@@ -33,13 +33,13 @@
 
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
-import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
 import { type Identifier, isMissingName } from '../../../syntax/tree/node.ts';
 import { parentOf } from '../../../syntax/tree/traversal.ts';
 import type { DifferenceType, MeetType, UnionType } from '../../../syntax/types/algebra.ts';
-import type { AnyType as AnyTypeNode } from '../../../syntax/types/constraints.ts';
+import type { AnyType as AnyTypeNode } from '../../../syntax/types/any-types.ts';
 import type {
   FunctionType as FunctionTypeNode,
   NamedType,
@@ -89,9 +89,9 @@ interface Resolution extends Written {
  * (constructs/declarations/bodies/recursive-bodies.ts).
  */
 interface ClosingGroup {
-  readonly owners: ReadonlySet<TypeAliasDeclaration | TypeParameter>;
+  readonly owners: ReadonlySet<TypeAliasDeclaration | TypeBinder>;
   /** What a use of one of `owners` stands as, keyed by what only that owner holds. */
-  readonly placeholderOf: (owner: TypeAliasDeclaration | TypeParameter) => Type;
+  readonly placeholderOf: (owner: TypeAliasDeclaration | TypeBinder) => Type;
   /** Whether `node` writes a use of one of `owners`, at any depth. */
   readonly writesUse: (node: TypeNode) => boolean;
 }
@@ -106,7 +106,7 @@ const typeHandlers: Handlers<Resolution, TypeNode, [], Type> = {
   TupleType: (resolution, node) =>
     tupleType(node.elements.map((element) => resolve(resolution, element))),
   FunctionType: (resolution, node) => writtenFunctionType(resolution, node),
-  StructType: (resolution, node) =>
+  Fields: (resolution, node) =>
     structWritten(resolution, node, (each) => resolve(resolution, each)),
   AnyType: (resolution, node) => writtenAny(resolution, node),
   UnionType: (resolution, node) => unionTypeOf(resolution, node),
@@ -308,7 +308,7 @@ function argumentsOf(
     placeholderOf:
       closing === undefined
         ? undefined
-        : (parameter: TypeParameter) =>
+        : (parameter: TypeBinder) =>
             closing.owners.has(parameter) ? closing.placeholderOf(parameter) : undefined,
   };
   const typeArguments = typeArgumentsFor(resolution, list);

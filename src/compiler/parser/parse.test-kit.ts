@@ -105,9 +105,9 @@ export function bodyOf(expression: string): string {
 }
 
 /** The dump of an `if` with one branch, and an `else` if `elseBody` is given. */
-export function ifThen(condition: string, body: string, elseBody?: string): string {
+export function ifThen(tested: string, body: string, elseBody?: string): string {
   const elseClause = elseBody === undefined ? '_' : `(ElseClause ${elseBody})`;
-  return `(If [(ConditionalBranch ${condition} ${body})] ${elseClause})`;
+  return `(If [(ConditionalBranch ${tested} ${body})] ${elseClause})`;
 }
 
 /** The dump of a function with no type parameters, parameters or return type. */
@@ -120,9 +120,29 @@ export function moduleOf(...items: readonly string[]): string {
   return `(Module [${items.join(' ')}])`;
 }
 
-/** The dump of a field of an anonymous struct type or a trait. */
+/** The dump of a trait's field. */
 export function field(name: string, type: string): string {
   return `(FieldDeclaration ${name} ${type})`;
+}
+
+/** The dump of a condition of one alternative, its `parts` as `part` dumps them. */
+export function condition(...parts: readonly string[]): string {
+  return `(Condition [[${parts.join(' ')}]])`;
+}
+
+/** The dump of a condition's part: `relation`, `_` for a bare one, and its operand. */
+export function part(relation: string, operand: string): string {
+  return `(ConditionPart ${relation} ${operand})`;
+}
+
+/** The dump of an anonymous struct type's field, or a shape's entry of one bare type. */
+export function fieldEntry(name: string, type: string): string {
+  return `(FieldEntry ${name} ${condition(part('_', type))})`;
+}
+
+/** The dump of a type binder with no variance, pack or default, its condition as dumped. */
+export function typeBinder(name: string, written = '_'): string {
+  return `(TypeBinder _ ${name} ${written} _)`;
 }
 
 /**

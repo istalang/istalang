@@ -38,9 +38,10 @@ const unparameterized: fc.Arbitrary<Type> = fc.letrec<{ type: Type }>((tie) => (
     fc.array(tie('type'), { minLength: 1, maxLength: 2 }).map(tupleType),
     tie('type').map(
       (type): Type =>
-        anonymousStructType({ kind: 'StructType', span: handMadeSpan(0), fields: [] }, [
-          { name: 'a', type },
-        ]),
+        anonymousStructType(
+          { kind: 'Fields', span: handMadeSpan(0), isStruct: false, entries: [] },
+          [{ name: 'a', type }],
+        ),
     ),
     tie('type').map((type): Type => ({ kind: 'nominal', entity: box, arguments: [type] })),
   ),

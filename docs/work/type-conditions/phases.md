@@ -47,6 +47,20 @@ Acceptance:
 - `parseCondition` is the only producer of `ConditionNode`, and `parseTypeBinder` the only producer of
   `TypeBinder`.
 
+"shape" allow-list after phase 1 (every other hit is a defect):
+- **New meaning (P22):** `syntax/types/conditions.ts` (`FieldsKind 'shape'`), the parser's
+  `parts/types/{conditions,any-types,structs}.ts`, `types.ts`, `declarations/type-matches.ts`,
+  `syntax/types/type-matches.ts`, `syntax/declarations/fields.ts`, `binder/constructs/types.ts`,
+  `checker/types/written/written-conditions.ts` and its callers (`writtenShape`), `formatter/types.ts`,
+  editor `navigation/rename.ts`.
+- **B, struct literal:** `checker/constructs/expressions/structs/` (`LiteralShape`, `declaredShape`,
+  `aliasedShape`, literal kind), formatter `isStructShaped`, parser `literals/collections.ts`.
+- **C, unrelated:** match exhaustiveness (`patterns/exhaustiveness/`, `walk/`), `clashes.ts`, runtime
+  value views (`foundation/language/values`, `definition/values`, `Shape<Value>`), `starts.ts`, layout and
+  cursor regions, test kits (`precedence.test-kit.ts` `shapeOf`, fast-check `tie('shape')`), English
+  "shape"/"shaped" in comments and docs (`docs/arch`, `docs/reuse`, `docs/spec`), and `Shape` as a user
+  type name in tests and corpus programs.
+
 ## 2. Condition model (structural)
 
 Scope: `contract.md` §1–§3 and §5, in their homes.

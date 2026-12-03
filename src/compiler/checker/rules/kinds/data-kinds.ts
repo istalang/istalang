@@ -31,6 +31,7 @@
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
+import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import {
   declaredFunctionName,
   isFieldsFunction,
@@ -39,7 +40,6 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { ContextConstantDeclaration } from '../../../syntax/declarations/index.ts';
 import type { DeclaredStruct } from '../../../syntax/declarations/structs.ts';
 import type { EnumDeclaration } from '../../../syntax/declarations/type-declarations.ts';
-import { typeParametersOf } from '../../../syntax/declarations/type-parameters.ts';
 import { defaultValuesOf } from '../../../syntax/expressions/closures/parameters.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';

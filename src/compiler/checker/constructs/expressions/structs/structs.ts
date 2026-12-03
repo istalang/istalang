@@ -16,9 +16,9 @@
  *   another (`new Inbox{...*box}`).
  */
 
+import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import { fieldsFunctionOf } from '../../../../syntax/declarations/field-defaults.ts';
 import { type DeclaredStruct, isDeclaredStruct } from '../../../../syntax/declarations/structs.ts';
-import { typeParametersOf } from '../../../../syntax/declarations/type-parameters.ts';
 import type { FieldsLiteral, StructLiteral } from '../../../../syntax/expressions/structs/index.ts';
 import { itemValue } from '../../../../syntax/expressions/structs/index.ts';
 import { lastName } from '../../../../syntax/tree/node.ts';

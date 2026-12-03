@@ -17,11 +17,8 @@
  */
 
 import type { ModuleId } from '../../../../program/module-ids.ts';
-import {
-  isGenericDeclaration,
-  type TypeParameter,
-  typeParametersOf,
-} from '../../../../syntax/declarations/type-parameters.ts';
+import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
+import { isGenericDeclaration, typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../../syntax/tree/index.ts';
 import { nodesUnder, parentOf } from '../../../../syntax/tree/traversal.ts';
 import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';
@@ -44,7 +41,7 @@ import { namedPathOf, namesBare } from '../../../types/written/names/named-paths
 export function impliedBounds(
   checker: CheckerContext,
   module: ModuleId,
-  parameter: TypeParameter,
+  parameter: TypeBinder,
 ): TypeBounds {
   const tree = checker.inputs.treeOf(module);
   const pattern = casePatternOf(tree, parameter);
@@ -71,7 +68,7 @@ function boundsAt(
   checker: CheckerContext,
   module: ModuleId,
   node: NamedType,
-  parameter: TypeParameter,
+  parameter: TypeBinder,
 ): PlacedBounds {
   const stands = (argument: TypeNode | undefined) =>
     standsFor(checker, module, argument, parameter);
@@ -108,7 +105,7 @@ function boundsAt(
 }
 
 /** The pattern of the case whose pattern declares `parameter`; undefined elsewhere. */
-function casePatternOf(tree: SyntaxTree, parameter: TypeParameter): SyntaxNode | undefined {
+function casePatternOf(tree: SyntaxTree, parameter: TypeBinder): SyntaxNode | undefined {
   if (parentOf(tree, parameter)?.kind !== 'InferType') {
     return;
   }
@@ -131,7 +128,7 @@ function standsFor(
   checker: CheckerContext,
   module: ModuleId,
   node: TypeNode | undefined,
-  variable: TypeParameter,
+  variable: TypeBinder,
 ): boolean {
   return node?.kind === 'InferType'
     ? node.parameter === variable

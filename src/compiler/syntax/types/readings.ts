@@ -30,7 +30,7 @@ const writtenTypeKinds = {
   ParenthesizedType: true,
   FunctionType: true,
   RestType: true,
-  StructType: true,
+  Fields: true,
   ReferenceType: true,
   AnyType: true,
   UnionType: true,

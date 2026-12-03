@@ -28,6 +28,7 @@ import { directFunction } from '../../../../compiler/binder/function-names.ts';
 import type { Checker } from '../../../../compiler/checker/check.ts';
 import type { JoinedBody, TypeMembers } from '../../../../compiler/checker/surface/denotation.ts';
 import type { Type } from '../../../../compiler/checker/types/type/index.ts';
+import { nameDeclaredBy } from '../../../../compiler/syntax/declarations/associated-types.ts';
 import { chainStepOf } from '../../../../compiler/syntax/expressions/access/chains.ts';
 import type { MemberAccess } from '../../../../compiler/syntax/expressions/access/index.ts';
 import { qualifiedPath } from '../../../../compiler/syntax/expressions/access/index.ts';
@@ -204,7 +205,7 @@ function typeMembers(
   const { statics, variants, associatedTypes } = checker.lookup.accessibleMembersOf(module, type);
   const associated = associatedTypes.map(
     (declaration): Candidate => ({
-      name: declaration.name.text,
+      name: nameDeclaredBy(declaration).text,
       subject: { kind: 'entity', entity: boundTypeEntity(declaration) },
     }),
   );

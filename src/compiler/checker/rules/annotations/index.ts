@@ -30,13 +30,13 @@ import type { WellKnownDeclaration } from '../../../../foundation/language/well-
 import { sameItems } from '../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
-import type { Field } from '../../../syntax/declarations/fields.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { Declaration } from '../../../syntax/declarations/index.ts';
 import {
   type GenericDeclaration,
   isGenericDeclaration,
-} from '../../../syntax/declarations/type-parameters.ts';
+} from '../../../syntax/declarations/binders.ts';
+import { type DeclaringField, declaredFieldName } from '../../../syntax/declarations/fields.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { Declaration } from '../../../syntax/declarations/index.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Annotatable, Annotation } from '../../../syntax/items.ts';
 import type { Statement } from '../../../syntax/statements/index.ts';
@@ -265,7 +265,7 @@ export class Annotations implements AnnotationChecks {
       if (names.has(name) && declared !== undefined) {
         this.#seams.checker.report(
           declared.module,
-          checkerDiagnostics.jsonNameClash(declared.node.name.span, name),
+          checkerDiagnostics.jsonNameClash(declaredFieldName(declared.node).span, name),
         );
       }
       names.add(name);
@@ -314,7 +314,7 @@ export class Annotations implements AnnotationChecks {
     if (owner === undefined) {
       return undefined;
     }
-    const field = declaredFieldOf(checker, module, owner, node as Field);
+    const field = declaredFieldOf(checker, module, owner, node as DeclaringField);
     return field && { kind: 'field', field };
   }
 

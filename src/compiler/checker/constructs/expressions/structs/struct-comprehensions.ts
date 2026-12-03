@@ -72,7 +72,7 @@ function comprehensionPasses<Given>(
     checkedFieldPasses(context, node.header),
     (pass) => {
       const { visits } = pass;
-      if (node.header.kind === 'TypeParameter') {
+      if (node.header.kind === 'TypeBinder') {
         // The brackets name the pass's key, as its header does.
         context.recordWritten(node.key, pass.key);
       }

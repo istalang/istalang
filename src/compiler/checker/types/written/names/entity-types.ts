@@ -6,6 +6,7 @@
 import { isPrimitiveName } from '../../../../../foundation/language/primitives.ts';
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import type { Entity } from '../../../../binder/entities/index.ts';
+import { nameDeclaredBy } from '../../../../syntax/declarations/associated-types.ts';
 import type { TypeAliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { aliasedAs, type DeclaredAliasUse } from '../../type/alias-uses.ts';
@@ -43,7 +44,7 @@ export function typeOfEntity(
     case 'type': {
       const { declaration } = entity;
       switch (declaration.kind) {
-        case 'TypeParameter':
+        case 'TypeBinder':
           return parameterType(declaration);
         case 'TraitDeclaration':
         case 'RequiredAssociatedType':
@@ -105,7 +106,7 @@ function intrinsicType(
   entity: Extract<Entity, { kind: 'type' }>,
 ): Type | undefined {
   const { declaration } = entity;
-  const name = declaration.name.text;
+  const name = nameDeclaredBy(declaration).text;
   return isPrimitiveName(name) && checker.bindings.primitiveNamed(name) === entity
     ? primitiveType(name)
     : undefined;

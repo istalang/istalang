@@ -87,9 +87,10 @@ function* pendingBelow(key: OpenKey, view: SettlingView): Generator<OpenKey> {
   }
 }
 
-/** Expression placeholders include individual tuple elements. Declaration variables are fresh
- * only at core constructors, including named structs; indented values reach these after desugaring.
- * */
+/**
+ * Expression placeholders include individual tuple elements. Declaration variables are fresh only
+ * at core constructors, including named structs; indented values reach these after desugaring.
+ */
 export function constructionVariable(key: OpenKey | undefined): Variable | undefined {
   if (key?.kind !== 'Variable') {
     return undefined;

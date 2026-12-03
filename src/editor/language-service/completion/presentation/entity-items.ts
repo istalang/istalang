@@ -68,7 +68,7 @@ const typeKinds = {
   TypeAliasDeclaration: ['type', 'type'],
   AssociatedType: ['type', 'associated type'],
   RequiredAssociatedType: ['type', 'associated type'],
-  TypeParameter: ['typeParameter', 'type parameter'],
+  TypeBinder: ['typeParameter', 'type parameter'],
 } as const satisfies Record<
   Extract<Entity, { kind: 'type' }>['declaration']['kind'],
   readonly [CompletionKind, string]

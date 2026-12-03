@@ -25,7 +25,7 @@
  *   again while it is matched holds, as two unfoldings equal so far stay equal, so matching ends.
  */
 
-import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite } from '../../contexts/use-site.ts';
 import { unionOf } from '../../types/algebra/index.ts';
@@ -60,8 +60,8 @@ import { type Meets, structShortfall } from '../conformance/shortfalls/index.ts'
 /** A case's variables, and what they have bound so far. */
 interface Matching {
   readonly checker: CheckerContext;
-  readonly variables: ReadonlyMap<TypeParameter, InferVariable>;
-  readonly bound: Map<TypeParameter, Type>;
+  readonly variables: ReadonlyMap<TypeBinder, InferVariable>;
+  readonly bound: Map<TypeBinder, Type>;
   readonly meets: Meets;
   /** The pairs of types holding recursion being matched, which hold when met again. */
   readonly unfolding: UnfoldingPairs;
@@ -76,7 +76,7 @@ export function matchCase(
   pattern: CasePatternForm,
   variables: readonly InferVariable[],
   type: Type,
-): { readonly outcome: Answer; readonly bound: ReadonlyMap<TypeParameter, Type> } {
+): { readonly outcome: Answer; readonly bound: ReadonlyMap<TypeBinder, Type> } {
   const matching: Matching = {
     checker,
     variables: new Map(variables.map((variable) => [variable.parameter, variable])),
@@ -156,11 +156,8 @@ function matchType(matching: Matching, pattern: Type, type: Type): Answer {
   if (type.kind === 'error' || pattern.kind === 'error') {
     return yesAnswer;
   }
-  if (
-    pattern.kind === 'parameter' &&
-    matching.variables.has(pattern.declaration as TypeParameter)
-  ) {
-    return bindVariable(matching, pattern.declaration as TypeParameter, type);
+  if (pattern.kind === 'parameter' && matching.variables.has(pattern.declaration as TypeBinder)) {
+    return bindVariable(matching, pattern.declaration as TypeBinder, type);
   }
   if (awaitsInstantiation(type) || awaitsInstantiation(pattern)) {
     return sameNormalForm(pattern, type) ? yesAnswer : pendingAnswer;
@@ -256,11 +253,11 @@ function firstMatched(
 
 /** Whether `type` is a variable of the case, standing whole. */
 function isVariable(matching: Matching, type: Type): boolean {
-  return type.kind === 'parameter' && matching.variables.has(type.declaration as TypeParameter);
+  return type.kind === 'parameter' && matching.variables.has(type.declaration as TypeBinder);
 }
 
 /** A variable taking `type` whole, or, standing again, finding the part it bound there. */
-function bindVariable(matching: Matching, variable: TypeParameter, type: Type): Answer {
+function bindVariable(matching: Matching, variable: TypeBinder, type: Type): Answer {
   const bound = matching.bound.get(variable);
   if (bound === undefined) {
     matching.bound.set(variable, type);
@@ -339,7 +336,7 @@ function variableMeets(
 }
 
 function isCaseVariable(matching: Matching, key: OpenKey): boolean {
-  return matching.variables.has(key as TypeParameter);
+  return matching.variables.has(key as TypeBinder);
 }
 
 function mentionsVariable(matching: Matching, type: Type): boolean {

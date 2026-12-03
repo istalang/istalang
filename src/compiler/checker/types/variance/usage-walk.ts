@@ -6,8 +6,8 @@
  * making it invariant. variance.ts runs it to a fixpoint.
  */
 
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
-import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import {
   type RecursiveGraph,
   type RecursiveType,
@@ -23,14 +23,14 @@ import { composed, flipped, joined, type Usage } from '../type/variance-lattice.
 /** One walk over a declaration's parts, noting where each of its parameters is met. */
 export class UsageWalk {
   readonly usages: Usage[];
-  readonly #parameters: readonly TypeParameter[];
+  readonly #parameters: readonly TypeBinder[];
   readonly #variancesOf: (declaration: NominalDeclaration | TraitDeclaration) => readonly Usage[];
   readonly #awaitedOf: (type: Type) => AwaitedType | undefined;
   /** Each node of a recursive type is walked once per position it is met at. */
   readonly #walked = new Map<RecursiveGraph, Set<string>>();
 
   constructor(
-    parameters: readonly TypeParameter[],
+    parameters: readonly TypeBinder[],
     variancesOf: (declaration: NominalDeclaration | TraitDeclaration) => readonly Usage[],
     awaitedOf: (type: Type) => AwaitedType | undefined,
   ) {
@@ -71,7 +71,7 @@ export class UsageWalk {
   }
 
   #meet(parameter: TypeParameterType['declaration'], at: Variance): void {
-    const index = parameter.kind === 'TypeParameter' ? this.#parameters.indexOf(parameter) : -1;
+    const index = parameter.kind === 'TypeBinder' ? this.#parameters.indexOf(parameter) : -1;
     if (index >= 0) {
       this.usages[index] = joined(this.usages[index] ?? 'unused', at);
     }

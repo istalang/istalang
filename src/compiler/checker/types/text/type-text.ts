@@ -16,8 +16,8 @@
 
 import { selfType } from '../../../../foundation/language/well-known/index.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
-import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { RestPattern } from '../../../syntax/patterns/index.ts';
 import { modifiersText } from '../../../syntax/tokens/words/modifiers.ts';
 import { folded } from '../identity/folding.ts';
@@ -404,7 +404,7 @@ function keyedText(declaration: ParameterKey, within: Type | undefined, identity
       return selfType;
     case 'FieldHeader':
       return within === undefined ? 'keyof(…)' : typeText(within);
-    case 'TypeParameter':
+    case 'TypeBinder':
       return `${boundName(declaration)}${primesOf(declaration.name.text, identity)}`;
     case 'DefaultBody':
       return boundName(declaration.parameter);
@@ -435,7 +435,7 @@ function primesOf(name: string, parameter: object): string {
  * rest binds one for its keys unwritten, read as a mapped entry's conventional `F` (§11.3); a
  * recursive alias's placeholder reads as the alias.
  */
-function boundName(declaration: TypeParameter | RestPattern | TypeAliasDeclaration): string {
+function boundName(declaration: TypeBinder | RestPattern | TypeAliasDeclaration): string {
   return declaration.kind === 'RestPattern' ? 'F' : declaration.name.text;
 }
 

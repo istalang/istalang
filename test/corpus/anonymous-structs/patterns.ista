@@ -1,7 +1,8 @@
-# outcome: "7 anonymous struct 1 pixel 3"
-# A pattern may name an alias of an anonymous struct (§11.3): against a value of the anonymous struct it takes it apart;
-# against an `any` value it matches one whose own type is that anonymous struct, while a nominal value inside
-# keeps its own type, so the anonymous struct's pattern doesn't match it.
+# outcome: "7 shape 1 pixel 3"
+# A pattern may name an alias of an anonymous struct (§11.3): against a value of the anonymous
+# struct it takes it apart; against an `any` value it matches one whose own type is that anonymous
+# struct, while a nominal value inside keeps its own type, so the anonymous struct's pattern doesn't
+# match it.
 
 import * as runtime from '/std/runtime'
 

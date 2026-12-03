@@ -14,15 +14,12 @@
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
+import { isGenericDeclaration, typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import type {
   AliasDeclaration,
   TypeAliasDeclaration,
 } from '../../../../syntax/declarations/type-declarations.ts';
-import {
-  isGenericDeclaration,
-  type TypeParameter,
-  typeParametersOf,
-} from '../../../../syntax/declarations/type-parameters.ts';
 import { parentOf } from '../../../../syntax/tree/traversal.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
@@ -35,14 +32,14 @@ import {
 } from '../../../types/type/index.ts';
 
 /** What a body that may be recursive belongs to: an alias, or a type parameter's default. */
-export type BodyOwner = TypeAliasDeclaration | TypeParameter;
+export type BodyOwner = TypeAliasDeclaration | TypeBinder;
 
 /** What these units resolve a body of: an owner, or an associated type. */
-export type BodyHolder = AliasDeclaration | TypeParameter;
+export type BodyHolder = AliasDeclaration | TypeBinder;
 
 /** The body a recursive owner closes from: an alias's type, a parameter's default. */
 export function bodyNodeOf(owner: BodyOwner): TypeNode | undefined {
-  if (owner.kind === 'TypeParameter') {
+  if (owner.kind === 'TypeBinder') {
     return owner.defaultType;
   }
   return owner.type.kind === 'TypeMatch' ? undefined : owner.type;
@@ -57,10 +54,7 @@ export function moduleOfBody(checker: CheckerContext, holder: BodyHolder): Modul
 }
 
 /** The parameters a body is written over: an alias's own, a default's the ones before it. */
-export function ownParametersOf(
-  checker: CheckerContext,
-  owner: BodyOwner,
-): readonly TypeParameter[] {
+export function ownParametersOf(checker: CheckerContext, owner: BodyOwner): readonly TypeBinder[] {
   if (owner.kind === 'TypeAliasDeclaration') {
     return typeParametersOf(owner.typeParameters);
   }
@@ -72,11 +66,11 @@ export function ownParametersOf(
   return all.slice(0, Math.max(0, all.indexOf(owner)));
 }
 
-const defaultBodies = new WeakMap<TypeParameter, DefaultBody>();
+const defaultBodies = new WeakMap<TypeBinder, DefaultBody>();
 
 /** What a use of `owner` stands as while its group closes is keyed by, which nothing else holds. */
 export function placeholderKeyOf(owner: BodyOwner): ParameterKey {
-  return owner.kind === 'TypeParameter'
+  return owner.kind === 'TypeBinder'
     ? memo(defaultBodies, owner, () => ({ kind: 'DefaultBody', parameter: owner }))
     : owner;
 }
@@ -91,7 +85,7 @@ export function reportCycle(checker: CheckerContext, holder: BodyHolder): void {
   const { span, text } = holder.name;
   checker.report(
     moduleOfBody(checker, holder),
-    holder.kind === 'TypeParameter'
+    holder.kind === 'TypeBinder'
       ? checkerDiagnostics.defaultCycle(span, text)
       : checkerDiagnostics.aliasCycle(span, text),
   );
@@ -102,7 +96,7 @@ export function reportIrregular(checker: CheckerContext, owner: BodyOwner, named
   const { span, text } = owner.name;
   checker.report(
     moduleOfBody(checker, owner),
-    owner.kind === 'TypeParameter'
+    owner.kind === 'TypeBinder'
       ? checkerDiagnostics.irregularDefault(span, text, named)
       : checkerDiagnostics.irregularAlias(span, text, named),
   );

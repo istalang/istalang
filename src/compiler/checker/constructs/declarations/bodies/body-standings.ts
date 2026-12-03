@@ -11,7 +11,9 @@
  *   (recursive-bodies.ts), which nothing can be asked of.
  */
 
+import type { FieldsNode } from '../../../../syntax/types/conditions.ts';
 import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';
+import { writtenOperands } from '../../../types/written/written-conditions.ts';
 
 /** How a type stands where it is written: guarded or not, and whether it must be known first. */
 export interface Standing {
@@ -75,10 +77,8 @@ export function typeChildrenOf(
         ),
         ...(node.returnType === undefined ? [] : [node.returnType]),
       ]);
-    case 'StructType':
-      return guarded(
-        node.fields.flatMap((field) => (field.kind === 'Invalid' ? [] : [field.type])),
-      );
+    case 'Fields':
+      return guarded(node.entries.flatMap(entryTypesOf));
     case 'MemberType':
     case 'KeyofType':
       return blocking([node.owner]);
@@ -101,4 +101,16 @@ export function typeChildrenOf(
 /** `children`, each standing as `standing` says. */
 function standingAs(children: readonly TypeNode[], standing: Standing): readonly TypeChild[] {
   return children.map((child) => ({ child, ...standing }));
+}
+
+/** The types a field entry writes: its condition's operands, or a mapped entry's field type. */
+function entryTypesOf(entry: FieldsNode['entries'][number]): readonly TypeNode[] {
+  switch (entry.kind) {
+    case 'FieldEntry':
+      return writtenOperands(entry.condition);
+    case 'MappedField':
+      return [entry.type];
+    default:
+      return [];
+  }
 }

@@ -51,8 +51,9 @@ export function childrenOf(tree: TreeBodies, node: SyntaxNode): readonly SyntaxN
  */
 export function fieldChildrenOf(node: SyntaxNode): readonly SyntaxNode[] {
   return memo(fieldChildren, node, () => {
+    // A field holds a node, a list of them, or a list of lists (a condition's alternatives).
     const children = Object.values(node).flatMap((value: unknown) =>
-      (Array.isArray(value) ? value : [value]).filter(isNode),
+      [value].flat(2).filter(isNode),
     );
     const inSegment = (child: SyntaxNode) => child.span.segment === node.span.segment;
     return [

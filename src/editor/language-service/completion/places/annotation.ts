@@ -52,7 +52,7 @@ function annotationNames(cursor: Cursor, parsed: PlaceholderParse): readonly Can
     return [];
   }
   const holder = chain[itemIndex - 1];
-  if (holder?.kind === 'StructType') {
+  if (holder?.kind === 'Fields') {
     // An anonymous struct's field takes no annotation (§5.5).
     return [];
   }

@@ -8,10 +8,10 @@ import type { TypeNode } from '../types/index.ts';
 import type { FieldDeclaration } from '../types/structs.ts';
 import type { TypeMatch } from '../types/type-matches.ts';
 import type { AssociatedType, RequiredAssociatedType } from './associated-types.ts';
+import type { TypeParameters } from './binders.ts';
 import type { DeclaredField } from './fields.ts';
 import type { FunctionDeclaration } from './functions.ts';
 import type { Documented } from './index.ts';
-import type { TypeParameters } from './type-parameters.ts';
 
 export interface EnumDeclaration extends NodeOf<'EnumDeclaration'>, Annotatable, Documented {
   readonly name: Identifier;

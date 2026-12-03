@@ -42,7 +42,7 @@ describe('recursive type `match` uses under substitution', () => {
     const [parameter] = gen === undefined ? [] : checker.parametersOf(gen);
     const [typeParameter] = gen?.typeParameters ?? [];
     expect(parameter?.type.kind).toBe('recursive');
-    if (parameter?.type.kind !== 'recursive' || typeParameter?.kind !== 'TypeParameter') {
+    if (parameter?.type.kind !== 'recursive' || typeParameter?.kind !== 'TypeBinder') {
       return;
     }
     const rules = checker.typeRules;

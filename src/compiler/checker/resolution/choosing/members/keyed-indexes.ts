@@ -15,7 +15,7 @@
 import { isPrivate } from '../../../../../foundation/language/names/naming.ts';
 import { operatorFunctions } from '../../../../../foundation/language/well-known/implicit-calls.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
-import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
+import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { type Substitution, substitute } from '../../../types/parts/substitution.ts';
 import {
@@ -37,7 +37,7 @@ export interface KeyedIndex {
   /** String literal types, maybe beside a receiver's opaque other keys (`keys`). */
   readonly keys: Type;
   /** Its key's member parameter, and what its other type parameters are on the receiver. */
-  readonly key: TypeParameter;
+  readonly key: TypeBinder;
   readonly substitution: Substitution;
 }
 

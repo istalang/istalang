@@ -53,7 +53,7 @@ import {
   parseNegativeLiteral,
 } from './parts/literals.ts';
 import { namedTypeFrom, parseQualifiedName } from './parts/names.ts';
-import { parseCalledAnyType } from './parts/types/constraints.ts';
+import { parseCalledAnyType } from './parts/types/any-types.ts';
 import { type LeveledParselet, leveledGrammar } from './parts/types/levels.ts';
 import { afterStructKeyword } from './parts/types/structs.ts';
 import { type StartParselets, type WordParselets, wordParseletAt } from './word-parselets.ts';

@@ -8,10 +8,10 @@
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { AssociatedType } from '../../../syntax/declarations/associated-types.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { AliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
-import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { RestPattern } from '../../../syntax/patterns/index.ts';
-import type { StructType } from '../../../syntax/types/structs.ts';
+import type { FieldsNode } from '../../../syntax/types/conditions.ts';
 import type { RecursiveLabel } from './alias-uses.ts';
 import type {
   DifferenceType,
@@ -75,9 +75,9 @@ export interface KeysType extends WrittenThrough {
  */
 export interface MappedType extends WrittenThrough {
   readonly kind: 'mapped';
-  readonly origin: StructType | RestPattern;
+  readonly origin: FieldsNode | RestPattern;
   readonly named: readonly FieldMember[];
-  readonly parameter: TypeParameter | RestPattern;
+  readonly parameter: TypeBinder | RestPattern;
   readonly keys: Type;
   readonly value: Type;
 }

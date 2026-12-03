@@ -196,7 +196,7 @@ describe('annotations', () => {
   it('name a struct with type arguments, bare or before braces, and nothing else', () => {
     const text = lines('@Holds<T>', '@Keeps<(A, B)>{x: 1}', 'extern struct S<T>');
     expect(dumpClean('module', text)).toBe(
-      '(Module [(ExternStructDeclaration _ S [(TypeParameter _ T _ [] _)] [] [] [(Annotation (TypeApplication Holds [(NamedType [T] [])])) (Annotation (StructLiteral (NamedType [Keeps] [(TupleType [(NamedType [A] []) (NamedType [B] [])])]) [(FieldInitializer x 1)]))])])',
+      '(Module [(ExternStructDeclaration _ S [(TypeBinder _ T _ _)] [] [] [(Annotation (TypeApplication Holds [(NamedType [T] [])])) (Annotation (StructLiteral (NamedType [Keeps] [(TupleType [(NamedType [A] []) (NamedType [B] [])])]) [(FieldInitializer x 1)]))])])',
     );
     expect(reported('module', lines('@Holds<T>(1)', 'fn f(): 1'))).toEqual(
       reportedOnce(invalidAnnotation.code, 'Holds<T>(1)'),
@@ -205,7 +205,7 @@ describe('annotations', () => {
 
   it('read type arguments before their item on its line, which no comparison goes on with', () => {
     expect(dumpClean('module', 'struct S<T> { @Tag<T> a: T }')).toBe(
-      '(Module [(StructDeclaration S [(TypeParameter _ T _ [] _)] [(DeclaredField a (NamedType [T] []) _ [(Annotation (TypeApplication Tag [(NamedType [T] [])]))])] [])])',
+      '(Module [(StructDeclaration S [(TypeBinder _ T _ _)] [(DeclaredField a (NamedType [T] []) _ [(Annotation (TypeApplication Tag [(NamedType [T] [])]))])] [])])',
     );
     for (const item of ['fn f(): 1', 'ista fn f(): 1', 'async fn f(): 1']) {
       expect(reported('module', `@Tag<Int> ${item}`)).toEqual(reportedNothing);

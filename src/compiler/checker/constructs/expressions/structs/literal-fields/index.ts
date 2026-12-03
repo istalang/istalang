@@ -26,7 +26,7 @@
  *   every field, so a literal with one runs no default.
  */
 
-import { typeParametersOf } from '../../../../../syntax/declarations/type-parameters.ts';
+import { typeParametersOf } from '../../../../../syntax/declarations/binders.ts';
 import type { FieldsLiteral } from '../../../../../syntax/expressions/structs/index.ts';
 import type { BodyContext } from '../../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';

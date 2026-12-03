@@ -66,7 +66,7 @@ export function patternTypeOf(checker: Aliases, entity: Entity): PatternType {
   const declaration = entity.kind === 'type' ? entity.declaration : undefined;
   const isGeneric =
     declaration !== undefined &&
-    declaration.kind !== 'TypeParameter' &&
+    declaration.kind !== 'TypeBinder' &&
     declaration.kind !== 'TraitDeclaration' &&
     declaration.kind !== 'AssociatedType' &&
     declaration.kind !== 'RequiredAssociatedType' &&

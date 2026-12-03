@@ -29,7 +29,6 @@ import { parse, scan } from '../compiler/parser/parse.ts';
 import type { SyntaxNode, SyntaxTree } from '../compiler/syntax/tree/index.ts';
 import { spanIn } from '../compiler/syntax/tree/positions.ts';
 import { childrenOf, extentIn } from '../compiler/syntax/tree/traversal.ts';
-import type { AnyGroupings } from '../compiler/syntax/types/constraints.ts';
 import { handlerOf } from '../foundation/structures/kind-table.ts';
 import { memo } from '../foundation/structures/memo/index.ts';
 import { lastIndexAtMost } from '../foundation/structures/sorted.ts';
@@ -201,17 +200,18 @@ function isFormattingDisabled(tree: SyntaxTree): boolean {
   );
 }
 
-const noGroupings: AnyGroupings = new Map();
+/** What formatting knows of a tree nobody checked: no bare `any`'s grouping. */
+const uncheckedFacts: FormattingFacts = { anyGroupings: new Map() };
 
 /**
  * `tree`'s canonical text; undefined when it has syntax diagnostics, which are the reason. A bare
- * `any` whose grouping `anyGroupings` lacks keeps its names as written (§8.3).
+ * `any` whose grouping `facts` lacks keeps its names as written (§8.3).
  */
 export function formatTree(
   tree: SyntaxTree,
-  anyGroupings: AnyGroupings = noGroupings,
+  facts: FormattingFacts = uncheckedFacts,
 ): string | undefined {
-  return formattedWithin(tree, printWidth, { anyGroupings });
+  return formattedWithin(tree, printWidth, facts);
 }
 
 /** `tree` formatted with its lines kept within `width`; undefined with syntax diagnostics. */
@@ -248,9 +248,9 @@ function formattedWithin(
  */
 export function formatModule(
   tree: SyntaxTree,
-  anyGroupings: AnyGroupings = noGroupings,
+  facts: FormattingFacts = uncheckedFacts,
 ): string | undefined {
-  return formatCheckedModule(tree, () => ({ anyGroupings }));
+  return formatCheckedModule(tree, () => facts);
 }
 
 /** Print the original tree with its checked spellings. A disabled or malformed source needs no semantic lookup. */
@@ -290,5 +290,5 @@ export function formatText(text: string): string | undefined {
  */
 export function formatTextWithin(text: string, width: number): string | undefined {
   const source = createSourceText('shown.ista', text);
-  return formattedWithin(parse(source, scan(source)), width, { anyGroupings: noGroupings });
+  return formattedWithin(parse(source, scan(source)), width, uncheckedFacts);
 }

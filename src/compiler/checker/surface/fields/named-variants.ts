@@ -6,9 +6,9 @@
  */
 
 import { boundTypeEntity, type VariantEntity } from '../../../binder/entities/types.ts';
+import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import { constructedVariant } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import { typeParametersOf } from '../../../syntax/declarations/type-parameters.ts';
 import { calledName } from '../../../syntax/expressions/calls/readings.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Checker } from '../../check.ts';

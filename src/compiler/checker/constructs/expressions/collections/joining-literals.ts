@@ -13,11 +13,8 @@
 
 import type { WellKnownDeclaration } from '../../../../../foundation/language/well-known/index.ts';
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
-import type {
-  GenericDeclaration,
-  TypeParameter,
-} from '../../../../syntax/declarations/type-parameters.ts';
-import { typeParametersOf } from '../../../../syntax/declarations/type-parameters.ts';
+import type { GenericDeclaration, TypeBinder } from '../../../../syntax/declarations/binders.ts';
+import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import type { ArrayLiteral, MapLiteral } from '../../../../syntax/expressions/collections.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';
@@ -177,7 +174,7 @@ function joinedCollection(
   const generic = checker.wellKnownType(declaration);
   const owner: GenericDeclaration | undefined =
     generic?.kind === 'nominal' ? generic.entity.declaration : undefined;
-  const parameters: readonly TypeParameter[] =
+  const parameters: readonly TypeBinder[] =
     owner === undefined ? [] : typeParametersOf(owner.typeParameters);
   if (owner === undefined || parameters.length !== items.length) {
     return agree(items.map((each) => each.map(({ produced }) => produced)));
@@ -264,7 +261,7 @@ function agreeOnNone(context: BodyContext, items: readonly Item[]): boolean {
  */
 function itemsSettling(
   checker: CheckerContext,
-  parameters: readonly TypeParameter[],
+  parameters: readonly TypeBinder[],
   items: readonly (readonly Item[])[],
 ): Settling {
   const declared = settlingOf(checker, parameters);

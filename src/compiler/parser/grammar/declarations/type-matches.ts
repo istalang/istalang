@@ -2,8 +2,9 @@
  * What an alias or an associated type stands for (§5.2, §4.6): a type, or a type `match`, whose
  * cases follow layout as a `match` expression's do (grammar/layout/bodies.ts).
  *
- * - A case's pattern is `_`, a struct constraint at `struct` (never the anonymous struct `struct {
- *   … }` spells, which `{ … }` writes in a case), or a type, which may hold `infer` anywhere.
+ * - A case's pattern is `_`, or a condition of one bare operand: shape braces at `struct` (never
+ *   the anonymous struct `struct { … }` spells, which `{ … }` writes in a case), or a type, which
+ *   may hold `infer` anywhere.
  * - A case's type stands after its `:`, on the same line or indented below, as one body item:
  *   a second type there is reported, since a case gives one type.
  */
@@ -13,13 +14,13 @@ import type { AliasBody } from '../../../syntax/declarations/type-declarations.t
 import type { WildcardPattern } from '../../../syntax/patterns/index.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
-import type { CasePattern, TypeCase, TypeMatch } from '../../../syntax/types/type-matches.ts';
+import type { TypeCase, TypeMatch } from '../../../syntax/types/type-matches.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import type { Parser } from '../../parser.ts';
 import { parseBody } from '../layout/bodies.ts';
 import type { ItemRules } from '../layout/index.ts';
 import { parseCase } from '../parts/bodies/cases.ts';
-import { parseStructConstraint } from '../parts/types/constraints.ts';
+import { parseCondition, parseShapeBraces } from '../parts/types/conditions.ts';
 
 /** The body after an alias's or associated type's `=`: a type `match` at `match`, else a type. */
 export function parseAliasBody(parser: Parser): AliasBody {
@@ -51,8 +52,8 @@ function parseTypeCase(parser: Parser): TypeCase | Invalid {
   });
 }
 
-/** `_`, a struct constraint at `struct`, or a type. */
-function parseCasePattern(parser: Parser): CasePattern {
+/** `_`, or a condition: shape braces at `struct`, or a type. */
+function parseCasePattern(parser: Parser): TypeCase['pattern'] {
   const { cursor } = parser;
   if (cursor.at('identifier') && isUnnamed(parser.textOf(cursor.token))) {
     const wildcard: WildcardPattern = {
@@ -61,7 +62,11 @@ function parseCasePattern(parser: Parser): CasePattern {
     };
     return wildcard;
   }
-  return cursor.at('struct') ? parseStructConstraint(parser) : parser.type();
+  return parseCondition(parser, { bare: parseCaseOperand });
+}
+
+function parseCaseOperand(parser: Parser): TypeNode {
+  return parser.cursor.at('struct') ? parseShapeBraces(parser) : parser.type();
 }
 
 const typeCaseRules: ItemRules<TypeCase> = {

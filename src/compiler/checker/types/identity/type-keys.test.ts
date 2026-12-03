@@ -64,9 +64,10 @@ function built(spine: Spine, nodes: readonly Type[]): Type {
     case 'union':
       return { kind: 'union', members: spine.parts.map((part) => built(part, nodes)) };
     case 'anonymousStruct':
-      return anonymousStructType({ kind: 'StructType', span: handMadeSpan(0), fields: [] }, [
-        { name: 'a', type: built(spine.part, nodes) },
-      ]);
+      return anonymousStructType(
+        { kind: 'Fields', span: handMadeSpan(0), isStruct: false, entries: [] },
+        [{ name: 'a', type: built(spine.part, nodes) }],
+      );
     default:
       return { kind: 'nominal', entity: box, arguments: [built(spine.part, nodes)] };
   }

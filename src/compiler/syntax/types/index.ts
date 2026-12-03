@@ -10,20 +10,21 @@
  * has its own file beside this one: algebra, structs, constraints, type matches, and readings.
  */
 
-import type { TypeParameter } from '../declarations/type-parameters.ts';
+import type { TypeBinder } from '../declarations/binders.ts';
 import type { Literal } from '../expressions/literals/literals.ts';
 import type { Unary } from '../expressions/operators/nodes.ts';
 import type { FunctionQualifiers } from '../tokens/words/qualifiers.ts';
 import type { Identifier, Invalid, Missing, NodeOf, QualifiedName } from '../tree/node.ts';
 import type { DifferenceType, MeetType, UnionType } from './algebra.ts';
+import type { AnyType } from './any-types.ts';
 import type {
-  AnyType,
-  FieldConstraintEntry,
-  FieldTypeEntry,
+  ConditionNode,
+  ConditionPartNode,
+  FieldEntry,
+  FieldsNode,
   OtherFields,
-  StructConstraint,
-} from './constraints.ts';
-import type { FieldDeclaration, MappedField, StructType } from './structs.ts';
+} from './conditions.ts';
+import type { FieldDeclaration, MappedField } from './structs.ts';
 import type { TypeCase, TypeMatch } from './type-matches.ts';
 
 export interface NamedType extends NodeOf<'NamedType'> {
@@ -101,7 +102,7 @@ export type TypeNode =
   | TupleType
   | ParenthesizedType
   | FunctionType
-  | StructType
+  | FieldsNode
   | ReferenceType
   | AnyType
   | UnionType
@@ -126,22 +127,22 @@ interface MemberType extends NodeOf<'MemberType'> {
 
 /**
  * `infer T`, `infer T is C` in a type `match` case's pattern (§4.6): a new type variable, bound to
- * the part of the subject standing there and visible in the case's type. `T` is a TypeParameter
+ * the part of the subject standing there and visible in the case's type. `T` is a TypeBinder
  * node, so it is a type parameter like any other; `infer` is contextual (§2.2). Written anywhere
  * else it is a compile error.
  */
 export interface InferType extends NodeOf<'InferType'> {
-  readonly parameter: TypeParameter;
+  readonly parameter: TypeBinder;
 }
 
-/** Nodes that occur only as parts of a type or a constraint. */
+/** Nodes that occur only as parts of a type or a condition. */
 export type TypePart =
   | TypeMatch
   | TypeCase
   | FieldDeclaration
   | MappedField
   | RestType
-  | StructConstraint
-  | OtherFields
-  | FieldTypeEntry
-  | FieldConstraintEntry;
+  | ConditionNode
+  | ConditionPartNode
+  | FieldEntry
+  | OtherFields;

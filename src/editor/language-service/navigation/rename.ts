@@ -29,14 +29,17 @@ import { conventionOf } from '../../../compiler/binder/entities/index.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import { isStdModule, programModule } from '../../../compiler/program/modules.ts';
 import type { Program } from '../../../compiler/program/program.ts';
+import { nameDeclaredBy } from '../../../compiler/syntax/declarations/associated-types.ts';
 import type { Field } from '../../../compiler/syntax/declarations/fields.ts';
 import { formOf } from '../../../compiler/syntax/expressions/indented-values/forms.ts';
 import type { IndentedEntry } from '../../../compiler/syntax/expressions/indented-values/index.ts';
 import type { FieldsLiteral } from '../../../compiler/syntax/expressions/structs/index.ts';
 import { spellsName } from '../../../compiler/syntax/tokens/lexical/characters.ts';
-import type { SyntaxNode } from '../../../compiler/syntax/tree/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import type { Invalid } from '../../../compiler/syntax/tree/node.ts';
 import { childrenOf, nodesUnder, parentOf } from '../../../compiler/syntax/tree/traversal.ts';
+import { fieldsKindOf } from '../../../compiler/syntax/types/conditions.ts';
+import { structTypeFieldsOf } from '../../../compiler/syntax/types/structs.ts';
 import {
   bindsInPattern,
   type Convention,
@@ -244,14 +247,14 @@ function namesCalledByName(program: Program): ReadonlySet<string> {
           ...tree.root.items.flatMap((item) =>
             item.kind === 'TraitDeclaration'
               ? item.members.flatMap((member) =>
-                  member.kind === 'Invalid' ? [] : [member.name.text],
+                  member.kind === 'Invalid' ? [] : [nameDeclaredBy(member).text],
                 )
               : [],
           ),
           ...nodesUnder(tree, tree.root).flatMap((node) =>
-            node.kind === 'StructConstraint'
+            node.kind === 'Fields' && fieldsKindOf(tree, node) === 'shape'
               ? node.entries.flatMap((entry) =>
-                  entry.kind !== 'Invalid' && entry.field.kind === 'Identifier'
+                  entry.kind === 'FieldEntry' && entry.field.kind === 'Identifier'
                     ? [entry.field.text]
                     : [],
                 )
@@ -273,7 +276,7 @@ function sharesAnonymousStruct(program: Program, at: NamePlace): boolean {
   const { tree } = programModule(program, at.module);
   const field = parentOf(tree, at.name);
   const holder = field === undefined ? undefined : parentOf(tree, field);
-  if (holder?.kind === 'StructType') {
+  if (holder?.kind === 'Fields' && fieldsKindOf(tree, holder) === 'structType') {
     return true;
   }
   if (holder?.kind !== 'StructDeclaration' && holder?.kind !== 'SharedStructDeclaration') {
@@ -285,21 +288,24 @@ function sharesAnonymousStruct(program: Program, at: NamePlace): boolean {
     : (writers?.anonymousStructs ?? 0) > 1 || (writers?.structs ?? 0) > 0;
 }
 
-/**
- * How many of a program's writers have one set of field names: anonymousStructs, and struct
- * declarations.
- */
+/** How many of a program's writers have one set of field names: anonymous structs, and structs. */
 interface Writers {
   anonymousStructs: number;
   structs: number;
+}
+
+/** One writer's field names as a key, and which count it adds to. */
+interface Writer {
+  readonly key: string;
+  readonly kind: keyof Writers;
 }
 
 const writersByProgram = new WeakMap<Program, ReadonlyMap<string, Writers>>();
 
 /**
  * The writers of each set of field names in a program, by its key: `{…}` types, `struct{…}`
- * literals and indented values of names naming no type (§3.2), and shared structs as
- * anonymousStructs, struct declarations apart.
+ * literals and indented values of names naming no type (§3.2), and shared structs as anonymous
+ * structs, struct declarations apart.
  */
 function anonymousStructWriters(program: Program): ReadonlyMap<string, Writers> {
   return memo(writersByProgram, program, () => {
@@ -307,7 +313,7 @@ function anonymousStructWriters(program: Program): ReadonlyMap<string, Writers> 
     for (const { tree } of program.modules.values()) {
       const pending: SyntaxNode[] = [tree.root];
       for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
-        const writer = writerOf(node);
+        const writer = writerOf(tree, node);
         if (writer !== undefined) {
           memo(writers, writer.key, () => ({ anonymousStructs: 0, structs: 0 }))[writer.kind] += 1;
         }
@@ -318,17 +324,17 @@ function anonymousStructWriters(program: Program): ReadonlyMap<string, Writers> 
   });
 }
 
-/**
- * The field names `node` writes an anonymous struct or a struct declaration with, as a key; else
- * undefined.
- */
-function writerOf(node: SyntaxNode): { key: string; kind: keyof Writers } | undefined {
+/** The field names `node` writes an anonymous struct or a struct with, as a key; else undefined. */
+function writerOf(tree: SyntaxTree, node: SyntaxNode): Writer | undefined {
   switch (node.kind) {
-    case 'StructType': {
-      const named = node.fields.filter((field) => field.kind !== 'MappedField');
-      return named.length === node.fields.length
-        ? { key: fieldsKey(named), kind: 'anonymousStructs' }
-        : undefined;
+    case 'Fields': {
+      const isMapped = node.entries.some((entry) => entry.kind === 'MappedField');
+      return isMapped || fieldsKindOf(tree, node) !== 'structType'
+        ? undefined
+        : {
+            key: namesKey(structTypeFieldsOf(node).map(({ name }) => name.text)),
+            kind: 'anonymousStructs',
+          };
     }
     case 'SharedStructDeclaration':
       return { key: fieldsKey(node.fields), kind: 'anonymousStructs' };
@@ -345,15 +351,10 @@ function writerOf(node: SyntaxNode): { key: string; kind: keyof Writers } | unde
   }
 }
 
-/**
- * The anonymous struct the items of a `struct{…}` literal, or of an indented value of names, write.
- */
+/** The anonymous struct the items of a `struct{…}` literal, or of an indented value, write. */
 function anonymousStructLiteralWriter(
   items: readonly (FieldsLiteral['items'][number] | IndentedEntry)[],
-): {
-  key: string;
-  kind: keyof Writers;
-} {
+): Writer {
   const named = items.flatMap((item) => (item.kind === 'FieldInitializer' ? [item.name.text] : []));
   return { key: namesKey(named), kind: 'anonymousStructs' };
 }

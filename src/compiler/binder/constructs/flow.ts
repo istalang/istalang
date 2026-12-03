@@ -27,6 +27,7 @@ import { endOf } from '../../syntax/tree/span-order.ts';
 import { typeEntity } from '../entities/types.ts';
 import type { LocalBinder } from '../module/local-binder.ts';
 import { Scope } from '../module/scope.ts';
+import { bindTypeBinder } from './types.ts';
 
 type Body = (scope: Scope) => void;
 
@@ -139,10 +140,8 @@ export function underLoop(
  */
 export function underFields(binder: LocalBinder, node: OverFields, scope: Scope, body: Body): void {
   const { header } = node;
-  if (header.kind === 'TypeParameter') {
-    if (header.memberOf !== undefined) {
-      binder.walk.type(binder, header.memberOf, scope);
-    }
+  if (header.kind === 'TypeBinder') {
+    bindTypeBinder(binder, header, scope);
     const define = (variables: Scope) => {
       binder.declare(variables, header.name, typeEntity(binder.module, header), {
         convention: 'type',
@@ -170,7 +169,7 @@ function bindingsStartOf(node: Binding): AnchoredSpan {
     case 'FieldLoop':
     case 'FieldComprehension':
     case 'StructComprehension':
-      return endOf((node.header.kind === 'TypeParameter' ? node.header : node.header.subject).span);
+      return endOf((node.header.kind === 'TypeBinder' ? node.header : node.header.subject).span);
     default:
       return endOf(node.iterable.span);
   }

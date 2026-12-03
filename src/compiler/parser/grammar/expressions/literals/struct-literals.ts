@@ -122,7 +122,6 @@ function parseItem(parser: Parser): FieldsLiteral['items'][number] {
 export function parseStructComprehension(parser: Parser): StructComprehension {
   const { start } = parser.cursor.advance().span;
   const targets = parseTargets(parser);
-  parser.expect('in');
   const header = parseFieldLoopHeaderAfter(parser, start, targets);
   parser.expect(':');
   parser.expect('[');

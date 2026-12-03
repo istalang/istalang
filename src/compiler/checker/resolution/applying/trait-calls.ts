@@ -11,8 +11,8 @@
  */
 
 import { directFunction } from '../../../binder/function-names.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite, type UseSite } from '../../contexts/use-site.ts';
 import type { MembersRequirement } from '../../surface/calls/call-requirements.ts';
@@ -61,7 +61,7 @@ export function metThroughTraits(
 function mayMeetThroughMembers(
   site: UseSite,
   origin: MembersRequirement,
-  inferred: readonly TypeParameter[],
+  inferred: readonly TypeBinder[],
 ): boolean {
   const anyArguments = new Map(inferred.map((parameter) => [parameter, errorType] as const));
   const through = substituteAny(origin.through, anyArguments, site.checker.typeRules);
@@ -105,7 +105,7 @@ type ClosedTraitCall =
 export function closedThroughMembers(
   site: UseSite,
   candidate: Candidate,
-  inferred: readonly TypeParameter[],
+  inferred: readonly TypeBinder[],
   instantiation: ChosenInstantiation,
 ): ClosedTraitCall | undefined {
   const { declaration } = candidate;

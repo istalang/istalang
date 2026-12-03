@@ -3,7 +3,7 @@
  * may end in a rest, `...A`), anonymous structs (mapped ones too, grammar/parts/types/structs.ts),
  * `any(X)`, `&T`, unions, meets and differences, literal types, associated types
  * (`Field<Int>.Data`), key types (`keyof(S)`, `S[K]`) and a type `match` case's type variables
- * (`infer T`). What follows `is` is grammar/parts/types/constraints.ts's.
+ * (`infer T`). What follows `is` is grammar/parts/types/conditions.ts's.
  *
  * Operators bind at four levels, as patterns' do (grammar/parts/types/levels.ts), loosest first:
  * `|` between a union's members, `&` between a meet's parts, `-`, grouping to the left, then the
@@ -32,7 +32,6 @@
  * returns unit, as `Setup<E> = async fn(async fn(E))` in §18 shows.
  */
 
-import type { TypeParameter } from '../../syntax/declarations/type-parameters.ts';
 import { spreadOpener } from '../../syntax/expressions/collections.ts';
 import { headForms } from '../../syntax/tokens/words/head-forms.ts';
 import { qualifiersOf } from '../../syntax/tokens/words/qualifiers.ts';
@@ -53,12 +52,8 @@ import { parseDelimited, parseEnclosed, parseGroup } from './layout/lists.ts';
 import { headAhead, parseHead } from './parts/heads.ts';
 import { type Negatable, parseLiteral, parseNegativeLiteral } from './parts/literals.ts';
 import { namedTypeFrom, parseQualifiedName } from './parts/names.ts';
-import {
-  parseCalledAnyType,
-  parseConstraints,
-  parseStructConstraint,
-  traitOnly,
-} from './parts/types/constraints.ts';
+import { parseCalledAnyType, traitOnly } from './parts/types/any-types.ts';
+import { type BinderSite, parseShapeBraces, parseTypeBinder } from './parts/types/conditions.ts';
 import { type LeveledParselet, leveledGrammar } from './parts/types/levels.ts';
 import { parseOperands } from './parts/types/operands.ts';
 import { afterStructKeyword, parseFieldEntries } from './parts/types/structs.ts';
@@ -241,24 +236,20 @@ function parseKeyofType(parser: Parser): TypeNode {
   return { kind: 'KeyofType', span: parser.spanFrom(start), form: 'call', owner };
 }
 
+/** `infer T`'s variable: a type binder, bounded after `is` as a type parameter is. */
+const inferVariable: BinderSite = {
+  named: 'a type variable',
+  isParameter: false,
+  spelling: 'bounds',
+};
+
 /**
- * `infer T`, or `infer T is C & D`, at `infer` (§4.6): its variable is a type parameter, whose
- * constraints are read as any type parameter's are. Where it may stand is the checker's to judge.
+ * `infer T`, or `infer T is C & D`, at `infer` (§4.6): its variable is a type binder. Where it may
+ * stand is the checker's to judge.
  */
 function parseInferType(parser: Parser): TypeNode {
   const { start } = parser.cursor.advance().span;
-  const name = parser.identifier('a type variable');
-  const constraints = parser.cursor.eat('is') === undefined ? [] : parseConstraints(parser);
-  const parameter: TypeParameter = {
-    kind: 'TypeParameter',
-    variance: undefined,
-    span: parser.spanFrom(parser.startOf(name)),
-    isPack: false,
-    name,
-    memberOf: undefined,
-    constraints,
-    defaultType: undefined,
-  };
+  const parameter = parseTypeBinder(parser, inferVariable);
   return { kind: 'InferType', span: parser.spanFrom(start), parameter };
 }
 
@@ -343,14 +334,14 @@ function joinedName(parser: Parser): TypeNode | undefined {
 }
 
 /**
- * The first trait a bare `any` takes. A struct constraint there is read whole, so recovery goes on
- * past it, then reported as one inside `any(…)` is (`traitOnly`).
+ * The first trait a bare `any` takes. Shape braces there are read whole, so recovery goes on past
+ * them, then reported as inside `any(…)` (`traitOnly`).
  */
 function parseAnyTrait(parser: Parser): TypeNode {
   return traitOnly(
     parser,
     parser.cursor.at('struct')
-      ? parseStructConstraint(parser)
+      ? parseShapeBraces(parser)
       : withUnitPostfixes(parser, parseNamedType(parser)),
   );
 }
@@ -387,9 +378,10 @@ function unitPostfixAt(parser: Parser): LeveledParselet<TypeLevel, TypeNode> | u
 /** `{ a: A, b: B }`, or the same after `struct`. */
 function parseStructType(parser: Parser): TypeNode {
   const { start } = parser.cursor.token.span;
+  const isStruct = parser.cursor.at('struct');
   return afterStructKeyword(parser, () => {
-    const fields = parseFieldEntries(parser).value;
-    return { kind: 'StructType', span: parser.spanFrom(start), fields };
+    const entries = parseFieldEntries(parser).value;
+    return { kind: 'Fields', span: parser.spanFrom(start), isStruct, entries };
   });
 }
 

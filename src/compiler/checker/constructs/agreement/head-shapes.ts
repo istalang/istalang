@@ -18,7 +18,7 @@
  *   which the instance couldn't link.
  */
 
-import { typeParametersOf } from '../../../syntax/declarations/type-parameters.ts';
+import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { InScope } from '../../contexts/body/scopes.ts';

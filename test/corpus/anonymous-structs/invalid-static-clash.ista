@@ -1,7 +1,8 @@
-# error: 5105 at 9:9
-# error: 5105 at 13:7
-# Static functions on an alias are its type's (§6.2, §4.6): declared through an alias of an anonymous struct or
-# of a struct, they clash with those declared through the type itself or another alias of it.
+# error: 5105 at 10:9
+# error: 5105 at 14:7
+# Static functions on an alias are its type's (§6.2, §4.6): declared through an alias of an
+# anonymous struct or of a struct, they clash with those declared through the type itself or another
+# alias of it.
 
 type Point = { x: Int, y: Int }
 type Spot = { y: Int, x: Int }

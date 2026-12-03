@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseText } from '../compiler/parser/parse.test-kit.ts';
 import { nodesUnder } from '../compiler/syntax/tree/traversal.ts';
-import type { AnyType } from '../compiler/syntax/types/constraints.ts';
+import type { AnyType } from '../compiler/syntax/types/any-types.ts';
 import { lines, roundTripOf } from './format.test-kit.ts';
 import { formatText, formatTree } from './format.ts';
 
@@ -50,7 +50,7 @@ describe('the bare forms', () => {
     const bare = nodesUnder(tree, tree.root).filter(
       (node): node is AnyType => node.kind === 'AnyType' && node.form === 'bare',
     );
-    return formatTree(tree, new Map(bare.map((node) => [node, taken])));
+    return formatTree(tree, { anyGroupings: new Map(bare.map((node) => [node, taken])) });
   }
 
   it.each([

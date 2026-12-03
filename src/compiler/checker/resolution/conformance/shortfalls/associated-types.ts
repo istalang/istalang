@@ -38,7 +38,7 @@ export function associatedShortfall(
 ): string | undefined {
   const substitution = constraintSubstitution(constraint, type);
   for (const requirement of requiredAssociatedTypes(constraint.trait)) {
-    const name = requirement.name.text;
+    const name = requirement.binder.name.text;
     if (type.kind === 'union') {
       return `an associated type '${name}', which a union never has, each member having its own`;
     }
@@ -77,7 +77,7 @@ function boundShortfall(
   const union =
     bounds.memberOf === undefined ? undefined : substitute(bounds.memberOf, substitution, rules);
   if (union !== undefined && !isOneMember(union, associated, checker.fitting.memberUnionOf)) {
-    return `its associated type '${requirement.name.text}' (${typeText(associated)}) to be one member of ${typeText(union)}`;
+    return `its associated type '${requirement.binder.name.text}' (${typeText(associated)}) to be one member of ${typeText(union)}`;
   }
   const unmet = bounds.traits.find(
     (bound) => !meets(associated, substituteConstraint(bound, substitution, rules)),
@@ -91,7 +91,7 @@ function boundShortfall(
   ) {
     return;
   }
-  const needed = `its associated type '${requirement.name.text}' (${typeText(associated)}) to be ${constraintSetText(bounds)}`;
+  const needed = `its associated type '${requirement.binder.name.text}' (${typeText(associated)}) to be ${constraintSetText(bounds)}`;
   // The kind bound is most often one nobody wrote (§8.2), so the way to widen it is named.
   return unmet !== undefined && isSimpleKindBound(checker, unmet)
     ? `${needed}; an associated type holds only simple data unless its bound allows more, as 'DataKind<"live" | "simple">' does`

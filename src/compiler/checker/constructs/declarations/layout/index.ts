@@ -32,7 +32,7 @@ import {
   writtenFieldGroupOf,
   writtenFieldGroups,
 } from '../../../../syntax/declarations/field-defaults.ts';
-import type { DeclaredField, Field } from '../../../../syntax/declarations/fields.ts';
+import type { DeclaredField, DeclaringField } from '../../../../syntax/declarations/fields.ts';
 import { validFields } from '../../../../syntax/declarations/fields.ts';
 import type { DeclaredStruct } from '../../../../syntax/declarations/structs.ts';
 import type { EnumDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
@@ -312,7 +312,7 @@ export class Layouts {
   }
 
   /** Whether `field` of `declaration` makes its instantiations endless, cut where it is read. */
-  isEndlessField(declaration: FieldedDeclaration, field: Field): boolean {
+  isEndlessField(declaration: FieldedDeclaration, field: DeclaringField): boolean {
     return this.#expansion.isEndless(declaration, field);
   }
 

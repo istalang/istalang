@@ -11,7 +11,7 @@
 import type { Literal } from '../expressions/literals/literals.ts';
 import type { Unary } from '../expressions/operators/nodes.ts';
 import type { Identifier, Invalid, Missing, NodeOf, QualifiedName } from '../tree/node.ts';
-import type { AnyType } from '../types/constraints.ts';
+import type { AnyType } from '../types/any-types.ts';
 import type { TypeNode } from '../types/index.ts';
 import type {
   BindFieldPattern,

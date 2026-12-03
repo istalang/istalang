@@ -253,7 +253,7 @@ function declaringNameOf(
   checker: Pick<CheckerContext, 'moduleOf' | 'inputs'>,
   parameter: ParameterKey,
 ): string {
-  if (parameter.kind !== 'TypeParameter') {
+  if (parameter.kind !== 'TypeBinder') {
     return 'name' in parameter ? parameter.name.text : parameter.kind;
   }
   const owner = parentOf(checker.inputs.treeOf(checker.moduleOf(parameter)), parameter);

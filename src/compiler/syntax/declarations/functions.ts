@@ -10,8 +10,8 @@ import type { FunctionQualifiers } from '../tokens/words/qualifiers.ts';
 import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
 import { type AnchoredSpan, spanAcross } from '../tree/positions.ts';
 import type { NamedType, TypeNode } from '../types/index.ts';
+import type { TypeParameters } from './binders.ts';
 import type { Documented, Module } from './index.ts';
-import type { TypeParameters } from './type-parameters.ts';
 
 /**
  * A function: top-level, local, a trait's requirement, or extern. `owner` is the type a static

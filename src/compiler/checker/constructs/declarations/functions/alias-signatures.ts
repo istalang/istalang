@@ -1,11 +1,9 @@
 /** An alias matches by resolved types. Positional renaming aligns type parameters before bounds, marks or slots are compared. */
 
+import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
+import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import { isMethod } from '../../../../syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import {
-  type TypeParameter,
-  typeParametersOf,
-} from '../../../../syntax/declarations/type-parameters.ts';
 import { awaits } from '../../../../syntax/tokens/words/qualifiers.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
@@ -65,8 +63,8 @@ export function sameAliasSignature(
 
 function sameBounds(
   checker: CheckerContext,
-  alias: TypeParameter,
-  target: TypeParameter,
+  alias: TypeBinder,
+  target: TypeBinder,
   rename: Substitution,
 ): boolean {
   const { typeRules } = checker;

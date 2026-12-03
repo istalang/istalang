@@ -32,18 +32,16 @@ import type { EntryTable } from '../../../../../foundation/structures/memo/entri
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import { namesTypeParameter } from '../../../../binder/entities/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
+import { isGenericDeclaration, typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import type { TypeAliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
-import {
-  isGenericDeclaration,
-  type TypeParameter,
-  typeParametersOf,
-} from '../../../../syntax/declarations/type-parameters.ts';
 import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';
 import type { TypeMatch } from '../../../../syntax/types/type-matches.ts';
 import { inferTypesIn } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { isMatchAlias } from '../../../types/type/computed-types.ts';
 import { namedPathOf, namesBare } from '../../../types/written/names/named-paths.ts';
+import { writtenPattern } from '../../../types/written/written-conditions.ts';
 import { type BodyReference, componentThrough } from './body-cycles.ts';
 import {
   type BodyOwner,
@@ -284,11 +282,12 @@ export class BodyRecursions {
    * How `parameter` stands in the type `match` `body`: known first where a case inspects the
    * subject holding it; else as every case's type uses it, or what the case infers from it whole.
    */
-  #matchStanding(module: ModuleId, body: TypeMatch, parameter: TypeParameter): Standing {
+  #matchStanding(module: ModuleId, body: TypeMatch, parameter: TypeBinder): Standing {
     const inSubject = this.#usesOf(module, body.subject, [parameter]).length > 0;
     const cases = body.cases.flatMap((each) => (each.kind === 'TypeCase' ? [each] : []));
     const inspects = cases.some(
-      ({ pattern }) => pattern.kind !== 'WildcardPattern' && pattern.kind !== 'InferType',
+      ({ pattern }) =>
+        pattern.kind !== 'WildcardPattern' && writtenPattern(pattern).kind !== 'InferType',
     );
     if (inSubject && inspects) {
       return { guards: false, blocks: true };
@@ -307,7 +306,7 @@ export class BodyRecursions {
   #usesOf(
     module: ModuleId,
     node: TypeNode,
-    parameters: readonly TypeParameter[],
+    parameters: readonly TypeBinder[],
   ): readonly Standing[] {
     return this.#namedIn(module, node, unguardedStanding).flatMap(({ node: named, standing }) => {
       const { entity, members } = namedPathOf(this.#checker.bindings, module, named);

@@ -4,12 +4,13 @@
  * bounds disagreed, can't be inferred; calls and literals report it alike.
  */
 
-import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { type Substitution, substitute } from '../parts/substitution.ts';
 import type { OpenKey, Type } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
 import { defaultArgument } from '../written/type-arguments.ts';
+import { writtenBounds } from '../written/written-conditions.ts';
 import type { Inference } from './infer.ts';
 import type { Settling } from './settling/settle.ts';
 
@@ -19,25 +20,23 @@ export type Completion =
       readonly typeArguments: readonly Type[];
       readonly substitution: Substitution;
     }
-  | { readonly kind: 'open'; readonly parameter: TypeParameter };
+  | { readonly kind: 'open'; readonly parameter: TypeBinder };
 
 /**
  * Whether a type may stand for a parameter, its constraints met; a declaration's parameters admit
  * anything unless the caller can say (rule 2 of settling/settle.ts asks it).
  */
-export type Admits = (parameter: TypeParameter, type: Type) => boolean;
+export type Admits = (parameter: TypeBinder, type: Type) => boolean;
 
 const admitsAll: Admits = () => true;
 
 /** How a declaration's `parameters` settle: by what `admits`, and their defaults. */
 export function settlingOf(
   checker: CheckerContext,
-  parameters: readonly TypeParameter[],
+  parameters: readonly TypeBinder[],
   admits: Admits = admitsAll,
 ): Settling {
-  const byKey = new Map<OpenKey, TypeParameter>(
-    parameters.map((parameter) => [parameter, parameter]),
-  );
+  const byKey = new Map<OpenKey, TypeBinder>(parameters.map((parameter) => [parameter, parameter]));
   return {
     admits: (key, type) => {
       const parameter = byKey.get(key);
@@ -58,7 +57,7 @@ export function settlingOf(
  */
 export function completeInference(
   checker: CheckerContext,
-  parameters: readonly TypeParameter[],
+  parameters: readonly TypeBinder[],
   inference: Inference,
   settling: Settling,
 ): Completion {
@@ -86,11 +85,11 @@ export function completeInference(
  */
 function settledWhereConstrained(
   completion: Extract<Completion, { kind: 'complete' }>,
-  parameters: readonly TypeParameter[],
+  parameters: readonly TypeBinder[],
   settled: ((type: Type) => Type) | undefined,
 ): Extract<Completion, { kind: 'complete' }> {
   const constrained = new Set<OpenKey>(
-    parameters.filter(({ constraints }) => constraints.length > 0),
+    parameters.filter(({ condition }) => writtenBounds(condition).length > 0),
   );
   if (settled === undefined || constrained.size === 0) {
     return completion;

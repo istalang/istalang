@@ -1,10 +1,13 @@
 /**
- * Type parameters, and the declarations that take them.
+ * A type binder: a subject being declared with its condition. Type parameters, a trait's associated
+ * type requirements, `infer` variables, mapped entries' keys and field loops' keys are all one
+ * node, read by one parser and printed by one printer, so a rule about a declared subject has one
+ * home whatever declares it. The declarations that take type parameters are listed here too.
  */
 
 import type { VarianceMarker } from '../tokens/words/type-words.ts';
 import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
-import type { ConstraintNode } from '../types/constraints.ts';
+import type { ConditionNode } from '../types/conditions.ts';
 import type { TypeNode } from '../types/index.ts';
 import type { FunctionDeclaration } from './functions.ts';
 import type {
@@ -20,24 +23,24 @@ import type {
 
 /**
  * `T`, `T is Sendable & Comparable`, `E = Error`, `...A`, a pack of types, and `S in Status`, a
- * member parameter standing for one member of the union it is `memberOf` (§8.1), which takes no
- * constraint or default beside it (the parser reports one).
+ * member parameter standing for one member of a union (§8.1). Which parts a site allows (a
+ * variance, a pack, a default, a condition beside `in`) is reported by the parser or judged by the
+ * checker where it stands.
  */
-export interface TypeParameter extends NodeOf<'TypeParameter'> {
+export interface TypeBinder extends NodeOf<'TypeBinder'> {
   /** `gives` or `takes`, written before it (§8.1); judged by the checker where it stands. */
   readonly variance: VarianceMarker | undefined;
   readonly isPack: boolean;
   readonly name: Identifier;
-  readonly memberOf: TypeNode | undefined;
-  readonly constraints: readonly ConstraintNode[];
+  readonly condition: ConditionNode | undefined;
   readonly defaultType: TypeNode | undefined;
 }
 
-export type TypeParameters = readonly (TypeParameter | Invalid)[];
+export type TypeParameters = readonly (TypeBinder | Invalid)[];
 
 /** The type parameters a declaration introduces, leaving out what the parser couldn't read. */
-export function typeParametersOf(parameters: TypeParameters): readonly TypeParameter[] {
-  return parameters.filter((parameter) => parameter.kind === 'TypeParameter');
+export function typeParametersOf(parameters: TypeParameters): readonly TypeBinder[] {
+  return parameters.filter((parameter) => parameter.kind === 'TypeBinder');
 }
 
 /** A declaration that takes type parameters, which the whole declaration sees. */

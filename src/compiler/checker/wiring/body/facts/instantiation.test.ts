@@ -8,11 +8,9 @@ import { runPrograms } from '../../../../../../test/corpus/programs.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { programModule } from '../../../../program/modules.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
+import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
+import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import {
-  type TypeParameter,
-  typeParametersOf,
-} from '../../../../syntax/declarations/type-parameters.ts';
 import type { MemberAccess } from '../../../../syntax/expressions/access/index.ts';
 import type { Match } from '../../../../syntax/expressions/control/match.ts';
 import { casesOf } from '../../../../syntax/expressions/control/match.ts';
@@ -268,7 +266,7 @@ describe('a generic function instantiated as lowering reads it', () => {
         .filter(
           (each) =>
             (each as { kind?: unknown }).kind === 'parameter' &&
-            parameters.includes((each as { declaration: TypeParameter }).declaration),
+            parameters.includes((each as { declaration: TypeBinder }).declaration),
         )
         .map(() => generic.name.text);
     });

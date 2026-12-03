@@ -17,6 +17,7 @@ import { programModule } from '../program/modules.ts';
 import type { Files, ProgramOfOptions } from '../program/program.test-kit.ts';
 import { idOf, moduleAt, programOf } from '../program/program.test-kit.ts';
 import type { Program } from '../program/program.ts';
+import { nameDeclaredBy } from '../syntax/declarations/associated-types.ts';
 import type { Identifier } from '../syntax/tree/node.ts';
 import { nodesUnder, parentOf } from '../syntax/tree/traversal.ts';
 import { bindProgram } from './bind.ts';
@@ -90,7 +91,7 @@ export function declaringName(entity: Entity | undefined): Identifier | undefine
     case 'functions':
       return entity.overloads[0]?.name;
     case 'type':
-      return entity.declaration.name;
+      return nameDeclaredBy(entity.declaration);
     case 'variant':
       return entity.variant.name;
     case 'self':

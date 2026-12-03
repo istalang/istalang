@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { idOf } from '../program/program.test-kit.ts';
 import type { Program } from '../program/program.ts';
-import { typeParametersOf } from '../syntax/declarations/type-parameters.ts';
+import { typeParametersOf } from '../syntax/declarations/binders.ts';
 import { nodesUnder } from '../syntax/tree/traversal.ts';
 import { reported, reportedAt } from './check.test-kit.ts';
 import { checkProgram } from './check.ts';
