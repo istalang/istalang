@@ -245,8 +245,8 @@ export interface FieldEntry extends NodeOf<'FieldEntry'> {
   `CasePattern`'s struct arm merge into `FieldsNode`/`FieldEntry`/`ConditionNode` in **phase 1**,
   parsing today's spellings. `TypeCase.pattern` is `ConditionNode | WildcardPattern`.
 - **Site kind is derived, never stored:**
-  `fieldsKindOf(tree, node): 'structType' | 'shape'` (`syntax/types/conditions.ts`, memoized by
-  node), walking to the nearest site as P22 Rule 1 lists them. The resolver, the formatter and the
+  `fieldsKindOf(tree, node): 'structType' | 'shape'` (`syntax/types/conditions.ts`, a few lookups in
+  the tree's memoized parent map), walking to the nearest site as P22 Rule 1 lists them. The resolver, the formatter and the
   editor call it; the binder stores nothing.
 - **Operand kind, one derivation:** `operandKindOf(bindings, module, node): 'trait' | 'shape' |
   'type' | undefined` (`binder/entities/`), built in **phase 5** beside `namesTrait`. The resolver's
