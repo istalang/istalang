@@ -1,5 +1,5 @@
 ---
-description: proposal 22 of docs/proposals, type conditions — three kinds (struct types, shapes, traits), one condition grammar for type parameters, associated types, infer variables, shape members and type match patterns: `extends` (meets a shape or a trait), `within` (every value is a value of a type), `in` (exactly one member), `exactly` (type identity), joined by `and`; a bare form `: X` where unambiguous; `_` an unnamed type; read before specifying or implementing a constraint, bound, shape, member parameter, `where` or type match case
+description: proposal 22 of docs/proposals, type conditions — three kinds converting one way (struct type → shape → trait), one condition grammar for type parameters, associated types, infer variables, shape members and type match patterns: `extends` (meets a shape or a trait), `within` (every value is a value of a type), `in` (exactly one member), `exactly` (type identity); a bare form `: X` read by what X is; braces always a shape, `struct { … }` always a type; `_` an unnamed type; read before specifying or implementing a constraint, bound, shape, getter requirement, member parameter, `where` or type match case
 owner: tech-lead
 status: active
 applies_to: istalang
@@ -33,7 +33,7 @@ every place one grammar, one meaning per word and one home per concept. The evid
 "the spec" means the language before this proposal.
 
 ```ista
-shape Priced:                                                           # the fields a struct stores
+shape Priced:                                                           # stored fields
     price: Float
 
 trait Keyed:                                                            # what a type offers
@@ -41,85 +41,100 @@ trait Keyed:                                                            # what a
     type Key: Stringable & Encodable
     fn key(self: Self) -> Self.Key
 
-fn sort<T: Comparable>(xs: Array<T>) -> Array<T>                        # bare: a trait, extends
-fn pick<T: Status>(a: T, b: T) -> T                                     # bare: a type, within
-fn total<S: Priced>(s: S) -> Float: s.price                             # bare: a shape, extends
-fn reset<S extends { price: exactly Float }>(s: &S): s.price = 0.0      # inline shape
-fn upcast<U, T: U>(t: T) -> U: t                                        # bare: a parameter, within
-fn least<U, T: U and Comparable>(xs: Array<T>) -> U                     # joined by and
+fn sort<T: Comparable>(xs: Array<T>) -> Array<T>                        # a trait: extends
+fn pick<T: Status>(a: T, b: T) -> T                                     # a type: within
+fn move<T: Point>(p: T) -> Point: p                                     # a struct type: within
+fn total<S: Priced>(s: S) -> Float: s.price                             # a shape: extends
+fn reset<S: { price: exactly Float }>(s: &S): s.price = 0.0             # braces: a shape
+fn norm<P extends Point>(p: P) -> Float                                 # Point's fields: Point3 too
+fn upcast<U, T: U>(t: T) -> U: t                                        # a parameter: within
+fn least<U, T: U & Comparable>(xs: Array<T>) -> U                       # & read part by part
 fn describe<S in Status>() -> String: S                                 # exactly one member
 fn show<K: Keyed>(k: K) -> String where K.Key extends Comparable:
     `${k.key()}`
 
 type IdOf<T> = match T:
     case exactly struct { id: Int }: "exactly that struct type"
-    case within struct { id: Int }: "that struct type, or narrower"
-    case extends { id: infer K }: K                                     # any struct with an id
+    case struct { id: Int }: "that struct type, or a narrower one"
+    case { id: infer K }: K                                             # any struct with an id
     case Box<infer V within String>: V
-    case Box<Comparable>: "a Box of something comparable"               # nested bare: extends
+    case Box<Comparable>: "a Box of something comparable"
     case Int | Float: T
 ```
 
 ## Rules
 
-### 1. Three kinds: struct → shape → trait
+### 1. Three kinds: struct type → shape → trait
 
 | | Declares | Is | Met by | Named | Inline |
 | --- | --- | --- | --- | --- | --- |
 | **struct type** | what a value stores, exactly | a type | its values (`within`), itself (`exactly`) | `struct Point { … }` | `struct { x: Int }` |
-| **shape** | stored fields, open | a condition | a struct type storing them, never a union | `shape Priced { … }` | `shape { … }` |
+| **shape** | stored fields, open | a condition | a struct storing them, never a union | `shape Priced { … }` | `{ x: Int }` |
 | **trait** | functions (getters among them), static functions, associated types | a condition | any type, a union member by member (§8.2) | `trait Keyed { … }` | left for later |
 
-- **Each converts to the next, never back.** Where a shape is expected, a struct type or a shape is
-  given; where a trait is expected, any of the three; where a struct type is expected (`within`,
+- **The spelling decides the kind.** Braces `{ … }` are always a shape and `struct { … }` always a
+  struct type; `{}` is the empty shape, met by every struct (TypeScript's `{}` is any non-null value;
+  a non-struct argument's error says so). A shape is no type: `p: Priced`, `p: { x: Int }`,
+  `type P = { … }` and `Array<{ x: Int }>` are errors suggesting `struct { … }` for the type, or a
+  type parameter `<S: Priced>` for the condition, and last `any(Priced)`, labelled "read-only: any
+  type with a getter `price`".
+- **Each kind converts to the next, never back.** Where a shape is expected, a struct type or a
+  shape is given; where a trait is expected, any of the three; where a type is expected (`within`,
   `exactly`), only a type:
 
   | Given | as a shape | as a trait |
   | --- | --- | --- |
-  | a struct type known where it is written (declared, anonymous, an alias of either) | its stored fields, each read through `within`: `extends Point` is `extends { x: Int, y: Int }`, as TypeScript reads it | its shape's |
-  | a shape | itself | each member `x: U` a getter requirement `fn get x(self: Self) -> U` |
+  | a struct type known where it is written (declared, `struct { … }`, an alias of either) | its fields, each read through `within`: `extends Point` is `extends { x: Int, y: Int }`, as TypeScript reads it | its shape's |
+  | a shape | itself | each member `x: U` the getter requirement `fn get x(self: Self) -> U` |
   | a trait | error: "a trait stores nothing" | itself |
 
-  `extends` takes a shape or a trait, each as written, so a struct type after it is its shape;
-  `any(X)` takes a trait (§8.3), so `any(Point)` and `any({ x: Int })` are any type with getters
-  (or stored fields) `x` and `y`, or `x`. A shape member converts only when it gives one type (`within`, `in`,
-  `exactly` or a bare type, not `extends`) and `[_]` never does, as object safety (§8.3) asks: the
-  error names the member.
+  A struct type's shape holds the fields §5.2's conversion to an anonymous struct type keeps, as
+  visible where the conversion is written. A shared or extern struct converts to neither: its
+  fields aren't read with `.` (§5.4), so `extends Lease`, `extends Array<Int>` and `any(Lease)` are
+  errors. A shape member converts to a trait only when it gives one type (`within`, `in`, `exactly`
+  or a bare type, not `extends`) and `[_]` never does, as object safety (§8.3) asks; the error names
+  the member.
+- **`any(X)` is a trait object** (§8.3) over the trait `X` converts to: `any(Point)` and
+  `any({ size: Int })` hold any type with a getter (or `.`-read field) `x` and `y`, or `size`. It
+  meets that trait, never the shape: a boxed value stores nothing, so `keyof`, `S[K]` and writes
+  never reach one.
 - **A struct type** is as the spec has it (§5.2), declared or anonymous. Width stays exact: a value
   fits a struct type only with exactly its fields (`width-subtyping.md`: projection by copy loses
   data silently, and positional layout, equality, codecs and derived kinds rely on it).
 - **A shape** is today's struct constraint, named or inline: its members are `x: C` (Rule 5) and
-  `[_]: C`, every stored field no other member names. It is met by a struct type storing the fields
+  `[_]: C`, every stored field no other member names. It is met by a struct storing the fields
   (declared or anonymous, not a shared or extern struct), so wherever one is required the subject
   is a struct type, and `keyof`, `S[K]`, mapped types, field loops, spreads, update copies, literals
-  building `S` and writes under `exactly` apply, as over a struct constraint in the spec; bare
-  `struct` is the shape of any struct. It may take type parameters and name `Self`, the type
-  meeting it (`next: Self?`). Conformance is structural, needing no declaration and no witness
-  module, so shapes raise no coherence questions (§8.2).
+  building `S` and writes under `exactly` apply, as over a struct constraint in the spec. It may
+  take type parameters, each varying as its members use it (a `within` member gives it, an
+  `exactly` one is invariant, `extends C<T>` varies as `C` does), with no `gives` or `takes`
+  written, as for a trait; it may name `Self`, the type meeting it (`next: Self?`). Conformance is
+  structural, needing no declaration and no witness module, so shapes raise no coherence questions
+  (§8.2).
 - **A trait** keeps §8.2's functions, static functions and associated types, and **has no
   fields**: what §8.2 calls a field requirement is a getter requirement,
-  `fn get label(self: Self) -> String`, a function requirement like any other. It is met by a
-  getter (§5.2) or, as a field is read as a getter is, by a stored field of its name and type,
-  the rule §8.2 gives trait fields today. A body reads it with `.`, never writes, indexes or loops
-  over it. Stored fields have one home, shapes; a type needing both is written
-  `T extends Keyed & Priced`.
-- **Braces take their kind from the keyword:** after `extends` or `any(` a shape
-  (`extends { … }` is `extends shape { … }`); after `within` or `exactly`, in a type argument or a
-  parameter's type, a struct type (`exactly { … }` is `exactly struct { … }`). The explicit forms
-  are accepted everywhere.
-- **A shape is no type:** `p: Priced` is an error suggesting `any(Priced)` or a type parameter;
-  `type P = shape { … }` is an error suggesting `shape P { … }`.
-- **`shape` is a contextual word,** a keyword only before a declaration's name and before `{` in a
-  condition: `fn measure(shape: Shape)` stays valid.
+  `fn get label(self: Self) -> String`. It is met by a getter (§5.2) or by a field read with `.`,
+  never by a shared struct's field (read with `->`) or a keyed read (§10.2), and its result **by
+  inclusion**: a getter or field whose type is within the required one, since nothing writes
+  through it. So `struct { price: 1 }` meets `fn get price(self: Self) -> Int`, and a shape implies
+  the trait it converts to. A body reads it with `.`, never writes, indexes or loops over it.
+  `price: Int` in a trait is accepted as that getter requirement (a type only, no condition), and
+  `ista fmt` writes it as the getter. A type needing stored fields and functions is written
+  `T: Keyed & Priced`.
+- **`shape` is a contextual word,** a keyword only before a declaration's name:
+  `fn measure(shape: Figure)` stays valid.
 
 ### 2. One condition grammar, at every site
 
-- **A condition** is `extends C`, `within U`, `in U`, `exactly T` or a bare `X` (Rule 3). Several are
-  joined by `and`, bare ones included (`T: U and Comparable`): at most one of `within` and `in`
-  (`in U and within V` is an error suggesting the narrower union), and `exactly` stands alone, since
-  beside a known type any other condition is redundant, and on a parameter it belongs on that
-  parameter's own binder. Two conditions of one relation are one, joined by `&`:
-  `T within A and within B` is an error suggesting `within A & B`.
+- **A condition** is `extends C`, `within U`, `in U`, `exactly T` or a bare `X` (Rule 3).
+  - **`&` joins inside a bare form, read part by part:** `T: U & Comparable` is `within U` and
+    `extends Comparable`; `T: Comparable & Stringable` extends both; `T: A & B` of two types is
+    `within A & B`. So joining never asks the writer what each name is.
+  - **`and` joins a keyword form to another condition:** `S in Status and Comparable`,
+    `T extends Into<T> and within U`. Between two bare parts it is an error suggesting `&`; between
+    two forms of one relation, `T within A and within B`, an error suggesting `within A & B`.
+  - At most one of `within` and `in` (`in U and within V` is an error suggesting the narrower
+    union); `exactly` stands alone, any other condition beside a known type being redundant.
 - **The same condition follows every subject:**
 
   | Site | Keyword form | Bare form |
@@ -127,8 +142,8 @@ type IdOf<T> = match T:
   | a type parameter (function, struct, enum, trait, shape, alias, extern struct) | `T extends C`, `T within U` | `T: X` |
   | an associated type | `type Key within Mark` | `type Key: X` |
   | an `infer` variable | `infer V within U` | `infer V: X` |
-  | a shape member (Rule 5) | `x: extends C`, `x: exactly T` | `x: X` |
-  | a type `match` pattern, at its top or nested (Rule 7) | `case extends C:`, `Box<within Int?>` | `case X:`, `Box<X>` |
+  | a shape member (Rule 5) | `x: extends Point`, `x: exactly T` | `x: X` |
+  | a type `match` pattern, at its top or nested (Rule 7) | `case extends Point:`, `Box<within Int?>` | `case X:`, `Box<X>` |
 
   A binder's full form is `[gives | takes] Name [: X | conditions] [= D]`; a pack `...A` takes
   none. The `:` of a member belongs to the field, as `case` belongs to the case; neither is part of
@@ -136,12 +151,12 @@ type IdOf<T> = match T:
   suggesting `<T extends C>`.
 - **`_` is an unnamed type the checker finds,** an `infer` nobody names, the meaning it already has
   in a return type (`fn x(): _ = …`). It stands in any type position of a condition's operand or a
-  pattern: `T within struct { x: Int, y: _ }` takes some `struct { x: Int, y: Y }`; `case Box<_>:`
-  any `Box`. Being "some `Y`", not a top type, it is right in an invariant position:
-  `T within Cell<_>` takes every `Cell`, and a union of `Cell`s member by member. The body reaches
-  the part only by naming it with `infer`; a field's part is the opaque `T["y"]`. `[_]` keeps its
-  meaning, every stored field no other member names. On a binder, `T: _` is no condition and
-  `ista fmt` drops it; a member's `x: _` requires the field.
+  pattern: `T: struct { x: Int, y: _ }` takes some `struct { x: Int, y: Y }`; `case Box<_>:` any
+  `Box`. Being "some `Y`", not a top type, it is right in an invariant position: `T: Cell<_>` takes
+  every `Cell`, and a union of `Cell`s member by member. The body reaches the part only by naming it
+  with `infer`; a field's part is the opaque `T["y"]`. `[_]` keeps its meaning, every stored field
+  no other member names. On a binder, `T: _` is no condition and `ista fmt` drops it; a member's
+  `x: _` requires the field.
 - **What a condition does where:**
 
   | Where | A condition is | `= D` |
@@ -153,141 +168,133 @@ type IdOf<T> = match T:
 
 - **`exactly` on a type parameter or an associated type** is an error suggesting the type itself:
   it would make the binder a second name. It tests in a pattern and requires in a member.
-- **Removed exceptions:** a member parameter or member bound takes `extends` beside its union
-  (`<S in Shape and Comparable>`); `infer` takes every condition; an associated type takes them all.
+- **Removed exceptions:** a member parameter or member bound takes a trait beside its union
+  (`<S in Figure and Comparable>`); `infer` takes every condition; an associated type takes them
+  all.
 - **What a condition may name.** A binder's `within` and `in` name only earlier parameters, never
   their own (as `in U` does, §8.1). Anywhere inside an `extends` operand the binder may name itself,
-  in a trait's arguments (`T extends Into<T>`) or in a member (`S extends { next: within S? }`), as
-  in the spec. A parameter named only in a `where` condition about itself counts as named in its
-  own declaration (§8.1's rule against unused parameters).
+  in a trait's arguments (`T: Into<T>`) or in a member (`S: { next: S? }`), as in the spec. A
+  parameter named only in a `where` condition about itself counts as named in its own declaration
+  (§8.1's rule against unused parameters).
 - **A default meets its own conditions:** checked where it is declared when neither names another
   parameter (`<T: Stringable = Socket>` is an error there), and otherwise where an instantiation
   fills it. The spec says nothing about this.
 - **The implicit kind bound** (`DataKind<"simple">` where no `DataKind` is written, §8.2, §9.2)
   stays on associated types and shape members; never type parameters or `infer` variables.
-- **`extends`, `within`, `exactly` and `shape` are contextual words,** keywords only where a
-  condition or a shape starts: after a binder's name, `infer T`, a member's `:`, a type `match`'s
-  `case`, a pattern's type position, a `where` subject or `and`, as `gives` and `takes` are before a
-  binder. A variable may still be named `within` (std's `testing` and an example have one), and a
-  value `match`'s `case within:` binds one.
+- **`extends`, `within` and `exactly` are contextual words,** keywords only where a condition
+  starts: after a binder's name, `infer T`, a member's `:`, a type `match`'s `case`, a pattern's
+  type position, a `where` subject or `and`, as `gives` and `takes` are before a binder. A variable
+  may still be named `within` (std's `testing` and an example have one), and a value `match`'s
+  `case within:` binds one.
 
 ### 3. The relations, and the bare form
 
 Each keyword asks one thing and takes a fixed kind of operand, known where it is written:
 
-| | `T extends C`: `T` meets `C` | `T within U`: every value of `T` is a value of `U` (§4.1 "below") | `T exactly U`: `T` is `U` (Rule 10) |
+| | `T extends C`: `T` meets `C` | `T within U`: every value of `T` is a value of `U` (§4.1 "below") | `T exactly U`: `T` is `U` (Rule 9) |
 | --- | --- | --- | --- |
-| takes | a trait, a shape, or a struct type known where it is written (read as its shape) | a type | a type |
-| a trait or a shape | `T` meets it | error: "a trait: `extends Comparable`" | the same error |
-| braces, `{ x: Int }` | a shape: any struct storing `x` inside `Int`: `Point3` qualifies | the struct type: `struct { x: 1 }` qualifies, `Point3` not | that struct type only |
-| a struct type, `Point`, or an alias of one | its shape | `Point`, or a narrower instance of it | `Point` |
-| another type, `Status`, a parameter `P` | error: "a type: `within Status`" | inclusion | identity |
+| a trait, a shape (named or braces) | `T` meets it | error: "a condition: `T: Comparable`" | the same error |
+| a struct type: `Point`, `struct { x: Int }`, an alias of one | its shape (Rule 1): `Point3` qualifies for `Point` | `Point`, or a narrower instance of it | `Point` |
+| another type: `Status`, a parameter `P` | error: "a type: `T: Status`" | inclusion | identity |
 | inside a generic body | the trait's requirements; the shape's members (Rule 5) | a `T` value goes where a `U` is expected, as it is | `T` is `U` |
 
-- **The bare form is sugar where the intention is clear,** and an error where it isn't:
+- **The bare form reads by what `X` is,** never by the site or by what a parameter becomes:
 
   | `X` | Reads |
   | --- | --- |
-  | a trait, a shape (named, `shape { … }`, or bare `struct`, any struct) | `extends X` |
-  | a struct type (declared, `struct { … }`, an alias of one) or braces `{ … }` | an error: "`extends X` for its fields, or `within X` for the type" |
-  | any other type: `Int`, `Status`, `None`, an enum, a tuple, `any(C)`, a type parameter, an associated type (`K.Key`), `S["x"]`, an `infer` variable, an alias of one | `within X` |
-  | a union | each member by the rows above, a struct-type member being the error |
+  | a trait, or a shape (named, or braces) | `extends X` |
+  | a type: `Int`, `Status`, `None`, an enum, a tuple, a struct type (declared, `struct { … }`, an alias of one), `any(C)`, a type parameter, an associated type (`K.Key`), `S["x"]`, an `infer` variable | `within X` |
+  | `A & B`, `A \| B` | each part by the rows above |
 
-  A name is a trait, a shape or a type by its declaration, and no substitution turns one into
-  another, so the reading never depends on the site or on what a parameter becomes: `<U, T: U>` is
-  `T within U`, as Kotlin's `<U, T : U>` is. `T: Point`, `meta: { id: Int }` and
-  `case { id: infer K }:` are errors naming both fixes: TypeScript reads braces open and Kotlin reads
-  `T : Point` as "Point or more", so the bare form never guesses either way.
+  A name is a trait, a shape or a type by its declaration, and braces a shape by their spelling, so
+  the bare form is never ambiguous: `T: Point` is `T within Point`, as Kotlin's `T : Point` and
+  Swift's are, and `T: { x: Int }` is the shape, as TypeScript's `T extends { x: number }` is. The
+  fields of a declared struct, open, are written `T extends Point`, the one place a keyword is
+  needed for a struct type.
 - **Nested bare types read by variance.** A bare type nested in another is compared as its
   argument's variance compares it, wherever it stands and whatever its siblings hold: by inclusion
   where the argument is given, by identity where it is invariant, reversed where it is taken. So
   `case Box<Int?>:` matches what `case within Box<Int?>:` does, and with `Conv<A, B>` invariant,
   `case Conv<Int?, infer B>:` refuses `Conv<Int, String>` as `case Conv<Int?, String>:` does. A
-  struct type nested in a type is part of that type (`Box<Point>`), never ambiguous. A keyword
-  states its own relation at its position (`Box<within Int?>`). A trait or a shape has no variance
-  reading, so in a nested position it is a bare condition: `Box<Comparable>` is
-  `Box<extends Comparable>`.
-- **`ista fmt` writes the bare form** wherever it reads the same, and the keyword only where the
-  bare form would read otherwise or is an error: `extends` and `within` before a struct type,
-  `exactly`, `in`, and after `infer V` (where `infer K: Int` inside a member would chain colons).
-  It decides by the declarations the names resolve to (Implementation notes); where a name doesn't
-  resolve, it keeps the form written.
+  keyword states its own relation at its position (`Box<within Int?>`). A trait or a shape has no
+  variance reading, so in a nested position it is a bare condition: `Box<Comparable>` is
+  `Box<extends Comparable>`, `Box<{ id: Int }>` a `Box` of a struct with `id`.
+- **`ista fmt` writes the bare form** wherever it reads the same, so a keyword appears only where it
+  says something the bare form doesn't: `extends` before a struct type, `exactly`, `in`, and
+  `within` after `infer V` (where `infer K: Int` inside a member would chain colons). It decides by
+  the declarations names resolve to (Implementation notes); where a name doesn't resolve, it keeps
+  the form written.
 - **Why the keywords.** One word for both relations would leave the reader to guess which a name
   stands for: `fn f<P, T extends P>(t: T) -> P: t` would ask "has at least `P`'s fields" if `P`
   became a struct type and "inside `P`" otherwise, so its body could assume neither. Here it is an
-  error naming `T within P`, which is valid and refuses `f<struct { x: Int }, Point3>`.
+  error naming `T: P`, which is valid and refuses `f<struct { x: Int }, Point3>`.
 - **`extends` follows TypeScript and every peer's interface bound** (Java `extends`, Kotlin and
   Swift `:`, Rust `:`). **`within` is Scala's `<:`,** and pairs with `in`: `S in Status` is one
   member, `S within Status` any part.
-- **`&` joins inside one relation:** `T extends Stringable & Priced`,
-  `T within Status & ("draft" | "sent")`. `|` is "or" inside one relation, with one exception: an
-  `extends` operand may hold a type as a union member beside a condition, since there is no `or`:
-  `T extends { x: Int } | None`. Every member of an `extends` operand is read as its top is: a trait
-  or a shape as itself, a struct type known where it is written (directly or through an alias of
-  the union) as its shape, any other type by inclusion. So `T extends Point | None` takes `Point3`.
-  `T extends Int | None`, with no condition, is the "a type" error.
+- **`extends`'s operand** holds traits, shapes and struct types, joined by `&` and `|`; another type
+  in it (`T extends { x: Int } | None`) is the "a type" error, suggesting the bare form
+  `T: { x: Int } | None`, which reads each member by its kind.
 - **A union condition is met member by member:** each member of the subject meets one of its
   members, and each shape among them is met by one member of the subject at most, so narrowing to
   it leaves a struct type. `Item | None` meets `{ id: Int } | None`; `Point3 | Pixel | None`
   doesn't.
 - **A union never meets a shape,** since a union stores nothing; it meets a trait member by member
-  (§8.2): `Point3 | Pixel` meets a trait with the field `x: Int`, never the shape `{ x: Int }`.
+  (§8.2): `Point3 | Pixel` meets a trait requiring the getter `x`, never the shape `{ x: Int }`.
 - **Implication.** `exactly U` implies `within U`; `in U` implies `within U`; `within U` implies
   `within V` when `U` is within `V`; `extends A & B` implies `extends A`; a shape implies another
-  whose every member one of its members implies (Rule 5), and a trait whose every field one of its
-  members implies (the conversion of Rule 1). A generic body passing its own parameters on proves
-  the callee's conditions by this chain.
+  whose every member one of its members implies (Rule 5), and every trait whose getter requirements
+  its conversion meets (Rule 1). A generic body passing its own parameters on proves the callee's
+  conditions by this chain.
 - **What a body knows.** What holds under every argument the conditions admit: an `extends`, the
   trait's requirements and the shape's members; a `within U`, that a value is a `U`. A union
   condition narrows by the tests a body already writes (`is none`, `?.`, `??`, a literal pattern),
-  each member left keeping its condition: `s.meta?.id` reads `id` under
-  `meta: extends { id: Int }?`. A field every member of a union condition names reads as the union
-  of their members, and a literal test on it narrows to the members whose entry admits the literal:
+  each member left keeping its condition: `s.meta?.id` reads `id` under `meta: { id: Int }?`. A
+  field every member of a union condition names reads as the union of their members, and a literal
+  test on it narrows to the members whose entry admits the literal:
 
   ```ista
-  fn area<S extends { kind: "circle", r: Float } | { kind: "rect", w: Float, h: Float }>(s: S) -> Float:
+  fn area<S: { kind: "circle", r: Float } | { kind: "rect", w: Float, h: Float }>(s: S) -> Float:
       if s.kind == "circle": 3.14 * s.r * s.r else: s.w * s.h
   ```
 
   Every other use of the subject (`keyof`, `S[K]`, a field loop, a spread) needs a member first.
 - **`extends` looks through fields, never into type arguments.** A member is a condition itself
   (Rule 5); a type argument written as a type is compared by inclusion and the argument's
-  variance: `T within Box<struct { x: Int }>` asks for a `Box` of that struct type, and
-  `T within Box<extends { x: Int }>` for a `Box` of some struct with `x`.
+  variance: `T: Box<struct { x: Int }>` asks for a `Box` of that struct type, and
+  `T: Box<{ x: Int }>` for a `Box` of some struct with `x`.
 - **Below is set inclusion.** Where an instantiation needs a value rebuilt to be seen as another
   type (`Array<Int>` as `Array<Int?>`, §8.1), the per-instantiation code inserts the conversion;
-  the relation itself is inclusion: a declared struct is not within a struct type, nor `(T,)` within
-  `T`.
-- **`within` admits `Never` and unions,** since both are subsets: `T within Status` stands for
-  `"draft"`, `"draft" | "sent"`, `Status` or `Never`. A type `match` on it distributes and stays
-  unreduced in a generic body, as for an unconstrained parameter (§4.6); so does one on a parameter
-  with only traits, which a union and `Never` meet. §4.6's "stands for neither `Never` nor a union"
-  stays for `in` and for a parameter whose condition is a shape (not a union holding one), which
-  only a struct type meets. A `within` whose operand
-  is `Never` though not written so, as `within struct { x: Int } & struct { y: Int }`, is an error
-  suggesting the struct type with both fields.
+  the relation itself is inclusion: a declared struct is not within an anonymous struct type, nor
+  `(T,)` within `T`. So `T: struct { x: Int, y: Int }` refuses `Pixel`, which a parameter
+  `p: struct { x: Int, y: Int }` accepts by §5.2's conversion; the error names `T: { x: Int, y: Int }`
+  and the parameter form.
+- **`within` admits `Never` and unions,** since both are subsets: `T: Status` stands for `"draft"`,
+  `"draft" | "sent"`, `Status` or `Never`. A type `match` on it distributes and stays unreduced in a
+  generic body, as for an unconstrained parameter (§4.6); so does one on a parameter with only
+  traits, which a union and `Never` meet. §4.6's "stands for neither `Never` nor a union" stays for
+  `in` and for a parameter whose condition is a shape (not a union holding one), which only a struct
+  meets. A `within` whose operand is `Never` though not written so, as
+  `T: struct { x: Int } & struct { y: Int }`, is an error suggesting the struct type with both
+  fields.
 - **Overloads.** §6.3's clash rule takes a bound "as meeting whatever the other's bounds ask". Two
   `within` bounds overlap only where their meet is more than `Never`: `f<T: Int>` and
   `f<T: String>` don't clash. Specificity follows the implication chain: `f<T: Int>` beats
   `f<T: Int?>` for `f(1)`.
-- **Trait and shape arguments follow variance,** as `any(C)` already does (§8.3): `T extends
-  Source<Int?>` is met by a type meeting `Source<Int>` when `Source` only gives its argument. Where
-  a type meets several instantiations that qualify, §8.3's closest-one rule picks the witness. The
-  spec's "`T is Source<Int?>` takes exactly that instantiation" goes.
-- **`T extends C` and `T within any(C)` both stay.** `any(C)` meets its own traits and shapes
-  (§8.3), so both admit it. They differ in two ways: `within any(C)` steers inference (Rule 4), so
-  `f(1, "a")` for `fn f<T: any(Stringable)>(a: T, b: T)` boxes both into an `any(Stringable)` where
-  `extends Stringable` reports that `Int` and `String` differ; and a static requirement is called
-  only through `extends C`. A body using neither gets a hint suggesting `extends C`.
-- **Braces** are written `{ … }`, `shape { … }` or `struct { … }`, the keyword deciding which a bare
-  `{ … }` is (Rule 1); Rule 9 gives the spelling. `T extends {}` is an error suggesting
-  `T extends struct`, any struct (`{}` is TypeScript's "any non-null value"). Parentheses around
-  braces after `extends`, `T extends ({ x: Int })`, are an error: parentheses group types (§8.3).
+- **Trait and shape arguments follow variance,** as `any(C)` already does (§8.3): `T: Source<Int?>`
+  is met by a type meeting `Source<Int>` when `Source` only gives its argument. Where a type meets
+  several instantiations that qualify, §8.3's closest-one rule picks the witness. The spec's
+  "`T is Source<Int?>` takes exactly that instantiation" goes.
+- **For a trait, `T: C` and `T: any(C)` both stay.** `any(C)` meets `C` (§8.3), so both admit it.
+  They differ in two ways: `within any(C)` steers inference (Rule 4), so `f(1, "a")` for
+  `fn f<T: any(Stringable)>(a: T, b: T)` boxes both into an `any(Stringable)` where `T: Stringable`
+  reports that `Int` and `String` differ; and a static requirement is called only through `T: C`. A
+  body using neither gets a hint suggesting `T: C`. For a shape the two admit different types
+  (Rule 1): that is the point of two kinds.
 
 ```ista
 fn label<T: Status>(s: T) -> String: s                # a T is a Status, a Status a String
 fn first<T: Int?>(xs: Array<T>) -> Int?: xs[0]        # an Array<T> item is an Int?
-fn keep<T within struct { x: Int }>(t: T) -> struct { x: Int }: t
+fn keep<T: struct { x: Int }>(t: T) -> struct { x: Int }: t
 ```
 
 ### 4. A `within` bound joins inference
@@ -309,8 +316,8 @@ and `exactly` gives its parameter as both bounds. A trait or shape condition nev
 | `make()`, `fn make<T: Int?>() -> Array<T>` | error asking for the type argument: no bound but its own |
 | `const xs: Array<Int?> = make()` | `T = Int?`, from the expected type |
 | `make2()`, `fn make2<T: Status = "draft">() -> Array<T>` | `Array<"draft">`, its default |
-| `get(Item{value: 1})`, `fn get<V, S extends { value: V }>(s: S) -> V` | `V = Int`: the member bounds `V` from below |
-| `get2(Item{value: 1})`, `fn get2<V, S extends { value: exactly V }>(s: S) -> V` | `V = Int`: the member gives `V` as both bounds |
+| `get(Item{value: 1})`, `fn get<V, S: { value: V }>(s: S) -> V` | `V = Int`: the member bounds `V` from below |
+| `get2(Item{value: 1})`, `fn get2<V, S: { value: exactly V }>(s: S) -> V` | `V = Int`: the member gives `V` as both bounds |
 
 A call that should keep the literal takes one member: `fn tag<S in Status>(s: S) -> Box<S>` gives
 `Box<"draft">`.
@@ -334,28 +341,29 @@ type, `S["x"]`:
 
 | Member | Is the condition | In the body, `s.x` |
 | --- | --- | --- |
-| `x: Int`, `x: within Int` | stored, `S["x"] within Int`: `Int`, `1`, `Int - 0` | a value of the opaque `S["x"]`, read as an `Int` (a `let` of it decided by use, Rule 4) |
-| `x: Stringable`, `x: extends Stringable` | stored, `S["x"] extends Stringable` | a value of `S["x"]`, meeting the trait |
-| `x: extends { … }` | stored, a nested shape | a value of `S["x"]`, its fields as that says |
-| `x: within struct { id: Int }` | stored, `S["x"] within` that struct type | a value of it, or of a narrower one |
-| `x: extends { … }?` | stored; each member: braces as a shape, `None` as `within` | narrowed by `?.` and `is none` (Rule 3) |
-| `x: exactly Int` | stored, `S["x"]` is `Int` | an `Int`, writable |
-| `x: in Status` | stored, `S["x"] in Status` | a value of one member of `Status` |
-| `x: _` | stored, of any type | a value of the opaque `S["x"]` |
+| `x: Int`, `x: within Int` | `S["x"] within Int`: `Int`, `1`, `Int - 0` | a value of the opaque `S["x"]`, read as an `Int` (a `let` of it decided by use, Rule 4) |
+| `x: Stringable` | `S["x"]` meets the trait | a value of `S["x"]`, meeting the trait |
+| `x: { … }` | a nested shape | a value of `S["x"]`, its fields as that says |
+| `x: struct { id: Int }`, `x: Point` | `S["x"]` within that struct type | a value of it, or of a narrower one |
+| `x: extends Point` | `S["x"]` meets `Point`'s shape | a value of `S["x"]`, with `Point`'s fields |
+| `x: { … }?` | each member by its kind: braces a shape, `None` a type | narrowed by `?.` and `is none` (Rule 3) |
+| `x: exactly Int` | `S["x"]` is `Int` | an `Int`, writable |
+| `x: in Status` | `S["x"] in Status` | a value of one member of `Status` |
+| `x: _` | of any type | a value of the opaque `S["x"]` |
 | `[_]: …` | the same, for each stored field no other member names | the same |
 
 - **A struct type's field is a type position,** as a type argument is: it holds a type, and in a
   condition's operand or a pattern also a condition, `_` or `infer`:
-  `T within struct { x: Int, y: within Int? }`, `case within struct { id: infer K }:`. So a struct
-  type and a shape of stored members differ in width and in what they admit: the struct type has
-  exactly its fields and admits only struct types written in braces, never a declared struct
-  (Rule 3), while the shape admits any struct storing the fields.
+  `T: struct { x: Int, y: within Int? }`, `case struct { id: infer K }:`. So a struct type and a
+  shape differ in width and in what they admit: the struct type has exactly its fields and admits
+  only anonymous struct types, never a declared struct (Rule 3), while the shape admits any struct
+  storing the fields.
 - **Reads and writes follow from `S["x"]`,** as §5.2 already types `S[K]`; there is no separate
   "read-only" rule. A place takes a value of its own type: `s.x = 0` needs `x: exactly Int`, and the
   error under `x: Int` suggests it; `s.title = t.title` works for `s, t: S` under any member, both
   being `S["title"]`; a nested place works as its own type says (`s.inner.n = 0` under
-  `inner: extends { n: exactly Int }`); a borrow `&s.x`, a compound assignment, a `&self` call, an
-  update copy (`struct{...s, x: 5}`) and a literal building an `S` take `S["x"]` as it is, so
+  `inner: { n: exactly Int }`); a borrow `&s.x`, a compound assignment, a `&self` call, an update
+  copy (`struct{...s, x: 5}`) and a literal building an `S` take `S["x"]` as it is, so
   `s.items.push(none)` under `items: Array<Int?>` is refused (the field may be an `Array<Int>`) and
   allowed under `items: exactly Array<Int?>`. A getter is never a place.
 - **Why both `within` and `exactly`.** With `struct Box<T> { v: T }`, a value `Box{v: "a"}` is in
@@ -367,13 +375,13 @@ type, `S["x"]`:
   stored fields (§5.2 "never stored": they see stored fields only), so they are defined through
   shapes and never through getters.
 - **A member may name its own subject,** checked assuming itself while the fields are checked, as
-  §8.1 checks a recursive struct: `S extends { next: within S? }` is a list, `s.next` an `S?`;
-  `shape List { next: within Self? }` names it.
+  §8.1 checks a recursive struct: `S: { next: S? }` is a list, `s.next` an `S?`;
+  `shape List { next: Self? }` names it.
 - **Implication** follows from the conditions: `x: exactly Int` implies `x: U` for every `U` that
   `Int` is within, and no `exactly` but itself; `x: 1` implies `x: Int`; `x: exactly "draft"`
-  implies `x: in Status`, and `x: in Status` implies `x: Status`; a shape member implies the
-  getter requirement it converts to. A meet's field (§4.2) is exact where a part's member is exact, the parts
-  agreeing, and otherwise bounded by the meet of the parts' bounds.
+  implies `x: in Status`, and `x: in Status` implies `x: Status`. A meet's field (§4.2) is exact
+  where a part's member is exact, the parts agreeing, and otherwise bounded by the meet of the
+  parts' bounds.
 - **Width stays open.** A shape is met by a struct with fields it doesn't name. A closed shape, met
   only by a struct with exactly the named fields, stays future work (§21), never `[_]: Never`,
   which would make "a field with no value" also mean "no field".
@@ -402,15 +410,15 @@ only "a type").
 ### 7. Type `match`: a case is a condition on its subject
 
 - **A case is Rule 2's condition with the subject left out:** `case X:` bare, or a keyword form,
-  `case extends { id: infer K }:`, `case within Int?:`, `case exactly struct { id: Int }:`,
+  `case extends Point:`, `case within Int?:`, `case exactly struct { id: Int }:`,
   `case in Status:`. The subject (each member of a union subject, §4.6) meets it. The subject is
   already named, and narrowed inside the case, so a case never renames it: `case _ extends C:` is
   an error suggesting `case extends C:`, and `_` alone is the default case.
 - **Read by Rule 3:** `case Box<String>:` matches `Box<"a">` when `Box` gives its argument,
   `case Int?:` matches the `Int` and `None` members, `case Comparable:` a type meeting
   `Comparable`. The open test, TypeScript's `T extends { id: infer K } ? K : never` and Scala 3's
-  match types, is `case extends { id: infer K }:`; the exact one `case within struct { … }:`; the
-  bare `case { id: infer K }:` is Rule 3's error naming both.
+  match types, is `case { id: infer K }:`; the inclusion test `case struct { … }:`; the identity
+  test `case exactly struct { … }:`.
 - **Every type position in a pattern takes a condition,** as the top does: `case Box<within Int?>:`
   is a `Box` of some type inside `Int?`, which differs from `case Box<Int?>:` where `Box`'s argument
   is invariant; `case (within Int, exactly String):`; `case Box<_>:` any `Box`. `infer V within U`,
@@ -421,11 +429,12 @@ only "a type").
   matches a `Field` whose argument meets `Encodable` and `Comparable`, as `infer` already does
   ("beside any it is written with").
 - **`infer` binds the part standing at its position, as it is:** `case Box<infer V>:` against
-  `Box<"a">` gives `V = "a"`, and `case extends { id: infer K }:` gives `K` the field's own type,
-  always a valid answer and the most precise one. Inside a trait's or shape's arguments, where the
-  subject has no such part, `infer` binds among the instantiations the subject's own declarations
-  give it (§8.2, "only with its own functions"), not those variance derives: the one standing for
-  every other, the most precise, two with neither standing for the other being an error:
+  `Box<"a">` gives `V = "a"`, and `case { id: infer K }:` gives `K` the field's own type, always a
+  valid answer and the most precise one. Inside a shape's arguments it binds through the shape's
+  members, as `{ id: infer K }` does. Inside a trait's arguments, where the subject has no such
+  part, it binds among the instantiations the subject's own declarations give it (§8.2, "only with
+  its own functions"), not those variance derives: the one standing for every other, the most
+  precise, two with neither standing for the other being an error:
   `type ItemOf<C> = match C: case Iterable<infer T>: T` gives `ItemOf<Array<Int>> = Int`. A bound
   variable is a type, so naming it again is a condition like any other, compared by its position's
   variance. A variable named at several positions binds to what all of them give, as §8.1 rule 3
@@ -433,7 +442,7 @@ only "a type").
   both `Pair<Int, 1>` and `Pair<1, Int>`; at an invariant position the parts must be identical;
   `case Pair<infer T, exactly T>:` asks for identity anywhere. The spec's rules for `infer` beside
   a union's members (§4.6) stay.
-- **`exactly`** tests the checker's type identity (Rule 10), at the top or inside
+- **`exactly`** tests the checker's type identity (Rule 9), at the top or inside
   (`case Box<exactly struct { id: Int }>:`). A union subject distributes before any case is tried,
   so `case exactly U` with `U` a union never matches: an error suggesting `match (T,)` with
   `case (exactly U,):`, which matches the union whole.
@@ -475,34 +484,16 @@ fn show<K: Keyed>(k: K) -> String where K.Key extends Comparable:
   proposal 12 is restated.
 - **Placement** is proposal 12's: before the body's `:` or an alias's `=`, or ending a declaration
   with neither; its scope is the whole declaration.
-- **Inline form.** `<T extends Stringable>` and `where T extends Stringable` ask the same;
-  `ista fmt` moves a `where` condition inline where Rule 2 can express it: a condition on one of the
-  declaration's own type parameters, naming only earlier ones.
+- **Inline form.** `<T: Stringable>` and `where T extends Stringable` ask the same; `ista fmt` moves
+  a `where` condition inline where Rule 2 can express it: a condition on one of the declaration's
+  own type parameters, naming only earlier ones.
 - **Subjects:** the declaration's type parameters and their associated types (`K.Key`, which the
   body then knows as it knows an associated type's bound in its trait, §8.2). Proposal 12 adds
   `keyof(X)` with its facts (`Y[I]` defined for `I in keyof(X)`). A computed subject such as
   `X[K] | Y[K]` would need reasoning under assumptions, left for later.
 - **Checked** wherever the parameters get arguments, as a binder's conditions are.
 
-### 9. Spelling: the formatter writes the kind braces are read as
-
-The keyword decides what braces are (Rule 1), so the spelling only helps the reader:
-
-| Braces written | `ista fmt` writes |
-| --- | --- |
-| a shape: after `extends` (its union members and `&` parts included: `{ x: Int } \| None`, `meta: extends { id: Int }?`) | `{ … }` |
-| a struct type: anywhere else (`within`, `exactly`, a type argument, an alias, a parameter's type) | `struct { … }` |
-| any struct | `struct` |
-| a struct literal | `struct{…}` (bare braces in an expression are a block) |
-
-- **The cost** is the keyword on struct types: aliases, parameters and mapped types
-  (`struct { [F in keyof(S)]: … }`), about as many sites as constraints in the corpus. The formatter
-  writes it.
-- **A hint where the habit fails.** A struct with fields beyond a struct type's, passed to it, is
-  refused as in the spec (§5.2), and the error suggests the open form:
-  `fn norm<P extends { x: Int, y: Int }>(p: P)`.
-
-### 10. Unchanged, and one definition of "exactly"
+### 9. Unchanged, and one definition of "exactly"
 
 - **Value tests** keep `is`: `x is Int`, `x is any(Stringable)`, `case Box{v}` (§11.3), spelled as
   every peer spells it (Kotlin, Swift, Dart `is`; TypeScript `x is T`; Java `instanceof`). It also
@@ -511,6 +502,7 @@ The keyword decides what braces are (Rule 1), so the spelling only helps the rea
 - **"Exactly" is the checker's type identity,** after aliases. It is not "each within the other":
   two spellings of one set that a conversion rebuilds (§4.2) are not identical, and an `exactly`
   member's write depends on that.
+- **A struct literal** stays `struct{…}`: bare braces in an expression are a block.
 - **`gives` and `takes`** stay: TypeScript's and Kotlin's `out`/`in` would collide with `in`.
 - **No lower bounds** (`super`, `>:`): no use case, and Kotlin, Swift, Rust and TypeScript have none
   on declarations.
@@ -519,111 +511,134 @@ The keyword decides what braces are (Rule 1), so the spelling only helps the rea
 
 | Code | In the spec | Proposed |
 | --- | --- | --- |
-| `fn f<T is Stringable>` | a constraint | `fn f<T: Stringable>` or `fn f<T extends Stringable>`; `is` here is an error suggesting them |
-| `fn f<T extends Status>` | — | error: "a type: `T within Status`" |
+| `fn f<T is Stringable>` | a constraint | `fn f<T: Stringable>`; `is` here is an error suggesting it |
+| `fn f<T extends Status>` | — | error: "a type: `T: Status`" |
 | `fn f<T: Int?>(x: T)`, `f(1)` | not expressible | `T = Int` |
 | `fn make<T: Int?>() -> Array<T>`, `make()` | not expressible | error asking for the type argument |
-| `fn f<P, T extends P>(t: T) -> P: t` | not expressible | error: "a type: `T within P`" |
-| `fn f<P, T: P>` | — | `T within P` |
-| `fn f<T: Point>`, `meta: { id: Int }`, `case { id: infer K }:` | — / exact / exact form | error naming `extends` (its fields) and `within` (the type) |
-| `type Pt = Point`, `fn f<T extends Pt>` | — | `Point`'s shape, as `extends Point` |
-| `S is struct { x: Int }` given `struct P { x: 1 }` | refused: the entry is exact | `S extends { x: Int }` accepts it |
-| `S extends { x: Int }` given `Point3 \| Pixel` | refused: no union | refused; a trait with the field `x: Int` accepts it, per member |
-| `S extends { x: Int } \| None` given `Point3 \| Pixel \| None` | — | refused: two members meet one shape |
+| `fn f<P, T extends P>(t: T) -> P: t` | not expressible | error: "a type: `T: P`" |
+| `fn f<P, T: P>`, `fn f<T: Point>`, `case Box<String>:` | — | `within`: a type, a struct type included |
+| `fn f<T extends Point>`, `type Pt = Point`, `fn f<T extends Pt>` | — | `Point`'s fields, open: `Point3` qualifies |
+| `fn f<T extends Lease>`, `any(Array<Int>)` | — | error: a shared or extern struct's fields aren't read with `.` |
+| `fn f<T: U & Comparable>` | — | `within U` and `extends Comparable` |
+| `fn f<T: U and Comparable>` | — | error suggesting `U & Comparable` |
+| `S is struct { x: Int }` given `struct P { x: 1 }` | refused: the entry is exact | `S: { x: Int }` accepts it |
+| `S: { x: Int }` given `Point3 \| Pixel` | refused: no union | refused; a trait requiring the getter `x` accepts it, per member |
+| `S: { x: Int } \| None` given `Point3 \| Pixel \| None` | — | refused: two members meet one shape |
+| `T extends { x: Int } \| None` | — | error suggesting `T: { x: Int } \| None` |
 | `s.x = 0` for `S is struct { x: Int }`, `s: &S` | accepted | written `x: exactly Int`; under `x: Int` an error suggesting it |
 | `let p = s.price; p = p + 1` under `price: Int` | accepted | accepted: the `let` is decided by use, an `Int` |
 | `let tmp = s.a; s.a = t.a; t.a = tmp` | accepted | accepted: `tmp` stays `S["a"]` |
 | `let best = xs[0]` over `xs: Array<T>` | a `T` | a `T`: a type parameter never widens |
-| `S is struct { title is Stringable }` | the entry meets a trait | `title: Stringable` |
-| `S is struct { meta: struct { id: Int } }` | exact | `meta: within struct { id: Int }`, inclusion; exact is `meta: exactly struct { id: Int }` |
-| `S is struct { next: S? }` | a list | `S extends { next: within S? }` |
-| `trait Priced { price: Int }` | a field requirement, met by a field or a getter | error suggesting `fn get price(self: Self) -> Int`, met by the same |
+| `S is struct { title is Stringable }` | the entry meets a trait | `S: { title: Stringable }` |
+| `S is struct { meta: struct { id: Int } }` | exact | `meta: struct { id: Int }`, inclusion; exact is `meta: exactly struct { id: Int }` |
+| `S is struct { next: S? }` | a list | `S: { next: S? }` |
+| `trait Priced { price: Int }` | a field requirement, met by a field or a getter of type `Int` | the getter requirement `fn get price(self: Self) -> Int`, which `ista fmt` writes |
+| `fn get price(self: Self) -> Int` given a field `price: 1` | (as a field) refused: the type must be `Int` | accepted: getter results are met by inclusion |
 | `shape Priced { price: Float }` | — | a named struct constraint |
-| `p: Priced`, `type P = shape { … }` | — | errors suggesting `any(Priced)`, `shape P { … }` |
-| `any(Point)`, `any({ size: Int })` | — | an `any` of any type with getters (or stored fields) `x` and `y`, or `size` (struct → shape → trait) |
+| `p: Priced`, `p: { x: Int }`, `type P = { … }` | — / the struct type / the struct type | errors suggesting `struct { … }` or a type parameter, and `any(Priced)` as read-only |
+| `any(Point)`, `any({ size: Int })` | — | an `any` of any type with getters (or `.`-read fields) `x` and `y`, or `size` |
+| `fn f<S: Priced>`, `f<any(Priced)>` | — | refused: an `any` meets the converted trait, never the shape |
 | `any({ size: extends Stringable })` | — | error: the member gives no one type |
-| `s.meta?.id` under `meta: extends { id: Int }?` | — (exact entry) | reads `id` |
+| `s.meta?.id` under `meta: { id: Int }?` | — (exact entry) | reads `id` |
 | `if s.kind == "circle"` on a union condition | — | narrows to the `"circle"` member |
-| `T extends Source<Int?>` given a type meeting `Source<Int>`, `Source` covariant | refused (`is`) | accepted |
-| `T within struct { x: Int }` given `Point3` / `struct { x: 1 }` | not expressible | refused / accepted |
-| `T within struct { x: Int, y: _ }` | — | some two-field struct with `x` inside `Int` |
-| `T within struct { x: Int } & struct { y: Int }` | — | error: only `Never` meets it |
+| `T: Source<Int?>` given a type meeting `Source<Int>`, `Source` covariant | refused (`is`) | accepted |
+| `T: struct { x: Int }` given `Point3` / `struct { x: 1 }` | not expressible | refused / accepted |
+| `T: struct { x: Int, y: _ }` | — | some two-field struct type with `x` inside `Int` |
+| `T: struct { x: Int } & struct { y: Int }` | — | error: only `Never` meets it |
 | `fn f<T: Int>`, `fn f<T: String>` | — | no clash |
-| `fn norm(p: { x: Int, y: Int })` | the struct type | the same; `ista fmt` writes `p: struct { x: Int, y: Int }` |
-| `norm(Point3{x: 1, y: 2, z: 3})` | error 5001 | error 5001, hinting `<P extends { x: Int, y: Int }>(p: P)` |
+| `fn norm(p: struct { x: Int, y: Int })` given `Point3{x: 1, y: 2, z: 3}` | error 5001 | error 5001, hinting `<P: { x: Int, y: Int }>(p: P)` |
 | `case Box<String>:` on `Box<"a">` | no match: exact form | matches, `Box` being covariant |
 | `case Int?:` on a subject `Int \| String \| None` | never matches | the `Int` and `None` members |
-| `case { id: Int }:` meant as exactly that struct type | the one test using it | `case exactly struct { id: Int }:` |
+| `case { id: Int }:` | the exact form | the open test: any struct with `id` inside `Int`; the one corpus test meaning that struct type becomes `case exactly struct { id: Int }:` |
 | `case Iterable<infer T>:` on `Array<Int>` | no match | `T = Int` |
 | `case Pair<infer T, T>:` on `Pair<Int?, Int>`, `Pair` covariant | no match: the same part | matches, `T = Int?`; identity is `exactly T` |
 | `case Conv<Int?, infer B>:` on `Conv<Int, String>`, `Conv` invariant | — | no match, as `case Conv<Int?, String>:` |
 | `case Comparable:`, `case Box<Comparable>:` | parse error | a type meeting `Comparable`; a `Box` of one |
 | `case Box<infer V in Status>:` | parse error | binds a member |
 | `fn show<K: Keyed>(k: K) where K.Key extends Comparable` | not expressible | the body knows `K.Key` meets `Comparable` |
-| `<S in Shape is Comparable>` | error: no constraint beside a union | `<S in Shape and Comparable>` valid |
+| `<S in Figure is Comparable>` | error: no constraint beside a union | `<S in Figure and Comparable>` valid |
 | `<T: Stringable = Socket>` | (`is`) no check at the declaration | error at the default |
 | `T is DataKind<"live" \| "simple">` | "either", by a special rule | the same, as one type within `Mark` |
 
 ## What changes in power
 
 - **New:** named and inline shapes; struct types and shapes given where a trait is expected
-  (`any(Point)`); type bounds
-  (`within`) and `where` conditions on associated types; trait and member conditions on `infer`
-  and on member parameters; whole-subject trait, shape and inclusion tests in a type `match`,
-  conditions in every pattern position, `infer` through a trait's arguments, and exact tests; `_`
-  as an unnamed type in conditions (`T within Cell<_>`); shape members accepting narrower field
-  types; narrowing union conditions in a body, a literal field included; trait arguments in
-  conditions related by variance; one condition grammar at every site, with a bare form.
+  (`any(Point)`), getter results met by inclusion; type bounds (`within`) and `where` conditions on
+  associated types; trait and member conditions on `infer` and on member parameters; whole-subject
+  trait, shape and inclusion tests in a type `match`, conditions in every pattern position, `infer`
+  through a trait's arguments, and exact tests; `_` as an unnamed type in conditions
+  (`T: Cell<_>`); shape members accepting narrower field types; narrowing union conditions in a
+  body, a literal field included; trait arguments in conditions related by variance; one condition
+  grammar at every site, with a bare form.
 - **Removed:** exact form matching in a case, `case Box<String>:` refusing `Box<"a">`, which no code
   uses; `case Box<exactly String>:` says it now. Trait fields, which become getter requirements.
-  Every `is` constraint becomes an `extends`, a `within` or a bare one, and every exact entry an
-  `exactly` one where exactness is used.
+  Braces as a type: an anonymous struct type is written `struct { … }`. Every `is` constraint
+  becomes a bare or keyword condition, and every exact entry an `exactly` one where exactness is
+  used.
 - **Enabled next:** marks as sets of kinds over `within` (proposal 23, below).
 
 ## Spec changes
 
-**One home for conditions.** A new §8.5 "Type conditions" is the only home of: the three kinds and
-how braces take theirs; the four relations and `exactly`'s definition; the bare reading, top and
-nested; `&`, `and` and `|`; `_`; implication; what a body knows; union conditions; the
-struct → shape → trait conversion. A new §8.6 "Shapes" holds the `shape` declaration, its members,
-conformance and storage operations. Every other section states only what is local to it and links there.
+**One home for conditions.** A new §8.5 "Type conditions" is the only home of: the three kinds,
+their spellings and the struct type → shape → trait conversion (`any` and getter requirements met
+by inclusion following from it); the four relations and `exactly`'s definition; the bare reading,
+top and nested; `&`, `and` and `|`; `_`; implication; what a body knows; union conditions. A new
+§8.6 "Shapes" holds the `shape` declaration, its members, variance, conformance and storage
+operations. Every other section states only what is local to it and links there.
+
+**"Shape" changes meaning.** It now names §8.6's conditions. Its old meaning, an anonymous struct
+type, becomes "anonymous struct type" everywhere, in the same change (`grep -w shape` is the
+checklist): §3.1, §3.2, §4.1, §4.2, §4.6, §5.2, §5.4, §5.5, §6.2, §6.3, §8.1, §8.2 (Coherence: "A
+shape (§5.2) has no module"), §10.2, §10.5, §11.1, §11.3, §11.4, §13.1, §19.2. The spec's example
+trait `Shape` becomes `Figure`.
 
 - **§0.** The cheat sheet's constraints, shapes, traits and type `match` rows.
-- **§2.2.** `extends`, `within`, `exactly` and `shape` join the contextual words (Rule 2), and
-  `where` with proposal 12.
+- **§2.2.** `extends`, `within`, `exactly` and `shape` join the contextual words (Rule 1, Rule 2),
+  and `where` with proposal 12; the word count follows.
 - **§4.2.** Precedence: `is` leaves the type operators; `extends`, `within`, `in`, `exactly` and
-  `and` in a condition are condition syntax (§8.5), not type operators. `any(X & Y)` takes traits
-  and shapes. A meet's field is written where a part's member is exact.
+  `and` in a condition are condition syntax (§8.5), and a bare form's `&` and `|` join conditions
+  part by part. `any(X & Y)` takes traits, shapes and struct types. A meet's field is written where
+  a part's member is exact.
 - **§4.6.** A case as a condition with the subject left out (§8.5 for the reading), conditions in
-  every pattern position joining their parameters' constraints, `infer` binding the part as it is
-  or through a trait's arguments, a repeated variable binding to what all its positions give in
-  place of "a later bare `T` in `P` must be that same part", what the case's type knows,
-  unreachable cases; exact form matching and the "refines" exception go; "a pattern is a type" goes;
-  `case struct …:` restated; "stands for neither `Never` nor a union" kept for `in` and stored
+  every pattern position joining their parameters' constraints, `infer` binding the part as it is,
+  through a shape's members or a trait's arguments, a repeated variable binding to what all its
+  positions give in place of "a later bare `T` in `P` must be that same part", what the case's type
+  knows, unreachable cases; exact form matching and the "refines" exception go; "a pattern is a
+  type" goes; `case struct …:` restated; "stands for neither `Never` nor a union" kept for `in` and
   shapes.
 - **§5.2.** A mapped-type key is a member parameter (Rule 6); `S[K]` under `within` members stays
-  opaque; a struct type is written `struct { … }` and "a formatter can pick one style" becomes
-  Rule 9; a struct type refusing a wider struct hints the open form; "shape" in §5.2's sense is
-  renamed "anonymous struct type" throughout, the word now naming §8.6's conditions.
+  opaque; an anonymous struct type is written `struct { … }`, bare braces in a type position being
+  a shape (§8.5), and "a formatter can pick one style" goes; a struct type refusing a wider struct
+  hints the open form. Getters, "What it is" ("a trait requires a field instead") and "Never
+  stored" ("a trait's field requirement … is met by a getter too") restated for getter
+  requirements.
+- **§5.4.** "A shared struct meets a trait's field requirement only through a getter" becomes a
+  link to §8.2's rule.
 - **§6.3.** Overlap of `within` bounds by their meet; specificity by implication (Rule 3).
 - **§7.1.** A `let` of a member's opaque type decided by its uses; a type parameter never widens.
 - **§8.1.** Struct constraints move to §8.6 as shapes; constraints, member parameters, defaults and
   the inference of Rule 4 stay, linking to §8.5; the trait-argument "any of" exception goes;
   `where` as Rule 8.
-- **§8.2.** Field requirements become getter requirements, met by a getter or a stored field; `is` → the bare form or `extends`
-  in associated-type bounds and examples.
-- **§8.3.** `any` of a struct type or a shape, by conversion (§8.5); "joined by `&` as after `is`", "`T is (A & B)`" and "where
-  `T is Notifier` is expected" restated; trait and shape arguments related by variance, the
-  closest witness chosen; a trait parameter no requirement names is covariant.
+- **§8.2.** The intro ("and optionally fields"), the front-matter, the `Never` bullet ("A required
+  field is read off a value") and Fields: field requirements become getter requirements, met by a
+  getter or a field read with `.`, by inclusion; `x: T` accepted as one; `is` → the bare form in
+  associated-type bounds and examples.
+- **§8.3.** `any` of a struct type or a shape is `any` of the trait it converts to (§8.5); Variance
+  ("its required fields"), Calls ("a field a trait requires is read the same way") and Object
+  safety ("no field it requires is built from `Self`", now covered by the receiver rule) restated
+  for getter requirements; "joined by `&` as after `is`", "`T is (A & B)`" and "where `T is
+  Notifier` is expected" restated; trait and shape arguments related by variance, the closest
+  witness chosen; a trait parameter no requirement names is covariant.
 - **§8.4.** `DataKind<K within Mark>`, its implication as covariance.
 - **§9.2.** The implicit kind bound on shape members.
-- **§10.2, §10.5, §11.2, §11.3, §14, §16, §20.** Every `is` bound and struct constraint in rules and
+- **§10.2.** "Meets no trait's field requirement" becomes a link to §8.2's rule.
+- **§10.5, §11.2, §11.3, §14, §16, §20.** Every `is` bound and struct constraint in rules and
   examples (`op_add<T is Stringable>`, `op_index<S is struct { [_] is FormNode }, …>`,
   `Group.make<S is struct { [_] is Node }>`, field loops over "a struct constraint's `[_]` entry",
   the rest pattern's `struct { [_] is C }`, `delegate<R is Encodable & Decodable>`,
   `WeakRef<T is Disposable>`, `Queue<T is Sendable>`), and every bare `{ … }` struct type in
   examples (`type List = { head: Int, tail: List? }`, `fn f(p: { x: Int, y: Int })`).
-- **§19.** Every std declaration's `is` → the bare form, `extends` or `within`.
+- **§19.** Every std declaration's `is` → the bare form, or `extends` before a struct type.
 - **§21.** The items under Left for later.
 
 ## Implementation notes
@@ -635,14 +650,21 @@ fixes:
   `defaultType`; `RequiredAssociatedType` repeats two of them, and four parsers build
   `TypeParameter` by hand with different subsets. One parse function reads Rule 2's condition,
   bare or keyword, after every subject: a binder, `infer`, a member's `:`, `case` and a pattern's
-  type position. `where` reads the same conditions after a subject.
+  type position. `where` reads the same conditions after a subject. Braces in a type position parse
+  as a shape, and `struct { … }` as a struct type.
+- **"Shape" is renamed in the code first.** Today it names the anonymous struct type: `shapeType`,
+  `Fitting.shapeOf`, `Layouts.nominalShapeOf`, the `Fit` kind `'shape'`, `infer.ts`'s
+  `{ kind: 'shape' }`, and about 27 lines of `docs/reuse/` (19 in `types-and-fitting.md`). They
+  become `anonymousStructType`, `anonymousOf`, `Fit` `'anonymous'` and so on, in a structural step
+  before the shape record exists, so the checker never holds two "shape"s.
 - **Shapes are today's struct constraints, named.** `StructConstraintModel` becomes the shape record
   (members, `[_]`), declared by `shape` or written inline, its normal form structural as today; a
   named shape resolves like a trait, by declaration. The storage machinery (keys, mapped types,
   field loops, writes, rests) stays as it is. Trait records lose fields: a getter requirement is a
-  function requirement whose witness lookup also takes a stored field, as a trait field's does
-  today. A struct type or a shape given as a trait converts once, at resolution, to a trait record
-  of getter requirements (Rule 1), keyed by its normal form.
+  function requirement whose witness lookup also takes a `.`-read field, as a trait field's does
+  today, and compares results by inclusion. A struct type or a shape given as a trait converts
+  once, at resolution, to a trait record of getter requirements (Rule 1), keyed by its normal form;
+  `any` over it reuses the trait-object scheme.
 - **One conditions record and one check.** `ConstraintSet`, `AssociatedBounds`, `ParameterBounds`,
   the requirement's ad hoc record and `InferVariable`'s constraints become one record (member union,
   `within` bound or identity, traits, shapes), resolved once by one resolver, and judged by one
@@ -653,26 +675,29 @@ fixes:
 - **Inference:** a `within` bound is added where bounds are collected, in both directions when it
   names another parameter; rule 4 skips a parameter's own bound when the call gave it no other; a
   `let` of a member's type goes through the same decided-by-use step as a `let`'s type arguments.
-- **The formatter reads names through its existing seam.** Choosing the bare form needs to know
-  whether a condition's operand is a trait, a shape or a type. That fact joins what `compile.ts`'s
-  `formattingOf` already gives `formatCheckedModule` (bare-`any` groupings, alias spellings), keyed
-  by syntax node; where a program holds no module, there is no fact and the written form stays, as
-  for a bare `any` today. `docs/arch/architecture.md`'s format row names it.
+- **The formatter reads names through its existing seam.** Choosing the bare form, and writing a
+  trait's `x: T` as its getter, needs to know whether a condition's operand is a trait, a shape or
+  a type. That fact joins what `compile.ts`'s `formattingOf` already gives `formatCheckedModule`
+  (bare-`any` groupings, alias spellings), keyed by syntax node; where a program holds no module,
+  there is no fact and the written form stays, as for a bare `any` today.
+  `docs/arch/architecture.md`'s format row names it.
 - **Type match:** a case becomes one condition test; `type-matches.ts` is over the 400-line limit
   already.
 - **Migration** is mechanical and in the same change:
-  - `is` constraints (about 213 in `.ista`, 323 test strings) → the bare form, or `extends`/`within`
-    where the bare form is an error;
-  - `is struct { … }` (about 63 and 298) → `extends { … }`; entries `name is C` → `name: C`, or
-    `name: extends { … }` for a nested struct constraint; an entry naming a struct type → `within`;
+  - `is` constraints (about 213 in `.ista`, 323 test strings) → the bare form, or `extends` before a
+    struct type whose fields are meant;
+  - `is struct { … }` (about 63 and 298) → `{ … }`; entries `name is C` → `name: C`, a nested struct
+    constraint → `name: { … }`, an entry naming a struct type stays bare;
   - an entry `name: T`, exact in the spec, → `name: exactly T` where code writes the field or uses
     it where its type must be exact (a `&`, a map key, a handle, equality with a concrete type,
     `S[K]` read as that type), or a test asserts exactness; the rest keep `name: T`;
-  - trait fields `name: T` → `fn get name(self: Self) -> T` (0 in std and examples, 10 corpus
-    lines, about 71 test strings);
-  - `in U is C` → `in U and C`; `case { … }:` → `case extends { … }:` or, for the one corpus test
-    meaning that struct type, `case exactly struct { … }:`; a repeated `infer` variable →
-    `exactly T` where identity is meant.
+  - every brace struct type in a type position (aliases, parameters, mapped types) →
+    `struct { … }`;
+  - trait fields need no change; `ista fmt` writes them as getters (10 corpus lines, about 71 test
+    strings);
+  - `in U is C` → `in U and C`; the one `case { … }:` test meaning that struct type →
+    `case exactly struct { … }:`; a repeated `infer` variable → `exactly T` where identity is
+    meant.
 - **Order:** after `exit-outcomes` merges, whose §4.6 change Rule 7 builds on, and before proposal
   12, which is then restated in this grammar (its open questions 2 and 3) before its plan resumes.
 
@@ -701,53 +726,62 @@ fixes:
 
 ## Decisions (the human's)
 
-2026-12-02 and 2026-12-03, in conversation, on five rounds of reviews and a cold review.
+2026-12-02 and 2026-12-03, in conversation, on six rounds of reviews and two cold reviews.
 
-1. **Three kinds, struct → shape → trait** (Rule 1): struct types (what a value stores, a type),
-   shapes (stored fields, a condition) and traits (functions, getters among them, and types, a
-   condition). Each converts to the next, never back: a shape is expected → a struct type or a
-   shape; a trait → any of the three; a struct type (`within`, `exactly`) → a type only. Braces
-   take their kind from the keyword, the explicit `shape { … }` and `struct { … }` accepted
-   everywhere.
-2. **Shapes hold stored fields; traits have no fields:** a shape is met by struct types only and
-   gives the storage operations; a trait requires getters (`fn get x(self: Self) -> T`), met by a
-   getter or a stored field (Rule 1, Rule 5).
-3. **Width stays exact for struct types;** projection by copy and `some(…)` are left for later.
-4. **Two relations, two words, by what is written** (Rule 3): `extends` takes a trait, a shape or a
+1. **Three kinds, struct type → shape → trait** (Rule 1): struct types (what a value stores, a
+   type), shapes (stored fields, a condition) and traits (functions, getters among them, and types,
+   a condition). Each converts to the next, never back: a shape is expected → a struct type or a
+   shape; a trait → any of the three; a type → a type only. A shared or extern struct converts to
+   neither.
+2. **The spelling decides the kind:** braces are always a shape, `struct { … }` always a struct
+   type, `{}` the empty shape; a shape is no type (Rule 1).
+3. **"Shape" names the new kind;** its old meaning is renamed "anonymous struct type" in the spec,
+   the compiler and `docs/reuse/` in the same change.
+4. **Shapes hold stored fields; traits have no fields:** a trait requires getters
+   (`fn get x(self: Self) -> T`), met by a getter or a `.`-read field, by inclusion; `x: T` in a
+   trait is accepted as that requirement and `ista fmt` writes the getter (Rule 1).
+5. **`any(X)` of a shape or struct type is `any` of the converted trait,** meeting that trait, never
+   the shape (Rule 1).
+6. **Width stays exact for struct types;** projection by copy and `some(…)` are left for later.
+7. **Two relations, two words, by what is written** (Rule 3): `extends` takes a trait, a shape or a
    struct type read as its shape; `within` takes a type. The wrong one is an error naming the
    other. `is` stays the value test.
-5. **A `within` bound is set inclusion,** admitting `Never` and unions (Rule 3).
-6. **A `within` bound steers inference,** settling a parameter only beside another bound (the
+8. **A `within` bound is set inclusion,** admitting `Never` and unions (Rule 3).
+9. **A `within` bound steers inference,** settling a parameter only beside another bound (the
    expected type counting); the spec's literal rule stands, so `tag("draft")` gives `Box<Status>`
    (Rule 4).
-7. **One condition grammar at every site,** joined by `and`, bare conditions included: type
-   parameters, associated types, `infer`, shape members and type match patterns, top and nested;
-   none on keys or packs (Rule 2).
-8. **The bare form is sugar where the intention is clear:** a trait or a shape `extends`, a type
-   that is no struct type `within`, a struct type or braces an error asking for the keyword; the
-   same at every site; nested bare types read by variance (Rule 3).
-9. **Members are conditions on the field's type,** written after the field's `:`; reads and writes
-   follow from `S["x"]`; a member may name its own subject (Rule 5).
-10. **`exactly` is the identity condition,** replacing `:=` and a case's `== T`; it takes any type,
-    struct types included, never a shape, and stands alone (Rule 2, Rule 10).
-11. **`in` stays exactly one member** (Rule 6); a union in a trait's argument is one type.
-12. **A case is a condition with the subject left out,** bare or keyword; the subject is never
-    renamed; `infer` binds the part as it is, or among the subject's declared instantiations of a
-    trait; a repeated variable binds to what all its positions give (Rule 7).
-13. **`_` is an unnamed type the checker finds,** anywhere a condition's operand or a pattern has a
+10. **One condition grammar at every site:** type parameters, associated types, `infer`, shape
+    members and type match patterns, top and nested; none on keys or packs (Rule 2).
+11. **The bare form reads by what `X` is:** a trait or a shape `extends`, every type `within`, a
+    struct type included; `&` and `|` part by part; the same at every site; nested bare types read
+    by variance (Rule 3).
+12. **`&` joins bare parts, `and` joins a keyword form** to another condition; `and` between two bare
+    parts is an error suggesting `&` (Rule 2).
+13. **Members are conditions on the field's type,** written after the field's `:`; reads and writes
+    follow from `S["x"]`; a member may name its own subject (Rule 5).
+14. **`exactly` is the identity condition,** replacing `:=` and a case's `== T`; it takes any type,
+    struct types included, never a shape, and stands alone (Rule 2, Rule 9).
+15. **`in` stays exactly one member** (Rule 6); a union in a trait's argument is one type.
+16. **A case is a condition with the subject left out,** bare or keyword; the subject is never
+    renamed; `infer` binds the part as it is, through a shape's members, or among the subject's
+    declared instantiations of a trait; a repeated variable binds to what all its positions give
+    (Rule 7).
+17. **`_` is an unnamed type the checker finds,** anywhere a condition's operand or a pattern has a
     type position (Rule 2).
-14. **`T extends C` and `T within any(C)` both stay** (Rule 3).
-15. **No lower bounds; `gives`/`takes` stay** (Rule 10).
-16. **Marks as sets is a separate proposal 23** after this one.
-17. **`where` holds conditions on a written subject;** its bare form and identity spelling are not
+18. **For a trait, `T: C` and `T: any(C)` both stay** (Rule 3).
+19. **No lower bounds; `gives`/`takes` stay,** and a shape's parameters vary as its members use
+    them, with neither written (Rule 1, Rule 9).
+20. **Marks as sets is a separate proposal 23** after this one.
+21. **`where` holds conditions on a written subject;** its bare form and identity spelling are not
     decided (proposal 12, open question 3) (Rule 8).
-18. **This proposal lands before proposal 12,** which is restated in its grammar.
-19. **`ista fmt` writes the bare form wherever it reads the same,** deciding by the resolved names,
-    and spells braces by their kind (Rule 3, Rule 9).
-20. **Trait and shape arguments in conditions follow variance** (Rule 3).
-21. **Union conditions narrow in a body** by the tests it already writes, a literal test on a field
+22. **This proposal lands before proposal 12,** which is restated in its grammar.
+23. **`ista fmt` writes the bare form wherever it reads the same,** deciding by the resolved names
+    (Rule 3).
+24. **Trait and shape arguments in conditions follow variance** (Rule 3).
+25. **Union conditions narrow in a body** by the tests it already writes, a literal test on a field
     every member names included (Rule 3).
-22. **A union never meets a shape;** it meets traits member by member (Rule 3).
-23. **A `let` of a member's opaque type is decided by its uses;** a type parameter never widens
+26. **A union never meets a shape;** it meets traits member by member (Rule 3).
+27. **A `let` of a member's opaque type is decided by its uses;** a type parameter never widens
     (Rule 4).
-24. **Conditions get one home in the spec,** §8.5, and shapes §8.6.
+28. **A struct type's shape holds the fields visible where the conversion is written** (Rule 1).
+29. **Conditions get one home in the spec,** §8.5, and shapes §8.6.
