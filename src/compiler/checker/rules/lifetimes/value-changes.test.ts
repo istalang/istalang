@@ -18,24 +18,31 @@ describe('replacement of tracked values', () => {
       '  replace(&choose, fn(): keep)',
       '  keep(choose)',
     ].join('\n');
-    expect(findingsIn(source)).toEqual(['8:call', '8:separation']);
+    expect(findingsIn(source)).toEqual(['8:call']);
   });
 
   it.each([
-    ['known', 'fn(x: &fn() -> H): { x = fn(): keep }'],
-    ['selected', 'if flag: fn(x: &fn() -> H): { x = fn(): keep } else: fn(x: &fn() -> H): ()'],
-  ])('forgets a callback replaced through a reference by a %s function value', (_kind, change) => {
-    const source = [
-      'type H = Holder<"simple">',
-      'fn run(flag: Bool):',
-      '  const keep = holder<"simple">()',
-      '  let choose: fn() -> H = fn(): holder<"simple">()',
-      `  const change = ${change}`,
-      '  change(&choose)',
-      '  keep(choose)',
-    ].join('\n');
-    expect(findingsIn(source)).toContain('7:separation');
-  });
+    ['known', 'fn(x: &fn() -> H): { x = fn(): keep }', '7:separation'],
+    [
+      'selected',
+      'if flag: fn(x: &fn() -> H): { x = fn(): keep } else: fn(x: &fn() -> H): ()',
+      '7:call',
+    ],
+  ])(
+    'forgets a callback replaced through a reference by a %s function value',
+    (_kind, change, found) => {
+      const source = [
+        'type H = Holder<"simple">',
+        'fn run(flag: Bool):',
+        '  const keep = holder<"simple">()',
+        '  let choose: fn() -> H = fn(): holder<"simple">()',
+        `  const change = ${change}`,
+        '  change(&choose)',
+        '  keep(choose)',
+      ].join('\n');
+      expect(findingsIn(source)).toContain(found);
+    },
+  );
 
   it('uses the future written through a reference when the local is awaited', () => {
     const source = [
@@ -56,7 +63,7 @@ describe('replacement of tracked values', () => {
 
   it.each([
     ['observes', 'const observed = x', []],
-    ['replaces', 'x = ista fn(): root', ['14:call', '14:separation']],
+    ['replaces', 'x = ista fn(): root', ['14:call']],
   ])(
     'keeps a read-only origin and forgets it when the helper %s a reference',
     (_kind, body, expected) => {

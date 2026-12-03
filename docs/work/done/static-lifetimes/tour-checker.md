@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: checker, binder, parser, lowering, stdlib, corpus, editor diagnostics, cli report
 last_verified: 2026-11-12
-last_updated: 2026-11-13
+last_updated: 2026-12-03
 tags: [lifetimes, flow-analysis, checker, annotations, tour]
 ---
 
@@ -183,8 +183,8 @@ The node kinds are in `src/compiler/syntax/expressions/index.ts` and `syntax/sta
 - **The CLI** prints each as a `note:` excerpt after its diagnostic (`renderDiagnostics` over
   every diagnosed module, `src/foundation/diagnostics/render.ts`).
 - **Codes:** `diagnostics/lifetimes.ts` holds block 5700–5799, and 5712 is the next free code.
-  The cycles are 5720–5724 (`cycleTemplates`: a write, a call, an escaping function, a witness,
-  a cycle a callee makes at a call's types),
+  The cycles are 5720–5725 (`cycleTemplates`: a write, a call, an escaping function, a witness,
+  a cycle a callee makes at a call's types, a separation a callee relies on),
   apart so that tests running cyclic programs can let them through (`lifetimes.test-kit.ts`
   `isCycle`). `rules/lifetimes/reports.ts` makes each finding a diagnostic, a call's or a
   witness's with the callee as a related location. `ModuleChecks` runs `Lifetimes.check` per

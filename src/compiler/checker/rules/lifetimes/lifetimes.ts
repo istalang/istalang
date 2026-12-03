@@ -181,7 +181,11 @@ export class Lifetimes {
     return [...functionsOf({ items }), ...constantsOf(items)];
   }
 
-  /** What `declaration` violates: in its body, and where it stands; each site's once. */
+  /**
+   * What `declaration` violates: in its body, and where it stands; each site's once per kind and
+   * holder. A call whose callee both writes what it is given and relies on a separation, for one
+   * holder, reports the write: one cycle at one call.
+   */
   #violationsOf(declaration: FindingDeclaration): readonly Violation[] {
     const keyOf = (type: Type) => this.#checker.typeKeys.typeKey(type);
     const found = new Map<NodeOf<string>, Map<string, Violation>>();
@@ -192,10 +196,12 @@ export class Lifetimes {
       ...this.#declared.violationsOf(declaration),
     ]) {
       const at = found.get(violation.site) ?? new Map<string, Violation>();
-      found.set(
-        violation.site,
-        at.set(`${violation.kind}:${keyOf(violation.holderType)}`, violation),
-      );
+      found.set(violation.site, at);
+      const kind = violation.kind === 'separation' ? 'call' : violation.kind;
+      const key = `${kind}:${keyOf(violation.holderType)}`;
+      if (at.get(key)?.kind !== 'call' || violation.kind === 'call') {
+        at.set(key, violation);
+      }
     }
     return [...found.values()].flatMap((at) => [...at.values()]);
   }

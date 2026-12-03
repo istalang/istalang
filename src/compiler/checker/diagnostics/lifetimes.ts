@@ -110,7 +110,7 @@ export const cycleTemplates = {
   cycleSeparation: {
     code: 5725,
     message: (callee: string | undefined, holder: string) =>
-      `${calledHere(callee)} runs code given here, relying on it to share nothing with another value given here, of type ${holder}: the two may share one here, and what that code changes could close a cycle through a disposable (§16). Give values sharing nothing, or hold one side through a 'WeakRef'.`,
+      `${calledHere(callee)} runs code given here, relying on what that code reaches to share nothing with another value given here, of type ${holder}: the two may share one here, and what that code changes could close a cycle through a disposable (§16). Give values sharing nothing, or hold one side through a 'WeakRef'.`,
   },
 } as const;
 
