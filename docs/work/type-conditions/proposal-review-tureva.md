@@ -1,150 +1,169 @@
 ---
-description: third cold review of proposal 22 (type conditions), revised twice — soundness, consistency and completeness against the spec and the round-2 findings; read before revising proposal 22 again or writing its plan
+description: fourth cold review of proposal 22 (type conditions), after the bare-form and `exactly` revision — soundness, consistency and completeness against the spec and the round-3 findings; read before revising proposal 22 again or writing its plan
 owner: reviewer
 status: active
 applies_to: istalang
-last_verified: 2026-12-02
-last_updated: 2026-12-02
+last_verified: 2026-12-03
+last_updated: 2026-12-03
 tags: [review, proposal, type-conditions, generics, type-match]
 ---
 
-# Review: proposal 22, type conditions (round 3)
+# Review: proposal 22, type conditions (round 4)
 
 ```
-REVIEW: plan (language proposal), round 3
-VERDICT: approve with debt, once T1 is decided
+REVIEW: plan (language proposal), round 4
+VERDICT: approve with debt, once U1 and U2 are decided
 ```
 
-This is a second opinion, not an instruction. Check each finding against the spec and decide for
+This is a second opinion, not an instruction. Check each finding against the spec and decide
 yourself.
 
-Every round-2 finding is resolved. The core reads cleanly now:
-- A type parameter or an alias is a type, so it stands after `within`.
-- `extends` takes a trait or braces.
-- An entry is a condition on `S["x"]`, using the short form.
+The revision is a real simplification:
+- One condition grammar now covers every site, entries and pattern positions included.
+- `exactly` replaces both `:=` and `== T`.
+- `_` is one concept.
+- Bare braces are a type everywhere except after `extends`.
+- Reversing Decision 20 removes round 3's major.
 
-What remains comes mostly from one new decision, 20 ("a struct constraint is met by a union per
-member"). The text applies it in Rule 2 but never carries it through to the operations that assume
-a struct-constrained parameter is one struct.
+Two new rules now cause most of the trouble:
+- the bare form's "a type holding a parameter is an error" row;
+- the `let` widening.
 
-Counts: 0 blocker, 1 major, 2 minor, 2 nit.
+Each one contradicts something else the proposal states.
 
-## Round 2 findings
+Counts: 0 blocker, 2 major, 5 minor, 2 nit.
+
+## Round 3 findings
 
 | # | Finding | Status |
 | --- | --- | --- |
-| R1 | Entries naming a type parameter: self-reference, body knowledge, inference | **Resolved.** A parameter is a type (Rule 2). `next: S?` is `S["next"] within S?`, self-reference is allowed (Rules 1 and 4), and `get` infers `V = Int` (Rule 3). The leftover about `:=` is T3. |
-| R2 | `infer` inside a trait's arguments | **Resolved.** It binds the instantiation the subject meets, using the closest-one rule; a tie is an error. `ItemOf` is in the examples. |
-| R3 | Rule 8's positions narrower than Rule 2's "top" | **Resolved.** Union members and `&` parts are listed. |
-| R4 | Recursive shape aliases after `extends` | **Resolved by design.** An alias is a type, so it can't follow `extends`. The leftover sentence is T4. |
-| R5 | §4.6's "stands for neither" | **Resolved.** It is kept for `in` only. The cost of that is part of T1. |
-| R6 | `is` in two columns of the grid | **Resolved.** |
-| R7 | Unreachable type-match cases | **Resolved.** They warn, with §11.4's collapse exception. |
-| R8 | Inference between parameters; the expected type | **Resolved.** `within` bounds both ways, and the expected type counts. |
-| R9 | Proposal 12's open question 2 | **Resolved.** Rule 4 says "proposal 12 may widen this to tuples", and Decision 13 records it. |
-| R10 | `Number` undefined | **Resolved.** |
-| R11 | Vacuous `<S in Status extends Encodable>` | **Resolved.** |
-| R12 | Contextual-keyword wording | **Resolved.** The list includes "after … `and`". `and` is already reserved (§2.2). |
-| R13 | The `match (T,)` hint | **Resolved.** It shows `case (_ == U,):`. |
-
-Round-1 M5 (a trait field is exact, an entry fits) is now resolved for type operands by Decision 17.
-T2 covers what remains.
+| T1 | A union meeting a struct constraint per member | **Resolved** by Decision 20: a union never meets one, and §8.2's trait with fields covers the shared-field case. One part remains: Rule 2 still drops §4.6 reduction for struct-constrained parameters. See U3. |
+| T2 | Trait fields vs entries for braces and traits | **Resolved.** Trait fields take `within` and `in`. `extends` and `exactly` in a trait field are errors that give the reason (`any(Priced)`). Bare braces are a type in both places now. Round-1 M5 is fully resolved. |
+| T3 | Inference through `:=` entries; "An `extends` stays a check" | **Resolved.** `exactly` gives a parameter as both bounds, and the `get2` row is added. The sentence now says "a trait condition stays a check". |
+| T4 | Recursive-alias sentence; Rule 1's self-naming wording | **Resolved.** |
+| T5 | Short-form reading stated three times; `extends Int \| None` | **Resolved.** There is one bare-form table in Rule 2, and the error is stated. |
 
 ## Findings
 
 ### Major
 
-**T1. "A union meets a struct constraint per member" contradicts Rule 4 and leaves undefined every
-operation that treats `S` as one struct.** *(Decision 20. Principles: one meaning per form, and
-reduce to existing features.)*
-- **Contradiction in the text.** Rule 2 says "`T extends { x: Int }` takes `Point3 | Pixel`". Rule
-  4 says "only a struct type meets one", and a union is not a struct type.
-- **The scope is too wide.** Rule 2 says "A condition met by a union is met per member", and a
-  trait is a condition too. Read literally, `Int | String` meets a trait with a static requirement
-  (`T.zero()`). §8.2 forbids that: a union meets a trait per member only when the trait could
-  follow `any`.
-- **Operations left undefined for `S = Point3 | Pixel`.** Each of these assumes one struct today:
-  - `keyof(S)` (§5.2 "takes exactly one type");
-  - `S[K]` for `K in keyof(S)`;
-  - mapped types `{ [F in keyof(S)]: … }`;
-  - field loops `for K in keyof(S)`;
-  - an update copy `struct{...s, x: 5}`;
-  - "a literal building an `S`", which Rule 4 lists;
-  - std's `struct Entry<S extends struct, K in keyof(S)>`.
+**U1. The bare form's "a type parameter, or a type holding one, is an error" contradicts its own
+rationale, breaks Rule 6's example, and departs from the peer the bare form claims to follow.**
+*(Decision 21. Principles: one meaning per form, and least surprise.)*
+- **The rationale is false.** The row says "its kind is not known where it is written". Two lines
+  later Rule 2 says "a name is a trait or a type by its declaration, and no substitution turns one
+  into the other". A type parameter, an associated type, `S["x"]` and an `infer` variable are all
+  types by declaration, so `T: P` can only mean `T within P`.
+- **It makes the spec's own example an error.** Rule 6 says "A repeated variable must be the
+  identical part (`case Pair<infer T, T>:`)". `Pair<infer T, T>` is not a type, so by Rule 2's
+  "largest type written" the nested `T` is a bare form, and its row is "an `infer` variable → error
+  naming `within`". Even read as `within`, it would ask for inclusion, while Rule 6 wants identity.
+- **It taxes common patterns.**
+  - `type Eq<A, B> = match A: case B: …`, TypeScript's `A extends B ? …`, now has to be written
+    `case within B:`.
+  - Every entry that names a parameter needs the keyword: `value: within V`,
+    `next: within S?`.
+- **It departs from the peer.** Kotlin reads `fun <T, U : T>` as an upper bound, which is `within`.
+  The bare form says it "follows … Kotlin and Swift `:`".
 
-  Bare `struct` ("any struct") inherits the same question.
-- **Reduction is lost, and nothing records it.** Today §4.6 reduces a type `match` on a parameter
-  with a struct constraint because that parameter "stands for neither `Never` nor a union". Rule 2
-  now leaves every `extends` parameter unreduced, because a union of no members (`Never`) meets
-  "per member" vacuously. So `match S` in a generic body that reduces today stops reducing.
-  "What changes in behaviour" has no row for this.
+*Fix (the human's call, since it revises Decision 21):*
+- Drop the row. A type holding parameters is a type, so its bare form reads `within`, the same as
+  every other type.
+- Write the repeated variable with the identity condition the grammar already has,
+  `case Pair<infer T, exactly T>:`, and delete Rule 6's special repeated-variable rule.
+- Keep the error only for braces holding a keyword, which really are a condition.
 
-*Fix (the human's call, since it revises Decision 20):*
-- **(a) Recommended, smaller.** A struct constraint is met by one struct type, as Rule 4 and §4.6
-  already say. A union of structs that share a field goes through the mechanism §8.2 already has:
-  - Rule 4 makes `trait HasX { x: Int }` the named open set of fields.
-  - §8.2 lets a union meet an any-able trait per member.
+**U2. Rule 3's widening applies to type parameters, which breaks ordinary generic code and makes a
+`let` change what typechecks.** *(Decision 23. Principle: local reasoning.)*
+"A type known only to be within a bound widens to it wherever a literal widens". A `T: Int` is
+exactly such a type, and §7.1 widens every `let`. So:
+- `fn least<T: Int>(xs: Array<T>) -> T` with the body
+  `let m = xs[0]; for x in xs: if x < m: m = x; m` is now an error. `m` is an `Int`, and the result
+  must be a `T`. In the spec `m` is a `T`, and neither TypeScript nor Kotlin widens a type variable.
+- Rule 4 says `s.title = t.title` works under any entry. Yet `let x = t.title; s.title = x` is
+  refused, because `x` widened to `String` and the field needs `exactly`. Naming an intermediate
+  value changes the verdict.
 
-  So `T extends HasX` already takes `Point3 | Pixel`. Drop the second mechanism. Scope Rule 2's
-  sentence to "a union condition" (`{ x: Int } | None`, Decision 19), whose body has to narrow
-  before any struct-only operation anyway.
-- **(b) Keep Decision 20.** Then define each operation above for a union `S` (`keyof` as the common
-  keys, as in TypeScript; no literal or spread unless `S` is one struct). Restrict Rule 2's sentence
-  to struct constraints. Add rows for the lost reduction, and for `Never` now being admitted, to
-  "What changes in behaviour" and to §4.6 and §8.1 in the spec changes. §8.1 says "`Never` included
-  unless its constraint rules that out".
+*Fix:* limit the widening to the opaque projections the motivating case needs, `S["x"]` (and
+`K.Key` if wanted), which have no name a user could write in a `let`. Type parameters keep their
+own type. Better still, drop Decision 23 and write `let p: Int = s.price`, which is one annotation
+and no new rule. The inference fallback (`top`/`max`) is a separate rule and can stay.
 
 ### Minor
 
-**T2. "A trait with fields and braces ask the same" holds only for type operands.** *(M5's remainder.
-Principle: one meaning per form.)*
-Rule 4 reads a trait field `price: Int` as `Self["price"] within Int`, which matches the entry. But
-a trait field's type is a type, while an entry's `:` uses the short form:
-- `trait T { meta: { id: Int }? }` asks for the exact shape. Rule 8 has the formatter write
-  `struct { id: Int }` there. The entry `meta: { id: Int }?` reads open.
-- `trait T { label: Stringable }` is an error (a bare trait in a type). The entry
-  `label: Stringable` is an `extends`.
+**U3. §4.6 reduction is still dropped for struct-constrained parameters, though nothing justifies
+it now.** *(T1's remainder.)*
+Rule 2 keeps "stands for neither `Never` nor a union" for `in` only, and says a match "on a
+parameter with an `extends`" stays unreduced. With Decision 20 reversed, Rule 4 says only a struct
+type meets a struct constraint, "never a union", and `Never` is no struct type. So
+`S extends { x: Int }`, or `S extends Point`, stands for neither, as in the spec. Dropping the rule
+makes a type `match` on `S` that reduces today stop reducing, and no row in "What changes in
+behaviour" records it.
+*Fix:* keep §4.6's rule for `in` and for a parameter whose conditions include a non-union struct
+constraint.
 
-The narrowing has a reason: a field read through `any(T)` needs a type. But the claim, and
-Decision 17's wording, say more than the rule gives.
+**U4. `case { id: infer K }:`, the most common TypeScript idiom, silently never matches a declared
+struct.** *(Principle: least surprise.)*
+Bare braces are a type, so the case asks `within struct { id: K }`. A declared struct is never
+within a struct type, so the case simply falls through. Rule 8's hint only fires on error 5001, and
+a case that doesn't match reports nothing. In a generic alias, the unreachable-case warning can't
+see it either. The behaviour table lists the change, but a user writing new code gets no signal.
+*Fix:* make bare braces that hold an `infer`, as a case's pattern, an error naming `extends` (and
+`within` for the struct type). A struct-type test with an inference variable is rarely meant. The
+narrower alternative is a warning.
 
-*Fix:* say "for a type operand, `within` as an entry's `:` is". Note that braces in a trait field
-read exact, and that a trait there is an error suggesting `any(C)`, or an associated type
-`type Label extends C` with `label: Self.Label`.
+**U5. `extends` takes a declared struct but refuses an alias of a struct type.** *(No double
+standards; Decision 14, "the spelling never decides".)*
+- `T extends Point` is read as `Point`'s fields.
+- `T extends struct { x: Int }` is the open constraint.
+- With `type P = struct { x: Int }`, `T extends P` is an error.
 
-**T3. Rule 3's "An `extends` stays a check" collides with the `get` row, and `:=` entries naming a
-parameter don't infer.**
-- `S extends { value: V }` is an `extends`, yet its entry bounds `V` (the `get` row).
-- In the spec, an exact entry decides `V` (§8.1, "another parameter's constraint decides"). The
-  migration turns those entries into `value := V`, and Rule 3 only says that `within` joins
-  inference. So `fn get<V, S extends { value := V }>(s: S) -> V` with `get(Item{value: 1})` now
-  infers `V` from nothing and asks for a type argument.
+The alias, the braces and the declaration all name fields known at declaration, so the error rests
+on spelling alone.
+*Fix:* "`extends` takes a trait or a struct type, declared, aliased or written in braces, read as
+its fields", one row in place of two.
 
-*Fix:* write "a trait condition stays a check; an entry's `within` joins inference, and an
-`== V` (`:=`, or `where X == V`) gives `V` as both bounds." Add the `:=` form of `get` to Rule 3's
-table.
+**U6. "A condition that is not a union is not met by a union" is false for traits and for
+`within`.**
+- §8.2 lets `Int | Email` pass where `T: Stringable` is expected, and the same sentence cites §8.2
+  for traits with fields.
+- `"a" | "b"` is within `String`.
+
+*Fix:* "A struct constraint is not met by a union (Rule 4)."
+
+**U7. `T["x"]` over a trait field includes getters, while §5.2 has `S[K]`, `keyof` and struct
+constraints see stored fields only.**
+Rule 4 makes entries and trait fields one kind of condition. But an entry is met by a stored field
+only, while a trait field is also met by a getter, and `T["price"]` is defined over both. This
+leaves two questions open:
+- Is `keyof(T)` for `T extends Priced` defined?
+- Does `T["price"]` behave like `S["price"]` in a mapped type or a field loop?
+
+*Fix:* in §5.2's spec changes, give `T[K]` over required fields (a stored field or a getter,
+read-only), and state that `keyof` and field loops stay stored-only, so are not defined through a
+trait's fields.
 
 ### Nit
 
-- **T4.** Rule 4's sentence "a recursive alias read as a shape, `type List = …`, is checked the
-  same way" no longer has a site, because an alias never follows `extends`. Inclusion into a
-  recursive alias is already §4.6's structural identity. Drop the sentence, or say "inclusion into
-  a recursive struct type assumes itself". In Rule 1, "an `extends` may name its own … in an entry"
-  really means "anywhere inside an `extends` operand, its entries' `within`s included". Say that.
-- **T5.** The short-form reading (a type as `within`; a trait or braces as `extends`; member by
-  member) is stated three times: in Rule 2 (members of an `extends` union), Rule 4 (`:`) and Rule 6
-  (`case P:`). Name it once in Rule 2, "the short form", and refer to it from the other two. While
-  there, say whether an `extends` operand that holds only types (`T extends Int | None`) is the
-  "a type: `within`" error. It should be, but the text implies it only through "beside a condition".
+- **U8.** Identity is spelled two ways: `exactly` in a condition, and `==` in `where` (the grid
+  shows both). Decision 12 calls binder conditions `where`'s inline form, while Rule 7 says `where`
+  is "not Rule 1's condition". Either give the reason for `==` in Rule 9, or let `where` take
+  `exactly` too. Reconcile the two wordings.
+- **U9.** The bare-form table should say the trait row applies whatever the trait's arguments are,
+  so `T: Into<T>` reads `extends` and not the "holding a parameter" row. This becomes moot if U1 is
+  fixed.
 
 ## Root causes
 
-- **RC-D: a decision added as a sentence instead of re-derived through its consumers** (T1, and T3
-  in part). Decision 20 changes what a struct-constrained parameter can stand for. The spec has
-  about seven operations, plus §4.6 reduction, that rely on "one struct". One sentence in Rule 2
-  changed the admission but none of those consumers. This is the same pattern as round 2's RC-C,
-  one level down. Before adding an admission rule, list who reads the old guarantee.
-- **RC-E: two mechanisms for "a union whose members share a field"** (T1, T2). §8.2's union meeting
-  an any-able trait, plus Rule 4's trait-with-fields, already says it. Decision 20 adds a second
-  path through struct constraints, so the two must now agree on unions, `Never` and object safety.
-  One path (fix a) removes T1 outright, and it narrows T2 to its stated reason, `any`.
+- **RC-F: a rule's scope stated by a broad category instead of the case that motivated it**
+  (U1, U2, U6). Each motivating case is narrow:
+  - "the reader can't tell what `P` is", which is true only for `extends P`;
+  - "`let p = s.price; p = p + 1`", an opaque projection;
+  - "a union doesn't meet a struct constraint".
+
+  Each rule was written for a whole category (every type holding a parameter, every type known
+  within a bound, every condition), and the category catches cases the rule wasn't meant for.
+  Before writing a rule, state the motivating case and test the rule against the nearest
+  neighbours outside it (a type parameter, a trait, `within`).
+- **RC-G: a reversed decision not traced back through its consequences** (U3). Decision 20's first
+  version changed reduction. Reversing it restored the premise but left the consequence in place.
