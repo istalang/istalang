@@ -24,7 +24,7 @@ import { substituteStructConstraint } from '../parts/struct-constraint.ts';
 import { constraintOn, substituteConstraint } from '../parts/substitution.ts';
 import { isOpaque } from '../type/computed-types.ts';
 import type { EntryRule, StructConstraintModel } from '../type/fields/struct-constraint-model.ts';
-import type { Constraint, Type, TypeParameterType, VariableType } from '../type/index.ts';
+import type { TraitBound, Type, TypeParameterType, VariableType } from '../type/index.ts';
 import { parameterType, standingTypeParameterOf } from '../type/index.ts';
 import { askGuaranteed, type Guaranteed } from '../type/value-guarantees.ts';
 import { constraintSubstitution } from './constraints/index.ts';
@@ -40,7 +40,7 @@ import { keyMembers } from './fields/struct-keys.ts';
  * least, each once, so `A & B`, both `is Stringable`, meets `Stringable` once; none for any other
  * type.
  */
-export function knownConstraints(checker: CheckerContext, type: Type): readonly Constraint[] {
+export function knownConstraints(checker: CheckerContext, type: Type): readonly TraitBound[] {
   return askGuaranteed(
     type,
     (part) => handlerOf(constraintsByKind, part)(checker, part, type),
@@ -90,7 +90,7 @@ const noDeclaredBounds = {
 const parameterConstraints = (
   checker: CheckerContext,
   type: TypeParameterType | VariableType,
-): readonly Constraint[] => {
+): readonly TraitBound[] => {
   const parameter = standingTypeParameterOf(type);
   return parameter === undefined ? [] : checker.constraintsOf(parameter);
 };
@@ -101,7 +101,7 @@ const parameterConstraints = (
  * written over `Self`, while a type parameter's name it already. A meet's or a difference's are
  * its parts' (`askGuaranteed`).
  */
-const constraintsByKind: Handlers<CheckerContext, Guaranteed, [self: Type], readonly Constraint[]> =
+const constraintsByKind: Handlers<CheckerContext, Guaranteed, [self: Type], readonly TraitBound[]> =
   {
     any: (checker, type, self) =>
       type.constraints.map((constraint) => constraintOn(constraint, self, checker.typeRules)),
@@ -121,7 +121,7 @@ const constraintsByKind: Handlers<CheckerContext, Guaranteed, [self: Type], read
 /**
  * The struct constraints a value of each kind of type meets by what it is (`structConstraintsOn`):
  * a type parameter's, with the one a `for` over its fields meets it by, a computed type's, a mapped
- * type's by its shape. A meet's or a difference's are its parts' (`askGuaranteed`).
+ * type's by its anonymous struct. A meet's or a difference's are its parts' (`askGuaranteed`).
  */
 const structConstraintsByKind: Handlers<
   CheckerContext,
@@ -222,7 +222,7 @@ export function entryRules(checker: CheckerContext, type: Type): readonly EntryR
  * A trait's requirement of an associated type, as a constraint on the type requiring it states it.
  */
 interface DeclaringConstraint {
-  readonly constraint: Constraint;
+  readonly constraint: TraitBound;
   readonly requirement: RequiredAssociatedType;
 }
 
@@ -246,14 +246,14 @@ export function requirementsDeclaring(
 /**
  * The constraints `of` meets, as its associated types are found: inside a trait, `Self` meets it.
  */
-function constraintsDeclaring(checker: CheckerContext, of: Type): readonly Constraint[] {
+function constraintsDeclaring(checker: CheckerContext, of: Type): readonly TraitBound[] {
   return of.kind === 'parameter' && of.declaration.kind === 'TraitDeclaration'
     ? [selfConstraint(of.declaration)]
     : knownConstraints(checker, of);
 }
 
 /** A trait as its own `Self` meets it: with its own type parameters as its arguments. */
-function selfConstraint(trait: Constraint['trait']): Constraint {
+function selfConstraint(trait: TraitBound['trait']): TraitBound {
   const parameters = trait.typeParameters.filter((each) => each.kind === 'TypeParameter');
   return { trait, arguments: parameters.map(parameterType) };
 }

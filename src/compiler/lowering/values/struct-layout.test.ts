@@ -1,9 +1,9 @@
 /**
- * Every struct lays its fields out in name order, nominal or shape (§5.2 "Field order"): the
- * Definition's entry for a declared struct lists them as its shape's does, while declaration order
- * stays what evaluation follows, so a default still sees the fields declared before it. Fields are
- * drawn in shuffled declaration order, so a layout following the declaration, or a value built in
- * it, shows as swapped values or a differently ordered entry.
+ * Every struct lays its fields out in name order, nominal or anonymous struct (§5.2 "Field order"):
+ * the Definition's entry for a declared struct lists them as its anonymous struct's does, while
+ * declaration order stays what evaluation follows, so a default still sees the fields declared
+ * before it. Fields are drawn in shuffled declaration order, so a layout following the declaration,
+ * or a value built in it, shows as swapped values or a differently ordered entry.
  */
 
 import fc from 'fast-check';
@@ -68,7 +68,7 @@ function inNameOrder(fields: readonly { readonly name: string }[]): readonly str
 }
 
 describe('struct layout', () => {
-  it("lists a declared struct's fields in name order, as its shape's entry does (§5.2)", () => {
+  it("lists a declared struct's fields in name order, as its anonymous struct's entry does (§5.2)", () => {
     const { types } = mainDefinition(
       [
         'struct P { y: Int, x: Int, aZ: Int }',

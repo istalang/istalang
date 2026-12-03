@@ -12,9 +12,9 @@
  * `any(…)` itself is read here too (`parseCalledAnyType`), which the type grammar reads.
  *
  * A struct constraint is read only here, so it never stands where a type does; `struct { … }` in a
- * type is the shape it spells (§5.2), and an entry only a constraint has (`[_]`, `name is C`) met
- * there is read with `parseConstraintEntry`, then reported. After `any` it is reported too
- * (`traitOnly`), since `any` takes traits alone.
+ * type is the anonymous struct it spells (§5.2), and an entry only a constraint has (`[_]`, `name
+ * is C`) met there is read with `parseConstraintEntry`, then reported. After `any` it is reported
+ * too (`traitOnly`), since `any` takes traits alone.
  */
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
@@ -50,8 +50,8 @@ function parseTraitsOfAny(parser: Parser): TypeNode[] {
 }
 
 /**
- * `constraint` where `any` takes it, which takes traits alone: a struct constraint is reported once,
- * and a placeholder, which nothing reports again, stands for it.
+ * `constraint` where `any` takes it, which takes traits alone: a struct constraint is reported
+ * once, and a placeholder, which nothing reports again, stands for it.
  */
 export function traitOnly(parser: Parser, constraint: ConstraintNode): TypeNode {
   if (constraint.kind !== 'StructConstraint') {

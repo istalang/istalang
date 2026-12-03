@@ -251,18 +251,19 @@ export function literalMembers(
 
 /**
  * What a pattern of a kind holding no name selects: a tuple pattern of `count` elements the tuple
- * members of that many, an array pattern the `Array` members, a `struct{…}` pattern the shape
- * members having each of its `fields`.
+ * members of that many, an array pattern the `Array` members, a `struct{…}` pattern the anonymous
+ * struct members having each of its `fields`.
  */
 type PatternKind =
   | { readonly kind: 'tuple'; readonly count: number }
   | { readonly kind: 'array' }
-  | { readonly kind: 'shape'; readonly fields: readonly string[] };
+  | { readonly kind: 'anonymousStruct'; readonly fields: readonly string[] };
 
 /**
- * The members a pattern of `pattern`'s kind selects, as `PatternKind` says, each read as it is taken
- * apart (`outerLayoutOf`): a recursive type as what it unfolds to (§4.6), a difference as its left
- * side; a tuple pattern's as the tuple it is laid out as (`laidOutElementsOf`), a meet's included.
+ * The members a pattern of `pattern`'s kind selects, as `PatternKind` says, each read as it is
+ * taken apart (`outerLayoutOf`): a recursive type as what it unfolds to (§4.6), a difference as its
+ * left side; a tuple pattern's as the tuple it is laid out as (`laidOutElementsOf`), a meet's
+ * included.
  */
 export function kindMembers(
   checker: Pick<Checker, 'wellKnownType' | 'fieldNamed' | 'typeRules'>,

@@ -276,10 +276,10 @@ describe('a literal built as a recursive use, at any depth, with any items', () 
   });
 });
 
-describe('a recursive shape alias and a generic recursive alias named where a type is', () => {
+describe('a recursive anonymous struct alias and a generic recursive alias named where a type is', () => {
   const list = 'type List = { head: Int, tail: List? }';
 
-  it('builds a recursive shape alias from braces and from an indented value', async () => {
+  it('builds a recursive anonymous struct alias from braces and from an indented value', async () => {
     const declarations = lines(
       list,
       'fn braces() -> List: List{head: 1, tail: none}',

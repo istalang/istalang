@@ -4,8 +4,8 @@
  * reduce it once what it is built from is known, so a written type and a substituted one are one
  * type; here, what only writing it can get wrong is reported.
  *
- * - A shape's field takes no annotation (§5.5), which is reported here, where nothing else
- *   declares it, without computing its value: that could reach the very type being resolved.
+ * - An anonymous struct's field takes no annotation (§5.5), which is reported here, where nothing
+ *   else declares it, without computing its value: that could reach the very type being resolved.
  * - A mapped entry's keys are its parameter's union less the names the braces give fields
  *   (checker `memberUnionOf`), each a String literal naming a field, or the keys of a struct not
  *   known yet; one entry at most. Its value is resolved once, its parameter standing for every key.
@@ -33,10 +33,10 @@ import { type Substitution, substitute, substitutionFor } from '../../parts/subs
 import { typeText } from '../../text/type-text.ts';
 import { aliasedAs } from '../../type/alias-uses.ts';
 import {
+  anonymousStructType,
   keyParameter,
   membersOf,
   type ParameterKey,
-  shapeType,
   type Type,
 } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
@@ -81,8 +81,8 @@ export function fieldWritten(written: Written, node: IndexedType, owner: Type, k
 }
 
 /**
- * A `{…}` type (§5.2): a shape, or a mapped struct type when one of its entries maps keys; each
- * type it writes resolved by `resolve`.
+ * A `{…}` type (§5.2): an anonymous struct, or a mapped struct type when one of its entries maps
+ * keys; each type it writes resolved by `resolve`.
  */
 export function structWritten(
   written: Written,
@@ -92,7 +92,7 @@ export function structWritten(
   const { checker, module } = written;
   for (const field of node.fields) {
     for (const annotation of field.annotations ?? []) {
-      reportWritten(written, checkerDiagnostics.shapeFieldAnnotation(annotation.span));
+      reportWritten(written, checkerDiagnostics.anonymousStructFieldAnnotation(annotation.span));
     }
   }
   const named = declaredFields(
@@ -103,7 +103,7 @@ export function structWritten(
   );
   const [entry, ...more] = node.fields.filter((field) => field.kind === 'MappedField');
   if (entry === undefined) {
-    return shapeType(node, named);
+    return anonymousStructType(node, named);
   }
   for (const extra of more) {
     reportWritten(written, checkerDiagnostics.severalMappedEntries(extra.span));

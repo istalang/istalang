@@ -2,7 +2,8 @@
  * What a system's variables are as read from outside it (system/index.ts), by what it holds alone:
  * so far (`tentativeOf`), fixed (`fixedIn`), and what settling waits on (`waitsOn`). Each reads the
  * system through `SystemReading`, so none mutates it. What the system reads of itself while solving
- * is system/reading.ts's; whether a struct takes a literal's shape is shape-expectations.ts's.
+ * is system/reading.ts's; whether a struct takes a literal's anonymous struct is
+ * anonymous-struct-expectations.ts's.
  */
 
 import type { Fitting } from '../fitting/fit/index.ts';
@@ -12,9 +13,9 @@ import { substitute } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import type { OpenKey, Type } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
+import { anonymousStructExpected, takesAnonymousStruct } from './anonymous-struct-expectations.ts';
 import { aggregateGuides, constructionVariable } from './settling/aggregate-agreement.ts';
 import { hasBounds, type SettlingView } from './settling/settle.ts';
-import { shapeExpected, takesShape } from './shape-expectations.ts';
 import {
   type Bound,
   type BoundUse,
@@ -105,8 +106,8 @@ export function tentativeOf(variable: OpenKey, reading: SystemReading): Type | u
 
 /**
  * `type` with each variable what its bounds tell so far, and so on for those that mentions, as
- * `struct{x: 1}`'s shape mentions its fresh literal's; undefined where one's tell nothing, or tell
- * only of themselves.
+ * `struct{x: 1}`'s anonymous struct mentions its fresh literal's; undefined where one's tell
+ * nothing, or tell only of themselves.
  */
 export function tentativeIn(
   type: Type,
@@ -187,9 +188,11 @@ export function expectationOf(
     return errorType;
   }
   seen.add(variable);
-  const shape = shapeExpected(variable, reading, (part) => tentativeIn(part, reading));
-  if (shape !== undefined) {
-    return shape;
+  const anonymousStruct = anonymousStructExpected(variable, reading, (part) =>
+    tentativeIn(part, reading),
+  );
+  if (anonymousStruct !== undefined) {
+    return anonymousStruct;
   }
   const { equal, upper } = reading.boundsOf(variable);
   const bound = equal ?? upper.find((each) => !isAdvice(each)) ?? upper.find(isAdvice);
@@ -249,7 +252,8 @@ export function settlingViewOf(reading: SystemReading, atTop: ReadonlySet<OpenKe
     callOf: reading.callOf,
     fits: (producer, expected) => matchConversion(producer, expected, fitting) !== undefined,
     qualifierOf: fitting.qualifierOf,
-    takesShape: (target, shape) => takesShape(target, shape, fitting),
+    takesAnonymousStruct: (target, anonymousStruct) =>
+      takesAnonymousStruct(target, anonymousStruct, fitting),
     join: reading.join,
     fallbackOf: reading.fallbackOf,
     relatedOf: reading.relatedOf,
@@ -257,9 +261,9 @@ export function settlingViewOf(reading: SystemReading, atTop: ReadonlySet<OpenKe
 }
 
 /**
- * The variables `type` mentions that nothing bounds, gives, relates or noted in the system `reading`
- * reads: what a local's initializer leaves to the local's uses (proposal 21, Rule 3), as `[]`'s
- * item type or `holder()`'s mark.
+ * The variables `type` mentions that nothing bounds, gives, relates or noted in the system
+ * `reading` reads: what a local's initializer leaves to the local's uses (proposal 21, Rule 3), as
+ * `[]`'s item type or `holder()`'s mark.
  */
 export function unboundVariablesIn(type: Type, reading: SystemReading): ReadonlySet<OpenKey> {
   return new Set(

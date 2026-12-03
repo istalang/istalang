@@ -47,7 +47,7 @@ describe('the children of a selected conversion', () => {
     ]);
   });
 
-  it('defers a shape’s field read and distinguishes an unavailable row from an empty one', () => {
+  it('defers an anonymous struct’s field read and distinguishes an unavailable row from an empty one', () => {
     const [from, to] = parameterTypesOf(checker, program, 'shapes');
     if (from === undefined || to === undefined) {
       return unreachable('The fixture declares a row and its shape.');

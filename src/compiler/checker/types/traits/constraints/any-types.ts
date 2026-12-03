@@ -13,7 +13,7 @@ import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { anyOf } from '../../algebra/index.ts';
-import type { Constraint, Type } from '../../type/index.ts';
+import type { TraitBound, Type } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
 import { objectUnsafety } from '../object-safety.ts';
 import { resolveAnyConstraints } from './index.ts';
@@ -29,7 +29,7 @@ export function resolveAnyType(
   argumentType: (argument: TypeNode) => Type,
 ): Type {
   const resolved = resolveAnyConstraints(checker, module, traits, argumentType);
-  const constraints: Constraint[] = [];
+  const constraints: TraitBound[] = [];
   for (const [index, constraint] of resolved.entries()) {
     const node = traits[index];
     if (constraint === undefined || node === undefined) {

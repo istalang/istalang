@@ -1,14 +1,15 @@
 /**
- * Struct comprehensions (§5.2, §10.5): `struct{id, for k, v in ...x: [k]: e}` gives each field of `x`
- * a field of its own, of `e`'s value as that field's pass checks it
- * (constructs/loops/field-passes.ts), after the fields the literal names; `struct{for K in keyof
- * S: [K]: e}` gives each field of the type `S` one. The literal gives every field itself, so it has
- * no spread and leaves no field to a default.
+ * Struct comprehensions (§5.2, §10.5): `struct{id, for k, v in ...x: [k]: e}` gives each field of
+ * `x` a field of its own, of `e`'s value as that field's pass checks it
+ * (constructs/loops/field-passes.ts), after the fields the literal names; `struct{for K in keyof S:
+ * [K]: e}` gives each field of the type `S` one. The literal gives every field itself, so it has no
+ * spread and leaves no field to a default.
  *
  * - Its type is the expected one, a struct type with exactly the named fields and `x`'s, a
  *   declaration's (literal-fields/index.ts) or a type whose fields aren't all known yet, such as a
- *   mapped struct type over `x`'s keys, which a generic body builds. Without one, it is the shape
- *   of the named fields and each of `x`'s, typed as `e` is there: `x`'s fields must be known.
+ *   mapped struct type over `x`'s keys, which a generic body builds. Without one, it is the
+ *   anonymous struct of the named fields and each of `x`'s, typed as `e` is there: `x`'s fields
+ *   must be known.
  * - A field the comprehension gives is a field the literal gives: a name the literal also gives,
  *   or one its type lacks, is a mistake as a repeated or unknown name is.
  * - Its source (surface/body/checked-body.ts `FieldSource`) is the comprehension itself, whose

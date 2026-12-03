@@ -1,12 +1,13 @@
 /**
- * Struct keys (§5.2, §8.1, §10.2): `keyof(S)`, the type of the field a key names, `S[K]`, and mapped
- * struct types, each reduced once what it is built from is known (types/type/type-rules.ts). One
- * home, so `keyof`, mapped types, field loops, struct comprehensions, rest patterns and `s[k]` read
- * keys alike; a type's keys and the type of the field a key names are read in
+ * Struct keys (§5.2, §8.1, §10.2): `keyof(S)`, the type of the field a key names, `S[K]`, and
+ * mapped struct types, each reduced once what it is built from is known (types/type/type-rules.ts).
+ * One home, so `keyof`, mapped types, field loops, struct comprehensions, rest patterns and `s[k]`
+ * read keys alike; a type's keys and the type of the field a key names are read in
  * fields/field-types.ts, over the rules here.
  *
- * - A struct type is a struct declaration's, not shared or extern, or a shape (§8.1). Its keys are
- *   its fields' names as String literals, in the name order every struct's fields are in (§5.2).
+ * - A struct type is a struct declaration's, not shared or extern, or an anonymous struct (§8.1).
+ *   Its keys are its fields' names as String literals, in the name order every struct's fields are
+ *   in (§5.2).
  * - A struct type not known yet, a type parameter with a struct constraint or a type computed from
  *   one, has the literals its constraints name beside one opaque type for every other key (a
  *   `KeysType`), so a written key fits `keyof(S)` as a union member does, and the keys a field
@@ -16,7 +17,8 @@
  *   a key not known yet names an opaque field, meeting what every field it may name meets.
  * - A mapped struct type's keys are its parameter's union less the names its braces give fields
  *   (`mappedKeys`), so its value is checked once for those keys, never for a field written beside
- *   it. Once they are String literals, it is the shape of its named fields and one field per key.
+ *   it. Once they are String literals, it is the anonymous struct of its named fields and one field
+ *   per key.
  * - A field loop's body is checked once per key a literal names and once for the keys not known
  *   yet (`fieldPassesOver`), as a mapped type's value is.
  */
@@ -40,7 +42,8 @@ import { literalType } from '../../type/literals.ts';
 import { errorType, isPrimitive } from '../../type/primitives.ts';
 
 /**
- * Whether `type` is a struct type (§8.1): a struct declaration's, not shared or extern, or a shape.
+ * Whether `type` is a struct type (§8.1): a struct declaration's, not shared or extern, or an
+ * anonymous struct.
  */
 export function isStructType(type: Type): type is StructValueType {
   return (

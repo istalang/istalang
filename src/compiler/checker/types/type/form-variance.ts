@@ -1,11 +1,12 @@
 /**
  * How the structural forms relate their values at each position (proposal 21, Rule 1, §6.4): the
- * one home of variance for tuples, shapes and function types, as a declaration's own variance is
- * its fixpoint's (../variance/variance.ts). Every reader goes through `formPositions` (or
- * `childVariances`, `functionSlots`) and `sameArity`, so no other module lists
- * a form's positions or which way one relates.
+ * one home of variance for tuples, anonymous structs and function types, as a declaration's own
+ * variance is its fixpoint's (../variance/variance.ts). Every reader goes through `formPositions`
+ * (or `childVariances`, `functionSlots`) and `sameArity`, so no other module lists a form's
+ * positions or which way one relates.
  *
- * - A tuple's items and a shape's fields are covariant: a tuple of `Int`s is a tuple of `Int?`s.
+ * - A tuple's items and an anonymous struct's fields are covariant: a tuple of `Int`s is a tuple of
+ *   `Int?`s.
  * - A function type's parameters, its pack among them, are contravariant and its result covariant:
  *   a function taking any `Int?` serves where one taking an `Int` is called. A parameter taken by
  *   `&` is the same set, since the callee may write a value of its type back.
@@ -42,7 +43,7 @@ const futureValue: FormVariance = { kind: 'futureValue' };
 
 /** The positions of the structural forms holding types, each with how it relates its values. */
 const formVariance = {
-  /** A tuple's item, a shape's field. */
+  /** A tuple's item, an anonymous struct's field. */
   item: covariant,
   parameter: contravariant,
   /** A parameter taken by `&`, which the callee may write back. */
@@ -53,7 +54,7 @@ const formVariance = {
   send: { kind: 'ordered', order: sendabilityOrder },
 } as const satisfies Record<FunctionRole | 'item', FormVariance>;
 
-/** A form built from types: a tuple, a shape or a function type. */
+/** A form built from types: a tuple, an anonymous struct or a function type. */
 export type StructuralForm = TupleType | AnonymousStructType | FunctionType;
 
 /** What a position of a structural form is: an item or field, a parameter, the result, … */

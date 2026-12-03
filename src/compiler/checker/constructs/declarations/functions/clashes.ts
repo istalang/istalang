@@ -145,8 +145,8 @@ function clash(
 }
 
 /**
- * `clash` for calls by position of the two shapes `tried` holds, and after them a trailing lambda
- * of the `last` slots, where it holds them.
+ * `clash` for calls by position of the two shapes `tried` holds, and after them a
+ * trailing lambda of the `last` slots, where it holds them.
  */
 function clashByPosition(
   checker: CheckerContext,

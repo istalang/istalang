@@ -18,7 +18,7 @@ import { sameConstraint, sameNormalForm } from '../identity/identity.ts';
 import { type Answer, everyAnswer, someAnswer, yesAnswer } from '../type/answers.ts';
 import { argumentVariance } from '../type/form-variance.ts';
 import { inertSend, plainSend, sendableSend } from '../type/functions/function-qualifiers.ts';
-import type { AnyType, Constraint, Type } from '../type/index.ts';
+import type { AnyType, TraitBound, Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
 import { sendabilityOrder, simpleMark } from '../type/mark-orders.ts';
 import { isWellKnownTrait } from '../type/well-known.ts';
@@ -29,8 +29,8 @@ import { isWellKnownTrait } from '../type/well-known.ts';
  */
 export function constraintsImply(
   checker: CheckerContext,
-  given: readonly Constraint[],
-  needed: Constraint,
+  given: readonly TraitBound[],
+  needed: TraitBound,
 ): boolean {
   if (given.some((each) => sameConstraint(each, needed))) {
     return true;
@@ -55,8 +55,8 @@ export function constraintsImply(
  */
 export function traitsImply(
   checker: CheckerContext,
-  given: readonly Constraint[],
-  needed: Constraint,
+  given: readonly TraitBound[],
+  needed: TraitBound,
 ): Answer {
   if (constraintsImply(checker, given, needed) || witnessedForAll(checker, given, needed)) {
     return yesAnswer;
@@ -84,15 +84,15 @@ export function traitsImply(
  */
 function witnessedForAll(
   checker: CheckerContext,
-  given: readonly Constraint[],
-  needed: Constraint,
+  given: readonly TraitBound[],
+  needed: TraitBound,
 ): boolean {
   const meetingGiven: AnyType = { kind: 'any', constraints: given };
   return checker.fitting.metInstantiation(meetingGiven, needed).kind !== 'none';
 }
 
 /** The least `Send` a type meeting `given` lets a function capturing it be, by them alone. */
-export function impliedSendability(checker: CheckerContext, given: readonly Constraint[]): Type {
+export function impliedSendability(checker: CheckerContext, given: readonly TraitBound[]): Type {
   if (meetsOneOf(checker, given, sendableTraits)) {
     return sendableSend;
   }
@@ -100,7 +100,7 @@ export function impliedSendability(checker: CheckerContext, given: readonly Cons
 }
 
 /** The `Send` a marker trait, Sendable or Inert, means where `constraint` names one. */
-function markedSendability(checker: CheckerContext, constraint: Constraint): Type | undefined {
+function markedSendability(checker: CheckerContext, constraint: TraitBound): Type | undefined {
   if (isWellKnownTrait(checker, constraint.trait, wellKnown.sendable)) {
     return sendableSend;
   }
@@ -110,7 +110,7 @@ function markedSendability(checker: CheckerContext, constraint: Constraint): Typ
 /** Whether one of `given` is one of `traits`. */
 function meetsOneOf(
   checker: CheckerContext,
-  given: readonly Constraint[],
+  given: readonly TraitBound[],
   traits: readonly WellKnownDeclaration[],
 ): boolean {
   return given.some(({ trait }) => traits.some((each) => isWellKnownTrait(checker, trait, each)));
@@ -122,7 +122,7 @@ function meetsOneOf(
  */
 export function marksAllowedBy(
   checker: CheckerContext,
-  given: readonly Constraint[],
+  given: readonly TraitBound[],
 ): readonly Type[] | undefined {
   const sendable = meetsOneOf(checker, given, sendableTraits) ? [[simpleMark]] : [];
   return marksInEvery([
@@ -143,7 +143,7 @@ function marksInEvery(bounds: readonly (readonly Type[])[]): readonly Type[] | u
 }
 
 /** The marks of `constraint`'s argument where it is `DataKind<K>`, `K`'s members; else undefined. */
-function marksOf(checker: CheckerContext, constraint: Constraint): readonly Type[] | undefined {
+function marksOf(checker: CheckerContext, constraint: TraitBound): readonly Type[] | undefined {
   const [marks] = constraint.arguments;
   return marks !== undefined && isWellKnownTrait(checker, constraint.trait, wellKnown.dataKind)
     ? membersOf(marks)

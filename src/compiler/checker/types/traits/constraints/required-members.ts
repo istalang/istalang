@@ -11,7 +11,7 @@ import type { FieldDeclaration } from '../../../../syntax/types/structs.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { substitute } from '../../parts/substitution.ts';
 import type { TypeBounds } from '../../type/fields/struct-constraint-model.ts';
-import type { Constraint, FunctionType, Type } from '../../type/index.ts';
+import type { FunctionType, TraitBound, Type } from '../../type/index.ts';
 import { constraintSubstitution, requiredFunctions, requirementType } from './index.ts';
 
 /** The fields a trait requires (§8.2). */
@@ -113,7 +113,7 @@ export function declaredFieldType(
 /** The type `constraint` requires its trait's `field` to have, for the type `constrained`. */
 export function requiredFieldType(
   checker: CheckerContext,
-  constraint: Constraint,
+  constraint: TraitBound,
   field: FieldDeclaration,
   constrained: Type,
 ): Type {

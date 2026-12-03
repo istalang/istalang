@@ -1,10 +1,10 @@
 /**
  * A value made to fit where the checker found it fits (§4.1, checker/types/fitting/fit/index.ts):
- * converted once, into an `any` type, a struct's value rebuilt as its shape (§5.2), a plain
- * function made async, or between a one-element tuple and its element, or a literal taken as its
- * base, then put into a union where the fit says. The checker records the fit per value, so this is
- * the one place lowering acts on it, and no handler needs to know about conversions. A value
- * converted part by part (§8.1) is rebuilt by the entry of its pair of types where its layout
+ * converted once, into an `any` type, a struct's value rebuilt as its anonymous struct (§5.2), a
+ * plain function made async, or between a one-element tuple and its element, or a literal taken as
+ * its base, then put into a union where the fit says. The checker records the fit per value, so
+ * this is the one place lowering acts on it, and no handler needs to know about conversions. A
+ * value converted part by part (§8.1) is rebuilt by the entry of its pair of types where its layout
  * changes (parts.ts), each part fitted as the checker fits it.
  *
  * A function made async where an async function is expected (§6.4) is wrapped as any function
@@ -103,7 +103,7 @@ function convertedValue(
       const from = functionTypeOf(typed.type);
       return { register: wrappedClosure(context, typed.register, { from, to }, span), type: to };
     }
-    case 'shape': {
+    case 'anonymousStruct': {
       const { to } = conversion;
       const from = structTypeOf(typed.type);
       return { register: rebuiltAs(context, typed.register, { from, to }, span), type: to };
@@ -250,8 +250,9 @@ function fitBetween(context: Pick<CodeContext, 'checker'>, from: Type, to: Type)
 
 /**
  * Where every conversion's entry stands: the prelude as a whole, the language's own code. A
- * conversion is one entry per pair of types wherever it is met (tables/instances/instance-keys.ts), so no site it was
- * met at may name it, or which site lowering reached first would show in the Definition.
+ * conversion is one entry per pair of types wherever it is met (tables/instances/instance-keys.ts),
+ * so no site it was met at may name it, or which site lowering reached first would show in the
+ * Definition.
  */
 function conversionSite(lowering: Lowering): {
   readonly module: ModuleId;
@@ -390,10 +391,12 @@ export function fittedResult(
   return fittedIn(code, { register: result, type: fit.from }, fit.to, span);
 }
 
-/** `type`, whose value the checker converted into a shape, so a nominal struct. */
+/** `type`, whose value the checker converted into an anonymous struct, so a nominal struct. */
 function structTypeOf(type: Type): StructValueType {
   if (type.kind !== 'nominal' && type.kind !== 'anonymous') {
-    unreachable(`Only a struct's value converts into a shape, not a ${type.kind} type's.`);
+    unreachable(
+      `Only a struct's value converts into an anonymous struct, not a ${type.kind} type's.`,
+    );
   }
   return type;
 }

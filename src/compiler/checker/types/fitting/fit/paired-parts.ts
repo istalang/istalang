@@ -16,7 +16,7 @@ import {
   sameArity,
 } from '../../type/form-variance.ts';
 import { type FunctionSlots, functionSlots } from '../../type/functions/function-slots.ts';
-import type { Constraint, FieldMember, FunctionType, Type } from '../../type/index.ts';
+import type { FieldMember, FunctionType, TraitBound, Type } from '../../type/index.ts';
 import { tupleType } from '../../type/tuples.ts';
 import { typeChildren } from '../../type/type-children.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
@@ -48,12 +48,12 @@ function pairedArguments(
     : undefined;
 }
 
-const sameTrait = (first: Constraint, second: Constraint) => first.trait === second.trait;
+const sameTrait = (first: TraitBound, second: TraitBound) => first.trait === second.trait;
 
 /** The child pairs once a trait requirement has been selected by its caller's search. */
 export function pairedConstraint(
-  first: Constraint,
-  second: Constraint,
+  first: TraitBound,
+  second: TraitBound,
   variances?: () => readonly FormVariance[],
 ): readonly TypePair[] | undefined {
   return sameTrait(first, second)
@@ -69,8 +69,8 @@ const sameNames = sameItems<FieldMember>((first, second) => first.name === secon
  * one trait pair in the order written. Undefined when the traits differ.
  */
 function pairedTraits(
-  first: readonly Constraint[],
-  second: readonly Constraint[],
+  first: readonly TraitBound[],
+  second: readonly TraitBound[],
 ): readonly TypePair[] | undefined {
   if (first.length !== second.length) {
     return;
@@ -79,7 +79,7 @@ function pairedTraits(
   const pairs: TypePair[] = [];
   for (const constraint of first) {
     const index = rest.findIndex((other) => sameTrait(constraint, other));
-    const paired = index < 0 ? undefined : pairedConstraint(constraint, rest[index] as Constraint);
+    const paired = index < 0 ? undefined : pairedConstraint(constraint, rest[index] as TraitBound);
     if (paired === undefined) {
       return;
     }

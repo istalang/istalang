@@ -39,8 +39,8 @@ export interface Instantiation extends FactSlots {
   readonly fits: (step: FitStep) => readonly FitStep[];
   /**
    * A field loop's passes: each one's key and value substituted, and its body read the same way;
-   * the pass of the fields a struct constraint leaves unnamed, once they are all known, one pass per
-   * field, every pass then in field order (§5.2), as the loop runs them.
+   * the pass of the fields a struct constraint leaves unnamed, once they are all known, one pass
+   * per field, every pass then in field order (§5.2), as the loop runs them.
    */
   readonly passes: (passes: readonly FieldPass[]) => readonly FieldPass[];
   /** What a body's flows are built from: its roots' parameters and its calls' results substituted. */
@@ -133,7 +133,7 @@ function knownFields(
   }
   const ranged = substituted.type(key);
   const members =
-    ranged.kind === 'parameter' && ranged.within !== undefined ? membersOf(ranged.within) : [];
+    ranged.kind === 'parameter' && ranged.memberOf !== undefined ? membersOf(ranged.memberOf) : [];
   const names = members.flatMap((member) =>
     isPrimitive(member, 'Never') ? [] : [keyName(member)],
   );

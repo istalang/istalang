@@ -201,7 +201,7 @@ describe('an instantiated body', () => {
 /**
  * Every value `value` holds, outside syntax: a node keeps no type of its instance. Nor does where a
  * field is declared, which keeps its type there, before any substitution (types/type/index.ts
- * `FieldMember`), as a shape written in the generic function's own signature does.
+ * `FieldMember`), as an anonymous struct written in the generic function's own signature does.
  */
 function valuesIn(value: unknown, seen = new Set<unknown>()): readonly unknown[] {
   if (typeof value !== 'object' || value === null || seen.has(value) || 'span' in value) {

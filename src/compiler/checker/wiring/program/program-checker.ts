@@ -88,7 +88,7 @@ import type {
   StructConstraintModel,
   TypeBounds,
 } from '../../types/type/fields/struct-constraint-model.ts';
-import type { Constraint, NominalType, Type } from '../../types/type/index.ts';
+import type { NominalType, TraitBound, Type } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { cellTypeOf } from '../../types/type/well-known.ts';
 import { literalKey } from '../../types/written/keys/literal-key.ts';
@@ -353,7 +353,7 @@ export class ProgramChecker implements CheckerContext {
   readonly fitValue = (producer: TypedProducer, expected: Type): Fit | undefined =>
     matchConversion(producer, expected, this.fitting);
 
-  constraintsOf(parameter: TypeParameter): readonly Constraint[] {
+  constraintsOf(parameter: TypeParameter): readonly TraitBound[] {
     return this.#typeParameters.constraintsOf(parameter);
   }
 
@@ -365,7 +365,7 @@ export class ProgramChecker implements CheckerContext {
     return this.#typeParameters.associatedBoundsOf(requirement);
   }
 
-  entryTraitsOf(entry: ConstraintSet): readonly Constraint[] {
+  entryTraitsOf(entry: ConstraintSet): readonly TraitBound[] {
     return withKindBound(this, entry);
   }
 

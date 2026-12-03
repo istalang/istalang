@@ -1,28 +1,29 @@
 /**
  * Fitting a value where a type is expected (§4.2, §5.2, §8.1, §8.2, §6.4, §4.5): the same type, a
- * value converted into an `any` type its type meets, a nominal struct's value into its equal shape,
- * a function made async where one of its parameters giving a future of its result is expected, a
- * one-element tuple and its element each where the other is expected, a literal type's value as its
- * base, or a value put into a union. These are the language's implicit conversions.
+ * value converted into an `any` type its type meets, a nominal struct's value into its equal
+ * anonymous struct, a function made async where one of its parameters giving a future of its result
+ * is expected, a one-element tuple and its element each where the other is expected, a literal
+ * type's value as its base, or a value put into a union. These are the language's implicit
+ * conversions.
  *
  * - A value goes into a union as the member of its own type, else as the one member it converts
  *   into by one of the conversions above; converting into several is no fit, which the caller
  *   reports as such (`intoSeveral`). A union goes into a union holding each of its members, or
  *   their literals' bases. `T?` is `T | None`, so `Int` fits `Int?` as its `Int` member, and an
  *   `Int?` fits an `Int?` exactly.
- * - A value is converted into an `any` type or a shape, made async, or converted between a
- *   one-element tuple and its element where that type itself is expected, or a member of the union
- *   expected is, so the conversion comes first and at most once, then the value goes into the
- *   union: an `Email` fits `any(Notifier)?`. An `any` type converts into another whose
- *   constraints are among its own. A nominal struct's value converts into a shape its fields are,
- *   as the program says (`Fitting.shapeOf`); a shape never converts into a nominal struct. A
- *   recursive type's value is its body's, one type (§4.6), so it goes in and out as what it
- *   unfolds to.
+ * - A value is converted into an `any` type or an anonymous struct, made async, or converted
+ *   between a one-element tuple and its element where that type itself is expected, or a member of
+ *   the union expected is, so the conversion comes first and at most once, then the value goes into
+ *   the union: an `Email` fits `any(Notifier)?`. An `any` type converts into another whose
+ *   constraints are among its own. A nominal struct's value converts into an anonymous struct its
+ *   fields are, as the program says (`Fitting.anonymousStructOf`); an anonymous struct never
+ *   converts into a nominal struct. A recursive type's value is its body's, one type (§4.6), so it
+ *   goes in and out as what it unfolds to.
  * - Into a difference, the conversion is chosen by its left side, which lays it out, and the one
- *   value it makes then holds none of what the difference takes out (Rule 6): `(0,)` never goes into
- *   `Int - 0`, its element being `0`. A meet or a difference over a type not known yet converts
- *   nothing: a value given for one bounds the type as one given for it does (§4.2), and goes in
- *   once an instantiation decides it.
+ *   value it makes then holds none of what the difference takes out (Rule 6): `(0,)` never goes
+ *   into `Int - 0`, its element being `0`. A meet or a difference over a type not known yet
+ *   converts nothing: a value given for one bounds the type as one given for it does (§4.2), and
+ *   goes in once an instantiation decides it.
  * - Where none of those fits, a value whose type is built of others converts part by part, each
  *   part as the variance of what holds it allows (§8.1, parts.ts): an `Array<fn()>` is an
  *   `Array<async fn()>`, and an `Array<Int>` an `Array<Int?>`; so does a union whose members each
@@ -53,7 +54,7 @@ import { unfolded } from '../../type/computed-types.ts';
 import type { StructuralProjection } from '../../type/fields/field-projections.ts';
 import { argumentVariance } from '../../type/form-variance.ts';
 import type { Futures } from '../../type/functions/futures.ts';
-import type { AnyType, Constraint, Type, UnionType } from '../../type/index.ts';
+import type { AnyType, TraitBound, Type, UnionType } from '../../type/index.ts';
 import { membersOf } from '../../type/index.ts';
 import { isPrimitive } from '../../type/primitives.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
@@ -92,16 +93,17 @@ const exactFit: Fit = { conversion: { kind: 'none' } };
 
 /**
  * What fitting needs of the program: the rules types are built by (../../type/type-rules.ts), the
- * instantiations a type meets an `any` type's constraints by, the shape a nominal struct's value
- * converts into, if any (§5.2), and the futures an async function's call gives (§6.4).
+ * instantiations a type meets an `any` type's constraints by, the anonymous struct a nominal
+ * struct's value converts into, if any (§5.2), and the futures an async function's call gives
+ * (§6.4).
  */
 export interface Fitting extends TypeRules, Futures, NumericRules {
-  readonly shapeOf: StructuralProjection;
+  readonly anonymousStructOf: StructuralProjection;
   /**
    * The instantiation of `constraint`'s trait `found` meets in its place, through the trait's
    * variance (§8.2), the program's one answer per type and constraint.
    */
-  readonly metInstantiation: (found: Type, constraint: Constraint) => MetInstantiation;
+  readonly metInstantiation: (found: Type, constraint: TraitBound) => MetInstantiation;
   /**
    * The instantiations of `trait` a value of `found` may meet, each of its parameters found, none
    * sought (§8.2): what inference relates a value through where an `any` type is expected, those
@@ -298,7 +300,7 @@ function hasParts(type: Type): boolean {
  * Whether `found`, a constraint a type meets, stands for `expected` as its trait's variance says
  * (§8.2): `Source<Int>` for `Source<Int?>` where `Source` only gives what it is given for.
  */
-export function constraintFits(found: Constraint, expected: Constraint, fitting: Fitting): boolean {
+export function constraintFits(found: TraitBound, expected: TraitBound, fitting: Fitting): boolean {
   const rules = matchingWith(fitting);
   return (
     sameConstraint(found, expected) ||

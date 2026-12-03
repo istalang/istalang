@@ -7,7 +7,7 @@ import { mappedItems, sameItems } from '../../../../foundation/structures/equali
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { alreadyMerged, unionMergedBy } from '../identity/identity.ts';
 import { typeKeys } from '../identity/type-keys.ts';
-import type { Constraint, Type, UnionType } from '../type/index.ts';
+import type { TraitBound, Type, UnionType } from '../type/index.ts';
 import { mapParts } from './type-parts.ts';
 
 /**
@@ -32,7 +32,7 @@ export function sameOptionalType(first: Type | undefined, second: Type | undefin
  * Whether two trait constraints are one trait with arguments alike in every part
  * (`sameNormalFormSpelled`).
  */
-export function sameConstraintSpelled(first: Constraint, second: Constraint): boolean {
+export function sameConstraintSpelled(first: TraitBound, second: TraitBound): boolean {
   return (
     first.trait === second.trait &&
     sameItems(sameNormalFormSpelled)(first.arguments, second.arguments)

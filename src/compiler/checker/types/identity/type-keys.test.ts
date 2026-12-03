@@ -1,9 +1,9 @@
 /**
  * Keys of types holding recursion (§4.6): built from a minimized term graph once per structure,
  * however many type objects spell that structure, and always the key a fresh term graph gives.
- * Checked over spines (tuples, unions, shapes, nominals) around the nodes of generated recursive
- * groups (../algebra/recursion/closing.test-kit.ts); each spine is built twice, as two objects of
- * one structure, as substitution and union construction keep making them.
+ * Checked over spines (tuples, unions, anonymous structs, nominals) around the nodes of generated
+ * recursive groups (../algebra/recursion/closing.test-kit.ts); each spine is built twice, as two
+ * objects of one structure, as substitution and union construction keep making them.
  */
 
 import fc from 'fast-check';
@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StructDeclaration } from '../../../syntax/declarations/structs.ts';
 import { handMadeSpan } from '../../../syntax/tree/tree.test-kit.ts';
 import { bodiesOf, closed, groups } from '../algebra/recursion/closing.test-kit.ts';
-import { type NominalEntity, shapeType, type Type } from '../type/index.ts';
+import { anonymousStructType, type NominalEntity, type Type } from '../type/index.ts';
 import { intType, stringType } from '../type/primitives.ts';
 import { holdsRecursion } from '../type/type-children.ts';
 import { canonicalKey } from './recursive-terms.ts';
@@ -31,7 +31,7 @@ type Spine =
   | { readonly kind: 'node'; readonly node: number }
   | { readonly kind: 'primitive'; readonly name: 'Int' | 'String' }
   | { readonly kind: 'tuple' | 'union'; readonly parts: readonly Spine[] }
-  | { readonly kind: 'shape' | 'box'; readonly part: Spine };
+  | { readonly kind: 'anonymousStruct' | 'box'; readonly part: Spine };
 
 const spines: fc.Arbitrary<Spine> = fc.letrec<{ spine: Spine }>((tie) => ({
   spine: fc.oneof(
@@ -45,7 +45,10 @@ const spines: fc.Arbitrary<Spine> = fc.letrec<{ spine: Spine }>((tie) => ({
       kind: fc.constantFrom('tuple' as const, 'union' as const),
       parts: fc.array(tie('spine'), { minLength: 1, maxLength: 3 }),
     }),
-    fc.record({ kind: fc.constantFrom('shape' as const, 'box' as const), part: tie('spine') }),
+    fc.record({
+      kind: fc.constantFrom('anonymousStruct' as const, 'box' as const),
+      part: tie('spine'),
+    }),
   ),
 })).spine;
 
@@ -60,8 +63,8 @@ function built(spine: Spine, nodes: readonly Type[]): Type {
       return { kind: 'tuple', elements: spine.parts.map((part) => built(part, nodes)) };
     case 'union':
       return { kind: 'union', members: spine.parts.map((part) => built(part, nodes)) };
-    case 'shape':
-      return shapeType({ kind: 'StructType', span: handMadeSpan(0), fields: [] }, [
+    case 'anonymousStruct':
+      return anonymousStructType({ kind: 'StructType', span: handMadeSpan(0), fields: [] }, [
         { name: 'a', type: built(spine.part, nodes) },
       ]);
     default:

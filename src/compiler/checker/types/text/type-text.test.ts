@@ -49,7 +49,7 @@ describe('typeText', () => {
     expect(spelled('((keyof(Box) | None) & String)?', struct)).toBe('"tag" | "value" | None');
   });
 
-  it('spells the value behind a shared struct as the shape of its fields (§5.4)', () => {
+  it('spells the value behind a shared struct as the anonymous struct of its fields (§5.4)', () => {
     const program = stdProgramOf({
       'main.ista': [
         'shared struct Counter { count: Int }',

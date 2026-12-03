@@ -1,7 +1,7 @@
 /** What a resolved call requires of its type arguments, and where each requirement comes from. */
 
 import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
-import type { AnyType, Constraint, Type } from '../../types/type/index.ts';
+import type { AnyType, TraitBound, Type } from '../../types/type/index.ts';
 
 /**
  * Which required function a requirement call calls: one a constraint requires, one a trait
@@ -17,7 +17,7 @@ export type RequirementOrigin = ConstraintRequirement | MembersRequirement | Com
 export interface ConstraintRequirement {
   readonly kind: 'constraint';
   readonly on: TypeParameter | AnyType;
-  readonly constraint: Constraint;
+  readonly constraint: TraitBound;
   readonly member: number;
 }
 

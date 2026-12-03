@@ -1,7 +1,8 @@
 /**
- * Type identity (§5.2): two types are one exactly when their keys are equal, and a shape is its
- * field names and their types, whatever order and place wrote it. The keys are checked against a
- * structural equality written here, over generated types, so "same key" means "same structure".
+ * Type identity (§5.2): two types are one exactly when their keys are equal, and an anonymous
+ * struct is its field names and their types, whatever order and place wrote it. The keys are
+ * checked against a structural equality written here, over generated types, so "same key" means
+ * "same structure".
  */
 
 import fc from 'fast-check';
@@ -10,21 +11,21 @@ import { handMadeSpan } from '../../../syntax/tree/tree.test-kit.ts';
 import type { StructType } from '../../../syntax/types/structs.ts';
 import { plainSend } from '../type/functions/function-qualifiers.ts';
 import { functionType } from '../type/functions/function-types.ts';
-import { type FieldMember, shapeType, type Type } from '../type/index.ts';
+import { anonymousStructType, type FieldMember, type Type } from '../type/index.ts';
 import { simpleMark } from '../type/mark-orders.ts';
 import { boolType, intType, stringType, unitType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';
 import { sameNormalForm } from './identity.ts';
 import { typeKeys } from './type-keys.ts';
 
-/** A `{…}` type node written at `offset`, standing for where a shape is written. */
+/** A `{…}` type node written at `offset`, standing for where an anonymous struct is written. */
 function writtenAt(offset: number): StructType {
   return { kind: 'StructType', span: handMadeSpan(offset), fields: [] };
 }
 
 const fieldNames = fc.constantFrom('a', 'b', 'x', 'y', 'value');
 
-/** Types built from primitives, tuples, plain functions and shapes, written anywhere. */
+/** Types built from primitives, tuples, plain functions and anonymous structs, written anywhere. */
 const types: fc.Arbitrary<Type> = fc.letrec<{ type: Type }>((tie) => ({
   type: fc.oneof(
     { depthSize: 'small', withCrossShrink: true },
@@ -47,11 +48,11 @@ const types: fc.Arbitrary<Type> = fc.letrec<{ type: Type }>((tie) => ({
         }),
         at: fc.nat(9),
       })
-      .map(({ fields, at }) => shapeType(writtenAt(at), fields)),
+      .map(({ fields, at }) => anonymousStructType(writtenAt(at), fields)),
   ),
 })).type;
 
-/** Structural equality: a shape by the set of its fields, by name, wherever written. */
+/** Structural equality: an anonymous struct by the set of its fields, by name, wherever written. */
 function alike(first: Type, second: Type): boolean {
   if (first.kind === 'anonymous' || second.kind === 'anonymous') {
     if (first.kind !== 'anonymous' || second.kind !== 'anonymous') {
@@ -97,7 +98,7 @@ describe('type identity', () => {
     );
   });
 
-  it('makes a shape one type however its fields are ordered and wherever it is written', () => {
+  it('makes an anonymous struct one type however its fields are ordered and wherever it is written', () => {
     const fields = fc.uniqueArray(fc.record({ name: fieldNames, type: types }), {
       selector: (field) => field.name,
       maxLength: 4,
@@ -105,8 +106,8 @@ describe('type identity', () => {
     fc.assert(
       fc.property(fields, fc.nat(9), fc.nat(9), (written, here, there) => {
         const reordered: FieldMember[] = written.toReversed();
-        const first = shapeType(writtenAt(here), written);
-        const second = shapeType(writtenAt(there), reordered);
+        const first = anonymousStructType(writtenAt(here), written);
+        const second = anonymousStructType(writtenAt(there), reordered);
         expect(sameNormalForm(first, second)).toBe(true);
         expect(typeKeys.typeKey(first)).toBe(typeKeys.typeKey(second));
         expect(first.fields.map((field) => field.name)).toEqual(
@@ -116,18 +117,18 @@ describe('type identity', () => {
     );
   });
 
-  it('tells apart shapes of other field names, or another field type', () => {
-    const point = shapeType(writtenAt(0), [
+  it('tells apart anonymous structs of other field names, or another field type', () => {
+    const point = anonymousStructType(writtenAt(0), [
       { name: 'x', type: intType },
       { name: 'y', type: intType },
     ]);
-    expect(sameNormalForm(point, shapeType(writtenAt(0), [{ name: 'x', type: intType }]))).toBe(
-      false,
-    );
+    expect(
+      sameNormalForm(point, anonymousStructType(writtenAt(0), [{ name: 'x', type: intType }])),
+    ).toBe(false);
     expect(
       sameNormalForm(
         point,
-        shapeType(writtenAt(0), [
+        anonymousStructType(writtenAt(0), [
           { name: 'x', type: intType },
           { name: 'y', type: stringType },
         ]),

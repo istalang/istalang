@@ -29,7 +29,7 @@ import {
 import { lackedKind } from '../../../types/traits/derived/data-kind.ts';
 import { letsCapture, sendabilityOfValues } from '../../../types/traits/derived/sendability.ts';
 import { inertSend, sendableSend } from '../../../types/type/functions/function-qualifiers.ts';
-import type { Constraint, Type } from '../../../types/type/index.ts';
+import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { isWellKnownTrait } from '../../../types/type/well-known.ts';
 import type { Meets } from '../shortfalls/index.ts';
 
@@ -40,7 +40,7 @@ export interface Derivation {
    * functions are declared for it, in words a diagnostic finishes ("it needs …"); undefined when
    * nothing.
    */
-  readonly lacking: (site: UseSite, type: Type, constraint: Constraint) => string | undefined;
+  readonly lacking: (site: UseSite, type: Type, constraint: TraitBound) => string | undefined;
   /**
    * The witness of the trait's function derived for `type`, which declares none, or what `type`
    * lacks to have one, its parts judged by `meets` within the search asking; absent for a trait

@@ -1,8 +1,8 @@
 /**
  * Recursive type aliases (proposal 5 §2, notes 6 and 11): guarded vs unguarded self-reference
- * (5106), finiteness (5211), regularity, equi-recursive identity ('typeKey' equal iff one normal form,
- * 'Tree<T>' instantiated with 'Int' equal to 'Tree<Int>', two aliases with equal bodies one type),
- * flattening in a union ('Tree<Int> | Int' is 'Tree<Int>'), unfolding without fold/unfold,
+ * (5106), finiteness (5211), regularity, equi-recursive identity ('typeKey' equal iff one normal
+ * form, 'Tree<T>' instantiated with 'Int' equal to 'Tree<Int>', two aliases with equal bodies one
+ * type), flattening in a union ('Tree<Int> | Int' is 'Tree<Int>'), unfolding without fold/unfold,
  * exhaustive pattern matching, static functions, and 'typeText'.
  */
 
@@ -54,7 +54,7 @@ describe('guarded vs unguarded self-reference (§2)', () => {
   it.each([
     ['type argument (Tree<T>)', 'type Tree<T> = T | Array<Tree<T>>'],
     ['map type argument', 'type NestedMap = Map<String, NestedMap>'],
-    ['field of a shape (List)', 'type List = { head: Int, tail: List? }'],
+    ['field of an anonymous struct (List)', 'type List = { head: Int, tail: List? }'],
     ['tuple element behind optional', 'type Chain = (Int, Chain?)'],
     ['function type parameter and result', 'type Machine = fn(Int) -> Machine'],
     [
@@ -86,7 +86,7 @@ describe('guarded vs unguarded self-reference (§2)', () => {
 });
 
 describe('finiteness and regularity rules (§2, §5.2, §8.1)', () => {
-  it('reports 5211 when a recursive shape holds itself by value without an optional or collection', () => {
+  it('reports 5211 when a recursive anonymous struct holds itself by value without an optional or collection', () => {
     expect(reported('type BadList = { head: Int, tail: BadList }')).toEqual(
       reportedOnce(checkerDiagnostics.recursiveField.code, 'tail'),
     );
@@ -343,7 +343,7 @@ describe('using recursive aliases without fold/unfold: conversions, fields and e
     expect(await mainGives('Int', 'run()', lines(decls, run))).toBe(15);
   });
 
-  it('constructs and traverses a recursive shape (List) and reports non-exhaustive matches', async () => {
+  it('constructs and traverses a recursive anonymous struct (List) and reports non-exhaustive matches', async () => {
     const decls = lines(
       'type List = { head: Int, tail: List? }',
       'fn sumList(list: List?) -> Int:',

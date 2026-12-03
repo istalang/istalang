@@ -1,7 +1,7 @@
 /**
  * Projections of checked declaration rows. Mapping a row retains its field order, origins, and
  * identity when the projection leaves its fields alone. Public constructor parts omit fields
- * behind a shared handle; a stored-value walk reads the shared shape explicitly.
+ * behind a shared handle; a stored-value walk reads the shared anonymous struct explicitly.
  */
 import type { Checker } from '../../../check.ts';
 import type { AnonymousStructType, FieldMember, NominalType, Type } from '../index.ts';
@@ -12,7 +12,7 @@ export function withFieldType(field: FieldMember, type: Type): FieldMember {
   return field.type === type ? field : { ...field, type };
 }
 
-/** The same variant or shared shape, with all of its fields projected together. */
+/** The same variant or shared anonymous struct, with all of its fields projected together. */
 export function mapRowFields<Row extends { readonly fields: readonly FieldMember[] }>(
   row: Row,
   map: (fields: readonly FieldMember[]) => readonly FieldMember[],
@@ -43,7 +43,7 @@ export function nominalPartsOf(
   }
 }
 
-/** Select fields of a nominal constructor before projecting its value shape (§5.2). */
+/** Select fields of a nominal constructor before projecting its value anonymous struct (§5.2). */
 export type StructuralProjection = (
   found: Type,
   include?: (field: FieldMember) => boolean,

@@ -1,8 +1,8 @@
 /**
- * Values compile time computes (§4.2, §5.1): what the checker hands lowering for a top-level constant
- * or a duration literal, so lowering only maps types to table indexes. With check.ts, this is the
- * checker's surface for later phases; it holds value constructors, so it can't sit in check.ts,
- * which the checker's own modules import.
+ * Values compile time computes (§4.2, §5.1): what the checker hands lowering for a top-level
+ * constant or a duration literal, so lowering only maps types to table indexes. With check.ts, this
+ * is the checker's surface for later phases; it holds value constructors, so it can't sit in
+ * check.ts, which the checker's own modules import.
  */
 
 import { decimalKey, sameDecimal } from '../../../../foundation/language/values/decimal.ts';
@@ -175,7 +175,7 @@ export const formSemantics = new ValueSemantics<ConstantForm>({
   headKey: (form) => (form.kind === 'decimal' ? decimalKey(form) : form.kind),
 });
 
-/** Whether two struct types are one declaration's, or the same shape. */
+/** Whether two struct types are one declaration's, or the same anonymous struct. */
 function sameStruct(first: StructValueType, second: StructValueType): boolean {
   return first.kind === 'nominal' && second.kind === 'nominal'
     ? first.entity.declaration === second.entity.declaration

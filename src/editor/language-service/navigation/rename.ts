@@ -16,9 +16,10 @@
  *   renaming one could change which it meets; and a parameter named
  *   `self`, which makes its function a method (§6.2). A new name of that kind is refused for the
  *   same reason;
- * - a field of a shape, which is one type with every shape of its fields wherever written (§5.2),
- *   and a field of a struct or shared struct whose field names another writer of that shape has,
- *   which its value or `*x` may fit (§5.4): renaming one place would part it from the others;
+ * - a field of an anonymous struct, which is one type with every anonymous struct of its fields
+ *   wherever written (§5.2), and a field of a struct or shared struct whose field names another
+ *   writer of that anonymous struct has, which its value or `*x` may fit (§5.4): renaming one place
+ *   would part it from the others;
  * - a new name that isn't one, is the unnamed `_` or a built-in type's (§2.2), or changes the old
  *   name's privacy (§13.1) or case (§4.1), which also decides what a bare name in a pattern does
  *   (§11.3).
@@ -149,8 +150,8 @@ function targetRefusal(program: Program, { declared, at }: DeclaredAt): string |
   if (meansMore(program, declared, text)) {
     return meaningRefusal(text);
   }
-  if (declared.kind === 'field' && sharesShape(program, at)) {
-    return `\`${text}\` names a field of a shape, which is one type wherever its fields are written (§5.2); renaming it here would part this place from the others.`;
+  if (declared.kind === 'field' && sharesAnonymousStruct(program, at)) {
+    return `\`${text}\` names a field of an anonymous struct, which is one type wherever its fields are written (§5.2); renaming it here would part this place from the others.`;
   }
   const isNamedWithOthers = namesDenoting(program, at).some(
     (use) => (nameAt(program, use.module, spanOfUse(program, use).start)?.targets.length ?? 0) > 1,
@@ -262,12 +263,13 @@ function namesCalledByName(program: Program): ReadonlySet<string> {
 }
 
 /**
- * Whether the field declared at `at` belongs to a shape, or to a declaration whose fields' names
- * another writer of a shape also has (§5.2, §5.4): a struct, whose value converts into its shape,
- * against a `{…}` type, a `struct{…}` literal or a shared struct, whose `*x` is one; a shared
- * struct against any of those, or against a struct, whose value may write its `*x`.
+ * Whether the field declared at `at` belongs to an anonymous struct, or to a declaration whose
+ * fields' names another writer of an anonymous struct also has (§5.2, §5.4): a struct, whose value
+ * converts into its anonymous struct, against a `{…}` type, a `struct{…}` literal or a shared
+ * struct, whose `*x` is one; a shared struct against any of those, or against a struct, whose value
+ * may write its `*x`.
  */
-function sharesShape(program: Program, at: NamePlace): boolean {
+function sharesAnonymousStruct(program: Program, at: NamePlace): boolean {
   const { tree } = programModule(program, at.module);
   const field = parentOf(tree, at.name);
   const holder = field === undefined ? undefined : parentOf(tree, field);
@@ -277,15 +279,18 @@ function sharesShape(program: Program, at: NamePlace): boolean {
   if (holder?.kind !== 'StructDeclaration' && holder?.kind !== 'SharedStructDeclaration') {
     return false;
   }
-  const writers = shapeWriters(program).get(fieldsKey(holder.fields));
+  const writers = anonymousStructWriters(program).get(fieldsKey(holder.fields));
   return holder.kind === 'StructDeclaration'
-    ? (writers?.shapes ?? 0) > 0
-    : (writers?.shapes ?? 0) > 1 || (writers?.structs ?? 0) > 0;
+    ? (writers?.anonymousStructs ?? 0) > 0
+    : (writers?.anonymousStructs ?? 0) > 1 || (writers?.structs ?? 0) > 0;
 }
 
-/** How many of a program's writers have one set of field names: shapes, and struct declarations. */
+/**
+ * How many of a program's writers have one set of field names: anonymousStructs, and struct
+ * declarations.
+ */
 interface Writers {
-  shapes: number;
+  anonymousStructs: number;
   structs: number;
 }
 
@@ -293,10 +298,10 @@ const writersByProgram = new WeakMap<Program, ReadonlyMap<string, Writers>>();
 
 /**
  * The writers of each set of field names in a program, by its key: `{…}` types, `struct{…}`
- * literals and indented values of names naming no type (§3.2), and shared structs as shapes, struct
- * declarations apart.
+ * literals and indented values of names naming no type (§3.2), and shared structs as
+ * anonymousStructs, struct declarations apart.
  */
-function shapeWriters(program: Program): ReadonlyMap<string, Writers> {
+function anonymousStructWriters(program: Program): ReadonlyMap<string, Writers> {
   return memo(writersByProgram, program, () => {
     const writers = new Map<string, Writers>();
     for (const { tree } of program.modules.values()) {
@@ -304,7 +309,7 @@ function shapeWriters(program: Program): ReadonlyMap<string, Writers> {
       for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
         const writer = writerOf(node);
         if (writer !== undefined) {
-          memo(writers, writer.key, () => ({ shapes: 0, structs: 0 }))[writer.kind] += 1;
+          memo(writers, writer.key, () => ({ anonymousStructs: 0, structs: 0 }))[writer.kind] += 1;
         }
         pending.push(...childrenOf(tree, node));
       }
@@ -313,37 +318,44 @@ function shapeWriters(program: Program): ReadonlyMap<string, Writers> {
   });
 }
 
-/** The field names `node` writes a shape or a struct declaration with, as a key; else undefined. */
+/**
+ * The field names `node` writes an anonymous struct or a struct declaration with, as a key; else
+ * undefined.
+ */
 function writerOf(node: SyntaxNode): { key: string; kind: keyof Writers } | undefined {
   switch (node.kind) {
     case 'StructType': {
       const named = node.fields.filter((field) => field.kind !== 'MappedField');
       return named.length === node.fields.length
-        ? { key: fieldsKey(named), kind: 'shapes' }
+        ? { key: fieldsKey(named), kind: 'anonymousStructs' }
         : undefined;
     }
     case 'SharedStructDeclaration':
-      return { key: fieldsKey(node.fields), kind: 'shapes' };
+      return { key: fieldsKey(node.fields), kind: 'anonymousStructs' };
     case 'StructDeclaration':
       return { key: fieldsKey(node.fields), kind: 'structs' };
     case 'StructLiteral':
-      return node.type === undefined ? shapeLiteralWriter(node.items) : undefined;
+      return node.type === undefined ? anonymousStructLiteralWriter(node.items) : undefined;
     case 'IndentedValue':
       return node.type === undefined && formOf(node) === 'struct'
-        ? shapeLiteralWriter(node.entries)
+        ? anonymousStructLiteralWriter(node.entries)
         : undefined;
     default:
       return undefined;
   }
 }
 
-/** The shape the items of a `struct{…}` literal, or of an indented value of names, write. */
-function shapeLiteralWriter(items: readonly (FieldsLiteral['items'][number] | IndentedEntry)[]): {
+/**
+ * The anonymous struct the items of a `struct{…}` literal, or of an indented value of names, write.
+ */
+function anonymousStructLiteralWriter(
+  items: readonly (FieldsLiteral['items'][number] | IndentedEntry)[],
+): {
   key: string;
   kind: keyof Writers;
 } {
   const named = items.flatMap((item) => (item.kind === 'FieldInitializer' ? [item.name.text] : []));
-  return { key: namesKey(named), kind: 'shapes' };
+  return { key: namesKey(named), kind: 'anonymousStructs' };
 }
 
 /** The names of written fields as one key, as `namesKey` makes it. */
@@ -351,7 +363,7 @@ function fieldsKey(fields: readonly (Field | Invalid)[]): string {
   return namesKey(fields.flatMap((each) => (each.kind === 'Invalid' ? [] : [each.name.text])));
 }
 
-/** A set of field names as one key, in the name order a shape keeps them. */
+/** A set of field names as one key, in the name order an anonymous struct keeps them. */
 function namesKey(names: readonly string[]): string {
   return names.toSorted(compareOrdered).join(',');
 }

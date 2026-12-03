@@ -41,8 +41,8 @@ function sortedKeys(types: readonly Type[]): readonly string[] {
 const namedIdentities: IdentitySpelling = {
   entity: (entity) => `${entity.module}.${entity.declaration.name.text}`,
   trait: (trait) => placed(trait.name.text, trait),
-  parameter: (type, key) => `'${parameterName(type.declaration)}${within(type, key)}`,
-  variable: (type, key) => `?${variableName(type.variable)}${within(type, key)}`,
+  parameter: (type, key) => `'${parameterName(type.declaration)}${memberOfText(type, key)}`,
+  variable: (type, key) => `?${variableName(type.variable)}${memberOfText(type, key)}`,
   unreduced: (type, key) => `${type.kind}(${typeChildren(type).map(key).join(',')})`,
 };
 
@@ -82,8 +82,11 @@ function variableName({ origin }: Variable): string {
 }
 
 /** The ` in …` naming the union a parameter or variable stands for one member of, if any. */
-function within(type: { readonly within?: Type | undefined }, key: (part: Type) => string): string {
-  return type.within === undefined ? '' : ` in ${key(type.within)}`;
+function memberOfText(
+  type: { readonly memberOf?: Type | undefined },
+  key: (part: Type) => string,
+): string {
+  return type.memberOf === undefined ? '' : ` in ${key(type.memberOf)}`;
 }
 
 const stableKeys = new WeakMap<Type, string>();

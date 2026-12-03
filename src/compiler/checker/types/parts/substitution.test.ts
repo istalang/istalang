@@ -17,7 +17,7 @@ import {
   open,
   showingRules,
 } from '../algebra/recursion/closing.test-kit.ts';
-import { type NominalEntity, shapeType, type Type } from '../type/index.ts';
+import { anonymousStructType, type NominalEntity, type Type } from '../type/index.ts';
 import { intType, stringType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';
 import { unaliased } from './spellings.ts';
@@ -27,7 +27,10 @@ const box = {
   declaration: { kind: 'StructDeclaration', name: { text: 'Box' } } as unknown as StructDeclaration,
 } as unknown as NominalEntity;
 
-/** Types mentioning no type parameter: primitives, and shapes, tuples and nominals of them. */
+/**
+ * Types mentioning no type parameter: primitives, and anonymous structs, tuples and nominals of
+ * them.
+ */
 const unparameterized: fc.Arbitrary<Type> = fc.letrec<{ type: Type }>((tie) => ({
   type: fc.oneof(
     { depthSize: 'small' },
@@ -35,7 +38,9 @@ const unparameterized: fc.Arbitrary<Type> = fc.letrec<{ type: Type }>((tie) => (
     fc.array(tie('type'), { minLength: 1, maxLength: 2 }).map(tupleType),
     tie('type').map(
       (type): Type =>
-        shapeType({ kind: 'StructType', span: handMadeSpan(0), fields: [] }, [{ name: 'a', type }]),
+        anonymousStructType({ kind: 'StructType', span: handMadeSpan(0), fields: [] }, [
+          { name: 'a', type },
+        ]),
     ),
     tie('type').map((type): Type => ({ kind: 'nominal', entity: box, arguments: [type] })),
   ),

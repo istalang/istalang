@@ -57,7 +57,7 @@ import type {
   StructConstraintModel,
   TypeBounds,
 } from '../types/type/fields/struct-constraint-model.ts';
-import type { Constraint, FieldMember, NominalDeclaration, Type } from '../types/type/index.ts';
+import type { FieldMember, NominalDeclaration, TraitBound, Type } from '../types/type/index.ts';
 import type { TypeMatchQueries } from '../types/written/matches/type-match.ts';
 import type { StaticOwner } from '../types/written/names/static-owners.ts';
 import type { CheckerDiagnostic } from './diagnostic-about.ts';
@@ -240,7 +240,7 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
   readonly fitOf: (found: Type, expected: Type) => Fit | undefined;
   readonly fitValue: (producer: TypedProducer, expected: Type) => Fit | undefined;
   /** The trait constraints after `is` on a type parameter, resolved where it is declared (§8.1). */
-  readonly constraintsOf: (parameter: TypeParameter) => readonly Constraint[];
+  readonly constraintsOf: (parameter: TypeParameter) => readonly TraitBound[];
   /**
    * The struct constraints after `is` on a type parameter, resolved where it is declared (§8.1).
    */
@@ -255,10 +255,11 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
    * struct constraints imply where no trait says one (§9.2), derived where read. A seam, not a
    * shortcut: deriving the kind reads known constraints, whose readers of entries can't import it.
    */
-  readonly entryTraitsOf: (entry: ConstraintSet) => readonly Constraint[];
+  readonly entryTraitsOf: (entry: ConstraintSet) => readonly TraitBound[];
   /**
    * The union after `in` on a member parameter, which it stands for one member of, resolved where
-   * it is declared (§8.1), or an `infer` variable's standing at one (§4.6); undefined for any other.
+   * it is declared (§8.1), or an `infer` variable's standing at one (§4.6); undefined for any
+   * other.
    */
   readonly memberUnionOf: (
     parameter: TypeParameter,

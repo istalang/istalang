@@ -10,10 +10,10 @@
  *   besides its parts (definition/values/equality.ts).
  * - An array's items are converted by the prelude's `map`, a map's values by `_mapValues`, each
  *   given a function converting one, as a future given by a function widened is by `_converted`
- *   (`convertedFuture`), so the future stays the call's own; a struct's, a variant's, a tuple's and a shape's fields one by
- *   one; a union's value as the member it holds; a function by wrapping it in one converting what
- *   it takes and gives. A host's value is its payload's JSON, which a wider type reads alike, so it
- *   stays as it is.
+ *   (`convertedFuture`), so the future stays the call's own; a struct's, a variant's, a tuple's and
+ *   an anonymous struct's fields one by one; a union's value as the member it holds; a function by
+ *   wrapping it in one converting what it takes and gives. A host's value is its payload's JSON,
+ *   which a wider type reads alike, so it stays as it is.
  * - Each pair of types is converted by one entry (../../tables/instances/index.ts,
  *   `ConversionEntry`), which the caller passes in (`Rebuilding`), so a recursive type's value
  *   converts by its entry calling itself.
@@ -55,8 +55,8 @@ export interface Rebuilding {
 }
 
 /**
- * What pairing parts reads (conversion-parts.ts): fitting, and the fields and variants of declared types
- * as lowering reads them, concrete (../../declared-types.ts).
+ * What pairing parts reads (conversion-parts.ts): fitting, and the fields and variants of declared
+ * types as lowering reads them, concrete (../../declared-types.ts).
  */
 export function partRulesOf({ checker, tables }: Lowering): PartRules {
   return {

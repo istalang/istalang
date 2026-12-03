@@ -8,7 +8,7 @@ export const structKeyTemplates = {
   noStructKeys: {
     code: 5160,
     message: (type: string) =>
-      `Only a struct type has keys, its fields' names, and ${type} is none: a struct declaration's, not shared or extern, a shape, or a type parameter with a struct constraint (§5.2).`,
+      `Only a struct type has keys, its fields' names, and ${type} is none: a struct declaration's, not shared or extern, an anonymous struct, or a type parameter with a struct constraint (§5.2).`,
   },
   notKeyOf: {
     code: 5161,
@@ -47,6 +47,6 @@ export const structKeyTemplates = {
   fieldLoopSubject: {
     code: 5166,
     message: (type: string) =>
-      `A field loop runs over the fields of a struct, and ${type} is none: a struct declaration's, not shared or extern, a shape, or a type parameter with a struct constraint; '...*x' runs over the value behind a shared struct (§11.2).`,
+      `A field loop runs over the fields of a struct, and ${type} is none: a struct declaration's, not shared or extern, an anonymous struct, or a type parameter with a struct constraint; '...*x' runs over the value behind a shared struct (§11.2).`,
   },
 } as const;

@@ -14,7 +14,12 @@ import type {
   EntryRule,
   StructConstraintModel,
 } from '../../type/fields/struct-constraint-model.ts';
-import { type FieldMember, keyParameter, shapeType, type Type } from '../../type/index.ts';
+import {
+  anonymousStructType,
+  type FieldMember,
+  keyParameter,
+  type Type,
+} from '../../type/index.ts';
 import { errorType, isPrimitive } from '../../type/primitives.ts';
 import { keyedFieldType } from '../../type/type-rules.ts';
 import { isKeyWithin, keyName, partitionKeys, rowKeys, withoutKeys } from './struct-keys.ts';
@@ -101,7 +106,7 @@ export function mappedTypeOf(
   if (remaining.length > 0) {
     return { kind: 'mapped', ...parts, value: substitute(parts.value, outer, checker.typeRules) };
   }
-  return shapeType(parts.origin, [
+  return anonymousStructType(parts.origin, [
     ...namedFields(parts, named, (key) => fieldValue(checker, parts, key, outer)),
   ]);
 }

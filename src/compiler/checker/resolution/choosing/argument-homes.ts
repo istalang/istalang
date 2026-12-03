@@ -11,9 +11,10 @@ import { baseOf } from '../../types/type/literals.ts';
 import { type StaticOwner, staticOwnerOf } from '../../types/written/names/static-owners.ts';
 
 /**
- * What a static call is made through: a declared type, a primitive or a shape, with the module
- * declaring it, which a shape has none of; or a type known only per instantiation, a type
- * parameter or a type computed from one (`R.Data`, §5.2), through its constraints.
+ * What a static call is made through: a declared type, a primitive or an anonymous struct, with the
+ * module declaring it, which an anonymous struct has none of; or a type known only per
+ * instantiation, a type parameter or a type computed from one (`R.Data`, §5.2), through its
+ * constraints.
  */
 export type StaticTarget =
   | {
@@ -53,8 +54,8 @@ export function exportedFunctions(
 }
 
 /**
- * The module declaring `type`: a nominal type's own, a literal or primitive's standard home; none for others,
- * a shape among them (§13.1).
+ * The module declaring `type`: a nominal type's own, a literal or primitive's standard home; none
+ * for others, an anonymous struct among them (§13.1).
  */
 export function declaringModule(checker: CheckerContext, type: Type): ModuleId | undefined {
   const target = staticTargetOf(checker, baseOf(type));

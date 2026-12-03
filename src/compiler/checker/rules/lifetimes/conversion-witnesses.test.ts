@@ -1,8 +1,9 @@
 /**
  * A witness a part-by-part conversion puts into an `any` (§8.1, §16): wherever the part sits (an
- * array's items, a map's values, a tuple's element, a struct's or an enum's field, a shape's
- * field), a witness that closes a cycle through a disposable is found, as it is for the value put
- * in directly. Generic conversions whose witnesses only an instantiation names are witnesses.test.ts's.
+ * array's items, a map's values, a tuple's element, a struct's or an enum's field, an anonymous
+ * struct's field), a witness that closes a cycle through a disposable is found, as it is for the
+ * value put in directly. Generic conversions whose witnesses only an instantiation names are
+ * witnesses.test.ts's.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -58,7 +59,7 @@ describe('the witness a conversion of parts puts into an `any`', () => {
       read: 'xs.v',
     },
     {
-      part: 'a shape field',
+      part: 'an anonymous struct field',
       from: 'Box<Node>',
       to: '{v: any(Bad)}',
       build: 'Box{v: n}',

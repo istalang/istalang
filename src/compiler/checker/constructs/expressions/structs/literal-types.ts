@@ -1,10 +1,10 @@
 /**
  * What a literal naming a type builds (§5.2, §4.6): a declared struct, with the type arguments
- * written or expected; or, through an alias of a shape, the shape, the alias's own type parameters
- * inferred from the values as a generic struct's are, so a generic alias names a family of shapes
- * a literal picks one of (structs.ts checks the literal). An alias names a struct declaration only
- * as a type: its literal names the struct itself. Where a union is expected, the literal builds
- * the one member its items fit (§4.2).
+ * written or expected; or, through an alias of an anonymous struct, the anonymous struct, the
+ * alias's own type parameters inferred from the values as a generic struct's are, so a generic
+ * alias names a family of anonymous structs a literal picks one of (structs.ts checks the literal).
+ * An alias names a struct declaration only as a type: its literal names the struct itself. Where a
+ * union is expected, the literal builds the one member its items fit (§4.2).
  */
 
 import type { Entity } from '../../../../binder/entities/index.ts';
@@ -31,7 +31,9 @@ import { typeArgumentsFor } from '../../../types/written/type-arguments.ts';
 import { writtenLiteral } from '../../../types/written/written-literals.ts';
 import type { LiteralShape } from './literal-fields/items.ts';
 
-/** What a literal naming a type builds: a declared struct, or a shape an alias names. */
+/**
+ * What a literal naming a type builds: a declared struct, or an anonymous struct an alias names.
+ */
 type Built =
   | {
       readonly kind: 'declared';
@@ -66,9 +68,9 @@ function knownArguments(
 }
 
 /**
- * What a literal naming `entity` builds: a declared struct, with the type arguments written, or
- * the shape an alias names, with the member of an expected union it builds; undefined for anything
- * else.
+ * What a literal naming `entity` builds: a declared struct, with the type arguments written, or the
+ * anonymous struct an alias names, with the member of an expected union it builds; undefined for
+ * anything else.
  */
 export function builtThrough(
   context: BodyContext,
@@ -104,8 +106,9 @@ export function builtThrough(
 }
 
 /**
- * The shape the alias `declaration` names, with its own type parameters, a recursive one's as it
- * unfolds (§4.6); undefined for any other declaration, or an alias of anything but a shape.
+ * The anonymous struct the alias `declaration` names, with its own type parameters, a recursive
+ * one's as it unfolds (§4.6); undefined for any other declaration, or an alias of anything but an
+ * anonymous struct.
  */
 function aliasedShape(
   context: BodyContext,

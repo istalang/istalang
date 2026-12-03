@@ -53,7 +53,7 @@ function annotationNames(cursor: Cursor, parsed: PlaceholderParse): readonly Can
   }
   const holder = chain[itemIndex - 1];
   if (holder?.kind === 'StructType') {
-    // A shape's field takes no annotation (§5.5).
+    // An anonymous struct's field takes no annotation (§5.5).
     return [];
   }
   const statement =

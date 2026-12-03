@@ -34,7 +34,7 @@ import {
   type Bound,
   fromConsumer,
   isAdvice,
-  isShape,
+  isAnonymousStruct,
   type LowerBound,
   mentionedBy,
   type Related,
@@ -82,8 +82,10 @@ export interface SettlingView {
    * order's bottom.
    */
   readonly qualifierOf: (parameter: OpenKey) => QualifierParameter | undefined;
-  /** Whether `target`, a struct its fields give, takes a struct literal of shape `shape` (§5.2). */
-  readonly takesShape: (target: Type, shape: Type) => boolean;
+  /**
+   * Whether `target`, a struct its fields give, takes a struct literal of `anonymousStruct` (§5.2).
+   */
+  readonly takesAnonymousStruct: (target: Type, anonymousStruct: Type) => boolean;
   readonly join: (
     parameter: OpenKey,
     lower: readonly LowerBound[],
@@ -273,7 +275,7 @@ function settledBelow(
   const lower = below.map((type) => ({
     type,
     fresh: false,
-    isShape: false,
+    isAnonymousStruct: false,
     advice: false,
     by: undefined,
   }));
@@ -383,7 +385,8 @@ function agreesWith(
   return (
     lower.every(
       (bound) =>
-        view.fits(bound, candidate) || (isShape(bound) && view.takesShape(candidate, bound.type)),
+        view.fits(bound, candidate) ||
+        (isAnonymousStruct(bound) && view.takesAnonymousStruct(candidate, bound.type)),
     ) && upper.every((bound) => view.fits({ type: candidate }, bound.type))
   );
 }

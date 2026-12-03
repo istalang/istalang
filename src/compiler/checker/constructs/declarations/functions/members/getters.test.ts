@@ -37,7 +37,7 @@ describe('reading a getter (§5.2)', () => {
     expect(await mainGives('Array<String>', body, declarations)).toEqual(['none', 'Ada Lovelace']);
   });
 
-  it('reads on primitives, enums, tuples and shapes', async () => {
+  it('reads on primitives, enums, tuples and anonymous structs', async () => {
     const declarations = [
       'enum Bit { Zero, One }',
       'fn get doubled(self: Int) -> Int: self * 2',
@@ -179,7 +179,7 @@ describe('a getter is never stored', () => {
     ]);
   });
 
-  it('is no key and fits no shape', () => {
+  it('is no key and fits no anonymous struct', () => {
     const body = `const k: keyof(Person) = "full"\nconst s: { first: String, last: String, full: String } = ${ada}`;
     expect(reportedIn(person, body)).toEqual({
       codes: [checkerDiagnostics.typeMismatch.code, checkerDiagnostics.typeMismatch.code],

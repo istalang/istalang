@@ -14,8 +14,8 @@ import type { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
 import type { Answer } from '../../type/answers.ts';
 import type { LiteralType, OpenKey, Type } from '../../type/index.ts';
 import { baseOf } from '../../type/literals.ts';
+import { anonymousStructTaking, takesAnonymousStruct } from '../anonymous-struct-expectations.ts';
 import { expectedMatch, type Matching } from '../matching.ts';
-import { shapeTaking, takesShape } from '../shape-expectations.ts';
 import type { BoundRole } from '../variable-bounds.ts';
 import type { VariableBinding } from './bounding/binding.ts';
 import type { BoundRules } from './bounding/bounds.ts';
@@ -67,7 +67,8 @@ export function conversionRulesOf(ops: SystemOperations): ConversionRules {
   const advise: Advise = (variable, takenOut) => {
     const literals = variable.kind === 'variable' ? ops.freshLiteralsOf(variable.variable) : [];
     if (literals.length > 0) {
-      // Their bases less what is taken out, so a branch of literals of several bases is advised whole.
+      // Their bases less what is taken out, so a branch of literals of several bases is advised
+      // whole.
       const hint = differenceOf(unionOf(literals.map(baseOf), fitting), takenOut, fitting);
       ops.under(expectedMatch, () => atomic(() => ops.constrain(variable, hint)));
     }
@@ -107,17 +108,18 @@ export function boundRulesOf(ops: SystemOperations): BoundRules {
   return {
     fits: (producer, expected) => matchConversion(producer, expected, fitting) !== undefined,
     orderOf: (parameter) => fitting.qualifierOf(parameter)?.order,
-    takesShape: (target, shape) => takesShape(target, shape, fitting),
+    takesAnonymousStruct: (target, anonymousStruct) =>
+      takesAnonymousStruct(target, anonymousStruct, fitting),
     same: sameNormalForm,
     isOpen: ops.isOpen,
     constrain: (found, expected, relating) =>
       under(relatingMatch(relating), () => ops.constrain(found, expected)),
     equate: (first, second, relating) =>
       under(relatingMatch(relating), () => atomic(() => ops.equal(first, second))),
-    constrainShape: (target, shape, relating) =>
+    constrainAnonymousStruct: (target, anonymousStruct, relating) =>
       under(relatingMatch(relating), () => {
-        const fields = shapeTaking(target, shape, fitting);
-        return fields !== undefined && atomic(() => ops.constrain(shape, fields));
+        const fields = anonymousStructTaking(target, anonymousStruct, fitting);
+        return fields !== undefined && atomic(() => ops.constrain(anonymousStruct, fields));
       }),
   };
 }

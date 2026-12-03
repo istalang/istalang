@@ -57,7 +57,7 @@ describe("Rule 1: each form's values", () => {
     expect(below('any(Conv<Int>)', 'any(Conv<Int?>)')).toBe('yes');
   });
 
-  it('keeps the three conversions out of inclusion: a shape, a function made async, (T,)', () => {
+  it('keeps the three conversions out of inclusion: an anonymous struct, a function made async, (T,)', () => {
     expect(below('Pixel', '{ x: Int, y: Int }')).toBe('no');
     expect(below('{ x: Int, y: Int }', 'Pixel')).toBe('no');
     expect(below('ista fn() -> Int', 'ista async fn() -> Int')).toBe('no');
@@ -221,7 +221,7 @@ describe('Rule 2: a question past its budget', () => {
 });
 
 describe('Rule 4: unions merge by inclusion', () => {
-  it('merges Array<Int> into Array<Int?>, and keeps a struct apart from its shape', () => {
+  it('merges Array<Int> into Array<Int?>, and keeps a struct apart from its anonymous struct', () => {
     expect(typeText(unionOf([named('Array<Int>'), named('Array<Int?>')], rules))).toBe(
       'Array<Int?>',
     );

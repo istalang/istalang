@@ -24,7 +24,7 @@ import { sameNormalForm } from '../../identity/identity.ts';
 import { isSimpleMark } from '../../marks/marks.ts';
 import { typeText } from '../../text/type-text.ts';
 import type { ConstraintSet, EntryRule } from '../../type/fields/struct-constraint-model.ts';
-import type { Constraint, Type } from '../../type/index.ts';
+import type { TraitBound, Type } from '../../type/index.ts';
 import { membersOf } from '../../type/index.ts';
 import { aboveBottom, simpleMark } from '../../type/mark-orders.ts';
 import { isWellKnownTrait } from '../../type/well-known.ts';
@@ -119,7 +119,7 @@ function entryMarks(checker: CheckerContext, rule: EntryRule): readonly Type[] {
 export function withKindBound(
   checker: CheckerContext,
   { traits, structs }: ConstraintSet,
-): readonly Constraint[] {
+): readonly TraitBound[] {
   const entity = checker.wellKnownEntity(wellKnown.dataKind);
   if (
     entity?.kind !== 'type' ||
@@ -136,7 +136,7 @@ export function withKindBound(
  * Whether `constraint` is `DataKind<"simple">`, an associated type's or a struct constraint entry's
  * bound where none is written.
  */
-export function isSimpleKindBound(checker: CheckerContext, constraint: Constraint): boolean {
+export function isSimpleKindBound(checker: CheckerContext, constraint: TraitBound): boolean {
   const [marks] = constraint.arguments;
   return (
     marks !== undefined &&
@@ -152,7 +152,7 @@ export function isSimpleKindBound(checker: CheckerContext, constraint: Constrain
 export function lackedKind(
   checker: CheckerContext,
   type: Type,
-  constraint: Constraint,
+  constraint: TraitBound,
 ): string | undefined {
   const [wanted] = constraint.arguments;
   if (wanted === undefined) {

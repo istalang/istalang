@@ -44,10 +44,10 @@ import type { RestSlot } from './types/type/functions/function-types.ts';
 import type {
   AnonymousStructType,
   AnyType,
-  Constraint,
   FieldMember,
   FunctionType,
   NominalType,
+  TraitBound,
   Type,
 } from './types/type/index.ts';
 import type { TypeRules } from './types/type/type-rules.ts';
@@ -90,7 +90,10 @@ export interface Checker {
   readonly bindings: Bindings;
   /** Whether the module may spell the literal here, and the fields its expected type names. */
   readonly literalKey: (module: ModuleId, source: KeySource, name: string) => LiteralKey;
-  /** May this module spell a field selected from the given nominal owner? Shapes have none. */
+  /**
+   * May this module spell a field selected from the given nominal owner? Anonymous structs have
+   * none.
+   */
   readonly canNameField: (module: ModuleId, owner: ModuleId | undefined, name: string) => boolean;
   /** Keys for types, and numbers for the identities they are made of, alike in every checker. */
   readonly typeKeys: TypeKeys;
@@ -303,7 +306,7 @@ export interface TraitObjects {
    * which meets the trait itself or, a meet's instance, only through its variance (§8.2): as an
    * `any` value of the one trait reads it, through the instantiation the type meets.
    */
-  readonly fieldMeeting: (type: Type, constraint: Constraint, field: FieldDeclaration) => MetField;
+  readonly fieldMeeting: (type: Type, constraint: TraitBound, field: FieldDeclaration) => MetField;
   /**
    * Whether a value of `type` may be inside `target` as one variant, which every type test through
    * an `any` type asks, alone or as a union's member: it converts into it, through variance too, or

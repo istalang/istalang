@@ -32,7 +32,7 @@ import type {
   EntryRule,
   StructConstraintModel,
 } from '../type/fields/struct-constraint-model.ts';
-import type { Constraint } from '../type/index.ts';
+import type { TraitBound } from '../type/index.ts';
 import { parameterType } from '../type/index.ts';
 import { type ConstraintSite, resolveConstraint } from './constraints/index.ts';
 
@@ -46,7 +46,7 @@ export function resolveConstraintSet(
   nodes: readonly ConstraintNode[],
   selfOf: ConstraintSite['selfOf'] = parameterType,
 ): ConstraintSet {
-  const traits: Constraint[] = [];
+  const traits: TraitBound[] = [];
   const structs: StructConstraintModel[] = [];
   for (const node of nodes) {
     if (node.kind === 'StructConstraint') {

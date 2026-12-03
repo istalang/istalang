@@ -154,8 +154,9 @@ fn viaWritten(w: Written) -> String:
     case _: "struct"`;
 
 /**
- * One unnamed cycle reached as a plain associated type's shape and as a recursive type `match`,
- * beside `true` (`"struct …"` < `"true"` < `"~[…]"` if the shape were spelled by its parts).
+ * One unnamed cycle reached as a plain associated type's anonymous struct and as a recursive type
+ * `match`, beside `true` (`"struct …"` < `"true"` < `"~[…]"` if the anonymous struct were spelled
+ * by its parts).
  */
 const shiftedCycle = `trait Node:
   type Seen

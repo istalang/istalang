@@ -7,11 +7,11 @@
  * A union asks only about members that can hold one another (design 3.5), so building one stays
  * near linear in its members: a member with a component (emptiness/descriptors.ts) is below only
  * members of its component or of none, and two members of one value each, of two keys, hold neither
- * the other. A member holding no value drops out where its form alone decides it, a tuple or shape
- * holding `Never` or a recursive type with no exit, so no empty member is kept in place of another
- * whichever order they came in. One empty only by its declaration's parts (Rule 8) is never asked
- * about alone: unions are built while declarations are resolved, so their parts may not be readable
- * yet, and a member holding no value changes no set.
+ * the other. A member holding no value drops out where its form alone decides it, a tuple or
+ * anonymous struct holding `Never` or a recursive type with no exit, so no empty member is kept in
+ * place of another whichever order they came in. One empty only by its declaration's parts (Rule 8)
+ * is never asked about alone: unions are built while declarations are resolved, so their parts may
+ * not be readable yet, and a member holding no value changes no set.
  */
 
 import { unionMergedBy } from '../identity/identity.ts';
@@ -46,7 +46,7 @@ function mergedByInclusion(members: readonly Type[], rules: AlgebraRules): reado
 
 /**
  * Whether `type` may be empty by its form alone, which a question settles reading no declaration: a
- * tuple or shape holding `Never`, or a type holding recursion, which may have no exit.
+ * tuple or anonymous struct holding `Never`, or a type holding recursion, which may have no exit.
  */
 function emptyByForm(type: Type): boolean {
   return holdsNever(type) || holdsRecursion(type);
@@ -71,7 +71,10 @@ export function withoutWithin(
   );
 }
 
-/** Whether `type` is a tuple or shape holding `Never` as an item, at any depth: empty by its form. */
+/**
+ * Whether `type` is a tuple or anonymous struct holding `Never` as an item, at any depth: empty by
+ * its form.
+ */
 function holdsNever(type: Type): boolean {
   const items = type.kind === 'tuple' || type.kind === 'anonymous' ? typeChildren(type) : [];
   return items.some((item) => isPrimitive(item, 'Never') || holdsNever(item));

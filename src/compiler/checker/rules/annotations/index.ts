@@ -1,22 +1,23 @@
 /**
- * Annotations (§5.5): struct values computed at compile time, attached to fields, functions,
- * struct declarations and statements. ProgramChecker composes this unit; each item's annotations are checked once, on
- * first demand: by its declaration's check, a body's statement, the boundary's forms or lowering.
- * What they are checked against depends on the item alone: a field's on its type as declared,
- * whatever instance of its struct asks, and an annotation's value is checked on its own.
+ * Annotations (§5.5): struct values computed at compile time, attached to fields, functions, struct
+ * declarations and statements. ProgramChecker composes this unit; each item's annotations are
+ * checked once, on first demand: by its declaration's check, a body's statement, the boundary's
+ * forms or lowering. What they are checked against depends on the item alone: a field's on its type
+ * as declared, whatever instance of its struct asks, and an annotation's value is checked on its
+ * own.
  *
  * - An annotation is checked as a value of its own in its module, and computed as a top-level
  *   constant is (computation/), so the two can't disagree on what compile time
  *   computes. A value that isn't a struct is no annotation.
- * - What an annotation means decides where it may stand, and none on a shape's field, which has no
- *   declaration to carry one (§5.5): the json module's on fields (`@JsonSkip` only on a field with
- *   a declared initializer or a default witness for its type, rules/boundary/json-forms.ts;
- *   `@JsonBigInt` only on an `Int`), `@Waypoint` on a statement that waits, `@Suite` on a function
- *   (rules/testing.ts says which), `lifetimes`' `@Holds` on an extern struct and `@Keeps` on an
- *   extern function, both of the std's only, since a host keeps no language values and other code
- *   shows what it holds (rules/lifetimes/type-facts/externs.ts reads them), and any other struct on
- *   fields, functions and struct declarations, kept for tools. The same annotation twice on one
- *   item says nothing new, so it is an error.
+ * - What an annotation means decides where it may stand, and none on an anonymous struct's field,
+ *   which has no declaration to carry one (§5.5): the json module's on fields (`@JsonSkip` only on
+ *   a field with a declared initializer or a default witness for its type,
+ *   rules/boundary/json-forms.ts; `@JsonBigInt` only on an `Int`), `@Waypoint` on a statement that
+ *   waits, `@Suite` on a function (rules/testing.ts says which), `lifetimes`' `@Holds` on an extern
+ *   struct and `@Keeps` on an extern function, both of the std's only, since a host keeps no
+ *   language values and other code shows what it holds (rules/lifetimes/type-facts/externs.ts reads
+ *   them), and any other struct on fields, functions and struct declarations, kept for tools. The
+ *   same annotation twice on one item says nothing new, so it is an error.
  * - A field's and a function's annotations are carried by every instance's entry (lowering), and
  *   their values are computed once, so they name none of their declaration's type parameters; a
  *   struct declaration's, which no entry carries, may (`@Holds<T>`).
@@ -302,10 +303,10 @@ export class Annotations implements AnnotationChecks {
 
   /**
    * Where the field `node` of `module` stands: in a struct, a variant or a trait, with the type it
-   * is declared with there; undefined in a shape, whose field takes no annotation, as resolving
-   * its type reported (§5.5). Its owner is found among the module's items, which checking reads,
-   * not by walking its tree, and its type is read here, in the entry of its annotations, so the
-   * entry depends on both.
+   * is declared with there; undefined in an anonymous struct, whose field takes no annotation, as
+   * resolving its type reported (§5.5). Its owner is found among the module's items, which checking
+   * reads, not by walking its tree, and its type is read here, in the entry of its annotations, so
+   * the entry depends on both.
    */
   #fieldPlace(module: ModuleId, node: NodeOf<string>): Placed | undefined {
     const { checker } = this.#seams;
@@ -400,7 +401,7 @@ export class Annotations implements AnnotationChecks {
 
 /**
  * Whether `item` declares the field `node`: a struct's own, one of its variants', or a trait's;
- * a shape's fields are no item's.
+ * an anonymous struct's fields are no item's.
  */
 function declaresField(
   item: Declaration | Invalid,

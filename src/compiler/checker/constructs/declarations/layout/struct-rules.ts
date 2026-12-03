@@ -1,8 +1,8 @@
 /**
- * Rules a struct declaration, and a recursive alias or default, must keep (§5.2, §4.6, §8.1): every value of it
- * must be finite, so no field may hold another value of the same type by value
+ * Rules a struct declaration, and a recursive alias or default, must keep (§5.2, §4.6, §8.1): every
+ * value of it must be finite, so no field may hold another value of the same type by value
  * (types/properties/finiteness.ts, the one rule, which holds a recursive type `match` use's values
- * too). A recursive alias's shape is reported at the field, any other body at the alias.
+ * too). A recursive alias's anonymous struct is reported at the field, any other body at the alias.
  */
 
 import type { StructDeclaration } from '../../../../syntax/declarations/structs.ts';

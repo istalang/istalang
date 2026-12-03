@@ -15,7 +15,7 @@ const argument = (type: Type) => ({ type, advice: false, by: undefined }) as con
 
 const lowerBound = (type: Type, isApart = false): BoundUse => ({
   role: 'lower',
-  bound: { ...argument(type), fresh: false, isShape: false, isApart },
+  bound: { ...argument(type), fresh: false, isAnonymousStruct: false, isApart },
 });
 
 const types = (bounds: readonly { readonly type: Type }[]) => bounds.map(({ type }) => type);

@@ -1,10 +1,10 @@
 /**
  * What choosing asks of the candidates a call takes, to break a tie between them (§6.1, §8.1): the
  * one keeping more numeric bases, one taking an argument only reshaped, and why one takes an
- * argument it fits only as a relation not yet decided. Each reads how an argument fits its parameter
- * as the call instantiates it so far.
+ * argument it fits only as a relation not yet decided. Each reads how an argument fits its
+ * parameter as the call instantiates it so far.
  *
- * Whether a fit changes a value's own shape (§6.2) lives here, apart from fitting itself, since only
+ * Whether a fit changes a value's own form (§6.2) lives here, apart from fitting itself, since only
  * choosing among overloads asks it (§6.3): one taking every argument as it is beats one reshaping.
  */
 
@@ -58,11 +58,11 @@ export function preferringNumericBases<T extends Taken>(
 }
 
 /**
- * Whether `taken` takes an argument only reshaped: a plain function made async (§6.4), a lambda
- * the call decides by the type its written parameters make it among them, converted between a
+ * Whether `taken` takes an argument only reshaped: a plain function made async (§6.4), a lambda the
+ * call decides by the type its written parameters make it among them, converted between a
  * one-element tuple and its element (§4.5) or part by part (§8.1), or a `struct{…}` built as a
- * struct rather than its own shape (§5.2). Choosing asks it only to break a tie, so it isn't part
- * of `Taken`.
+ * struct rather than its own anonymous struct (§5.2). Choosing asks it only to break a tie, so it
+ * isn't part of `Taken`.
  */
 export function reshapesArguments(
   checker: Pick<CheckerContext, 'fitOf' | 'fitValue' | 'typeRules'>,
@@ -88,7 +88,8 @@ export function reshapesArguments(
     const base = widened(instantiated.type, 'built', checker.typeRules);
     const fit =
       base === instantiated.type ? instantiated.fit : checker.fitOf(base, instantiated.expected);
-    // A `struct{…}`'s shape fitting no parameter builds the struct it is passed as (§5.2).
+    // A `struct{…}`'s anonymous struct fitting no parameter builds the struct it is passed as
+    // (§5.2).
     return fit === undefined ? base.kind === 'anonymous' : reshapes(fit);
   });
 }
@@ -118,9 +119,9 @@ function subsetOf<Position>(some: ReadonlySet<Position>, all: ReadonlySet<Positi
 
 /**
  * How the `index`-th argument fits its parameter as the call instantiates it so far: its type as
- * its value keeps it, a written literal's its literal (§4.3), and what the scope still infers as its
- * bounds tell, as a lambda's written parameters; the parameter's type, read alike; and the fit, if
- * any. Undefined for an argument of no type yet.
+ * its value keeps it, a written literal's its literal (§4.3), and what the scope still infers as
+ * its bounds tell, as a lambda's written parameters; the parameter's type, read alike; and the fit,
+ * if any. Undefined for an argument of no type yet.
  */
 function instantiatedFitOf(
   checker: Pick<CheckerContext, 'fitOf' | 'fitValue'>,
@@ -141,9 +142,9 @@ function instantiatedFitOf(
 }
 
 /**
- * Whether `fit` changes a value's own shape, as a call taking it as it is wouldn't (§6.2): made
- * async, a one-element tuple and its element, a nominal struct's value as its shape, its parts
- * converted (§8.1), or a product split by its union part.
+ * Whether `fit` changes a value's own form, as a call taking it as it is wouldn't (§6.2): made
+ * async, a one-element tuple and its element, a nominal struct's value as its anonymous struct, its
+ * parts converted (§8.1), or a product split by its union part.
  */
 function reshapes(fit: Fit): boolean {
   return reshapingKinds.has(fit.conversion.kind);
@@ -154,7 +155,7 @@ const reshapingKinds: ReadonlySet<Fit['conversion']['kind']> = new Set([
   'async',
   'tupled',
   'untupled',
-  'shape',
+  'anonymousStruct',
   'parts',
   'split',
   // An instance decides how the value converts, so it may reshape it.

@@ -348,7 +348,7 @@
       "attributes": [
         {
           "name": "conversion",
-          "type": "any | shape | async \u2026"
+          "type": "any | anonymousStruct | async \u2026"
         },
         {
           "name": "into",

@@ -12,12 +12,12 @@ import {
   wellKnown,
 } from '../../../../foundation/language/well-known/index.ts';
 import type {
-  Constraint,
   DifferenceType,
   FieldMember,
   LiteralType,
   NominalType,
   StructValueType,
+  TraitBound,
   TupleType,
   Type,
 } from '../../types/type/index.ts';
@@ -73,7 +73,8 @@ export type DerivedForm =
   | { readonly kind: 'tuple'; readonly type: TupleType }
   /**
    * A literal type, or a union of literals (§4.3): each written as its base, through the base's
-   * codec, and read back only as one of its literals, by the codec of each base in `groups` in turn.
+   * codec, and read back only as one of its literals, by the codec of each base in `groups` in
+   * turn.
    */
   | { readonly kind: 'literals'; readonly type: Type; readonly groups: readonly LiteralGroup[] }
 
@@ -123,10 +124,10 @@ export type DerivedCodec =
  * outlives the type failing.
  */
 export interface CodecSearch {
-  (type: Type, constraint: Constraint): boolean;
+  (type: Type, constraint: TraitBound): boolean;
   readonly enter: (
     type: Type,
-    goal: Constraint,
+    goal: TraitBound,
     step: () => string | undefined,
   ) => string | undefined;
 }

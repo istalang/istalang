@@ -1,9 +1,9 @@
 /**
- * A union and the traits it meets through its members (§8.2). A union has no module and no functions
- * of its own, so it meets a trait through functions declared for it, as a shape does
- * (conformance.ts), or else through its members: when every member meets the trait and the trait
- * could follow `any` (types/traits/object-safety.ts), its functions run the function of whichever
- * member a value is, as a value of `any` that trait would.
+ * A union and the traits it meets through its members (§8.2). A union has no module and no
+ * functions of its own, so it meets a trait through functions declared for it, as an anonymous
+ * struct does (conformance.ts), or else through its members: when every member meets the trait and
+ * the trait could follow `any` (types/traits/object-safety.ts), its functions run the function of
+ * whichever member a value is, as a value of `any` that trait would.
  *
  * - The trait is held as `any` takes it (`MembersRequirement.through`): `any(Stringable)`, an
  *   argument that is the union itself its trait's own `Self`. So the union and each member read it
@@ -38,7 +38,7 @@ import {
 } from '../../types/traits/constraints/index.ts';
 import { objectUnsafety } from '../../types/traits/object-safety.ts';
 import { mustHold } from '../../types/type/answers.ts';
-import type { AnyType, Constraint, ParameterKey, Type, UnionType } from '../../types/type/index.ts';
+import type { AnyType, ParameterKey, TraitBound, Type, UnionType } from '../../types/type/index.ts';
 import { parameterType } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { defaultArgument } from '../../types/written/type-arguments.ts';
@@ -57,7 +57,7 @@ export interface MembersMeeting {
 }
 
 /** The one constraint of `through`, a trait as `any` takes it, as `type` meets it. */
-export function traitMetBy(through: AnyType, type: Type, rules: TypeRules): Constraint {
+export function traitMetBy(through: AnyType, type: Type, rules: TypeRules): TraitBound {
   const [written] = through.constraints;
   return written === undefined
     ? unreachable('A trait called through members is one constraint.')
@@ -72,7 +72,7 @@ export function traitMetBy(through: AnyType, type: Type, rules: TypeRules): Cons
 export function membersShortfall(
   checker: CheckerContext,
   { union, through, declaration }: MembersMeeting,
-  memberMeets: (member: Type, constraint: Constraint) => boolean,
+  memberMeets: (member: Type, constraint: TraitBound) => boolean,
 ): string | undefined {
   const [written] = through.constraints;
   if (written === undefined) {
@@ -108,7 +108,8 @@ export function membersRequirementFor(
 
 /**
  * The call of `declaration`, the `member`-th function of `through`'s trait, on the members of `on`,
- * a union or `Never`, the union of none; `inferred` are the trait's parameters `through` names as themselves, which the call finds.
+ * a union or `Never`, the union of none; `inferred` are the trait's parameters `through` names as
+ * themselves, which the call finds.
  */
 function membersCall(
   rules: TypeRules,
@@ -168,7 +169,7 @@ export function traitCallsOn(
 function traitAsCalled(
   checker: CheckerContext,
   trait: TraitDeclaration,
-): { readonly written: Constraint; readonly inferred: readonly TypeParameter[] } {
+): { readonly written: TraitBound; readonly inferred: readonly TypeParameter[] } {
   const substitution = new Map<ParameterKey, Type>([[trait, parameterType(trait)]]);
   const typeArguments: Type[] = [];
   const inferred: TypeParameter[] = [];
@@ -192,7 +193,7 @@ function traitAsCalled(
  */
 function takesSelfFirst(
   checker: CheckerContext,
-  written: Constraint,
+  written: TraitBound,
   declaration: FunctionDeclaration,
 ): boolean {
   const [receiver] = checker.parametersOf(declaration);

@@ -9,12 +9,12 @@
  *   concrete function beats a generic one (§6.3); then a function without a rest parameter beats
  *   one with (§6.1); then one taking every argument as it is beats one making a plain function
  *   async (§6.4), converting between a one-element tuple and its element (§4.5), a struct's value
- *   into its shape or an argument's parts (§8.1), or building a `struct{…}` as a struct (§5.2), so
- *   `Array<Int>` beats `Array<Int?>` for an `Array<Int>`, and a pair taking `fn(A)` and `async
- *   fn(A)` keeps each function its own type; then the most specific (ranking/specificity.ts).
- *   Written type arguments consider only generic candidates. One constraint's requirement met
- *   through several parts of a meet is the meet's own, whose instance chooses the function (Rule
- *   6). Any other tie is ambiguous.
+ *   into its anonymous struct or an argument's parts (§8.1), or building a `struct{…}` as a struct
+ *   (§5.2), so `Array<Int>` beats `Array<Int?>` for an `Array<Int>`, and a pair taking `fn(A)` and
+ *   `async fn(A)` keeps each function its own type; then the most specific
+ *   (ranking/specificity.ts). Written type arguments consider only generic candidates. One
+ *   constraint's requirement met through several parts of a meet is the meet's own, whose instance
+ *   chooses the function (Rule 6). Any other tie is ambiguous.
  * - Among several candidates that apply, an argument one takes only as a relation not yet decided
  *   (Rule 2) counts only where it fits the parameter as the call instantiates it so far: a
  *   `T & (Int,)` given `1`, which gives `T` an `Int` (§4.2), takes nothing. One applying alone is

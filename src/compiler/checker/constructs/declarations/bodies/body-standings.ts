@@ -3,7 +3,8 @@
  * reference to an alias there may close a recursive group:
  *
  * - Guarded inside a type built from others: a nominal type's argument, a trait's argument in an
- *   `any` type, a field of a shape, a tuple element, a function type's parameter or result.
+ *   `any` type, a field of an anonymous struct, a tuple element, a function type's parameter or
+ *   result.
  * - Unguarded as the whole body, a union's member, an optional's inner type or in parentheses.
  * - Blocking where what it names must be known first, guarded or not: `A.Data`, `A[K]`,
  *   `keyof(A)`. Closing a group resolves its bodies with each use a placeholder

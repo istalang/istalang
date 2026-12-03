@@ -22,7 +22,7 @@ import {
   requiredFieldType,
 } from '../../../types/traits/constraints/required-members.ts';
 import { fieldOf } from '../../../types/traits/fields/field-reads.ts';
-import type { Constraint, Type } from '../../../types/type/index.ts';
+import type { TraitBound, Type } from '../../../types/type/index.ts';
 import {
   endlessAt,
   type Failure,
@@ -38,7 +38,7 @@ import {
 export interface Meeting {
   readonly site: UseSite;
   readonly type: Type;
-  readonly constraint: Constraint;
+  readonly constraint: TraitBound;
   readonly onValues?: boolean;
 }
 

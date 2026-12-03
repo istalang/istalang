@@ -456,8 +456,8 @@ function mayBecomeUnion(checker: CheckerContext, type: Type): boolean {
     return true;
   }
   const declaration = standingTypeParameterOf(type);
-  if (type.within !== undefined || declaration === undefined) {
-    return type.within === undefined;
+  if (type.memberOf !== undefined || declaration === undefined) {
+    return type.memberOf === undefined;
   }
   return (
     !declaration.isPack &&

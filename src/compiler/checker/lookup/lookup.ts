@@ -23,7 +23,7 @@ import type { Denotation, JoinedBody, LookupQueries } from '../surface/denotatio
 import { heldTypes } from '../types/properties/value-walk.ts';
 import { isSimpleKindBound } from '../types/traits/derived/data-kind.ts';
 import { knownConstraints } from '../types/traits/known-constraints.ts';
-import type { Constraint, Type } from '../types/type/index.ts';
+import type { TraitBound, Type } from '../types/type/index.ts';
 import { readsThroughConstraints } from '../types/type/value-guarantees.ts';
 import { denotationsOf } from './denotations/index.ts';
 import { itemHolding } from './holders.ts';
@@ -92,7 +92,7 @@ export class Lookup implements LookupQueries {
     return [...met, ...unmet].map((candidate) => candidate.declaration);
   }
 
-  shownConstraintsOf(type: Type): readonly Constraint[] {
+  shownConstraintsOf(type: Type): readonly TraitBound[] {
     if (!readsThroughConstraints(type)) {
       return [];
     }

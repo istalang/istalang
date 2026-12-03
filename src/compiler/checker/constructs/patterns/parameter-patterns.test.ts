@@ -16,7 +16,7 @@ import { reported } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 
 describe('parameter patterns in declared functions and lambdas (§5)', () => {
-  it('destructures named structs, generic structs, annotated shapes, {…} shorthands and tuples', async () => {
+  it('destructures named structs, generic structs, annotated anonymous structs, {…} shorthands and tuples', async () => {
     const decls = lines(
       'struct Point { x: Int, y: Int }',
       'struct Pair<A, B> { first: A, second: B }',
@@ -41,7 +41,7 @@ describe('parameter patterns in declared functions and lambdas (§5)', () => {
     ]);
   });
 
-  it('destructures nested patterns with field renames, struct rest, and implicit nominal-to-shape conversion', async () => {
+  it('destructures nested patterns with field renames, struct rest, and implicit nominal-to-anonymous struct conversion', async () => {
     const decls = lines(
       'struct Pixel { x: Int, y: Int, z: Int }',
       'fn takeRest({x as px, ...rest}: { x: Int, y: Int, z: Int }) -> Int:',

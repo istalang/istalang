@@ -22,7 +22,7 @@ import { meetOfAll } from '../../algebra/index.ts';
 import { laidOutElementsOf } from '../../algebra/layout.ts';
 import { sameConstraint } from '../../identity/identity.ts';
 import { isOpaque, outerLayoutOf } from '../../type/computed-types.ts';
-import type { Constraint, FieldMember, Type } from '../../type/index.ts';
+import type { FieldMember, TraitBound, Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
 import { isPrimitive } from '../../type/primitives.ts';
 import { askLaidOut, type LaidOutPart } from '../../type/value-guarantees.ts';
@@ -32,17 +32,17 @@ import { storedFieldOf } from './field-types.ts';
 
 /**
  * The field `name` of `type`, read on the type its value is laid out as, a difference's left side
- * (proposal 21, Rule 6; §4.2): a struct's, or, on a type known only per instantiation or a meet, one
- * it stores (`storedFieldOf`), else one a trait of its constraints requires (§8.1, §8.2). Where
+ * (proposal 21, Rule 6; §4.2): a struct's, or, on a type known only per instantiation or a meet,
+ * one it stores (`storedFieldOf`), else one a trait of its constraints requires (§8.1, §8.2). Where
  * several require it, a value of the type holds a value of each one's field type, so it reads as
- * their meet, through the first (`take` on `any(Takes<Int>) & any(Takes<String>)` is a
- * `fn(Int | String) -> Int`); `through`, where they hold it, reads it alone, as conformance asks.
+ * their meet, through the first (`take` on `any(Takes<Int>) & any(Takes<String>)` is a `fn(Int |
+ * String) -> Int`); `through`, where they hold it, reads it alone, as conformance asks.
  */
 export function fieldOf(
   checker: CheckerContext,
   given: Type,
   name: string,
-  through?: Constraint,
+  through?: TraitBound,
 ): FoundField | undefined {
   const type = outerLayoutOf(given);
   if (type.kind === 'nominal' || type.kind === 'anonymous') {

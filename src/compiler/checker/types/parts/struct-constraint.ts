@@ -14,7 +14,7 @@ import type {
   NamedEntry,
   StructConstraintModel,
 } from '../type/fields/struct-constraint-model.ts';
-import type { Constraint, Type } from '../type/index.ts';
+import type { TraitBound, Type } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { sameConstraintSpelled, sameNormalFormSpelled } from './spellings.ts';
 import { type Substitution, substitute, substituteConstraint } from './substitution.ts';
@@ -43,7 +43,7 @@ export function substituteStructConstraint(
 
 interface ConstraintComparison {
   readonly type: Equality<Type>;
-  readonly trait: Equality<Constraint>;
+  readonly trait: Equality<TraitBound>;
   readonly list: <T>(equal: Equality<T>) => Equality<readonly T[]>;
 }
 

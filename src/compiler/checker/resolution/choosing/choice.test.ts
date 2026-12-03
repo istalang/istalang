@@ -243,7 +243,7 @@ const cases: readonly ChoiceCase[] = [
     chosen: 'Bool',
   },
   {
-    rule: 'an anonymous struct literal fits its own shape exactly, over a struct it converts to',
+    rule: 'an anonymous struct literal fits its own anonymous struct exactly, over a struct it converts to',
     overloads: [
       'struct Pixel { x: Int, y: Int }\nfn f(p: Pixel) -> String: "nominal"',
       'fn f(p: { x: Int, y: Int }) -> Bool: true',
@@ -252,7 +252,7 @@ const cases: readonly ChoiceCase[] = [
     chosen: 'Bool',
   },
   {
-    rule: 'an anonymous struct literal fits its own shape exactly, over a struct a default fills',
+    rule: 'an anonymous struct literal fits its own anonymous struct exactly, over a struct a default fills',
     overloads: [
       'struct WithDefault { x: Int, y: Int = 0 }\nfn f(p: WithDefault) -> String: "nominal"',
       'fn f(p: { x: Int }) -> Bool: true',

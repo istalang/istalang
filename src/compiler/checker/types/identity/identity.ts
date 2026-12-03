@@ -1,8 +1,8 @@
 /**
  * One home for type identity (§4.2, §5.2): two types are one normal form exactly when their keys
  * are equal (type-keys.ts), so no second, structural notion of sameness can drift from the key
- * every map keyed by type uses. A shape is the same normal form wherever and in whatever order it
- * is written, and an alias is the type it names, because the key says so.
+ * every map keyed by type uses. An anonymous struct is the same normal form wherever and in
+ * whatever order it is written, and an alias is the type it names, because the key says so.
  *
  * What compares by key lives here too: constraints compared one by one, a union's member found by
  * key or held as a literal's base, the one base of a union of literals, and members read as the
@@ -10,7 +10,7 @@
  */
 
 import { sameItems } from '../../../../foundation/structures/equality.ts';
-import { type Constraint, membersOf, type Type } from '../type/index.ts';
+import { membersOf, type TraitBound, type Type } from '../type/index.ts';
 import { baseOf } from '../type/literals.ts';
 import { isPrimitive, neverType } from '../type/primitives.ts';
 import { folded } from './folding.ts';
@@ -26,7 +26,7 @@ export function sameNormalForm(first: Type, second: Type): boolean {
 }
 
 /** Whether two constraints are one trait with the same arguments. */
-export function sameConstraint(first: Constraint, second: Constraint): boolean {
+export function sameConstraint(first: TraitBound, second: TraitBound): boolean {
   return (
     first.trait === second.trait && sameItems(sameNormalForm)(first.arguments, second.arguments)
   );
@@ -73,9 +73,10 @@ const typeReading: MemberReading<Type> = {
 };
 
 /**
- * What a union holding `None` holds beside it as it is written, `T` of `T?`; undefined for any other
- * type. It reads the members, for layouts, keys and messages; whether a value may be `none` is the
- * algebra's question (`mayBeNone`), which sees through an `any` type or a type parameter too.
+ * What a union holding `None` holds beside it as it is written, `T` of `T?`; undefined for any
+ * other type. It reads the members, for layouts, keys and messages; whether a value may be `none`
+ * is the algebra's question (`mayBeNone`), which sees through an `any` type or a type parameter
+ * too.
  */
 export function optionalInner(type: Type): Type | undefined {
   return type.kind === 'union' && type.members.some((member) => isPrimitive(member, 'None'))

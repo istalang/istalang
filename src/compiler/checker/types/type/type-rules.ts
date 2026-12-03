@@ -30,9 +30,9 @@ import type { ComputedType, MappedParts } from './computed-types.ts';
 import type { AwaitedType } from './functions/futures.ts';
 import type {
   AnyType,
-  Constraint,
   NominalType,
   OpenKey,
+  TraitBound,
   Type,
   TypeParameterType,
   VariableType,
@@ -46,8 +46,8 @@ export interface TypeRules {
   /**
    * The associated type `name` of `of` (§5.2): a known type's own, substituted and written through
    * it; on a type not known yet, the opaque type naming it (`AssociatedOfType`), when one of its
-   * constraints requires it. As `fieldType` and `keysOf`, undefined when `of` has none, and the error
-   * type when it is read through a mistake: the error type, or a bound standing for one.
+   * constraints requires it. As `fieldType` and `keysOf`, undefined when `of` has none, and the
+   * error type when it is read through a mistake: the error type, or a bound standing for one.
    */
   readonly associatedType: (of: Type, name: string) => Type | undefined;
   /**
@@ -62,8 +62,8 @@ export interface TypeRules {
    */
   readonly keysOf: (of: Type, without: readonly string[]) => Type | undefined;
   /**
-   * The mapped struct type of `parts` (§5.2), its value read through `outer` too: once its keys
-   * are String literals, the shape of its named fields and one per key, the key and `outer`
+   * The mapped struct type of `parts` (§5.2), its value read through `outer` too: once its keys are
+   * String literals, the anonymous struct of its named fields and one per key, the key and `outer`
    * replaced in the value together; else the opaque `MappedType`.
    */
   readonly mappedType: (parts: MappedParts, outer?: ReadonlyMap<OpenKey, Type>) => Type;
@@ -108,7 +108,7 @@ export interface TypeRules {
    * The constraints after `is` on the type parameter `type` stands for, `Self` it; none for any
    * other.
    */
-  readonly constraintsOf: (type: TypeParameterType | VariableType) => readonly Constraint[];
+  readonly constraintsOf: (type: TypeParameterType | VariableType) => readonly TraitBound[];
   /**
    * The type every reduction of `type`, a computed type not reduced yet, is below (Rule 1):
    * `String` for a struct's keys; undefined where none is known.
@@ -118,7 +118,7 @@ export interface TypeRules {
    * Whether a type meeting every one of `given` meets `needed` too, whatever the type (§8.2); not
    * yet while that depends on a type not known yet.
    */
-  readonly traitImplies: (given: readonly Constraint[], needed: Constraint) => Answer;
+  readonly traitImplies: (given: readonly TraitBound[], needed: TraitBound) => Answer;
   /**
    * Whether a question past its budget holds where a choice is made now: never while deciding, so
    * it counts as no; only where a failed choice is asked again (`budgetHolding`), so one it alone

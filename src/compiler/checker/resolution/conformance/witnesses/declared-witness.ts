@@ -6,10 +6,10 @@
  * parameter that holds it, its receiver passed as the union's (`coveredUnion`): coherence asks one
  * witness per type, so two such tying are refused at their declarations
  * (constructs/declarations/functions/witness-overlaps.ts). One declared for a union naming a type
- * parameter is the union's alone, never a member's own (`isOwnFor`). A field a trait requires and the type
- * stores none of is met so by a getter, read as `fn get name(self: Self)` giving the field's type
- * would be. Conformance builds on it (../conformance.ts); a derived codec or default may stand only
- * where none is declared.
+ * parameter is the union's alone, never a member's own (`isOwnFor`). A field a trait requires and
+ * the type stores none of is met so by a getter, read as `fn get name(self: Self)` giving the
+ * field's type would be. Conformance builds on it (../conformance.ts); a derived codec or default
+ * may stand only where none is declared.
  *
  * A lone literal type's value is its base's (§4.3), so a parameter of a literal type taken by value
  * is taken as its base: `"draft"` meets `Stringable` with `String`'s `toString`. Through `&` a
@@ -34,7 +34,7 @@ import {
 import { requiredFieldType } from '../../../types/traits/constraints/required-members.ts';
 import { mustHold } from '../../../types/type/answers.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
-import type { Constraint, Type, UnionType } from '../../../types/type/index.ts';
+import type { TraitBound, Type, UnionType } from '../../../types/type/index.ts';
 import { baseOf } from '../../../types/type/literals.ts';
 import { simpleMark } from '../../../types/type/mark-orders.ts';
 import { leastMarkMaking } from '../../applying/call-kinds.ts';
@@ -60,7 +60,7 @@ import { type ArgumentGoals, rootGoalsAt } from './root-goals.ts';
 export function declaresWitness(
   checker: CheckerContext,
   type: Type,
-  constraint: Constraint,
+  constraint: TraitBound,
 ): boolean {
   const substitution = constraintSubstitution(constraint, type);
   const goals = rootGoalsAt(searchSite(checker));

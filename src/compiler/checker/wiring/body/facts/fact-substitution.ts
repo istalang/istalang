@@ -26,9 +26,9 @@ import { unfolded } from '../../../types/type/computed-types.ts';
 import { withFieldType } from '../../../types/type/fields/field-projections.ts';
 import {
   type AnyType,
-  type Constraint,
   type FunctionType,
   membersOf,
+  type TraitBound,
   type Type,
 } from '../../../types/type/index.ts';
 import type { TypeRules } from '../../../types/type/type-rules.ts';
@@ -38,7 +38,7 @@ export interface FactSubstitution {
   readonly type: (type: Type) => Type;
   readonly any: (type: AnyType) => AnyType;
   readonly functionType: (type: FunctionType) => FunctionType;
-  readonly constraint: (constraint: Constraint) => Constraint;
+  readonly constraint: (constraint: TraitBound) => TraitBound;
 }
 
 /** The outer form of a function or an `any` survives both substitution and layout erasure. */

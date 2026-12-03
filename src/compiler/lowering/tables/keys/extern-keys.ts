@@ -7,8 +7,8 @@
  * only projects the checker's types onto `KeyType`.
  *
  * - The projection is lossy on purpose, and its own walk: it leaves out a function type's `&`
- *   parameters, sendability and pack and spells `T | None` as `/std/prelude.Optional<T>`, as keys did
- *   before those were types, so no key changes. A Definition identifies types by table keys
+ *   parameters, sendability and pack and spells `T | None` as `/std/prelude.Optional<T>`, as keys
+ *   did before those were types, so no key changes. A Definition identifies types by table keys
  *   (names.ts), never by these.
  * - A type holding recursion is spelled as its signature writes it, which no alias written
  *   elsewhere changes: the alias written, else the alias its graph labels it with, else, a cycle no
@@ -51,9 +51,9 @@ interface KeyedParameter {
 }
 
 /**
- * The key binding `declaration`, taking `parameters`, across the host boundary (§17.4): an extern to
- * its native, or a startable function to what a host starts it by. Both are spelled alike: module,
- * name, and the declared parameter types.
+ * The key binding `declaration`, taking `parameters`, across the host boundary (§17.4): an extern
+ * to its native, or a startable function to what a host starts it by. Both are spelled alike:
+ * module, name, and the declared parameter types.
  */
 export function keyOf(
   checker: LoweringChecker,
@@ -131,7 +131,7 @@ function unionKeyType(type: UnionType, part: PartKeyType): KeyType {
     : { kind: 'named', name: wellKnownName(wellKnown.optional), arguments: [part(inner)] };
 }
 
-/** A tuple, a shape or a function type as keys spell it: by its parts. */
+/** A tuple, an anonymous struct or a function type as keys spell it: by its parts. */
 function structureKeyType(
   type: TupleType | AnonymousStructType | FunctionType,
   part: PartKeyType,

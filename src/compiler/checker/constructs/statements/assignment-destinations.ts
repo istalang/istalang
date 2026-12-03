@@ -18,7 +18,7 @@ import {
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { Type } from '../../types/type/index.ts';
 import { tupleType } from '../../types/type/tuples.ts';
-import { placeholderOf, shapePlaceholder } from '../agreement/placeholders.ts';
+import { anonymousStructPlaceholder, placeholderOf } from '../agreement/placeholders.ts';
 
 interface Place {
   readonly type: Type;
@@ -107,7 +107,7 @@ export function assignmentDestinations(
   return { targets, type: context.scopes.inOpenScope(check) };
 }
 
-/** A positional target names the one field of a single-field shape (§5.2). */
+/** A positional target names the one field of a single-field anonymous struct (§5.2). */
 function fieldName(
   name: string | undefined,
   fields: ReadonlyMap<string, Expression> | undefined,
@@ -125,7 +125,8 @@ function tupleGuide(context: BodyContext, targets: readonly PreparedTarget[]): T
   return tupleType(targets.map((target) => guideOf(context, target)));
 }
 
-/** A shape's field positions are unknown until its RHS is checked. Its open type carries field
+/** An anonymous struct's field positions are unknown until its RHS is checked. Its open type
+ * carries field
  * guidance to each literal constructor, including those reached through a conditional or sugar. */
 function guideOf(context: BodyContext, target: PreparedTarget): Type {
   if (target.kind !== 'destructuring') {
@@ -145,5 +146,5 @@ function guideOf(context: BodyContext, target: PreparedTarget): Type {
       named.set(name.text, type);
     }
   }
-  return shapePlaceholder(context, target.node, { named, positional });
+  return anonymousStructPlaceholder(context, target.node, { named, positional });
 }

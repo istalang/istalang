@@ -35,7 +35,7 @@ import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
 import type { Variants } from '../contexts/narrowing-facts.ts';
-import type { Constraint, FieldMember, Type } from '../types/type/index.ts';
+import type { FieldMember, TraitBound, Type } from '../types/type/index.ts';
 import type { BodyFacts, WrittenType } from './body/checked-body.ts';
 import type { CheckedFunction } from './body/checked-function.ts';
 import type { FunctionNaming, ResolvedSite } from './calls/call-sites.ts';
@@ -143,11 +143,12 @@ export interface LookupQueries {
     body: JoinedBody,
   ) => readonly FunctionDeclaration[] | undefined;
   /**
-   * The traits a value of `type` is known to meet by what it is, as tools show them: a type parameter's constraints,
-   * an associated type's bounds (§8.2), a field's `[_] is` or named `is` entry (§8.1), and a meet's
-   * or a difference's over one (proposal 21, Rule 6); none for any other type.
+   * The traits a value of `type` is known to meet by what it is, as tools show them: a type
+   * parameter's constraints, an associated type's bounds (§8.2), a field's `[_] is` or named `is`
+   * entry (§8.1), and a meet's or a difference's over one (proposal 21, Rule 6); none for any other
+   * type.
    */
-  readonly shownConstraintsOf: (type: Type) => readonly Constraint[];
+  readonly shownConstraintsOf: (type: Type) => readonly TraitBound[];
   /**
    * Whether a value of `type` holds a shared struct's handle at any depth, on the one walk of what
    * values hold (types/properties/value-walk.ts): a place may start behind it (§7.3).

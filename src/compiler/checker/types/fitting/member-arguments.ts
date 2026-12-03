@@ -180,6 +180,6 @@ function isMemberParameter(
   }
   const standing = standingTypeParameterOf(type);
   return (
-    type.within !== undefined || (standing !== undefined && standsForOneMember(standing, reader))
+    type.memberOf !== undefined || (standing !== undefined && standsForOneMember(standing, reader))
   );
 }

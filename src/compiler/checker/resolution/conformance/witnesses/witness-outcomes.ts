@@ -28,7 +28,7 @@ import type {
   EntryRule,
   StructConstraintModel,
 } from '../../../types/type/fields/struct-constraint-model.ts';
-import type { Constraint, Type } from '../../../types/type/index.ts';
+import type { TraitBound, Type } from '../../../types/type/index.ts';
 import type { Meets } from '../shortfalls/index.ts';
 
 /** How deeply witness searches nest before one counts as endless. */
@@ -73,7 +73,7 @@ export type ConformanceOutcome =
 export interface Search {
   readonly depth: number;
   readonly goals: SearchGoals;
-  endless?: { readonly type: Type; readonly constraint: Constraint } | undefined;
+  endless?: { readonly type: Type; readonly constraint: TraitBound } | undefined;
 }
 
 /** A fresh search at the root of a conformance check. */
@@ -280,7 +280,7 @@ export function endlessAt(
   site: UseSite,
   search: Search,
   type: Type,
-  constraint: Constraint,
+  constraint: TraitBound,
 ): Failure {
   if (search.depth === 0) {
     const trait = constraint.trait.name.text;
@@ -296,10 +296,10 @@ export function endlessAt(
 export function meetsWith(
   site: UseSite,
   search: Search,
-  check: (type: Type, constraint: Constraint) => readonly ResolvedCall[] | Failure,
+  check: (type: Type, constraint: TraitBound) => readonly ResolvedCall[] | Failure,
 ): Meets {
   const { typeKeys: keys } = site.checker;
-  const judge = (type: Type, constraint: Constraint): boolean => {
+  const judge = (type: Type, constraint: TraitBound): boolean => {
     const outcome = check(type, constraint);
     if (outcome === 'endless') {
       search.endless ??= { type, constraint };
@@ -307,7 +307,7 @@ export function meetsWith(
     return !isFailure(outcome);
   };
   return Object.assign(judge, {
-    enter: (type: Type, goal: Constraint | StructConstraintModel, step: () => string | undefined) =>
+    enter: (type: Type, goal: TraitBound | StructConstraintModel, step: () => string | undefined) =>
       search.goals.shortfall(goalKey(keys, type, goal), step),
     reportEndless: () => {
       if (search.endless === undefined) {
@@ -326,7 +326,7 @@ export function meetsWith(
 export function goalKey(
   keys: TypeKeys,
   type: Type,
-  goal: Constraint | StructConstraintModel,
+  goal: TraitBound | StructConstraintModel,
   key: (type: Type) => string = (each) => keys.typeKey(each),
 ): string {
   const goalKeys = { identityOf: keys.identityOf, key };
@@ -340,7 +340,7 @@ interface GoalKeys {
   readonly key: (type: Type) => string;
 }
 
-function constraintKey(keys: GoalKeys, { trait, arguments: args }: Constraint): string {
+function constraintKey(keys: GoalKeys, { trait, arguments: args }: TraitBound): string {
   return `${keys.identityOf(trait)}<${args.map(keys.key).join(',')}>`;
 }
 

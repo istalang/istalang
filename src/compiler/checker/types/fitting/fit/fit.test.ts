@@ -1,10 +1,11 @@
 /**
- * Fitting by the implicit conversions (§4.1, §5.2, §6.4, §4.5): a `T` fits `T?`, `T??` and so on
- * by one wrap per level, never the other way round, and only into optionals of the same `T`; a
- * function fits one giving a future of its result, made async, and an async one fits one giving
- * a future of a type its own future's value fits, converted part by part; a one-element tuple and its
- * element fit each other, and a struct's value its shape, whatever order either writes its
- * fields in, but never inside another type, from a shape, or for a struct with an annotated field.
+ * Fitting by the implicit conversions (§4.1, §5.2, §6.4, §4.5): a `T` fits `T?`, `T??` and so on by
+ * one wrap per level, never the other way round, and only into optionals of the same `T`; a
+ * function fits one giving a future of its result, made async, and an async one fits one giving a
+ * future of a type its own future's value fits, converted part by part; a one-element tuple and its
+ * element fit each other, and a struct's value its anonymous struct, whatever order either writes
+ * its fields in, but never inside another type, from an anonymous struct, or for a struct with an
+ * annotated field.
  */
 
 import fc from 'fast-check';
@@ -159,7 +160,10 @@ const kinds = fc.record({
   send: fc.constantFrom<Sendability>(...sendabilities),
 });
 
-/** Two function types of one shape: the one given, the one expected, wrapped `count` times. */
+/**
+ * Two function types of one anonymous struct: the one given, the one expected, wrapped `count`
+ * times.
+ */
 const pairs = fc.record({
   parameter: types,
   result: types,
@@ -261,7 +265,7 @@ describe('fitting between a one-element tuple and its element', () => {
   });
 });
 
-describe("a struct's value where its shape is expected (§5.2)", () => {
+describe("a struct's value where its anonymous struct is expected (§5.2)", () => {
   const fieldTypes = ['Int', 'String', 'Bool', 'Array<Int>', '(Int, String)'];
   /** Distinct fields, each a name and a type, and the same fields in another order. */
   const fields = fc
@@ -279,7 +283,7 @@ describe("a struct's value where its shape is expected (§5.2)", () => {
   const listed = (written: readonly (readonly [string, string])[]) =>
     written.map(([name, spelled]) => `${name}: ${spelled}`).join(', ');
 
-  it('converts, whatever order the struct and the shape write the fields in', () => {
+  it('converts, whatever order the struct and the anonymous struct write the fields in', () => {
     fc.assert(
       fc.property(fields, ({ written, order }) => {
         const typeOf = new Map(written);
@@ -294,7 +298,7 @@ describe("a struct's value where its shape is expected (§5.2)", () => {
     );
   });
 
-  it('converts it inside a collection, and refuses it from a shape and for an annotated field', () => {
+  it('converts it inside a collection, and refuses it from an anonymous struct and for an annotated field', () => {
     fc.assert(
       fc.property(fields, ({ written }) => {
         const declared = `struct S { ${listed(written)} }`;

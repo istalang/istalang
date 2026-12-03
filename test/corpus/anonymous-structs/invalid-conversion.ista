@@ -1,7 +1,7 @@
 # error: 5001 at 20:21
 # error: 5001 at 20:36
-# A struct's value converts into its shape (§5.2), inside a collection or another shape too (§8.1),
-# but never from a shape into a struct, and never for a struct with an annotated field, whose shape
+# A struct's value converts into its anonymous struct (§5.2), inside a collection or another anonymous struct too (§8.1),
+# but never from an anonymous struct into a struct, and never for a struct with an annotated field, whose anonymous struct
 # would drop what the annotation says.
 
 import JsonName from '/std/json'
