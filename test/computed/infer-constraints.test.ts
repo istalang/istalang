@@ -53,6 +53,27 @@ describe('an infer variable', () => {
     expect(await runMain('String', body.join('\n  '), lines)).toBe('2');
   });
 
+  it('standing at a member parameter, is one where a union names it, as a written one is', () => {
+    const tagged = 'struct Tagged<T, K in "a" | "b"> { value: T }';
+    const written = [
+      tagged,
+      'struct Keyed<K in "a" | "b"> { m: { [P in K]: Int } }',
+      'fn read(x: Keyed<"a">) -> Int:',
+      '  const n: Never = x.m.a',
+      '  0',
+    ];
+    const inferred = [
+      tagged,
+      'type Keyed<W> = match W:',
+      '  case Tagged<infer T, infer K>: { [P in K]: T }',
+      '  case _: Never',
+      'fn read(x: Keyed<Tagged<Int, "a">>) -> Int:',
+      '  const n: Never = x.a',
+      '  0',
+    ];
+    expect(codesOf(...inferred)).toEqual(codesOf(...written));
+  });
+
   it('carries nothing a written use needs beyond its place: other constraints are refused', () => {
     expect(
       codesOf(...declarations, 'type BothOf<D> = match D:', '  case Field<infer T>: Both<T>'),

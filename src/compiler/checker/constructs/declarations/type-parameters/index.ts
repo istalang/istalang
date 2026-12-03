@@ -343,7 +343,7 @@ function resolveAssociatedBounds(
   }
   // Its members say its kind, and a union of no known members bounds nothing (`namesOneType`).
   const written = checker.resolveType(module, requirement.memberOf);
-  return { ...bounds, memberOf: namesOneType(written) ? errorType : written };
+  return { ...bounds, memberOf: namesOneType(written, checker) ? errorType : written };
 }
 
 /** Whether two member unions, either none, are the same. */

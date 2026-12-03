@@ -48,6 +48,7 @@ type Reader = FlowChecker &
     | 'inputs'
     | 'json'
     | 'languageFunctions'
+    | 'memberUnionOf'
     | 'moduleOf'
     | 'parametersOf'
     | 'resultOf'
