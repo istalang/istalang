@@ -128,9 +128,11 @@ Acceptance:
 - Net lines over phases 2a, 2b and 3 together go down.
 - No unit outside `meets` reads a case pattern.
 
-## 4. Traits (behaviour; after 2b, beside 3, 5 and 6)
+## 4. Traits (behaviour; after 2c and 3b, beside 5 and 6)
 
 Scope: P22 Rule 1's trait half and `contract.md` §6's phase-4 units.
+- **`TraitBound.trait` becomes a `TraitRecord`**, `Self` keyed by the record (`contract.md` §7); this
+  phase starts after 3b merges, since that swap touches `meets` and the witness search.
 - `fn get x(self: Self) -> U` in a trait. Its `x: T` is accepted as the same requirement.
 - A getter requirement is met by a getter or a `.`-read field.
 - Every requirement's result is met by inclusion, converted per instantiation where the representation

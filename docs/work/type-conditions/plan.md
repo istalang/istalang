@@ -17,7 +17,7 @@ ownership: `contract.md` (fixed). Scope and acceptance: `phases.md`. Reviews: `p
 **Base.** `type-conditions`, rebased on main after exit-outcomes merged (47a7fc531), is the
 integration branch. The research line numbers predate that merge, so each phase re-reads the code.
 
-**Process.** `1 → 2a → 2b → 3a → 3b → 5 → 6 → 7`, with `2c → 4` running beside 3, 5 and 6 from the end of 2b.
+**Process.** `1 → 2a → 2b → 3a → 3b → 5 → 6 → 7`, with `2c` beside 3a and 3b, and `4` beside 5 and 6 once 2c and 3b have merged.
 Phase 2 is split by size (2026-12-03): 2a is the model, the resolver, `knownOf`/`upperBoundOf` and every
 reader moved onto `Condition`; 2b is `meets` with structured shortfalls, `implies`, the normal form, the
 properties and the architecture section; 2c is `TraitRecord` with getters and `Witness = call | field`
