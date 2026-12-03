@@ -34,7 +34,12 @@ import {
   parameterBounds,
 } from '../../../resolution/conformance/parameter-bounds.ts';
 import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
-import { conditionOf, sameConditionSpelled, shapeOf } from '../../../types/conditions/condition.ts';
+import {
+  conditionOf,
+  sameConditionSpelled,
+  shapeOf,
+  unconstrained,
+} from '../../../types/conditions/condition.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
 import { type KindBounding, withKindBounds } from '../../../types/traits/derived/kind-bounds.ts';
 import type { Condition, ConditionStage } from '../../../types/type/conditions.ts';
@@ -47,7 +52,7 @@ import { failureDiagnostic, ReductionRequirements } from './reduction-requiremen
 
 export class TypeParameters {
   readonly #checker: CheckerContext;
-  readonly #moduleOf: (binder: TypeBinder) => ModuleId;
+  readonly #moduleOf: (binder: TypeBinder) => ModuleId | undefined;
   /** What each binder's condition says, with what an `infer` variable carries where it stands. */
   readonly #written: EntryTable<CheckerNote, TypeBinder, Condition>;
   /** Each condition to its bounds' stage (`ConditionStage`), what set questions read. */
@@ -63,9 +68,11 @@ export class TypeParameters {
 
   /**
    * `moduleOf` answers the module declaring a binder, a local one's (a local function's, a mapped
-   * type's, an `infer` variable's) and an associated type requirement's too.
+   * type's, an `infer` variable's) and an associated type requirement's too; none for a binder of
+   * an earlier revision's tree, which a replayed entry may still ask of (its answer, unconstrained,
+   * then differs, so the entry computes again).
    */
-  constructor(checker: CheckerContext, moduleOf: (binder: TypeBinder) => ModuleId) {
+  constructor(checker: CheckerContext, moduleOf: (binder: TypeBinder) => ModuleId | undefined) {
     this.#checker = checker;
     this.#moduleOf = moduleOf;
     this.#requirements = new ReductionRequirements(checker);
@@ -151,6 +158,9 @@ export class TypeParameters {
     resolve?: (node: TypeNode) => Type,
   ): Condition {
     const module = this.#moduleOf(binder);
+    if (module === undefined) {
+      return unconstrained;
+    }
     const checker = this.#checker;
     return conditionOf(
       [
@@ -174,6 +184,9 @@ export class TypeParameters {
     kinds: KindBounding['kinds'] = 'implied',
   ): Condition {
     const module = this.#moduleOf(binder);
+    if (module === undefined) {
+      return written;
+    }
     const parent = parentOf(this.#checker.inputs.treeOf(module), binder);
     const subject = parent?.kind === 'RequiredAssociatedType' ? 'requirement' : 'none';
     return withKindBounds(this.#checker, written, { subject, kinds });
@@ -255,10 +268,13 @@ function reportedCondition(rules: TypeRules): Condition {
  */
 function boundCycleReport(
   checker: CheckerContext,
-  moduleOf: (binder: TypeBinder) => ModuleId,
+  moduleOf: (binder: TypeBinder) => ModuleId | undefined,
 ): (binder: TypeBinder) => void {
   return (binder) => {
+    const module = moduleOf(binder);
     const { name } = binder;
-    checker.report(moduleOf(binder), checkerDiagnostics.boundCycle(name.span, name.text));
+    if (module !== undefined) {
+      checker.report(module, checkerDiagnostics.boundCycle(name.span, name.text));
+    }
   };
 }
