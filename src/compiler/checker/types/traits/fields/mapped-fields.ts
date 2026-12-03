@@ -6,7 +6,7 @@
  */
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { unionOf } from '../../algebra/index.ts';
-import { shapeOf } from '../../conditions/condition.ts';
+import { shapeOf } from '../../conditions/condition/index.ts';
 import { memberUnionOf } from '../../conditions/reading/guarantees.ts';
 import { noSubstitution, type Substitution, substitute } from '../../parts/substitution.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';

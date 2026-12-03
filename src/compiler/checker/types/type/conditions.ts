@@ -1,7 +1,7 @@
 /**
  * The condition record (proposal 22, Rule 2): what a subject must meet, in normal form, the one
  * representation every bound resolves to. Representation only: building one, and every invariant
- * of its normal form, is ../conditions/condition.ts's, the one constructor.
+ * of its normal form, is ../conditions/condition/index.ts's, the one constructor.
  */
 
 import type { TraitBound, Type, Variable } from './index.ts';
@@ -64,3 +64,39 @@ export type ConditionPart =
  * resolved before its shapes, so a set question asked while a shape resolves reads them; or whole.
  */
 export type ConditionStage = 'bounds' | 'whole';
+
+/**
+ * What a subject lacks to meet a condition (types/traits/conditions/shortfalls.ts): a value its
+ * asker words (types/text/condition-text.ts `shortfallText`), as the message it finishes needs.
+ */
+export type Shortfall =
+  | { readonly kind: 'notOneMember'; readonly union: Type }
+  | { readonly kind: 'notExactly'; readonly exactly: Type }
+  | { readonly kind: 'notWithin'; readonly within: Type }
+  /** It meets no alternative of an `or`: what it lacks for each. */
+  | { readonly kind: 'noAlternative'; readonly each: readonly Shortfall[] }
+  | { readonly kind: 'unmetTrait'; readonly bound: TraitBound }
+  | { readonly kind: 'noStruct'; readonly subject: Type }
+  /** No field `field`; `inEveryPart`: none every part of a meet fixes. */
+  | {
+      readonly kind: 'noField';
+      readonly subject: Type;
+      readonly field: string;
+      readonly inEveryPart: boolean;
+    }
+  /** The fields no entry names aren't known to meet `asked`. */
+  | { readonly kind: 'othersUnknown'; readonly subject: Type; readonly asked: Condition }
+  /** `owner`'s field `field`, known only by its own entry, isn't known to meet `asked`. */
+  | {
+      readonly kind: 'entryUnknown';
+      readonly owner: Type;
+      readonly field: string;
+      readonly asked: Condition;
+    }
+  /** The field `field`, of type `type`, lacks `lacks` to meet its entry. */
+  | {
+      readonly kind: 'entry';
+      readonly field: string;
+      readonly type: Type;
+      readonly lacks: Shortfall;
+    };

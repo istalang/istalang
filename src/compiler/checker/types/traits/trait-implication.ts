@@ -27,7 +27,7 @@ import { isWellKnownTrait } from '../type/well-known.ts';
  * Whether a type meeting every one of `given` meets `needed` too, whatever the type: `needed` is
  * one of them, or it is Sendable, Inert or a `DataKind` and they imply it.
  */
-export function constraintsImply(
+function constraintsImply(
   checker: CheckerContext,
   given: readonly TraitBound[],
   needed: TraitBound,

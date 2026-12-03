@@ -2,23 +2,21 @@
  * What a type lacks to meet the associated types a trait requires (§8.2), in words a diagnostic
  * finishes ("it needs …"). A required associated type is met by the type's own (§5.2), which meets
  * the bound; a union or an `any` type has none, so it meets such a trait only for calls on its
- * values (../conformance.ts `callWitnessesFor`). A bound's shape is judged as index.ts
- * judges one.
+ * values (../conformance.ts `callWitnessesFor`). A bound is judged as every condition is
+ * (../../../types/traits/conditions/shortfalls.ts `conditionShortfall`), and worded here.
  */
 
 import type { RequiredAssociatedType } from '../../../../syntax/declarations/associated-types.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import { substituteCondition } from '../../../types/conditions/condition.ts';
-import { guaranteedBy } from '../../../types/conditions/reading/guarantees.ts';
-import { isOneMember } from '../../../types/fitting/member-arguments.ts';
+import { substituteCondition } from '../../../types/conditions/condition/index.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import { conditionText } from '../../../types/text/condition-text.ts';
 import { typeText } from '../../../types/text/type-text.ts';
+import { conditionShortfall, type Meets } from '../../../types/traits/conditions/shortfalls.ts';
 import { constraintSubstitution } from '../../../types/traits/constraints/index.ts';
 import { requiredAssociatedTypes } from '../../../types/traits/constraints/required-members.ts';
 import { isSimpleKindBound } from '../../../types/traits/derived/data-kind.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
-import { type Meets, structShortfall } from './index.ts';
 
 /**
  * The first associated type `constraint`'s trait requires that `type` lacks, or whose bound it
@@ -67,26 +65,23 @@ function boundShortfall(
   },
   meets: Meets,
 ): string | undefined {
-  const rules = checker.typeRules;
   const condition = substituteCondition(
     checker.conditionOf(requirement.binder),
     substitution,
-    rules,
+    checker.typeRules,
   );
-  const { memberOf: union, traits, shape } = guaranteedBy(condition);
-  if (union !== undefined && !isOneMember(union, associated, checker.fitting)) {
-    return `its associated type '${requirement.binder.name.text}' (${typeText(associated)}) to be one member of ${typeText(union)}`;
-  }
-  const unmet = traits.find((bound) => !meets(associated, bound));
-  if (
-    unmet === undefined &&
-    (shape === undefined || structShortfall(checker, associated, shape, meets) === undefined)
-  ) {
+  const lacking = conditionShortfall(checker, associated, condition, meets);
+  if (lacking === undefined) {
     return;
   }
-  const needed = `its associated type '${requirement.binder.name.text}' (${typeText(associated)}) to be ${conditionText(condition, () => false)}`;
+  const name = requirement.binder.name.text;
+  const owned = `its associated type '${name}' (${typeText(associated)}) to be`;
+  if (lacking.kind === 'notOneMember') {
+    return `${owned} one member of ${typeText(lacking.union)}`;
+  }
+  const needed = `${owned} ${conditionText(condition, () => false)}`;
   // The kind bound is most often one nobody wrote (§8.2), so the way to widen it is named.
-  return unmet !== undefined && isSimpleKindBound(checker, unmet)
+  return lacking.kind === 'unmetTrait' && isSimpleKindBound(checker, lacking.bound)
     ? `${needed}; an associated type holds only simple data unless its bound allows more, as 'DataKind<"live" | "simple">' does`
     : needed;
 }

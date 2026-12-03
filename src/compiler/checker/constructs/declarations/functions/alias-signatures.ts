@@ -6,7 +6,7 @@ import { isMethod } from '../../../../syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import { awaits } from '../../../../syntax/tokens/words/qualifiers.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import { substituteCondition } from '../../../types/conditions/condition.ts';
+import { substituteCondition } from '../../../types/conditions/condition/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { kindOfFunction } from '../../../types/marks/function-kinds.ts';
 import {

@@ -1,7 +1,7 @@
 /**
  * What a type is known to meet by what it is (§8.1, §8.2, §8.3), as one condition
- * (types/conditions/condition.ts): the one dispatch every reader of a declared bound asks, its
- * traits, the union it is one member of and the shape its fields meet alike. A known type meets
+ * (types/conditions/condition/index.ts): the one dispatch every reader of a declared bound asks,
+ * its traits, the union it is one member of and the shape its fields meet alike. A known type meets
  * nothing by what it is: it meets what its witnesses make it.
  *
  * - A type parameter, or a variable standing for one, meets its declared condition, the shape a
@@ -33,7 +33,8 @@ import {
   shapeOf,
   substituteCondition,
   unconstrained,
-} from '../../conditions/condition.ts';
+} from '../../conditions/condition/index.ts';
+import { surelyImplies } from '../../conditions/implication.ts';
 import { entryOf, guaranteedBy, isMistaken } from '../../conditions/reading/guarantees.ts';
 import { sameConstraint, sameNormalForm } from '../../identity/identity.ts';
 import { constraintOn } from '../../parts/substitution.ts';
@@ -52,7 +53,6 @@ import { requiredAssociatedTypes } from '../constraints/required-members.ts';
 import { withKindBounds } from '../derived/kind-bounds.ts';
 import { mappedFields } from '../fields/mapped-fields.ts';
 import { keyMembers, keyName } from '../fields/struct-keys.ts';
-import { constraintsImply } from '../trait-implication.ts';
 
 /** What `type` meets by what it is, each trait's `Self` the type itself (the banner). */
 export function knownOf(checker: CheckerContext, type: Type): Condition {
@@ -288,9 +288,9 @@ function commonCondition(checker: CheckerContext, each: readonly Condition[]): C
 /**
  * Whether a field meeting `given`, its entry's condition, meets `trait`: as its exact type meets
  * it, `Self` that type, since a call through the key runs its own witness; else as the traits it
- * asks imply it (`constraintsImply`).
+ * asks imply it (`surelyImplies`).
  */
-export function conditionMeetsTrait(
+function conditionMeetsTrait(
   checker: CheckerContext,
   given: Condition,
   trait: TraitBound,
@@ -298,7 +298,7 @@ export function conditionMeetsTrait(
 ): boolean {
   const { exactly, traits } = guaranteedBy(given);
   return exactly === undefined
-    ? constraintsImply(checker, traits, trait)
+    ? surelyImplies(traits, trait, checker.typeRules)
     : meets(exactly, constraintOn(trait, exactly, checker.typeRules));
 }
 

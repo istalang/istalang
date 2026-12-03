@@ -23,10 +23,10 @@
  *   (`spelledKey`) keeps aliases and written order where reuse and messages need the spelling.
  */
 
-import { meetOf } from '../algebra/index.ts';
-import { sameConstraint, sameNormalForm } from '../identity/identity.ts';
-import { typeKeys } from '../identity/type-keys.ts';
-import { type Substitution, substitute, substituteConstraint } from '../parts/substitution.ts';
+import { meetOf } from '../../algebra/index.ts';
+import { sameConstraint, sameNormalForm } from '../../identity/identity.ts';
+import { typeKeys } from '../../identity/type-keys.ts';
+import { type Substitution, substitute, substituteConstraint } from '../../parts/substitution.ts';
 import type {
   Condition,
   ConditionPart,
@@ -34,17 +34,16 @@ import type {
   Conjunction,
   Shape,
   ShapeEntry,
-} from '../type/conditions.ts';
-import { inFieldOrder } from '../type/fields/field-order.ts';
-import type { Type } from '../type/index.ts';
-import type { TypeRules } from '../type/type-rules.ts';
-import { emptyConjunction } from './reading/guarantees.ts';
-
-/** How a type is keyed in a key: by meaning, or as spelled. */
-type TypeKey = (type: Type) => string;
+} from '../../type/conditions.ts';
+import { inFieldOrder } from '../../type/fields/field-order.ts';
+import type { Type } from '../../type/index.ts';
+import type { TypeRules } from '../../type/type-rules.ts';
+import { conjunctionImplies, exactRelations, isWithin, recordImplying } from '../implication.ts';
+import { emptyConjunction } from '../reading/guarantees.ts';
+import { conditionKey, conjunctionKey, shapeKey } from './keys.ts';
 
 /** Met by every type: nothing asked. */
-export const unconstrained: Condition = finished([emptyConjunction], []);
+export const unconstrained: Condition = withKey([emptyConjunction], []);
 
 /** `parts` joined by `and`, in normal form. */
 export function conditionOf(parts: readonly ConditionPart[], rules: TypeRules): Condition {
@@ -63,14 +62,16 @@ export function conditionOf(parts: readonly ConditionPart[], rules: TypeRules): 
   return finished(
     alternatives.filter((each) => each !== undefined),
     variables,
+    rules,
   );
 }
 
 /** `conditions` joined by `or`: met where any is. */
-export function eitherOf(conditions: readonly Condition[]): Condition {
+export function eitherOf(conditions: readonly Condition[], rules: TypeRules): Condition {
   return finished(
     conditions.flatMap((each) => each.alternatives),
     conditions.flatMap((each) => each.variables),
+    rules,
   );
 }
 
@@ -101,6 +102,7 @@ export function substituteCondition(
       ...each,
       condition: substituteCondition(each.condition, substitution, rules),
     })),
+    rules,
   );
 }
 
@@ -158,16 +160,6 @@ export function ranging(condition: Condition, union: Type, rules: TypeRules): Co
   return rebuilt(condition, rules, (conjunction) => ({ ...conjunction, memberOf: union }));
 }
 
-/** `condition`'s key with its types spelled, aliases and the order traits are written in kept. */
-function spelledKey(condition: Condition): string {
-  return conditionKey(condition.alternatives, condition.variables, typeKeys.spelledKey, false);
-}
-
-/** Whether two conditions are the same as spelled, for an entry's reuse across revisions. */
-export function sameConditionSpelled(first: Condition, second: Condition): boolean {
-  return spelledKey(first) === spelledKey(second);
-}
-
 /** `condition` with each alternative changed by `change`, normalized again. */
 function rebuilt(
   condition: Condition,
@@ -179,6 +171,7 @@ function rebuilt(
       (conjunction) => conditionOf(conjunctionParts(change(conjunction)), rules).alternatives,
     ),
     condition.variables,
+    rules,
   );
 }
 
@@ -232,19 +225,41 @@ function joined(
   }
   const met = (first: Type | undefined, second: Type | undefined) =>
     first === undefined || second === undefined ? (first ?? second) : meetOf(first, second, rules);
-  return {
-    memberOf: met(left.memberOf, right.memberOf),
-    within: met(left.within, right.within),
-    exactly,
-    traits: [
-      ...left.traits,
-      ...right.traits.filter((trait) => !left.traits.some((each) => sameConstraint(each, trait))),
-    ],
-    shape:
-      left.shape === undefined || right.shape === undefined
-        ? (left.shape ?? right.shape)
-        : bothShapes(left.shape, right.shape, rules),
-  };
+  return folded(
+    {
+      memberOf: met(left.memberOf, right.memberOf),
+      within: met(left.within, right.within),
+      exactly,
+      traits: [
+        ...left.traits,
+        ...right.traits.filter((trait) => !left.traits.some((each) => sameConstraint(each, trait))),
+      ],
+      shape:
+        left.shape === undefined || right.shape === undefined
+          ? (left.shape ?? right.shape)
+          : bothShapes(left.shape, right.shape, rules),
+    },
+    rules,
+  );
+}
+
+/**
+ * `conjunction` without a relation another of its relations implies: `in U` and `within V` beside
+ * an exact type that is one of `U`'s members and within `V`, and `within V` beside `in U` where `U`
+ * is within `V`. Once all are closed, an exact type outside them meets nothing.
+ */
+function folded(conjunction: Conjunction, rules: TypeRules): Conjunction | undefined {
+  const { exactly, memberOf, within } = conjunction;
+  if (exactly !== undefined && exactly.kind !== 'error') {
+    const relations = exactRelations(exactly, { memberOf, within }, rules);
+    if (relations === undefined) {
+      return conjunction;
+    }
+    return relations ? { ...conjunction, memberOf: undefined, within: undefined } : undefined;
+  }
+  return memberOf !== undefined && within !== undefined && isWithin(memberOf, within, rules)
+    ? { ...conjunction, within: undefined }
+    : conjunction;
 }
 
 /** One `exactly` for two: the error type absorbs either; two different types meet in no type. */
@@ -301,10 +316,14 @@ function substituteShape(shape: Shape, substitution: Substitution, rules: TypeRu
   );
 }
 
-/** A condition of `alternatives`, each kept once by key, in key order, with its key. */
+/**
+ * A condition of `alternatives`, each kept once by key, in key order, with its key; one another
+ * implies from the record alone adds no type beside it and goes: `A & B or A` is `A`.
+ */
 function finished(
   alternatives: readonly Conjunction[],
   variables: readonly ConditionVariable[],
+  rules: TypeRules,
 ): Condition {
   if (alternatives.length === 1 && alternatives[0] !== undefined) {
     return withKey([alternatives[0]], variables);
@@ -316,7 +335,21 @@ function finished(
       byKey.set(key, alternative);
     }
   }
-  const kept = [...byKey].toSorted(([first], [second]) => (first < second ? -1 : 1));
+  const implying = recordImplying(rules);
+  const implies = (first: Conjunction, second: Conjunction) =>
+    conjunctionImplies(first, second, implying);
+  // Of two alternatives implying each other, the one first by key stays: one key per meaning holds
+  // but for traits one implies of another, as a supertrait (tracker Q182).
+  const absorbed = ([key, alternative]: readonly [string, Conjunction]) =>
+    [...byKey].some(
+      ([other, general]) =>
+        other !== key &&
+        implies(alternative, general) &&
+        (other < key || !implies(general, alternative)),
+    );
+  const kept = [...byKey]
+    .filter((entry) => !absorbed(entry))
+    .toSorted(([first], [second]) => (first < second ? -1 : 1));
   return withKey(
     kept.map(([, alternative]) => alternative),
     variables,
@@ -337,52 +370,4 @@ function withKey(
       return key;
     },
   };
-}
-
-function conditionKey(
-  alternatives: readonly Conjunction[],
-  variables: readonly ConditionVariable[],
-  key: TypeKey,
-  sortTraits: boolean,
-): string {
-  const ofVariables = variables.map(
-    (each) =>
-      `$${typeKeys.identityOf(each.variable)}:${conditionKey(each.condition.alternatives, each.condition.variables, key, sortTraits)}`,
-  );
-  return `(${alternatives.map((each) => conjunctionKey(each, key, sortTraits)).join('|')})${ofVariables.join('')}`;
-}
-
-function conjunctionKey(conjunction: Conjunction, key: TypeKey, sortTraits: boolean): string {
-  const relation = (word: string, type: Type | undefined) =>
-    type === undefined ? '' : `${word} ${key(type)};`;
-  const traits = conjunction.traits.map(
-    (trait) => `${typeKeys.identityOf(trait.trait)}<${trait.arguments.map(key).join(',')}>`,
-  );
-  const { shape } = conjunction;
-  return [
-    relation('in', conjunction.memberOf),
-    relation('within', conjunction.within),
-    relation('exactly', conjunction.exactly),
-    `[${(sortTraits ? traits.toSorted() : traits).join('&')}]`,
-    shape === undefined ? '' : shapeKey(shape.entries, shape.others, key, sortTraits),
-  ].join('');
-}
-
-/** `shape`'s key, each type in it keyed by `key`: its spelled key where what is kept is spelled. */
-export function shapeKeyedBy(shape: Shape, key: TypeKey): string {
-  return shapeKey(shape.entries, shape.others, key);
-}
-
-function shapeKey(
-  entries: readonly ShapeEntry[],
-  others: Condition | undefined,
-  key: TypeKey,
-  sortTraits = true,
-): string {
-  const entry = (field: string, condition: Condition) =>
-    `${field}:${conditionKey(condition.alternatives, condition.variables, key, sortTraits)}`;
-  return `{${[
-    ...entries.map((each) => entry(each.field, each.condition)),
-    ...(others === undefined ? [] : [entry('[_]', others)]),
-  ].join(',')}}`;
 }

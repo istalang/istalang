@@ -152,7 +152,8 @@ src/
                                                                  compared (spellings.ts), whether a type is known enough to decide (knowing.ts), the type a
                                                                  literal takes where a type is expected (literal-types.ts)
         conditions/                                              a binder's declared condition (proposal 22), one record in normal form, built only by its
-                                                                 constructor (condition.ts); what one guarantees, read below the algebra (reading/)
+                                                                 constructor (condition/index.ts); whether one implies another (implication.ts); what one
+                                                                 guarantees, read below the algebra (reading/)
         written/                                                 written types resolved: the type a name names in a value's place
                                                                  (names/) or a pattern (patterns/), a literal written in place
                                                                  (written-literals.ts), key types (keys/), type arguments, and type `match`es resolved, given,
@@ -496,6 +497,15 @@ Each phase returns its diagnostics as values; there is no global sink. Codes are
 A committed call or function-value use can name a declaration with `@Warn` (§5.5). Body checking notes the declaration and use site after calls are bound. A local function read as a bare callee is a use at that bound call; another read takes it as a value. Once its declarations have been checked, the module resolves the annotation and emits its message. Identical diagnostics across field passes report once. This also permits a callback inside an annotation to reference its owner. Probes contribute no warning.
 
 A synchronous call’s lifetime summary can distinguish a producer from its result (`checker/rules/lifetimes/summaries/producer.ts`). The reach analysis follows the invocation result through the original control flow. When every returning path invokes the producer once and preceding effects permit it, a caller with a known closure supplies that result from the closure’s capture slots. Other calls use the ordinary summary. A summary records caller-visible storage that may be overwritten, including writes that add no reach edge. Overwriting a variable or captured cell invalidates facts about its previous callable or future. This lets a holder accumulate results that share a child while preserving the check for a result that reaches the holder itself.
+
+## Conditions (proposal 22)
+
+Every bound resolves to one record, `Condition` (types/type/conditions.ts): an `or` of conjunctions of `in`, `within`, `exactly`, traits and a shape, whose entries are conditions again. The questions about it have one home each:
+
+- **Built** only by its constructor (`conditionOf`, `eitherOf`, `substituteCondition`; types/conditions/condition/), which enforces the whole normal form: `and` distributes over `or`; several `within` or shapes meet into one; a relation another implies goes (`exactly Int & within Int?` is `exactly Int`), and an exact type outside its closed relations meets nothing; an alternative another implies from the record alone goes (`A & B or A` is `A`). Two conditions implying each other have one key (a property, implication.test.ts).
+- **Resolved** from syntax once (constructs/declarations/type-parameters/conditions/), in two stages: a binder's bounds, which a set question asked while its shape resolves reads, then its shape (`ConditionStage`). Nothing reads a condition's syntax after resolution but the few `written*` peeks syntax/types/conditions.ts names.
+- **Implication** (types/conditions/implication.ts) is one rule over the record, alternatives one by one; what the record can't decide it asks its judge (`Implying`): the constructor's knows types alone (`recordImplying`), the checker's meets an exact type by its witnesses and lets traits imply one another by sendability and marks (`implyingAt`).
+- **Meeting**: a type argument's bound is judged at its instantiation (resolution/conformance/parameter-bounds.ts), which finds its witnesses and keeps each trait and shape goal program-wide (witnesses/root-goals.ts); every other subject, a shape's entry and an associated type's bound, by `conditionShortfall` (types/traits/conditions/shortfalls.ts). Either gives a structured `Shortfall`, worded once by `shortfallText` (types/text/condition-text.ts) where its asker reports it.
 
 ## Seams and composition
 

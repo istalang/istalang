@@ -34,12 +34,8 @@ import {
   parameterBounds,
 } from '../../../resolution/conformance/parameter-bounds.ts';
 import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
-import {
-  conditionOf,
-  sameConditionSpelled,
-  shapeOf,
-  unconstrained,
-} from '../../../types/conditions/condition.ts';
+import { conditionOf, shapeOf, unconstrained } from '../../../types/conditions/condition/index.ts';
+import { sameConditionSpelled } from '../../../types/conditions/condition/keys.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
 import { type KindBounding, withKindBounds } from '../../../types/traits/derived/kind-bounds.ts';
 import type { Condition, ConditionStage } from '../../../types/type/conditions.ts';

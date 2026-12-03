@@ -6,7 +6,7 @@
  * and no trait implies another.
  */
 
-import { unconstrained } from '../conditions/condition.ts';
+import { unconstrained } from '../conditions/condition/index.ts';
 import { noAnswer } from './answers.ts';
 import { errorType } from './primitives.ts';
 import type { TypeRules } from './type-rules.ts';

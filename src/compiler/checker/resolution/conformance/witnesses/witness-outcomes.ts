@@ -22,12 +22,12 @@ import { unreachable } from '../../../../../foundation/structures/unreachable.ts
 import type { UseSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
-import { shapeKeyedBy } from '../../../types/conditions/condition.ts';
+import { shapeKeyedBy } from '../../../types/conditions/condition/keys.ts';
 import type { TypeKeys } from '../../../types/identity/type-keys.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import type { Shape } from '../../../types/type/conditions.ts';
+import type { Meets } from '../../../types/traits/conditions/shortfalls.ts';
+import type { Shape, Shortfall } from '../../../types/type/conditions.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
-import type { Meets } from '../shortfalls/index.ts';
 
 /** How deeply witness searches nest before one counts as endless. */
 export const maximumDepth = 16;
@@ -91,12 +91,13 @@ export function boundReached(search: Search): WitnessOutcome {
 }
 
 /**
- * What a goal found: a trait's witnesses, or what a type lacks for a struct constraint or member
- * trait.
+ * What a goal found: a trait's witnesses, what a type lacks for a trait it meets through its parts
+ * (a union's members, a derived codec's fields), or what it lacks for a shape.
  */
 type Answer =
   | { readonly kind: 'witnesses'; readonly witnesses: readonly ResolvedCall[] | Failure }
-  | { readonly kind: 'shortfall'; readonly shortfall: string | undefined };
+  | { readonly kind: 'traitLack'; readonly lack: string | undefined }
+  | { readonly kind: 'shapeLack'; readonly lack: Shortfall | undefined };
 
 /** An answer a search keeps, with the index of the running goal whose hypothesis it rests on. */
 interface Kept {
@@ -154,18 +155,30 @@ export class SearchGoals {
       : this.witnesses(key, find);
   }
 
-  /** What a type lacks for the struct-constraint or member goal `key`; none while it runs. */
-  shortfall(key: string, step: () => string | undefined): string | undefined {
-    const lacking = `lacks ${key}`;
-    if (this.#assumedWhileRunning(lacking, 'met')) {
-      return undefined;
+  /** What a type lacks for the trait goal `key` it meets through its parts; none while it runs. */
+  traitLack(key: string, step: () => string | undefined): string | undefined {
+    const answer = this.#lacking(key, () => ({ kind: 'traitLack', lack: step() }));
+    if (answer?.kind === 'shapeLack' || answer?.kind === 'witnesses') {
+      return unreachable(`${key} is no trait met through its parts.`);
     }
-    const answer = this.#solve(
-      lacking,
-      () => true,
-      () => ({ kind: 'shortfall', shortfall: step() }),
-    );
-    return answer.kind === 'shortfall' ? answer.shortfall : unreachable(`${key} is no shortfall.`);
+    return answer?.lack;
+  }
+
+  /** What a type lacks for the shape goal `key`; none while it runs. */
+  shapeLack(key: string, step: () => Shortfall | undefined): Shortfall | undefined {
+    const answer = this.#lacking(key, () => ({ kind: 'shapeLack', lack: step() }));
+    if (answer?.kind === 'traitLack' || answer?.kind === 'witnesses') {
+      return unreachable(`${key} is no shape.`);
+    }
+    return answer?.lack;
+  }
+
+  /** The answer of the goal `key` a type may lack, `run`'s; none while it runs (coinductive). */
+  #lacking(key: string, run: () => Answer): Answer | undefined {
+    const lacking = `lacks ${key}`;
+    return this.#assumedWhileRunning(lacking, 'met')
+      ? undefined
+      : this.#solve(lacking, () => true, run);
   }
 
   /** Marks every goal running as having reached the depth bound. */
@@ -230,7 +243,7 @@ export class SearchGoals {
       parent.lowest = Math.min(parent.lowest, goal.lowest);
     }
     const met =
-      answer.kind === 'witnesses' ? !isFailure(answer.witnesses) : answer.shortfall === undefined;
+      answer.kind === 'witnesses' ? !isFailure(answer.witnesses) : answer.lack === undefined;
     const falsified =
       goal.assumed !== undefined && (goal.bounded || met !== (goal.assumed === 'met'));
     for (const [each, found, restsOn] of this.#provisionalSince(goal)) {
@@ -305,8 +318,10 @@ export function meetsWith(
     return !isFailure(outcome);
   };
   return Object.assign(judge, {
-    enter: (type: Type, goal: TraitBound | Shape, step: () => string | undefined) =>
-      search.goals.shortfall(goalKey(keys, type, goal), step),
+    enter: (type: Type, constraint: TraitBound, step: () => string | undefined) =>
+      search.goals.traitLack(goalKey(keys, type, constraint), step),
+    enterShape: (type: Type, shape: Shape, step: () => Shortfall | undefined) =>
+      search.goals.shapeLack(goalKey(keys, type, shape), step),
     reportEndless: () => {
       if (search.endless === undefined) {
         return false;

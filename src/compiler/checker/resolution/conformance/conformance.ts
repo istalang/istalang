@@ -65,6 +65,7 @@ import type { Settling } from '../../types/inference/settling/settle.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { type Substitution, substitute, traitAsAny } from '../../types/parts/substitution.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';
+import type { Meets } from '../../types/traits/conditions/shortfalls.ts';
 import {
   constraintSubstitution,
   type Requirement,
@@ -84,7 +85,7 @@ import { boundWitnesses, parameterBounds } from './parameter-bounds.ts';
 import { admitting } from './settling/admits.ts';
 import { kindsSettledAt } from './settling/kind-settling.ts';
 import { associatedShortfall } from './shortfalls/associated-types.ts';
-import { type Meets, meetsShape } from './shortfalls/index.ts';
+import { meetsShape } from './shortfalls/index.ts';
 import { type MembersMeeting, membersRequirementFor, membersShortfall } from './union-traits.ts';
 import {
   chooseFieldGetter,

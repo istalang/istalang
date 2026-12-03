@@ -1,7 +1,7 @@
 /**
  * What a condition guarantees of its subject (types/type/conditions.ts), read without building one:
  * the questions every reader asks, below the algebra, so what reads a declared bound there asks the
- * same answers its constructor (../condition.ts) folds.
+ * same answers its constructor (../condition/index.ts) folds.
  */
 
 import { sameConstraint, sameNormalForm } from '../../identity/identity.ts';
