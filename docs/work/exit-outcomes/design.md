@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: src/compiler/checker, src/stdlib/prelude, src/stdlib/lifetimes, src/compiler/binder, src/runtime/run, docs/spec
 last_verified: 2026-12-01
-last_updated: 2026-12-01
+last_updated: 2026-12-03
 tags: [exit-outcomes, try-catch, inference, disposal, F7]
 ---
 
@@ -123,6 +123,12 @@ stays: `_Call`, `currentCall`, `stop`/`STOP`).
 
 **Accepted change:** on cancellation the handler runs after the work block's own cleanups (today a
 `disposing()` case runs before the function's). Cleanup that must come first goes outside the block.
+
+**As built (phase 4), it narrowed further:** the handler runs in the round after the drop, so after
+the dropping block's older values too (scope-teardown: the handler after `defer2`/`defer1`); and a
+disposed call can no longer run body code after its cleanup — a `disposing()` case could fall
+through and keep going (graceful's trailing `pass`), or await inside cleanup (cleanup-lets-go's
+"waiting", now "working"). Cleanup is the handler alone, sync.
 
 ## Rejected
 
