@@ -47,7 +47,7 @@ import type { NodeId } from './state/node-numbering.ts';
 import type { Nodes, TypeFacts } from './state/nodes.ts';
 import { endPathsFrom, endPathsThrough } from './state/paths.ts';
 import { changeValue } from './state/value-change.ts';
-import { runUnseen, type UnseenCall } from './unseen.ts';
+import { runUnseen, type UnseenCall } from './unseen/index.ts';
 
 /** What an analysis reads beyond its body: types, and what the functions it calls do. */
 export interface AnalysisContext {
@@ -109,8 +109,8 @@ export class BodyAnalysis {
   readonly violations = new Map<NodeOf<string>, Map<string, Violation>>();
   readonly requirements = new Map<string, Requirement>();
   /**
-   * The separations its unknown calls rely on (unseen.ts), `share` requirements its callers are
-   * required to see to only where its findings rely on them (separation.ts).
+   * The separations its unknown calls rely on (unseen/index.ts), `share` requirements its callers
+   * are required to see to only where its findings rely on them (unseen/separation.ts).
    */
   readonly separations = new Map<string, Requirement>();
   readonly always = new Map<string, TypedCycle>();
@@ -127,7 +127,7 @@ export class BodyAnalysis {
   ) => NestedResult;
   /**
    * Whether an unknown call it makes relies on the inputs it isn't given sharing nothing with those
-   * it is (unseen.ts): never in a closure's body, whose callers are code nobody sees.
+   * it is (unseen/index.ts): never in a closure's body, whose callers are code nobody sees.
    */
   readonly separates: boolean;
   /** The inputs code it runs unseen may reach. */
@@ -322,7 +322,7 @@ export class BodyAnalysis {
     this.#note(this.requirements, requirement);
   }
 
-  /** Notes `requirement`, a separation an unknown call relies on (unseen.ts). */
+  /** Notes `requirement`, a separation an unknown call relies on (unseen/index.ts). */
   requireSeparation(requirement: Requirement): void {
     this.#note(this.separations, requirement);
   }
@@ -399,7 +399,7 @@ export class BodyAnalysis {
     state.reach.escape(node);
   }
 
-  /** Runs code nobody sees (unseen.ts): other executions, or the code `call` runs. */
+  /** Runs code nobody sees (unseen/index.ts): other executions, or the code `call` runs. */
   runUnseen(state: FlowState, call?: UnseenCall): void {
     runUnseen(this, state, call);
   }

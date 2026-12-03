@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { findingsIn } from '../lifetimes.test-kit.ts';
+import { findingsIn } from '../../lifetimes.test-kit.ts';
 
 /** A link no function value may hold, and a shelf holding one, as `putOn` puts it. */
 const shelf = [

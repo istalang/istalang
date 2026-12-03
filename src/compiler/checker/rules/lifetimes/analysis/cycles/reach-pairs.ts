@@ -3,7 +3,7 @@
  * whole program: what a pair answers depends on the two reaches alone, and the analysis asks the
  * pair of every two values a write relates, again at each pass over a loop, in every body. Each
  * reach gets a number, and each test keeps its answers in a table by those numbers; an analysis
- * keeps each of its nodes' numbers (entry-state.ts, `allowedBy`).
+ * keeps each of its nodes' numbers (../state/entry-state.ts, `allowedBy`).
  */
 
 import type { HandleReach } from '../../type-facts/type-reach.ts';

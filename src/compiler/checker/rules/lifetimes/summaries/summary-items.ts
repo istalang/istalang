@@ -27,7 +27,7 @@ export interface ResultRelation {
  * A pair that must not hold when the function is called: `value` may not reach or be what
  * `holder` holds (`reach`), since the body writes it there; or the two may share nothing
  * (`share`), since code the body runs unseen reaches one and the body relies on its not reaching
- * the other (unseen.ts).
+ * the other (unseen/index.ts).
  */
 export interface Requirement {
   readonly kind: 'reach' | 'share';
