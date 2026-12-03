@@ -1,14 +1,15 @@
 /**
  * Summaries composed (design.md §5.4): one re-expressed over the inputs a binding gives it, as a
- * witness's is over the arguments of the call through the requirement it meets, and several
- * joined into what a call that may run any of them does.
+ * witness's is over the arguments of the call through the requirement it meets, several joined
+ * into what a call that may run any of them does, and one's effects composed as applying them
+ * composes them.
  */
 
 import type { Binding } from '../../../surface/calls/call-bindings.ts';
 import type { Type } from '../../../types/type/index.ts';
-import type { Input } from '../input.ts';
+import { type Input, sameInput } from '../input.ts';
 import { type GivenValue, type Summary, summaryOf } from './summary.ts';
-import { mappedCycle, type Requirement } from './summary-items.ts';
+import { type Effect, effectKey, mappedCycle, type Requirement } from './summary-items.ts';
 
 /** What a check of a function's writes reads of its summary (escaping.ts). */
 type Checked = Pick<Summary, 'requirements' | 'always'>;
@@ -150,4 +151,27 @@ export function joinedSummaries(summaries: readonly Summary[]): Summary {
     access: all((summary) => summary.access),
     conversions: all((summary) => summary.conversions),
   });
+}
+
+/**
+ * `summary`, its effects with what applying them makes of each other: a caller applying `a ⇝ b`
+ * and `b ⇝ c` comes to `a ⇝ c` too, in either order. `a` reaching only what `b` reaches composes
+ * with nothing: what `b` comes to reach after it stays apart from it.
+ */
+export function composedEffects(summary: Summary): Summary {
+  const effects = new Map(summary.effects.map((each) => [effectKey(each), each] as const));
+  let grown = true;
+  while (grown) {
+    grown = false;
+    for (const first of [...effects.values()].filter(({ inside }) => !inside)) {
+      for (const second of [...effects.values()].filter(({ from }) => sameInput(from, first.to))) {
+        const composed: Effect = { from: first.from, to: second.to, inside: second.inside };
+        if (!effects.has(effectKey(composed))) {
+          effects.set(effectKey(composed), composed);
+          grown = true;
+        }
+      }
+    }
+  }
+  return summaryOf({ ...summary, effects: [...effects.values()] });
 }
