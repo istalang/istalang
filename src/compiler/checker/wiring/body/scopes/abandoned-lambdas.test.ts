@@ -1,7 +1,8 @@
 /**
  * A lambda a call that can't be made was given is expected of the error type, its cause reported,
  * and so is what it gives (constructs/closures/lambdas.ts), so what only the call would have
- * bounded inside it settles to the error type, reporting nothing more (types/inference/system/).
+ * bounded inside it settles to the error type, reporting nothing more (types/inference/system/);
+ * a call an overload takes still reports what nothing infers.
  */
 
 import { expect, it } from 'vitest';
@@ -20,4 +21,23 @@ it('settles what only the call would have bounded in a lambda it was given, repo
     codes: [5002],
     spanTexts: [call],
   });
+});
+
+/** Two overloads of `go`, neither taking a String, each taking a lambda whose parameter it infers. */
+const inferring = [
+  'fn go<E>(a: Int, g: fn(E) -> Int): ()',
+  'fn go<E>(a: Bool, g: fn(E) -> Int): ()',
+];
+
+it.each([
+  ['a literal', 'go("x", fn(e): 0)', [5002]],
+  ['its parameter used', 'go("x", fn(e): e.foo())', [5002]],
+  [
+    'a call no overload takes inside',
+    'go("x", fn(e): { const x = go("y", fn(z): 0); 0 })',
+    [5002, 5002],
+  ],
+  ['a call an overload takes, which still infers nothing', 'go(1, fn(e): 0)', [5100]],
+])('reports what only the call does of a lambda giving %s', (_name, call, codes) => {
+  expect(reported([...inferring, `fn f(): ${call}`].join('\n')).codes).toEqual(codes);
 });
