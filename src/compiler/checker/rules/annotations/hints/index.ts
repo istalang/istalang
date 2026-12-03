@@ -26,13 +26,13 @@ import {
   subjectOf,
 } from '../../../contexts/diagnostic-about.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { known } from '../../../surface/declared/checked-annotation.ts';
 import { substitutionFor } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { isPrimitive } from '../../../types/type/primitives.ts';
 import { typeChildren } from '../../../types/type/type-children.ts';
 import { aliasInstance } from '../../../types/written/matches/type-match.ts';
-import { known } from '../placements.ts';
 import { type Hint, hintsWording } from './table.ts';
 import { rendered } from './templates.ts';
 

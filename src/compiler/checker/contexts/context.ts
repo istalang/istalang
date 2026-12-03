@@ -45,6 +45,7 @@ import type { ValueSite } from '../surface/body/checked-fit.ts';
 import type {
   AnnotationQueries,
   CheckedAnnotation,
+  Known,
 } from '../surface/declared/checked-annotation.ts';
 import type { VariantMember } from '../surface/declared/checked-layout.ts';
 import type { JsonCodecs } from '../surface/declared/json-form.ts';
@@ -313,10 +314,10 @@ export interface AnnotationChecks extends AnnotationQueries {
     known: WellKnownDeclaration,
   ) => CheckedAnnotation | undefined;
   /**
-   * Whether `declaration` carries the toolchain's annotation `known` where it means something, read
+   * Whether `declaration` carries the toolchain's annotation `name` where it means something, read
    * from its struct head alone, never its value.
    */
-  readonly carries: (declaration: GenericDeclaration, known: WellKnownDeclaration) => boolean;
+  readonly carries: (declaration: GenericDeclaration, name: Known) => boolean;
   /** The String fields of `annotation`, by name. */
   readonly textsOf: (annotation: CheckedAnnotation) => ReadonlyMap<string, string>;
   readonly aliasOf: (

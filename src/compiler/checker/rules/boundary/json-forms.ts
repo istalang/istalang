@@ -50,6 +50,7 @@ import { declaresWitness } from '../../resolution/conformance/witnesses/declared
 import { defaultWitness } from '../../resolution/conformance/witnesses/default-witness.ts';
 import { witnessesFor } from '../../resolution/conformance/witnesses/root-goals.ts';
 import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-call.ts';
+import type { Known } from '../../surface/declared/checked-annotation.ts';
 import { isHostType } from '../../surface/declared/host-externs.ts';
 import {
   type CodecSearch,
@@ -80,7 +81,6 @@ import type {
   UnionType,
 } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/literals.ts';
-import type { Known } from '../annotations/placements.ts';
 import { partMissing } from './codec-parts.ts';
 
 /**

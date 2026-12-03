@@ -4,6 +4,10 @@
  * surface (check.ts) and lowering depend on this model without depending on how they are checked.
  */
 
+import {
+  type WellKnownDeclaration,
+  wellKnown,
+} from '../../../../foundation/language/well-known/index.ts';
 import type { TypeEntity } from '../../../binder/entities/types.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
@@ -113,3 +117,22 @@ export interface AnnotationQueries {
   /** The checking of `annotation`'s value, on its own in `module`, wherever it stands. */
   readonly bodyOf: (module: ModuleId, annotation: Annotation) => CheckedBody;
 }
+
+/** The annotations the toolchain itself reads, by the name its rules key them by. */
+export const known = {
+  jsonName: wellKnown.jsonName,
+  jsonSkip: wellKnown.jsonSkip,
+  jsonBigInt: wellKnown.jsonBigInt,
+  waypoint: wellKnown.waypoint,
+  suite: wellKnown.suite,
+  warn: wellKnown.warn,
+  onEmpty: wellKnown.onEmpty,
+  onUnmet: wellKnown.onUnmet,
+  mustUse: wellKnown.mustUse,
+  aliasFor: wellKnown.aliasFor,
+  holds: wellKnown.holds,
+  keeps: wellKnown.keeps,
+  parametric: wellKnown.parametric,
+} as const satisfies Record<string, WellKnownDeclaration>;
+
+export type Known = keyof typeof known;

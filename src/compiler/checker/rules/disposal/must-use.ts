@@ -7,7 +7,6 @@
  * down is must-use's own fold over the value walk (`heldType`).
  */
 
-import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import { localFunctionOf } from '../../../binder/entities/variables.ts';
 import { isGenericDeclaration } from '../../../syntax/declarations/type-parameters.ts';
@@ -42,7 +41,7 @@ function declaredMustUse(checker: CheckerContext, part: Type): boolean {
   return (
     part.kind === 'nominal' &&
     isGenericDeclaration(part.entity.declaration) &&
-    checker.annotations.carries(part.entity.declaration, wellKnown.mustUse)
+    checker.annotations.carries(part.entity.declaration, 'mustUse')
   );
 }
 
