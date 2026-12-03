@@ -5,12 +5,12 @@
  */
 
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
+import { writtenBounds } from '../../../syntax/types/conditions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { type Substitution, substitute } from '../parts/substitution.ts';
 import type { OpenKey, Type } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
 import { defaultArgument } from '../written/type-arguments.ts';
-import { writtenBounds } from '../written/written-conditions.ts';
 import type { Inference } from './infer.ts';
 import type { Settling } from './settling/settle.ts';
 

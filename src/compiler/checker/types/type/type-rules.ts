@@ -27,6 +27,7 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { AliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { Answer } from './answers.ts';
 import type { ComputedType, MappedParts } from './computed-types.ts';
+import type { Condition } from './conditions.ts';
 import type { AwaitedType } from './functions/futures.ts';
 import type {
   AnyType,
@@ -34,8 +35,6 @@ import type {
   OpenKey,
   TraitBound,
   Type,
-  TypeParameterType,
-  VariableType,
   VariedDeclaration,
 } from './index.ts';
 import type { QualifierParameter } from './mark-orders.ts';
@@ -77,11 +76,12 @@ export interface TypeRules {
   /** Whether every key `key` may be names a field of `of`, as a written `S[K]` must (§5.2). */
   readonly isKeyOf: (key: Type, of: Type) => boolean;
   /**
-   * The union a type standing for one member stands for one member of (§8.1): a member parameter's,
-   * the one it carries or its declared one; an associated type's of a type not known yet, the one
-   * it is bounded by (`type Mode in U`); undefined for any other type.
+   * What `type` is known to meet by what it is (§8.1, §8.2), its own shapes aside: a type
+   * parameter's declared union and traits, an associated type's or a field's of a type not known
+   * yet, an `any` type's traits; unconstrained for a known type, which meets what its witnesses
+   * make it (types/traits/conditions/known.ts `knownBoundsOf`). Every set question reads it.
    */
-  readonly memberUnionOf: (type: Type) => Type | undefined;
+  readonly knownOf: (type: Type) => Condition;
   /**
    * What a type parameter, or a call's variable inferring one, standing for a mark or a sendability
    * qualifies functions by (../properties/qualifiers.ts): the order its bounds agree and join by;
@@ -104,11 +104,6 @@ export interface TypeRules {
   readonly awaitedOf: (type: Type) => AwaitedType | undefined;
   /** What a value of `type` is built from, its type arguments substituted (Rule 8). */
   readonly partsOf: (type: NominalType) => NominalParts;
-  /**
-   * The constraints after `is` on the type parameter `type` stands for, `Self` it; none for any
-   * other.
-   */
-  readonly constraintsOf: (type: TypeParameterType | VariableType) => readonly TraitBound[];
   /**
    * The type every reduction of `type`, a computed type not reduced yet, is below (Rule 1):
    * `String` for a struct's keys; undefined where none is known.

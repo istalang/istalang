@@ -12,6 +12,7 @@
  *   as `Never` when negative.
  */
 
+import { upperBoundOf } from '../conditions/reading/guarantees.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import { mustHold } from '../type/answers.ts';
 import { isComputed, unfoldRecursive } from '../type/computed-types.ts';
@@ -152,11 +153,7 @@ export class NaiveTwin {
 
   #boundOf(atom: Type): Type | undefined {
     if (atom.kind === 'parameter') {
-      const constraints = this.#rules.constraintsOf(atom);
-      return (
-        this.#rules.memberUnionOf(atom) ??
-        (constraints.length > 0 ? { kind: 'any', constraints } : undefined)
-      );
+      return upperBoundOf(this.#rules.knownOf(atom));
     }
     return isComputed(atom) ? this.#rules.boundOf(atom) : undefined;
   }

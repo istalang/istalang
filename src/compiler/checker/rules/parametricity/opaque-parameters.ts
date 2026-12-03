@@ -38,7 +38,6 @@ type Reader = FlowChecker &
     CheckerContext,
     | 'annotations'
     | 'bodyOf'
-    | 'constraintsOf'
     | 'defaultsOf'
     | 'disposalOf'
     | 'externHeldOf'
@@ -46,7 +45,7 @@ type Reader = FlowChecker &
     | 'inputs'
     | 'json'
     | 'languageFunctions'
-    | 'memberUnionOf'
+    | 'conditionOf'
     | 'moduleOf'
     | 'parametersOf'
     | 'resultOf'

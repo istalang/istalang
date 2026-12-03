@@ -1,7 +1,7 @@
 /**
  * The associated type a type has by name (§5.2): on a known type, that type's own, an alias
  * substituted for the type's arguments; on a type not known yet, the opaque type naming it, which
- * meets what its requirements' bounds say (known-constraints.ts). One whose body is no type `match`
+ * meets what its requirements' bounds say (conditions/known.ts). One whose body is no type `match`
  * and reaches itself again while expanded can't be a type (§5.2): it and every one on the cycle
  * back to it is the error type carrying it, where it would otherwise expand without end, however it
  * is reached (types/parts/substitution.ts), which each instantiation reaching it reports
@@ -15,13 +15,14 @@ import type {
 } from '../../../syntax/declarations/associated-types.ts';
 import { nameDeclaredBy } from '../../../syntax/declarations/associated-types.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import { unionStoodFor } from '../conditions/reading/guarantees.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import { aliasedAs } from '../type/alias-uses.ts';
 import { isMatchAlias } from '../type/computed-types.ts';
 import type { Type } from '../type/index.ts';
 import { errorType, isPrimitive } from '../type/primitives.ts';
 import { aliasAtArguments } from '../written/matches/type-match.ts';
-import { associatedDeclarationsOn } from './known-constraints.ts';
+import { associatedDeclarationsOn } from './conditions/known.ts';
 
 /**
  * The associated type `name` of `of` (§5.2): a known nominal type's own, its declaration's alias
@@ -41,7 +42,7 @@ export function associatedTypeOf(
   }
   const declared = associatedDeclarationOf(checker, of, name);
   if (declared === undefined) {
-    return checker.typeRules.memberUnionOf(of)?.kind === 'error' ? errorType : undefined;
+    return unionStoodFor(of, checker.typeRules)?.kind === 'error' ? errorType : undefined;
   }
   if (of.kind !== 'nominal' || declared.kind !== 'AssociatedType') {
     return { kind: 'associated', of, name };

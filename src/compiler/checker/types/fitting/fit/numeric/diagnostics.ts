@@ -23,7 +23,7 @@ export function numericDiagnostic(
 
 /** Why an otherwise numeric destination cannot construct the producer. */
 export function numericMisfit(
-  rules: NumericRules & Pick<TypeRules, 'memberUnionOf'>,
+  rules: NumericRules & Pick<TypeRules, 'knownOf'>,
   arg: TypedProducer,
   expected: Type,
   at: AnchoredSpan,

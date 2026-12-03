@@ -52,9 +52,9 @@ import type { FieldsNode } from '../../../syntax/types/conditions.ts';
 import { unparenthesizedType } from '../../../syntax/types/readings.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { recursiveOf } from '../../types/algebra/recursion/index.ts';
+import { guaranteedBy } from '../../types/conditions/reading/guarantees.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
-import { substituteStructConstraint } from '../../types/parts/struct-constraint.ts';
 import { type Substitution, substitute, substitutionFor } from '../../types/parts/substitution.ts';
 import { errorIn, mapChildren } from '../../types/parts/type-parts.ts';
 import { selfHoldingField } from '../../types/properties/finiteness.ts';
@@ -69,6 +69,7 @@ import type {
   CasePatternForm,
   TypeMatchForm,
 } from '../../types/written/matches/type-match.ts';
+import { substituteStructConstraint } from './struct-constraint.ts';
 import { matchCase } from './type-match-patterns.ts';
 
 /** A use of a type `match` alias, by its declaration and arguments. */
@@ -459,11 +460,8 @@ function mayBecomeUnion(checker: CheckerContext, type: Type): boolean {
   if (type.memberOf !== undefined || declaration === undefined) {
     return type.memberOf === undefined;
   }
-  return (
-    !declaration.isPack &&
-    checker.memberUnionOf(declaration) === undefined &&
-    checker.structConstraintsOf(declaration).length === 0
-  );
+  const { memberOf, shape } = guaranteedBy(checker.conditionOf(declaration));
+  return !declaration.isPack && memberOf === undefined && shape === undefined;
 }
 
 /**

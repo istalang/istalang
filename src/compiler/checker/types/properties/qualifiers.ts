@@ -14,6 +14,7 @@ import {
 } from '../../../../foundation/language/well-known/marks.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import { memberUnionOf } from '../conditions/reading/guarantees.ts';
 import type { Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
 import { markOrder, type QualifierParameter, sendabilityOrder } from '../type/mark-orders.ts';
@@ -21,14 +22,14 @@ import { markOrder, type QualifierParameter, sendabilityOrder } from '../type/ma
 const marks: readonly Mark[] = ['simple', ...persistences];
 
 /**
- * What `parameter` qualifies functions by, read from its union (`memberUnionOf`); undefined for any
- * other parameter.
+ * What `parameter` qualifies functions by, read from the union its condition ranges over; undefined
+ * for any other parameter.
  */
 export function qualifierParameterOf(
-  checker: Pick<CheckerContext, 'memberUnionOf'>,
+  checker: Pick<CheckerContext, 'conditionOf'>,
   parameter: TypeBinder,
 ): QualifierParameter | undefined {
-  const union = checker.memberUnionOf(parameter);
+  const union = memberUnionOf(checker.conditionOf(parameter));
   const members = union === undefined ? [] : literalsOf(union);
   if (members === undefined || members.length === 0) {
     return undefined;

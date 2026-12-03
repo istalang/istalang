@@ -12,7 +12,7 @@
  *
  * An associated type asked for with nothing under way is an entry too, keyed by its owner's spelled
  * key, so what expanding it reads is logged like any entry's reads and an edit changing it is seen.
- * One under way expands as its expansion stands (types/traits/known-constraints.ts), never kept.
+ * One under way expands as its expansion stands (types/traits/conditions/known.ts), never kept.
  * Reached again while it expands, it is the error type, as an alias reached again is.
  *
  * The instantiation a type meets in an `any` constraint's place, and those a type may meet, are
@@ -35,8 +35,9 @@ import {
 import { membership } from '../../resolution/conformance/trait-objects.ts';
 import { goalKey } from '../../resolution/conformance/witnesses/witness-outcomes.ts';
 import { TypeMatchReductions } from '../../resolution/type-matches/type-matches.ts';
-import { anyOf, differenceOf, meetOfAll, unionOf } from '../../types/algebra/index.ts';
+import { differenceOf, unionOf } from '../../types/algebra/index.ts';
 import { algebraTables } from '../../types/algebra/questions.ts';
+import { typesNamedBy, upperBoundOf } from '../../types/conditions/reading/guarantees.ts';
 import type { Fitting } from '../../types/fitting/fit/index.ts';
 import type {
   MetInstantiation,
@@ -50,24 +51,17 @@ import { sameOptionalType } from '../../types/parts/spellings.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';
 import { programQualifiers } from '../../types/properties/kind-entries.ts';
 import { associatedTypeOf, type Expansion } from '../../types/traits/associated-types.ts';
-import { traitsImply } from '../../types/traits/constraint-implication.ts';
+import { knownBoundsOf, knownOf } from '../../types/traits/conditions/known.ts';
 import { requiredTypes } from '../../types/traits/constraints/required-members.ts';
 import { fieldTypeOf, keysOf } from '../../types/traits/fields/field-types.ts';
 import { mappedTypeOf } from '../../types/traits/fields/mapped-fields.ts';
 import { isKeyWithin, keyMembers } from '../../types/traits/fields/struct-keys.ts';
-import { entryRules } from '../../types/traits/known-constraints.ts';
-import { associatedMemberUnion } from '../../types/traits/member-bounds.ts';
+import { traitsImply } from '../../types/traits/trait-implication.ts';
 import { type FieldOfType, type KeysType, unfolded } from '../../types/type/computed-types.ts';
 import { nominalPartsOf } from '../../types/type/fields/field-projections.ts';
-import { typesNamedBy } from '../../types/type/fields/struct-constraint-model.ts';
 import { functionType } from '../../types/type/functions/function-types.ts';
 import { futuresOf } from '../../types/type/functions/futures.ts';
-import {
-  standingTypeParameterOf,
-  type TraitBound,
-  type Type,
-  type VariedDeclaration,
-} from '../../types/type/index.ts';
+import type { TraitBound, Type, VariedDeclaration } from '../../types/type/index.ts';
 import { literalType } from '../../types/type/literals.ts';
 import { errorType, stringType } from '../../types/type/primitives.ts';
 import { knownKeys, type TypeRules } from '../../types/type/type-rules.ts';
@@ -141,7 +135,6 @@ export function programTypeRules(
     matchType: (declaration, typeArguments) =>
       withEmptied(associating, () => reductions.reduce(declaration, typeArguments)),
     isKeyOf: (key, of) => isKeyOf(checker, key, of),
-    memberUnionOf: (type) => memberUnionOf(checker, type),
     qualifierOf: programQualifiers(checker),
     awaitedOf: futures.awaitedOf,
     // Reached again while derived, through a union its own types build (a trait's `any` member),
@@ -215,38 +208,14 @@ function isKeyOf(checker: CheckerContext, key: Type, of: Type): boolean {
   return keys !== undefined && isKeyWithin(checker, key, keys);
 }
 
-/**
- * The union `type` stands for one member of (`TypeRules.memberUnionOf`): only a member parameter,
- * its variable, and an associated type its bound makes one stand so; no other type, a meet or a
- * difference over one among them, is one member itself.
- */
-function memberUnionOf(checker: CheckerContext, type: Type): Type | undefined {
-  switch (type.kind) {
-    case 'associated':
-      return associatedMemberUnion(checker, type);
-    case 'parameter':
-    case 'variable': {
-      const parameter = standingTypeParameterOf(type);
-      return (
-        type.memberOf ?? (parameter === undefined ? undefined : checker.memberUnionOf(parameter))
-      );
-    }
-    default:
-      return undefined;
-  }
-}
-
 /** What the algebra reads of `checker`'s declarations (types/type/type-rules.ts). */
 function algebraSeams(
   checker: CheckerContext,
-): Pick<TypeRules, 'meets' | 'partsOf' | 'constraintsOf' | 'boundOf' | 'traitImplies'> {
+): Pick<TypeRules, 'meets' | 'partsOf' | 'knownOf' | 'boundOf' | 'traitImplies'> {
   return {
     meets: (type, target) => membership(checker, type, target),
     partsOf: (type) => nominalPartsOf(checker, type),
-    constraintsOf: (type) => {
-      const parameter = standingTypeParameterOf(type);
-      return parameter === undefined ? [] : checker.constraintsOf(parameter);
-    },
+    knownOf: (type) => knownBoundsOf(checker, type),
     // A struct's keys are its field names, its field what its entries say; no other computed
     // type's bound is known yet.
     boundOf: (type) => {
@@ -274,26 +243,19 @@ function keysBound(checker: CheckerContext, type: KeysType): Type {
 
 /**
  * What the field of a struct not known yet, `S[K]`, may be (proposal 21 design 1.2): for each key
- * `K` may be, what the struct constraints' entries say of that field, its exact type or the `any`
- * type of the traits it meets; undefined where they say neither of some key's field.
+ * `K` may be, the bound of what its entry asks (`upperBoundOf`); undefined where some key's entry
+ * bounds nothing.
  */
 function fieldBound(checker: CheckerContext, type: FieldOfType): Type | undefined {
-  const rules = checker.typeRules;
   const bounds: Type[] = [];
   for (const key of keyMembers(checker, type.key)) {
-    const each = entryRules(checker, { ...type, key }).flatMap((rule): readonly Type[] => {
-      if (rule.kind === 'type') {
-        return [rule.type];
-      }
-      const traits = checker.entryTraitsOf(rule);
-      return traits.length === 0 ? [] : [anyOf(traits, rules)];
-    });
-    if (each.length === 0) {
+    const bound = upperBoundOf(knownOf(checker, { ...type, key }));
+    if (bound === undefined) {
       return undefined;
     }
-    bounds.push(meetOfAll(each, rules));
+    bounds.push(bound);
   }
-  return unionOf(bounds, rules);
+  return unionOf(bounds, checker.typeRules);
 }
 
 /**
@@ -379,7 +341,7 @@ function partsOf(
     | 'moduleOf'
     | 'kindOf'
     | 'wellKnownType'
-    | 'associatedBoundsOf'
+    | 'conditionOf'
   >,
   declaration: DerivedDeclaration,
 ): readonly HeldPart[] {

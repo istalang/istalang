@@ -21,6 +21,7 @@
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
+import { unionStoodFor } from '../conditions/reading/guarantees.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
 import { type Substitution, substitute } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
@@ -147,7 +148,8 @@ export class CallVariables {
       const variable = key.kind === 'Variable' ? key : variableAt(key, site);
       this.#inferred.set(variable, key);
       this.#renaming.set(key, variableType(variable));
-      const union = key.kind === 'Variable' ? undefined : fitting.memberUnionOf(parameterType(key));
+      const union =
+        key.kind === 'Variable' ? undefined : unionStoodFor(parameterType(key), fitting);
       if (union !== undefined && key.kind !== 'Variable') {
         unions.set(key, union);
       }

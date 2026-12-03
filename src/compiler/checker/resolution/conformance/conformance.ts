@@ -84,7 +84,7 @@ import { boundWitnesses, parameterBounds } from './parameter-bounds.ts';
 import { admitting } from './settling/admits.ts';
 import { kindsSettledAt } from './settling/kind-settling.ts';
 import { associatedShortfall } from './shortfalls/associated-types.ts';
-import { type Meets, meetsStructModel } from './shortfalls/index.ts';
+import { type Meets, meetsShape } from './shortfalls/index.ts';
 import { type MembersMeeting, membersRequirementFor, membersShortfall } from './union-traits.ts';
 import {
   chooseFieldGetter,
@@ -157,7 +157,7 @@ function searchGoalsAt(site: UseSite, search: Search): ArgumentGoals {
       const meeting = { site, type, constraint };
       return search.goals.witnessesReported(meetingKey(meeting), () => conform(meeting, search));
     },
-    structMet: (type, model) => meetsStructModel(site, type, model, silentMeets(site, search)),
+    structMet: (type, shape) => meetsShape(site, type, shape, silentMeets(site, search)),
     unmet: () => (search.endless === undefined ? 'failed' : 'endless'),
   };
 }
@@ -210,7 +210,7 @@ export const rootSearches: RootGoals = {
     const witnesses = search.goals.witnesses(meetingKey(meeting), () => conform(meeting, search));
     return isFailure(witnesses) ? undefined : witnesses;
   },
-  structMet: (site, { type, model }) => meetsStructModel(site, type, model, silentMeets(site)),
+  structMet: (site, { type, shape }) => meetsShape(site, type, shape, silentMeets(site)),
 };
 
 /**
@@ -282,7 +282,7 @@ function candidateBoundGoals(site: UseSite, search: Search): ArgumentGoals {
       const find = () => conform(meeting, deeper(search));
       return search.goals.witnessesUnlessRunning(meetingKey(meeting), find);
     },
-    structMet: (type, model) => meetsStructModel(quiet, type, model, silentMeets(site, search)),
+    structMet: (type, shape) => meetsShape(quiet, type, shape, silentMeets(site, search)),
     unmet: () => 'failed',
   };
 }

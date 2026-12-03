@@ -27,7 +27,7 @@ import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import type { RootGoals, StructGoal, TraitGoal } from '../../../contexts/goals.ts';
 import { searchSite, type UseSite } from '../../../contexts/use-site.ts';
 import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
-import type { StructConstraintModel } from '../../../types/type/fields/struct-constraint-model.ts';
+import type { Shape } from '../../../types/type/conditions.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { type Failure, goalKey } from './witness-outcomes.ts';
 
@@ -46,7 +46,7 @@ export function programRootGoals(checker: CheckerContext, searches: RootGoals): 
     name: 'root struct goals',
     search: searches.structMet,
     meetsNothing: false,
-    keyOf: ({ type, model }: StructGoal) => goalKey(typeKeys, type, model, key),
+    keyOf: ({ type, shape }: StructGoal) => goalKey(typeKeys, type, shape, key),
   });
   return {
     witnesses: (site, goal) => traits.found(site, goal),
@@ -59,7 +59,7 @@ export interface ArgumentGoals {
   /** Where the goals are asked, which an unmet member union reports at. */
   readonly site: UseSite;
   readonly witnesses: (type: Type, constraint: TraitBound) => readonly ResolvedCall[] | Failure;
-  readonly structMet: (type: Type, model: StructConstraintModel) => boolean;
+  readonly structMet: (type: Type, shape: Shape) => boolean;
   /** What a bound with no witness, a member union or struct constraint, fails as when unmet. */
   readonly unmet: () => Failure;
 }
@@ -71,7 +71,7 @@ export function rootGoalsAt(site: UseSite): ArgumentGoals {
     site,
     witnesses: (type, constraint) =>
       rootGoals.witnesses(site, { type, constraint, onValues: false }) ?? 'failed',
-    structMet: (type, model) => rootGoals.structMet(site, { type, model }),
+    structMet: (type, shape) => rootGoals.structMet(site, { type, shape }),
     unmet: () => 'failed',
   };
 }

@@ -16,6 +16,7 @@
 
 import { type TypeParameters, typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import { anyOf } from '../algebra/index.ts';
+import { unionStoodFor } from '../conditions/reading/guarantees.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { aliasedAs, mappedAsWritten } from '../type/alias-uses.ts';
 import type { ComputedType, MappedParts, RecursiveType } from '../type/computed-types.ts';
@@ -159,7 +160,7 @@ function asWritten<Substituted extends Type>(
 /** A member operand still names its instantiated bound after inference replaces it with a literal. */
 function substituteSpelling(part: Type, substitution: Substitution, rules: TypeRules): Type {
   const actual = substitute(part, substitution, rules);
-  const bound = part.alias === undefined ? rules.memberUnionOf(part) : undefined;
+  const bound = part.alias === undefined ? unionStoodFor(part, rules) : undefined;
   if (bound === undefined) {
     return actual;
   }

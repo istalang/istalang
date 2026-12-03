@@ -11,72 +11,80 @@
  *   gives its declaration's parameter constraints and member union, substituted for the arguments
  *   written beside it. A nominal type, an alias, an `any` constraint's trait and a struct case's
  *   entries are all written as named types, so one walk finds them.
- * - Standing at several member parameters, it is one member of all their unions.
+ * - Standing at several member parameters, it is one member of all their unions, as conditions
+ *   joined meet their unions (types/conditions/condition.ts).
  * - An alias's body adds nothing: it is checked against the alias's own constraints (5101), so
  *   they entail what the body would imply.
  */
 
-import type { ModuleId } from '../../../../program/module-ids.ts';
-import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
-import { isGenericDeclaration, typeParametersOf } from '../../../../syntax/declarations/binders.ts';
-import type { SyntaxNode, SyntaxTree } from '../../../../syntax/tree/index.ts';
-import { nodesUnder, parentOf } from '../../../../syntax/tree/traversal.ts';
-import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';
-import type { CheckerContext } from '../../../contexts/context.ts';
-import { meetOfAll } from '../../../types/algebra/index.ts';
-import { substituteStructConstraint } from '../../../types/parts/struct-constraint.ts';
+import type { ModuleId } from '../../../../../program/module-ids.ts';
+import type { TypeBinder } from '../../../../../syntax/declarations/binders.ts';
 import {
-  substitute,
-  substituteConstraint,
-  substitutionFor,
-} from '../../../types/parts/substitution.ts';
-import type {
-  ConstraintSet,
-  TypeBounds,
-} from '../../../types/type/fields/struct-constraint-model.ts';
-import { parameterType, type Type } from '../../../types/type/index.ts';
-import { namedPathOf, namesBare } from '../../../types/written/names/named-paths.ts';
+  isGenericDeclaration,
+  typeParametersOf,
+} from '../../../../../syntax/declarations/binders.ts';
+import type { SyntaxNode, SyntaxTree } from '../../../../../syntax/tree/index.ts';
+import { nodesUnder, parentOf } from '../../../../../syntax/tree/traversal.ts';
+import type { NamedType, TypeNode } from '../../../../../syntax/types/index.ts';
+import type { CheckerContext } from '../../../../contexts/context.ts';
+import {
+  conditionOf,
+  substituteCondition,
+  unconstrained,
+} from '../../../../types/conditions/condition.ts';
+import { substitutionFor } from '../../../../types/parts/substitution.ts';
+import type { Condition } from '../../../../types/type/conditions.ts';
+import { parameterType } from '../../../../types/type/index.ts';
+import { namedPathOf, namesBare } from '../../../../types/written/names/named-paths.ts';
+import type { ResolvedParts } from './resolve.ts';
 
-/** The bounds `parameter`, an `infer` variable, carries from where it stands; else none. */
-export function impliedBounds(
+/** What `parameter`, an `infer` variable, carries from where it stands; else nothing. */
+export function impliedCondition(
   checker: CheckerContext,
   module: ModuleId,
   parameter: TypeBinder,
-): TypeBounds {
+  parts: ResolvedParts,
+): Condition {
   const tree = checker.inputs.treeOf(module);
   const pattern = casePatternOf(tree, parameter);
-  const each = (pattern === undefined ? [] : nodesUnder(tree, pattern)).map((node) =>
-    node.kind === 'NamedType' ? boundsAt(checker, module, node, parameter) : nothing,
+  if (pattern === undefined) {
+    return unconstrained;
+  }
+  return conditionOf(
+    nodesUnder(tree, pattern).flatMap((node) =>
+      node.kind === 'NamedType'
+        ? [
+            {
+              kind: 'condition' as const,
+              condition: conditionAt({ checker, module, parameter, parts }, node),
+            },
+          ]
+        : [],
+    ),
+    checker.typeRules,
   );
-  const unions = each.flatMap(({ memberOf }) => memberOf);
-  return {
-    traits: each.flatMap(({ traits }) => traits),
-    structs: each.flatMap(({ structs }) => structs),
-    memberOf: unions.length === 0 ? undefined : meetOfAll(unions, checker.typeRules),
-  };
 }
 
-/** What one place bounds a variable by: a union per member parameter it stands at there. */
-interface PlacedBounds extends ConstraintSet {
-  readonly memberOf: readonly Type[];
+/** Where an `infer` variable stands, and which parts of the conditions there it reads. */
+interface Standing {
+  readonly checker: CheckerContext;
+  readonly module: ModuleId;
+  readonly parameter: TypeBinder;
+  readonly parts: ResolvedParts;
 }
 
-const nothing: PlacedBounds = { traits: [], structs: [], memberOf: [] };
-
-/** What `node` bounds `parameter` by where it is written as one of `node`'s arguments. */
-function boundsAt(
-  checker: CheckerContext,
-  module: ModuleId,
-  node: NamedType,
-  parameter: TypeBinder,
-): PlacedBounds {
+/**
+ * What `node` asks of `parameter` where it is written as one of `node`'s arguments: the condition
+ * of each of its declaration's parameters it stands at, substituted for the arguments written.
+ */
+function conditionAt({ checker, module, parameter, parts }: Standing, node: NamedType): Condition {
   const stands = (argument: TypeNode | undefined) =>
     standsFor(checker, module, argument, parameter);
   const declaration = node.typeArguments.some(stands)
     ? constrainedBy(checker, module, node)
     : undefined;
   if (declaration === undefined) {
-    return nothing;
+    return unconstrained;
   }
   const written = node.typeArguments.map((argument) =>
     stands(argument) ? parameterType(parameter) : checker.resolveType(module, argument),
@@ -86,22 +94,17 @@ function boundsAt(
   const standing = typeParametersOf(declaration.typeParameters).filter((_, index) =>
     stands(node.typeArguments[index]),
   );
-  return {
-    traits: standing.flatMap((declared) =>
-      checker
-        .constraintsOf(declared)
-        .map((constraint) => substituteConstraint(constraint, substitution, rules)),
-    ),
-    structs: standing.flatMap((declared) =>
-      checker
-        .structConstraintsOf(declared)
-        .map((struct) => substituteStructConstraint(struct, substitution, rules)),
-    ),
-    memberOf: standing.flatMap((declared) => {
-      const union = checker.memberUnionOf(declared);
-      return union === undefined ? [] : [substitute(union, substitution, rules)];
-    }),
-  };
+  return conditionOf(
+    standing.map((declared) => ({
+      kind: 'condition' as const,
+      condition: substituteCondition(
+        parts === 'whole' ? checker.conditionOf(declared) : checker.shapelessConditionOf(declared),
+        substitution,
+        rules,
+      ),
+    })),
+    rules,
+  );
 }
 
 /** The pattern of the case whose pattern declares `parameter`; undefined elsewhere. */

@@ -1,7 +1,7 @@
 /** Conformance’s root goals: what the program’s checker asks a trait or a struct constraint to meet. */
 
 import type { ResolvedCall } from '../surface/calls/resolved-call.ts';
-import type { StructConstraintModel } from '../types/type/fields/struct-constraint-model.ts';
+import type { Shape } from '../types/type/conditions.ts';
 import type { TraitBound, Type } from '../types/type/index.ts';
 import type { UseSite } from './use-site.ts';
 
@@ -13,13 +13,10 @@ export interface TraitGoal {
   readonly onValues: boolean;
 }
 
-/**
- * A struct goal asked at the root of a witness search: `type` meeting the struct constraint
- * `model`.
- */
+/** A shape goal asked at the root of a witness search: `type` meeting `shape`. */
 export interface StructGoal {
   readonly type: Type;
-  readonly model: StructConstraintModel;
+  readonly shape: Shape;
 }
 
 /**

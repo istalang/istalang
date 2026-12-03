@@ -10,7 +10,7 @@ import type { TraitDeclaration } from '../../../../syntax/declarations/type-decl
 import type { FieldDeclaration } from '../../../../syntax/types/structs.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { substitute } from '../../parts/substitution.ts';
-import type { TypeBounds } from '../../type/fields/struct-constraint-model.ts';
+import type { Condition } from '../../type/conditions.ts';
 import type { FunctionType, TraitBound, Type } from '../../type/index.ts';
 import { constraintSubstitution, requiredFunctions, requirementType } from './index.ts';
 
@@ -22,27 +22,27 @@ export function requiredFields(trait: TraitDeclaration): readonly FieldDeclarati
 /**
  * What a trait's requirements hold (§8.2), in its own parameters and `Self`: each required
  * function, as the function type a call through the trait makes with the bounds of its own type
- * parameters, each required field's type, and each required associated type's bounds. The one list
- * of a trait's parts its readers walk.
+ * parameters, each required field's type, and each required associated type's condition. The one
+ * list of a trait's parts its readers walk.
  */
 export interface RequirementParts {
   readonly functions: readonly {
     readonly type: FunctionType;
-    readonly ownBounds: readonly TypeBounds[];
+    readonly ownBounds: readonly Condition[];
   }[];
   readonly fields: readonly Type[];
-  readonly associated: readonly TypeBounds[];
+  readonly associated: readonly Condition[];
 }
 
 /**
  * What `trait`'s requirements are, in its own parameters and `Self`: each required function's type,
  * as a call through the trait makes it, beside its declaration, each required field's type, and
- * each required associated type's bounds. The one list variance and `RequirementParts` walk.
+ * each required associated type's condition. The one list variance and `RequirementParts` walk.
  */
 export function requiredTypes(
   checker: Pick<
     CheckerContext,
-    'associatedBoundsOf' | 'kindOf' | 'moduleOf' | 'parametersOf' | 'resolveType' | 'resultOf'
+    'conditionOf' | 'kindOf' | 'moduleOf' | 'parametersOf' | 'resolveType' | 'resultOf'
   >,
   trait: TraitDeclaration,
 ): {
@@ -51,7 +51,7 @@ export function requiredTypes(
     readonly type: FunctionType;
   }[];
   readonly fields: readonly Type[];
-  readonly associated: readonly TypeBounds[];
+  readonly associated: readonly Condition[];
 } {
   return {
     functions: requiredFunctions(trait).map((declaration) => ({
@@ -59,7 +59,7 @@ export function requiredTypes(
       type: requirementType(checker, declaration),
     })),
     fields: requiredFields(trait).map((field) => declaredFieldType(checker, trait, field)),
-    associated: requiredAssociatedTypes(trait).map((each) => checker.associatedBoundsOf(each)),
+    associated: requiredAssociatedTypes(trait).map((each) => checker.conditionOf(each.binder)),
   };
 }
 
@@ -67,15 +67,7 @@ export function requiredTypes(
 export function requirementParts(
   checker: Pick<
     CheckerContext,
-    | 'associatedBoundsOf'
-    | 'constraintsOf'
-    | 'kindOf'
-    | 'memberUnionOf'
-    | 'moduleOf'
-    | 'parametersOf'
-    | 'resolveType'
-    | 'resultOf'
-    | 'structConstraintsOf'
+    'conditionOf' | 'kindOf' | 'moduleOf' | 'parametersOf' | 'resolveType' | 'resultOf'
   >,
   trait: TraitDeclaration,
 ): RequirementParts {
@@ -83,11 +75,9 @@ export function requirementParts(
   return {
     functions: functions.map(({ declaration, type }) => ({
       type,
-      ownBounds: typeParametersOf(declaration.typeParameters).map((own) => ({
-        traits: checker.constraintsOf(own),
-        structs: checker.structConstraintsOf(own),
-        memberOf: checker.memberUnionOf(own),
-      })),
+      ownBounds: typeParametersOf(declaration.typeParameters).map((own) =>
+        checker.conditionOf(own),
+      ),
     })),
     fields,
     associated,

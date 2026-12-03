@@ -23,6 +23,7 @@ import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Checker } from '../../check.ts';
+import { guaranteedBy } from '../../types/conditions/reading/guarantees.ts';
 import { sameConstraint } from '../../types/identity/identity.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import {
@@ -216,9 +217,9 @@ function givenWitness(
   if (given === undefined) {
     return undefined;
   }
-  const position = program.typeRules
-    .constraintsOf(parameterType(on))
-    .findIndex((each) => sameConstraint(each, constraint));
+  const position = guaranteedBy(program.typeRules.knownOf(parameterType(on))).traits.findIndex(
+    (each) => sameConstraint(each, constraint),
+  );
   return position === -1
     ? unreachable(`'${on.name.text}' has no constraint ${constraintText(constraint)}.`)
     : given[position]?.[member];

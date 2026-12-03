@@ -19,6 +19,7 @@ import type {
 } from '../../../../syntax/declarations/type-declarations.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../../syntax/tree/index.ts';
 import { parentOf } from '../../../../syntax/tree/traversal.ts';
+import { writtenPattern, writtenShape } from '../../../../syntax/types/conditions.ts';
 import type { TypeCase } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import {
@@ -35,7 +36,6 @@ import type {
 } from '../../type/fields/struct-constraint-model.ts';
 import type { NominalEntity, NominalType, Type } from '../../type/index.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
-import { writtenPattern, writtenShape } from '../written-conditions.ts';
 
 /** A type `match`'s subject and cases, its declaration's parameters open. */
 export interface TypeMatchForm {

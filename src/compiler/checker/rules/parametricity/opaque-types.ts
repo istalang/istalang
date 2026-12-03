@@ -17,16 +17,16 @@ import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import { guaranteedBy } from '../../types/conditions/reading/guarantees.ts';
 import { standsForOneMember } from '../../types/fitting/member-arguments.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { foldValue, laidOutView } from '../../types/properties/value-walk.ts';
 import type { NominalType, ParameterKey, Type } from '../../types/type/index.ts';
 import { wellKnownArguments } from '../../types/type/well-known.ts';
-import { writtenBounds } from '../../types/written/written-conditions.ts';
 
 export type TypeReader = Pick<
   CheckerContext,
-  'constraintsOf' | 'fieldsOf' | 'memberUnionOf' | 'sharedValueOf' | 'variantsOf' | 'wellKnownType'
+  'conditionOf' | 'fieldsOf' | 'sharedValueOf' | 'variantsOf' | 'wellKnownType'
 >;
 
 /**
@@ -85,18 +85,20 @@ function atConstrained(checker: TypeReader, type: NominalType, parameter: TypeBi
  * constrained, a mark's (`in`) or a pack, or another of `own`'s constraints names it.
  */
 export function isConstrained(
-  checker: Pick<CheckerContext, 'constraintsOf' | 'memberUnionOf'>,
+  checker: Pick<CheckerContext, 'conditionOf'>,
   own: readonly TypeBinder[],
   parameter: TypeBinder,
 ): boolean {
+  const { traits, shape } = guaranteedBy(checker.conditionOf(parameter));
   return (
     parameter.isPack ||
     standsForOneMember(parameter, checker) ||
-    writtenBounds(parameter.condition).length > 0 ||
+    traits.length > 0 ||
+    shape !== undefined ||
     own.some((other) =>
-      checker
-        .constraintsOf(other)
-        .some(({ arguments: types }) => types.some((type) => names(type, parameter))),
+      guaranteedBy(checker.conditionOf(other)).traits.some(({ arguments: types }) =>
+        types.some((type) => names(type, parameter)),
+      ),
     )
   );
 }

@@ -10,6 +10,7 @@
 
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { FieldHeader, FieldLoopHeader } from '../../../syntax/expressions/collections.ts';
+import { writtenMemberOf } from '../../../syntax/types/conditions.ts';
 import type { BodyContext, CheckedPasses } from '../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { FieldPassType } from '../../contexts/passes/passes.ts';
@@ -22,7 +23,6 @@ import { keyParameter, type Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../types/type/primitives.ts';
 import { tupleType } from '../../types/type/tuples.ts';
 import { keyedFieldType, knownKeys } from '../../types/type/type-rules.ts';
-import { writtenMemberOf } from '../../types/written/written-conditions.ts';
 import { declareTargets } from '../patterns/targets.ts';
 
 /** The passes over the fields `header` visits, which this checks. */

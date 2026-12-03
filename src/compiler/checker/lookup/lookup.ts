@@ -21,8 +21,8 @@ import { valuedMember } from '../resolution/choosing/members/member-clashes.ts';
 import { membersNamed, methodsNamed } from '../resolution/choosing/members/member-meaning.ts';
 import type { Denotation, JoinedBody, LookupQueries } from '../surface/denotation.ts';
 import { heldTypes } from '../types/properties/value-walk.ts';
+import { knownTraitsOf } from '../types/traits/conditions/known.ts';
 import { isSimpleKindBound } from '../types/traits/derived/data-kind.ts';
-import { knownConstraints } from '../types/traits/known-constraints.ts';
 import type { TraitBound, Type } from '../types/type/index.ts';
 import { readsThroughConstraints } from '../types/type/value-guarantees.ts';
 import { denotationsOf } from './denotations/index.ts';
@@ -97,7 +97,7 @@ export class Lookup implements LookupQueries {
       return [];
     }
     // Simple is never written (proposal 8, Rule 2), so neither is it shown.
-    return knownConstraints(this.#checker, type).filter(
+    return knownTraitsOf(this.#checker, type).filter(
       (each) => !isSimpleKindBound(this.#checker, each),
     );
   }

@@ -53,7 +53,7 @@ export function fillingOf(
     return { kind: 'fills', type: given };
   }
   const memberOf = (type: Type) =>
-    [type, baseOf(type)].find((each) => isOneMember(union, each, fitting.memberUnionOf));
+    [type, baseOf(type)].find((each) => isOneMember(union, each, fitting));
   const members = membersOf(given).map(memberOf);
   const [only] = members;
   if (members.length === 1 || only === undefined) {

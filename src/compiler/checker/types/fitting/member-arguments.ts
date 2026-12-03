@@ -13,30 +13,25 @@ import { declaredFunctionName } from '../../../syntax/declarations/field-default
 import type { Declaration } from '../../../syntax/declarations/index.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import { parentOf } from '../../../syntax/tree/traversal.ts';
+import { writtenMemberOf } from '../../../syntax/types/conditions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { memberUnionOf, unionStoodFor } from '../conditions/reading/guarantees.ts';
 import { hasMember } from '../identity/identity.ts';
 import { isSimpleMark, standsForOneKind } from '../marks/marks.ts';
 import { typeText } from '../text/type-text.ts';
 import type { Type, TypeParameterType, VariableType } from '../type/index.ts';
 import { membersOf, standingTypeParameterOf } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
-import { writtenMemberOf } from '../written/written-conditions.ts';
 
 /** Whether `type` stands for one member of `union`, as a member parameter's argument must. */
-export function isOneMember(
-  union: Type,
-  type: Type,
-  memberUnionOf: TypeRules['memberUnionOf'],
-): boolean {
+export function isOneMember(union: Type, type: Type, rules: Pick<TypeRules, 'knownOf'>): boolean {
   if (hasMember(union, type)) {
     return true;
   }
-  const own = memberUnionOf(type);
-  return (
-    own !== undefined && membersOf(own).every((member) => isOneMember(union, member, memberUnionOf))
-  );
+  const own = unionStoodFor(type, rules);
+  return own !== undefined && membersOf(own).every((member) => isOneMember(union, member, rules));
 }
 
 /**
@@ -57,7 +52,7 @@ export function standsForMember(
   if (argument.kind === 'error' || union === undefined) {
     return true;
   }
-  if (isOneMember(union, argument, checker.fitting.memberUnionOf)) {
+  if (isOneMember(union, argument, checker.fitting)) {
     return true;
   }
   site.report((at) =>
@@ -154,10 +149,8 @@ export function namesOneType(type: Type, reader: MemberUnionReader): boolean {
   );
 }
 
-/** What says the union a type parameter stands for one member of: the checker's `memberUnionOf`. */
-export interface MemberUnionReader {
-  readonly memberUnionOf: (parameter: TypeBinder) => Type | undefined;
-}
+/** What says the union a type parameter stands for one member of: its condition, the checker's. */
+export type MemberUnionReader = Pick<CheckerContext, 'conditionOf'>;
 
 /**
  * Whether `parameter` stands for one member of a union (§8.1), `reader` having one for it: written
@@ -165,7 +158,10 @@ export interface MemberUnionReader {
  * resolves; or, an `infer` variable, where it stands (§4.6).
  */
 export function standsForOneMember(parameter: TypeBinder, reader: MemberUnionReader): boolean {
-  return writtenMemberOf(parameter) !== undefined || reader.memberUnionOf(parameter) !== undefined;
+  return (
+    writtenMemberOf(parameter) !== undefined ||
+    memberUnionOf(reader.conditionOf(parameter)) !== undefined
+  );
 }
 
 /**

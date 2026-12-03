@@ -37,6 +37,7 @@ import type { AliasDeclaration } from '../../../syntax/declarations/type-declara
 import { parameterSite } from '../../../syntax/expressions/closures/parameters.ts';
 import type { Annotatable } from '../../../syntax/items.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
+import { writtenMemberOf } from '../../../syntax/types/conditions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { checkHostBoundary, crossesToHost } from '../../rules/boundary/host-boundary.ts';
@@ -50,10 +51,10 @@ import { checkSignatureKind } from '../../rules/kinds/signature-kinds.ts';
 import { checkKeeps } from '../../rules/lifetimes/type-facts/externs.ts';
 import { checkSuite } from '../../rules/testing.ts';
 import { declarationPlace, functionPlace } from '../../surface/declared/checked-annotation.ts';
+import { guaranteedBy, memberUnionOf } from '../../types/conditions/reading/guarantees.ts';
 import { namesMemberParameter, namesOneType } from '../../types/fitting/member-arguments.ts';
 import { outcomeOf } from '../../types/type/functions/futures.ts';
 import { checkWrittenKeys } from '../../types/written/keys/key-types.ts';
-import { writtenBounds, writtenMemberOf } from '../../types/written/written-conditions.ts';
 import { checkFunctionHeader } from './functions/function-aliases.ts';
 import { checkGetter } from './functions/members/getters.ts';
 import { checkMemberName } from './functions/members/member-names.ts';
@@ -72,9 +73,7 @@ function checkTypeParameters(checker: CheckerContext, declaration: GenericDeclar
     if (parameter.isPack) {
       checkPack(checker, declaration, parameter);
     }
-    checker.constraintsOf(parameter);
-    checker.structConstraintsOf(parameter);
-    checker.memberUnionOf(parameter);
+    checker.conditionOf(parameter);
     const memberOf = writtenMemberOf(parameter);
     if (memberOf !== undefined && namesMemberParameter(checker, parameter)) {
       const module = checker.moduleOf(declaration);
@@ -88,7 +87,7 @@ function checkTypeParameters(checker: CheckerContext, declaration: GenericDeclar
       checkWrittenKeys(
         { checker, module, report: (d) => checker.report(module, d) },
         parameter.defaultType,
-        () => checker.memberUnionOf(parameter),
+        () => memberUnionOf(checker.conditionOf(parameter)),
       );
     }
   }
@@ -105,7 +104,8 @@ function checkPack(
   if (declaration.kind !== 'FunctionDeclaration') {
     checker.report(module, checkerDiagnostics.packOutsideFunction(name.span, name.text));
   }
-  if (writtenBounds(pack.condition).length > 0) {
+  const { traits, shape } = guaranteedBy(checker.conditionOf(pack));
+  if (traits.length > 0 || shape !== undefined) {
     checker.report(module, checkerDiagnostics.packConstrained(name.span, name.text, 'constraint'));
   }
   if (pack.defaultType !== undefined) {
@@ -193,7 +193,7 @@ function checkAssociatedBounds(
   module: ModuleId,
   requirement: RequiredAssociatedType,
 ): void {
-  checker.associatedBoundsOf(requirement);
+  checker.conditionOf(requirement.binder);
   const { name } = requirement.binder;
   const memberOf = writtenMemberOf(requirement.binder);
   if (memberOf !== undefined && namesOneType(checker.resolveType(module, memberOf), checker)) {

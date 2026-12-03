@@ -7,6 +7,7 @@
  */
 
 import type { CheckerContext } from '../../../contexts/context.ts';
+import { guaranteedBy } from '../../../types/conditions/reading/guarantees.ts';
 import { isOneMember } from '../../../types/fitting/member-arguments.ts';
 import type { Admits } from '../../../types/inference/complete.ts';
 import { substituteConstraint } from '../../../types/parts/substitution.ts';
@@ -15,15 +16,15 @@ import type { TraitBound, Type } from '../../../types/type/index.ts';
 
 /** What a type parameter admits, `meets` saying whether a type meets a constraint. */
 export function admitting(
-  checker: Pick<CheckerContext, 'memberUnionOf' | 'constraintsOf' | 'fitting' | 'typeRules'>,
+  checker: Pick<CheckerContext, 'conditionOf' | 'fitting' | 'typeRules'>,
   meets: (type: Type, constraint: TraitBound) => boolean,
 ): Admits {
   return (parameter, type) => {
-    const union = checker.memberUnionOf(parameter);
+    const { memberOf: union, traits } = guaranteedBy(checker.conditionOf(parameter));
     const own = new Map([[parameter, type]]);
     return (
-      (union === undefined || isOneMember(union, type, checker.fitting.memberUnionOf)) &&
-      checker.constraintsOf(parameter).every((constraint) => {
+      (union === undefined || isOneMember(union, type, checker.fitting)) &&
+      traits.every((constraint) => {
         const mapped = substituteConstraint(constraint, own, checker.typeRules);
         return (
           mapped.arguments.some((argument) => openKeysIn(argument).length > 0) ||

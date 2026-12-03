@@ -45,12 +45,12 @@ const showsAskers: Record<string, Asker> = {
   },
 };
 
-/** How often checking `source` asks the constraints of the witness's own parameter `W`. */
+/** How often checking `source` asks the condition of the witness's own parameter `W`. */
 function witnessSearches(source: string): number {
   const checker = checkedApart(stdProgramOf({ 'main.ista': source }));
-  const constraintsOf = vi.spyOn(checker, 'constraintsOf');
+  const conditionOf = vi.spyOn(checker, 'conditionOf');
   checker.diagnosticsOf(idOf('main.ista'));
-  return constraintsOf.mock.calls.filter(([parameter]) => parameter.name.text === 'W').length;
+  return conditionOf.mock.calls.filter(([parameter]) => parameter.name.text === 'W').length;
 }
 
 const points = ['struct P { x: Int, y: Int }'];

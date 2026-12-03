@@ -8,7 +8,7 @@
  *   wherever it is met (coherence), whatever converts around it.
  * - Else instantiations it may meet are proposed, and each must then be met as any constraint is
  *   (../conformance.ts), which has the last word: those it meets by what it is
- *   (types/traits/known-constraints.ts: an `any` type's, a type parameter's, a computed type's),
+ *   (types/traits/conditions/known.ts: an `any` type's, a type parameter's, a computed type's),
  *   and those its witness candidates make. A candidate is matched against each requirement as a
  *   witness is chosen (../witnesses/declared-witness.ts), a by-value literal as its base and its
  *   trailing parameters left to their defaults; the trait's invariant parameters, its receiver's
@@ -49,13 +49,13 @@ import {
 } from '../../../types/parts/substitution.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import { constraintText, typeText } from '../../../types/text/type-text.ts';
+import { knownTraitsOf } from '../../../types/traits/conditions/known.ts';
 import { requiredFunctions } from '../../../types/traits/constraints/index.ts';
 import {
   declaredFieldType,
   requiredFields,
 } from '../../../types/traits/constraints/required-members.ts';
 import { fieldOf } from '../../../types/traits/fields/field-reads.ts';
-import { knownConstraints } from '../../../types/traits/known-constraints.ts';
 import {
   nominalType,
   type OpenKey,
@@ -205,7 +205,7 @@ function proposedFor(
   sought: Sought,
 ): readonly ProposedInstantiation[] {
   const proposed = [
-    ...knownConstraints(checker, found)
+    ...knownTraitsOf(checker, found)
       .filter((each) => each.trait === sought.trait)
       .map((constraint) => ({ self: found, constraint })),
     ...instantiationsMet(checker, found, sought),

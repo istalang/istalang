@@ -8,6 +8,7 @@
 
 import { marks, persistences } from '../../../../foundation/language/well-known/marks.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
+import { unionStoodFor } from '../conditions/reading/guarantees.ts';
 import { membersOf, standingTypeParameterOf, type Type } from '../type/index.ts';
 import { markOrder, persistenceOf } from '../type/mark-orders.ts';
 import type { TypeRules } from '../type/type-rules.ts';
@@ -52,7 +53,7 @@ export function isMarkVariable(lookup: QualifierLookup, type: Type): boolean {
 
 /** Whether `type` is an associated type bounded to one member of `members` (§8.2). */
 function isBoundTo(lookup: QualifierLookup, type: Type, members: readonly string[]): boolean {
-  const union = type.kind === 'associated' ? lookup.typeRules.memberUnionOf(type) : undefined;
+  const union = type.kind === 'associated' ? unionStoodFor(type, lookup.typeRules) : undefined;
   return (
     union !== undefined &&
     membersOf(union).every(
@@ -63,7 +64,7 @@ function isBoundTo(lookup: QualifierLookup, type: Type, members: readonly string
 
 /** What knowing a qualifier parameter asks of the checker, which keeps each answer. */
 export interface QualifierLookup {
-  readonly typeRules: Pick<TypeRules, 'qualifierOf' | 'memberUnionOf'>;
+  readonly typeRules: Pick<TypeRules, 'qualifierOf' | 'knownOf'>;
 }
 
 /** Whether `parameter`, if any, stands for a mark (`isMarkParameter`). */

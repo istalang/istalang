@@ -9,7 +9,7 @@
  * - A part's own level (`ownSendability`), apart from what it holds: a disposable's is `plain`; a
  *   function's is its `Send`; a handle's whose identity stays in its instance or process is
  *   `inert` (§5.4, properties/handles.ts); a type known by its constraints is what they imply
- *   (../constraint-implication.ts); anything else's is `sendable`, below every other.
+ *   (../trait-implication.ts); anything else's is `sendable`, below every other.
  * - A type's level joins its held parts', by `Sendability`'s order (type/mark-orders.ts): a struct,
  *   enum, tuple or extern value by its parts (an extern value's type arguments, since it crosses as
  *   JSON), a `sendable` handle by its type arguments. A recursive type is sendable unless something
@@ -39,8 +39,8 @@ import { isOpaque } from '../../type/computed-types.ts';
 import { inertSend, plainSend, sendableSend } from '../../type/functions/function-qualifiers.ts';
 import type { Type } from '../../type/index.ts';
 import { qualifierMeet, sendabilityOrder } from '../../type/mark-orders.ts';
-import { impliedSendability } from '../constraint-implication.ts';
-import { knownConstraints } from '../known-constraints.ts';
+import { knownTraitsOf } from '../conditions/known.ts';
+import { impliedSendability } from '../trait-implication.ts';
 import { isDisposable } from './disposable.ts';
 
 /** Whether values of `type` may leave an instance for another. */
@@ -137,7 +137,7 @@ export function ownRelevance(checker: CheckerContext, part: Type): Relevance {
 
 /** A part whose constraints say what a value of it lets a capturing function be. */
 const constrainedSendability = (checker: CheckerContext, part: Type): Type =>
-  impliedSendability(checker, knownConstraints(checker, part));
+  impliedSendability(checker, knownTraitsOf(checker, part));
 
 /** `level`, but `plain` for a part disposable itself. */
 const unlessDisposable =

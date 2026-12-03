@@ -29,6 +29,7 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { comparisonOf } from '../../surface/body/equality-fit.ts';
 import { areDisjoint, equivalent, holdsOneValue } from '../../types/algebra/questions.ts';
+import { unionStoodFor } from '../../types/conditions/reading/guarantees.ts';
 import { numericDiagnostic } from '../../types/fitting/fit/numeric/diagnostics.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { mustHold } from '../../types/type/answers.ts';
@@ -145,7 +146,7 @@ function isLiteralSide({ type, node }: EqualitySide): boolean {
  */
 function comparableAsMembers(context: SidesFitting, first: Type, second: Type): boolean {
   const { fitting } = context.checker;
-  const [firstUnion, secondUnion] = [fitting.memberUnionOf(first), fitting.memberUnionOf(second)];
+  const [firstUnion, secondUnion] = [unionStoodFor(first, fitting), unionStoodFor(second, fitting)];
   if (firstUnion === undefined && secondUnion === undefined) {
     return false;
   }

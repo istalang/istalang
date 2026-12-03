@@ -11,9 +11,12 @@
  *   (recursive-bodies.ts), which nothing can be asked of.
  */
 
-import type { FieldsNode } from '../../../../syntax/types/conditions.ts';
+import {
+  type ConditionNode,
+  type FieldsNode,
+  partsOf,
+} from '../../../../syntax/types/conditions.ts';
 import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';
-import { writtenOperands } from '../../../types/written/written-conditions.ts';
 
 /** How a type stands where it is written: guarded or not, and whether it must be known first. */
 export interface Standing {
@@ -113,4 +116,9 @@ function entryTypesOf(entry: FieldsNode['entries'][number]): readonly TypeNode[]
     default:
       return [];
   }
+}
+
+/** Every operand `condition` writes, whatever its relation: what a recursion or standing walks. */
+function writtenOperands(condition: ConditionNode): readonly TypeNode[] {
+  return partsOf(condition).map((part) => part.operand);
 }

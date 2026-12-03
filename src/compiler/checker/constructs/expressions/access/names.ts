@@ -15,10 +15,12 @@ import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import type { ContextConstantDeclaration } from '../../../../syntax/declarations/index.ts';
 import type { MemberAccess } from '../../../../syntax/expressions/access/index.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
+import { writtenMemberOf } from '../../../../syntax/types/conditions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { checkCallKind } from '../../../resolution/applying/call-kinds.ts';
+import { unionStoodFor } from '../../../types/conditions/reading/guarantees.ts';
 import type { Admits } from '../../../types/fitting/expected.ts';
 import { expectedNominal } from '../../../types/fitting/expected.ts';
 import { isNominalEntity, membersOf, parameterType, type Type } from '../../../types/type/index.ts';
@@ -26,7 +28,6 @@ import { isLiteralLike } from '../../../types/type/literals.ts';
 import { markType } from '../../../types/type/mark-orders.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { fieldlessStructOf } from '../../../types/written/names/named-types.ts';
-import { writtenMemberOf } from '../../../types/written/written-conditions.ts';
 import { stops } from '../stopped-operations.ts';
 import {
   checkVariantValue,
@@ -209,7 +210,7 @@ function memberParameterValue(context: BodyContext, entity: Entity): Type | unde
     // A loop's key over no field, or over a type already reported (§11.2): no value to be wrong about.
     return type;
   }
-  const union = type.kind === 'literal' ? type : context.checker.fitting.memberUnionOf(type);
+  const union = type.kind === 'literal' ? type : unionStoodFor(type, context.checker.fitting);
   return union !== undefined && membersOf(union).every(isLiteralLike) ? type : undefined;
 }
 

@@ -19,6 +19,7 @@ import type {
 } from '../../../../syntax/declarations/type-declarations.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
+import { writtenPattern, writtenShape } from '../../../../syntax/types/conditions.ts';
 import type { InferType, NamedType } from '../../../../syntax/types/index.ts';
 import { matchPlaceOf } from '../../../../syntax/types/type-matches.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
@@ -32,7 +33,6 @@ import {
 } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
 import { reportWritten, type Written } from '../written.ts';
-import { writtenPattern, writtenShape } from '../written-conditions.ts';
 import { matchUse, structCaseOf } from './type-match.ts';
 
 /**

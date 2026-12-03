@@ -6,14 +6,12 @@
  */
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { unionOf } from '../../algebra/index.ts';
+import { shapeOf } from '../../conditions/condition.ts';
+import { memberUnionOf } from '../../conditions/reading/guarantees.ts';
 import { noSubstitution, type Substitution, substitute } from '../../parts/substitution.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
 import { isOpaque, type MappedParts, type MappedType } from '../../type/computed-types.ts';
-import { inFieldOrder } from '../../type/fields/field-order.ts';
-import type {
-  EntryRule,
-  StructConstraintModel,
-} from '../../type/fields/struct-constraint-model.ts';
+import type { Condition, Shape } from '../../type/conditions.ts';
 import {
   anonymousStructType,
   type FieldMember,
@@ -65,7 +63,7 @@ export function mappedFields(checker: CheckerContext, of: MappedType) {
         return { fixed: true, type: explicit.type };
       }
       if (
-        (name === undefined && checker.fitting.memberUnionOf(key) === undefined) ||
+        (name === undefined && memberUnionOf(checker.typeRules.knownOf(key)) === undefined) ||
         !isKeyWithin(checker, key, of.keys)
       ) {
         return;
@@ -75,20 +73,21 @@ export function mappedFields(checker: CheckerContext, of: MappedType) {
         type: fieldValue(checker, of, key),
       };
     },
-    constraint: (rule: (value: Type) => EntryRule): StructConstraintModel => {
+    shape: (entry: (value: Type) => Condition): Shape => {
       const fields = namedFields(of, domain.named, (key) =>
         keyedFieldType(checker.typeRules, of, key),
       );
-      const named = inFieldOrder(
-        Array.from(fields, ({ name, type }) => ({ name, rule: rule(type) })),
-      );
+      const entries = Array.from(fields, ({ name, type }) => ({
+        field: name,
+        condition: entry(type),
+      }));
       const rest = unionOf(domain.remaining, checker.typeRules);
       if (isPrimitive(rest, 'Never')) {
-        return { named, others: undefined };
+        return shapeOf(entries, undefined, checker.typeRules);
       }
       const value = fieldValue(checker, of, keyParameter(of.parameter, rest));
       const varies = openKeysIn(value).includes(of.parameter) && !isOpaque(value);
-      return { named, others: varies ? undefined : rule(value) };
+      return shapeOf(entries, varies ? undefined : entry(value), checker.typeRules);
     },
   };
 }
