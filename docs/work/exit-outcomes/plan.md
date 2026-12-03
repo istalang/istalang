@@ -105,16 +105,16 @@ Add `try { Ok(parse(s)? + 1) } catch fn(e): …` (and its async form) to phase 3
 ## Phase 3c — lazy separation (lifetimes checker; before 4's remaining rewrites)
 
 Scope (`research-raw/report-shared-closures.md` §5 "L", §6): (1) share-born 5721 gets its own
-wording (a separation finding, not "writes one of what it is given into another"); (2) an unknown
-call no longer requires its inputs' separation at the call: the pair stays pending and becomes a
-`share` requirement only where a later fact relies on the relation it held before the call (a lift or
-check on it, a re-read through-path, a summary projection); spec §16 unchanged unless the wording
-needs it; design.md §5.5 and findings.md (`logNode` line) updated.
+wording, its own code 5725; (2) an unknown call requires its inputs' separation only where the body
+relies on it — as built, a differential re-analysis: a body that noted separations is analysed again
+as a closure's body is (unknown calls reach everything escaped); same violations and summary → no
+separation required, else all of them (whole-body precision; each analysis sound alone). design.md
+§5.5 and findings.md updated.
 
 Acceptance: the canonical `worker` (work and handler both `log.send`), `fn two(a, b): a() + b()`
 with two closures over one inbox, and §12's `catch fn(e): release(item)` check clean; `stale`, `atk`
 and `relay` (report §1) stay refused; every `cyclicPrograms` case still fails; the std still checks;
-the share-born 5721 names the separation.
+the share-born finding (5725) names the separation.
 
 ## Phase 4 — remove `worker.disposing()`
 
