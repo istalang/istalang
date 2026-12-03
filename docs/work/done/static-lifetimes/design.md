@@ -336,9 +336,19 @@ futures may hold anything (§5.6). C3 settled three more points:
   Fresh values stay precise.
 - **An unknown call** reaches only what it is given, the globals, what the body handed unseen code
   before, and what those reach. It relies on each input it doesn't reach sharing nothing with each
-  it does. The body's callers see to that, through a `share` requirement on each such pair of
-  inputs, or of their parts as §5.7 paths them. A closure's callers are themselves unseen, so in a
-  closure's body an unknown call reaches everything escaped.
+  it does: a separation, a `share` requirement on each such pair of inputs, or of their parts as
+  §5.7 paths them. A closure's callers are themselves unseen, so in a closure's body an unknown
+  call reaches everything escaped.
+- **A separation is required lazily** (exit-outcomes phase 3c): a function's callers see to its
+  separations only where its findings rely on them. The body is analysed again as a closure's is,
+  its unknown calls reaching everything escaped; where that finds no violation and no summary the
+  first doesn't (effects compared composed), those findings stand and no separation is required.
+  Either analysis is sound on its own, so the choice costs precision, never soundness. Two
+  callbacks sharing a handle (`a() + b()`, `try { … } catch fn(e): …`) check clean; a callee
+  re-reading a part or using a value an unknown call may have changed (`staleRead`, `staleReach`,
+  a place given by `&`, `test/cyclic-programs/stale-facts.ts`) still requires them, reported as a
+  separation (5725). The answer is the whole body's, and a recursive group's members keep their
+  separations: choosing per round could keep a group from settling.
 - A requirement that was discharged at a call holds only until the callee's first `suspend` or
   unknown call. After that, a write checks its escaped sides against the declaration graph and is
   reported in the callee.

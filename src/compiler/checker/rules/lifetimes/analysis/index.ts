@@ -28,6 +28,7 @@ import type { CallSummary } from '../summaries/producer.ts';
 import { type AnalysisContext, BodyAnalysis } from './body.ts';
 import { entryState } from './entry-state.ts';
 import { runOperation } from './operations.ts';
+import { lazilySeparated, requiringSeparations, type Separated } from './separation.ts';
 import { clonedState, type FlowState, joinedStates } from './state/flow-state.ts';
 import { Nodes } from './state/nodes.ts';
 import { type Ends, type Return, summarize } from './summarize.ts';
@@ -91,7 +92,11 @@ function analyzedOnce(
   nodes: Nodes,
   options: AnalyzeOptions,
 ): Analysis | undefined {
-  const { analysis, nested } = analysisOf(context, nodes, options);
+  const nested: NestedAnalyses = new Map();
+  const analysis = analysisOf(context, nodes, options, {
+    nested,
+    separates: options.nested !== true,
+  });
   analysis.record();
   const entry = entryState(analysis);
   const state = clonedState(entry);
@@ -105,13 +110,33 @@ function analyzedOnce(
     : analysisFound(analysis, { nested, entry, ends, isAsync: options.isAsync });
 }
 
-/** A function's analysis run forward to its fixed point, then once more recording what it finds. */
+/**
+ * A function's analysis run to its fixed point, relying on separation where it may: a recursive
+ * group's members rely on it whatever they find, since choosing per round could tell a group's
+ * rounds apart forever (separation.ts).
+ */
 function analyzedToFixpoint(
   context: AnalysisContext,
   nodes: Nodes,
   options: AnalyzeOptions,
 ): Analysis {
-  const { analysis, nested } = analysisOf(context, nodes, options);
+  const nested: NestedAnalyses = new Map();
+  const run = (separates: boolean) => runToFixpoint(context, nodes, options, { nested, separates });
+  const separated = run(options.nested !== true);
+  return options.recursive === true
+    ? requiringSeparations(separated)
+    : lazilySeparated(separated, () => run(false).found, context.facts.keyOf);
+}
+
+/** A function's analysis run forward to its fixed point, then once more recording what it finds. */
+function runToFixpoint(
+  context: AnalysisContext,
+  nodes: Nodes,
+  options: AnalyzeOptions,
+  how: BodyOptions,
+): Separated<Analysis> {
+  const analysis = analysisOf(context, nodes, options, how);
+  const { nested } = how;
   const rule: ForwardRule<FlowState> = {
     join: (states) => joinedStates(nodes, states),
     settled: (earlier, later) =>
@@ -136,7 +161,10 @@ function analyzedToFixpoint(
       runRecording(analysis, { block, state: clonedState(start), ends, isAsync: options.isAsync });
     }
   });
-  return analysisFound(analysis, { nested, entry, ends, isAsync: options.isAsync });
+  return {
+    found: analysisFound(analysis, { nested, entry, ends, isAsync: options.isAsync }),
+    separations: [...analysis.separations.values()],
+  };
 }
 
 /** Where a function's callers see it, gathered as its last run passes them. */
@@ -189,15 +217,21 @@ function runRecording(
 /** The nested functions a function's analysis made, analysed once each. */
 type NestedAnalyses = Map<FlowFunction, Analysis & { readonly isAsync: boolean }>;
 
-/** A function's analysis as it starts, and where it keeps its nested functions'. */
+/** Where an analysis keeps its nested functions' analyses, and whether it separates. */
+interface BodyOptions {
+  readonly nested: NestedAnalyses;
+  readonly separates: boolean;
+}
+
+/** A function's analysis as it starts, keeping its nested functions' in `nested`. */
 function analysisOf(
   context: AnalysisContext,
   nodes: Nodes,
   options: AnalyzeOptions,
-): { readonly analysis: BodyAnalysis; readonly nested: NestedAnalyses } {
-  const nested: NestedAnalyses = new Map();
-  const analysis = new BodyAnalysis(nodes, context, options.references, {
-    separates: options.nested !== true,
+  { nested, separates }: BodyOptions,
+): BodyAnalysis {
+  return new BodyAnalysis(nodes, context, options.references, {
+    separates,
     analyze: (inner, site, signature) => {
       const known = nested.get(inner);
       if (known !== undefined) {
@@ -219,7 +253,6 @@ function analysisOf(
       return found;
     },
   });
-  return { analysis, nested };
 }
 
 /** What `analysis` found, its nested functions' findings among its own, and its summary. */

@@ -7,10 +7,11 @@
  * - **Other executions** may reach anything escaped.
  * - **A call of code nobody sees** reaches only what it is given, the globals, what this body handed
  *   such code before, and what those reach. It relies on each input it doesn't reach sharing nothing
- *   with each it does, which each caller is required to see to (`share`), on the inputs and their
- *   parts as given, so a caller passing two fields of one value checks those fields. A closure's
- *   callers are code nobody sees, so in a closure's body (`separates` false) such a call may reach
- *   anything escaped too.
+ *   with each it does (a separation, `share`), on the inputs and their parts as given, so a caller
+ *   passing two fields of one value checks those fields. Where the body doesn't separate
+ *   (`separates` false) such a call may reach anything escaped too: in a closure's body, whose
+ *   callers are code nobody sees, and in a function's where relying on separation finds nothing
+ *   more (separation.ts).
  */
 
 import { isHandleType } from '../../../types/properties/handles.ts';
@@ -86,8 +87,8 @@ function accessFrom(
 
 /**
  * Notes the inputs unseen code may reach (`access`), and, where the body relies on that
- * (`requires`), requires each input (or part of one) it reaches to share nothing with each that
- * shares nothing with what it reaches: one sharing with that already comes to reach what it may.
+ * (`requires`), the separation of each input (or part of one) it reaches from each that shares
+ * nothing with what it reaches: one sharing with that already comes to reach what it may.
  */
 function separate(
   analysis: BodyAnalysis,
@@ -113,7 +114,7 @@ function separate(
     const holderType = analysis.nodes.typeOf(holder.node);
     for (const value of inside.filter((each) => apart(each.input, holder.input))) {
       if (holderType !== undefined) {
-        analysis.require({
+        analysis.requireSeparation({
           kind: 'share',
           holder: holder.input,
           value: value.input,

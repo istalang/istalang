@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-12
-last_updated: 2026-11-14
+last_updated: 2026-12-03
 tags: [lifetimes, checker, findings]
 ---
 
@@ -80,7 +80,10 @@ They found false positives too:
   body: the generic summary can't say what a witness does to the rest of the body. C3's first,
   pair-based version is in commit `45610cbf`;
 - a callback's caller passing one value twice (`logNode(cb, x, x)`), required apart since the
-  callback is unseen code. Kept: it takes that shape and a disposable.
+  callback is unseen code. Kept: it takes that shape and a disposable. Lazy separation (design.md
+  §5.5, 2026-12-03) accepts it only where the callee's findings don't rely on the separation; a
+  callee leaving a relevant input out of the call still does, since analysed without separation
+  its summary relates that input to the callback. Workaround: a `WeakRef`.
 
 ## Found by C4's QA
 

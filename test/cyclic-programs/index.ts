@@ -4,11 +4,8 @@
  * runs them): static lifetimes must reject each with a cycle diagnostic.
  */
 
-interface CyclicCase {
-  readonly name: string;
-  readonly body: readonly string[];
-  readonly extra?: readonly string[];
-}
+import type { CyclicCase } from './cyclic-case.ts';
+import { staleFactPrograms } from './stale-facts.ts';
 
 export const cyclicPrograms: readonly CyclicCase[] = [
   {
@@ -368,4 +365,5 @@ export const cyclicPrograms: readonly CyclicCase[] = [
     body: ['const ch = new Child{}', 'const p = await echoDefault(ch)', 'ch->parent = p'],
     extra: ['ista async fn echoDefault(ch: Child, p: Parent = new Parent{child: ch}) -> Parent: p'],
   },
+  ...staleFactPrograms,
 ];
