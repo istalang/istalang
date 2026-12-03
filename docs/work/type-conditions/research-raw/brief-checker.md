@@ -1,0 +1,14 @@
+# Brief: checker seams for proposal 22
+
+WHY: Proposal 22 (docs/proposals/22-type-conditions.md; read Rules 1-5, 7, 8 and "Implementation notes") replaces several constraint representations with one conditions record and one satisfaction check, turns struct constraints into named/inline shapes, removes trait fields (getter requirements instead, met by a getter or `.`-read field; every requirement's result met by inclusion), converts struct types/shapes to traits for `any(X)`, and adds `within` bounds to inference. The tech-lead must partition this into few large phases and decide what is structural (behaviour-preserving) vs behavioural, and what can run in parallel. docs/work/type-conditions/research-raw/report-code.md already maps syntax→binder→representation→checks; read it first and do not repeat it. You decide nothing; return evidence.
+
+Answer, with paths, signatures and caller counts:
+1. Trait fields today: where a trait's field requirement is declared, resolved, and its witness found (a struct field meeting it); how getters (`fn get x`) are found as witnesses; how a witness's result type is compared (exact? fitted?); where object safety is judged; the `any(Trait)` trait-object scheme (dictionary/vtable, how a field requirement is read through `any`, codegen/IR side). What would a "trait record built from a shape" need to plug into it?
+2. Satisfaction today: every function deciding whether a type meets constraints (`boundWitnesses`, `boundShortfall`, `admitting`, `variableMeets`, `structShortfall`/`meetsStructModel`, `constraintsImply`, `knownConstraints`, `isConstrained`, others you find). For each: inputs, outputs, callers, and which representation it reads. Which can collapse into one check over one record without behaviour change?
+3. Inference: where bounds are collected for a call's type parameters, how `in U` (member) bounds and §8.1 rule 4 settling work, and where a `within` bound (a type parameter's upper bound, possibly naming another parameter) would be added.
+4. Type match (resolution/type-matches/, written/matches/): how a case pattern is matched (struct-constraint case vs exact), how `infer` variables carry constraints, file sizes.
+5. The "shape" identifier rename (old meaning: anonymous struct type): list every identifier/type/kind string named shape/Shape in src (tsm or grep -w), with reference counts, and the `docs/` lines — the blast radius of a pure rename.
+6. Normal forms: how a struct constraint is keyed/compared (struct-constraint.ts), how traits are keyed; what keying a converted trait by a shape's normal form would reuse.
+While tracing, flag duplication, double standards, god modules, missing seams, files over 400 lines and dead code you pass (one line each, with path).
+
+Write the full report to docs/work/type-conditions/research-raw/report-checker.md (front-matter like the other files there), evidence only. Do not edit anything else, do not commit. Return a 10-line summary.

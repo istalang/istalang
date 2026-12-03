@@ -1,0 +1,13 @@
+# Brief: migration tooling for proposal 22
+
+WHY: Proposal 22 (docs/proposals/22-type-conditions.md, read "Rules" 1-3, 5, 7 and "Implementation notes" → Migration) replaces the constraint grammar (`is C`, `is struct { … }`, `case struct {…}`/`case {…}`, brace struct types) with a new one, and the old spelling stops parsing. About 1,000 sites move: `.ista` files (std, test/corpus, ex/) and ista source embedded in TS test strings. The tech-lead must decide HOW the rewrite runs (a one-off codemod on the current parser's spans, run before the grammar switches; regexes; the formatter; by hand per phase) and how to split it across phases. You decide nothing; return evidence.
+
+Answer, with paths and counts:
+1. Every syntactic site the migration list in the proposal names, counted per spelling and per location kind (.ista under src/stdlib, test/, ex/; TS strings): `is C` on binders/assoc types/infer/entries, `is struct {…}`, bare `is struct`, `case struct {…}:`, `case {…}:` (exact today), `case struct:`, `in U is C`, brace struct types in type positions (aliases, parameters, mapped types `{ [F in …]: … }`), trait fields `x: T`, repeated `infer` variables. Use the current parser where possible (a throwaway script under the scratchpad, not in the repo) rather than grep, and say which counts are exact.
+2. How TS tests embed ista source: template literals passed to which helpers (name the helpers/kits), dedent conventions, interpolation inside them, `.test.ista` suites. Could a script locate every embedded program reliably (e.g. via tsm/ast-grep on string literals passed to known helpers)?
+3. Does the current parser expose spans precise enough for a span-edit codemod on each site kind (constraint node, case pattern, struct constraint entry, anonymous struct type, trait field)? Name the node types and span fields.
+4. Entries `name: T` inside struct constraints: the proposal makes them `within` unless code writes the field or needs exactness. List each such entry with whether the surrounding code writes the field, uses `S[K]`, `&`, map keys, or equality (evidence lines), so the exact-vs-within choice is visible per site.
+5. Existing rewrite machinery that could host or inform a codemod: src/editor/alias-rewrites, formatter, any prior migration scripts in git history (`git log --all --oneline | grep -i migrat`).
+While tracing, flag duplicated test helpers, dead tests, or obviously stale corpus files you pass (one line each).
+
+Write the full report to docs/work/type-conditions/research-raw/report-migration.md (front-matter: description/owner/status/applies_to/last_verified/last_updated/tags as other files there), evidence only. Do not edit anything else, do not commit. Return a 10-line summary.
