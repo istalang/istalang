@@ -79,8 +79,8 @@ Examples use `struct Point { x: Int, y: Int }`, `struct Point3 { x: Int, y: Int,
   block of fields are one construct, read the same way: each site assigns them a kind, and braces
   or a block nested inside inherit it, type arguments included, until `struct` switches it.
   - **Type sites assign a struct type:** a field of a struct or a struct type, a parameter, a
-    `let`, a result, an alias's body, a case's type, a type argument of a type, and the operands of
-    `within`, `exactly` and `in`, which take types. `p: { x: Int }`, `type P = { … }`,
+    `let`, a result, an alias's body, a case's type, and the operands of `within`, `exactly` and
+    `in`, which take types. A type argument is no site: it takes its enclosing site's kind. `p: { x: Int }`, `type P = { … }`,
     `struct R { data: { a: Int } }` (or `data:` over an indented block), `{ [F in keyof(S)]: S[F]? }`
     and `keyof({})` are struct types, as in the spec.
   - **Condition sites assign a shape:** a binder's `:`, the operand of `extends`, a case's pattern,
@@ -164,9 +164,11 @@ Examples use `struct Point { x: Int, y: Int }`, `struct Point3 { x: Int, y: Int,
     `T exactly Int or exactly String` would admit `Int | String`. The error suggests `in A | B`.
   - **Other joins stay as written** where no form met by the same subjects is shorter:
     `in U and within V` and `exactly T and C` are valid (`&` cuts members, so `in U & V` would
-    differ), and an error only where no type but `Never` meets them (below).
-  - **A condition only `Never` meets is an error,** suggesting what was meant where one form says
-    it: `T: struct { x: Int } & struct { y: Int }` suggests the struct type with both fields.
+    differ), and an error only where no inhabited type meets them (below).
+  - **A condition no inhabited type meets is an error,** decided by the checker's emptiness
+    algebra: `T: { x: Int } & { x: String }` (only `struct { x: Never }` stores both) is one.
+    Where one form says what was meant, the error suggests it:
+    `T: struct { x: Int } & struct { y: Int }` suggests the struct type with both fields.
 - **The same condition follows every subject:**
 
   | Site | Keyword form | Bare form |
@@ -401,7 +403,7 @@ type, `S["x"]`:
 
 - **A struct type's field is a type position,** as a type argument is: it holds a type, and in a
   condition's operand or a pattern also a condition, `_` or `infer`:
-  `T: struct { x: Int, y: within Int? }`, `case struct { id: infer K }:`. So a struct type and a
+  `T: struct { x: Int, y: exactly Int? }`, `case struct { id: infer K }:`. So a struct type and a
   shape differ in width and in what they admit: the struct type has exactly its fields and admits
   only anonymous struct types, never a declared struct (Rule 3), while the shape admits any struct
   storing the fields.
@@ -574,7 +576,7 @@ A type pattern (§11.3) tests membership, as `within` does for types: `x is Stri
 | `f<Pixel>`, `f(pixel)` for `fn f<T: struct { x: Int, y: Int }>(p: T)` | — | refused; `T` settles on the struct type, the argument converted |
 | `fn f<T: Point>` for a non-generic `Point` | — | `within Point`, with a hint: `p: Point`, or `T extends Point` |
 | `T: struct { x: Int, y: _ }` | — | some two-field struct type with `x` inside `Int` |
-| `T: struct { x: Int } & struct { y: Int }` | — | error: only `Never` meets it |
+| `T: struct { x: Int } & struct { y: Int }` | — | error: no inhabited type meets it |
 | `fn f<T: Int>`, `fn f<T: String>` | — | no clash |
 | `fn norm(p: { x: Int, y: Int })` given `Point3{x: 1, y: 2, z: 3}` | error 5001 | error 5001, hinting `<P: { x: Int, y: Int }>(p: P)` |
 | `case Box<String>:` on `Box<"a">` | no match: exact form | matches, `Box` being covariant |
@@ -760,10 +762,10 @@ fixes:
 - **`where`,** conditions on a subject that is no binder being declared, such as an associated type
   (`where K.Key extends Comparable`): nothing needs it yet; proposal 12 designs it, in this grammar,
   for its own `keyof(A) == keyof(B)` (its open question 3).
-- **Inline traits,** `T: trait { fn size(self: Self) -> Int }`: having no module, a function
-  requirement could be met only from the type's own module, never for primitives, std types,
-  anonymous struct types or unions (`shapes-as-traits.md` §1), and identity would need a normal
-  form over function signatures.
+- **Inline traits,** `T: trait { fn size(self: Self) -> Int }`: identity would need a normal form
+  over function signatures. (A trait converted from a shape has the same lack of a module, met
+  only by getters beside the type and by `.`-read fields; that suffices for getters, not for
+  arbitrary functions, `shapes-as-traits.md` §1.)
 - **`some(C)`,** an anonymous generic parameter (Rust's `impl Trait`, Swift's `some P`):
   `fn area(p: some({ x: Int, y: Int }))`; with it, `_` in parameter and `let` types.
 - **Projection by copy,** a wider struct value to a narrower struct type, explicitly
