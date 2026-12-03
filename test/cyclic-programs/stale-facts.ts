@@ -8,7 +8,7 @@
 import type { CyclicCase } from './cyclic-case.ts';
 
 /** Links no function value or future may hold, and a shelf holding one, as `putOn` puts it. */
-const shelf = [
+export const shelf = [
   'shared struct Link { lease: Lease? = none, next: Link? = none }',
   'shared struct Shelf { item: Link? = none }',
   'ista fn putOn(shelf: Shelf, link: Link) -> Int:',
@@ -16,23 +16,26 @@ const shelf = [
   '  0',
 ];
 
+/** A relayed callee re-reading a part an unknown call it made rewrote: `relayedRead()`. */
+export const relayedRead: CyclicCase = {
+  name: 'a relayed callee re-reading a part an unknown call it made rewrote',
+  body: ['relayedRead()'],
+  extra: [
+    ...shelf,
+    'ista fn staleRead(f: ista fn() -> Int, shelf: Shelf, y: Link):',
+    '  _ = f()',
+    '  y->next = shelf->item',
+    'ista fn relayRead(f: ista fn() -> Int, shelf: Shelf, y: Link): staleRead(f, shelf, y)',
+    'ista fn relayedRead():',
+    '  const y = new Link{lease: new Lease{n: 5}}',
+    '  const w = new Link{next: y}',
+    '  const shelf = new Shelf{}',
+    '  relayRead(ista fn(): putOn(shelf, w), shelf, y)',
+  ],
+};
+
 export const staleFactPrograms: readonly CyclicCase[] = [
-  {
-    name: 'a relayed callee re-reading a part an unknown call it made rewrote',
-    body: ['relayedRead()'],
-    extra: [
-      ...shelf,
-      'ista fn staleRead(f: ista fn() -> Int, shelf: Shelf, y: Link):',
-      '  _ = f()',
-      '  y->next = shelf->item',
-      'ista fn relayRead(f: ista fn() -> Int, shelf: Shelf, y: Link): staleRead(f, shelf, y)',
-      'ista fn relayedRead():',
-      '  const y = new Link{lease: new Lease{n: 5}}',
-      '  const w = new Link{next: y}',
-      '  const shelf = new Shelf{}',
-      '  relayRead(ista fn(): putOn(shelf, w), shelf, y)',
-    ],
-  },
+  relayedRead,
   {
     name: 'a relayed callee writing what one unknown call gives after another put it there',
     body: ['relayedReach()'],
