@@ -11,7 +11,7 @@
  *   satisfies it find each other per instantiation.
  * - What a type meets by what it is, its fields and requirements included, is
  *   ../conditions/known.ts's; a type match's struct constraints (§8.1) are resolved in
- *   ../struct-constraints.ts.
+ *   ../../../constructs/declarations/bodies/struct-constraints.ts.
  */
 
 import type { WellKnownDeclaration } from '../../../../../foundation/language/well-known/index.ts';

@@ -33,17 +33,17 @@ import {
   unconstrained,
 } from '../../../../types/conditions/condition.ts';
 import { substitutionFor } from '../../../../types/parts/substitution.ts';
-import type { Condition } from '../../../../types/type/conditions.ts';
+import { declaredCondition } from '../../../../types/traits/conditions/known.ts';
+import type { Condition, ConditionStage } from '../../../../types/type/conditions.ts';
 import { parameterType } from '../../../../types/type/index.ts';
 import { namedPathOf, namesBare } from '../../../../types/written/names/named-paths.ts';
-import type { ResolvedParts } from './resolve.ts';
 
 /** What `parameter`, an `infer` variable, carries from where it stands; else nothing. */
 export function impliedCondition(
   checker: CheckerContext,
   module: ModuleId,
   parameter: TypeBinder,
-  parts: ResolvedParts,
+  stage: ConditionStage,
 ): Condition {
   const tree = checker.inputs.treeOf(module);
   const pattern = casePatternOf(tree, parameter);
@@ -56,7 +56,7 @@ export function impliedCondition(
         ? [
             {
               kind: 'condition' as const,
-              condition: conditionAt({ checker, module, parameter, parts }, node),
+              condition: conditionAt({ checker, module, parameter, stage }, node),
             },
           ]
         : [],
@@ -65,19 +65,19 @@ export function impliedCondition(
   );
 }
 
-/** Where an `infer` variable stands, and which parts of the conditions there it reads. */
+/** Where an `infer` variable stands, and the stage of the conditions there it reads. */
 interface Standing {
   readonly checker: CheckerContext;
   readonly module: ModuleId;
   readonly parameter: TypeBinder;
-  readonly parts: ResolvedParts;
+  readonly stage: ConditionStage;
 }
 
 /**
  * What `node` asks of `parameter` where it is written as one of `node`'s arguments: the condition
  * of each of its declaration's parameters it stands at, substituted for the arguments written.
  */
-function conditionAt({ checker, module, parameter, parts }: Standing, node: NamedType): Condition {
+function conditionAt({ checker, module, parameter, stage }: Standing, node: NamedType): Condition {
   const stands = (argument: TypeNode | undefined) =>
     standsFor(checker, module, argument, parameter);
   const declaration = node.typeArguments.some(stands)
@@ -98,7 +98,7 @@ function conditionAt({ checker, module, parameter, parts }: Standing, node: Name
     standing.map((declared) => ({
       kind: 'condition' as const,
       condition: substituteCondition(
-        parts === 'whole' ? checker.conditionOf(declared) : checker.shapelessConditionOf(declared),
+        declaredCondition(checker, declared, stage),
         substitution,
         rules,
       ),

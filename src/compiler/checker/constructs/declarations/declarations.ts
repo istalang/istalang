@@ -22,10 +22,7 @@
 
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
-import type {
-  AssociatingDeclaration,
-  RequiredAssociatedType,
-} from '../../../syntax/declarations/associated-types.ts';
+import type { AssociatingDeclaration } from '../../../syntax/declarations/associated-types.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { type GenericDeclaration, typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import { fieldsFunctionOf } from '../../../syntax/declarations/field-defaults.ts';
@@ -37,7 +34,6 @@ import type { AliasDeclaration } from '../../../syntax/declarations/type-declara
 import { parameterSite } from '../../../syntax/expressions/closures/parameters.ts';
 import type { Annotatable } from '../../../syntax/items.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
-import { writtenMemberOf } from '../../../syntax/types/conditions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { checkHostBoundary, crossesToHost } from '../../rules/boundary/host-boundary.ts';
@@ -52,7 +48,6 @@ import { checkKeeps } from '../../rules/lifetimes/type-facts/externs.ts';
 import { checkSuite } from '../../rules/testing.ts';
 import { declarationPlace, functionPlace } from '../../surface/declared/checked-annotation.ts';
 import { guaranteedBy, memberUnionOf } from '../../types/conditions/reading/guarantees.ts';
-import { namesMemberParameter, namesOneType } from '../../types/fitting/member-arguments.ts';
 import { outcomeOf } from '../../types/type/functions/futures.ts';
 import { checkWrittenKeys } from '../../types/written/keys/key-types.ts';
 import { checkFunctionHeader } from './functions/function-aliases.ts';
@@ -74,12 +69,6 @@ function checkTypeParameters(checker: CheckerContext, declaration: GenericDeclar
       checkPack(checker, declaration, parameter);
     }
     checker.conditionOf(parameter);
-    const memberOf = writtenMemberOf(parameter);
-    if (memberOf !== undefined && namesMemberParameter(checker, parameter)) {
-      const module = checker.moduleOf(declaration);
-      const { name } = parameter;
-      checker.report(module, checkerDiagnostics.memberOfMemberParameter(memberOf.span, name.text));
-    }
     if (parameter.defaultType !== undefined) {
       const module = checker.moduleOf(declaration);
       checkFiniteBody(checker, parameter);
@@ -185,23 +174,6 @@ function checkStruct(checker: CheckerContext, node: DeclaredStruct, module: Modu
 }
 
 /**
- * Resolves what a trait's associated type requirement is bounded by, reporting a member bound that
- * stands for one type already (`type Mode in K`), as a member parameter's would be (§8.1).
- */
-function checkAssociatedBounds(
-  checker: CheckerContext,
-  module: ModuleId,
-  requirement: RequiredAssociatedType,
-): void {
-  checker.conditionOf(requirement.binder);
-  const { name } = requirement.binder;
-  const memberOf = writtenMemberOf(requirement.binder);
-  if (memberOf !== undefined && namesOneType(checker.resolveType(module, memberOf), checker)) {
-    checker.report(module, checkerDiagnostics.memberOfMemberParameter(memberOf.span, name.text));
-  }
-}
-
-/**
  * Resolves a struct's or an enum's associated types, which reports one referring to itself (§5.2).
  */
 function checkAssociatedTypes(
@@ -253,7 +225,8 @@ const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], voi
         checker.annotations.of(module, member, { kind: 'field' });
       } else if (member.kind === 'RequiredAssociatedType') {
         annotatedNowhere('an associated type')(checker, member, module);
-        checkAssociatedBounds(checker, module, member);
+        // Resolving its bounds reports what they misname (§8.1).
+        checker.conditionOf(member.binder);
       }
     }
   },

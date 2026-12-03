@@ -153,7 +153,7 @@ export class NaiveTwin {
 
   #boundOf(atom: Type): Type | undefined {
     if (atom.kind === 'parameter') {
-      return upperBoundOf(this.#rules.knownOf(atom));
+      return upperBoundOf(this.#rules.knownBoundsOf(atom));
     }
     return isComputed(atom) ? this.#rules.boundOf(atom) : undefined;
   }

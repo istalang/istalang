@@ -222,7 +222,7 @@ class EmptinessQuestion implements Question {
   #boundOf(atom: Type, traits: boolean): Type | undefined {
     const { rules } = this;
     if (atom.kind === 'parameter') {
-      const known = rules.knownOf(atom);
+      const known = rules.knownBoundsOf(atom);
       return traits ? upperBoundOf(known) : memberUnionOf(known);
     }
     return isComputed(atom) ? rules.boundOf(atom) : undefined;

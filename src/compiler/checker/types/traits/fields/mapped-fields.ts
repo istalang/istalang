@@ -63,7 +63,7 @@ export function mappedFields(checker: CheckerContext, of: MappedType) {
         return { fixed: true, type: explicit.type };
       }
       if (
-        (name === undefined && memberUnionOf(checker.typeRules.knownOf(key)) === undefined) ||
+        (name === undefined && memberUnionOf(checker.typeRules.knownBoundsOf(key)) === undefined) ||
         !isKeyWithin(checker, key, of.keys)
       ) {
         return;

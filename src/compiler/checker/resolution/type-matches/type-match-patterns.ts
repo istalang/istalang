@@ -29,6 +29,8 @@ import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite } from '../../contexts/use-site.ts';
 import { unionOf } from '../../types/algebra/index.ts';
+import { substituteCondition } from '../../types/conditions/condition.ts';
+import { guaranteedBy } from '../../types/conditions/reading/guarantees.ts';
 import { pairedParts } from '../../types/fitting/fit/paired-parts.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
@@ -54,14 +56,14 @@ import type { StructConstraintModel } from '../../types/type/fields/struct-const
 import type { OpenKey, Type } from '../../types/type/index.ts';
 import { membersOf } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/literals.ts';
-import type { CasePatternForm, InferVariable } from '../../types/written/matches/type-match.ts';
+import type { CasePatternForm } from '../../types/written/matches/type-match.ts';
 import { silentMeets } from '../conformance/conformance.ts';
 import { type Meets, structShortfall } from '../conformance/shortfalls/index.ts';
 
 /** A case's variables, and what they have bound so far. */
 interface Matching {
   readonly checker: CheckerContext;
-  readonly variables: ReadonlyMap<TypeBinder, InferVariable>;
+  readonly variables: ReadonlySet<TypeBinder>;
   readonly bound: Map<TypeBinder, Type>;
   readonly meets: Meets;
   /** The pairs of types holding recursion being matched, which hold when met again. */
@@ -75,12 +77,12 @@ interface Matching {
 export function matchCase(
   checker: CheckerContext,
   pattern: CasePatternForm,
-  variables: readonly InferVariable[],
+  variables: readonly TypeBinder[],
   type: Type,
 ): { readonly outcome: Answer; readonly bound: ReadonlyMap<TypeBinder, Type> } {
   const matching: Matching = {
     checker,
-    variables: new Map(variables.map((variable) => [variable.parameter, variable])),
+    variables: new Set(variables),
     bound: new Map(),
     meets: silentMeets(searchSite(checker)),
     unfolding: new UnfoldingPairs(),
@@ -88,7 +90,7 @@ export function matchCase(
   const outcome = everyAsked([
     () => matchPattern(matching, pattern, type),
     ...variables.map(
-      (variable) => () => variableMeets(matching, variable, matching.bound.get(variable.parameter)),
+      (variable) => () => variableMeets(matching, variable, matching.bound.get(variable)),
     ),
   ]);
   return { outcome, bound: matching.bound };
@@ -319,25 +321,20 @@ function matchStruct(matching: Matching, constraint: StructConstraintModel, type
 }
 
 /** Whether a variable, bound to `type`, meets its constraints (§4.6), as a case requires. */
-function variableMeets(
-  matching: Matching,
-  { constraints }: InferVariable,
-  type: Type | undefined,
-): Answer {
+function variableMeets(matching: Matching, variable: TypeBinder, type: Type | undefined): Answer {
   if (type === undefined) {
     // Bound nothing: its pattern is undecided, which decides the case.
     return pendingAnswer;
   }
   const { checker } = matching;
-  const traitsMet = constraints.traits.every((trait) =>
-    matching.meets(type, constraintOn(trait, type, checker.typeRules)),
+  const rules = checker.typeRules;
+  const { traits, shape } = guaranteedBy(
+    substituteCondition(checker.conditionOf(variable), new Map([[variable, type]]), rules),
   );
-  const structsMet = constraints.structs.every(
-    (model) =>
-      structShortfall(checker, type, shapeOfStructModel(checker, model), matching.meets) ===
-      undefined,
-  );
-  if (traitsMet && structsMet) {
+  const traitsMet = traits.every((trait) => matching.meets(type, constraintOn(trait, type, rules)));
+  const shapeMet =
+    shape === undefined || structShortfall(checker, type, shape, matching.meets) === undefined;
+  if (traitsMet && shapeMet) {
     return yesAnswer;
   }
   return awaitsInstantiation(type) ? pendingAnswer : noAnswer;

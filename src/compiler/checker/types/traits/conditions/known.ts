@@ -38,7 +38,7 @@ import { entryOf, guaranteedBy, isMistaken } from '../../conditions/reading/guar
 import { sameConstraint, sameNormalForm } from '../../identity/identity.ts';
 import { constraintOn } from '../../parts/substitution.ts';
 import { isOpaque } from '../../type/computed-types.ts';
-import type { Condition, Shape } from '../../type/conditions.ts';
+import type { Condition, ConditionStage, Shape } from '../../type/conditions.ts';
 import type {
   EntryRule,
   StructConstraintModel,
@@ -56,21 +56,21 @@ import { constraintsImply } from '../trait-implication.ts';
 
 /** What `type` meets by what it is, each trait's `Self` the type itself (the banner). */
 export function knownOf(checker: CheckerContext, type: Type): Condition {
-  return known({ checker, shapes: true }, type);
+  return known({ checker, stage: 'whole' }, type);
 }
 
 /**
- * What `type` meets by what it is, its own shapes aside (`CheckerContext.shapelessConditionOf`):
- * its union and traits, all a set question or a member union reads (`TypeRules.knownOf`).
+ * What `type` meets by what it is, to its bounds' stage (`ConditionStage`): its union and traits,
+ * all a set question or a member union reads (`TypeRules.knownBoundsOf`).
  */
 export function knownBoundsOf(checker: CheckerContext, type: Type): Condition {
-  return known({ checker, shapes: false }, type);
+  return known({ checker, stage: 'bounds' }, type);
 }
 
-/** How a type's condition is known: with the shapes its declarations ask, or without. */
+/** How a type's condition is known: to which stage its declarations' conditions are read. */
 interface Knowing {
   readonly checker: CheckerContext;
-  readonly shapes: boolean;
+  readonly stage: ConditionStage;
 }
 
 function known(knowing: Knowing, type: Type): Condition {
@@ -122,10 +122,13 @@ const noDeclaredBounds = {
 function parameterCondition(knowing: Knowing, type: TypeParameterType | VariableType): Condition {
   const { checker } = knowing;
   const parameter = standingTypeParameterOf(type);
-  const declared = parameter === undefined ? unconstrained : declaredOf(knowing, parameter);
+  const declared =
+    parameter === undefined
+      ? unconstrained
+      : declaredCondition(knowing.checker, parameter, knowing.stage);
   const ranged =
     type.memberOf === undefined ? declared : ranging(declared, type.memberOf, checker.typeRules);
-  const meeting = type.kind === 'parameter' && knowing.shapes ? type.meeting : undefined;
+  const meeting = type.kind === 'parameter' && knowing.stage === 'whole' ? type.meeting : undefined;
   return meeting === undefined
     ? ranged
     : conditionOf(
@@ -137,9 +140,13 @@ function parameterCondition(knowing: Knowing, type: TypeParameterType | Variable
       );
 }
 
-/** What `binder` is declared to meet, as `knowing` reads it. */
-function declaredOf({ checker, shapes }: Knowing, binder: TypeBinder): Condition {
-  return shapes ? checker.conditionOf(binder) : checker.shapelessConditionOf(binder);
+/** What `binder` is declared to meet, resolved to `stage`. */
+export function declaredCondition(
+  checker: CheckerContext,
+  binder: TypeBinder,
+  stage: ConditionStage,
+): Condition {
+  return stage === 'whole' ? checker.conditionOf(binder) : checker.boundsConditionOf(binder);
 }
 
 /** The shape a struct case's subject meets, as a condition. */
@@ -177,8 +184,7 @@ export function shapeOfStructModel(checker: CheckerContext, model: StructConstra
       rules,
     );
   const shape = plainShape(model);
-  const kinded = withKindBounds(checker, conditionOf([{ kind: 'shape', shape }], rules), false);
-  return shapeAsked(kinded) ?? shape;
+  return shapeAsked(kindedShape(checker, shape)) ?? shape;
 }
 
 const knownByKind: Handlers<Knowing, Guaranteed, [self: Type], Condition> = {
@@ -201,11 +207,7 @@ const knownByKind: Handlers<Knowing, Guaranteed, [self: Type], Condition> = {
         ? knownOf(checker, value)
         : conditionOf([{ kind: 'exactly', type: value }], checker.typeRules),
     );
-    return withKindBounds(
-      checker,
-      conditionOf([{ kind: 'shape', shape }], checker.typeRules),
-      false,
-    );
+    return kindedShape(checker, shape);
   },
   ...noDeclaredBounds,
 };
@@ -402,7 +404,7 @@ function associatedCondition(
     requirementsDeclaring(checker, type.of, type.name).map(({ constraint, requirement }) => ({
       kind: 'condition',
       condition: substituteCondition(
-        declaredOf(knowing, requirement.binder),
+        declaredCondition(checker, requirement.binder, knowing.stage),
         constraintSubstitution(constraint, type.of),
         rules,
       ),
@@ -415,4 +417,12 @@ function associatedCondition(
 function shapeAsked(condition: Condition): Shape | undefined {
   const [only, ...others] = condition.alternatives;
   return others.length === 0 ? only?.shape : undefined;
+}
+
+/** A condition asking `shape`, its entries' kinds bound, as any shape not a binder's is. */
+function kindedShape(checker: CheckerContext, shape: Shape): Condition {
+  return withKindBounds(checker, conditionOf([{ kind: 'shape', shape }], checker.typeRules), {
+    subject: 'parameter',
+    kinds: 'implied',
+  });
 }

@@ -6,8 +6,8 @@
  *
  * - Disjunctive normal form: an `or` of `and`s. `and` distributes over `or`; alternatives are kept
  *   once each by key, in key order.
- * - One representation per meaning: `unconstrained` is one empty conjunction, `unmeetable` none;
- *   no condition is ever undefined.
+ * - One representation per meaning: `unconstrained` is one empty conjunction, an unmeetable
+ *   condition none; no condition is ever undefined.
  * - Built only here (`conditionOf`, `eitherOf`, `substituteCondition`), so every invariant holds
  *   wherever a condition comes from: resolved, substituted, or read off what a type is known to
  *   meet. A part that is itself a condition is distributed, so `and` of conditions is `conditionOf`
@@ -45,9 +45,6 @@ type TypeKey = (type: Type) => string;
 
 /** Met by every type: nothing asked. */
 export const unconstrained: Condition = finished([emptyConjunction], []);
-
-/** Met by no type. */
-const _unmeetable: Condition = finished([], []);
 
 /** `parts` joined by `and`, in normal form. */
 export function conditionOf(parts: readonly ConditionPart[], rules: TypeRules): Condition {

@@ -19,28 +19,28 @@
  *   One `[_]` entry at most is reported here, where the constraint is resolved.
  */
 
-import type { ModuleId } from '../../../program/module-ids.ts';
-import { isMissingName } from '../../../syntax/tree/node.ts';
-import type { FieldEntry, FieldsNode } from '../../../syntax/types/conditions.ts';
-import { bareOperandOf, writtenBounds, writtenShape } from '../../../syntax/types/conditions.ts';
-import type { TypeNode } from '../../../syntax/types/index.ts';
-import type { CheckerContext } from '../../contexts/context.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { inFieldOrder } from '../type/fields/field-order.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
+import { isMissingName } from '../../../../syntax/tree/node.ts';
+import type { FieldEntry, FieldsNode } from '../../../../syntax/types/conditions.ts';
+import { bareOperandOf, writtenBounds, writtenShape } from '../../../../syntax/types/conditions.ts';
+import type { TypeNode } from '../../../../syntax/types/index.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { type ConstraintSite, resolveConstraint } from '../../../types/traits/constraints/index.ts';
+import { inFieldOrder } from '../../../types/type/fields/field-order.ts';
 import type {
   ConstraintSet,
   EntryRule,
   StructConstraintModel,
-} from '../type/fields/struct-constraint-model.ts';
-import type { TraitBound } from '../type/index.ts';
-import { parameterType } from '../type/index.ts';
-import { type ConstraintSite, resolveConstraint } from './constraints/index.ts';
+} from '../../../types/type/fields/struct-constraint-model.ts';
+import type { TraitBound } from '../../../types/type/index.ts';
+import { parameterType } from '../../../types/type/index.ts';
 
 /**
  * The constraints `nodes` write after `is`, resolved in `module`, each trait's `Self` standing
  * for what `selfOf` says: its own by default, as `any` takes it.
  */
-export function resolveConstraintSet(
+function resolveConstraintSet(
   checker: CheckerContext,
   module: ModuleId,
   nodes: readonly TypeNode[],

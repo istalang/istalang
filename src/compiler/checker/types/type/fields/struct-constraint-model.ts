@@ -2,9 +2,9 @@
  * A type match's struct pattern, resolved (§4.6): the fields its entries name, in name order as
  * every struct's fields are (§5.2), each an exact type or a constraint set, and what every other
  * field must be. Substituting one is ../../../resolution/type-matches/struct-constraint.ts's;
- * resolving one from syntax is ../../traits/struct-constraints.ts's. Every declared bound is a
- * `Condition` (../conditions.ts); phase 3 of type conditions makes a pattern one too, and this
- * goes.
+ * resolving one from syntax is ../../../constructs/declarations/bodies/struct-constraints.ts's.
+ * Every declared bound is a `Condition` (../conditions.ts); phase 3 of type conditions makes a
+ * pattern one too, and this goes.
  */
 
 import type { TraitBound, Type } from '../index.ts';

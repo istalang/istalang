@@ -11,7 +11,7 @@
  *   own `Self`; in a shape's entry the trait's own, as `any` takes it, since each field is its own
  *   type, applied where a field's type is judged.
  * - A member union naming one type rather than members to choose from bounds nothing: the error
- *   type, reported where it is written (`namesOneType`). A mapped entry's key ranges over its union
+ *   type, reported here (`namesOneType`). A mapped entry's key ranges over its union
  *   less the names its braces give fields of their own.
  * - One `[_]` entry at most, the others reported here.
  */
@@ -39,21 +39,20 @@ import {
 import { namesOneType } from '../../../../types/fitting/member-arguments.ts';
 import { resolveConstraint } from '../../../../types/traits/constraints/index.ts';
 import { withoutKeys } from '../../../../types/traits/fields/struct-keys.ts';
-import type { Condition, ConditionPart, Shape } from '../../../../types/type/conditions.ts';
+import type {
+  Condition,
+  ConditionPart,
+  ConditionStage,
+  Shape,
+} from '../../../../types/type/conditions.ts';
 import { parameterType, type Type } from '../../../../types/type/index.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
-
-/**
- * Which parts of a condition are resolved: all of them, or all but its shapes, which a reader of
- * its union and traits never needs (`CheckerContext.shapelessConditionOf`).
- */
-export type ResolvedParts = 'whole' | 'shapeless';
 
 /** How one condition is read: where it is written, and how its types resolve there. */
 interface Reading {
   readonly checker: CheckerContext;
   readonly module: ModuleId;
-  readonly parts: ResolvedParts;
+  readonly stage: ConditionStage;
   /** What a trait's `Self` stands for in it. */
   readonly selfOf: (trait: TraitDeclaration) => Type;
   readonly resolve: (node: TypeNode) => Type;
@@ -62,7 +61,7 @@ interface Reading {
 }
 
 /**
- * What `binder` is declared to meet, resolved in `module`: its written condition's `parts`, its
+ * What `binder` is declared to meet, resolved in `module` to `stage`, its
  * types resolved as `resolve` says (where it is written, or in a pass binding a loop's key).
  */
 export function resolveBinderCondition(
@@ -70,9 +69,9 @@ export function resolveBinderCondition(
   module: ModuleId,
   binder: TypeBinder,
   {
-    parts,
+    stage,
     resolve = (node) => checker.resolveType(module, node),
-  }: { readonly parts: ResolvedParts; readonly resolve?: ((node: TypeNode) => Type) | undefined },
+  }: { readonly stage: ConditionStage; readonly resolve?: ((node: TypeNode) => Type) | undefined },
 ): Condition {
   const subject = subjectOf(checker, module, binder);
   if (subject === undefined) {
@@ -82,10 +81,11 @@ export function resolveBinderCondition(
     {
       checker,
       module,
-      parts,
+      stage,
       selfOf: () => subject,
       resolve,
-      memberUnion: (operand) => memberUnionWritten(checker, module, binder, resolve(operand)),
+      memberUnion: (operand) =>
+        memberUnionWritten({ checker, module, binder }, operand, resolve(operand)),
     },
     binder.condition,
   );
@@ -121,7 +121,7 @@ function resolvePart(reading: Reading, part: ConditionPartNode): readonly Condit
     case 'extends': {
       const shape = shapeWritten(checker, module, part.operand);
       if (shape !== undefined) {
-        return reading.parts === 'whole'
+        return reading.stage === 'whole'
           ? [{ kind: 'shape', shape: resolveShape(reading, shape) }]
           : [];
       }
@@ -190,23 +190,33 @@ function subjectOf(
     : undefined;
 }
 
+/** A binder whose condition is resolved, and the module it is written in. */
+interface Written {
+  readonly checker: CheckerContext;
+  readonly module: ModuleId;
+  readonly binder: TypeBinder;
+}
+
 /**
- * The union `binder`'s `in` part names, `union` resolved: the error type where it names one type
- * rather than members to choose from (`namesOneType`), a mistake reported where it is written; a
- * mapped entry's key's, less every name its braces give a field of their own.
+ * The union `binder`'s `in` part names, `operand` resolved to `union`: a mapped entry's key's, less
+ * every name its braces give a field of their own; the error type where it names one type rather
+ * than members to choose from (`namesOneType`), a mistake reported here but for a mapped key.
  */
 function memberUnionWritten(
-  checker: CheckerContext,
-  module: ModuleId,
-  binder: TypeBinder,
+  { checker, module, binder }: Written,
+  operand: TypeNode,
   union: Type,
 ): Type {
-  if (namesOneType(union, checker)) {
-    return errorType;
-  }
   const tree = checker.inputs.treeOf(module);
   const entry = parentOf(tree, binder);
   const holding = entry?.kind === 'MappedField' ? parentOf(tree, entry) : undefined;
+  if (namesOneType(union, checker)) {
+    if (entry?.kind !== 'MappedField') {
+      const diagnostic = checkerDiagnostics.memberOfMemberParameter(operand.span, binder.name.text);
+      checker.report(module, diagnostic);
+    }
+    return errorType;
+  }
   if (holding?.kind !== 'Fields') {
     return union;
   }

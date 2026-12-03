@@ -30,10 +30,7 @@ import {
 } from '../../parts/substitution.ts';
 import type { DeclaredAliasUse } from '../../type/alias-uses.ts';
 import type { MatchType } from '../../type/computed-types.ts';
-import type {
-  ConstraintSet,
-  StructConstraintModel,
-} from '../../type/fields/struct-constraint-model.ts';
+import type { StructConstraintModel } from '../../type/fields/struct-constraint-model.ts';
 import type { NominalEntity, NominalType, Type } from '../../type/index.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 
@@ -52,11 +49,11 @@ export interface TypeMatchForm {
   readonly cases: readonly CaseForm[];
 }
 
-/** A case: what it matches, and the `infer` variables its pattern binds. */
+/** A case: what it matches, and the `infer` variables its pattern binds, each meeting its condition. */
 export interface CaseForm {
   readonly node: TypeCase;
   readonly pattern: CasePatternForm;
-  readonly variables: readonly InferVariable[];
+  readonly variables: readonly TypeBinder[];
 }
 
 /** What a case matches: any type (`_`), a type's form, or a struct meeting a struct constraint. */
@@ -64,12 +61,6 @@ export type CasePatternForm =
   | { readonly kind: 'any' }
   | { readonly kind: 'type'; readonly type: Type }
   | { readonly kind: 'struct'; readonly constraint: StructConstraintModel };
-
-/** An `infer T is C` variable: the type parameter it is, and what the part it binds must meet. */
-export interface InferVariable {
-  readonly parameter: TypeBinder;
-  readonly constraints: ConstraintSet;
-}
 
 /**
  * What a checker answers of the type `match`es its aliases have

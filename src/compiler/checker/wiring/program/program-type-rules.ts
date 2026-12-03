@@ -211,11 +211,11 @@ function isKeyOf(checker: CheckerContext, key: Type, of: Type): boolean {
 /** What the algebra reads of `checker`'s declarations (types/type/type-rules.ts). */
 function algebraSeams(
   checker: CheckerContext,
-): Pick<TypeRules, 'meets' | 'partsOf' | 'knownOf' | 'boundOf' | 'traitImplies'> {
+): Pick<TypeRules, 'meets' | 'partsOf' | 'knownBoundsOf' | 'boundOf' | 'traitImplies'> {
   return {
     meets: (type, target) => membership(checker, type, target),
     partsOf: (type) => nominalPartsOf(checker, type),
-    knownOf: (type) => knownBoundsOf(checker, type),
+    knownBoundsOf: (type) => knownBoundsOf(checker, type),
     // A struct's keys are its field names, its field what its entries say; no other computed
     // type's bound is known yet.
     boundOf: (type) => {

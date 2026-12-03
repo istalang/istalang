@@ -81,7 +81,7 @@ export interface TypeRules {
    * yet, an `any` type's traits; unconstrained for a known type, which meets what its witnesses
    * make it (types/traits/conditions/known.ts `knownBoundsOf`). Every set question reads it.
    */
-  readonly knownOf: (type: Type) => Condition;
+  readonly knownBoundsOf: (type: Type) => Condition;
   /**
    * What a type parameter, or a call's variable inferring one, standing for a mark or a sendability
    * qualifies functions by (../properties/qualifiers.ts): the order its bounds agree and join by;

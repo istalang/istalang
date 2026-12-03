@@ -24,7 +24,7 @@ export const noProgramRules: TypeRules = {
   awaitedOf: () => undefined,
   meets: () => noAnswer,
   partsOf: () => ({ kind: 'opaque' }),
-  knownOf: () => unconstrained,
+  knownBoundsOf: () => unconstrained,
   boundOf: () => undefined,
   traitImplies: () => noAnswer,
 };

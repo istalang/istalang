@@ -350,8 +350,8 @@ export class ProgramChecker implements CheckerContext {
     return this.#typeParameters.conditionOf(binder, resolve);
   }
 
-  shapelessConditionOf(binder: TypeBinder): Condition {
-    return this.#typeParameters.shapelessConditionOf(binder);
+  boundsConditionOf(binder: TypeBinder): Condition {
+    return this.#typeParameters.boundsConditionOf(binder);
   }
 
   constrainLater(module: ModuleId, check: ConstraintCheck): void {
