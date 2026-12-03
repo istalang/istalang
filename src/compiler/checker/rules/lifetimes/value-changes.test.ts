@@ -18,7 +18,7 @@ describe('replacement of tracked values', () => {
       '  replace(&choose, fn(): keep)',
       '  keep(choose)',
     ].join('\n');
-    expect(findingsIn(source)).toEqual(['8:call']);
+    expect(findingsIn(source)).toEqual(['8:call', '8:separation']);
   });
 
   it.each([
@@ -34,7 +34,7 @@ describe('replacement of tracked values', () => {
       '  change(&choose)',
       '  keep(choose)',
     ].join('\n');
-    expect(findingsIn(source)).toContain('7:call');
+    expect(findingsIn(source)).toContain('7:separation');
   });
 
   it('uses the future written through a reference when the local is awaited', () => {
@@ -56,7 +56,7 @@ describe('replacement of tracked values', () => {
 
   it.each([
     ['observes', 'const observed = x', []],
-    ['replaces', 'x = ista fn(): root', ['14:call']],
+    ['replaces', 'x = ista fn(): root', ['14:call', '14:separation']],
   ])(
     'keeps a read-only origin and forgets it when the helper %s a reference',
     (_kind, body, expected) => {

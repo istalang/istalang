@@ -33,6 +33,11 @@ export function diagnosticOf(
       return checkerDiagnostics.cycleWrite(site.span, holder);
     case 'call':
       return { ...checkerDiagnostics.cycleCall(site.span, callee?.name.text, holder), related };
+    case 'separation':
+      return {
+        ...checkerDiagnostics.cycleSeparation(site.span, callee?.name.text, holder),
+        related,
+      };
     case 'instance':
       return { ...checkerDiagnostics.cycleInstance(site.span, callee?.name.text, holder), related };
     case 'closure':

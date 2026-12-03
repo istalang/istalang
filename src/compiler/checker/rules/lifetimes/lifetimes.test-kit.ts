@@ -13,6 +13,7 @@ import { ProgramChecker } from '../../wiring/program/program-checker.ts';
 const cycleKinds = {
   cycleWrite: 'write',
   cycleCall: 'call',
+  cycleSeparation: 'separation',
   cycleEscaping: 'closure',
   cycleWitness: 'witness',
   cycleInstance: 'instance',
