@@ -318,6 +318,19 @@ Seams, after (as built by 2a; §7):
 - **Syntax peeks** (`writtenMemberOf`, `writtenBounds`, `writtenShape`, `writtenPattern`) live in
   `syntax/types/conditions.ts`, with their only readers named in its banner. `writtenShape` and
   `writtenPattern` go in phase 3.
+- **2b: implication.** `implies(given, needed, implying: Implying): boolean` in
+  `types/conditions/implication.ts`; `Implying = { rules, exactMeets, traitImplied }`, built by
+  `recordImplying(rules)` (the constructor's) or `implyingAt(checker, meets)` (the checker's,
+  `types/traits/conditions/shortfalls.ts`). `TypeRules.traitImplies` stays as the algebra's seam (the
+  algebra sits below the conditions layer) and is the one trait-implication rule `implies` uses.
+  `eitherOf` takes `rules` again.
+- **2b: shortfalls.** `Shortfall` (`types/type/conditions.ts`): `notOneMember`, `notExactly`,
+  `notWithin`, `noAlternative`, `unmetTrait`, `noStruct`, `noField`, `othersUnknown`, `entryUnknown`,
+  `entry`; worded by `shortfallText(shortfall, { hidden, rules })`.
+- **2b: two judges until phase 3.** `conditionShortfall(checker, subject, condition, meets)` judges every
+  subject but a type argument; a type argument is still judged by parameter-bounds' `boundWitnesses`
+  over `guaranteedBy` (`in`, shape, traits), since it reports through the program-wide root goals and
+  can't probe `or` alternatives. Phase 3 merges both into `meets(subject, condition) → Met`.
 - **Binder modules.** Requirement binders are stamped with their module in the binder, so a condition
   keys by `TypeBinder` alone.
 

@@ -107,6 +107,9 @@ Scope:
 - **Structural split** of `type-matches.ts`.
 - **Every case** is judged by `meets(subject, caseCondition)`, read through `Met.bound`, with today's
   exactness kept as invariance.
+- **One judge:** that `meets` absorbs 2b's `conditionShortfall` and parameter-bounds' `boundWitnesses`
+  (`contract.md` §7), probing `or` alternatives without reporting and reporting once through the root
+  goals.
 - **What goes:** `matchCase`, `matchStruct`, `bindVariable`, `variableMeets`, `CasePatternForm` and
   `InferVariable` (now `ConditionVariable`).
 - **`TypeParameterType.meeting`** becomes a `Condition`, keyed by `condition.key`.
@@ -119,7 +122,9 @@ Scope:
 
 Acceptance:
 - Every test passes unchanged.
-- `tsm refs` finds none of the deleted names, the 2a interim units included.
+- `tsm refs` finds none of the deleted names, the 2a interim units, `boundWitnesses` and
+  `conditionShortfall` included; a type argument's `exactly`, `within` and `or` are judged (a test
+  each, through the resolver's record).
 - Net lines over phases 2a, 2b and 3 together go down.
 - No unit outside `meets` reads a case pattern.
 
