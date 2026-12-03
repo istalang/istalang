@@ -16,7 +16,6 @@
  *   are such, and an edit inside one analyses its whole suite again.
  */
 
-import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { Lambda } from '../../../../syntax/expressions/closures/lambdas.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
@@ -26,15 +25,11 @@ import { type ForwardRule, reachedBlocks, runForward } from '../../flow/solve.ts
 import type { Violation } from '../findings/finding.ts';
 import { type InvocationResult, inputKey } from '../input.ts';
 import type { CallSummary } from '../summaries/producer.ts';
-import { mayAlias, mayReach, mayShare } from '../type-facts/type-reach.ts';
 import { type AnalysisContext, BodyAnalysis } from './body.ts';
-import type { ReachPairs } from './cycles/reach-pairs.ts';
-import { isInputRooted } from './inputs.ts';
+import { entryState } from './entry-state.ts';
 import { runOperation } from './operations.ts';
 import { clonedState, type FlowState, joinedStates } from './state/flow-state.ts';
-import type { NodeId } from './state/node-numbering.ts';
-import { type InputSlot, Nodes } from './state/nodes.ts';
-import { type Allowed, ReachState } from './state/reach-state.ts';
+import { Nodes } from './state/nodes.ts';
 import { type Ends, type Return, summarize } from './summarize.ts';
 
 export interface Analysis {
@@ -263,109 +258,4 @@ function isAsyncSite(site: NodeOf<string>): boolean {
     return (site as Lambda | FunctionDeclaration).qualifiers.async !== undefined;
   }
   return false;
-}
-
-/**
- * The state the function starts in: each input as given, reachable from its callers, related to
- * nothing but what holds it (a cell its value, its own closure what it captured), and each
- * variable that starts as one a copy of it. A variable's cell holds what the variable starts as:
- * what the function captured, or a transient's own value, as the calls it is nested in left it.
- */
-function entryState(analysis: BodyAnalysis): FlowState {
-  const { nodes } = analysis;
-  const reach = new ReachState(allowedBy(nodes, analysis.context.facts.pairs));
-  const relevant = nodes.inputs.filter(
-    (slot) => slot.input.kind !== 'invocation' && nodes.isRelevant(slot.node),
-  );
-  for (const slot of relevant) {
-    reach.fresh(slot.node);
-    reach.markEscaped(slot.node);
-  }
-  for (const slot of relevant) {
-    if (nodes.isCellNode(slot.node)) {
-      holdContent(nodes, reach, { cell: slot, inputs: relevant });
-    } else {
-      reach.copy(slot.value, slot.node);
-    }
-  }
-  const own = relevant.find(({ input }) => input.kind === 'self');
-  if (own !== undefined) {
-    for (const slot of relevant) {
-      if (slot.input.kind === 'cell' || slot.input.kind === 'capture') {
-        reach.hold(own.node, slot.node);
-      }
-    }
-  }
-  return inputsAtEntry(nodes, reach);
-}
-
-function inputsAtEntry(nodes: Nodes, reach: ReachState): FlowState {
-  const state: FlowState = {
-    reach,
-    invocation: nodes.invocation === undefined ? undefined : 'pending',
-    canon: new Map(),
-    callees: new Map(),
-    gives: new Map(),
-  };
-  for (const { input, value, type } of nodes.inputs) {
-    if (input.kind === 'parameter' && type?.kind === 'function') {
-      state.callees.set(value, { kind: 'parameter', index: input.index });
-    }
-  }
-  return state;
-}
-
-/** `cell`, an input at a variable's cell, holding what the variable starts as. */
-function holdContent(
-  nodes: Nodes,
-  reach: ReachState,
-  { cell, inputs }: { readonly cell: InputSlot; readonly inputs: readonly InputSlot[] },
-): void {
-  const captured = inputs.find(
-    ({ input, value }) => input.kind === 'capture' && value === cell.value,
-  );
-  const content = captured?.node ?? givenContent(nodes, reach, cell);
-  if (content !== undefined) {
-    reach.hold(cell.node, content);
-  }
-}
-
-/**
- * What a cell no capture fills holds as given, a transient's: the part behind the global its cell
- * is, as the calls it is nested in left it, which its variable starts as.
- */
-function givenContent(nodes: Nodes, reach: ReachState, slot: InputSlot): NodeId | undefined {
-  const type = nodes.typeOf(slot.value);
-  if (type === undefined) {
-    return undefined;
-  }
-  const content = nodes.path(slot.node, { kind: 'behind' }, type);
-  reach.fresh(content);
-  reach.markEscaped(content);
-  reach.copy(slot.value, content);
-  return content;
-}
-
-/**
- * The pairs `nodes`' types allow: a node whose type isn't known allows any. What is read out of
- * the function's inputs, and their parts, is followed back to them: findings are lifted only to
- * those (inputs.ts).
- */
-function allowedBy(nodes: Nodes, pairs: ReachPairs): Allowed {
-  const numbers = new Map<NodeId, number>();
-  const numberOf = (node: NodeId) => memo(numbers, node, () => pairs.numberOf(nodes.reachOf(node)));
-  const wholes = new Map<NodeId, boolean>();
-  return {
-    reach: (from, to) => pairs.allows(mayReach, numberOf(from), numberOf(to)),
-    alias: (first, second) => pairs.allows(mayAlias, numberOf(first), numberOf(second)),
-    share: (first, second) => pairs.allows(mayShare, numberOf(first), numberOf(second)),
-    whole: (node) =>
-      memo(
-        wholes,
-        node,
-        () =>
-          isInputRooted(nodes, node) ||
-          nodes.inputs.some((slot) => slot.node === node || slot.value === node),
-      ),
-  };
 }
