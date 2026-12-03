@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-11
-last_updated: 2026-12-02
+last_updated: 2026-12-04
 tags: [tracker]
 ---
 
@@ -185,6 +185,10 @@ DRY, double standards, cohesion, layering, dead or misplaced code.
 | Q177 | 5725 (a call relying on separation) names neither of the two parameters nor the place that relies on them; its only related location is the callee. Naming the parameters (`Requirement.holder`/`value`) is cheap; the relying site needs provenance (Q176). | easy | none | exit-outcomes 2026-12-03 phase 3c |
 | Q178 | Conditions keep per-site spellings: `ConditionSpelling` (`binder`/`bounds`/`member`/`entry`/`bare`) and two entry parsers for one `FieldsNode` (`parseShapeEntry` with the `entry` spelling in `parts/types/conditions.ts`, `parseTypeField`/`parseFieldTypeAfter` in `parts/types/structs.ts`), so `name: T` is read twice. Collapse when old spellings go: `ConditionSpelling` deleted, one entry parser. | medium | type-conditions phase 5 | type-conditions phase 1 review 2026-12-03 |
 | Q179 | TraitBound vocabulary lags the phase-1 rename: functions over a `TraitBound` are still named for constraints (`sameConstraint`, `substituteConstraint`, `constraintOn`, `constraintSubstitution`, `constraintsImply`, `constraintText`), and type conditions phase 2 adds more (`constraintsDeclaring`, `DeclaringConstraint` in `types/traits/conditions/known.ts`). One concept, two names. Rename in one structural commit; with it, `emptyConjunction` out of `types/conditions/reading/guarantees.ts` (the constructor imports it from a reader; cohesion wants it within `types/conditions/`). | easy | type conditions phase 2 landed | type-conditions phase 2a review 2026-12-04 |
+| Q181 | `condition/index.ts` `finished` drops an absorbed alternative but keeps every input's `variables`, so two conditions of one meaning differ in key once variables exist. Keep only the variables the kept alternatives mention. | easy | type-conditions phase 5 (variables filled) | type-conditions phase 2b review 2026-12-04 |
+| Q182 | A condition's normal form keeps a trait another of its traits implies (`A & B` where `A`'s supertrait is `B`), so `A` and `A & B` imply each other with two keys, and `finished` keeps the first by key between them. Dropping the implied trait the way `anyOf` does breaks the readers that look for the literal `DataKind` bound (the kinds tests: data-kind-bounds, declared-kinds, struct-constraint-kinds, never-traits). Fix both together: drop implied traits at construction and have the kind readers ask by implication. | medium | type-conditions phase 3 (`meets`) | type-conditions phase 2b fixes 2026-12-04 |
+| Q183 | `types/traits/conditions/known.ts` `conditionMeetsTrait` restates `implyingAt` (an exact type by its witnesses, else `traitsImply`), over `guaranteedBy` instead of alternative by alternative. Express it as `implies(given, conditionOf([trait]), implyingAt(checker, meets))` when phase 3's one judge lands. | easy | type-conditions phase 3 (`meets`) | type-conditions phase 2b re-review 2026-12-04 |
+| Q184 | Lacks still have two shapes: a trait met through parts (`union-traits.ts` `membersShortfall`, a derived codec's fields) and an associated type's bound (`associated-types.ts`) return strings, the latter re-wording `notOneMember` beside `shortfallText`; `SearchGoals` keeps `traitLack`/`shapeLack` apart for it. Make them `Shortfall` variants worded by `shortfallText`, then one `lack` answer in `SearchGoals`. | medium | type-conditions phase 3 (`meets`) | type-conditions phase 2b re-review 2026-12-04 |
 
 ### Behaviour and correctness (B)
 

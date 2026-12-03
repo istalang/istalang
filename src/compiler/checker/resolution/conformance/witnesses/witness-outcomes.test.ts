@@ -72,11 +72,11 @@ function greatestFixedPoint(goals: readonly Goal[]): readonly boolean[] {
   return met;
 }
 
-/** Asks `goals` in `order` of one search, each by what it lacks, as struct-constraint goals are. */
+/** Asks `goals` in `order` of one search, each by what it lacks, as goals met through parts are. */
 function searched(goals: readonly Goal[], order: readonly number[]): readonly boolean[] {
   const search = new SearchGoals();
   const lacks = (index: number): string | undefined =>
-    search.shortfall(`${index}`, () => {
+    search.traitLack(`${index}`, () => {
       const goal = goals[index];
       if (goal === undefined || goal.unmet) {
         return 'unmet';
@@ -154,8 +154,8 @@ describe('a witness search', () => {
       search.reachedBound();
       return 'endless';
     });
-    search.shortfall('deep', step);
-    search.shortfall('deep', step);
+    search.traitLack('deep', step);
+    search.traitLack('deep', step);
     expect(step).toHaveBeenCalledTimes(2);
   });
 });

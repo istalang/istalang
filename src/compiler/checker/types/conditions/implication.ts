@@ -1,0 +1,171 @@
+/**
+ * Whether one condition implies another (proposal 22 Rule 3, "Implication"): every type meeting
+ * `given` meets `needed`. The one rule, over the record alone, and what it can't decide from the
+ * record is its asker's (`Implying`):
+ *
+ * - the constructor (condition/index.ts) asks it with `recordImplying`, to drop an alternative
+ *   another implies, so `A & B or A` is `A`;
+ * - the checker asks it with its witness search (types/traits/conditions/shortfalls.ts), where an
+ *   exact type meets a trait by its own witnesses.
+ *
+ * Traits imply one another by the one rule every layer asks (`TypeRules.traitImplies`).
+ *
+ * Alternatives are judged one by one: `given` implies `needed` when each of its alternatives implies
+ * one of `needed`'s. A shape's entries are judged by this rule again (`shapeGap`).
+ */
+
+import { meetOf } from '../algebra/index.ts';
+import { hasMember, sameNormalForm } from '../identity/identity.ts';
+import { openKeysIn } from '../parts/type-parts.ts';
+import { mustHold } from '../type/answers.ts';
+import type { Condition, Conjunction, Shape } from '../type/conditions.ts';
+import { membersOf, type TraitBound, type Type } from '../type/index.ts';
+import type { TypeRules } from '../type/type-rules.ts';
+import { checkEntries } from './entry-rows.ts';
+import { entryOf, isMistaken } from './reading/guarantees.ts';
+
+/** What implication asks beyond the record: its asker's judgment. */
+export interface Implying {
+  readonly rules: TypeRules;
+  /** Whether the exact type `exactly` meets `needed`; undefined where the asker can't tell. */
+  readonly exactMeets: (exactly: Type, needed: Conjunction) => boolean | undefined;
+}
+
+/** Whether every type meeting `given` meets `needed`. */
+export function implies(given: Condition, needed: Condition, implying: Implying): boolean {
+  return given.alternatives.every((known) =>
+    needed.alternatives.some((asked) => conjunctionImplies(known, asked, implying)),
+  );
+}
+
+/**
+ * Whether every type meeting `known` meets `asked`. Where `known` is an exact type, the one type
+ * that may meet it, as that type fails `known` or meets `asked`, or else meets what `asked` asks of
+ * it as a type while `known`'s traits and shape imply `asked`'s; otherwise as each relation `asked`
+ * holds is one `known` implies, `in U` implying `within U`.
+ */
+export function conjunctionImplies(
+  known: Conjunction,
+  asked: Conjunction,
+  implying: Implying,
+): boolean {
+  const { rules } = implying;
+  const { exactly } = known;
+  if (exactly !== undefined) {
+    const { memberOf, within, exactly: asType } = asked;
+    return (
+      implying.exactMeets(exactly, known) === false ||
+      implying.exactMeets(exactly, asked) === true ||
+      (implying.exactMeets(exactly, { memberOf, within, exactly: asType, traits: [] }) === true &&
+        partsImplied(known, asked, implying))
+    );
+  }
+  return (
+    asked.exactly === undefined &&
+    (asked.memberOf === undefined ||
+      (known.memberOf !== undefined && isMemberOfEither(known.memberOf, asked.memberOf))) &&
+    (asked.within === undefined || isWithin(known.within ?? known.memberOf, asked.within, rules)) &&
+    partsImplied(known, asked, implying)
+  );
+}
+
+/** Whether `known`'s traits and shape imply `asked`'s. */
+function partsImplied(known: Conjunction, asked: Conjunction, implying: Implying): boolean {
+  return (
+    asked.traits.every((trait) => surelyImplies(known.traits, trait, implying.rules)) &&
+    (asked.shape === undefined ||
+      (known.shape !== undefined && shapeGap(known.shape, asked.shape, implying) === undefined))
+  );
+}
+
+/** Whether a type meeting every one of `given` surely meets `trait`. */
+export function surelyImplies(
+  given: readonly TraitBound[],
+  trait: TraitBound,
+  rules: Pick<TypeRules, 'traitImplies'>,
+): boolean {
+  return mustHold(rules.traitImplies(given, trait), 'fails');
+}
+
+/** Whether every value of `type` is a value of `within`. */
+export function isWithin(type: Type | undefined, within: Type, rules: TypeRules): boolean {
+  return type !== undefined && sameNormalForm(meetOf(type, within, rules), type);
+}
+
+/** Whether one member of `given` is always one member of `asked`: each of its members is one. */
+function isMemberOfEither(given: Type, asked: Type): boolean {
+  return membersOf(given).every((member) => hasMember(asked, member));
+}
+
+/**
+ * Implication from the record alone, as the constructor asks it: an exact type meets what holds
+ * of it as a type (`in`, `within`, `exactly`); whether it meets a trait or a shape needs its
+ * witnesses or fields, which the record can't tell. A member is one as keyed (`hasMember`), more conservative than fitting's
+ * (`isOneMember`), which the checker's judgment of a type asks.
+ */
+export function recordImplying(rules: TypeRules): Implying {
+  return {
+    rules,
+    exactMeets: (exactly, needed) => {
+      const relations = exactRelations(exactly, needed, rules);
+      return relations === true && (needed.traits.length > 0 || needed.shape !== undefined)
+        ? undefined
+        : relations;
+    },
+  };
+}
+
+/**
+ * Whether the exact type `exactly` holds the relations `asked` asks of it as a type (`in`,
+ * `within`, `exactly`); undefined where a type parameter is left open, which makes it a
+ * substitution's to say: `A` may be one member of `Int | String`, and `A` is one member of
+ * `A | None` until `A` is `Int | None`.
+ */
+export function exactRelations(
+  exactly: Type,
+  asked: Pick<Conjunction, 'memberOf' | 'within' | 'exactly'>,
+  rules: TypeRules,
+): boolean | undefined {
+  const { memberOf, within, exactly: asType } = asked;
+  const closed = [exactly, memberOf, within, asType].every(
+    (type) => type === undefined || openKeysIn(type).length === 0,
+  );
+  return closed
+    ? (memberOf === undefined || hasMember(memberOf, exactly)) &&
+        (within === undefined || isWithin(exactly, within, rules)) &&
+        (asType === undefined || sameNormalForm(exactly, asType))
+    : undefined;
+}
+
+/** What a shape known of a type lacks of another: a field it doesn't name, or an entry not implied. */
+export type ShapeGap =
+  | { readonly kind: 'missing'; readonly field: string }
+  | { readonly kind: 'unknown'; readonly field: string; readonly asked: Condition }
+  | { readonly kind: 'others'; readonly asked: Condition };
+
+/**
+ * What a type known to store `given` lacks to meet `needed`: a field `needed` names that `given`
+ * doesn't, or a field whose entry in `given` doesn't imply its entry in `needed`.
+ */
+export function shapeGap(given: Shape, needed: Shape, implying: Implying): ShapeGap | undefined {
+  const field = (name: string) =>
+    entryOf(given, name) ?? (isMistaken(given) ? given.others : undefined);
+  const lacking = checkEntries<Condition, ShapeGap>(needed, {
+    field,
+    entries: () => given.entries.map(({ field: name, condition }) => [name, condition] as const),
+    check: (name, condition, asked) => {
+      if (condition === undefined) {
+        return { kind: 'missing', field: name };
+      }
+      return implies(condition, asked, implying)
+        ? undefined
+        : { kind: 'unknown', field: name, asked };
+    },
+  });
+  const { others } = needed;
+  return lacking === undefined &&
+    others !== undefined &&
+    !(given.others !== undefined && implies(given.others, others, implying))
+    ? { kind: 'others', asked: others }
+    : lacking;
+}

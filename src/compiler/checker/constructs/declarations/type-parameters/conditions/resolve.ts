@@ -1,8 +1,8 @@
 /**
  * The one resolver of written conditions (proposal 22, Rule 2): a `ConditionNode` to a `Condition`
- * (types/conditions/condition.ts), wherever it is written, a type parameter's, an associated type
- * requirement's, an `infer` variable's, a shape entry's. No reader reads a condition's syntax after
- * this: a question about a declared bound asks the condition.
+ * (types/conditions/condition/index.ts), wherever it is written, a type parameter's, an associated
+ * type requirement's, an `infer` variable's, a shape entry's. No reader reads a condition's syntax
+ * after this: a question about a declared bound asks the condition.
  *
  * - Today's spellings: `in U` is one member of `U`, `is A & B` a trait or a shape each, a field's
  *   bare type is exactly that type; `within` and `exactly` are what they say.
@@ -35,7 +35,7 @@ import {
   eitherOf,
   shapeOf,
   unconstrained,
-} from '../../../../types/conditions/condition.ts';
+} from '../../../../types/conditions/condition/index.ts';
 import { namesOneType } from '../../../../types/fitting/member-arguments.ts';
 import { resolveConstraint } from '../../../../types/traits/constraints/index.ts';
 import { withoutKeys } from '../../../../types/traits/fields/struct-keys.ts';
@@ -107,6 +107,7 @@ function resolveCondition(reading: Reading, node: ConditionNode | undefined): Co
         reading.checker.typeRules,
       ),
     ),
+    reading.checker.typeRules,
   );
 }
 

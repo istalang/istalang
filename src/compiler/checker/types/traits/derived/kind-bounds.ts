@@ -9,7 +9,12 @@ import { wellKnown } from '../../../../../foundation/language/well-known/index.t
 import type { TraitDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { unionOf } from '../../algebra/index.ts';
-import { conditionOf, conjunctionParts, eitherOf, shapeOf } from '../../conditions/condition.ts';
+import {
+  conditionOf,
+  conjunctionParts,
+  eitherOf,
+  shapeOf,
+} from '../../conditions/condition/index.ts';
 import { guaranteedBy } from '../../conditions/reading/guarantees.ts';
 import { sameNormalForm } from '../../identity/identity.ts';
 import { isSimpleMark } from '../../marks/marks.ts';
@@ -80,6 +85,7 @@ function boundCondition(binding: KindBinding, condition: Condition, bound: boole
         rules,
       );
     }),
+    rules,
   );
 }
 

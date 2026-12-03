@@ -18,7 +18,7 @@
  *
  * The rule reads how the value is laid out (`valueLayoutOf`) and the field type every instance
  * fixes (`fixedFieldTypeOf`, §8.1), as a struct constraint does
- * (resolution/conformance/shortfalls/index.ts): a direct write has the meet's field type, the
+ * (types/traits/conditions/shortfalls.ts): a direct write has the meet's field type, the
  * parts' met, so it stays within each.
  */
 

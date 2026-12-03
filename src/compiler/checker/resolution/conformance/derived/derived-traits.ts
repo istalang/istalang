@@ -26,12 +26,12 @@ import {
   type JsonDirection,
   jsonTraits,
 } from '../../../surface/declared/json-form.ts';
+import type { Meets } from '../../../types/traits/conditions/shortfalls.ts';
 import { lackedKind } from '../../../types/traits/derived/data-kind.ts';
 import { letsCapture, sendabilityOfValues } from '../../../types/traits/derived/sendability.ts';
 import { inertSend, sendableSend } from '../../../types/type/functions/function-qualifiers.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { isWellKnownTrait } from '../../../types/type/well-known.ts';
-import type { Meets } from '../shortfalls/index.ts';
 
 /** How a derived trait is met: what it asks of every type, and what it derives for one. */
 export interface Derivation {

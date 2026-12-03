@@ -24,7 +24,7 @@ import type { TraitDeclaration } from '../../../syntax/declarations/type-declara
 import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite } from '../../contexts/use-site.ts';
 import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
-import { substituteCondition } from '../../types/conditions/condition.ts';
+import { substituteCondition } from '../../types/conditions/condition/index.ts';
 import {
   guaranteedBy,
   memberUnionOf,

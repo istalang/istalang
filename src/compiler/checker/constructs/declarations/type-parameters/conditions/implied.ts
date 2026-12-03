@@ -12,7 +12,7 @@
  *   written beside it. A nominal type, an alias, an `any` constraint's trait and a struct case's
  *   entries are all written as named types, so one walk finds them.
  * - Standing at several member parameters, it is one member of all their unions, as conditions
- *   joined meet their unions (types/conditions/condition.ts).
+ *   joined meet their unions (types/conditions/condition/index.ts).
  * - An alias's body adds nothing: it is checked against the alias's own constraints (5101), so
  *   they entail what the body would imply.
  */
@@ -31,7 +31,7 @@ import {
   conditionOf,
   substituteCondition,
   unconstrained,
-} from '../../../../types/conditions/condition.ts';
+} from '../../../../types/conditions/condition/index.ts';
 import { substitutionFor } from '../../../../types/parts/substitution.ts';
 import { declaredCondition } from '../../../../types/traits/conditions/known.ts';
 import type { Condition, ConditionStage } from '../../../../types/type/conditions.ts';

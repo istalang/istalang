@@ -29,7 +29,7 @@ import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite } from '../../contexts/use-site.ts';
 import { unionOf } from '../../types/algebra/index.ts';
-import { substituteCondition } from '../../types/conditions/condition.ts';
+import { substituteCondition } from '../../types/conditions/condition/index.ts';
 import { guaranteedBy } from '../../types/conditions/reading/guarantees.ts';
 import { pairedParts } from '../../types/fitting/fit/paired-parts.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
@@ -40,6 +40,7 @@ import { constraintOn } from '../../types/parts/substitution.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { partitionMembers, remainingMembers } from '../../types/parts/union-partition.ts';
 import { shapeOfStructModel } from '../../types/traits/conditions/known.ts';
+import { type Meets, structShortfall } from '../../types/traits/conditions/shortfalls.ts';
 import { isStructType } from '../../types/traits/fields/struct-keys.ts';
 import {
   type Answer,
@@ -58,7 +59,6 @@ import { membersOf } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/literals.ts';
 import type { CasePatternForm } from '../../types/written/matches/type-match.ts';
 import { silentMeets } from '../conformance/conformance.ts';
-import { type Meets, structShortfall } from '../conformance/shortfalls/index.ts';
 
 /** A case's variables, and what they have bound so far. */
 interface Matching {
