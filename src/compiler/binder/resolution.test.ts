@@ -8,7 +8,6 @@ import { describe, expect, it } from 'vitest';
 import { reportedOnce } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { type Files, idOf, moduleAt, programOf } from '../program/program.test-kit.ts';
 import type { Program } from '../program/program.ts';
-import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import {
   boundReport,
   declaringName,
@@ -308,26 +307,7 @@ describe('what a name denotes', () => {
 });
 
 describe("a function's name before a '.'", () => {
-  const worker = [
-    'ista async fn worker() -> Unit:',
-    '  await worker.disposing()',
-    '  const later = fn(): worker.disposing()',
-  ].join('\n');
-
-  it('denotes the call of the enclosing async fn, from a function nested in it too', () => {
-    const program = preludeProgramOf({ main: `${worker}\nista async fn idle(): 1` });
-    const [declaration, idle] = functionsOf(program);
-    const bindings = bindProgram(program);
-    const own =
-      declaration === undefined ? undefined : bindings.ownCallOf(idOf('main'), declaration);
-    expect(own?.owner).toEqual({ kind: 'OwnCall', function: declaration });
-    expect(own?.name.span).toEqual(declaration?.name.span);
-    expect(entityOfName(program, 'main', 'worker', 1)).toBe(own);
-    expect(entityOfName(program, 'main', 'worker', 2)).toBe(own);
-    expect(idle === undefined ? idle : bindings.ownCallOf(idOf('main'), idle)).toBeUndefined();
-  });
-
-  it('leaves nothing to link where it denotes no call', () => {
+  it('leaves nothing to link, since a function qualifies no name', () => {
     const program = preludeProgramOf({
       main: 'fn helper(): 1\nista async fn f():\n  drop helper.bits',
     });
@@ -340,23 +320,6 @@ describe("a function's name before a '.'", () => {
     expect(declaringName(entityOfName(program, 'main', 'worker', 2))).toBe(
       namesIn(program, 'main', 'worker')[1],
     );
-  });
-});
-
-/** The top-level functions of module `main`. */
-function functionsOf(program: Program): readonly FunctionDeclaration[] {
-  return moduleAt(program, 'main').tree.root.items.filter(
-    (item): item is FunctionDeclaration => item.kind === 'FunctionDeclaration',
-  );
-}
-
-describe("an imported function's name before a '.'", () => {
-  it('denotes no call, since only a function of the module can enclose one', () => {
-    const files = {
-      main: "import helper from '/pkg/lib'\nista async fn f():\n  _ = helper.disposing()",
-      lib,
-    };
-    expect(boundReport(files)).toEqual(reportedOnce(4016, 'helper'));
   });
 });
 

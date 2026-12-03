@@ -209,7 +209,6 @@ function executionOf(execution: Execution, { named, persisted }: Naming): Persis
     parked: execution.parked,
     given: execution.given.map((given) => registerOf(given, { named, persisted })),
     awaiting: execution.awaiting.map(persisted),
-    ...(execution.disposing === undefined ? {} : { disposing: named(execution.disposing) }),
     ...(kept.length === 0
       ? {}
       : {

@@ -364,17 +364,14 @@ describe('moduleOf', () => {
     );
   });
 
-  it('answers for an unnamed parameter, a repeated declaration and an own call', () => {
-    const program = preludeProgramOf({
-      main: 'const a = 1\nconst a = 2\nfn f(_: Int): 1\nista async fn g() -> Int:\n  g.disposing()\n  1\n',
-    });
+  it('answers for an unnamed parameter and a repeated declaration', () => {
+    const program = preludeProgramOf({ main: 'const a = 1\nconst a = 2\nfn f(_: Int): 1\n' });
     const bindings = bindProgram(program);
     const entities = [
       ['a', 1],
       ['_', 0],
-      ['g', 1],
     ].map(([text, index]) => entityOfName(program, 'main', String(text), Number(index)));
-    expect(entities.map((entity) => entity?.kind)).toEqual(['variable', 'variable', 'variable']);
+    expect(entities.map((entity) => entity?.kind)).toEqual(['variable', 'variable']);
     expect(entities.map((entity) => entity && bindings.moduleOf(entity))).toEqual(
       entities.map(() => idOf('main')),
     );

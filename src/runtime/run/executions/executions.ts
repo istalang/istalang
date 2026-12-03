@@ -3,12 +3,10 @@
  * own, started at once. It runs until it parks or returns, and its caller gets its future, which
  * its return settles.
  *
- * - **Parking.** A wait decided readies the execution to resume with its decision (ready-queue.ts);
- *   one decided anew as its call is disposed (`disposingWins`) resumes where it was readied first.
- * - **Stopping** (§16): an execution whose future is disposed settles its `disposing()`. Where that
- *   unparks it, it resumes at once on that case, before anything else; else it resumes with `STOP`,
- *   which sends it to its stop landing, letting go of what its frame holds. Either way, the next
- *   `park` it reaches stops it.
+ * - **Parking.** A wait decided readies the execution to resume with its decision (ready-queue.ts).
+ * - **Stopping** (§16): an execution whose future is disposed resumes with `STOP`, which sends it
+ *   to its stop landing, letting go of what its frame holds; one running stops at the next `park`
+ *   it reaches.
  * - **Commits** are each await's (§15.2): an execution parking marks the instance's segment as one
  *   to commit, and the one parking last names the await a failed commit panics at.
  * - **The call rule** (foundation/language/call-rule.ts): an instance starts async code of its own
@@ -24,7 +22,7 @@ import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Lifetimes } from '../holders/lifetimes.ts';
 import type { Instance } from '../instances/instances.ts';
 import { Execution, type Frame } from '../objects/execution.ts';
-import { Future, watchFuture } from '../objects/future.ts';
+import type { Future } from '../objects/future.ts';
 import type { TransientScope } from '../objects/transient-scope.ts';
 import type { ReadyQueue } from './ready-queue.ts';
 
@@ -56,8 +54,6 @@ export class Executions {
   /** The executions started and not yet ended. */
   readonly #live = new Set<Execution>();
   #running: Execution | undefined;
-  /** The execution whose call is being disposed now, its `disposing()` future settling. */
-  #disposingNow: Execution | undefined;
   /** Whether an execution parked since the instance last committed: each await commits (§15.2). */
   parkedSinceCommit: boolean;
   /** The execution that parked last, whose await a commit that fails names. */
@@ -174,55 +170,20 @@ export class Executions {
     if (execution.ended) {
       return;
     }
-    if (this.#disposingNow === execution) {
-      execution.decidedDisposing = decision;
-    }
     this.#seams.queue.resume(execution, decision);
   }
 
-  /** Whether `execution`'s call is being disposed, its `disposing()` future settling (§16). */
-  disposingWins(execution: Execution): boolean {
-    return this.#disposingNow === execution;
-  }
-
-  /** The future `execution`'s `disposing()` gives (§16): settled once its call is disposed. */
-  disposingOf(execution: Execution): Future {
-    execution.disposing = watchFuture(execution.disposing, () => new Future(this.#seams.newId()));
-    if (execution.frame.stopping && !execution.disposing.settled) {
-      this.#seams.settle(execution.disposing, null);
-    }
-    return execution.disposing;
-  }
-
   /**
-   * Stops `execution`, whose future was disposed (§16). Resuming on its `disposing()`, it runs
-   * cleanup code, whose let-gos are disposed in rounds of their own before its call is gone;
-   * stopped where it waits, it runs none, so what its frame held loses its holder with the rest of
-   * its disposal, in the round after.
+   * Stops `execution`, whose future was disposed (§16). Stopped where it waits, what its frame held
+   * loses its holder with the rest of its disposal, in the round after.
    */
   stop(execution: Execution): void {
     if (execution.ended) {
       return;
     }
-    const { lifetimes, queue, settle } = this.#seams;
     execution.frame.stopping = true;
-    lifetimes.apart(() => {
-      if (execution.disposing !== undefined) {
-        const outer = this.#disposingNow;
-        this.#disposingNow = execution;
-        try {
-          settle(execution.disposing, null);
-        } finally {
-          this.#disposingNow = outer;
-        }
-      }
-      if (execution.parked && execution.decidedDisposing !== undefined) {
-        queue.unready(execution);
-        this.resume(execution, execution.decidedDisposing);
-      }
-    });
     if (execution.parked) {
-      queue.unready(execution);
+      this.#seams.queue.unready(execution);
       this.resume(execution, STOP);
     }
   }

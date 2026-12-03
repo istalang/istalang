@@ -10,9 +10,9 @@
  *   code hasn't emptied, so each backend maps the label to its own resume point. In ista code it commits
  *   the segment first, so a frame in a snapshot always stands at a `park` (§14).
  * - Unparked, `dst` gets the position the wait was decided for, an `Int`.
- * - A call stopped while parked (§16: its future disposed and it not resuming on `disposing()`), or
- *   reaching a `park` once stopping, goes on at `stop` instead: its landing, which lets go of what
- *   the frame still owns, then ends the execution with `stopped`.
+ * - A call stopped while parked (§16: its future disposed), or reaching a `park` once stopping,
+ *   goes on at `stop` instead: its landing, which lets go of what the frame still owns, then ends
+ *   the execution with `stopped`.
  * - A waypoint names the stop for `reaches`, `waitingAt` and the operator's view (§18).
  */
 

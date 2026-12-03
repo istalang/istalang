@@ -19,8 +19,6 @@ export class Execution extends RunObject {
   ended: boolean;
   /** Whether it waits at a `park`, its frame saved. */
   parked: boolean;
-  /** What its `disposing()` gives (§16), made the first time it is asked for. */
-  disposing: Future | undefined;
   /** What it was called with, its closure among them, which it holds until it ends. */
   given: readonly Value[] = [];
   /**
@@ -30,8 +28,6 @@ export class Execution extends RunObject {
   awaiting: Value[] = [];
   /** The transients' cells its code sees (§7.1): those visible where it started, then its calls'. */
   transients = new TransientScope();
-  /** The position its wait was decided for as its call is disposed: its `disposing()` case's. */
-  decidedDisposing: Value | undefined;
 
   /** A call's handle, which `currentCall` gives out again, ends with its call, not its holders. */
   override readonly endsWithDisposal = false;

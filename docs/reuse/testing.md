@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-11-30
+last_updated: 2026-12-03
 tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 ---
 
@@ -34,7 +34,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - parse a few lines as a module for a language-service feature's test, or check them beside the std modules with a cursor marked `‸` → `treeOf`, `programAt` (`src/editor/language-service/language-service.test-kit.ts`)
 - probe many edits of one program, each made and checked after it as an editor does, so only the edit is checked → `editedProgramOf` (`src/compiler/compile.test-kit.ts`); as a `MainProgram` → `editedMainProgram` (`src/editor/language-service/language-service.test-kit.ts`)
 - state what a language server must answer over the corpus, from the corpus project loaded apart, and its open documents there → `corpusProgram`, `programDocuments`, `ProgramDocument` (`src/editor/lsp/corpus-client.test-kit.ts`)
-- tell whether a resolved name was looked up in scope (not a qualified tail, a declaring name, an ADL callee or an own call) → `isLookedUp` (`src/compiler/binder/bind.test-kit.ts`)
+- tell whether a resolved name was looked up in scope (not a qualified tail, a declaring name or an ADL callee) → `isLookedUp` (`src/compiler/binder/bind.test-kit.ts`)
 - build an in-memory `Program` or `ModuleLoader`, or list the modules a test owns (all but std) → `programOf`, `memoryLoader`, `idOf`, `moduleAt`, `ownModules`, `loadedPaths` (`src/compiler/program/program.test-kit.ts`)
 - edit a module's text as an editor does (random edit sequences, or one name renamed inside one function's body), over the corpus and std test modules → `editSequences`, `applied`, `editInsideBody`, `bodyEditChoices`, `editedTexts`, `stdTests` (`src/compiler/parser/edits.test-kit.ts`)
 - build a `Program` with the prelude or all std modules (cached) → `preludeProgramOf`, `stdProgramOf`, `boundReport` (`src/compiler/binder/bind.test-kit.ts`)

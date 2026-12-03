@@ -69,9 +69,8 @@ K fn onAwait<T, K in Persistence>(self: Future<T, K>, done: Resolver<T, K>):
   if _settled(self): _ = _decides(done, _valueOf(self))
   else: _awaitedBy(_registeredOn(self, done))
 
-# Registers `done` on `future`, dropping those registered before it that can't decide any more;
-# what waits on `future`. `done` itself is never dropped as it comes: a case on its call's
-# `disposing()` may win though another case decided its wait first (§16, `_overrides`).
+# Registers `done` on `future`, dropping those registered that can't decide any more; what waits on
+# `future`.
 @Keeps{["future": ["done"]]}
 K fn _registeredOn<T, K in Persistence>(
   future: Future<T, K>
@@ -81,7 +80,7 @@ K fn _registeredOn<T, K in Persistence>(
   # Pushed before pruning: what pruning reads back through weak references, the analysis of
   # lifetimes takes to reach anything of its type, `done` among them (§16).
   waiters->resolvers.push(done)
-  _ = _pruned(waiters, waiters->resolvers.length() - 1)
+  _ = _pruned(waiters)
   waiters
 
 # What waits on a pending future (`_waitersMade`): the resolvers registered on it, in order, those
@@ -120,14 +119,14 @@ K fn _emptied<T, K in Persistence>(waiters: _Waiters<T, K>):
   waiters->awaited = []
   waiters->kept = []
 
-# Drops the resolvers registered on `waiters`' future before position `end` that can't decide any
-# more: one that lost marks the future as one a case lost on (§15.4), and one withdrawn gives up on
-# nothing. An idle one stays, marking it as one lost on for now. In place, as a pruned copy written
-# back would hold what it was read from, which the analysis of lifetimes can't tell from a cycle
-# (§16). Whether one of those before `end` may still decide.
-K fn _pruned<T, K in Persistence>(waiters: _Waiters<T, K>, end: Int) -> Bool:
+# Drops the resolvers registered on `waiters`' future that can't decide any more: one that lost
+# marks the future as one a case lost on (§15.4), and one withdrawn gives up on nothing. An idle one
+# stays, marking it as one lost on for now. In place, as a pruned copy written back would hold what
+# it was read from, which the analysis of lifetimes can't tell from a cycle (§16). Whether one of
+# them may still decide.
+K fn _pruned<T, K in Persistence>(waiters: _Waiters<T, K>) -> Bool:
   let mayDecide = false
-  let index = end
+  let index = waiters->resolvers.length()
   while index > 0:
     index -= 1
     match _standing(waiters->resolvers[index]->resolution):
@@ -147,7 +146,7 @@ K fn _givenUp<T, K in Persistence>(future: Future<T, K>) -> Bool:
   const found = _waitersOf(future)
   if _settled(future) or found.length() == 0: return false
   const waiters = found[0]
-  const mayDecide = _pruned(waiters, waiters->resolvers.length())
+  const mayDecide = _pruned(waiters)
   waiters->lost and not mayDecide
 
 # Has `run` run each time something comes to wait on `future`, while it is pending.
@@ -305,24 +304,15 @@ K fn resolve<T, K in Persistence>(self: Resolver<T, K>, value: T):
 K fn tryResolve<T, K in Persistence>(self: Resolver<T, K>, value: T) -> Bool:
   _decides(self, value)
 
-# Resolves `resolver`, if pending, with `value`; whether that decided what it decides. A case's
-# resolved as its call is disposed decides even cancelled, while the call hasn't gone on: the case on
-# its own `disposing()` wins (§16).
+# Resolves `resolver`, if pending, with `value`; whether that decided what it decides.
 K fn _decides<T, K in Persistence>(resolver: Resolver<T, K>, value: T) -> Bool:
   const resolution = resolver->resolution
-  if not (resolution->state is Pending) and not _overrides(resolution):
-    return false
+  if not (resolution->state is Pending): return false
   resolution->state = Resolved
   const decide = resolver->decide
   if decide(value): return true
   resolution->state = Unheeded
   false
-
-# Whether `resolution` is a case's whose wait was decided while its call is being disposed.
-K fn _overrides<K in Persistence>(resolution: _Resolution<K>) -> Bool:
-  if _caseWait(resolution) is _Wait as wait:
-    _disposingOverrides(wait)
-  else: false
 
 # A resolver deciding no wait, calling `callback` with its value instead: code hands one to an
 # awaitable's `onAwait` to wait on it without `await`. The callback runs as a call of its own once
@@ -427,8 +417,7 @@ K fn _waitOf<K in Persistence>(weak: WeakRef<_Wait<K>>) -> _Wait<K>?:
 
 # The resolver of `wait`'s case at `position`: resolved first among its wait's, it puts its value
 # into `into` and readies the waiting call to go on with its position, the other cases cancelled once
-# every case is known (`_losersCancelled`). One resolved as its call is disposed decides the wait
-# even if another did first, cancelled or not, while the call hasn't gone on (`_overrides`).
+# every case is known (`_losersCancelled`).
 K fn _caseResolver<T, K in Persistence>(
   wait: _Wait<K>
   position: Int
@@ -437,7 +426,7 @@ K fn _caseResolver<T, K in Persistence>(
   const weak = WeakRef(wait)
   K fn decide(value: T) -> Bool:
     if _waitOf(weak) is _Wait as waiting:
-      if _decidable(waiting):
+      if waiting->decided is Undecided:
         into->value = [value]
         _decide(waiting, position)
         return true
@@ -459,15 +448,6 @@ fn _caseTaken<T>(into: Shared<Array<T>>) -> T:
   const taken = into->value
   into->value = []
   taken[0]
-
-# Whether a case of `wait` may decide it now: it is pending, or decided and its call being disposed.
-K fn _decidable<K in Persistence>(wait: _Wait<K>) -> Bool:
-  wait->decided is Undecided or _disposingOverrides(wait)
-
-# Whether `wait` was decided while its call is being disposed, which its case on its own
-# `disposing()` decides again (§16).
-K fn _disposingOverrides<K in Persistence>(wait: _Wait<K>) -> Bool:
-  wait->decided is For(_) and _disposingWins(wait->call)
 
 # Decides `wait` for `position`: readies its call to go on with it, the other cases cancelled once
 # every case is known.
@@ -566,8 +546,6 @@ extern K fn _awaiting<K in Persistence>(call: _Call, holding: Fn<(), Unit, K>)
 # Lets go of what `call` holds for its wait (`_awaiting`).
 extern fn _waitEnded(call: _Call)
 extern fn _stayRunning(call: _Call)
-# Whether `call` is being disposed, its `disposing()` future settling (§16).
-extern fn _disposingWins(call: _Call) -> Bool
 
 # What a function's values may capture (§6.4): only sendable values, only inert ones, which reach
 # no disposable, or any. Each allows the one before it.
@@ -751,10 +729,8 @@ extern fn _held<T is Disposable>(self: WeakRef<T>) -> Bool
 extern fn _referent<T is Disposable>(self: WeakRef<T>) -> T
 extern ista fn disposed<T is Disposable>(self: WeakRef<T>) -> Future<Unit, "ista">
 
-# An async call's handle, a weak reference to the call, which the function's own name is before a
-# `.` (§16): `worker.disposing()` is the future that resolves when the call is disposed.
+# An async call's handle: whose wait a `_Wait` is (§15.2).
 extern shared struct _Call
-extern K fn disposing<K in Persistence>(self: _Call) -> Future<Unit, K>
 
 # A Shared value (§19.1) is a shared struct of any one value (§5.4): `new Shared{value: v}` makes
 # one, and `x->value` reads and writes it, for every copy.

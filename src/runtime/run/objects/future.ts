@@ -29,7 +29,7 @@ export class Future extends RunObject {
 }
 
 /**
- * The future a watch gives (`disposed()`, `disposing()`): `kept`, or one `made` anew where there is
+ * The future a watch gives (`disposed()`): `kept`, or one `made` anew where there is
  * none or it was disposed. Nothing holds a watch's future between two waits on it, and a disposed
  * future is never given out again (§16).
  */

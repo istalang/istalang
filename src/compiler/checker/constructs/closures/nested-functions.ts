@@ -53,7 +53,6 @@ import {
 import { declareParameter } from '../patterns/targets.ts';
 import { FunctionScope } from './function-scope.ts';
 import { nestedTypeOf, recordedNested } from './nested-types.ts';
-import { declareOwnCall } from './own-calls.ts';
 import { ReturnScope } from './returns.ts';
 
 /** A local `fn`: its name, a `const` holding the function, from here on (§6.4). */
@@ -115,7 +114,6 @@ export function checkNested(
       for (const parameter of parameters) {
         declareParameter(context, parameter);
       }
-      declareOwnCall(context);
       return scope.returns.result(context, () => header.tail(declaredResult));
     }),
   );

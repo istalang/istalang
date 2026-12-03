@@ -84,9 +84,12 @@ describe('transient variables: what checking refuses', () => {
         '  await worker()',
       ),
     ],
-  ])("reads in its initializer no future made of %s function's variables", (_where, text) => {
-    expect(codesOf(text)).toContain(transientReads.code);
-  });
+  ])(
+    "reads none of %s function's variables in its initializer, a future taken from them included",
+    (_where, text) => {
+      expect(codesOf(text)).toContain(transientReads.code);
+    },
+  );
 
   it('reads in its initializer what the module gives a name its variables hide', async () => {
     const declarations = lines(

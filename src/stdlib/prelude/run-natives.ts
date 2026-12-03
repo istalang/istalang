@@ -81,5 +81,4 @@ const callNatives = (keys: NativeKeys): RunNatives => ({
     run.stayRunning(given(running));
     return null;
   },
-  [keys.of('_disposingWins', call)]: ([disposed], { run }) => run.disposingWins(given(disposed)),
 });

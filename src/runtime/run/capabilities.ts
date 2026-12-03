@@ -27,7 +27,6 @@ import type { NativeContexts, WithTesting } from '../natives/instance-capabiliti
 import type { NativeEncodings, WithFutures, WithWeakSide } from '../natives/run-capabilities.ts';
 import { referentOf } from './holders/weak-references.ts';
 import type { TestingWorld } from './instances/world.ts';
-import { Execution } from './objects/execution.ts';
 import { Future } from './objects/future.ts';
 import { Resource } from './objects/resource.ts';
 import type { RunObject } from './objects/run-object.ts';
@@ -99,10 +98,7 @@ function weakSideOf(run: Run): WithWeakSide['weak'] {
         run.newId(),
       ) as unknown as Value,
     target: (weak) => referentOf(weak as unknown as WeakReference) as unknown as Value | undefined,
-    watch: (watched) =>
-      (watched instanceof Execution
-        ? run.executions.disposingOf(watched)
-        : run.disposedOf(watched as unknown as WeakReference)) as unknown as Value,
+    watch: (weak) => run.disposedOf(weak as unknown as WeakReference) as unknown as Value,
   };
 }
 

@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/runtime, src/stdlib/prelude (async section)
 last_verified: 2026-11-17
-last_updated: 2026-11-17
+last_updated: 2026-12-03
 tags: [runtime, run, snapshot, durability, lifetimes, futures]
 ---
 
@@ -44,8 +44,7 @@ Decision 6 of the ir-first design gives the run primitives only (`run/run-primit
 capability the prelude's natives call). A future is the run's object, a token that settles once
 and then calls what the prelude keeps waiting on it (`_wait`): a call's, a host's filling, a
 timer's (`time.at`; the timers due at one instant settle as one event, in the order set,
-`run/executions/timers.ts`), a watch on a referent's disposal (`disposed()`, `Run.disposedOf`), on a call's
-(`disposing()`, `Executions.disposingOf`, with its priority resume) or on another instance's end
+`run/executions/timers.ts`), a watch on a referent's disposal (`disposed()`, `Run.disposedOf`) or on another instance's end
 (`run/instances/end-watches.ts`). Futures one event settles call what waits on them in its order
 (`run/executions/settling.ts`). The other primitives are park and unpark of an execution, `_later` (enqueue a
 closure call), weak references, cells, stopping a disposed call and, in a test build, function
@@ -63,9 +62,8 @@ Everything above them is Istalang in the prelude:
   and its `disposed` as the future is disposed first, as code its disposal runs (§16), cancelling
   each and letting go at once of what it kept. An
   event calls its futures' records future by future in its order, each future's resolvers in
-  registration order, deciding at once, so a race's losers take nothing and the `disposing()` case
-  can still win while its future settles. A `disposed()` or `disposing()` watch's future, which
-  nothing holds between two waits on it, is made anew once disposed (`watchFuture`). What the
+  registration order, deciding at once, so a race's losers take nothing. A `disposed()` watch's
+  future, which nothing holds between two waits on it, is made anew once disposed (`watchFuture`). What the
   run's own listeners settle in turn (a mock's answer) settles together after the event
   (`Run.settleTogether`). A widened call's future follows the call's (prelude `_converted`, spec
   §6.4): a resolver registered on the call's future as no wait is (`_registeredOn`), reaching the
@@ -87,8 +85,7 @@ Everything above them is Istalang in the prelude:
   without a cycle the analysis of lifetimes refuses. `_parking`, emitted before every `park`, marks
   every case known; losers are cancelled once the wait is decided and its
   cases known (`_losersCancelled`). A `select` with `else` (`_decided`) takes back its call's resume
-  (`_stayRunning`) and *withdraws* its cases, so it gives up on nothing. A case on the call's own
-  `disposing()` overrides an earlier decision while the call is being disposed (`_disposingWins`).
+  (`_stayRunning`) and *withdraws* its cases, so it gives up on nothing.
 - **Slots** are shared structs: `contents: Array<T>` (one item while full) and one queue of
   operations holding their futures weakly, so an operation its holders let go of leaves the queue;
   a waiting put's value sits in an `_Offer` its future alone holds, the queue reaching it weakly,
@@ -117,10 +114,9 @@ it as a native, with exactly the summary its extern predecessor had (spec §5.5)
   WeakMap for a composite; **in-place** values are marked shared on a second holder, changed in place
   only while unique; **plain** values are passed over.
 - What loses its last holder is disposed in rounds, newest object first; what a disposed value held
-  loses its holder in the next round. Code a disposal runs, a declared `dispose` or a disposed
-  call's cleanup (its frame's let-gos and what it returns, which settles nothing), is collected
-  `apart` from the round disposing it, each let-go as it happens, so before its value or call is
-  gone (spec §16) and a `select`'s losers before its winning case's body (§15.4).
+  loses its holder in the next round. Code a disposal runs, a declared `dispose` or a `Deferred`'s
+  function, is collected `apart` from the round disposing it, each let-go as it happens, so before
+  its value is gone (spec §16) and a `select`'s losers before its winning case's body (§15.4).
 - Disposal is final: an object is marked disposed as its round takes it, and a snapshot keeps the
   mark, so no later hold counts on it, a mock recording its `dispose` call included (§18), and it
   is never disposed twice.
@@ -128,8 +124,9 @@ it as a native, with exactly the summary its extern predecessor had (spec §5.5)
   storing an item through `&` (`push`, `setEntry`, ...) keeps it by its item type first, so the
   item, even read from the place it changes, keeps its value (`keepItems`).
 - An async call holds what it was given until it ends (`Execution.given`).
-- A disposed call resumes only on its `disposing()` case; otherwise it stops where it waits, runs no
-  code, and its frame lets go in the round after; an ended call is never readied again.
+- A disposed call stops where it waits, runs no code of its own, and its frame lets go in the round
+  after, its `onExit` cleanups (a pending `try`'s handler among them) running then; an ended call is
+  never readied again.
 - An instance finishes in the segment its root returns in (`Run.finish`): readied calls dropped,
   suspended ones stopped and what holds the outcome let go of, then its context constants, last
   made first, each disposed before the next, a read of one let go of panicking

@@ -41,7 +41,7 @@ const call = defineInstruction('call', {
   arguments: z.array(argument),
 });
 
-/** The running execution's call, borrowed: the handle `disposing()` watches (§16). */
+/** The running execution's call, borrowed: the handle its waits belong to (§15.2). */
 const currentCall = defineInstruction('currentCall', { dst: register });
 
 /** Jumps to `target` when the call gave `parameter`; else on to compute its default. */

@@ -15,7 +15,7 @@ import { choosingTemplates } from './choosing.ts';
 import { closureTemplates } from './closures.ts';
 import { collectionTemplates } from './collections.ts';
 import { concurrencyTemplates } from './concurrency.ts';
-import { cycleTemplates, lifetimeTemplates, weakSideTemplates } from './lifetimes.ts';
+import { cycleTemplates, lifetimeTemplates } from './lifetimes.ts';
 import { packTemplates } from './packs.ts';
 import { patternTemplates } from './patterns.ts';
 import { structKeyTemplates } from './struct-keys.ts';
@@ -177,6 +177,5 @@ export const checkerDiagnostics = defineDiagnostics('checker', {
   ...concurrencyTemplates,
   ...lifetimeTemplates,
   ...cycleTemplates,
-  ...weakSideTemplates,
   ...boundaryTemplates,
 });

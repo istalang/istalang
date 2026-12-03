@@ -7,7 +7,7 @@ import { memo } from '../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../program/module-ids.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import type { ImportItem } from '../syntax/declarations/module-directives.ts';
-import type { BlockLambda, Lambda } from '../syntax/expressions/closures/lambdas.ts';
+import type { BlockLambda } from '../syntax/expressions/closures/lambdas.ts';
 import type { Identifier, NodeOf } from '../syntax/tree/node.ts';
 import type { Entity } from './entities/index.ts';
 import type { NamespaceEntity } from './entities/namespaces.ts';
@@ -126,14 +126,6 @@ export interface Bindings {
   readonly functionsNamed: (module: ModuleId, name: string) => readonly NamedFunction[];
   /** The variants a bare name may be, of which the expected type picks one (§5.3). */
   readonly candidatesOf: (variants: VariantsEntity) => readonly VariantEntity[];
-  /**
-   * The variable the async function `node` of `module` holds its own call in (§16); undefined
-   * unless its name before a `.` reads it.
-   */
-  readonly ownCallOf: (
-    module: ModuleId,
-    node: FunctionDeclaration | Lambda,
-  ) => VariableEntity | undefined;
   /** The variable the block lambda `node` of `module` declares its `it` in (§6.5). */
   readonly implicitParameterOf: (module: ModuleId, node: BlockLambda) => VariableEntity | undefined;
   /**

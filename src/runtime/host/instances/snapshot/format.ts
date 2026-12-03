@@ -64,7 +64,6 @@ const object = z.discriminatedUnion('kind', [
     given: z.array(register),
     /** What holds the futures its wait's cases are registered on, which it holds (§16). */
     awaiting: z.array(value),
-    disposing: objectId.optional(),
     /** The transients' cells visible where it started (§7.1), which it keeps. */
     transients: z
       .array(z.strictObject({ function: functionId, register: registerIndex, cell: objectId }))

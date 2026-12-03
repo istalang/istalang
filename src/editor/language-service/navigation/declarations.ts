@@ -6,8 +6,7 @@
  * declaration has one, whatever its kind, while the checker's answers for a field are made per
  * type, so two answers for one field may differ where its declaring name doesn't. A primitive
  * type, `Self` and a field of a struct literal's own type have no declaring name, so nothing can
- * go to them, find them or rename them. A declaring name is told apart by where it stands, not by
- * its node: an async function's own call, a variable, is declared by a copy of the function's name.
+ * go to them, find them or rename them.
  *
  * A renaming import's alias (§13.1) binds a name of its own to the export: going to a definition
  * reaches the export, while finding references and renaming act on the alias, declared at the

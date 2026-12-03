@@ -36,7 +36,6 @@ import { transientsOf } from '../module/bind-module.ts';
 import type { FreeName, QualifiedPath } from '../module/local-result.ts';
 import type { ModuleBindings } from '../module/module-bindings.ts';
 import { unresolvedName } from '../module/naming.ts';
-import { noOwnCall } from '../module/own-calls.ts';
 import {
   declaresAtTopLevel,
   moduleDeclaring,
@@ -77,7 +76,6 @@ export function link(program: Program, locals: ReadonlyMap<ModuleId, ModuleBindi
     visibleAt: (module, offset) => linker.visibleAt(module, offset),
     functionsNamed: (module, name) => linker.functionsNamed(module, name),
     candidatesOf: ({ module, name }) => linker.variants.namedIn(module, name),
-    ownCallOf: (module, node) => linker.local(module)?.ownCalls.get(node),
     // Made once per block, when binding met it (`LocalBinder.implicitParameter`).
     implicitParameterOf: (module, node) => implicitParameterEntity(module, node),
     topLevelNamed: (module, name) => linker.topLevelNamed(module, name),
@@ -256,9 +254,6 @@ class Linker {
     refuseAmbiguousUses(links);
     checkPatternConstants(links, (text) => this.#beyondTopLevel(id).get(text));
     checkNegatedBindings(links);
-    for (const head of links.local.linkedHeads) {
-      this.#refuseFunctionHead(id, links, head);
-    }
     for (const path of links.local.paths) {
       this.#resolvePath(id, links, path);
     }
@@ -296,17 +291,6 @@ class Linker {
     }
     if (!mayBeImplicit) {
       links.diagnostics.push(unresolvedName(name, role === 'assignment', miss));
-    }
-  }
-
-  /**
-   * A name before a `.` that names imported or prelude functions: none of them can enclose it (§16).
-   */
-  #refuseFunctionHead(id: ModuleId, links: ModuleLinks, head: Identifier): void {
-    const entity = this.boundNameOf(id, head)?.entity;
-    if (entity?.kind === 'functions') {
-      links.diagnostics.push(noOwnCall(head, undefined));
-      links.refused.add(head);
     }
   }
 

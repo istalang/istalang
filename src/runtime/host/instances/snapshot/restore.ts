@@ -259,9 +259,6 @@ function filledExecution(
   execution.given = persisted.given.map((given) => registerOf(given, reading) ?? null);
   execution.awaiting = persisted.awaiting.map(restored);
   execution.transients = transientsOf(entry, execution.frame, persisted, object);
-  if (persisted.disposing !== undefined) {
-    execution.disposing = object(persisted.disposing) as Future;
-  }
   execution.frame.registers.forEach((register, index) => {
     const slot = entry.registers[index];
     if (

@@ -5,9 +5,7 @@
  * - holders and disposal, codes 5700–5799, including labels named by `break` and `continue`,
  *   and the std's annotations of what its externs hold and keep (5750–5759, §5.5);
  * - the cycles static lifetimes rejects, codes 5720–5739 (§16), apart so tests that run them can
- *   tell them from the rest;
- * - the weak side of disposal, codes 5800–5899: an async call's `disposing()`. Which name denotes
- *   the call, and where none does, is the binder's to report.
+ *   tell them from the rest.
  */
 
 export const lifetimeTemplates = {
@@ -118,17 +116,3 @@ export const cycleTemplates = {
 function calledHere(name: string | undefined): string {
   return name === undefined ? 'What is called here' : `'${name}'`;
 }
-
-/**
- * The checker's diagnostics of the weak side of disposal, codes 5800–5899 (§16): an async call's
- * `disposing()`. Which name denotes the call, and where none does, is the binder's to report. A
- * part of the checker's one catalog (index.ts).
- */
-export const weakSideTemplates = {
-  awaitInCleanup: {
-    code: 5802,
-    severity: 'warning',
-    message: () =>
-      "The call is being disposed, so this 'await' stops it: cleanup in a 'disposing()' case can't wait.",
-  },
-} as const;

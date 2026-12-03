@@ -70,10 +70,6 @@ export interface FunctionFrame {
   readonly captures: ReadonlyMap<Identifier, CapturedUse>;
   /** Notes that the function captures `entity`, used where `site` is written. */
   readonly capture: (entity: VariableEntity, site: Identifier) => void;
-  /** Whether a `select` case watching this function's own call encloses what is checked (§16). */
-  readonly inCleanup: boolean;
-  /** Runs `check` inside a case that cleans up after this function's call is disposed. */
-  readonly cleanup: <Result>(check: () => Result) => Result;
 }
 
 /**

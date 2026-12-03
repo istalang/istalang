@@ -20,9 +20,6 @@
  * During local binding, a named import is a placeholder: which entity it names is known only once
  * the program is linked.
  *
- * A function's scope knows its function, so a name before a `.` can find the enclosing function it
- * names, whose call it denotes (§16).
- *
  * Scopes outlive binding, for tools that ask what is visible where (visibility.ts). Every
  * definition in one tree's scopes is numbered in the order binding made it, so a snapshot (a scope
  * and how many definitions had been made) tells afterwards exactly what a lookup found at that
@@ -70,15 +67,6 @@ export type LocalEntity = Entity | ImportPlaceholder;
 export type Miss = 'pending' | 'ended' | 'underOr' | 'fenced';
 
 type ScopedFunction = FunctionDeclaration | Lambda;
-
-/**
- * The innermost function around a scope that is one of a set, and whether a transient's
- * initializer stands between, which sees none of its variables (§7.1).
- */
-export interface Enclosing {
-  readonly function: ScopedFunction;
-  readonly fenced: boolean;
-}
 
 /** A scope as binding had defined it at one moment. */
 export interface ScopeSnapshot {
@@ -149,21 +137,6 @@ export class Scope {
   /** A scope for a transient's initializer (§7.1), fenced from its function's variables. */
   static fenced(parent: Scope): Scope {
     return new Scope(parent, false, { fenced: true });
-  }
-
-  /** The innermost function this scope is inside that is one of `functions`. */
-  enclosingOf(functions: readonly ScopedFunction[]): Enclosing | undefined {
-    return this.#enclosingOf(functions, false);
-  }
-
-  #enclosingOf(functions: readonly ScopedFunction[], fenced: boolean): Enclosing | undefined {
-    const own = this.#function;
-    if (own !== undefined && functions.includes(own)) {
-      return { function: own, fenced };
-    }
-    return this.#parent === undefined
-      ? undefined
-      : this.#parent.#enclosingOf(functions, fenced || this.#fenced);
   }
 
   /** Whether this scope is inside a block lambda (§6.5), at any depth. */

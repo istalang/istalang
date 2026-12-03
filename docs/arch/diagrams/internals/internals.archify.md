@@ -52,7 +52,7 @@ They meet on **node identity**. The binder memoizes one `VariableEntity` per dec
 | `NamespaceEntity` | `declaration: NamespaceImport` | the import node |
 | `SelfEntity`, `PrimitiveEntity` | `trait`; `name` | the trait; shared universe |
 
-A `VariableOwner` is one of 14 node kinds: `VariableDeclaration`, `Parameter`, `For`, `FieldHeader`, `Comprehension`, `SelectCase`, the four binding patterns, `ExternConstantDeclaration`, `FunctionDeclaration` and `Lambda` (local functions), and an async function's `OwnCall`. The checker reads mutability and the type's origin from it.
+A `VariableOwner` is one of 15 node kinds: `VariableDeclaration`, `Parameter`, `For`, `FieldHeader`, `Comprehension`, `SelectCase`, a block lambda's `BlockParameter`, the four binding patterns, `ExternConstantDeclaration`, `ContextConstantDeclaration`, and `FunctionDeclaration` and `Lambda` (local functions). The checker reads mutability and the type's origin from it.
 
 ## Where does the checker keep a variable's type and facts? {#body-storage}
 

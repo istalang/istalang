@@ -23,7 +23,6 @@
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import { type Convention, isUnnamed } from '../../../foundation/language/names/naming.ts';
 import { memo, SequenceMemo } from '../../../foundation/structures/memo/index.ts';
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { Module } from '../../syntax/declarations/index.ts';
@@ -52,15 +51,9 @@ import {
 } from '../entities/implicit-parameters.ts';
 import { conventionOf } from '../entities/index.ts';
 import type { VariantsEntity } from '../entities/types.ts';
-import {
-  ownCallEntity,
-  type VariableEntity,
-  type VariableOwner,
-  variableEntity,
-} from '../entities/variables.ts';
+import { type VariableOwner, variableEntity } from '../entities/variables.ts';
 import type { FreeName, LocalResult, PathRole, QualifiedPath, Role } from './local-result.ts';
 import { namingViolation } from './naming.ts';
-import { functionsNamed, holdsOwnCall, noOwnCall } from './own-calls.ts';
 import { mayQualify, withoutMissingLast } from './qualified-paths.ts';
 import type { LocalEntity, Scope, ScopeSnapshot } from './scope.ts';
 import { VisibilityNotes } from './visibility.ts';
@@ -125,8 +118,6 @@ export class LocalBinder {
   readonly #topLevelUses: Identifier[] = [];
   readonly #paths: QualifiedPath[] = [];
   readonly #diagnostics: Diagnostic<AnchoredSpan>[] = [];
-  readonly #ownCalls = new Map<FunctionDeclaration | Lambda, VariableEntity>();
-  readonly #linkedHeads: Identifier[] = [];
   readonly #notes = new VisibilityNotes();
 
   constructor(walk: Walk, tree: SyntaxTree, module: ModuleId) {
@@ -139,8 +130,6 @@ export class LocalBinder {
   result(topLevel: ScopeSnapshot): LocalResult {
     return {
       entities: this.#entities,
-      ownCalls: this.#ownCalls,
-      linkedHeads: this.#linkedHeads,
       free: this.#free,
       patternBindings: this.#patternBindings,
       negatedBindings: this.#negatedBindings,
@@ -222,30 +211,8 @@ export class LocalBinder {
 
   /** `a.b.c` in an expression, where a part after an enum may be a static function. */
   memberPath(parts: QualifiedName, scope: Scope): void {
-    this.useBeforeMember(parts[0], scope);
+    this.use(parts[0], scope, 'value');
     this.#qualifyLater(parts, scope, 'expression');
-  }
-
-  /**
-   * Resolves `name` written before a `.`. A function's name has no members, so there it denotes the
-   * call of the enclosing async function of that name (§16), held in a variable of that function.
-   */
-  useBeforeMember(name: Identifier, scope: Scope): void {
-    const entity = scope.lookup(name.text);
-    const functions = functionsNamed(entity);
-    if (entity === undefined || functions === undefined) {
-      this.use(name, scope, 'value');
-      if (entity === undefined || entity.kind === 'import') {
-        this.#linkedHeads.push(name);
-      }
-      return;
-    }
-    const enclosing = scope.enclosingOf(functions);
-    if (enclosing !== undefined && !enclosing.fenced && holdsOwnCall(enclosing.function)) {
-      this.record(name, this.#ownCallOf(enclosing.function));
-    } else {
-      this.report(noOwnCall(name, enclosing));
-    }
   }
 
   /**
@@ -358,16 +325,6 @@ export class LocalBinder {
     if (written.length > 1 && complete && linked) {
       this.#paths.push({ parts: written, role });
     }
-  }
-
-  #ownCallOf(node: FunctionDeclaration | Lambda): VariableEntity {
-    return memo(this.#ownCalls, node, () =>
-      ownCallEntity(
-        this.module,
-        node,
-        node.name ?? unreachable('Only a named function has a call its name reads.'),
-      ),
-    );
   }
 
   /**
