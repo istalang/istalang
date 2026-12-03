@@ -49,6 +49,8 @@ import {
   type CheckedAnnotation,
   canAnnotate,
   declarationPlace,
+  type Known,
+  known,
   statementPlace,
 } from '../../surface/declared/checked-annotation.ts';
 import { type ConstantForm, sameForm } from '../../surface/declared/constant-form.ts';
@@ -63,8 +65,6 @@ import { unknownPlaceholder } from './hints/templates.ts';
 import { annotationTypeHead } from './named.ts';
 import {
   instanceDependent,
-  type Known,
-  known,
   type Placed,
   type PlaceFacts,
   placements,
@@ -192,19 +192,17 @@ export class Annotations implements AnnotationChecks {
   }
 
   /**
-   * Whether `declaration` carries the toolchain's annotation `knownType` where it means something, read
+   * Whether `declaration` carries the toolchain's annotation `name` where it means something, read
    * from the annotation's struct head alone (`annotationTypeHead`), never its value: what a body's
    * check asks of an annotation that changes what compiles (`@MustUse`), so checking a body never
    * computes an annotation, and a hint's text is read only once the module is checked (hints/).
    */
-  carries(declaration: GenericDeclaration, knownType: WellKnownDeclaration): boolean {
+  carries(declaration: GenericDeclaration, name: Known): boolean {
     const { checker } = this.#seams;
-    const wanted = checker.wellKnownEntity(knownType);
-    const name = (Object.keys(known) as Known[]).find((each) => known[each] === knownType);
+    const wanted = checker.wellKnownEntity(known[name]);
     const module = checker.moduleOf(declaration);
     return (
       wanted !== undefined &&
-      name !== undefined &&
       placements[name](declarationPlace(declaration), this.#facts(module)) === undefined &&
       (declaration.annotations ?? []).some(
         (node) => annotationTypeHead(checker, module, node.value) === wanted,

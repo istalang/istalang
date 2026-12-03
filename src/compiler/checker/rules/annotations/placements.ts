@@ -1,13 +1,9 @@
 /**
- * Where each annotation the toolchain reads means something (§5.5): which they are, and the place
- * each may stand at, as an annotation's check reads its place (index.ts).
+ * Where each annotation the toolchain reads (`known`, the annotation model's) means something
+ * (§5.5): the place each may stand at, as an annotation's check reads its place (index.ts).
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
-import {
-  type WellKnownDeclaration,
-  wellKnown,
-} from '../../../../foundation/language/well-known/index.ts';
 import { namesTypeParameter } from '../../../binder/entities/index.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
@@ -17,30 +13,12 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type {
   AnnotationPlace,
   CheckedAnnotation,
+  Known,
 } from '../../surface/declared/checked-annotation.ts';
 import { typesIn } from '../../surface/declared/constant-form.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { FieldMember } from '../../types/type/index.ts';
-
-/** The annotations the toolchain itself reads. */
-export const known = {
-  jsonName: wellKnown.jsonName,
-  jsonSkip: wellKnown.jsonSkip,
-  jsonBigInt: wellKnown.jsonBigInt,
-  waypoint: wellKnown.waypoint,
-  suite: wellKnown.suite,
-  warn: wellKnown.warn,
-  onEmpty: wellKnown.onEmpty,
-  onUnmet: wellKnown.onUnmet,
-  mustUse: wellKnown.mustUse,
-  aliasFor: wellKnown.aliasFor,
-  holds: wellKnown.holds,
-  keeps: wellKnown.keeps,
-  parametric: wellKnown.parametric,
-} as const satisfies Record<string, WellKnownDeclaration>;
-
-export type Known = keyof typeof known;
 
 /** A place as its annotations' check reads it: a field's with the type it is declared with. */
 export type Placed =

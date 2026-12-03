@@ -16,7 +16,7 @@ import {
   typeParametersOf,
 } from '../../../../syntax/declarations/type-parameters.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { Known } from '../placements.ts';
+import type { Known } from '../../../surface/declared/checked-annotation.ts';
 
 const hintCodes = {
   onEmpty: [checkerDiagnostics.typeMismatch.code, checkerDiagnostics.noMatchingOverload.code],
