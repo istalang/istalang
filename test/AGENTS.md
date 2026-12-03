@@ -5,7 +5,7 @@ Inputs that tests across phases share. Unit tests live beside their code (`src/*
 - `corpus/spec-examples.ts`: the spec's fenced examples, read from the chapters of `docs/spec/` when tests load. An example is `elided` when it contains `…` placeholders; its fence's info string says when it isn't a whole module (` ```ista statements`, ` ```ista fragment`).
 - `soup.ts`: random sequences of given fragments, for totality properties.
 - `broken.ts`: valid texts with lines or tokens deleted, duplicated or swapped, for totality properties.
-- `cyclic-programs.ts`: programs closing a cycle through a disposable at run time, each across one language construct, which static lifetimes must reject (`lifetimes-soups.sweep.test.ts`).
+- `cyclic-programs/`: programs closing a cycle through a disposable at run time, each across one language construct, which static lifetimes must reject (`lifetimes-soups.sweep.test.ts`).
 - `subset.ts`: the M2.4 subset program and its outcome, which the checker's and `ista run`'s tests share.
 - Hand-written `.ista` cases, valid and invalid, go under `corpus/`. Never copy spec text there.
 - `golden/`: what every program, suite and host scenario showed on the interpreter before the IR-first rewrite, which every pipeline is held to (`golden/golden.md`).
