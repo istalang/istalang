@@ -15,4 +15,5 @@ again, telling them what the issue was.
 slow and duplicated.
 
 **How to apply:** say it in every implementer brief; after each phase report, run verify before
-forking the next wave. Related: [[test-iteration]], [[coordination]].
+forking the next wave. Start the merge review only once the last phase's verify is green (exit-outcomes 2026-12-03: a
+merge review started beside a running verify reviewed a red branch). Related: [[test-iteration]], [[coordination]].

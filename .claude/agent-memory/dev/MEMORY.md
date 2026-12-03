@@ -33,3 +33,4 @@
 - [No Gemini](feedback_no-gemini.md) — no agy/Gemini reviewer; reviews are Claude only
 - [Session autonomy](feedback_session-autonomy.md) — "don't wait on me": decide all yourself, record decisions, run a hung-agent watchdog
 - [Cheap gates, stalled QA](feedback_cheap-gates-and-stalled-qa.md) — forks run cohesion/knip before ff; nudge idle QA after long runs; compare timeouts vs main
+- [Language issues in text](feedback_language-issues-in-text.md) — language design questions as explained text with examples, no pickers; probe with a must-fail case
