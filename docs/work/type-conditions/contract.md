@@ -263,13 +263,15 @@ export interface FieldEntry extends NodeOf<'FieldEntry'> {
 | `resolution/conformance/meets/` | `index.ts` (dispatch and order), `relations.ts` and `shapes.ts` (phases 5–6), `traits.ts` (phase 4) | `parameter-bounds.ts`, `settling/admits.ts`, `shortfalls/` (both files), `type-matches/type-match-patterns.ts` |
 | `constructs/declarations/conditions/resolve.ts` | the one resolver: `ConditionNode` → `Condition`, for every site, with the kind bound and the wrong-kind and emptiness reports | `resolveConstraints`, `resolveStructConstraints`, `resolveConstraintSet`, `resolveAssociatedBounds`, `declaredMemberUnionOf`, `bodies/index.ts` `#formOf`/`#patternOf`, `namesOneType` ×3, `implied-constraints.ts`'s separate table |
 
-Seams, after:
-- `CheckerContext`: `conditionOf(binder: TypeBinder): Condition` and
+Seams, after (as built by 2a; §7):
+- `CheckerContext`: `conditionOf(binder: TypeBinder, resolve?): Condition`,
+  `boundsConditionOf(binder): Condition` (the `'bounds'` stage) and, from 2b,
   `traitRecordOf(trait): TraitRecord`. Gone: `constraintsOf`, `structConstraintsOf`,
   `associatedBoundsOf`, `entryTraitsOf`, `memberUnionOf`.
-- `TypeRules`: `knownOf(type): Condition` and `meets(type, condition): Answer`. Gone:
-  `constraintsOf`, `memberUnionOf`, `traitImplies`; `boundOf` is
-  `upperBoundOf(knownOf(type))`. The existing `meets(type, target: AnyType)` is the new one with an
+- `TypeRules`: `knownBoundsOf(type): Condition` (bounds stage) and, from 2b,
+  `meets(type, condition): Answer`. The whole-condition `knownOf` is a function in
+  `types/traits/conditions/known.ts`, not a seam. Gone: `constraintsOf`, `memberUnionOf`;
+  `traitImplies` stays a seam until 2b's `implies`. `boundOf` is `upperBoundOf(knownOf(type))`. The existing `meets(type, target: AnyType)` is the new one with an
   `any`'s traits as the condition.
 - `implies` splits like `meets`: `implication.ts` (phases 5–6) calls `traitImplication.ts` (phase 4) for the
   trait and shape-to-trait cases.
@@ -289,6 +291,35 @@ Seams, after:
 | `meets/traits.ts`, `traitImplication.ts`, `conversion.ts` | 4 |
 | Diagnostic codes | the tech-lead assigns each phase a range in `code-blocks.ts` before the fork |
 | `docs/arch/architecture.md`, `docs/reuse/types-and-fitting.md` | 2 writes the model's section; later phases edit only their own lines |
+
+### 7. As built (phase 2a), overriding §1–§5 where they differ
+
+- **Stages.** `ConditionStage = 'bounds' | 'whole'` (`types/type/conditions.ts`). A binder's bounds
+  (`in`, `within`, `exactly`, traits) resolve before its shapes, and set questions asked while a shape
+  resolves read the bounds. One selector, `declaredCondition(checker, binder, stage)`. A reader that
+  needs shapes must take the whole stage; `knownBoundsOf` has none.
+- **Homes.** Record interfaces: `types/type/conditions.ts` (the contexts name them). Constructor:
+  `types/conditions/condition.ts`. Pure readers: `types/conditions/reading/guarantees.ts` (its own
+  layer below the algebra: `guaranteedBy`, `memberUnionOf`, `entryOf`, `isMistaken`, `upperBoundOf`,
+  `unionStoodFor`, `typesNamedBy`, `emptyConjunction`). `knownOf`, `knownBoundsOf`, `knownShapeOf`,
+  `knownTraitsOf`, `entryConditionOf`, `conditionMeetsTrait`: `types/traits/conditions/known.ts`.
+  Resolver: `constructs/declarations/type-parameters/conditions/` (`resolve.ts`
+  `resolveBinderCondition`, `implied.ts` `impliedCondition`). Kind bounds:
+  `types/traits/derived/kind-bounds.ts` (`withKindBounds(checker, condition, { subject, kinds })`).
+- **Signatures.** `eitherOf(conditions)` and `upperBoundOf(condition)` take no rules.
+  `conditionText(condition, hidden)` and `shapeText(shape, hidden)` take a `HiddenTraits` predicate.
+  `ConditionPart` has a `'condition'` variant (an `and` of conditions is `conditionOf`).
+- **Constants and predicates.** `unmeetable` is added by 2b when first used; two different `exactly`
+  fold to it. `isUnconstrained`/`admitsUnion` were deleted as unused; a phase needing one adds it back.
+- **Normal form still missing** (2b, for its key-equality property): `exactly` beside `within` folding,
+  dropping an implied alternative, and cross-alternative normalization in `eitherOf`.
+- **Kind bound.** `DataKind<"simple">` is stored in entry conditions; messages hide it
+  (`isSimpleKindBound`).
+- **Syntax peeks** (`writtenMemberOf`, `writtenBounds`, `writtenShape`, `writtenPattern`) live in
+  `syntax/types/conditions.ts`, with their only readers named in its banner. `writtenShape` and
+  `writtenPattern` go in phase 3.
+- **Binder modules.** Requirement binders are stamped with their module in the binder, so a condition
+  keys by `TypeBinder` alone.
 
 ## Rules every phase follows
 
