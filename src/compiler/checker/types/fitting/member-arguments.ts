@@ -135,6 +135,6 @@ function declaringOf(
 export function namesMemberParameter(checker: CheckerContext, parameter: TypeParameter): boolean {
   return (
     parameter.memberOf !== undefined &&
-    namesOneType(checker.resolveType(checker.moduleOf(parameter), parameter.memberOf))
+    namesOneType(checker.resolveType(checker.moduleOf(parameter), parameter.memberOf), checker)
   );
 }

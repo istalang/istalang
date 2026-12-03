@@ -137,7 +137,7 @@ export function declaredMemberUnionOf(
     return undefined;
   }
   const union = resolve(parameter.memberOf);
-  if (namesOneType(union)) {
+  if (namesOneType(union, checker)) {
     return errorType;
   }
   const module = checker.moduleOf(parameter);

@@ -411,10 +411,24 @@ export function parameterType(declaration: ParameterKey): TypeParameterType {
  * type, opaque. A member bound naming one is a mistake, and bounds nothing, so nothing follows it
  * round a cycle (`type Mode in Self.Mode | "live"`).
  */
-export function namesOneType(type: Type): boolean {
+export function namesOneType(type: Type, reader: MemberUnionReader): boolean {
   return membersOf(type).some(
-    (member) => isMemberParameter(member) || member.kind === 'associated',
+    (member) => isMemberParameter(member, reader) || member.kind === 'associated',
   );
+}
+
+/** What says the union a type parameter stands for one member of: the checker's `memberUnionOf`. */
+export interface MemberUnionReader {
+  readonly memberUnionOf: (parameter: TypeParameter) => Type | undefined;
+}
+
+/**
+ * Whether `parameter` stands for one member of a union (§8.1), `reader` having one for it: written
+ * after its `in`, known without resolving it, so a union's own members are asked of while it
+ * resolves; or, an `infer` variable, where it stands (§4.6).
+ */
+export function standsForOneMember(parameter: TypeParameter, reader: MemberUnionReader): boolean {
+  return parameter.memberOf !== undefined || reader.memberUnionOf(parameter) !== undefined;
 }
 
 /**
@@ -422,10 +436,16 @@ export function namesOneType(type: Type): boolean {
  * a key a mapped type or a field loop ranges over (`within`). Each instantiation makes it a value
  * of one member, never of the union around it.
  */
-function isMemberParameter(type: Type): type is TypeParameterType | VariableType {
+function isMemberParameter(
+  type: Type,
+  reader: MemberUnionReader,
+): type is TypeParameterType | VariableType {
+  if (type.kind !== 'parameter' && type.kind !== 'variable') {
+    return false;
+  }
+  const standing = standingTypeParameterOf(type);
   return (
-    (type.kind === 'parameter' || type.kind === 'variable') &&
-    (type.within !== undefined || standingTypeParameterOf(type)?.memberOf !== undefined)
+    type.within !== undefined || (standing !== undefined && standsForOneMember(standing, reader))
   );
 }
 

@@ -197,7 +197,7 @@ function checkAssociatedBounds(
 ): void {
   checker.associatedBoundsOf(requirement);
   const { memberOf, name } = requirement;
-  if (memberOf !== undefined && namesOneType(checker.resolveType(module, memberOf))) {
+  if (memberOf !== undefined && namesOneType(checker.resolveType(module, memberOf), checker)) {
     checker.report(module, checkerDiagnostics.memberOfMemberParameter(memberOf.span, name.text));
   }
 }
