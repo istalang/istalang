@@ -159,7 +159,7 @@ describe('ordering a producer invocation', () => {
       '  const target = new Node{}',
       '  relay(target, fn(): target)',
     ].join('\n');
-    expect(findingsIn(source)).toEqual(['9:call', '9:separation']);
+    expect(findingsIn(source)).toEqual(['9:call']);
   });
 
   it('finds the cycle through a producer adapted to return a ready future', () => {
@@ -173,6 +173,6 @@ describe('ordering a producer invocation', () => {
       '  const get = fn(): box',
       '  install(box, get)',
     ].join('\n');
-    expect(findingsIn(source)).toEqual(['8:call', '8:separation']);
+    expect(findingsIn(source)).toEqual(['8:call']);
   });
 });

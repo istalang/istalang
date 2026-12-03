@@ -93,10 +93,8 @@ function analyzedOnce(
   options: AnalyzeOptions,
 ): Analysis | undefined {
   const nested: NestedAnalyses = new Map();
-  const analysis = analysisOf(context, nodes, options, {
-    nested,
-    separates: options.nested !== true,
-  });
+  // Holding nothing relevant, it has no input to separate.
+  const analysis = analysisOf(context, nodes, options, { nested, separates: false });
   analysis.record();
   const entry = entryState(analysis);
   const state = clonedState(entry);

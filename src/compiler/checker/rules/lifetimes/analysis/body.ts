@@ -127,7 +127,7 @@ export class BodyAnalysis {
   ) => NestedResult;
   /**
    * Whether an unknown call it makes relies on the inputs it isn't given sharing nothing with those
-   * it is (unseen/index.ts): never in a closure's body, whose callers are code nobody sees.
+   * it is (unseen/index.ts); where not, such a call reaches everything escaped.
    */
   readonly separates: boolean;
   /** The inputs code it runs unseen may reach. */
