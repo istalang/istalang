@@ -19,14 +19,10 @@ import {
   typeParametersOf,
 } from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import { standsForOneMember } from '../../types/fitting/member-arguments.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { foldValue, laidOutView } from '../../types/properties/value-walk.ts';
-import {
-  type NominalType,
-  type ParameterKey,
-  standsForOneMember,
-  type Type,
-} from '../../types/type/index.ts';
+import type { NominalType, ParameterKey, Type } from '../../types/type/index.ts';
 import { wellKnownArguments } from '../../types/type/well-known.ts';
 
 export type TypeReader = Pick<

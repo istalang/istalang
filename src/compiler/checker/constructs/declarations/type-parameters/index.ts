@@ -35,6 +35,7 @@ import {
   parameterBounds,
 } from '../../../resolution/conformance/parameter-bounds.ts';
 import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
+import { namesOneType } from '../../../types/fitting/member-arguments.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
 import { sameConstraintSpelled } from '../../../types/parts/spellings.ts';
@@ -50,12 +51,7 @@ import type {
   StructConstraintModel,
   TypeBounds,
 } from '../../../types/type/fields/struct-constraint-model.ts';
-import {
-  type Constraint,
-  namesOneType,
-  parameterType,
-  type Type,
-} from '../../../types/type/index.ts';
+import { type Constraint, parameterType, type Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { impliedBounds } from './implied-bounds.ts';
 import { failureDiagnostic, ReductionRequirements } from './reduction-requirements.ts';
