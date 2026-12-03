@@ -503,14 +503,23 @@ names when it lands.
    - written once over `enter` (§6), replacing its five overloads. Recommended.
    - The alternative is keeping the overloads.
 2. **The tuple constraint's spelling under proposal 22** (type conditions), which lands first and
-   restates this proposal in its grammar. Proposal 22 spells the open struct constraint as bare
-   braces (`S extends { x: Int }`) and the exact shape type with the keyword (`struct { x: Int }`).
-   Here `tuple { [_] is Stringable }` is the open tuple constraint, so a literal restatement,
-   `A extends tuple { [_]: Stringable }`, would make `struct { … }` exact and `tuple { … }` open.
-   - One candidate: braces as the one open product condition and the bare words as kinds,
-     `A extends tuple & { [_]: Stringable }`, `A extends tuple & { 0: Int }`, tuples being structs
-     keyed by position (decision 1).
+   restates this proposal in its grammar. Proposal 22 makes the condition over a type's fields a
+   **shape** (`shape Name { … }`, inline `shape { … }`, written `{ … }` after `extends`), separate
+   from struct types (`struct { … }`, after `within` or `exactly`). Here `tuple { [_] is Stringable }`
+   is the open tuple constraint.
+   - One candidate: a shape over positions beside the kind, `A extends tuple & { [_]: Stringable }`,
+     `A extends tuple & { 0: Int }`, tuples being structs keyed by position (decision 1).
    - Undecided; settled when this proposal is restated.
+3. **`where`'s grammar** (left open by proposal 22, 2026-12-03). Proposal 22 uses `where X extends
+   C`, `X within U` and `X in U`, and leaves undecided:
+   - whether `where` takes the bare form (`where K.Key: Comparable`, the Rust and Swift spelling);
+   - whether identity is `==` (this proposal's `keyof(A) == keyof(B)`) or proposal 22's `exactly`.
+   Arguments raised in proposal 22's reviews (`docs/work/type-conditions/proposal-review-*.md`):
+   one condition grammar after any written subject would make `where` the mirror of a type `match`
+   case (a condition with the subject left out) and need no parser of its own; `==` on types is
+   type identity, not equality of the sets they denote, unlike `==` on values; against it, a
+   `where` condition often relates two computed types, as an expression relates two values.
+   Undecided; settled when this proposal is restated.
 
 ## Decisions (the human's)
 
