@@ -3,7 +3,7 @@
  * them, proposal 14), async calls, inboxes and awaitables (docs/work/done/static-lifetimes/plan.md, C3):
  * a program the checker accepts compiles to a Definition the ownership verifier passes and runs to
  * its end, and one it rejects is rejected for a cycle alone, since every fragment checks otherwise.
- * Programs closing a cycle at run time (cyclic-programs.ts) are rejected.
+ * Programs closing a cycle at run time (cyclic-programs/) are rejected.
  */
 
 import fc from 'fast-check';
@@ -13,7 +13,7 @@ import { isCycle } from '../src/compiler/checker/rules/lifetimes/lifetimes.test-
 import { checkedAfterStd, compiledEncoded, diagnosedAt } from '../src/compiler/compile.test-kit.ts';
 import { isError } from '../src/foundation/diagnostics/diagnostic.ts';
 import { startToEnd, testRuntime } from '../src/runtime/runtime.test-kit.ts';
-import { cyclicPrograms } from './cyclic-programs.ts';
+import { cyclicPrograms } from './cyclic-programs/index.ts';
 import { slowTestTimeout } from './timeouts.ts';
 
 const declarations = [
