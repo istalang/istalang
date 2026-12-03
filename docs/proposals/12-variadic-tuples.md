@@ -510,8 +510,10 @@ names when it lands.
    - One candidate: a shape over positions beside the kind, `A extends tuple & { [_]: Stringable }`,
      `A extends tuple & { 0: Int }`, tuples being structs keyed by position (decision 1).
    - Undecided; settled when this proposal is restated.
-3. **`where`'s grammar** (left open by proposal 22, 2026-12-03). Proposal 22 uses `where X extends
-   C`, `X within U` and `X in U`, and leaves undecided:
+3. **`where`'s grammar** (left to this proposal by proposal 22, 2026-12-03, which ships no `where`
+   and lists conditions on associated types, `where K.Key extends Comparable`, as left for later).
+   Restated in proposal 22's grammar, `where` would take `X extends C`, `X within U` and `X in U`;
+   undecided:
    - whether `where` takes the bare form (`where K.Key: Comparable`, the Rust and Swift spelling);
    - whether identity is `==` (this proposal's `keyof(A) == keyof(B)`) or proposal 22's `exactly`.
    Arguments raised in proposal 22's reviews (`docs/work/type-conditions/proposal-review-*.md`):
