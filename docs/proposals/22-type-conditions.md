@@ -284,6 +284,12 @@ Each keyword asks one thing and takes a fixed kind of operand, known where it is
 - **A union never meets a shape,** since a union stores nothing; it meets a trait member by member
   (§8.2): `Point3 | Pixel` meets a trait requiring the getter `x`, never the shape `{ x: Int }`.
   The error suggests such a trait, or `S: any({ x: Int })`.
+- **Only a struct type meets a shape;** `Never` doesn't either, so every operation a shape allows
+  (`keyof`, `S["x"]`, a field loop, a literal building `S`) has a struct behind it. `within U`
+  therefore never implies `extends U`'s shape, as unions already show. A body that only passes its
+  value on still type-checks: under `fn f<T: Point>(t: T) -> Int: g(t)` with
+  `fn g<S extends Point>(s: S) -> Int`, `S` settles on `Point` (Rule 4); only a call that must keep
+  `T` itself is refused, with a hint for `T extends Point`.
 - **Implication.** `exactly U` implies `within U`; `in U` implies `within U`; `within U` implies
   `within V` when `U` is within `V`; `extends A & B` implies `extends A`; a shape implies another
   whose every member one of its members implies (Rule 5), and every trait whose getter requirements
@@ -841,7 +847,8 @@ of reviews and three cold reviews.
 24. **Trait and shape arguments in conditions follow variance** (Rule 3).
 25. **Union conditions narrow in a body** by the tests it already writes, a literal test on a field
     every member names included (Rule 3).
-26. **A union never meets a shape;** it meets traits member by member (Rule 3).
+26. **A union never meets a shape,** nor does `Never` (2026-12-03): only a struct type does; a union
+    meets traits member by member (Rule 3).
 27. **A `let` of an entry's opaque type is decided by its uses;** a type parameter never widens
     (Rule 4).
 28. **A struct type's shape is its fields visible where the conversion is written,** annotations

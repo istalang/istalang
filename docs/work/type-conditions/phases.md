@@ -133,7 +133,8 @@ Scope:
   - struct type → shape conversion (one level, visible fields);
   - the wrong-kind, "no inhabited type", `in`/`exactly`-with-`or` and named-shape-as-type errors, and
     the hints;
-  - `Never` and shapes: *pending the human's decision*.
+  - only a struct type meets a shape: `f<Never>` is refused for `S: { x: Int }`, and
+    `fn f<T: Point>(t: T) -> Int: g(t)` with `g<S extends Point>` is accepted with `S = Point`.
 - **Migration, in commit order:**
   1. Record each type-match case's reductions on the base.
   2. Accept the new spellings beside the old, with meanings unchanged.
