@@ -74,7 +74,9 @@ Scope: `contract.md` §1–§3 and §5, in their homes.
   `traitOf` declared to refuse every input. `Witness` `'field'` is read by `conform`,
   `instantiationsMet` and lowering.
 - **Seams:** `CheckerContext.conditionOf`/`traitRecordOf` and `TypeRules.knownOf`/`meets`. The
-  §5 delete list and the five accessors go.
+  §5 delete list and the five accessors go, and with them phase 1's adapter
+  `checker/types/written/written-conditions.ts` (and its two `tsm.json` entries) and the binder bound
+  resolution in `constructs/declarations/type-parameters/resolved-bounds.ts`.
 
 A changed diagnostic order goes in its own commit, with every re-baselined expectation listed.
 
