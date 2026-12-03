@@ -1,5 +1,5 @@
 ---
-description: phase plan for proposal 22 (type conditions) — process, phases (1a ∥ 1b structural, 2a ∥ 3 behaviour, 2b), base and verification; read before forking or reviewing a type-conditions phase
+description: phase plan for proposal 22 (type conditions) — process, seven phases (three structural, four behaviour), ordering, examiners and verification; read before forking or reviewing a type-conditions phase
 owner: tech-lead
 status: draft
 applies_to: istalang
@@ -10,35 +10,40 @@ tags: [type-conditions, plan, proposal-22]
 
 # Plan: type conditions (proposal 22)
 
-Spec: `docs/proposals/22-type-conditions.md` (approved, amended by decision 32). Phase scope and
-acceptance: `phases.md`. Shared model and contract: `contract.md`. Evidence:
-`research-raw/report-{code,checker,syntax-fmt,migration}.md`. Plan review: `plan-review.md`.
+Spec: `docs/proposals/22-type-conditions.md` (approved, amended by decision 32). The model, homes and
+ownership: `contract.md` (fixed). Scope and acceptance: `phases.md`. Reviews: `plan-review.md`,
+`plan-review-2.md`. Evidence: `research-raw/report-{code,checker,syntax-fmt,migration}.md`.
 
-**Base.** `exit-outcomes` is merged, and `type-conditions`, rebased on main (47a7fc531), is the
-integration branch. The research predates that merge, so its line numbers may have moved.
+**Base.** `type-conditions`, rebased on main after exit-outcomes merged (47a7fc531), is the
+integration branch. The research line numbers predate that merge, so each phase re-reads the code.
 
-**Process.** `(1a ∥ 1b) → (2a ∥ 3) → 2b`, then a cold merge review of the branch against main.
+**Process.** `1 → 2 → 3 → 5 → 6 → 7`, with `4` running beside 3, 5 and 6 from the end of 2. Then a
+cold merge review of the branch against main.
 
-- **Top down.** Phase 1a builds the proposal's condition model (`contract.md`): one normalized
-  `Condition`, one check, one implication, one trait record, one printer. It fills them only from
-  today's syntax, and moves type match onto them. Phase 1b builds the syntax model: one binder node,
-  one condition node, one parse function. Later phases only add producers and readers.
-- **Structure first.** 1a and 1b change no behaviour. 2a is the grammar flip with its semantics and
-  migration, which must land together. 3 is traits. 2b is `ista fmt`, the editor and the spec.
-- **Parallel where the seam is real.** 1a and 1b meet only at the resolver: 1b's nodes feed 1a's
-  resolver, and 1b ports it last. 2a and 3 split at `contract.md`'s file ownership.
-- **Running the phases.** Each phase is a fork in its own worktree. It rebases and fast-forwards
-  the integration branch itself, and the second of a parallel pair rebases on the first.
-- **Examiners** run once a phase is finished: a cold `reviewer` for every phase, and a cold `qa` for
-  2a, 3 and 2b. 1a and 1b skip qa because they change no behaviour, and the whole suite (golden,
-  corpus, spec examples, sweeps) is their check.
+- **Top down.** The proposal's model comes first (`contract.md`): one existential `Condition`, four
+  functions over it, one trait record, one syntax node per concept. Structural phases 1–3 build it from
+  today's syntax and keep every behaviour. Behaviour phases 4–7 only add producers, cases and spellings.
+- **Why mostly sequential.** Each structural phase is the base of the next: the resolver reads
+  phase 1's nodes, and type match reads phase 2's check. Phase 5's flip needs phase 3's matcher, and
+  phase 6's semantics need phase 5's spellings. Phase 4 (traits) owns its own files (`contract.md` §6)
+  and needs only phase 2, so it runs in parallel. Phase 3 opens with a spike, so a "cannot keep
+  behaviour" verdict arrives before anything builds on it.
+- **Running a phase.** Each phase is a fork in its own worktree, branched from the integration head. It
+  rebases and fast-forwards the integration branch itself. The tech-lead assigns each phase its
+  diagnostic-code range before forking it.
+- **Examiners**, when a phase is finished: a cold `reviewer` for every phase, and a cold `qa` for phases
+  4–7. Phases 1–3 skip qa: they keep behaviour, and the whole suite (golden, corpus, spec examples,
+  sweeps) is their check. Their reviewer diffs the re-baselined expectations against the condition order
+  fixed in `contract.md` §2.
 - **Verification.** The tech-lead runs `npm run verify` per phase, and the `any({ … })` end-to-end
-  tests after 2a and 3 have both merged.
+  tests once phases 4 and 5 have both merged.
 
-| Phase | Kind | Delivers |
-| --- | --- | --- |
-| 1a. Condition model | structural | renames; `Condition`, check, implication, upper bound, printer, trait record; type match on them |
-| 1b. Syntax model | structural | one binder node and one condition node, one parse function, one formatter path |
-| 2a. Conditions | behaviour | the grammar flip, shapes, the relations, inference, Rule 7, the ordered migration |
-| 3. Traits | behaviour | getter requirements, results by inclusion, struct type/shape → trait, `any(X)`, its table key |
-| 2b. Surface | behaviour | `ista fmt` rewrites, editor, VS Code grammar, spec text |
+| # | Phase | Kind | Delivers |
+| --- | --- | --- | --- |
+| 1 | Names and syntax | structural | renames; `TypeBinder`, `ConditionNode`, `FieldsNode`; one parser; `fieldsKindOf` |
+| 2 | Condition model | structural | `Condition` and its constructor, the resolver, `meets`, `implies`, `knownOf`, `upperBoundOf`, text, `TraitRecord`, `Witness` |
+| 3 | Type match on the model | structural | cases judged by `meets` with variables; the matcher deleted |
+| 4 | Traits | behaviour | getter requirements, results by inclusion, `traitOf`, `any(X)`, the persisted key |
+| 5 | Flip and migration | behaviour | new spellings, shapes, relations, bare form, errors, ordered migration |
+| 6 | Semantics | behaviour | inference (Rule 4), body knowledge, Rule 7's additions, overloads |
+| 7 | Surface | behaviour | `ista fmt`, editor, VS Code grammar, spec text |
