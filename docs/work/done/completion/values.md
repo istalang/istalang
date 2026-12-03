@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-10-30
-last_updated: 2026-11-30
+last_updated: 2026-12-03
 tags: [plan, completion, lsp]
 ---
 
@@ -149,7 +149,7 @@ fn g() -> Color:
 - **Where / trigger:** in `fn t`; invoked, or typing on
 - **Offer:** EX-01 without bare variants (`Red`, `Approved`, `Some`, `None`, `Ok`, `Err` are not valid bare).
 - **Not:** Bare variants.
-- **Basis:** spec §3.11 ("A bare variant with no enum type expected is a compile error").
+- **Basis:** nothing expected asks for a variant; checking still takes one bare as the only enum the module names having it (§5.3), which completion leaves to be typed (docs/arch/architecture.md, completion).
 
 ### ET-12 · Default parameter · P2 · ✅ pass
 
