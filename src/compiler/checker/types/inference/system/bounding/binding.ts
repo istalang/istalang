@@ -9,6 +9,7 @@
  * and the error type are noted where they meet one.
  */
 
+import { unionStoodFor } from '../../../conditions/reading/guarantees.ts';
 import type { Fitting } from '../../../fitting/fit/index.ts';
 import { type Joining, joinOf } from '../../../fitting/join.ts';
 import { sameNormalForm } from '../../../identity/identity.ts';
@@ -204,6 +205,6 @@ export class VariableBinding {
     const call = this.#target.callOf(variable);
     const parameter = call?.parameterOf(variable);
     const type = parameter === undefined ? undefined : call?.typeOf(parameter);
-    return type === undefined ? undefined : this.#target.fitting.memberUnionOf(type);
+    return type === undefined ? undefined : unionStoodFor(type, this.#target.fitting);
   }
 }

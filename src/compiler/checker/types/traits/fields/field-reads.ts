@@ -26,8 +26,8 @@ import type { FieldMember, TraitBound, Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
 import { isPrimitive } from '../../type/primitives.ts';
 import { askLaidOut, type LaidOutPart } from '../../type/value-guarantees.ts';
+import { knownShapeOf, knownTraitsOf } from '../conditions/known.ts';
 import { requiredFields, requiredFieldType } from '../constraints/required-members.ts';
-import { fieldBoundsOf, knownConstraints } from '../known-constraints.ts';
 import { storedFieldOf } from './field-types.ts';
 
 /**
@@ -58,7 +58,7 @@ export function fieldOf(
       read: namedFieldRead(checker, type, name),
     };
   }
-  const requiring = knownConstraints(checker, type).flatMap((each) => {
+  const requiring = knownTraitsOf(checker, type).flatMap((each) => {
     const required = requiredFields(each.trait).find((one) => one.name.text === name);
     return required === undefined ? [] : [{ constraint: each, field: required }];
   });
@@ -151,10 +151,10 @@ function fieldNamesOn(checker: CheckerContext, part: LaidOutPart): readonly stri
     return own.map((field) => field.name);
   }
   return [
-    ...knownConstraints(checker, part).flatMap(({ trait }) =>
+    ...knownTraitsOf(checker, part).flatMap(({ trait }) =>
       requiredFields(trait).map(({ name }) => name.text),
     ),
-    ...(fieldBoundsOf(checker, part)?.names ?? []),
+    ...(knownShapeOf(checker, part)?.entries.map((entry) => entry.field) ?? []),
   ];
 }
 

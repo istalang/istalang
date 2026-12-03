@@ -37,6 +37,7 @@ import type {
   TypeAliasDeclaration,
 } from '../../../syntax/declarations/type-declarations.ts';
 import type { VarianceMarker } from '../../../syntax/tokens/words/type-words.ts';
+import { writtenMemberOf } from '../../../syntax/types/conditions.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import type { RecursiveGraph } from '../type/computed-types.ts';
 import type { AwaitedType } from '../type/functions/futures.ts';
@@ -44,7 +45,6 @@ import { isHandleDeclaration } from '../type/handle-declarations.ts';
 import type { NominalDeclaration, Type, VariedDeclaration } from '../type/index.ts';
 import { typeChildren } from '../type/type-children.ts';
 import { joined, type Usage, type Variance } from '../type/variance-lattice.ts';
-import { writtenMemberOf } from '../written/written-conditions.ts';
 import { UsageWalk } from './usage-walk.ts';
 
 /** What deriving a declaration's variance reads of the program. */

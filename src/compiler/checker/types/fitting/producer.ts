@@ -1,6 +1,7 @@
 /** Type agreement, fitting and overload selection inspect a producer before its numeric
  * spelling is materialized. Other producers are fully described by their static type. */
 import type { NumericSource } from '../../../syntax/expressions/literals/numbers.ts';
+import { unionStoodFor } from '../conditions/reading/guarantees.ts';
 import { outerLayoutOf } from '../type/computed-types.ts';
 import type { Type } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
@@ -14,7 +15,7 @@ export interface TypedProducer {
  * for every producer, including a parameter or an effectful call. */
 export function numericEvidence(
   { type, numeric }: TypedProducer,
-  rules: Pick<TypeRules, 'memberUnionOf'>,
+  rules: Pick<TypeRules, 'knownOf'>,
 ): NumericSource | undefined {
   if (numeric !== undefined) {
     return numeric;
@@ -27,7 +28,7 @@ export function numericEvidence(
  * bound. A union proves one integer only when every member proves that same integer. */
 function knownInteger(
   type: Type,
-  rules: Pick<TypeRules, 'memberUnionOf'>,
+  rules: Pick<TypeRules, 'knownOf'>,
   path?: ReadonlySet<Type>,
 ): bigint | undefined {
   const part = outerLayoutOf(type);
@@ -50,7 +51,7 @@ function knownInteger(
     case 'union':
       return sharedInteger(part.members, read);
     default: {
-      const bound = rules.memberUnionOf(part);
+      const bound = unionStoodFor(part, rules);
       return bound === undefined ? undefined : read(bound);
     }
   }

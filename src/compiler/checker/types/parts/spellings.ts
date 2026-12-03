@@ -3,11 +3,11 @@
  * comparison, apart from the walks of type-parts.ts it is built on.
  */
 
-import { mappedItems, sameItems } from '../../../../foundation/structures/equality.ts';
+import { mappedItems } from '../../../../foundation/structures/equality.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { alreadyMerged, unionMergedBy } from '../identity/identity.ts';
 import { typeKeys } from '../identity/type-keys.ts';
-import type { TraitBound, Type, UnionType } from '../type/index.ts';
+import type { Type, UnionType } from '../type/index.ts';
 import { mapParts } from './type-parts.ts';
 
 /**
@@ -25,17 +25,6 @@ export function sameOptionalType(first: Type | undefined, second: Type | undefin
   return (
     first === second ||
     (first !== undefined && second !== undefined && sameNormalFormSpelled(first, second))
-  );
-}
-
-/**
- * Whether two trait constraints are one trait with arguments alike in every part
- * (`sameNormalFormSpelled`).
- */
-export function sameConstraintSpelled(first: TraitBound, second: TraitBound): boolean {
-  return (
-    first.trait === second.trait &&
-    sameItems(sameNormalFormSpelled)(first.arguments, second.arguments)
   );
 }
 

@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-12-03
+last_updated: 2026-12-04
 tags: [architecture, compiler, runtime, tooling]
 ---
 
@@ -177,9 +177,9 @@ src/
         traits/                                                  above inference: constraints (constraints/), the derived `Sendable`, `Inert` and `DataKind`
                                                                  and whether a type is disposable (derived/), struct keys and fields (fields/), `any` types,
                                                                  and the object safety they
-                                                                 need (object-safety.ts); struct constraints (struct-constraints.ts), and what a type meets by
-                                                                 what it is, computed types `T.Data` and `S["meta"]` among them, with their reductions
-                                                                 (known-constraints.ts)
+                                                                 need (object-safety.ts); type match struct constraints (struct-constraints.ts), and what a
+                                                                 type meets by what it is, computed types `T.Data` and `S["meta"]` among them, with their
+                                                                 reductions (conditions/known.ts)
       resolution/                                                what a call or a name may mean:
         choosing/                                                candidates and ADL, how arguments bind (binding/), choice among overloads and its ties
                                                                  (ranking/), the calls a construct makes (calls-made.ts), what a member's name means through

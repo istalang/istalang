@@ -19,7 +19,6 @@ export const fittingApart: Fitting = {
   metInstantiation: () => ({ kind: 'none' }),
   proposedInstantiations: () => [],
   anonymousStructOf: () => undefined,
-  memberUnionOf: () => undefined,
   qualifierOf: () => undefined,
   varianceOf: () => [],
   packageOf: () => undefined,

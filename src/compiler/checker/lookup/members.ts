@@ -39,8 +39,8 @@ import { namedStorage } from '../surface/fields/checked-field.ts';
 import { nameableField } from '../surface/fields/checked-keys.ts';
 import { fieldsSharedBy } from '../surface/fields/named-variants.ts';
 import { substitute } from '../types/parts/substitution.ts';
+import { associatedDeclarationsOn } from '../types/traits/conditions/known.ts';
 import { fieldMembersOf } from '../types/traits/fields/field-reads.ts';
-import { associatedDeclarationsOn } from '../types/traits/known-constraints.ts';
 import type { Type } from '../types/type/index.ts';
 
 const noMembers: TypeMembers = {

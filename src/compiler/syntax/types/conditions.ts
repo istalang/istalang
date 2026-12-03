@@ -11,6 +11,8 @@
  *   site, and the rule deciding it has this one home. Its parent lookups are memoized by the tree.
  */
 
+import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import type { TypeBinder } from '../declarations/binders.ts';
 import type { Annotatable } from '../items.ts';
 import type { SyntaxTree } from '../tree/index.ts';
 import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
@@ -88,4 +90,24 @@ export function partsOf(condition: ConditionNode | undefined): readonly Conditio
 export function bareOperandOf(condition: ConditionNode): TypeNode | undefined {
   const [only, ...others] = partsOf(condition);
   return only?.relation === undefined && others.length === 0 ? only?.operand : undefined;
+}
+
+/** The union `binder` ranges over, `in U`; undefined for a binder with none. */
+export function writtenMemberOf(binder: TypeBinder): TypeNode | undefined {
+  return partsOf(binder.condition).find((part) => part.relation === 'in')?.operand;
+}
+
+/** What `condition` writes after `is`, each operand as written; none for no `is`. */
+export function writtenBounds(condition: ConditionNode | undefined): readonly TypeNode[] {
+  return partsOf(condition).flatMap((part) => (part.relation === 'extends' ? [part.operand] : []));
+}
+
+/** `node` as a shape where `tree` reads it as one (`fieldsKindOf`); undefined for anything else. */
+export function writtenShape(tree: SyntaxTree, node: TypeNode): FieldsNode | undefined {
+  return node.kind === 'Fields' && fieldsKindOf(tree, node) === 'shape' ? node : undefined;
+}
+
+/** What a type `match` case's pattern matches: the one bare operand the parser reads there. */
+export function writtenPattern(pattern: ConditionNode): TypeNode {
+  return bareOperandOf(pattern) ?? unreachable('A case pattern is one bare operand.');
 }

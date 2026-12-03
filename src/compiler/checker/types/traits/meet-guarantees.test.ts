@@ -21,10 +21,10 @@ import type { Type } from '../type/index.ts';
 import { literalType } from '../type/literals.ts';
 import { intType, noneType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';
+import { knownTraitsOf } from './conditions/known.ts';
 import { wellKnownConstraint } from './constraints/index.ts';
 import { isDisposable } from './derived/disposable.ts';
 import { isSendable } from './derived/sendability.ts';
-import { knownConstraints } from './known-constraints.ts';
 
 const program = stdProgramOf({
   'main.ista': [
@@ -66,7 +66,7 @@ describe('a meet', () => {
   it('reads a recursive part as itself, not unfolded: it meets nothing and is no handle', () => {
     const held = meetOf(kept, chain, rules);
     expect([chain.kind, held.kind]).toEqual(['recursive', 'meet']);
-    expect(knownConstraints(checker, held)).toEqual([]);
+    expect(knownTraitsOf(checker, held)).toEqual([]);
     expect(isDisposable(checker, held)).toBe(false);
   });
 

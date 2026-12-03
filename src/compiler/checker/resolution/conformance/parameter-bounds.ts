@@ -5,8 +5,8 @@
  * (`foundMeetBounds`): a receiver's (choosing/members/receivers.ts) and a candidate's ranked as
  * declared (choosing/choice.ts).
  *
- * - Its member union first, then its struct constraints, then its trait constraints, whose
- *   witnesses an instantiation calls. The first unmet ends it, so an argument is reported once.
+ * - Its member union first, then its shape, then its traits, whose witnesses an instantiation
+ *   calls. The first unmet ends it, so an argument is reported once.
  * - The goals are the asker's (`ArgumentGoals`): the program's root goals, or a witness search's,
  *   which also says what an unmet bound with no witness fails as. A witness search's probe of its
  *   candidates' bounds asks its own (conformance.ts `candidateBoundGoals`).
@@ -24,73 +24,61 @@ import type { TraitDeclaration } from '../../../syntax/declarations/type-declara
 import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite } from '../../contexts/use-site.ts';
 import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
+import { substituteCondition } from '../../types/conditions/condition.ts';
+import {
+  guaranteedBy,
+  memberUnionOf,
+  typesNamedBy,
+} from '../../types/conditions/reading/guarantees.ts';
 import { standsForMember } from '../../types/fitting/member-arguments.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
-import { substituteStructConstraint } from '../../types/parts/struct-constraint.ts';
-import {
-  type Substitution,
-  substitute,
-  substituteConstraint,
-} from '../../types/parts/substitution.ts';
+import type { Substitution } from '../../types/parts/substitution.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { requirementParts } from '../../types/traits/constraints/required-members.ts';
-import {
-  type StructConstraintModel,
-  typesNamedBy,
-} from '../../types/type/fields/struct-constraint-model.ts';
-import { membersOf, type OpenKey, type TraitBound, type Type } from '../../types/type/index.ts';
-import { writtenMemberOf } from '../../types/written/written-conditions.ts';
+import type { Condition } from '../../types/type/conditions.ts';
+import { membersOf, type OpenKey, type Type } from '../../types/type/index.ts';
 import { type ArgumentGoals, rootGoalsAt } from './witnesses/root-goals.ts';
 import { type Failure, isFailure } from './witnesses/witness-outcomes.ts';
 
 /** What bounds a type parameter (§8.1), read with the arguments given its other parameters. */
 export interface ParameterBounds {
   readonly parameter: TypeBinder;
-  readonly memberOf: Type | undefined;
-  readonly structs: readonly StructConstraintModel[];
-  readonly traits: readonly TraitBound[];
+  readonly condition: Condition;
 }
 
-/** `parameter`'s bounds, with `substitution` applied. */
+/** `parameter`'s condition, with `substitution` applied. */
 export function parameterBounds(
   checker: CheckerContext,
   parameter: TypeBinder,
   substitution: Substitution,
 ): ParameterBounds {
-  const rules = checker.typeRules;
-  const memberOf = checker.memberUnionOf(parameter);
   return {
     parameter,
-    memberOf: memberOf === undefined ? undefined : substitute(memberOf, substitution, rules),
-    structs: checker
-      .structConstraintsOf(parameter)
-      .map((model) => substituteStructConstraint(model, substitution, rules)),
-    traits: checker
-      .constraintsOf(parameter)
-      .map((constraint) => substituteConstraint(constraint, substitution, rules)),
+    condition: substituteCondition(checker.conditionOf(parameter), substitution, checker.typeRules),
   };
 }
 
-/** The type parameters `bounds` mention, a type parameter's or an associated type's. */
-function boundParameters(bounds: Omit<ParameterBounds, 'parameter'>): readonly OpenKey[] {
-  return typesNamedBy(bounds).flatMap(openKeysIn);
+/** The type parameters `condition` mentions, a type parameter's or an associated type's. */
+function boundParameters(condition: Condition): readonly OpenKey[] {
+  return typesNamedBy(condition).flatMap(openKeysIn);
 }
 
 /**
  * The witnesses `argument`, given for the parameter `bounds` bound, has for each of their traits
- * once it meets their member union and struct constraints, asked of `goals`; the failure of the
- * first it doesn't.
+ * once it meets their member union and shape, asked of `goals`; the failure of the first it
+ * doesn't.
  */
 export function boundWitnesses(
   argument: Type,
-  { parameter, memberOf, structs, traits }: ParameterBounds,
+  { parameter, condition }: ParameterBounds,
   goals: ArgumentGoals,
 ): readonly (readonly ResolvedCall[])[] | Failure {
+  const { memberOf, shape, traits } = guaranteedBy(condition);
   if (
     !(
       standsForMember(goals.site, parameter, argument, memberOf) &&
-      structs.every((model) => goals.structMet(argument, model))
+      (shape === undefined || goals.structMet(argument, shape))
     )
   ) {
     return goals.unmet();
@@ -119,7 +107,7 @@ export function givenMembers(
 ): readonly Type[] {
   const takesUnion =
     declaration.kind === 'TraitDeclaration' &&
-    writtenMemberOf(parameter) !== undefined &&
+    memberUnionOf(checker.conditionOf(parameter)) !== undefined &&
     !requirementsMention(checker, declaration, parameter);
   return takesUnion ? membersOf(argument) : [argument];
 }
@@ -164,6 +152,9 @@ export function foundMeetBounds(
       return true;
     }
     const bounds = parameterBounds(checker, parameter, substitution);
-    return boundParameters(bounds).some(isOpen) || !isFailure(boundWitnesses(found, bounds, goals));
+    return (
+      boundParameters(bounds.condition).some(isOpen) ||
+      !isFailure(boundWitnesses(found, bounds, goals))
+    );
   });
 }

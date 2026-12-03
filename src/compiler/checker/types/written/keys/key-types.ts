@@ -7,7 +7,7 @@
  * - An anonymous struct's field takes no annotation (§5.5), which is reported here, where nothing
  *   else declares it, without computing its value: that could reach the very type being resolved.
  * - A mapped entry's keys are its parameter's union less the names the braces give fields
- *   (checker `memberUnionOf`), each a String literal naming a field, or the keys of a struct not
+ *   (its condition's `memberOf`), each a String literal naming a field, or the keys of a struct not
  *   known yet; one entry at most. Its value is resolved once, its parameter standing for every key.
  */
 
@@ -25,11 +25,13 @@ import { isKeyword } from '../../../../syntax/tokens/words/keywords.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { FieldsNode } from '../../../../syntax/types/conditions.ts';
+import { writtenMemberOf } from '../../../../syntax/types/conditions.ts';
 import type { IndexedType, TypeNode } from '../../../../syntax/types/index.ts';
 import type { MappedField } from '../../../../syntax/types/structs.ts';
 import type { CheckedModule, CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { KeySource } from '../../../surface/fields/checked-keys.ts';
+import { memberUnionOf, unionStoodFor } from '../../conditions/reading/guarantees.ts';
 import { type Substitution, substitute, substitutionFor } from '../../parts/substitution.ts';
 import { typeText } from '../../text/type-text.ts';
 import { aliasedAs } from '../../type/alias-uses.ts';
@@ -42,7 +44,6 @@ import {
 } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
 import { reportWritten, type Written } from '../written.ts';
-import { writtenMemberOf } from '../written-conditions.ts';
 import { structTypeMembers } from './declared-fields.ts';
 import { checkKeyName } from './field-visibility.ts';
 
@@ -123,7 +124,8 @@ function mappedKeysWritten(
 ): Type {
   const { checker, pass } = written;
   const keys =
-    checker.memberUnionOf(entry.parameter, pass === undefined ? undefined : resolve) ?? errorType;
+    memberUnionOf(checker.conditionOf(entry.parameter, pass === undefined ? undefined : resolve)) ??
+    errorType;
   if (keys.kind === 'error') {
     return keys;
   }
@@ -157,7 +159,7 @@ function isKey(checker: CheckerContext, key: Type): boolean {
     case 'primitive':
       return key.name === 'Never';
     default:
-      return checker.typeRules.memberUnionOf(key) !== undefined;
+      return unionStoodFor(key, checker.typeRules) !== undefined;
   }
 }
 
@@ -175,7 +177,7 @@ export function givenKeyType(
   if (declared === undefined) {
     return;
   }
-  const union = checker.typeRules.memberUnionOf(declared) ?? declared;
+  const union = unionStoodFor(declared, checker.typeRules) ?? declared;
   return substitute(union, substitution, checker.typeRules);
 }
 
@@ -238,7 +240,11 @@ export function checkKeyArguments(
       return;
     }
     substitution ??= substitutionFor(declaration.typeParameters, args);
-    return givenKeyType(where.checker, where.checker.memberUnionOf(parameter), substitution);
+    return givenKeyType(
+      where.checker,
+      memberUnionOf(where.checker.conditionOf(parameter)),
+      substitution,
+    );
   };
   for (const [index, node] of written.entries()) {
     checkWrittenKeys(where, node, () => ownerOf(index));

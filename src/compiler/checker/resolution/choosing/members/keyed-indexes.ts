@@ -17,12 +17,9 @@ import { operatorFunctions } from '../../../../../foundation/language/well-known
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
+import { memberUnionOf } from '../../../types/conditions/reading/guarantees.ts';
 import { type Substitution, substitute } from '../../../types/parts/substitution.ts';
-import {
-  declaredMemberUnionOf,
-  isKeyWithin,
-  keyName,
-} from '../../../types/traits/fields/struct-keys.ts';
+import { isKeyWithin, keyName } from '../../../types/traits/fields/struct-keys.ts';
 import { membersOf, type Type, typeParameterOf } from '../../../types/type/index.ts';
 import { literalType } from '../../../types/type/literals.ts';
 import { isPrimitive } from '../../../types/type/primitives.ts';
@@ -100,7 +97,7 @@ function keyedIndexOf(
   );
   const keyType = takesReceiverAndKey(parameters) ? parameters[1]?.type : undefined;
   const key = keyType === undefined ? undefined : typeParameterOf(keyType);
-  const union = key && declaredMemberUnionOf(checker, key);
+  const union = key && memberUnionOf(checker.conditionOf(key));
   const inference = union && metSelfInference(checker, candidate, receiver);
   if (key === undefined || union === undefined || inference === undefined) {
     return undefined;

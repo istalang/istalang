@@ -1,6 +1,6 @@
 /**
  * The functions the constraints a type is known by require (§8.1, §8.3;
- * ../../types/traits/known-constraints.ts). On a type parameter or an `any` type each is numbered
+ * ../../types/traits/conditions/known.ts). On a type parameter or an `any` type each is numbered
  * by constraint and function (`ConstraintRequirement`); on a computed type it is the trait as `any`
  * takes it, its witness chosen once an instantiation makes the type known (`ComputedRequirement`);
  * on a meet, as a union's member meets it (`MembersRequirement`). A meet is read as itself, not
@@ -12,12 +12,12 @@ import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { traitAsAny } from '../../types/parts/substitution.ts';
+import { knownTraitsOf } from '../../types/traits/conditions/known.ts';
 import {
   constraintSubstitution,
   type Requirement,
   requiredFunctions,
 } from '../../types/traits/constraints/index.ts';
-import { knownConstraints } from '../../types/traits/known-constraints.ts';
 import type { ComputedType } from '../../types/type/computed-types.ts';
 import {
   type AnyType,
@@ -38,7 +38,7 @@ export function requirementsOn(
   on: TypeBinder | AnyType | ComputedType | MeetType,
 ): readonly Requirement[] {
   const type = on.kind === 'TypeBinder' ? parameterType(on) : on;
-  return knownConstraints(checker, type).flatMap((constraint) => {
+  return knownTraitsOf(checker, type).flatMap((constraint) => {
     if (on.kind !== 'TypeBinder' && on.kind !== 'any' && on.kind !== 'meet') {
       return requiredFunctions(constraint.trait).map((declaration, member) =>
         computedRequirement(constraint, on, { declaration, member }),

@@ -29,7 +29,6 @@ import type { Bindings } from '../../../binder/bindings.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import { programModule } from '../../../program/modules.ts';
 import type { Program } from '../../../program/program.ts';
-import type { RequiredAssociatedType } from '../../../syntax/declarations/associated-types.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type {
@@ -81,14 +80,10 @@ import type { TypedProducer } from '../../types/fitting/producer.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';
 import { programKinds } from '../../types/properties/kind-entries.ts';
 import { resolveAnyType } from '../../types/traits/constraints/any-types.ts';
-import { boundKindsOf, withKindBound } from '../../types/traits/derived/data-kind.ts';
+import { boundKindsOf } from '../../types/traits/derived/data-kind.ts';
 import { programSendability } from '../../types/traits/derived/sendability-entries.ts';
-import type {
-  ConstraintSet,
-  StructConstraintModel,
-  TypeBounds,
-} from '../../types/type/fields/struct-constraint-model.ts';
-import type { NominalType, TraitBound, Type } from '../../types/type/index.ts';
+import type { Condition } from '../../types/type/conditions.ts';
+import type { NominalType, Type } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { cellTypeOf } from '../../types/type/well-known.ts';
 import { literalKey } from '../../types/written/keys/literal-key.ts';
@@ -222,9 +217,7 @@ export class ProgramChecker implements CheckerContext {
       withDefaults: (declaration, check) => this.#withDefaults(declaration, check),
     });
     this.#statics = new StaticFunctions(this);
-    this.#typeParameters = new TypeParameters(this, (node) =>
-      node.kind === 'TypeBinder' ? this.moduleOf(node) : this.bindings.itemModuleOf(node),
-    );
+    this.#typeParameters = new TypeParameters(this, this.moduleOf);
     this.lifetimes = new Lifetimes(this);
     this.#moduleChecks = new ModuleChecks(this, {
       expansion: new Expansion(this),
@@ -353,24 +346,12 @@ export class ProgramChecker implements CheckerContext {
   readonly fitValue = (producer: TypedProducer, expected: Type): Fit | undefined =>
     matchConversion(producer, expected, this.fitting);
 
-  constraintsOf(parameter: TypeBinder): readonly TraitBound[] {
-    return this.#typeParameters.constraintsOf(parameter);
+  conditionOf(binder: TypeBinder, resolve?: (node: TypeNode) => Type): Condition {
+    return this.#typeParameters.conditionOf(binder, resolve);
   }
 
-  structConstraintsOf(parameter: TypeBinder): readonly StructConstraintModel[] {
-    return this.#typeParameters.structConstraintsOf(parameter);
-  }
-
-  associatedBoundsOf(requirement: RequiredAssociatedType): TypeBounds {
-    return this.#typeParameters.associatedBoundsOf(requirement);
-  }
-
-  entryTraitsOf(entry: ConstraintSet): readonly TraitBound[] {
-    return withKindBound(this, entry);
-  }
-
-  memberUnionOf(parameter: TypeBinder, resolve?: (node: TypeNode) => Type): Type | undefined {
-    return this.#typeParameters.memberUnionOf(parameter, resolve);
+  shapelessConditionOf(binder: TypeBinder): Condition {
+    return this.#typeParameters.shapelessConditionOf(binder);
   }
 
   constrainLater(module: ModuleId, check: ConstraintCheck): void {

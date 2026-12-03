@@ -105,6 +105,10 @@
       "src/compiler/syntax/declarations/type-declarations.ts",
       // The token vocabulary.
       "src/compiler/syntax/tokens/index.ts",
+      // Condition and fields nodes, with the peeks a phase reads of a binder's condition without
+      // resolving it: a binder's own resolution asks them, so reading the resolved condition there
+      // would be a cycle.
+      "src/compiler/syntax/types/conditions.ts",
       // What starts each grammar position; parser and completion key on it.
       "src/compiler/syntax/tokens/words/grammar-words.ts",
       // What follows a modifier; parser and completion.
@@ -296,9 +300,6 @@
       // one rule, so both sides agree.
       "src/compiler/lowering/synthesized/boundary/host-externs.ts",
       // Checker modules each the one home of a rule, whose entries serve several folders.
-      // The checker's one reader of written conditions until the condition resolver replaces it
-      // (type conditions' phase 2), so no reader goes around it to the syntax.
-      "src/compiler/checker/types/written/written-conditions.ts",
       // One rule (§8.1): what a call's type variable stands for, one per parameter and site,
       // decided once for inference and placeholders alike.
       "src/compiler/checker/types/inference/variables.ts",
@@ -436,9 +437,6 @@
       // What a fallible construct hands the walk; `ruledOutLeaf` is the `Leaf` constant, kept
       // beside its type rather than in the one kind reading it.
       "src/compiler/checker/constructs/patterns/walk/outcomes/pattern-tests.ts",
-      // A struct constraint (§8.1) compared and spelled: equality by meaning or by spelling, and
-      // its text, one walk over its fields and sets.
-      "src/compiler/checker/types/parts/struct-constraint.ts",
       // Keyed indexes (§10.2): which `op_index` serves member syntax and by which keys, one test
       // for finding, reading, serving and listing them.
       "src/compiler/checker/resolution/choosing/members/keyed-indexes.ts",
@@ -494,13 +492,9 @@
     ],
     "max-entries-for": [
       // The representation layer: one file per subject of the type model, functions/ and fields/ grouped.
-      "src/compiler/checker/types/type=18",
+      "src/compiler/checker/types/type=19",
       // Each sub-folder is one depcruise layer (typeModelLayers, inference, traits).
-      "src/compiler/checker/types=12",
-      // written-conditions.ts is the checker's temporary reader of written conditions; the condition
-      // resolver replaces it in type conditions' phase 2 (docs/work/type-conditions/phases.md),
-      // which drops this entry.
-      "src/compiler/checker/types/written=11",
+      "src/compiler/checker/types=13",
       // The top-level folders are toolchain features (AGENTS.md); live/ can't fold into codegen/
       // (the two import each other) or into runtime/ (the runtime may not import the std); packages/
       // is the package manager's pure core, which project/ may not hold (it does I/O, proposal 18).
@@ -511,6 +505,9 @@
       "src/compiler/checker/diagnostics=15"
     ],
     "max-exports-for": [
+      // Condition and fields nodes, their one parse's derived reading (`fieldsKindOf`), and the
+      // peeks a binder's own resolution asks of its syntax.
+      "src/compiler/syntax/types/conditions.ts=13",
       // The one path home: its syntax, where a module lies, resolving through mounts, simplifying.
       "src/foundation/language/names/import-paths.ts=13",
       // The paths that name package copies: three brands, the one reader of each, and how copies chain.

@@ -33,6 +33,7 @@ import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { reachedCalls } from '../../../rules/reach.ts';
 import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
+import { guaranteedBy } from '../../../types/conditions/reading/guarantees.ts';
 import { requiredFunctions } from '../../../types/traits/constraints/index.ts';
 import type { ParameterKey, Type } from '../../../types/type/index.ts';
 import { type ArgumentEdge, argumentEdges, endlessEdgesFrom } from './edges.ts';
@@ -174,7 +175,7 @@ function usedBy(
  */
 function metEdges(checker: CheckerContext, call: ResolvedCall): readonly Edge[] {
   return [...call.witnesses].flatMap(([parameter, met]) =>
-    checker.constraintsOf(parameter).flatMap(({ trait }, index) =>
+    guaranteedBy(checker.conditionOf(parameter)).traits.flatMap(({ trait }, index) =>
       requiredFunctions(trait).flatMap((required, member) => {
         const witness = met[index]?.[member];
         return witness === undefined

@@ -22,7 +22,6 @@ import type { VariantEntity, VariantsEntity } from '../../binder/entities/types.
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { PackageIdentity } from '../../program/program.ts';
 import type { StdLiterals } from '../../program/std-literals.ts';
-import type { RequiredAssociatedType } from '../../syntax/declarations/associated-types.ts';
 import type { GenericDeclaration, TypeBinder } from '../../syntax/declarations/binders.ts';
 import type { DeclaringField } from '../../syntax/declarations/fields.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
@@ -49,12 +48,8 @@ import type { JsonCodecs } from '../surface/declared/json-form.ts';
 import type { Fit, Fitting } from '../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../types/fitting/producer.ts';
 import type { Substitution } from '../types/parts/substitution.ts';
-import type {
-  ConstraintSet,
-  StructConstraintModel,
-  TypeBounds,
-} from '../types/type/fields/struct-constraint-model.ts';
-import type { FieldMember, NominalDeclaration, TraitBound, Type } from '../types/type/index.ts';
+import type { Condition } from '../types/type/conditions.ts';
+import type { FieldMember, NominalDeclaration, Type } from '../types/type/index.ts';
 import type { TypeMatchQueries } from '../types/written/matches/type-match.ts';
 import type { StaticOwner } from '../types/written/names/static-owners.ts';
 import type { CheckerDiagnostic } from './diagnostic-about.ts';
@@ -239,32 +234,20 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
    */
   readonly fitOf: (found: Type, expected: Type) => Fit | undefined;
   readonly fitValue: (producer: TypedProducer, expected: Type) => Fit | undefined;
-  /** The trait constraints after `is` on a type parameter, resolved where it is declared (§8.1). */
-  readonly constraintsOf: (parameter: TypeBinder) => readonly TraitBound[];
   /**
-   * The struct constraints after `is` on a type parameter, resolved where it is declared (§8.1).
+   * What `binder` is declared to meet (§8.1, §8.2, §4.6): a type parameter's, an associated type
+   * requirement's (each trait's `Self` the associated type of the trait's own `Self`), an `infer`
+   * variable's with what it carries from where it stands, resolved where it is declared, its
+   * shapes' entries holding the kind they imply (§9.2). Resolved as `resolve` says instead, in a
+   * pass binding a loop's key, it is resolved there, each time.
    */
-  readonly structConstraintsOf: (parameter: TypeBinder) => readonly StructConstraintModel[];
+  readonly conditionOf: (binder: TypeBinder, resolve?: (node: TypeNode) => Type) => Condition;
   /**
-   * The bound a trait's associated type requirement states (`type Key is C`, §8.2), resolved in
-   * the trait's module: each trait's `Self` the associated type of the trait's own `Self`.
+   * `binder`'s condition less its shapes and the kinds they imply: its union and traits, all a set
+   * question or a member union reads. Resolved apart, so a shape reading its own subject's union
+   * or traits (`T is struct { next: T? }`) is no cycle, as one reading its fields is.
    */
-  readonly associatedBoundsOf: (requirement: RequiredAssociatedType) => TypeBounds;
-  /**
-   * The traits a field meeting a struct constraint `entry` meets: as written, with the kind its own
-   * struct constraints imply where no trait says one (§9.2), derived where read. A seam, not a
-   * shortcut: deriving the kind reads known constraints, whose readers of entries can't import it.
-   */
-  readonly entryTraitsOf: (entry: ConstraintSet) => readonly TraitBound[];
-  /**
-   * The union after `in` on a member parameter, which it stands for one member of, resolved where
-   * it is declared (§8.1), or an `infer` variable's standing at one (§4.6); undefined for any
-   * other.
-   */
-  readonly memberUnionOf: (
-    parameter: TypeBinder,
-    resolve?: (node: TypeNode) => Type,
-  ) => Type | undefined;
+  readonly shapelessConditionOf: (binder: TypeBinder) => Condition;
   /**
    * The distinct kinds what a value of `type` holds is of (§9.1; types/properties/value-kinds.ts),
    * read once per type however many signatures hold it.

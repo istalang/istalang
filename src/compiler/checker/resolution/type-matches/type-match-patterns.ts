@@ -37,6 +37,7 @@ import { unaliased } from '../../types/parts/spellings.ts';
 import { constraintOn } from '../../types/parts/substitution.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { partitionMembers, remainingMembers } from '../../types/parts/union-partition.ts';
+import { shapeOfStructModel } from '../../types/traits/conditions/known.ts';
 import { isStructType } from '../../types/traits/fields/struct-keys.ts';
 import {
   type Answer,
@@ -285,11 +286,16 @@ function matchStruct(matching: Matching, constraint: StructConstraintModel, type
   };
   if (awaitsInstantiation(type)) {
     const free = binding.length === 0 && plain.others === constraint.others;
-    return free && structShortfall(checker, type, plain, matching.meets) === undefined
+    return free &&
+      structShortfall(checker, type, shapeOfStructModel(checker, plain), matching.meets) ===
+        undefined
       ? yesAnswer
       : pendingAnswer;
   }
-  if (!isStructType(type) || structShortfall(checker, type, plain, matching.meets) !== undefined) {
+  if (
+    !isStructType(type) ||
+    structShortfall(checker, type, shapeOfStructModel(checker, plain), matching.meets) !== undefined
+  ) {
     return noAnswer;
   }
   const fields = checker.fieldsOf(type) ?? [];
@@ -327,7 +333,9 @@ function variableMeets(
     matching.meets(type, constraintOn(trait, type, checker.typeRules)),
   );
   const structsMet = constraints.structs.every(
-    (model) => structShortfall(checker, type, model, matching.meets) === undefined,
+    (model) =>
+      structShortfall(checker, type, shapeOfStructModel(checker, model), matching.meets) ===
+      undefined,
   );
   if (traitsMet && structsMet) {
     return yesAnswer;

@@ -18,6 +18,7 @@ import {
   isCalling,
   type ResolvedSite,
 } from '../../../surface/calls/call-sites.ts';
+import { memberUnionOf } from '../../../types/conditions/reading/guarantees.ts';
 import { misfitOf } from '../../../types/fitting/fit/index.ts';
 import { isPlaceholder } from '../../../types/inference/variables.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -239,7 +240,7 @@ function severalMembersReport(
   { index, parameter, found }: Extract<Inapplicability, { kind: 'severalMembers' }>,
 ): Diagnostic<AnchoredSpan> {
   const at = request.arguments[index]?.node.span ?? request.site.span;
-  const union = context.checker.memberUnionOf(parameter);
+  const union = memberUnionOf(context.checker.conditionOf(parameter));
   return checkerDiagnostics.severalMembersArgument(
     at,
     parameter.name.text,

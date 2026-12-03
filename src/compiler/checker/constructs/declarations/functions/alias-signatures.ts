@@ -6,16 +6,12 @@ import { isMethod } from '../../../../syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import { awaits } from '../../../../syntax/tokens/words/qualifiers.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
+import { substituteCondition } from '../../../types/conditions/condition.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { kindOfFunction } from '../../../types/marks/function-kinds.ts';
 import {
-  equalConstraintBounds,
-  substituteStructConstraint,
-} from '../../../types/parts/struct-constraint.ts';
-import {
   type Substitution,
   substitute,
-  substituteConstraint,
   substitutionFor,
 } from '../../../types/parts/substitution.ts';
 import { parameterType, type Type } from '../../../types/type/index.ts';
@@ -67,23 +63,6 @@ function sameBounds(
   target: TypeBinder,
   rename: Substitution,
 ): boolean {
-  const { typeRules } = checker;
-  const own = checker.memberUnionOf(alias);
-  const bound = checker.memberUnionOf(target);
-  const sameMemberBound =
-    own === undefined || bound === undefined
-      ? own === bound
-      : sameNormalForm(own, substitute(bound, rename, typeRules));
-  if (alias.isPack !== target.isPack || !sameMemberBound) {
-    return false;
-  }
-  return equalConstraintBounds(
-    { traits: checker.constraintsOf(alias), structs: checker.structConstraintsOf(alias) },
-    {
-      traits: checker.constraintsOf(target).map((c) => substituteConstraint(c, rename, typeRules)),
-      structs: checker
-        .structConstraintsOf(target)
-        .map((c) => substituteStructConstraint(c, rename, typeRules)),
-    },
-  );
+  const renamed = substituteCondition(checker.conditionOf(target), rename, checker.typeRules);
+  return alias.isPack === target.isPack && checker.conditionOf(alias).key === renamed.key;
 }

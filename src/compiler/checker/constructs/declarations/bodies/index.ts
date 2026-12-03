@@ -25,6 +25,11 @@ import type {
   AliasDeclaration,
 } from '../../../../syntax/declarations/type-declarations.ts';
 import { parentOf } from '../../../../syntax/tree/traversal.ts';
+import {
+  writtenBounds,
+  writtenPattern,
+  writtenShape,
+} from '../../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type { TypeCase, TypeMatch } from '../../../../syntax/types/type-matches.ts';
 import { inferTypesIn } from '../../../../syntax/types/type-matches.ts';
@@ -49,11 +54,6 @@ import {
   type TypeMatchForm,
   type TypeMatchQueries,
 } from '../../../types/written/matches/type-match.ts';
-import {
-  writtenBounds,
-  writtenPattern,
-  writtenShape,
-} from '../../../types/written/written-conditions.ts';
 import { TypeMatchExpansion } from '../expansion/type-matches.ts';
 import { type BodyHolder, type BodyOwner, moduleOfBody, reportCycle } from './body-owners.ts';
 import { BodyRecursions } from './body-recursion.ts';

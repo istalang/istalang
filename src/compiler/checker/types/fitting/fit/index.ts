@@ -44,6 +44,7 @@ import type { TraitDeclaration } from '../../../../syntax/declarations/type-decl
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import { concerning } from '../../../contexts/diagnostic-about.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { unionStoodFor } from '../../conditions/reading/guarantees.ts';
 import { hasMember, sameConstraint, sameNormalForm } from '../../identity/identity.ts';
 import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
 import { literalOrBase } from '../../parts/literal-types.ts';
@@ -273,7 +274,7 @@ function ownConversion(found: Type, expected: Type, rules: Matching): Fit | unde
  * itself, which each instantiation makes the member it stands for; else as its union converts.
  */
 function memberParameterFit(found: Type, expected: Type, rules: Matching): Fit | undefined {
-  const union = rules.memberUnionOf(found);
+  const union = unionStoodFor(found, rules);
   if (union === undefined) {
     return undefined;
   }

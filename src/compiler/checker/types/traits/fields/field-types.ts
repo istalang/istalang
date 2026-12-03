@@ -7,13 +7,14 @@
 import { compareOrdered } from '../../../../../foundation/language/values/order.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { meetOfAll, unionOf } from '../../algebra/index.ts';
+import { entryOf, guaranteedBy, isMistaken } from '../../conditions/reading/guarantees.ts';
 import { aliasedAs } from '../../type/alias-uses.ts';
 import { isOpaque } from '../../type/computed-types.ts';
 import type { FieldMember, Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
 import { errorType, isPrimitive, neverType } from '../../type/primitives.ts';
 import { askLaidOut } from '../../type/value-guarantees.ts';
-import { entryRules, fieldBoundsOf } from '../known-constraints.ts';
+import { entryConditionOf, knownShapeOf } from '../conditions/known.ts';
 import { mappedFields } from './mapped-fields.ts';
 import { isKeyWithin, isStructType, keyName, rowKeys } from './struct-keys.ts';
 
@@ -57,15 +58,16 @@ function fieldSource(checker: CheckerContext, of: Type): FieldSource | undefined
     const row = mappedFields(checker, of);
     return { kind: 'open', keys: row.keys, provided: row.at };
   }
-  const bounds = isOpaque(of) ? fieldBoundsOf(checker, of) : undefined;
-  if (bounds === undefined) {
+  const shape = isOpaque(of) ? knownShapeOf(checker, of) : undefined;
+  if (shape === undefined) {
     return undefined;
   }
+  const mistaken = isMistaken(shape);
   const keys = (without: readonly string[]) => {
-    if (bounds.mistaken) {
+    if (mistaken) {
       return errorType;
     }
-    const names = bounds.names.toSorted(compareOrdered);
+    const names = shape.entries.map((entry) => entry.field).toSorted(compareOrdered);
     return rowKeys(checker, names, without, {
       kind: 'keys',
       of,
@@ -77,17 +79,12 @@ function fieldSource(checker: CheckerContext, of: Type): FieldSource | undefined
     keys,
     provided: (key) => {
       const name = keyName(key);
-      const field = name === undefined ? undefined : bounds.field(name);
-      return (
-        field && {
-          fixed: true,
-          type: field.exactType ?? {
-            kind: 'field',
-            of,
-            key,
-          },
-        }
-      );
+      const entry = name === undefined ? undefined : entryOf(shape, name);
+      if (!mistaken && entry === undefined) {
+        return;
+      }
+      const exactly = mistaken ? errorType : entry && guaranteedBy(entry).exactly;
+      return { fixed: true, type: exactly ?? { kind: 'field', of, key } };
     },
   };
 }
@@ -119,7 +116,7 @@ export function recordRowOfPart(checker: CheckerContext, of: Type): RecordRow | 
     return (
       provided(key) ?? {
         fixed: false,
-        type: entryRules(checker, field).find((rule) => rule.kind === 'type')?.type ?? field,
+        type: guaranteedBy(entryConditionOf(checker, field)).exactly ?? field,
       }
     );
   };

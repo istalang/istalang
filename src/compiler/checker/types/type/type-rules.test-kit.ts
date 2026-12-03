@@ -6,6 +6,7 @@
  * and no trait implies another.
  */
 
+import { unconstrained } from '../conditions/condition.ts';
 import { noAnswer } from './answers.ts';
 import { errorType } from './primitives.ts';
 import type { TypeRules } from './type-rules.ts';
@@ -18,13 +19,12 @@ export const noProgramRules: TypeRules = {
   mappedType: () => errorType,
   matchType: () => errorType,
   isKeyOf: () => false,
-  memberUnionOf: () => undefined,
   qualifierOf: () => undefined,
   varianceOf: () => [],
   awaitedOf: () => undefined,
   meets: () => noAnswer,
   partsOf: () => ({ kind: 'opaque' }),
-  constraintsOf: () => [],
+  knownOf: () => unconstrained,
   boundOf: () => undefined,
   traitImplies: () => noAnswer,
 };

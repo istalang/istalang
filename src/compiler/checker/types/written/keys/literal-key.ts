@@ -14,6 +14,7 @@ import {
   nameableField,
 } from '../../../surface/fields/checked-keys.ts';
 import { unionOf } from '../../algebra/index.ts';
+import { unionStoodFor } from '../../conditions/reading/guarantees.ts';
 import { awaitsInstantiation } from '../../parts/knowing.ts';
 import {
   type AssociatedUse,
@@ -86,7 +87,7 @@ export function literalKey(
         }
     }
     const next =
-      alias === undefined ? checker.typeRules.memberUnionOf(type) : expandedAlias(checker, alias);
+      alias === undefined ? unionStoodFor(type, checker.typeRules) : expandedAlias(checker, alias);
     if (next === undefined) {
       return;
     }

@@ -6,6 +6,7 @@
 
 import type { AlgebraRules } from '../algebra/algebra-rules.ts';
 import { unionOf } from '../algebra/index.ts';
+import { unionStoodFor } from '../conditions/reading/guarantees.ts';
 import { unfolded } from '../type/computed-types.ts';
 import { type LiteralValue, membersOf, type Type } from '../type/index.ts';
 import { baseOf, literalBase, literalType } from '../type/literals.ts';
@@ -23,7 +24,7 @@ import type { TypeRules } from '../type/type-rules.ts';
 export function literalOrBase(
   value: LiteralValue,
   expected: Type | undefined,
-  rules: Pick<TypeRules, 'memberUnionOf'>,
+  rules: Pick<TypeRules, 'knownOf'>,
 ): Type {
   const literal = literalType(value);
   const base = baseOf(literal);
@@ -31,7 +32,7 @@ export function literalOrBase(
     member.kind === 'literal' && literalBase(member.value) === literalBase(value);
   const literalExpected = reachedByTupling(expected ?? base).some(
     (member) =>
-      rules.memberUnionOf(member) !== undefined ||
+      unionStoodFor(member, rules) !== undefined ||
       isOfBase(member) ||
       (member.kind === 'difference' && reachedByTupling(member.minus).some(isOfBase)),
   );
@@ -59,7 +60,7 @@ export function literalTypeWhileInferring(
   rules: AlgebraRules,
 ): Type {
   const taking = membersOf(expected).flatMap((member) => {
-    const union = rules.memberUnionOf(member);
+    const union = unionStoodFor(member, rules);
     return union === undefined ? [member] : membersOf(substituted(union));
   });
   return literalOrBase(value, unionOf(taking, rules), rules);

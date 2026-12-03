@@ -34,7 +34,7 @@ import { entityInBody } from '../../surface/body/chosen-names.ts';
 import { parameterOfWrittenArgument } from '../../surface/calls/call-bindings.ts';
 import type { Denotation } from '../../surface/denotation.ts';
 import { variantFieldAt } from '../../surface/fields/named-variants.ts';
-import { associatedDeclarationsOn } from '../../types/traits/known-constraints.ts';
+import { associatedDeclarationsOn } from '../../types/traits/conditions/known.ts';
 import type { FieldMember, Type } from '../../types/type/index.ts';
 import { membersOf } from '../../types/type/index.ts';
 import { declaredFieldOf } from '../../types/written/keys/declared-fields.ts';

@@ -24,6 +24,7 @@
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import { memberUnionOf, unionStoodFor, upperBoundOf } from '../../conditions/reading/guarantees.ts';
 import { typeKeys } from '../../identity/type-keys.ts';
 import {
   type Answer,
@@ -183,7 +184,9 @@ class EmptinessQuestion implements Question {
     const traitsDecide =
       concretePos.length > 0 ||
       neg.some((atom) => atom.kind === 'any') ||
-      pos.some((atom) => atom.kind === 'parameter' && this.rules.memberUnionOf(atom) !== undefined);
+      pos.some(
+        (atom) => atom.kind === 'parameter' && unionStoodFor(atom, this.rules) !== undefined,
+      );
     const bounds = pos.filter(isOpen).map((atom) => this.#boundOf(atom, traitsDecide));
     const answer = bounds.some((bound) => bound !== undefined)
       ? this.#decided(
@@ -219,10 +222,8 @@ class EmptinessQuestion implements Question {
   #boundOf(atom: Type, traits: boolean): Type | undefined {
     const { rules } = this;
     if (atom.kind === 'parameter') {
-      const constraints = traits ? rules.constraintsOf(atom) : [];
-      const constrained: AnyType | undefined =
-        constraints.length === 0 ? undefined : { kind: 'any', constraints };
-      return rules.memberUnionOf(atom) ?? constrained;
+      const known = rules.knownOf(atom);
+      return traits ? upperBoundOf(known) : memberUnionOf(known);
     }
     return isComputed(atom) ? rules.boundOf(atom) : undefined;
   }

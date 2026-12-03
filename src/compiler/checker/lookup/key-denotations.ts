@@ -31,6 +31,7 @@ import { functionPlace } from '../surface/declared/checked-annotation.ts';
 import type { Denotation } from '../surface/denotation.ts';
 import { distinctFields } from '../surface/fields/checked-keys.ts';
 import { variantOfName } from '../surface/fields/named-variants.ts';
+import { memberUnionOf } from '../types/conditions/reading/guarantees.ts';
 import { substitutionFor } from '../types/parts/substitution.ts';
 import type { FieldMember, Type } from '../types/type/index.ts';
 import { membersOf } from '../types/type/index.ts';
@@ -140,7 +141,11 @@ function typeKeyFields(
     const parameter = typeParametersOf(parameters)[index];
     const owner =
       parameter &&
-      givenKeyType(checker, checker.memberUnionOf(parameter), substitutionFor(parameters, args));
+      givenKeyType(
+        checker,
+        memberUnionOf(checker.conditionOf(parameter)),
+        substitutionFor(parameters, args),
+      );
     return owner === undefined ? [] : checker.literalKey(module, owner, name).fields;
   });
 }

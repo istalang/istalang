@@ -1,6 +1,7 @@
 /** A union chooses its own member first, then probes alternatives in isolation. Existing
  * unions carry their selected members into the new representation without reinterpreting them. */
 import { isBelow } from '../../algebra/questions.ts';
+import { unionStoodFor } from '../../conditions/reading/guarantees.ts';
 import { hasMember, literalsBase } from '../../identity/identity.ts';
 import { partitionMembers } from '../../parts/union-partition.ts';
 import { budgetReadingOf, mustHold } from '../../type/answers.ts';
@@ -98,7 +99,7 @@ function intoMember(member: Type, expected: UnionType, rules: Matching): Type | 
 
 /** The member of `expected` that `member`'s values are values of as their base, if any. */
 function baseMember(member: Type, expected: UnionType, rules: Matching): Type | undefined {
-  const base = literalsBase(rules.memberUnionOf(member) ?? member);
+  const base = literalsBase(unionStoodFor(member, rules) ?? member);
   return base !== undefined && hasMember(expected, base) ? base : undefined;
 }
 

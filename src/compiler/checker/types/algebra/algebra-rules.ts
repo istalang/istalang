@@ -12,10 +12,9 @@ export type AlgebraRules = Pick<
   | 'meets'
   | 'varianceOf'
   | 'awaitedOf'
-  | 'memberUnionOf'
   | 'qualifierOf'
   | 'partsOf'
-  | 'constraintsOf'
+  | 'knownOf'
   | 'boundOf'
   | 'traitImplies'
 >;

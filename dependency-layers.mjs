@@ -129,10 +129,12 @@ export const layers = {
 export const typeModelLayers = [
   'types/type',
   'types/identity',
+  'types/conditions/reading', // what a condition guarantees, which the algebra reads of a bound
   'types/text', // printing; it and marks/ import neither the other
   'types/marks',
   'types/algebra',
   'types/parts',
+  'types/conditions', // the one record every bound resolves to
   'types/written',
   'types/variance',
   'types/properties',

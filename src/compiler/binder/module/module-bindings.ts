@@ -93,8 +93,8 @@ export function declaringModuleOf(node: NodeOf<string>): ModuleId | undefined {
 }
 
 /**
- * `item`, its type parameters, a trait's members with theirs, its associated types (§5.2), and the
- * functions it reads as.
+ * `item`, its type parameters, a trait's members with theirs, its associated types (§5.2) and each
+ * requirement's binder, whose condition is keyed by it, and the functions it reads as.
  */
 function itemDeclarations(item: Declaration): readonly NodeOf<string>[] {
   const parameters = 'typeParameters' in item ? typeParametersOf(item.typeParameters) : [];
@@ -104,7 +104,7 @@ function itemDeclarations(item: Declaration): readonly NodeOf<string>[] {
           if (member.kind === 'FunctionDeclaration') {
             return itemDeclarations(member);
           }
-          return member.kind === 'RequiredAssociatedType' ? [member] : [];
+          return member.kind === 'RequiredAssociatedType' ? [member, member.binder] : [];
         })
       : [];
   const associated = 'associatedTypes' in item ? item.associatedTypes : [];

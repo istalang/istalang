@@ -13,12 +13,13 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { unionOf } from '../../algebra/index.ts';
 import { universe } from '../../algebra/universe.test-kit.ts';
 import { sameNormalForm } from '../../identity/identity.ts';
-import { structConstraintText } from '../../parts/struct-constraint.ts';
+import { shapeText } from '../../text/condition-text.ts';
 import { typeText } from '../../text/type-text.ts';
 import { membersOf, type Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
 import { errorType, neverType } from '../../type/primitives.ts';
-import { structConstraintsOn } from '../known-constraints.ts';
+import { knownShapeOf } from '../conditions/known.ts';
+import { isSimpleKindBound } from '../derived/data-kind.ts';
 import { isKeyWithin } from './struct-keys.ts';
 
 const world = universe();
@@ -50,7 +51,10 @@ describe('an open mapped record', () => {
         return field && typeText(field);
       }),
     ).toEqual(['Bool', named, remaining]);
-    expect(structConstraintsOn(checked, m).map(structConstraintText)).toEqual([constraint]);
+    const shape = knownShapeOf(checked, m);
+    expect(shape && shapeText(shape, (bound) => isSimpleKindBound(checked, bound))).toBe(
+      constraint,
+    );
   });
 });
 

@@ -16,31 +16,27 @@
  *   instantiation), or the opaque other keys. Several keys name the union of their fields' types;
  *   a key not known yet names an opaque field, meeting what every field it may name meets.
  * - A mapped struct type's keys are its parameter's union less the names its braces give fields
- *   (`mappedKeys`), so its value is checked once for those keys, never for a field written beside
- *   it. Once they are String literals, it is the anonymous struct of its named fields and one field
- *   per key.
+ *   (constructs/declarations/type-parameters/conditions/resolve.ts), so its value is checked once
+ *   for those keys, never for a field written beside it. Once they are String literals, it is the
+ *   anonymous struct of its named fields and one field per key.
  * - A field loop's body is checked once per key a literal names and once for the keys not known
  *   yet (`fieldPassesOver`), as a mapped type's value is.
  */
 
 import { namesTypeParameter } from '../../../../binder/entities/index.ts';
-import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';
 import type { Pattern } from '../../../../syntax/patterns/index.ts';
-import { parentOf } from '../../../../syntax/tree/traversal.ts';
-import type { FieldsNode } from '../../../../syntax/types/conditions.ts';
-import type { TypeNode } from '../../../../syntax/types/index.ts';
+import { writtenMemberOf } from '../../../../syntax/types/conditions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { KeySource } from '../../../surface/fields/checked-keys.ts';
 import { unionOf } from '../../algebra/index.ts';
-import { namesOneType } from '../../fitting/member-arguments.ts';
+import { unionStoodFor } from '../../conditions/reading/guarantees.ts';
 import { typeKeys } from '../../identity/type-keys.ts';
 import { membersOf, type StructValueType, type Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
 import { errorType, isPrimitive } from '../../type/primitives.ts';
-import { writtenMemberOf } from '../../written/written-conditions.ts';
 
 /**
  * Whether `type` is a struct type (§8.1): a struct declaration's, not shared or extern, or an
@@ -114,52 +110,12 @@ export function withoutKeys(checker: CheckerContext, keys: Type, names: readonly
 }
 
 /**
- * The keys of a mapped entry (§5.2): its parameter's `union`, less every name the braces `holding`
- * it give a field of their own.
- */
-function mappedKeys(checker: CheckerContext, holding: FieldsNode, union: Type): Type {
-  const named = holding.entries.flatMap((entry) =>
-    entry.kind === 'FieldEntry' && entry.field.kind === 'Identifier' ? [entry.field.text] : [],
-  );
-  return withoutKeys(checker, union, named);
-}
-
-/**
- * The union the member parameter `parameter` stands for one member of, resolved where it is
- * declared (§8.1); a mapped entry's less the names its braces give fields (`mappedKeys`).
- * Undefined for any other parameter; the error type where it names a member parameter, one type
- * with no members to choose from (`namesMemberParameter`): a mistake its declaration reports
- * (5135), after which its uses report nothing more, and nothing follows it round a cycle.
- * Its union is resolved as `resolve` says: where it is written, or in a pass binding a loop's key.
- */
-export function declaredMemberUnionOf(
-  checker: CheckerContext,
-  parameter: TypeBinder,
-  resolve: (node: TypeNode) => Type = (node) =>
-    checker.resolveType(checker.moduleOf(parameter), node),
-): Type | undefined {
-  const memberOf = writtenMemberOf(parameter);
-  if (memberOf === undefined) {
-    return undefined;
-  }
-  const union = resolve(memberOf);
-  if (namesOneType(union, checker)) {
-    return errorType;
-  }
-  const module = checker.moduleOf(parameter);
-  const tree = checker.inputs.treeOf(module);
-  const entry = parentOf(tree, parameter);
-  const holding = entry?.kind === 'MappedField' ? parentOf(tree, entry) : undefined;
-  return holding?.kind === 'Fields' ? mappedKeys(checker, holding, union) : union;
-}
-
-/**
  * The keys `key` may be, each one key: a union's members, a member parameter's union's, at any
  * depth (§8.1); anything else, itself.
  */
 export function keyMembers(checker: CheckerContext, key: Type): readonly Type[] {
   return membersOf(key).flatMap((member) => {
-    const union = checker.fitting.memberUnionOf(member);
+    const union = unionStoodFor(member, checker.fitting);
     return union === undefined ? [member] : keyMembers(checker, union);
   });
 }
@@ -182,7 +138,7 @@ export function isKeyWithin(checker: CheckerContext, key: Type, keys: Type): boo
           each.without.every((name) => member.without.includes(name)),
       );
     }
-    const union = checker.fitting.memberUnionOf(member);
+    const union = unionStoodFor(member, checker.fitting);
     return (
       among.some((each) => typeKeys.typeKey(each) === typeKeys.typeKey(member)) ||
       (union !== undefined && isKeyWithin(checker, union, keys))

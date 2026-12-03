@@ -9,7 +9,7 @@
  *   union's members meet a trait (../union-traits.ts), `Never` being the union of none, so lowering
  *   writes a dispatch with no case. A static function, or one whose parameters all hold values,
  *   would run, so it isn't met.
- * - Its associated types are `Never` (types/traits/known-constraints.ts), which meets their trait
+ * - Its associated types are `Never` (types/traits/conditions/known.ts), which meets their trait
  *   bounds as any type does; a member bound takes no `Never`, which is no member
  *   (shortfalls/index.ts).
  * - A required field is read off a value, so it asks no getter, and a derived trait no rule: what

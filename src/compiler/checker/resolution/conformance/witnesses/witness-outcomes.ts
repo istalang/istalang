@@ -22,12 +22,10 @@ import { unreachable } from '../../../../../foundation/structures/unreachable.ts
 import type { UseSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
+import { shapeKeyedBy } from '../../../types/conditions/condition.ts';
 import type { TypeKeys } from '../../../types/identity/type-keys.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import type {
-  EntryRule,
-  StructConstraintModel,
-} from '../../../types/type/fields/struct-constraint-model.ts';
+import type { Shape } from '../../../types/type/conditions.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import type { Meets } from '../shortfalls/index.ts';
 
@@ -307,7 +305,7 @@ export function meetsWith(
     return !isFailure(outcome);
   };
   return Object.assign(judge, {
-    enter: (type: Type, goal: TraitBound | StructConstraintModel, step: () => string | undefined) =>
+    enter: (type: Type, goal: TraitBound | Shape, step: () => string | undefined) =>
       search.goals.shortfall(goalKey(keys, type, goal), step),
     reportEndless: () => {
       if (search.endless === undefined) {
@@ -320,17 +318,17 @@ export function meetsWith(
 }
 
 /**
- * The key of `type` meeting `goal`, a trait or a struct constraint, each type in it keyed by `key`:
+ * The key of `type` meeting `goal`, a trait or a shape, each type in it keyed by `key`:
  * its key by default, its spelled key where what is kept is spelled through it (root-goals.ts).
  */
 export function goalKey(
   keys: TypeKeys,
   type: Type,
-  goal: TraitBound | StructConstraintModel,
+  goal: TraitBound | Shape,
   key: (type: Type) => string = (each) => keys.typeKey(each),
 ): string {
   const goalKeys = { identityOf: keys.identityOf, key };
-  const goalText = 'trait' in goal ? constraintKey(goalKeys, goal) : structModelKey(goalKeys, goal);
+  const goalText = 'trait' in goal ? constraintKey(goalKeys, goal) : shapeKeyedBy(goal, key);
   return `${key(type)}:${goalText}`;
 }
 
@@ -342,23 +340,4 @@ interface GoalKeys {
 
 function constraintKey(keys: GoalKeys, { trait, arguments: args }: TraitBound): string {
   return `${keys.identityOf(trait)}<${args.map(keys.key).join(',')}>`;
-}
-
-function structModelKey(keys: GoalKeys, model: StructConstraintModel): string {
-  const entries = [
-    ...model.named.map(({ name, rule }) => `${name}${entryRuleKey(keys, rule)}`),
-    ...(model.others === undefined ? [] : [`[_]${entryRuleKey(keys, model.others)}`]),
-  ];
-  return `struct{${entries.join(',')}}`;
-}
-
-function entryRuleKey(keys: GoalKeys, rule: EntryRule): string {
-  if (rule.kind === 'type') {
-    return `:${keys.key(rule.type)}`;
-  }
-  const parts = [
-    ...rule.traits.map((trait) => constraintKey(keys, trait)),
-    ...rule.structs.map((struct) => structModelKey(keys, struct)),
-  ];
-  return `is ${parts.join('&')}`;
 }
