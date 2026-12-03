@@ -5,10 +5,13 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import formSchema from '../../../../../../test/corpus/computed/form-schema.ista';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import { checkedApart } from '../../../check.test-kit.ts';
+import { checkProgram } from '../../../check.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { answered } from '../../../revisions.test-kit.ts';
 
 const main = idOf('main.ista');
 
@@ -60,5 +63,21 @@ describe('after an edit inside a body', () => {
     expect(after).toBe(before);
     expect(diagnostics.map(({ code }) => code)).toEqual([checkerDiagnostics.notConforming.code]);
     expect(diagnostics).toEqual(fresh.diagnosticsOf(main));
+  });
+});
+
+describe('after an edit replacing a binder', () => {
+  const before = 'type Data = { [F in keyof(S)]: S[F].Data }';
+  const first = stdProgramOf({ 'main.ista': formSchema });
+  const second = stdProgramOf(
+    { 'main.ista': formSchema.replace(before, 'type Data = { [G in keyof(S)]: S[G].Data }') },
+    first,
+  );
+
+  it('answers what a checker made afresh does, its entries of the old binder replayed', () => {
+    answered(checkProgram(first));
+    expect(answered(checkProgram(second, { previous: first }))).toEqual(
+      answered(checkedApart(second)),
+    );
   });
 });

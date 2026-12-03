@@ -217,7 +217,9 @@ export class ProgramChecker implements CheckerContext {
       withDefaults: (declaration, check) => this.#withDefaults(declaration, check),
     });
     this.#statics = new StaticFunctions(this);
-    this.#typeParameters = new TypeParameters(this, this.moduleOf);
+    this.#typeParameters = new TypeParameters(this, (binder) =>
+      this.bindings.declarationModuleOf(binder),
+    );
     this.lifetimes = new Lifetimes(this);
     this.#moduleChecks = new ModuleChecks(this, {
       expansion: new Expansion(this),
