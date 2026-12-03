@@ -175,7 +175,7 @@ export class TypeParameters {
   ): Condition {
     const module = this.#moduleOf(binder);
     const parent = parentOf(this.#checker.inputs.treeOf(module), binder);
-    const subject = parent?.kind === 'RequiredAssociatedType' ? 'requirement' : 'parameter';
+    const subject = parent?.kind === 'RequiredAssociatedType' ? 'requirement' : 'none';
     return withKindBounds(this.#checker, written, { subject, kinds });
   }
 

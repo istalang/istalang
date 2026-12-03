@@ -422,7 +422,7 @@ function shapeAsked(condition: Condition): Shape | undefined {
 /** A condition asking `shape`, its entries' kinds bound, as any shape not a binder's is. */
 function kindedShape(checker: CheckerContext, shape: Shape): Condition {
   return withKindBounds(checker, conditionOf([{ kind: 'shape', shape }], checker.typeRules), {
-    subject: 'parameter',
+    subject: 'none',
     kinds: 'implied',
   });
 }
