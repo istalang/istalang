@@ -108,6 +108,11 @@ export class BodyAnalysis {
   readonly references: ReadonlySet<ValueId>;
   readonly violations = new Map<NodeOf<string>, Map<string, Violation>>();
   readonly requirements = new Map<string, Requirement>();
+  /**
+   * The separations its unknown calls rely on (unseen.ts), `share` requirements its callers are
+   * required to see to only where its findings rely on them (separation.ts).
+   */
+  readonly separations = new Map<string, Requirement>();
   readonly always = new Map<string, TypedCycle>();
   readonly leaks = new Map<string, Input>();
   readonly calls = new Map<string, Input>();
@@ -120,7 +125,10 @@ export class BodyAnalysis {
     site: NodeOf<string>,
     signature: Type | undefined,
   ) => NestedResult;
-  /** Whether its callers are seen, so it may rely on what they are required to see to. */
+  /**
+   * Whether an unknown call it makes relies on the inputs it isn't given sharing nothing with those
+   * it is (unseen.ts): never in a closure's body, whose callers are code nobody sees.
+   */
   readonly separates: boolean;
   /** The inputs code it runs unseen may reach. */
   readonly access = new Map<string, Input>();
@@ -309,23 +317,33 @@ export class BodyAnalysis {
     return this.references.has(slot.value) ? slot.value : slot.node;
   }
 
-  /**
-   * Notes `requirement`; two alike but for the type of what is written require it of any value.
-   * Those types are told apart by identity, not spelling: one type spelled through an alias is no
-   * second type.
-   */
+  /** Notes `requirement` of this function's callers. */
   require(requirement: Requirement): void {
+    this.#note(this.requirements, requirement);
+  }
+
+  /** Notes `requirement`, a separation an unknown call relies on (unseen.ts). */
+  requireSeparation(requirement: Requirement): void {
+    this.#note(this.separations, requirement);
+  }
+
+  /**
+   * Notes `requirement` in `into`; two alike but for the type of what is written require it of any
+   * value. Those types are told apart by identity, not spelling: one type spelled through an alias
+   * is no second type.
+   */
+  #note(into: Map<string, Requirement>, requirement: Requirement): void {
     const { keyOf } = this.context.facts;
     const key = requirementPlaceKey(requirement);
-    const known = this.requirements.get(key);
+    const known = into.get(key);
     if (known === undefined) {
-      this.requirements.set(key, requirement);
+      into.set(key, requirement);
     } else if (
       known.valueType !== undefined &&
       (requirement.valueType === undefined ||
         keyOf(requirement.valueType) !== keyOf(known.valueType))
     ) {
-      this.requirements.set(key, { ...known, valueType: undefined });
+      into.set(key, { ...known, valueType: undefined });
     }
   }
 
