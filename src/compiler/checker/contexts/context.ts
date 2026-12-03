@@ -312,6 +312,11 @@ export interface AnnotationChecks extends AnnotationQueries {
     declaration: GenericDeclaration,
     known: WellKnownDeclaration,
   ) => CheckedAnnotation | undefined;
+  /**
+   * Whether `declaration` carries the toolchain's annotation `known` where it means something, read
+   * from its struct head alone, never its value.
+   */
+  readonly carries: (declaration: GenericDeclaration, known: WellKnownDeclaration) => boolean;
   /** The String fields of `annotation`, by name. */
   readonly textsOf: (annotation: CheckedAnnotation) => ReadonlyMap<string, string>;
   readonly aliasOf: (

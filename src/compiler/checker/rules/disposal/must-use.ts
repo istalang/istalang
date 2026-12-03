@@ -42,7 +42,7 @@ function declaredMustUse(checker: CheckerContext, part: Type): boolean {
   return (
     part.kind === 'nominal' &&
     isGenericDeclaration(part.entity.declaration) &&
-    checker.annotations.namedOn(part.entity.declaration, wellKnown.mustUse) !== undefined
+    checker.annotations.carries(part.entity.declaration, wellKnown.mustUse)
   );
 }
 

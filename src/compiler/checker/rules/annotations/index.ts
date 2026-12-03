@@ -66,6 +66,7 @@ import {
   type Known,
   known,
   type Placed,
+  type PlaceFacts,
   placements,
   placeText,
 } from './placements.ts';
@@ -150,21 +151,22 @@ export class Annotations implements AnnotationChecks {
 
   /** The name a field has in JSON (§17.4): its `@JsonName`, or its own. */
   jsonNameOf(field: FieldMember): string {
-    return this.#textOf(this.ofField(field), 'jsonName') ?? field.name;
+    return this.#textOf(this.ofField(field), 'jsonName', 'name') ?? field.name;
   }
 
   /** The name `statement`'s `@Waypoint` gives where it waits (§18); undefined without one. */
   waypointOf(module: ModuleId, statement: Statement): string | undefined {
-    return this.#textOf(this.of(module, statement, statementPlace(statement)), 'waypoint');
+    return this.#textOf(this.of(module, statement, statementPlace(statement)), 'waypoint', 'label');
   }
 
   suiteTitleOf(_module: ModuleId, declaration: FunctionDeclaration): string | undefined {
-    return textField(this.namedOn(declaration, known.suite));
+    const suite = this.namedOn(declaration, known.suite);
+    return suite === undefined ? undefined : this.textsOf(suite).get('title');
   }
 
   aliasOf(declaration: FunctionDeclaration) {
     const alias = this.namedOn(declaration, known.aliasFor);
-    const name = textField(alias);
+    const name = alias === undefined ? undefined : this.textsOf(alias).get('name');
     return alias !== undefined && name !== undefined
       ? {
           name,
@@ -186,6 +188,27 @@ export class Annotations implements AnnotationChecks {
         const text = textOf(value);
         return text === undefined ? [] : [[name, text] as const];
       }),
+    );
+  }
+
+  /**
+   * Whether `declaration` carries the toolchain's annotation `knownType` where it means something, read
+   * from the annotation's struct head alone (`annotationTypeHead`), never its value: what a body's
+   * check asks of an annotation that changes what compiles (`@MustUse`), so checking a body never
+   * computes an annotation, and a hint's text is read only once the module is checked (hints/).
+   */
+  carries(declaration: GenericDeclaration, knownType: WellKnownDeclaration): boolean {
+    const { checker } = this.#seams;
+    const wanted = checker.wellKnownEntity(knownType);
+    const name = (Object.keys(known) as Known[]).find((each) => known[each] === knownType);
+    const module = checker.moduleOf(declaration);
+    return (
+      wanted !== undefined &&
+      name !== undefined &&
+      placements[name](declarationPlace(declaration), this.#facts(module)) === undefined &&
+      (declaration.annotations ?? []).some(
+        (node) => annotationTypeHead(checker, module, node.value) === wanted,
+      )
     );
   }
 
@@ -219,10 +242,14 @@ export class Annotations implements AnnotationChecks {
     return undefined;
   }
 
-  /** The one string field of the annotation `name` among `annotations`, if it is there. */
-  #textOf(annotations: readonly CheckedAnnotation[], name: Known): string | undefined {
+  /** The String field `field` of the annotation `name` among `annotations`, if it is there. */
+  #textOf(
+    annotations: readonly CheckedAnnotation[],
+    name: Known,
+    field: string,
+  ): string | undefined {
     const found = annotations.find((annotation) => this.knownOf(annotation) === name);
-    return textField(found);
+    return found === undefined ? undefined : this.textsOf(found).get(field);
   }
 
   /** Whether a field carries the toolchain's annotation `name`. */
@@ -306,12 +333,7 @@ export class Annotations implements AnnotationChecks {
       return checkerDiagnostics.repeatedAnnotation(node.span, name);
     }
     const toolchains = this.knownOf(annotation);
-    const means = placements[toolchains ?? 'any'];
-    const { json } = this.#seams.checker;
-    const misplaced = means(place, {
-      maySkip: (field) => field.type.kind === 'error' || json.skippedValueOf(field) !== undefined,
-      isStd: this.#seams.checker.isStd(module),
-    });
+    const misplaced = placements[toolchains ?? 'any'](place, this.#facts(module));
     if (misplaced === 'elsewhere') {
       return checkerDiagnostics.misplacedAnnotation(node.span, name, placeText(place));
     }
@@ -325,6 +347,16 @@ export class Annotations implements AnnotationChecks {
     return isInstances && instanceDependent(this.#seams.checker, module, annotation)
       ? checkerDiagnostics.annotationOfInstances(node.span, name, placeText(place))
       : undefined;
+  }
+
+  /** What a placement reads beyond the place, for an item of `module`. */
+  #facts(module: ModuleId): PlaceFacts {
+    const { checker } = this.#seams;
+    return {
+      maySkip: (field) =>
+        field.type.kind === 'error' || checker.json.skippedValueOf(field) !== undefined,
+      isStd: checker.isStd(module),
+    };
   }
 
   /** The first placeholder of a hint's texts naming none of `names` (§5.5), reported. */
@@ -398,12 +430,6 @@ interface Standing {
   readonly place: Placed;
   readonly module: ModuleId;
   readonly item: Annotatable & NodeOf<string>;
-}
-
-/** The String a toolchain annotation carries as its first field, if it carries one. */
-function textField(found: CheckedAnnotation | undefined): string | undefined {
-  const first = found?.form.kind === 'struct' ? found.form.fields[0] : undefined;
-  return first === undefined ? undefined : textOf(first);
 }
 
 /** The String `form` is; undefined for any other value. */
