@@ -88,8 +88,8 @@ type IdOf<T> = match T:
   pattern: `T within struct { x: Int, y: _ }` takes some `struct { x: Int, y: Y }`; `case Box<_>:`
   any `Box`. Being "some `Y`", not a top type, it is right in an invariant position:
   `T within Cell<_>` takes every `Cell`. The body knows the part as an opaque type (`t.y` is a
-  `T["y"]`); `infer Y` names it. `[_]` keeps its meaning, every field no other entry names. `T: _`
-  is no condition; `ista fmt` drops it.
+  `T["y"]`); `infer Y` names it. `[_]` keeps its meaning, every field no other entry names. On a
+  binder, `T: _` is no condition and `ista fmt` drops it; an entry's `x: _` requires the field.
 - **What a condition does where:**
 
   | Where | A condition is | `= D` |
@@ -141,9 +141,13 @@ what a parameter later becomes:
   | a type: `Int`, `Status`, `None`, a declared struct, braces, an alias, `any(C)`, an enum, a tuple, a type parameter, an associated type (`K.Key`), `S["x"]`, an `infer` variable | `within X` |
   | a union | each member by the rows above |
 
-  A bare form is read on the largest type written: `Box<Int?>` is a type, so `case Box<Int?>:` is
-  `case within Box<Int?>:`, while a trait in a nested position is a bare condition there:
-  `Box<Comparable>` is `Box<extends Comparable>`. A name is a trait or a type by its declaration,
+  A bare type nested in another is compared as its argument's variance compares it, wherever it
+  stands and whatever its siblings hold: by inclusion where the argument is given, by identity
+  where it is invariant, reversed where it is taken. So `case Box<Int?>:` matches what
+  `case within Box<Int?>:` does, and with `Conv<A, B>` invariant, `case Conv<Int?, infer B>:`
+  refuses `Conv<Int, String>` as `case Conv<Int?, String>:` does. A keyword states its own relation
+  at its position (`Box<within Int?>`). A trait has no variance reading, so in a nested position it
+  is a bare condition: `Box<Comparable>` is `Box<extends Comparable>`. A name is a trait or a type by its declaration,
   and no substitution turns one into the other, so the reading never depends on the site or on
   what a parameter becomes: `<U, T: U>` is `T within U`, as Kotlin's `<U, T : U>` is. A bare
   non-generic declared struct, `T: Point`, admits only `Point` (and `Never`), so it gets a hint
@@ -164,9 +168,12 @@ what a parameter later becomes:
 - **`&` joins inside one relation:** `T extends Stringable & Encodable`,
   `T within Status & ("draft" | "sent")`. A type and a trait are joined by `and`,
   `T within Int? and extends Comparable`. `|` is "or" inside one relation, with one exception: an
-  `extends` operand may hold a type as a union member beside a condition, read as inclusion, since
-  there is no `or`: `T extends { x: Int } | None`. `T extends Int | None`, with no condition, is
-  the "a type" error.
+  `extends` operand may hold a type as a union member beside a condition, since there is no `or`:
+  `T extends { x: Int } | None`. Every member of an `extends` operand is read as its top is: a
+  trait as itself, a struct type known where it is written (braces, a declared struct, an alias,
+  directly or through an alias of the union) as its fields, any other type by inclusion. So
+  `T extends Point | None` takes `Point3`. `T extends Int | None`, with no condition, is the "a
+  type" error.
 - **A union condition is met member by member:** each member of the subject meets one of its
   members, and each struct constraint among them is met by one member of the subject at most, so
   narrowing to it leaves a struct type. `Item | None` meets `{ id: Int } | None`;
@@ -201,8 +208,8 @@ what a parameter later becomes:
   `"draft"`, `"draft" | "sent"`, `Status` or `Never`. A type `match` on it distributes and stays
   unreduced in a generic body, as for an unconstrained parameter (§4.6); so does one on a parameter
   with only trait conditions, which a union meets per member. §4.6's "stands for neither `Never`
-  nor a union" stays for `in` and for a parameter with a struct constraint, which only a struct
-  type meets (Rule 4). A `within`
+  nor a union" stays for `in` and for a parameter whose condition is a struct constraint, not a
+  union holding one, since only a struct type meets it (Rule 4). A `within`
   whose operand is `Never` though not written so, as
   `within struct { x: Int } & struct { y: Int }`, is an error suggesting the struct type with both
   fields.
@@ -286,7 +293,9 @@ is the field's type, `S["x"]`:
 - **A struct type's field is a type position,** as a type argument is: it holds a type, and in a
   condition's operand or a pattern also a condition, `_` or `infer`:
   `T within struct { x: Int, y: within Int? }`, `case struct { id: infer K }:`. So a struct type
-  and `extends { … }` differ in width only: the struct type has exactly its fields.
+  and `extends { … }` differ in width and in what they admit: the struct type has exactly its
+  fields and admits only struct types written in braces, never a declared struct (Rule 2), while
+  `extends` admits any struct with the fields.
 - **Reads and writes follow from `S["x"]`,** as §5.2 already types `S[K]`; there is no separate
   "read-only" rule. A place takes a value of its own type: `s.x = 0` needs `x: exactly Int`;
   `s.title = t.title` works for `s, t: S` under any entry, both being `S["title"]`; a nested place
@@ -364,9 +373,11 @@ only "a type").
   (§8.2, "only with its own functions"), not those variance derives: the one standing for every
   other, the most precise, two with neither standing for the other being an error:
   `type ItemOf<C> = match C: case Iterable<infer T>: T` gives `ItemOf<Array<Int>> = Int`. A bound
-  variable is a type, so naming it again is a condition like any other:
-  `case Pair<infer T, exactly T>:` asks for the identical part, `case Pair<infer T, T>:` for one
-  within it. The spec's rules for `infer` beside a union's members (§4.6) stay.
+  variable is a type, so naming it again is a condition like any other, compared by its position's
+  variance. A variable named at several positions binds to what all of them give, as §8.1 rule 3
+  joins a parameter's bounds: with `Pair` covariant, `case Pair<infer T, T>:` gives `T = Int` for
+  both `Pair<Int, 1>` and `Pair<1, Int>`; at an invariant position the parts must be identical;
+  `case Pair<infer T, exactly T>:` asks for identity anywhere. The spec's rules for `infer` beside a union's members (§4.6) stay.
 - **`exactly`** tests the checker's type identity (Rule 9), at the top or inside
   (`case Box<exactly struct { id: Int }>:`). A union subject distributes before any case is tried,
   so `case exactly U` with `U` a union never matches: an error suggesting `match (T,)` with
@@ -497,6 +508,8 @@ condition. Both spellings are accepted everywhere and mean the same.
 | `case { id: infer K }:` on `struct U { id: Int, name: String }` | no match: not that exact form | no match: a struct type, with a warning suggesting `case extends { id: infer K }:`, which gives `K = Int` |
 | `case { id: Int }:` meant as exactly that struct type | the one test using it | `case exactly struct { id: Int }:` |
 | `case Iterable<infer T>:` on `Array<Int>` | no match | `T = Int` |
+| `case Pair<infer T, T>:` on `Pair<Int?, Int>`, `Pair` covariant | no match: the same part | matches, `T = Int?`; identity is `exactly T` |
+| `case Conv<Int?, infer B>:` on `Conv<Int, String>`, `Conv` invariant | — | no match, as `case Conv<Int?, String>:` |
 | `case Comparable:`, `case Box<Comparable>:` | parse error | a type meeting `Comparable`; a `Box` of one |
 | `case Box<infer V in Status>:` | parse error | binds a member |
 | `fn show<K: Keyed>(k: K) where K.Key extends Comparable` | not expressible | the body knows `K.Key` meets `Comparable` |
@@ -529,7 +542,9 @@ condition. Both spellings are accepted everywhere and mean the same.
   constraint names the field".
 - **§4.6.** Rule 6 in place of exact form matching and the "refines" exception: a case as a
   condition with the subject left out, bare or keyword, conditions in every pattern position,
-  `infer` binding the part as it is or through a trait's arguments, repeated variables identical,
+  `infer` binding the part as it is or through a trait's arguments, a repeated variable binding to
+  what all its positions give (identity at an invariant position or under `exactly`), in place of
+  "a later bare `T` in `P` must be that same part",
   `_` an unnamed type, `exactly`, what the case's type knows, unreachable cases;
   `case struct …:` restated as an instance; "stands for neither `Never` nor a union" kept for `in`
   only.
@@ -577,16 +592,19 @@ fixes:
 - **Inference:** a `within` bound is added where bounds are collected, in both directions when it
   names another parameter; rule 4 skips a parameter's own bound when the call gave it no other; a
   `let` of an entry's type goes through the same decided-by-use step as a `let`'s type arguments.
-- **The formatter reads names.** `ista fmt` prints a syntax tree today; choosing the bare form needs
-  to know whether a name is a trait or a type. It takes that through a seam from name resolution,
-  passed in at its composition root, and keeps the written form where resolution gives no answer.
+- **The formatter reads names through its existing seam.** Choosing the bare form needs to know
+  whether a condition's operand is a trait or a type. That fact joins what `compile.ts`'s
+  `formattingOf` already gives `formatCheckedModule` (bare-`any` groupings, alias spellings), keyed
+  by syntax node; where a program holds no module, there is no fact and the written form stays, as
+  for a bare `any` today.
 - **Type match:** a case becomes one condition test; `type-matches.ts` is over the 400-line limit
   already.
 - **Migration** is mechanical and in the same change: `is` constraints (about 213 in `.ista`, 323
   test strings) → the bare form; `is struct` (about 63 and 298) → `extends { … }`; entries
   `name is C` → `name: C`, or `name: extends { … }` for a struct constraint; `in U is C` →
   `in U and extends C`; `case { … }:` → `case extends { … }:` where the case means the open test,
-  and `case exactly struct { … }:` where it means that struct type (the one corpus test using it).
+  and `case exactly struct { … }:` where it means that struct type (the one corpus test using it);
+  a repeated `infer` variable → `exactly T` where identity is meant.
   An entry written `name: T`, exact in the spec, becomes `name: exactly T` where code writes the
   field or uses it where its type must be exact (a `&`, a map key, a handle, equality with a
   concrete type, `S[K]` read as that type), or a test asserts exactness; the rest keep `name: T`
@@ -628,7 +646,8 @@ fixes:
 5. **Entries are conditions on the field's type,** written after the field's `:`; reads and writes
    follow from `S["x"]`; an entry may name its own subject (Rule 4).
 6. **Braces after `extends` are the open struct constraint; braces anywhere else are a type,**
-   whose fields are type positions; the two differ in width only (Rule 2, Rule 4).
+   whose fields are type positions; the two differ in width and in admitting declared structs
+   (Rule 2, Rule 4).
 7. **`in` stays exactly one member** (Rule 5); a union in a trait's argument is one type.
 8. **A case is a condition with the subject left out,** bare or keyword; the subject is never
    renamed, so `case _ extends C:` is gone; `infer` binds the part as it is, or among the
