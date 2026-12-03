@@ -1,9 +1,9 @@
 /**
  * Lazy separation (design.md §5.5): an unknown call relies on the inputs it isn't given sharing
- * nothing with those it is (unseen.ts), and a function's callers are required to see to that only
- * where its findings rely on it. Whether they do is answered by analysing the body again without
- * relying on it, as a closure's body is: where that finds nothing more, its findings hold whatever
- * the callers give, and they stand instead.
+ * nothing with those it is (unseen/index.ts), and a function's callers are required to see to that
+ * only where its findings rely on it. Whether they do is answered by analysing the body again
+ * without relying on it, as a closure's body is: where that finds nothing more, its findings hold
+ * whatever the callers give, and they stand instead.
  *
  * - **The answer is the whole body's:** one finding relying on one separation requires them all.
  *   Telling which separation a later fact relies on would need every reader of the state to say so,
@@ -14,11 +14,11 @@
  *   `b` reaches composes with nothing: what `b` comes to reach later stays apart from it.
  */
 
-import type { Type } from '../../../types/type/index.ts';
-import type { Violation } from '../findings/finding.ts';
-import { sameInput } from '../input.ts';
-import { type Summary, sameSummary, summaryOf } from '../summaries/summary.ts';
-import { type Effect, effectKey, type Requirement } from '../summaries/summary-items.ts';
+import type { Type } from '../../../../types/type/index.ts';
+import type { Violation } from '../../findings/finding.ts';
+import { sameInput } from '../../input.ts';
+import { type Summary, sameSummary, summaryOf } from '../../summaries/summary.ts';
+import { type Effect, effectKey, type Requirement } from '../../summaries/summary-items.ts';
 
 /** What an analysis finds: what its callers apply, and what it reports. */
 interface Findings {

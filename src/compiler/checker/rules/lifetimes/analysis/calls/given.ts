@@ -19,7 +19,7 @@ import { type At, type Bindings, type Bound, boundIn, ownedBy } from '../state/b
 import type { Given, Settled } from '../state/flow-state.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import type { ReachState } from '../state/reach-state.ts';
-import { relateByTypes } from '../unseen.ts';
+import { relateByTypes } from '../unseen/index.ts';
 
 type CallOperation = Extract<Operation, { readonly op: 'call' }>;
 
@@ -173,8 +173,8 @@ function relate(at: At, into: NodeId, { node, relation }: Given): void {
 /**
  * Runs `use` on `node`, or, where it is what a watching handle may give, on a value of it made for
  * that use alone: escaped, relating to each value live but `fresh` as the declaration graph lets
- * their types (../unseen.ts), and one with the function's own node for it, so what comes to hold it
- * holds that.
+ * their types (../unseen/index.ts), and one with the function's own node for it, so what comes to
+ * hold it holds that.
  */
 export function withWatched(
   at: At,

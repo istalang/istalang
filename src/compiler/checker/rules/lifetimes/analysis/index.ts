@@ -26,12 +26,12 @@ import type { Violation } from '../findings/finding.ts';
 import { type InvocationResult, inputKey } from '../input.ts';
 import type { CallSummary } from '../summaries/producer.ts';
 import { type AnalysisContext, BodyAnalysis } from './body.ts';
-import { entryState } from './entry-state.ts';
 import { runOperation } from './operations.ts';
-import { lazilySeparated, requiringSeparations, type Separated } from './separation.ts';
+import { entryState } from './state/entry-state.ts';
 import { clonedState, type FlowState, joinedStates } from './state/flow-state.ts';
 import { Nodes } from './state/nodes.ts';
 import { type Ends, type Return, summarize } from './summarize.ts';
+import { lazilySeparated, requiringSeparations, type Separated } from './unseen/separation.ts';
 
 export interface Analysis {
   readonly summary: CallSummary;
@@ -113,7 +113,7 @@ function analyzedOnce(
 /**
  * A function's analysis run to its fixed point, relying on separation where it may: a recursive
  * group's members rely on it whatever they find, since choosing per round could tell a group's
- * rounds apart forever (separation.ts).
+ * rounds apart forever (unseen/separation.ts).
  */
 function analyzedToFixpoint(
   context: AnalysisContext,

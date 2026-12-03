@@ -3,20 +3,20 @@
  * reachable from its callers, and the pairs their types allow at all.
  *
  * - **Its inputs start unrelated,** so anything that relates two of them by the time it returns is
- *   an effect of the call (index.ts).
+ *   an effect of the call (../index.ts).
  * - **What is read out of the inputs,** and their parts, is followed back to them: findings are
- *   lifted only to those (inputs.ts).
+ *   lifted only to those (../inputs.ts).
  */
 
-import { memo } from '../../../../../foundation/structures/memo/index.ts';
-import { mayAlias, mayReach, mayShare } from '../type-facts/type-reach.ts';
-import type { BodyAnalysis } from './body.ts';
-import type { ReachPairs } from './cycles/reach-pairs.ts';
-import { isInputRooted } from './inputs.ts';
-import type { FlowState } from './state/flow-state.ts';
-import type { NodeId } from './state/node-numbering.ts';
-import type { InputSlot, Nodes } from './state/nodes.ts';
-import { type Allowed, ReachState } from './state/reach-state.ts';
+import { memo } from '../../../../../../foundation/structures/memo/index.ts';
+import { mayAlias, mayReach, mayShare } from '../../type-facts/type-reach.ts';
+import type { BodyAnalysis } from '../body.ts';
+import type { ReachPairs } from '../cycles/reach-pairs.ts';
+import { isInputRooted } from '../inputs.ts';
+import type { FlowState } from './flow-state.ts';
+import type { NodeId } from './node-numbering.ts';
+import type { InputSlot, Nodes } from './nodes.ts';
+import { type Allowed, ReachState } from './reach-state.ts';
 
 /**
  * The state the function starts in: each input as given, reachable from its callers, related to
@@ -102,7 +102,7 @@ function givenContent(nodes: Nodes, reach: ReachState, slot: InputSlot): NodeId 
 /**
  * The pairs `nodes`' types allow: a node whose type isn't known allows any. What is read out of
  * the function's inputs, and their parts, is followed back to them: findings are lifted only to
- * those (inputs.ts).
+ * those (../inputs.ts).
  */
 function allowedBy(nodes: Nodes, pairs: ReachPairs): Allowed {
   const numbers = new Map<NodeId, number>();

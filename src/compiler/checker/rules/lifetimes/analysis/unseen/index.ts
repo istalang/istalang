@@ -14,16 +14,16 @@
  *   more (separation.ts).
  */
 
-import { isHandleType } from '../../../types/properties/handles.ts';
-import { exactInputKey } from '../input.ts';
-import { type HandleReach, mayAlias, mayReach, mayShare } from '../type-facts/type-reach.ts';
-import type { BodyAnalysis } from './body.ts';
-import { apart, candidatesIn } from './inputs.ts';
-import type { FlowState } from './state/flow-state.ts';
-import type { NodeId } from './state/node-numbering.ts';
+import { isHandleType } from '../../../../types/properties/handles.ts';
+import { exactInputKey } from '../../input.ts';
+import { type HandleReach, mayAlias, mayReach, mayShare } from '../../type-facts/type-reach.ts';
+import type { BodyAnalysis } from '../body.ts';
+import { apart, candidatesIn } from '../inputs.ts';
+import type { FlowState } from '../state/flow-state.ts';
+import type { NodeId } from '../state/node-numbering.ts';
 
-import { endPath } from './state/paths.ts';
-import { cellMayChange } from './state/value-change.ts';
+import { endPath } from '../state/paths.ts';
+import { cellMayChange } from '../state/value-change.ts';
 
 /** A call of code nobody sees: what it was given, and whether nobody can know that code. */
 export interface UnseenCall {
