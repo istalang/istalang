@@ -766,7 +766,8 @@ fixes:
 
 ## Decisions (the human's)
 
-2026-12-02 and 2026-12-03, in conversation, on six rounds of reviews and two cold reviews.
+Approved 2026-12-03, after decisions made in conversation on 2026-12-02 and 2026-12-03, six rounds
+of reviews and three cold reviews.
 
 1. **Three kinds, struct type → shape → trait** (Rule 1): struct types (what a value stores, a
    type), shapes (stored fields, a condition) and traits (functions, getters among them, and types,
