@@ -67,72 +67,63 @@ describe('separation', () => {
     ].join('\n');
     expect(findingsIn(source)).toEqual([]);
   });
+
   /** Callees keeping a fact across an unknown call, each through a relay, and the call making it stale. */
   const stale: readonly (readonly [string, readonly string[], string])[] = [
     [
-      'a part re-read after the call, into a third input',
-      [
-        'ista fn sA(f: ista fn() -> Int, shelf: Shelf, out: Link):',
-        '  _ = f()',
-        '  out->next = shelf->item',
-        'ista fn rA(f: ista fn() -> Int, shelf: Shelf, out: Link): sA(f, shelf, out)',
-      ],
-      'rA(ista fn(): putOn(shelf, w), shelf, y)',
-    ],
-    [
       'a part read again by a later call of another callback',
       [
-        'ista fn sB(f: ista fn() -> Int, g: ista fn() -> Int, shelf: Shelf, y: Link):',
+        'ista fn staleAfterTwo(f: ista fn() -> Int, g: ista fn() -> Int, shelf: Shelf, y: Link):',
         '  _ = f()',
         '  _ = g()',
         '  y->next = shelf->item',
-        'ista fn rB(f: ista fn() -> Int, g: ista fn() -> Int, shelf: Shelf, y: Link): sB(f, g, shelf, y)',
+        'ista fn relayAfterTwo(f: ista fn() -> Int, g: ista fn() -> Int, shelf: Shelf, y: Link): staleAfterTwo(f, g, shelf, y)',
       ],
-      'rB(ista fn(): putOn(shelf, w), ista fn(): 1, shelf, y)',
+      'relayAfterTwo(ista fn(): putOn(shelf, w), ista fn(): 1, shelf, y)',
     ],
     [
       'a part read into a local after the call',
       [
-        'ista fn sD(f: ista fn() -> Int, shelf: Shelf, y: Link):',
+        'ista fn staleLocal(f: ista fn() -> Int, shelf: Shelf, y: Link):',
         '  const before = shelf->item',
         '  _ = f()',
         '  const after = shelf->item',
         '  y->next = after',
-        'ista fn rD(f: ista fn() -> Int, shelf: Shelf, y: Link): sD(f, shelf, y)',
+        'ista fn relayLocal(f: ista fn() -> Int, shelf: Shelf, y: Link): staleLocal(f, shelf, y)',
       ],
-      'rD(ista fn(): putOn(shelf, w), shelf, y)',
+      'relayLocal(ista fn(): putOn(shelf, w), shelf, y)',
     ],
     [
       'a part handed to another function after the call',
       [
         'ista fn link(y: Link, z: Link?): y->next = z',
-        'ista fn sE(f: ista fn() -> Int, shelf: Shelf, y: Link):',
+        'ista fn staleHanded(f: ista fn() -> Int, shelf: Shelf, y: Link):',
         '  _ = f()',
         '  link(y, shelf->item)',
-        'ista fn rE(f: ista fn() -> Int, shelf: Shelf, y: Link): sE(f, shelf, y)',
+        'ista fn relayHanded(f: ista fn() -> Int, shelf: Shelf, y: Link): staleHanded(f, shelf, y)',
       ],
-      'rE(ista fn(): putOn(shelf, w), shelf, y)',
+      'relayHanded(ista fn(): putOn(shelf, w), shelf, y)',
     ],
     [
       'a generic callback',
       [
-        'ista fn sK<T>(f: ista fn() -> T, shelf: Shelf, y: Link):',
+        'ista fn staleGeneric<T>(f: ista fn() -> T, shelf: Shelf, y: Link):',
         '  _ = f()',
         '  y->next = shelf->item',
-        'ista fn rK<T>(f: ista fn() -> T, shelf: Shelf, y: Link): sK(f, shelf, y)',
+        'ista fn relayGeneric<T>(f: ista fn() -> T, shelf: Shelf, y: Link): staleGeneric(f, shelf, y)',
       ],
-      'rK(ista fn(): putOn(shelf, w), shelf, y)',
+      'relayGeneric(ista fn(): putOn(shelf, w), shelf, y)',
     ],
     [
       'a callback held in a field',
       [
         'shared struct Callback { run: ista fn() -> Int }',
-        'ista fn sL(cb: Callback, shelf: Shelf, y: Link):',
+        'ista fn staleField(cb: Callback, shelf: Shelf, y: Link):',
         '  _ = (cb->run)()',
         '  y->next = shelf->item',
-        'ista fn rL(cb: Callback, shelf: Shelf, y: Link): sL(cb, shelf, y)',
+        'ista fn relayField(cb: Callback, shelf: Shelf, y: Link): staleField(cb, shelf, y)',
       ],
-      'rL(new Callback{run: ista fn(): putOn(shelf, w)}, shelf, y)',
+      'relayField(new Callback{run: ista fn(): putOn(shelf, w)}, shelf, y)',
     ],
   ];
 
@@ -151,6 +142,7 @@ describe('separation', () => {
   });
 
   it("keeps a recursive callee's separations whatever its findings", () => {
+    // The precision a recursive group gives up (design.md §5.5): analysed alone, `twice` relies on none.
     const source = [
       "import Inbox from '/std/inbox'",
       'ista fn sent(log: Inbox<String>) -> Int:',

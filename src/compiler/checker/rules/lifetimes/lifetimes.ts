@@ -199,7 +199,8 @@ export class Lifetimes {
       found.set(violation.site, at);
       const kind = violation.kind === 'separation' ? 'call' : violation.kind;
       const key = `${kind}:${keyOf(violation.holderType)}`;
-      if (at.get(key)?.kind !== 'call' || violation.kind === 'call') {
+      const subsumed = violation.kind === 'separation' && at.get(key)?.kind === 'call';
+      if (!subsumed) {
         at.set(key, violation);
       }
     }
