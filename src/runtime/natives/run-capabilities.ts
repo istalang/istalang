@@ -48,10 +48,7 @@ interface NativeWeakSide {
   readonly reference: (referent: Value) => Value;
   /** A handle to what `weak` refers to, until it is disposed. */
   readonly target: (weak: Value) => Value | undefined;
-  /**
-   * A future that resolves when the referent of `weak` is disposed, already resolved once a
-   * non-call referent was, and never once a call entered cleanup or returned.
-   */
+  /** A future that resolves when the referent of `weak` is disposed, already resolved once it was. */
   readonly watch: (weak: Value) => Value;
 }
 

@@ -51,7 +51,7 @@ The checker's folders are layers too. Each layer imports only the layers listed 
 | 9 | `constructs/patterns/` | One walk for every pattern, tests in run order, exhaustiveness |
 | 10 | `constructs/loops/` | Iteration and a field loop's passes, for `for` and comprehensions |
 | 11 | `constructs/declarations/` | Signatures, layouts, module and item checks |
-| 12 | `constructs/closures/` | Lambdas, local functions, captures, own calls |
+| 12 | `constructs/closures/` | Lambdas, local functions, captures |
 | 13 | `constructs/expressions/` | One handler per expression kind |
 | 14 | `constructs/statements/` | One handler per statement kind, blocks |
 | 15 | `lookup/` | What tools ask by position |

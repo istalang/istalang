@@ -75,6 +75,5 @@ function callPrimitives(run: Run) {
     },
     waitEnded: (given: Value) => run.lifetimes.letGo(...callOf(given).awaiting.splice(0)),
     stayRunning: (given: Value) => run.queue.unready(callOf(given)),
-    disposingWins: (given: Value) => run.executions.disposingWins(callOf(given)),
   };
 }

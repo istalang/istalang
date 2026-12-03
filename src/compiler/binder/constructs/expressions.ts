@@ -3,8 +3,7 @@
  * comprehension are visible is constructs/flow.ts's rule.
  *
  * `a.b.c` is bound as a qualified name only when its head may be a module namespace or an enum:
- * otherwise every part after the head is a member, which the checker resolves by type. A head
- * naming a function denotes its call instead (§16, module/local-binder.ts `useBeforeMember`).
+ * otherwise every part after the head is a member, which the checker resolves by type.
  */
 
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
@@ -114,12 +113,10 @@ const expressionHandlers: Handlers<LocalBinder, Expression, [Scope], void> = {
   TupleElement: (binder, node, scope) => bindExpression(binder, node.target, scope),
   MemberAccess: (binder, node, scope) => {
     const path = qualifiedPath(node);
-    if (path !== undefined) {
-      binder.memberPath(path, scope);
-    } else if (node.target.kind === 'Identifier') {
-      binder.useBeforeMember(node.target, scope);
-    } else {
+    if (path === undefined) {
       bindExpression(binder, node.target, scope);
+    } else {
+      binder.memberPath(path, scope);
     }
   },
   Binary: bindConditionValue,

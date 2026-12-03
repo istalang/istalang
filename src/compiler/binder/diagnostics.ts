@@ -93,15 +93,6 @@ export const binderDiagnostics = defineDiagnostics('binder', {
     message: (module: string) =>
       `Only a test module, a file ending in '${testModuleSuffix}', may import '${module}'.`,
   },
-  notOwnCall: {
-    code: 4016,
-    message: (name: string) =>
-      `Before a '.', '${name}' is the call of an enclosing async fn named '${name}', and there is none.`,
-  },
-  mainNeverDisposed: {
-    code: 4017,
-    message: () => "Nothing holds the call of 'main', so 'main.disposing()' would never resolve.",
-  },
   qualifiesNothing: {
     code: 4018,
     message: (name: string) =>

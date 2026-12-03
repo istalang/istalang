@@ -190,7 +190,6 @@ function isStable(owner: VariableOwner): boolean {
       return !owner.isTransient;
     case 'ExternConstantDeclaration':
     case 'ContextConstantDeclaration':
-    case 'OwnCall':
     case 'FunctionDeclaration':
     case 'Lambda':
       return false;

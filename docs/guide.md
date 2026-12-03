@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-11
-last_updated: 2026-11-28
+last_updated: 2026-12-03
 tags: [language, guide]
 ---
 
@@ -308,7 +308,7 @@ ista async fn approve(req: Req, roles: Array<String>) -> String:
     # when approve returns by any path, every unread review request is retracted
 ```
 
-- **Graceful stop:** Inside `ista async fn worker`, `case worker.disposing():` in `select` runs synchronous cleanup (cannot `await`) when `worker`'s future is disposed.
+- **Graceful stop:** `await try { … } catch fn(e): cleanUp()` runs synchronous cleanup (cannot `await`) when the call's future is disposed, `e` being `Cancelled`.
 - **Weak references:** `WeakRef(x)` watches a disposable without holding it (`w.deref() -> T?`, `w.disposed() -> Future<Unit, "ista">`).
 
 ### 2.11 Modules, host, JSON, tools (§13, §17)

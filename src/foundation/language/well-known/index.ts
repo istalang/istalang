@@ -96,12 +96,8 @@ export const wellKnown = {
   range: { role: 'prelude', name: 'Range' },
   /** A weak reference to a disposable (§16). */
   weakRef: { role: 'prelude', name: 'WeakRef' },
-  /**
-   * The handle of an async call that `worker.disposing()` watches, private to the prelude (§16).
-   */
+  /** The handle of an async call, whose wait a `_Wait` is, private to the prelude (§15.2). */
   call: { role: 'prelude', name: '_Call' },
-  /** The future a call's disposal resolves, whose `select` case is the call's cleanup (§16). */
-  disposing: { role: 'prelude', name: 'disposing' },
   /**
    * A type with a value to start from (§8.4): a map literal's, and a skipped JSON field's (§17.4).
    */

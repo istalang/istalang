@@ -449,9 +449,6 @@
       // One §5.3 rule: a variant's enum comes from the expected type (`enumsExpected`), alike for a
       // name, a call, braces and a waiting argument.
       "src/compiler/checker/constructs/expressions/structs/variants.ts",
-      // An async function's own call (§16): the hidden variable its name binds, declared and
-      // recognized in one place so writer and reader agree.
-      "src/compiler/checker/constructs/closures/own-calls.ts",
       // Chains, `??` and propagation take the value beside `none` through `optionalOperand`, the
       // one redundancy report (proposal 19, Rule 4).
       "src/compiler/checker/constructs/expressions/access/optionals.ts",

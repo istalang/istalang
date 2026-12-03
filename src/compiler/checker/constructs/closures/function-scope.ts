@@ -53,7 +53,6 @@ export class FunctionScope implements FunctionFrame {
   readonly enclosing: EnclosingScopes;
   readonly block: BlockFrame | undefined;
   readonly #captures = new Map<Identifier, CapturedUse>();
-  #cleanups = 0;
   #reliesOnKind = false;
 
   constructor(checked: NestedFunction | undefined, own: FunctionOwn) {
@@ -82,19 +81,6 @@ export class FunctionScope implements FunctionFrame {
 
   relyOnKind(): void {
     this.#reliesOnKind = true;
-  }
-
-  get inCleanup(): boolean {
-    return this.#cleanups > 0;
-  }
-
-  cleanup<Result>(check: () => Result): Result {
-    this.#cleanups += 1;
-    try {
-      return check();
-    } finally {
-      this.#cleanups -= 1;
-    }
   }
 }
 

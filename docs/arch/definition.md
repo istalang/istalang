@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-11-28
+last_updated: 2026-12-03
 tags: [definition, ir, lowering, avro]
 ---
 
@@ -241,7 +241,7 @@ Instruction names are in `code`. A call is always to a function-table entry; for
 | Trailing lambda `g { … }`, `g fn(x): …`, `g f(args)` (§6.5) | a call of `g` given the lambda as its argument for its last parameter, where the checker's binding places it; the lambda is lowered as any lambda, all of it run when `g` calls it, a block's `it` its one parameter |
 | `hold onExit f(x)` (§16) | ordinary calls of `lifetimes.onExit` and `lifetimes.op_call` with §6.5 closures. Release of the resulting `Deferred` calls its declared disposer. |
 | `WeakRef`, `deref()`, `disposed()` (§16) | calls to prelude externs (`stdlib/prelude/weak-natives.ts`) |
-| `worker.disposing()` (§16) | `currentCall` at the function's entry, into a hidden variable a nested function captures like any other, which the function's own name reads before a `.`; `disposing` is then an ordinary prelude method on that `_Call` handle |
+| `await try { … } catch fn(e): …` (§12, §16) | ordinary calls of the private `_attempts` module's `try`/`catch`; a future row's call keeps an `onExit` and a flag, so a try call disposed at its await calls the handler with `Cancelled` |
 | `sendRevertible`, `Revertible<T>` (§15.3) | library code: a `Revertible<T>` is a shared struct of its retraction, an `ista fn() -> Unit`, which its declared `dispose` calls; an inbox retracts through a weak reference to itself, a host queue by disposing the host's revertible send it holds (`Revertible.holding`), which tells its host |
 | `select`, `await select` (§15.4) | the case awaitables in source order, then a wait on them opened as an `await`'s is, a `_caseResolver` per case, then `_parking(wait)` and `park`, its landing a `switch` on the position decided; per case: the registers its expression created (`holds`), `bind` for `as`, and the target, where the case's `as` is a target its body declares; `otherwise` for the non-blocking form, which is `else`'s body. The `holds` are unnamed registers of the enclosing block, so the winner's last until it ends |
 | Prelude and standard-library functions: `push`, `at`, `get`, `length`, … (§19.3) | calls to their entries; runtime-backed ones are externs |

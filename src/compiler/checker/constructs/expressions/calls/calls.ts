@@ -22,8 +22,6 @@
  *   link of an optional chain (access/optionals.ts). `x.f()` naming both a field or a getter and a
  *   method of `x`'s type is ambiguous, so it is reported; `(x.f)()` calls what the field holds or
  *   the getter gives.
- * - `worker.disposing()`, a method of the call an async function's own name is before a `.`
- *   (constructs/closures/own-calls.ts).
  *
  * An argument written `&x` passes the place `x` by reference, which must be a place that may change
  * (resolution/calls/places.ts). A named argument fills the parameter of its name, and a spread a

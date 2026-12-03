@@ -24,7 +24,6 @@ export interface RunPrimitives {
   readonly awaiting: (call: Value, holding: Value) => void;
   readonly waitEnded: (call: Value) => void;
   readonly stayRunning: (call: Value) => void;
-  readonly disposingWins: (call: Value) => boolean;
 }
 
 /**

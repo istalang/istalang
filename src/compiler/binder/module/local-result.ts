@@ -4,12 +4,9 @@
  */
 
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
-import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';
 import type { Identifier, QualifiedName } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { VariantsEntity } from '../entities/types.ts';
-import type { VariableEntity } from '../entities/variables.ts';
 import type { LocalEntity, Miss } from './scope.ts';
 import type { Visibility } from './visibility.ts';
 
@@ -57,15 +54,6 @@ export type PathRole = 'expression' | 'type' | 'named';
 /** What binding one tree produced. */
 export interface LocalResult {
   readonly entities: ReadonlyMap<Identifier, LocalEntity>;
-  /**
-   * The variable each async function holds its own call in, when its name before a `.` reads it.
-   */
-  readonly ownCalls: ReadonlyMap<FunctionDeclaration | Lambda, VariableEntity>;
-  /**
-   * Names before a `.` that only linking can tell name functions, imported or the prelude's, which
-   * then denote no call (`useBeforeMember`).
-   */
-  readonly linkedHeads: readonly Identifier[];
   readonly free: readonly FreeName[];
   /** Bare testing-pattern bindings with no intervening local declaration. */
   readonly patternBindings: readonly Identifier[];

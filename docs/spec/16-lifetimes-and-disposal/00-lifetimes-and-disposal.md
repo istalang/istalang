@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-12-02
+last_updated: 2026-12-03
 tags: [language, spec]
 ---
 
@@ -47,7 +47,7 @@ The check uses what the type guarantees. A plain closure may capture a future, a
 In the common case nothing is stored anywhere else, so a disposable lives exactly as long as the function that created it. That isn't forced, though: storing, returning or sending a disposable keeps it alive, and doing so is the developer's choice.
 
 - **Deterministic.** Disposal happens when the last holder's block ends, never at snapshot time, because `dispose` has visible effects.
-- **Synchronous.** `dispose` can't `await`. It can send signals, retract messages and mark work as aborted. Anything that must clean up gracefully does so in its own execution, after receiving the signal.
+- **Synchronous.** `dispose` can't `await`. It can send signals, retract messages and mark work as aborted. An async call that must clean up gracefully does so in a `try`'s handler, which its disposal calls (below).
 - **Ordered.** Values that lose their last holder at the same block exit are disposed in reverse creation order. A value held by another one being disposed loses its last holder only once that disposal is done, so a holder is disposed before what it holds, and its `dispose`, a `Deferred`'s function included, never sees a disposed value.
 - **Atomic.** The effects of disposal commit with the segment in which the block ends.
 - **Within one instance.** Holding never crosses instances: disposable handles aren't sendable (§7.4), and what the host provides is owned by the host.
@@ -57,7 +57,7 @@ In the common case nothing is stored anywhere else, so a disposable lives exactl
 
 | Value | Disposing it |
 | --- | --- |
-| `Future` of an async call | resolves the call's `disposing()`, then stops the call at its next `await` |
+| `Future` of an async call | stops the call where it waits, or at its next `await` if it is running, releasing its variables: its `onExit` cleanups run, and a pending `try`'s handler is called with `Cancelled` |
 | a job's future (`runtime.delegate`'s, §14) | withdraws the job: one not yet run never runs, and a running one is cancelled, its live future disposed |
 | a pending `take`, `read` or timer | drops the wait without consuming / cancels the timer |
 | a live future a host's extern gave (§17.2) | cancels its resolver: its `onCancel` callbacks run once, telling the host, and a later `resolve` does nothing |
@@ -81,24 +81,32 @@ sub->value = none         # the subscription is disposed here
 
 Code that copies the future out (`const f = sub->value`) becomes a holder itself, and keeps it alive.
 
-**Graceful disposal.** Inside an `async fn`, the function's own name gives the current call's context. `worker.disposing()` returns a `Future<Unit, K>`, `K` the kind of the code asking, that resolves when the call is disposed, which gives the call a chance to clean up:
+**Graceful disposal.** A call that must clean up when it is disposed awaits its work in a `try` (§12): disposing the call stops it where it waits, and the handler is called with `Cancelled`.
 
 ```ista
 ista async fn worker(jobs: Inbox<Job>):
-    while true:
-        await select:
-            case jobs.receive() as job:
-                process(job)
-            case worker.disposing():     # this call is being disposed
-                flushPending()           # cleanup can't await
-                return
+    await try {
+        while true:
+            process(await jobs.receive())
+    } catch fn(e): flushPending()        # e is Cancelled: this call is being disposed
 ```
 
-- **Cleanup runs inside the disposal.** When the call's last holder releases it, the runtime resolves its `disposing()` future. If the call is suspended where it can resume on that future (awaiting it, or in a `select` with a case for it), it resumes at once, in the same segment as the disposal, and that case wins over any other.
-- **The next `await` aborts.** After disposal, the first `await` the call reaches stops it, and its variables are released. A call that never watches `disposing()`, or isn't waiting on it at that moment, is stopped right where it is suspended.
-- **Cleanup can't wait.** Because the next `await` aborts the call, cleanup is synchronous by construction. Cleanup is decided by the future: whatever the call is suspended on, if it is the call's `disposing()` future, it resumes as cleanup. The compiler warns about an `await` inside a `select` case written as `worker.disposing()`; one held in a variable is the same future, but gets no warning.
-- **Lexical.** `worker.disposing()` always refers to the enclosing call of `worker`, also from a nested local function, so nested functions are never ambiguous. It is a compile error outside an `async fn` of that name, in a parameter's default, which runs before the body starts (§6.1), and for `main`, which nothing holds.
-- **Calls nothing can dispose.** An instance's root call, such as a started function, and a call that has already returned are never disposed, so their `disposing()` never resolves. The call a spawned instance awaits for its outcome (§17.1) is disposed only when the instance is terminated, so its `disposing()` cleanup runs then; when it returns, the instance finishes and disposes its outcome if that is disposable, as it does one its root returns.
+- **Cleanup runs with the disposal.** Stopping the call releases its variables, running its `onExit` cleanups and the handler (after the work's own, §12), in the round after the values disposed together with its future. So a handler runs after the other values the block that let go of the call released, those made before the call included.
+- **Disposal wins over a decided wait.** A call disposed after what it waits on was decided, but before it resumed, still stops: the handler runs, and the rest of the work doesn't.
+- **Cleanup can't wait.** The handler is sync (§12), so it can't `await`, and its value reaches nobody.
+- **Calls nothing can dispose.** An instance's root call, such as a started function, and a call that has already returned are never disposed, so their handlers never see `Cancelled`. The call a spawned instance awaits for its outcome (§17.1) is disposed only when the instance is terminated, so its cleanup runs then; when it returns, the instance finishes and disposes its outcome if that is disposable, as it does one its root returns.
+- **Generic work.** A `try` whose work's outer shape a type parameter decides fits no row (§12). Generic code cleans up with `onExit` and a flag instead:
+
+```ista
+ista async fn guarded<T>(work: ista async fn() -> T, release: ista fn()) -> T:
+    let finished = false
+    const cleanup = onExit {
+        if not finished: release()
+    }
+    const value = await work()
+    finished = true
+    value
+```
 
 **Cleanup and concurrent work.** The prelude re-exports `holder`, `start` and `onExit` from `lifetimes` (§19.2). `const hold = holder()` creates a shareable owner. `hold job()` gives the holder the call as a trailing lambda (§6.5), which it makes at once, keeping its result through the holder’s callable-struct operator (§6.2). `hold start(job)` starts a zero-argument async function and keeps its future, as `hold start { … }` does a block. Each holder’s uses infer its mark (§7.1). Capturing or returning the holder extends its life. Releasing its last reference releases its contents, and simultaneous disposals follow reverse creation order.
 

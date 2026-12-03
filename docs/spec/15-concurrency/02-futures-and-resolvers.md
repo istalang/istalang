@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_updated: 2026-12-03
 tags: [language, spec]
 ---
 
@@ -13,7 +13,7 @@ tags: [language, spec]
 **Futures.** A `Future<T, K>` is the read-only view of a slot: it can only be waited on. Every wait in the language is a wait on a slot, filled by one of three producers:
 
 - **User code,** with `put`: an inbox's `receive()` or an `rpc` reply.
-- **The runtime:** when an async call returns, when a `time.delay` or `time.at` timer fires, and when a value is disposed (`disposed()`, `worker.disposing()`).
+- **The runtime:** when an async call returns, when a `time.delay` or `time.at` timer fires, and when a value is disposed (`disposed()`).
 - **The host,** resolving a live future its extern gave (§17.2).
 
 `await` and `select` wait on awaitables (§19.1), a future the runtime's own. A future resolves once and stays resolved.

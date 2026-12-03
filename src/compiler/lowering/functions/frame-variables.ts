@@ -3,7 +3,7 @@
  * docs/arch/definition.md, "Frames"): the parameters, each in a register of its own and a
  * pack's elements in one each (packs.ts), then the captures; then, in order, each parameter the
  * call may leave out, computed from its default (§6.1) where it did, then a nested function's own
- * name and an async function's own call, then each pack's tuple. A pattern's names are its flow's
+ * name, then each pack's tuple. A pattern's names are its flow's
  * to take apart.
  *
  * - **Parameters and captures are borrowed** (§6.1: a by-value parameter is immutable): the call
@@ -19,7 +19,6 @@
  */
 
 import type { Register } from '../../../definition/operands.ts';
-import { wellKnown } from '../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { NestedParameter } from '../../checker/check.ts';
 import type { Type } from '../../checker/types/type/index.ts';
@@ -99,7 +98,6 @@ export function declareFrame(
       context.body.declaredTypeOf(self) ?? unreachable(`'${self.text}' was never checked.`);
     declareFilled(context, self, type, (dst) => ({ kind: 'currentClosure', span: self.span, dst }));
   }
-  declareOwnCall(context);
   for (const { position, elements } of packs) {
     const { parameter } = slots[position] as FrameSlot;
     const { span } = parameter.node;
@@ -200,28 +198,6 @@ function declareVariable(
       typeKey(context, concreteType(context, parameter.type)),
       register,
     );
-  }
-}
-
-/**
- * Declares the variable an async function reads its own call through (§16), when it reads it, where
- * its body begins: a default reads no call, since it runs before the body starts.
- */
-function declareOwnCall(context: EntryContext): void {
-  const { mode, function: owner } = context.frame;
-  // A context constant's initializer never waits, so it is simple code, which reads no call.
-  const call =
-    mode === 'simple' || owner.kind === 'ContextConstantDeclaration'
-      ? undefined
-      : context.checker.bindings.ownCallOf(context.module, owner);
-  if (call !== undefined) {
-    const type =
-      context.checker.wellKnownType(wellKnown.call) ?? unreachable('The prelude has no calls.');
-    declareFilled(context, call.name, type, (dst) => ({
-      kind: 'currentCall',
-      span: owner.span,
-      dst,
-    }));
   }
 }
 

@@ -6,9 +6,10 @@
  *   object and in a WeakMap for a composite, and what loses its last holder is disposed. Values
  *   losing it together go in rounds, the newest object first; what a disposed value held loses its
  *   holder only once that disposal is done, in the next round. A let-go during a round joins it
- *   rather than starting one of its own, but for one `apart` from it: a disposed call's cleanup,
- *   whose let-gos are disposed as they happen, as a running call's are, so before its call is gone
- *   (§16), and a `select`'s losers before its winning case's body (§15.4).
+ *   rather than starting one of its own, but for one `apart` from it: code a disposal runs, a
+ *   declared `dispose` or a `Deferred`'s function, whose let-gos are disposed as they happen, as a
+ *   running call's are, so before its value is gone (§16), and a `select`'s losers before its
+ *   winning case's body (§15.4).
  * - **A panic passed over** (a termination's, `disposingPastPanics`) lets go of what each frame it
  *   unwinds through held (`unwound`), as its compiled code catches it on the way out.
  * - **Disposal is final.** An object is marked disposed as its round takes it, before its `dispose`

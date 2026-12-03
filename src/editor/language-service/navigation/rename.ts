@@ -54,7 +54,6 @@ import type { Span } from '../../../foundation/text/span.ts';
 import { aliasRenameRefusal } from './alias-renames.ts';
 import {
   type DeclaredAt,
-  isSamePlace,
   type NamePlace,
   nameAt,
   spanOfUse,
@@ -110,19 +109,8 @@ export function renamingAt(
         : `\`${spelledName(name)}\` names several declarations here; rename one where it is declared.`,
     );
   }
-  const declared = asDeclared(program, target);
-  const reason = aliasRenameRefusal(program, declared) ?? targetRefusal(program, declared);
-  return reason === undefined ? { kind: 'renamable', name, target: declared } : refused(reason);
-}
-
-/**
- * `target` as its declaring name declares it: a declaration read through a copy of its name, as an
- * async function's own call reads the function's, is judged by what it is where it is declared.
- */
-function asDeclared(program: Program, target: DeclaredAt): DeclaredAt {
-  const { at } = target;
-  const there = nameAt(program, at.module, spanOfUse(program, at).start)?.targets;
-  return there?.find((each) => isSamePlace(each.at, at)) ?? target;
+  const reason = aliasRenameRefusal(program, target) ?? targetRefusal(program, target);
+  return reason === undefined ? { kind: 'renamable', name, target } : refused(reason);
 }
 
 /** The edits renaming the name at `offset` of `module` to `newName`, or why they can't be made. */

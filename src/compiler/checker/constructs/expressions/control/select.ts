@@ -9,24 +9,16 @@
  *   as a `Result`, is reported as a bare expression's would be.
  * - The case bodies and `else` agree on the select's type as an `if`'s branches do
  *   (constructs/expressions/control/branches.ts).
- * - A case on the function's own call's `disposing()` runs while the call is being disposed, so
- *   an `await` in its body stops the call instead of waiting (§16), which is warned about. The
- *   runtime decides cleanup by the future; the warning sees it where the case calls `disposing`
- *   on the function's own name, not through a variable holding that future.
  */
 
-import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import type { Select, SelectCase } from '../../../../syntax/expressions/control/select.ts';
 import { selectCasesOf } from '../../../../syntax/expressions/control/select.ts';
-import type { Expression } from '../../../../syntax/expressions/index.ts';
-import { unparenthesized } from '../../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { checkDiscarded } from '../../../rules/disposal/must-use.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { ownCallerOf } from '../../closures/own-calls.ts';
 import { awaitedThrough, reportWait } from './await.ts';
 import { Branches } from './branches.ts';
 
@@ -35,31 +27,12 @@ export function checkSelect(context: BodyContext, node: Select, expected: Type |
   const branches = new Branches(context, node, expected);
   for (const selectCase of selectCasesOf(node)) {
     checkCaseFuture(context, selectCase, !node.awaits || context.inAsync);
-    if (watchesOwnDisposal(context, selectCase.future)) {
-      context.functions.current.cleanup(() => branches.add(selectCase.body));
-    } else {
-      branches.add(selectCase.body);
-    }
+    branches.add(selectCase.body);
   }
   if (node.elseClause !== undefined) {
     branches.add(node.elseClause.body);
   }
   return branches.agreedType();
-}
-
-/** Whether `future` is the `disposing()` of the current function's own call (§16). */
-function watchesOwnDisposal(context: BodyContext, future: Expression): boolean {
-  const bare = unparenthesized(future);
-  if (bare.kind !== 'Call' || bare.callee.kind !== 'MemberAccess') {
-    return false;
-  }
-  const call = context.calls.of(bare);
-  const { role, name } = wellKnown.disposing;
-  return (
-    call?.kind === 'function' &&
-    context.checker.languageFunctions(role, name).includes(call.function) &&
-    ownCallerOf(context, bare.callee.target) === context.functions.current.function
-  );
 }
 
 /** Reports a select that waits outside an async function, or has `else` exactly when it waits. */

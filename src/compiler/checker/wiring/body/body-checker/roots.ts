@@ -7,7 +7,6 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Block, VariableDeclaration } from '../../../../syntax/statements/index.ts';
 import type { SignatureParameter } from '../../../check.ts';
 import { blockTail } from '../../../constructs/agreement/agreement.ts';
-import { declareOwnCall } from '../../../constructs/closures/own-calls.ts';
 import type { ReturnScope } from '../../../constructs/closures/returns.ts';
 import {
   type DefaultsBody,
@@ -39,7 +38,6 @@ export class BodyRoots {
     for (const parameter of parameters) {
       declareParameter(this.#context, parameter);
     }
-    declareOwnCall(this.#context);
     const result = this.#result.result(this.#context, () =>
       blockTail(this.#context, body, this.#context.block(body, this.#result.declared)),
     );

@@ -186,11 +186,6 @@ describe('completion', () => {
     expect(offered(after)).toEqual(['who', 'why']);
   });
 
-  it("offers an async function's own call's members after its name, but none for main", () => {
-    expect(names('ista async fn worker() -> Int:', '  worker.‸', '  1')).toContain('disposing');
-    expect(names('live async fn main() -> Int:', '  main.‸', '  1')).toEqual([]);
-  });
-
   it("offers the fields a struct literal doesn't give yet, where an item's name stands", () => {
     const literal = (items: string) => fields(...pair, `fn f() -> Pair: Pair{${items}}`);
     expect(literal('‸')).toEqual(['first', 'second']);

@@ -160,7 +160,6 @@
         { "name": "entities", "type": "Map<Identifier, LocalEntity>" },
         { "name": "free", "type": "FreeName[]" },
         { "name": "paths", "type": "QualifiedPath[]" },
-        { "name": "ownCalls", "type": "Map<fn, VariableEntity>" },
         { "name": "topLevel, exports, privates", "type": "Map<string, …>" }
       ]
     },

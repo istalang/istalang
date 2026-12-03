@@ -138,11 +138,9 @@ function checkWaitKind(context: BodyContext, at: AnchoredSpan, found: Type, open
   return false;
 }
 
-/** Reports a wait at `at` outside an async function, or where it stops a call being disposed. */
+/** Reports a wait at `at` outside an async function. */
 export function reportWait(context: BodyContext, at: AnchoredSpan): void {
   if (!context.inAsync) {
     context.report(checkerDiagnostics.awaitOutsideAsync(at));
-  } else if (context.functions.current.inCleanup) {
-    context.report(checkerDiagnostics.awaitInCleanup(at));
   }
 }

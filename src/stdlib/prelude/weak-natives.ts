@@ -1,7 +1,6 @@
 /**
  * The natives of the prelude's weak references (spec §16): `WeakRef(x)`, `deref()` and
- * `disposed()`, and `disposing()` on an async call's handle, a watch on it like `disposed()`. What
- * a weak reference is, and when its watchers resolve, are the runtime's
+ * `disposed()`. What a weak reference is, and when its watchers resolve, are the runtime's
  * (runtime/run/holders/weak-references.ts).
  */
 
@@ -24,6 +23,4 @@ export const weakNatives = (keys: NativeKeys): Natives<NativeContext & WithWeakS
   [keys.of('_referent', weakRef)]: ([weak], context) =>
     context.weak.target(given(weak)) ?? unreachable('A weak reference no one holds is read.'),
   [keys.of('disposed', weakRef)]: ([weak], context) => context.weak.watch(given(weak)),
-  [keys.of('disposing', knownTypeKey(wellKnown.call))]: ([call], context) =>
-    context.weak.watch(given(call)),
 });
