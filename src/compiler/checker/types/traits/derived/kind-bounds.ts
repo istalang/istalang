@@ -146,8 +146,8 @@ export function withKindBounds(
   return boundCondition(binding, condition, subject === 'requirement');
 }
 
-/** Whose kinds a condition binds, and how they are read: implied by shapes, or `"simple"`. */
+/** Whose subject's kind a condition binds, an associated type requirement's or none, and how kinds are read. */
 export interface KindBounding {
-  readonly subject: 'parameter' | 'requirement';
+  readonly subject: 'none' | 'requirement';
   readonly kinds: 'implied' | 'simple';
 }

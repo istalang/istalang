@@ -151,3 +151,65 @@ section is 2b's, but the folder lines belong to this half.
   with a mode flag inside the phase, and not amending the contract, is how the drift in findings 2
   and 3 arose. When the contract can't be built as written, stop and take it to the tech-lead
   (Clean Dev B.2: an approved plan is a contract).
+
+---
+
+## Re-review: 74c97d574..34b47fb8c
+
+```
+REVIEW: phase 2 (first half, "2a"), re-review
+VERDICT: approve with debt, on condition that items C1 and C2 below are done before 2b merges
+```
+
+This is a second opinion, not an instruction. Check it against the code yourself.
+
+### Resolved
+
+- **Finding 1.** The `infer` variables in `bodies/index.ts` now read `conditionOf`, so there is one
+  resolver per binder. `resolveConstraintSet` survives only inside `bodies/struct-constraints.ts`, for
+  type-match patterns, which is phase 3's. The syntax peeks that remain are each named with their
+  reason in the `syntax/types/conditions.ts` banner:
+  - a field loop's key, resolved again in each pass;
+  - the form read while bounds resolve (variance, settling, `standsForOneMember`);
+  - a span to report at;
+  - type-match patterns.
+
+  I accept that list. Unbounded readers are gone.
+- **Finding 2**, as the tech-lead decided: there is one mode type, `ConditionStage`
+  (`'bounds' | 'whole'`), behind one selector, `declaredCondition`. The seam is honestly named
+  (`boundsConditionOf`, `TypeRules.knownBoundsOf`). `Knowing.shapes` and `ResolvedParts` are gone.
+- **Finding 4** is moved to phase 2 as a whole, by the tech-lead.
+- **Finding 5.** `withKindBounds` takes a named `KindBounding` in place of two booleans. The
+  non-binder shapes share one `kindedShape`.
+- **Finding 6.** The one-type guard decides and reports in the resolver. The re-reads in
+  `declarations.ts` and `namesMemberParameter` are deleted. It still reports once under two stages
+  (`member-bounds.test.ts`, 16/16).
+- **Finding 7.** The dead `_unmeetable` is deleted. The contract's exported `unmeetable` is now
+  2b's to add, or for the contract to drop.
+- **Architecture doc.** `types/conditions/` and the resolver's folder are now listed.
+
+### Conditions
+
+- **C1, seam contract.** `contract.md` in this branch, and in every `type-conditions` worktree, still
+  lists none of: `ConditionStage`, `boundsConditionOf`, `TypeRules.knownBoundsOf`, the moved homes,
+  or the changed signatures (finding 3). The brief says the tech-lead recorded it. If so, it hasn't
+  reached this branch. It must land before phases 3–6 code against the seams.
+- **C2, bounded interim.** The acceptance criteria for phase 3 in `phases.md` don't name the interim
+  units it must delete. Add these to its `tsm refs` list:
+  - `bodies/struct-constraints.ts` (`resolveConstraintSet`, `resolveStructConstraint`);
+  - `types/type/fields/struct-constraint-model.ts`;
+  - `resolution/type-matches/struct-constraint.ts`;
+  - `shapeOfStructModel` in `known.ts`;
+  - the `writtenPattern` and `writtenShape` peeks.
+
+  Without the names, "no unit outside `meets` reads a case pattern" can be met while these units stay.
+
+### Nits (not blocking)
+
+- `kindedShape` passes `subject: 'parameter'` for shapes that belong to no binder (mapped types,
+  match patterns). The value means "bind no subject kind", spelled as a binder kind.
+  `subject: 'none' | 'requirement'`, or a `bindsSubjectKind` field, would say it.
+- Q180 was removed from `tracker.md` without a note. Its second half is fixed (the asymmetry in
+  `guaranteedBy` is now documented). The first half remains: `emptyConjunction` still lives in
+  `reading/guarantees.ts` and is imported by the constructor. That's small. Fold it into Q179's
+  rename commit, or move it with the record.
