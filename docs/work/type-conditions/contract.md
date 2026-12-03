@@ -331,6 +331,11 @@ Seams, after (as built by 2a; §7):
   subject but a type argument; a type argument is still judged by parameter-bounds' `boundWitnesses`
   over `guaranteedBy` (`in`, shape, traits), since it reports through the program-wide root goals and
   can't probe `or` alternatives. Phase 3 merges both into `meets(subject, condition) → Met`.
+- **2c: `TraitBound.trait` stays a `TraitDeclaration`** (it is also the `Self` key in `ParameterKey`);
+  phase 4 makes it a `TraitRecord`, keying `Self` by the record, after 3b merges.
+- **3a: `ConditionVariable.variable` is an `OpenKey`:** an `infer V` stays keyed by its `TypeBinder`,
+  which case types substitute by; `_` and nested positions get inference `Variable`s when phases 5–6
+  need them.
 - **Binder modules.** Requirement binders are stamped with their module in the binder, so a condition
   keys by `TypeBinder` alone.
 
