@@ -4,7 +4,7 @@ owner: tech-lead
 status: proposed
 applies_to: istalang
 last_verified: 2026-11-12
-last_updated: 2026-11-14
+last_updated: 2026-12-03
 tags: [design, lifetimes, disposal, checker, flow, runtime, refcount, lsp]
 ---
 
@@ -532,6 +532,7 @@ give the path.
 | a write whose value may reach its holder | the write |
 | a call whose callee's write of what it is given would close a cycle | the call (5721); related locations go down to the callee |
 | a call at whose types its callee's own code closes a cycle | the call (5724); related locations go down to the callee |
+| a call giving two values that may share, where its callee relies on unknown code reaching one apart from the other (§5.5) | the call (5725); related locations go down to the callee |
 | a write after a `suspend` or unknown call, where the declaration graph lets its sides reach | the write; related information names the type path |
 | an escaping closure or `any` conversion whose call could close a cycle | where the closure is made or the value converted |
 | `Holds` or `Keeps` misused: an unknown parameter, outside the std, on a non-handle | the annotation |

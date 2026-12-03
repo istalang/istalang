@@ -107,6 +107,11 @@ export const cycleTemplates = {
     message: (callee: string | undefined, holder: string) =>
       `${calledHere(callee)} makes a cycle holding ${holder} at the types this call gives it, which reaches a disposable: no cycle may (§16). Hold one side through a 'WeakRef'.`,
   },
+  cycleSeparation: {
+    code: 5725,
+    message: (callee: string | undefined, holder: string) =>
+      `${calledHere(callee)} runs code given here, relying on it to share nothing with another value given here, of type ${holder}: the two may share one here, and what that code changes could close a cycle through a disposable (§16). Give values sharing nothing, or hold one side through a 'WeakRef'.`,
+  },
 } as const;
 
 /** The function a call runs, by name where it has one: a closure or a dispatch has none. */

@@ -12,10 +12,12 @@ import type { Type } from '../../../types/type/index.ts';
 /**
  * Where the lifetime rule finds a cycle may close through a disposable (design.md §7): a write, a
  * call whose callee's write of what it is given would, an escaping closure or a witness whose
- * would, or a call at whose types its callee's own code makes one (`instance`).
+ * would, a call at whose types its callee's own code makes one (`instance`), or a call giving two
+ * values that may share where its callee relies on code it runs reaching one apart from the other
+ * (`separation`, design.md §5.5).
  */
 export interface Violation {
-  readonly kind: 'write' | 'call' | 'closure' | 'witness' | 'instance';
+  readonly kind: 'write' | 'call' | 'separation' | 'closure' | 'witness' | 'instance';
   readonly site: NodeOf<string>;
   /** What holds the cycle: the type of the holder written, or of what is written into it. */
   readonly holderType: Type;

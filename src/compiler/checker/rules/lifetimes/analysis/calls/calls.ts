@@ -229,7 +229,7 @@ function checkAt(
   if (closes) {
     if (analysis.recording) {
       const cycle = cycleOf(analysis, state, { ...holder, exact }, value);
-      analysis.violate('call', made.site, cycle, made.callee);
+      analysis.violate(kind === 'share' ? 'separation' : 'call', made.site, cycle, made.callee);
     }
   } else {
     analysis.lift(state, holder.node, value, { holderType: holder.type, valueType, kind });
