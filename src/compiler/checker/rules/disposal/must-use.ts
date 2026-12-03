@@ -9,7 +9,7 @@
 
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import { localFunctionOf } from '../../../binder/entities/variables.ts';
-import { isGenericDeclaration } from '../../../syntax/declarations/type-parameters.ts';
+import { isGenericDeclaration } from '../../../syntax/declarations/binders.ts';
 import type { Drop } from '../../../syntax/statements/index.ts';
 import { droppedName } from '../../../syntax/statements/readings.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';

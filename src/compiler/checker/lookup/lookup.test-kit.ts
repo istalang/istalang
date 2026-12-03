@@ -48,13 +48,13 @@ export function checkedMain(text: string, imported: Readonly<Record<string, stri
   return { checker: checkProgram(program), module, named, first };
 }
 
-const typeKinds = new Set([
+const typeKinds = new Set<SyntaxNode['kind']>([
   'NamedType',
   'OptionalType',
   'TupleType',
   'ParenthesizedType',
   'FunctionType',
-  'StructType',
+  'Fields',
   'ReferenceType',
   'AnyType',
 ]);

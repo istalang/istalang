@@ -5,8 +5,8 @@
  */
 
 import type { NameOrigin } from '../../../binder/bindings.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Substitution } from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -91,4 +91,4 @@ export interface RequirementCall extends WrittenAs {
  * each field the trait requires that the type stores none of (§8.2), which code reading the field
  * calls for its caller as it calls the functions.
  */
-export type Witnesses = ReadonlyMap<TypeParameter, readonly (readonly ResolvedCall[])[]>;
+export type Witnesses = ReadonlyMap<TypeBinder, readonly (readonly ResolvedCall[])[]>;

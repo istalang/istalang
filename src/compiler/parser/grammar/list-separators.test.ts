@@ -9,15 +9,18 @@ import { describe, expect, it } from 'vitest';
 import { reportedOnce } from '../../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { parserDiagnostics } from '../diagnostics.ts';
 import {
+  condition,
   declaredField,
   dumpClean,
-  field,
+  fieldEntry,
   int,
   lines,
   moduleOf,
   named,
   parseAs,
+  part,
   reported,
+  typeBinder,
 } from '../parse.test-kit.ts';
 
 const string = named('String');
@@ -29,7 +32,7 @@ describe('every list in §4 separates its items with ","', () => {
       'anonymous struct type { sku: String, qty: Int }',
       'type' as const,
       '{ sku: String, qty: Int }',
-      `(StructType [${field('sku', string)} ${field('qty', int)}])`,
+      `(Fields [${fieldEntry('sku', string)} ${fieldEntry('qty', int)}])`,
     ],
     [
       'struct declaration in braces: struct Req { id: Int, value: String }',
@@ -52,7 +55,7 @@ describe('every list in §4 separates its items with ","', () => {
       'module' as const,
       'struct Cell<T> { value: T, type Data = Array<T> }',
       moduleOf(
-        `(StructDeclaration Cell [(TypeParameter _ T _ [] _)] [${declaredField('value', named('T'))}] [(AssociatedType Data (NamedType [Array] [${named('T')}]))])`,
+        `(StructDeclaration Cell [${typeBinder('T')}] [${declaredField('value', named('T'))}] [(AssociatedType Data (NamedType [Array] [${named('T')}]))])`,
       ),
     ],
     [
@@ -76,7 +79,7 @@ describe('every list in §4 separates its items with ","', () => {
       'module' as const,
       'trait Shape { fn area(self: Self) -> Float, type Unit }',
       moduleOf(
-        `(TraitDeclaration Shape [] [(FunctionDeclaration _ area [] [(Parameter self _ ${named('Self')} _)] ${float} _) (RequiredAssociatedType Unit _ [])])`,
+        `(TraitDeclaration Shape [] [(FunctionDeclaration _ area [] [(Parameter self _ ${named('Self')} _)] ${float} _) (RequiredAssociatedType ${typeBinder('Unit')})])`,
       ),
     ],
     [
@@ -84,14 +87,14 @@ describe('every list in §4 separates its items with ","', () => {
       'module' as const,
       'fn f<S is struct { title: String, [_] is Stringable }>(s: S): ()',
       moduleOf(
-        `(FunctionDeclaration _ f [(TypeParameter _ S _ [(StructConstraint [(FieldTypeEntry title ${string}) (FieldConstraintEntry (OtherFields) [${named('Stringable')}])])] _)] [(Parameter s _ ${named('S')} _)] _ (Block [(ExpressionStatement (Tuple []))]))`,
+        `(FunctionDeclaration _ f [${typeBinder('S', condition(part('extends', `(Fields isStruct [${fieldEntry('title', string)} (FieldEntry (OtherFields) ${condition(part('extends', named('Stringable')))})])`)))}] [(Parameter s _ ${named('S')} _)] _ (Block [(ExpressionStatement (Tuple []))]))`,
       ),
     ],
     [
       'mapped struct type entries: { id: String, [F in keyof(S)]: S[F].Data }',
       'type' as const,
       '{ id: String, [F in keyof(S)]: S[F].Data }',
-      `(StructType [${field('id', string)} (MappedField (TypeParameter _ F (KeyofType call ${named('S')}) [] _) (MemberType (IndexedType ${named('S')} ${named('F')}) Data))])`,
+      `(Fields [${fieldEntry('id', string)} (MappedField ${typeBinder('F', condition(part('in', `(KeyofType call ${named('S')})`)))} (MemberType (IndexedType ${named('S')} ${named('F')}) Data))])`,
     ],
     [
       'fields, variants and trait members on one line of an indented body',
@@ -107,7 +110,7 @@ describe('every list in §4 separates its items with ","', () => {
       moduleOf(
         `(StructDeclaration Req [] [${declaredField('id', int)} ${declaredField('value', string)}] [])`,
         '(EnumDeclaration Color [] [(Variant Red []) (Variant Green []) (Variant Blue [])] [])',
-        `(TraitDeclaration Shape [] [(FunctionDeclaration _ area [] [(Parameter self _ ${named('Self')} _)] ${float} _) (RequiredAssociatedType Unit _ [])])`,
+        `(TraitDeclaration Shape [] [(FunctionDeclaration _ area [] [(Parameter self _ ${named('Self')} _)] ${float} _) (RequiredAssociatedType ${typeBinder('Unit')})])`,
       ),
     ],
   ])('parses %s', (_name, category, text, expectedTree) => {

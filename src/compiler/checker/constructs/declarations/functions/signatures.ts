@@ -20,12 +20,12 @@
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
+import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import {
   isFieldsFunction,
   takesArgumentsInOrder,
 } from '../../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import { typeParametersOf } from '../../../../syntax/declarations/type-parameters.ts';
 import type { Parameter } from '../../../../syntax/expressions/closures/parameters.ts';
 import {
   parameterSite,

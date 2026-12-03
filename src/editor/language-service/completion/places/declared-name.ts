@@ -122,14 +122,15 @@ function mayTakeSelf(declaration: FunctionDeclaration, holder: SyntaxNode | unde
 
 /**
  * What may stand first instead of a member's name in `holder`'s list: a struct's or an enum's
- * associated type, and a trait's function too; nothing in a variant's parameters or a struct type.
+ * associated type, and a trait's function too, whose fields are its only FieldDeclarations;
+ * nothing in a variant's parameters.
  */
 function memberWords(
   member: DeclaredField | Variant | FieldDeclaration,
   holder: SyntaxNode | undefined,
 ): readonly Word[] {
   if (member.kind === 'FieldDeclaration') {
-    return holder?.kind === 'TraitDeclaration' ? ['type', ...startsOf(headForms.requirement)] : [];
+    return ['type', ...startsOf(headForms.requirement)];
   }
   return holder?.kind === 'Variant' ? [] : ['type'];
 }

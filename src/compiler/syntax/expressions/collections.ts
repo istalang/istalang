@@ -3,7 +3,7 @@
  * included. Spread and MapEntry only appear inside a literal, so they are ExpressionParts.
  */
 
-import type { TypeParameter } from '../declarations/type-parameters.ts';
+import type { TypeBinder } from '../declarations/binders.ts';
 import type { Pattern } from '../patterns/index.ts';
 import type { Invalid, NodeOf } from '../tree/node.ts';
 import type { Expression } from './index.ts';
@@ -53,7 +53,7 @@ export interface FieldHeader extends NodeOf<'FieldHeader'> {
  * a type's keys, `for K in keyof(S)`, whose header is the member parameter it declares (§8.1), its
  * union always `keyof` of a type.
  */
-export type FieldLoopHeader = FieldHeader | TypeParameter;
+export type FieldLoopHeader = FieldHeader | TypeBinder;
 
 /**
  * `[for k, v in ...x: e]`: an array of `e`'s value for each field of `x`, in name order (§10.5), as

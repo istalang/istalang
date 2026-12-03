@@ -25,12 +25,10 @@
  */
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
+import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import { isMethod } from '../../../syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import {
-  type TypeParameter,
-  typeParametersOf,
-} from '../../../syntax/declarations/type-parameters.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { SignatureParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
@@ -69,7 +67,7 @@ import {
  */
 export interface Signature {
   readonly declaration: FunctionDeclaration;
-  readonly typeParameters: readonly TypeParameter[];
+  readonly typeParameters: readonly TypeBinder[];
   readonly parameters: readonly SignatureSlot[];
   readonly result: () => Type;
   /** The kind of the function's code (§9.1), a requirement's trait mapped. */
@@ -101,7 +99,7 @@ export function signatureOf(
   checker: CheckerContext,
   declaration: FunctionDeclaration,
   substitution: Substitution = noSubstitution,
-  inferred: readonly TypeParameter[] = [],
+  inferred: readonly TypeBinder[] = [],
 ): Signature {
   const target = checker.functionAliasOf(declaration);
   if (target !== undefined) {

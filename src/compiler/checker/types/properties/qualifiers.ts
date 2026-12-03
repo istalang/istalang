@@ -12,7 +12,7 @@ import {
   persistences,
   sendabilities,
 } from '../../../../foundation/language/well-known/marks.ts';
-import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
@@ -26,7 +26,7 @@ const marks: readonly Mark[] = ['simple', ...persistences];
  */
 export function qualifierParameterOf(
   checker: Pick<CheckerContext, 'memberUnionOf'>,
-  parameter: TypeParameter,
+  parameter: TypeBinder,
 ): QualifierParameter | undefined {
   const union = checker.memberUnionOf(parameter);
   const members = union === undefined ? [] : literalsOf(union);

@@ -16,12 +16,12 @@
  */
 
 import type { ModuleId } from '../../../../program/module-ids.ts';
+import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import {
   declaredFunctions,
   type FunctionDeclaration,
 } from '../../../../syntax/declarations/functions.ts';
 import type { TraitDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
-import { typeParametersOf } from '../../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { searchSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';

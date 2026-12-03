@@ -16,9 +16,11 @@ import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
-import type { RequiredAssociatedType } from '../../../../syntax/declarations/associated-types.ts';
-import type { TraitDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
-import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
+import {
+  nameDeclaredBy,
+  type RequiredAssociatedType,
+} from '../../../../syntax/declarations/associated-types.ts';
+import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type {
   CheckerContext,
@@ -35,37 +37,37 @@ import {
   parameterBounds,
 } from '../../../resolution/conformance/parameter-bounds.ts';
 import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
-import { namesOneType } from '../../../types/fitting/member-arguments.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
 import { sameConstraintSpelled } from '../../../types/parts/spellings.ts';
 import { sameStructConstraint } from '../../../types/parts/struct-constraint.ts';
-import { resolveConstraint } from '../../../types/traits/constraints/index.ts';
 import { withKindBound } from '../../../types/traits/derived/data-kind.ts';
 import { declaredMemberUnionOf } from '../../../types/traits/fields/struct-keys.ts';
-import {
-  resolveConstraintSet,
-  resolveStructConstraint,
-} from '../../../types/traits/struct-constraints.ts';
 import type {
   StructConstraintModel,
   TypeBounds,
 } from '../../../types/type/fields/struct-constraint-model.ts';
-import { parameterType, type TraitBound, type Type } from '../../../types/type/index.ts';
+import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { impliedBounds } from './implied-bounds.ts';
 import { failureDiagnostic, ReductionRequirements } from './reduction-requirements.ts';
+import {
+  resolveAssociatedBounds,
+  resolveConstraints,
+  resolveStructConstraints,
+  unbounded,
+} from './resolved-bounds.ts';
 
 export class TypeParameters {
   readonly #checker: CheckerContext;
-  readonly #constraints: EntryTable<CheckerNote, TypeParameter, readonly TraitBound[]>;
+  readonly #constraints: EntryTable<CheckerNote, TypeBinder, readonly TraitBound[]>;
   readonly #structConstraints: EntryTable<
     CheckerNote,
-    TypeParameter,
+    TypeBinder,
     readonly StructConstraintModel[]
   >;
   /** What each `infer` variable carries from where it stands, once for every reader. */
-  readonly #implied: EntryTable<CheckerNote, TypeParameter, TypeBounds>;
+  readonly #implied: EntryTable<CheckerNote, TypeBinder, TypeBounds>;
   readonly #bounds: EntryTable<CheckerNote, RequiredAssociatedType, TypeBounds>;
   readonly #kindBounds: EntryTable<CheckerNote, RequiredAssociatedType, readonly TraitBound[]>;
   /** Each check by `checkKey`, run with the note that asked for it. */
@@ -78,14 +80,14 @@ export class TypeParameters {
    */
   constructor(
     checker: CheckerContext,
-    moduleOf: (node: TypeParameter | RequiredAssociatedType) => ModuleId | undefined,
+    moduleOf: (node: TypeBinder | RequiredAssociatedType) => ModuleId | undefined,
   ) {
     this.#checker = checker;
     this.#requirements = new ReductionRequirements(checker);
     const reportMember = boundCycleReport(checker, moduleOf);
     this.#implied = checker.entries.table({
       name: 'implied bounds',
-      compute: (parameter: TypeParameter) => {
+      compute: (parameter: TypeBinder) => {
         const module = moduleOf(parameter);
         return module === undefined ? unbounded : impliedBounds(checker, module, parameter);
       },
@@ -94,7 +96,7 @@ export class TypeParameters {
     });
     this.#constraints = checker.entries.table({
       name: 'constraints',
-      compute: (parameter: TypeParameter) => {
+      compute: (parameter: TypeBinder) => {
         const module = moduleOf(parameter);
         return module === undefined
           ? []
@@ -108,7 +110,7 @@ export class TypeParameters {
     });
     this.#structConstraints = checker.entries.table({
       name: 'struct constraints',
-      compute: (parameter: TypeParameter) => {
+      compute: (parameter: TypeBinder) => {
         const module = moduleOf(parameter);
         return module === undefined
           ? []
@@ -128,11 +130,11 @@ export class TypeParameters {
     });
   }
 
-  constraintsOf(parameter: TypeParameter): readonly TraitBound[] {
+  constraintsOf(parameter: TypeBinder): readonly TraitBound[] {
     return this.#constraints.get(parameter);
   }
 
-  structConstraintsOf(parameter: TypeParameter): readonly StructConstraintModel[] {
+  structConstraintsOf(parameter: TypeBinder): readonly StructConstraintModel[] {
     return this.#structConstraints.get(parameter);
   }
 
@@ -140,7 +142,7 @@ export class TypeParameters {
    * The union `parameter` stands for one member of: written after its `in` (§8.1), or, an `infer`
    * variable, where it stands (§4.6); else none.
    */
-  memberUnionOf(parameter: TypeParameter, resolve?: (node: TypeNode) => Type): Type | undefined {
+  memberUnionOf(parameter: TypeBinder, resolve?: (node: TypeNode) => Type): Type | undefined {
     return (
       declaredMemberUnionOf(this.#checker, parameter, resolve) ??
       this.#implied.get(parameter).memberOf
@@ -212,7 +214,7 @@ export class TypeParameters {
 }
 
 /** What a check checks at its site: a parameter's constraints, or a declaration's reductions. */
-type Checked = TypeParameter | Instantiable;
+type Checked = TypeBinder | Instantiable;
 
 function checkedBy(check: ConstraintCheck): Checked {
   return check.kind === 'meets' ? check.parameter : check.declaration;
@@ -243,9 +245,6 @@ function checkKey(note: ConstraintNote): string {
     ]),
   );
 }
-
-/** What bounds a parameter or an associated type of an unknown module: nothing. */
-const unbounded: TypeBounds = { traits: [], structs: [], memberOf: undefined };
 
 /**
  * What a bound that needs itself to be known stands for once reported: fields, and an associated
@@ -292,12 +291,13 @@ function writtenBoundsTable(
  */
 function boundCycleReport(
   checker: CheckerContext,
-  moduleOf: (node: TypeParameter | RequiredAssociatedType) => ModuleId | undefined,
-): (node: TypeParameter | RequiredAssociatedType) => void {
+  moduleOf: (node: TypeBinder | RequiredAssociatedType) => ModuleId | undefined,
+): (node: TypeBinder | RequiredAssociatedType) => void {
   return (node) => {
     const module = moduleOf(node);
+    const name = nameDeclaredBy(node);
     if (module !== undefined) {
-      checker.report(module, checkerDiagnostics.boundCycle(node.name.span, node.name.text));
+      checker.report(module, checkerDiagnostics.boundCycle(name.span, name.text));
     }
   };
 }
@@ -322,26 +322,6 @@ function kindBoundsTable(
   });
 }
 
-/** What `requirement` bounds its associated type by, resolved in `module`, its trait's. */
-function resolveAssociatedBounds(
-  checker: CheckerContext,
-  module: ModuleId,
-  requirement: RequiredAssociatedType,
-): TypeBounds {
-  const trait = traitRequiring(checker, module, requirement);
-  if (trait === undefined) {
-    return unbounded;
-  }
-  const self: Type = { kind: 'associated', of: parameterType(trait), name: requirement.name.text };
-  const bounds = resolveConstraintSet(checker, module, requirement.constraints, () => self);
-  if (requirement.memberOf === undefined) {
-    return { ...bounds, memberOf: undefined };
-  }
-  // Its members say its kind, and a union of no known members bounds nothing (`namesOneType`).
-  const written = checker.resolveType(module, requirement.memberOf);
-  return { ...bounds, memberOf: namesOneType(written, checker) ? errorType : written };
-}
-
 /** Whether two member unions, either none, are the same. */
 function sameMemberUnion(first: Type | undefined, second: Type | undefined): boolean {
   return first === undefined || second === undefined
@@ -354,46 +334,5 @@ function sameTypeBounds(first: TypeBounds, second: TypeBounds): boolean {
     sameMemberUnion(first.memberOf, second.memberOf) &&
     sameItems(sameConstraintSpelled)(first.traits, second.traits) &&
     sameItems(sameStructConstraint)(first.structs, second.structs)
-  );
-}
-
-/** The trait of `module` requiring `requirement` among its members. */
-function traitRequiring(
-  checker: CheckerContext,
-  module: ModuleId,
-  requirement: RequiredAssociatedType,
-): TraitDeclaration | undefined {
-  return checker.inputs
-    .itemsOf(module)
-    .find(
-      (item): item is TraitDeclaration =>
-        item.kind === 'TraitDeclaration' && item.members.includes(requirement),
-    );
-}
-
-/** The constraints on `parameter`, resolved in `module`, where it is declared. */
-function resolveConstraints(
-  checker: CheckerContext,
-  module: ModuleId,
-  parameter: TypeParameter,
-): readonly TraitBound[] {
-  const self = parameterType(parameter);
-  return parameter.constraints.flatMap((node) => {
-    const constraint =
-      node.kind === 'StructConstraint'
-        ? undefined
-        : resolveConstraint(checker, module, node, { keyword: 'is', selfOf: () => self });
-    return constraint === undefined ? [] : [constraint];
-  });
-}
-
-/** The struct constraints after `is` on `parameter`, resolved in `module`, where it is declared. */
-function resolveStructConstraints(
-  checker: CheckerContext,
-  module: ModuleId,
-  parameter: TypeParameter,
-): readonly StructConstraintModel[] {
-  return parameter.constraints.flatMap((node) =>
-    node.kind === 'StructConstraint' ? [resolveStructConstraint(checker, module, node)] : [],
   );
 }

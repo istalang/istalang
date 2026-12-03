@@ -26,7 +26,7 @@ import type { FunctionInstance } from '../../../checker/surface/calls/witness-cl
 import type { Type } from '../../../checker/types/type/index.ts';
 import { primitiveType } from '../../../checker/types/type/primitives.ts';
 import { nominalsIn } from '../../../checker/types/type/type-children.ts';
-import { typeParametersOf } from '../../../syntax/declarations/type-parameters.ts';
+import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { DeclaredTypes, LoweringChecker } from '../../declared-types.ts';
 import type { TypeTable } from '../type-table/index.ts';
 

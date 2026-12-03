@@ -19,13 +19,14 @@ import {
 import {
   type GenericDeclaration,
   typeParametersOf,
-} from '../../../../syntax/declarations/type-parameters.ts';
+} from '../../../../syntax/declarations/binders.ts';
 import type { StringLiteral } from '../../../../syntax/expressions/literals/literals.ts';
 import { isKeyword } from '../../../../syntax/tokens/words/keywords.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
+import type { FieldsNode } from '../../../../syntax/types/conditions.ts';
 import type { IndexedType, TypeNode } from '../../../../syntax/types/index.ts';
-import type { MappedField, StructType } from '../../../../syntax/types/structs.ts';
+import type { MappedField } from '../../../../syntax/types/structs.ts';
 import type { CheckedModule, CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { KeySource } from '../../../surface/fields/checked-keys.ts';
@@ -41,7 +42,8 @@ import {
 } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
 import { reportWritten, type Written } from '../written.ts';
-import { declaredFields } from './declared-fields.ts';
+import { writtenMemberOf } from '../written-conditions.ts';
+import { structTypeMembers } from './declared-fields.ts';
 import { checkKeyName } from './field-visibility.ts';
 
 /** `keyof(S)` (§5.2): the union of `S`'s keys; the error type, reported, for no struct type. */
@@ -86,22 +88,17 @@ export function fieldWritten(written: Written, node: IndexedType, owner: Type, k
  */
 export function structWritten(
   written: Written,
-  node: StructType,
+  node: FieldsNode,
   resolve: (node: TypeNode) => Type,
 ): Type {
   const { checker, module } = written;
-  for (const field of node.fields) {
-    for (const annotation of field.annotations ?? []) {
+  for (const each of node.entries) {
+    for (const annotation of each.annotations ?? []) {
       reportWritten(written, checkerDiagnostics.anonymousStructFieldAnnotation(annotation.span));
     }
   }
-  const named = declaredFields(
-    checker,
-    module,
-    node.fields.filter((field) => field.kind !== 'MappedField'),
-    { resolve },
-  );
-  const [entry, ...more] = node.fields.filter((field) => field.kind === 'MappedField');
+  const named = structTypeMembers(module, node, resolve);
+  const [entry, ...more] = node.entries.filter((each) => each.kind === 'MappedField');
   if (entry === undefined) {
     return anonymousStructType(node, named);
   }
@@ -130,7 +127,7 @@ function mappedKeysWritten(
   if (keys.kind === 'error') {
     return keys;
   }
-  const at: AnchoredSpan = entry.parameter.memberOf?.span ?? entry.parameter.span;
+  const at: AnchoredSpan = writtenMemberOf(entry.parameter)?.span ?? entry.parameter.span;
   const names = membersOf(keys).flatMap((key) =>
     key.kind === 'literal' && typeof key.value === 'string' ? [key.value] : [],
   );

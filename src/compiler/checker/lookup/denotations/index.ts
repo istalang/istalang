@@ -17,6 +17,7 @@ import { type Handlers, handlerOf } from '../../../../foundation/structures/kind
 import { boundTypeEntity } from '../../../binder/entities/types.ts';
 import { declarationOrigins } from '../../../binder/function-names.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
+import { nameDeclaredBy } from '../../../syntax/declarations/associated-types.ts';
 import { constructedVariant } from '../../../syntax/declarations/field-defaults.ts';
 import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
 import type { Call } from '../../../syntax/expressions/calls/index.ts';
@@ -78,6 +79,7 @@ type NameHolder = Extract<
       | 'TemplateLiteral'
       | 'DeclaredField'
       | 'FieldDeclaration'
+      | 'FieldEntry'
       | 'NamedType'
       | 'MemberType'
       | 'FunctionDeclaration';
@@ -118,6 +120,7 @@ const chosenIn: Handlers<NameSite, NameHolder, [], readonly Denotation[] | undef
   TemplateLiteral: (site, node) => (site.name === node.tag ? taggedAt(site, node) : undefined),
   DeclaredField: (site, node) => (site.name === node.name ? declaredField(site) : undefined),
   FieldDeclaration: (site, node) => (site.name === node.name ? declaredField(site) : undefined),
+  FieldEntry: (site, node) => (site.name === node.field ? declaredField(site) : undefined),
   NamedType: (site, node) =>
     site.name === lastName(node.path) ? writtenTypeName(site, node, site.holders[1]) : undefined,
   MemberType: (site, node) =>
@@ -200,7 +203,7 @@ function associatedNamed(checker: CheckerContext, type: Type | undefined): reado
       : [];
   }
   return associatedDeclarationsOn(checker, spelled.of)
-    .filter((declaration) => declaration.name.text === spelled.name)
+    .filter((declaration) => nameDeclaredBy(declaration).text === spelled.name)
     .map((declaration) => ({
       declared: { kind: 'type', entity: boundTypeEntity(declaration) },
       origins: declarationOrigins,
@@ -289,7 +292,11 @@ function parameterNamed(site: NameSite, holders: readonly SyntaxNode[]): readonl
 function declaredField(site: NameSite): readonly Denotation[] {
   const { checker, module, holders } = site;
   const [field, owner, enumeration] = holders;
-  if (field?.kind !== 'DeclaredField' && field?.kind !== 'FieldDeclaration') {
+  if (
+    field?.kind !== 'DeclaredField' &&
+    field?.kind !== 'FieldDeclaration' &&
+    field?.kind !== 'FieldEntry'
+  ) {
     return [];
   }
   const declaring = owner?.kind === 'Variant' ? enumeration : owner;
@@ -297,7 +304,7 @@ function declaredField(site: NameSite): readonly Denotation[] {
     case 'StructDeclaration':
     case 'SharedStructDeclaration':
     case 'EnumDeclaration':
-    case 'StructType':
+    case 'Fields':
     case 'TraitDeclaration':
       return fieldDenotation(declaredFieldOf(checker, module, declaring, field));
     default:

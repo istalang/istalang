@@ -13,9 +13,9 @@ import { isMainShaped, type StartShape } from '../../../foundation/language/star
 import { entryFunction, receiverParameter } from '../../../foundation/language/well-known/index.ts';
 import { writtenByReference } from '../expressions/closures/parameters.ts';
 import { awaits } from '../tokens/words/qualifiers.ts';
+import { typeParametersOf } from './binders.ts';
 import { isFieldsFunction } from './field-defaults.ts';
 import type { FunctionDeclaration } from './functions.ts';
-import { typeParametersOf } from './type-parameters.ts';
 
 /** What the rule reads of `declaration`, a top-level function. */
 export function startShapeOf(declaration: FunctionDeclaration): StartShape {

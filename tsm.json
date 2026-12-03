@@ -296,6 +296,9 @@
       // one rule, so both sides agree.
       "src/compiler/lowering/synthesized/boundary/host-externs.ts",
       // Checker modules each the one home of a rule, whose entries serve several folders.
+      // The checker's one reader of written conditions until the condition resolver replaces it
+      // (type conditions' phase 2), so no reader goes around it to the syntax.
+      "src/compiler/checker/types/written/written-conditions.ts",
       // One rule (§8.1): what a call's type variable stands for, one per parameter and site,
       // decided once for inference and placeholders alike.
       "src/compiler/checker/types/inference/variables.ts",
@@ -494,6 +497,10 @@
       "src/compiler/checker/types/type=18",
       // Each sub-folder is one depcruise layer (typeModelLayers, inference, traits).
       "src/compiler/checker/types=12",
+      // written-conditions.ts is the checker's temporary reader of written conditions; the condition
+      // resolver replaces it in type conditions' phase 2 (docs/work/type-conditions/phases.md),
+      // which drops this entry.
+      "src/compiler/checker/types/written=11",
       // The top-level folders are toolchain features (AGENTS.md); live/ can't fold into codegen/
       // (the two import each other) or into runtime/ (the runtime may not import the std); packages/
       // is the package manager's pure core, which project/ may not hold (it does I/O, proposal 18).

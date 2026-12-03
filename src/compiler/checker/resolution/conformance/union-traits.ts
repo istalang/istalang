@@ -19,12 +19,10 @@
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { NamedFunction } from '../../../binder/bindings.ts';
 import { directFunction } from '../../../binder/function-names.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
+import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
-import {
-  type TypeParameter,
-  typeParametersOf,
-} from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { MembersRequirement } from '../../surface/calls/call-requirements.ts';
 import { anyOf } from '../../types/algebra/index.ts';
@@ -118,7 +116,7 @@ function membersCall(
   call: {
     readonly declaration: FunctionDeclaration;
     readonly member: number;
-    readonly inferred?: readonly TypeParameter[];
+    readonly inferred?: readonly TypeBinder[];
   },
 ): MembersCall {
   const { declaration, member, inferred = [] } = call;
@@ -169,10 +167,10 @@ export function traitCallsOn(
 function traitAsCalled(
   checker: CheckerContext,
   trait: TraitDeclaration,
-): { readonly written: TraitBound; readonly inferred: readonly TypeParameter[] } {
+): { readonly written: TraitBound; readonly inferred: readonly TypeBinder[] } {
   const substitution = new Map<ParameterKey, Type>([[trait, parameterType(trait)]]);
   const typeArguments: Type[] = [];
-  const inferred: TypeParameter[] = [];
+  const inferred: TypeBinder[] = [];
   for (const parameter of typeParametersOf(trait.typeParameters)) {
     if (parameter.defaultType === undefined) {
       inferred.push(parameter);

@@ -1,24 +1,27 @@
 /**
- * The fields a declaration or a `{…}` type writes, resolved where written (`declaredFields`), and
- * the field a field's declaring node declares (§5.2, §8.2, §5.3), as its owner's layout has it: a
- * struct's, an enum variant's, an anonymous struct's `{…}` type's, or a trait's required field,
- * typed where it is written. Annotations, which read a field's declared type, and the tools'
- * denotations, which show it, read fields here, each finding the owner its own way: one from the
- * module's items, the other from the node's ancestors.
+ * The fields a declaration or a `{…}` type writes, resolved where written (`declaredField`,
+ * `structTypeMembers`), and the field a field's declaring node declares (§5.2, §8.2, §5.3), as its
+ * owner's layout has it: a struct's, an enum variant's, an anonymous struct's `{…}` type's, or a
+ * trait's required field, typed where it is written. Annotations, which read a field's declared
+ * type, and the tools' denotations, which show it, read fields here, each finding the owner its own
+ * way: one from the module's items, the other from the node's ancestors.
  */
 
 import type { ModuleId } from '../../../../program/module-ids.ts';
-import type { Field } from '../../../../syntax/declarations/fields.ts';
-import { validFields } from '../../../../syntax/declarations/fields.ts';
+import {
+  type DeclaringField,
+  declaredFieldName,
+  type Field,
+} from '../../../../syntax/declarations/fields.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { DeclaredStruct } from '../../../../syntax/declarations/structs.ts';
 import type {
   EnumDeclaration,
   TraitDeclaration,
 } from '../../../../syntax/declarations/type-declarations.ts';
-import type { Invalid } from '../../../../syntax/tree/node.ts';
+import type { FieldsNode } from '../../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
-import type { StructType } from '../../../../syntax/types/structs.ts';
+import { structTypeFieldsOf } from '../../../../syntax/types/structs.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { FieldMember, Type } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
@@ -27,7 +30,7 @@ import { errorType } from '../../type/primitives.ts';
  * What declares a field: a struct, an enum through one of its variants, an anonymous struct or a
  * trait.
  */
-export type FieldOwner = DeclaredStruct | EnumDeclaration | StructType | TraitDeclaration;
+export type FieldOwner = DeclaredStruct | EnumDeclaration | FieldsNode | TraitDeclaration;
 
 /** All checked fields in source order, with variants traversed in declaration order. */
 export function declaredMembers(
@@ -44,7 +47,7 @@ export function declaredFieldOf(
   checker: CheckerContext,
   module: ModuleId,
   owner: FieldOwner,
-  node: Field,
+  node: DeclaringField,
 ): FieldMember | undefined {
   const declaredBy = (fields: readonly FieldMember[] | undefined) =>
     fields?.find(({ declared }) => declared?.node === node);
@@ -53,7 +56,7 @@ export function declaredFieldOf(
     case 'SharedStructDeclaration':
     case 'EnumDeclaration':
       return declaredBy(declaredMembers(checker, owner));
-    case 'StructType': {
+    case 'Fields': {
       const type = checker.resolvedTypeOf(owner);
       return declaredBy(type === undefined ? undefined : checker.fieldsOf(type));
     }
@@ -71,25 +74,6 @@ export function declaredFieldOf(
   }
 }
 
-/**
- * The fields of a struct declaration, an enum variant or an anonymous struct type, their types
- * resolved in `module`, where they are written, but not substituted. A field whose default gives
- * its type has its parameter's in `defaults`, the function its declaration's fields read as
- * (syntax/declarations/field-defaults.ts), whose defaults are checked to infer it (§5.2, §6.1).
- * Each written type resolves through `resolve`, the checker's resolution unless a recursive group
- * is closing.
- */
-export function declaredFields(
-  checker: CheckerContext,
-  module: ModuleId,
-  fields: readonly (Field | Invalid)[],
-  { defaults, resolve = (node) => checker.resolveType(module, node) }: FieldResolution = {},
-): readonly FieldMember[] {
-  return validFields(fields).map((field, index) =>
-    declaredField(checker, module, { field, index }, { defaults, resolve }),
-  );
-}
-
 /** A field, and its position among its declaration's valid fields, its default's parameter's. */
 interface PositionedField {
   readonly field: Field;
@@ -97,7 +81,11 @@ interface PositionedField {
 }
 
 /**
- * A field typed as `declaredFields` types it, alone: a written type needs no default checked.
+ * A declared field, its type resolved in `module`, where it is written, but not substituted. A
+ * field whose default gives its type has its parameter's in `defaults`, the function its
+ * declaration's fields read as (syntax/declarations/field-defaults.ts), whose defaults are checked
+ * to infer it (§5.2, §6.1). A written type resolves through `resolve`, the checker's resolution
+ * unless a recursive group is closing.
  */
 export function declaredField(
   checker: CheckerContext,
@@ -107,12 +95,28 @@ export function declaredField(
 ): FieldMember {
   const type =
     field.type === undefined ? defaultedType(checker, index, defaults) : resolve(field.type);
+  return fieldMember(module, field, type);
+}
+
+/** The fields a struct type's named entries declare, each type resolved by `resolve`. */
+export function structTypeMembers(
+  module: ModuleId,
+  node: FieldsNode,
+  resolve: (node: TypeNode) => Type,
+): readonly FieldMember[] {
+  return structTypeFieldsOf(node).map(({ entry, type }) =>
+    fieldMember(module, entry, resolve(type)),
+  );
+}
+
+/** The field `node` declares in `module`, of `type`: nominal for a declaration's own field. */
+function fieldMember(module: ModuleId, node: DeclaringField, type: Type): FieldMember {
   return {
-    name: field.name.text,
+    name: declaredFieldName(node).text,
     type,
     declared: {
-      kind: field.kind === 'DeclaredField' ? 'nominal' : 'structural',
-      node: field,
+      kind: node.kind === 'DeclaredField' ? 'nominal' : 'structural',
+      node,
       module,
       type,
     },

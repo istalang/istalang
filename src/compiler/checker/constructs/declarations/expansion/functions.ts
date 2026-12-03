@@ -25,9 +25,9 @@
 import { sameItems, sameProperties } from '../../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
+import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import { functionsOf } from '../../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import { typeParametersOf } from '../../../../syntax/declarations/type-parameters.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';

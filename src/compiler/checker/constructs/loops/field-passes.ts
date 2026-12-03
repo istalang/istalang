@@ -8,7 +8,7 @@
  * mistake in it is still found.
  */
 
-import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { FieldHeader, FieldLoopHeader } from '../../../syntax/expressions/collections.ts';
 import type { BodyContext, CheckedPasses } from '../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
@@ -22,6 +22,7 @@ import { keyParameter, type Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../types/type/primitives.ts';
 import { tupleType } from '../../types/type/tuples.ts';
 import { keyedFieldType, knownKeys } from '../../types/type/type-rules.ts';
+import { writtenMemberOf } from '../../types/written/written-conditions.ts';
 import { declareTargets } from '../patterns/targets.ts';
 
 /** The passes over the fields `header` visits, which this checks. */
@@ -30,7 +31,7 @@ export function checkedFieldPasses(
   header: FieldLoopHeader,
 ): readonly FieldPassType[] {
   const passes =
-    header.kind === 'TypeParameter' ? typePasses(context, header) : valuePasses(context, header);
+    header.kind === 'TypeBinder' ? typePasses(context, header) : valuePasses(context, header);
   return passes ?? [{ visits: { kind: 'none' }, key: errorType, value: errorType }];
 }
 
@@ -56,9 +57,9 @@ function valuePasses(
  */
 function typePasses(
   context: BodyContext,
-  header: TypeParameter,
+  header: TypeBinder,
 ): readonly FieldPassType[] | undefined {
-  const keys = header.memberOf;
+  const keys = writtenMemberOf(header);
   return keys?.kind !== 'KeyofType' || context.resolveType(keys).kind === 'error'
     ? undefined
     : fieldPassesOver(context.checker, context.resolveType(keys.owner), header);
@@ -69,9 +70,8 @@ export function visitedType(context: BodyContext, header: FieldLoopHeader): Type
   if (header.kind === 'FieldHeader') {
     return context.typeOf(header.subject);
   }
-  return header.memberOf?.kind === 'KeyofType'
-    ? context.resolveType(header.memberOf.owner)
-    : errorType;
+  const keys = writtenMemberOf(header);
+  return keys?.kind === 'KeyofType' ? context.resolveType(keys.owner) : errorType;
 }
 
 /**

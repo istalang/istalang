@@ -6,7 +6,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import type { Type } from './index.ts';
 import {
@@ -20,7 +20,7 @@ import {
 /** A mark parameter fixed around the code, as `K` is in a `K async fn`. */
 const variable: Type = {
   kind: 'parameter',
-  declaration: { kind: 'TypeParameter', name: { text: 'K' } } as unknown as TypeParameter,
+  declaration: { kind: 'TypeBinder', name: { text: 'K' } } as unknown as TypeBinder,
 };
 
 const orders: readonly (readonly [string, QualifierOrder, readonly Type[]])[] = [

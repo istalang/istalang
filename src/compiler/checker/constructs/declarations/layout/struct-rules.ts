@@ -5,6 +5,7 @@
  * too). A recursive alias's anonymous struct is reported at the field, any other body at the alias.
  */
 
+import { declaredFieldName } from '../../../../syntax/declarations/fields.ts';
 import type { StructDeclaration } from '../../../../syntax/declarations/structs.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
@@ -32,7 +33,7 @@ export function checkFiniteFields(checker: CheckerContext, declaration: StructDe
  */
 export function checkFiniteBody(checker: CheckerContext, owner: BodyOwner): void {
   const use =
-    owner.kind === 'TypeParameter' ? checker.defaultTypeOf(owner) : checker.aliasedType(owner);
+    owner.kind === 'TypeBinder' ? checker.defaultTypeOf(owner) : checker.aliasedType(owner);
   if (use.kind !== 'recursive') {
     return;
   }
@@ -42,7 +43,8 @@ export function checkFiniteBody(checker: CheckerContext, owner: BodyOwner): void
   if (body.kind === 'anonymous') {
     const field = selfHoldingField(checker, body.fields, use);
     if (field !== undefined) {
-      const at = field.declared?.node.name.span ?? owner.name.span;
+      const declared = field.declared?.node;
+      const at = declared === undefined ? owner.name.span : declaredFieldName(declared).span;
       checker.report(module, checkerDiagnostics.recursiveField(at, name, field.name));
     }
   } else if (holdsItself(checker, body, use)) {

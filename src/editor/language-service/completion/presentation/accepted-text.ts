@@ -21,6 +21,7 @@ import { functionType } from '../../../../compiler/checker/types/type/functions/
 import type { Type } from '../../../../compiler/checker/types/type/index.ts';
 import { simpleMark } from '../../../../compiler/checker/types/type/mark-orders.ts';
 import { errorType } from '../../../../compiler/checker/types/type/primitives.ts';
+import { typeParametersOf } from '../../../../compiler/syntax/declarations/binders.ts';
 import {
   type FieldsFunction,
   fieldsFunctionOf,
@@ -29,7 +30,6 @@ import { hasDefault, isRestField } from '../../../../compiler/syntax/declaration
 import { isMethod } from '../../../../compiler/syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from '../../../../compiler/syntax/declarations/functions.ts';
 import type { Variant } from '../../../../compiler/syntax/declarations/type-declarations.ts';
-import { typeParametersOf } from '../../../../compiler/syntax/declarations/type-parameters.ts';
 import { fitsExpected, type Presenting, type Shown } from './presenting.ts';
 
 /** A parameter as a function value's type binds it (§6.4): its type, and how it may be left. */

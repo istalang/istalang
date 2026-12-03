@@ -14,10 +14,7 @@
  * type's graph closes again from its parts substituted (algebra/recursion/closing.ts).
  */
 
-import {
-  type TypeParameters,
-  typeParametersOf,
-} from '../../../syntax/declarations/type-parameters.ts';
+import { type TypeParameters, typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import { anyOf } from '../algebra/index.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { aliasedAs, mappedAsWritten } from '../type/alias-uses.ts';

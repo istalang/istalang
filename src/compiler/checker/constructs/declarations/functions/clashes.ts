@@ -35,8 +35,8 @@ import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import { directFunction } from '../../../../binder/function-names.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { searchSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
@@ -103,7 +103,7 @@ type Slot =
  */
 interface Shape {
   readonly declaration: FunctionDeclaration;
-  readonly typeParameters: readonly TypeParameter[];
+  readonly typeParameters: readonly TypeBinder[];
   readonly fixed: readonly Slot[];
   readonly rest: Slot | undefined;
   readonly minimum: number;
@@ -223,7 +223,7 @@ type SlotPair = readonly [Slot, Slot];
 function instantiatedPairs(
   checker: CheckerContext,
   pairs: readonly SlotPair[],
-  typeParameters: readonly TypeParameter[],
+  typeParameters: readonly TypeBinder[],
 ): readonly SlotPair[] {
   const inference = new Inference(typeParameters, checker.fitting);
   for (const [slot, other] of pairs) {

@@ -12,9 +12,9 @@
  */
 
 import type { ModuleId } from '../../program/module-ids.ts';
+import { typeParametersOf } from '../../syntax/declarations/binders.ts';
 import { fieldsFunctionsOf } from '../../syntax/declarations/field-defaults.ts';
 import type { Declaration } from '../../syntax/declarations/index.ts';
-import { typeParametersOf } from '../../syntax/declarations/type-parameters.ts';
 import type { SyntaxTree } from '../../syntax/tree/index.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import { nodesUnder } from '../../syntax/tree/traversal.ts';
@@ -84,7 +84,7 @@ export function declaredBy(
 const localDeclarationKinds: ReadonlySet<string> = new Set([
   'VariableDeclaration',
   'FunctionDeclaration',
-  'TypeParameter',
+  'TypeBinder',
 ]);
 
 /** The module whose tree declared `node` when it was bound, whichever program holds it now. */

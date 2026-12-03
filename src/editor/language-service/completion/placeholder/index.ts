@@ -398,7 +398,7 @@ const declaringKinds: ReadonlySet<string> = new Set([
   'TypeAliasDeclaration',
   'AssociatedType',
   'RequiredAssociatedType',
-  'TypeParameter',
+  'TypeBinder',
   'Parameter',
   'DeclaredField',
   'FieldDeclaration',
@@ -409,6 +409,9 @@ const declaringKinds: ReadonlySet<string> = new Set([
 function declaresName(node: SyntaxNode, child: SyntaxNode): boolean {
   if (node.kind === 'FunctionDeclaration' && node.owner === child) {
     return true;
+  }
+  if (node.kind === 'FieldEntry') {
+    return node.field === child;
   }
   return declaringKinds.has(node.kind) && 'name' in node && node.name === child;
 }

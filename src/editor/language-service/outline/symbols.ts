@@ -8,6 +8,7 @@
  * shows nothing: an outline entry needs a name to be read by.
  */
 
+import { nameDeclaredBy } from '../../../compiler/syntax/declarations/associated-types.ts';
 import type { DeclaredField } from '../../../compiler/syntax/declarations/fields.ts';
 import { isMethod } from '../../../compiler/syntax/declarations/function-roles.ts';
 import type { Declaration } from '../../../compiler/syntax/declarations/index.ts';
@@ -137,7 +138,11 @@ const symbolsOfDeclaration: SymbolsOf = {
       declaration.members.flatMap((member) =>
         member.kind === 'Invalid'
           ? []
-          : symbol(member.name, member.kind === 'FunctionDeclaration' ? 'method' : 'field', member),
+          : symbol(
+              nameDeclaredBy(member),
+              member.kind === 'FunctionDeclaration' ? 'method' : 'field',
+              member,
+            ),
       ),
     ),
   TypeAliasDeclaration: (declaration) => symbol(declaration.name, 'typeAlias', declaration),

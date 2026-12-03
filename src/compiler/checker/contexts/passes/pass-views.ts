@@ -48,7 +48,7 @@ export function passesAround(
 
 /** Whether `part` of `header` is what each pass binds: a value's key or value, or a type's key. */
 function headerBinds(header: FieldLoopHeader, part: SyntaxNode): boolean {
-  return header.kind === 'TypeParameter'
+  return header.kind === 'TypeBinder'
     ? part === header.name
     : part === header.key || part === header.value;
 }

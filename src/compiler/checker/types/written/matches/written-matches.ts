@@ -32,6 +32,7 @@ import {
 } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
 import { reportWritten, type Written } from '../written.ts';
+import { writtenPattern, writtenShape } from '../written-conditions.ts';
 import { matchUse, structCaseOf } from './type-match.ts';
 
 /**
@@ -101,10 +102,14 @@ export function asWrittenInMatch(
   if (form?.subjectParameter !== declaration || pattern?.kind !== 'struct' || found === undefined) {
     return type;
   }
-  const constraintNode = found.node.pattern;
-  return constraintNode.kind === 'StructConstraint'
-    ? { ...type, meeting: { pattern: constraintNode, constraint: pattern.constraint } }
-    : type;
+  const casePattern = found.node.pattern;
+  const shape =
+    casePattern.kind === 'WildcardPattern'
+      ? undefined
+      : writtenShape(treeOf(written), writtenPattern(casePattern));
+  return shape === undefined
+    ? type
+    : { ...type, meeting: { pattern: shape, constraint: pattern.constraint } };
 }
 
 /**

@@ -18,6 +18,7 @@ import type {
   AssociatedType,
   RequiredAssociatedType,
 } from '../../../syntax/declarations/associated-types.ts';
+import { nameDeclaredBy } from '../../../syntax/declarations/associated-types.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { sameConstraint } from '../identity/identity.ts';
 import { substituteStructConstraint } from '../parts/struct-constraint.ts';
@@ -176,7 +177,9 @@ export function associatedDeclarationsOn(
   if (fields !== undefined) {
     const [first = [], ...others] = fields.map((type) => associatedDeclarationsOn(checker, type));
     return first.filter((declared) =>
-      others.every((each) => each.some((other) => other.name.text === declared.name.text)),
+      others.every((each) =>
+        each.some((other) => nameDeclaredBy(other).text === nameDeclaredBy(declared).text),
+      ),
     );
   }
   return isOpaque(of)
@@ -238,7 +241,7 @@ export function requirementsDeclaring(
 ): readonly DeclaringConstraint[] {
   return constraintsDeclaring(checker, of).flatMap((constraint) =>
     requiredAssociatedTypes(constraint.trait)
-      .filter((each) => each.name.text === name)
+      .filter((each) => each.binder.name.text === name)
       .map((requirement) => ({ constraint, requirement })),
   );
 }
@@ -254,7 +257,7 @@ function constraintsDeclaring(checker: CheckerContext, of: Type): readonly Trait
 
 /** A trait as its own `Self` meets it: with its own type parameters as its arguments. */
 function selfConstraint(trait: TraitBound['trait']): TraitBound {
-  const parameters = trait.typeParameters.filter((each) => each.kind === 'TypeParameter');
+  const parameters = trait.typeParameters.filter((each) => each.kind === 'TypeBinder');
   return { trait, arguments: parameters.map(parameterType) };
 }
 

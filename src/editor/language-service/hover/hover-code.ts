@@ -16,9 +16,12 @@
 import type { TypeEntity } from '../../../compiler/binder/entities/types.ts';
 import type { Checker } from '../../../compiler/checker/check.ts';
 import { programModule } from '../../../compiler/program/modules.ts';
-import { membersAsWritten } from '../../../compiler/syntax/declarations/associated-types.ts';
+import {
+  membersAsWritten,
+  nameDeclaredBy,
+} from '../../../compiler/syntax/declarations/associated-types.ts';
+import { typeParametersOf } from '../../../compiler/syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../compiler/syntax/declarations/functions.ts';
-import { typeParametersOf } from '../../../compiler/syntax/declarations/type-parameters.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { extentIn } from '../../../compiler/syntax/tree/traversal.ts';
 import { formatTextWithin } from '../../../formatter/format.ts';
@@ -104,7 +107,7 @@ function headerText(tree: SyntaxTree, declaration: TypeEntity['declaration']): s
   const last = parameters.at(-1);
   const end =
     last === undefined
-      ? extentIn(tree, declaration.name).end
+      ? extentIn(tree, nameDeclaredBy(declaration)).end
       : text.indexOf('>', extentIn(tree, last).end) + 1;
   return textOf(tree.source, { start, end });
 }

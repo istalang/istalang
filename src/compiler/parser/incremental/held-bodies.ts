@@ -10,7 +10,8 @@
 import { pushAll } from '../../../foundation/structures/stack.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { Block } from '../../syntax/statements/index.ts';
-import { isNode, type SyntaxNode } from '../../syntax/tree/index.ts';
+import type { SyntaxNode } from '../../syntax/tree/index.ts';
+import { fieldChildrenOf } from '../../syntax/tree/traversal.ts';
 
 /** The bodies of the functions `nodes` reach, each read from `recorded`. */
 export function bodiesHeldBy(
@@ -20,13 +21,7 @@ export function bodiesHeldBy(
   const held = new Map<FunctionDeclaration, Block>();
   const pending = [...nodes];
   for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
-    for (const value of Object.values(node)) {
-      if (Array.isArray(value)) {
-        pushAll(pending, value.filter(isNode));
-      } else if (isNode(value)) {
-        pending.push(value);
-      }
-    }
+    pushAll(pending, fieldChildrenOf(node));
     const body = node.kind === 'FunctionDeclaration' ? recorded.get(node) : undefined;
     if (node.kind === 'FunctionDeclaration' && body !== undefined) {
       held.set(node, body);

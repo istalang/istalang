@@ -17,19 +17,16 @@
 
 import { edgesReachedFrom } from '../../../../../foundation/structures/graphs/reachable.ts';
 import { cyclicEdges } from '../../../../../foundation/structures/graphs/strongly-connected.ts';
-import {
-  type TypeParameter,
-  type TypeParameters,
-  typeParametersOf,
-} from '../../../../syntax/declarations/type-parameters.ts';
+import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
+import { type TypeParameters, typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 
 /** An edge of the expansion graph: a type parameter given, in an argument, for another. */
 export interface ArgumentEdge {
-  readonly from: TypeParameter;
-  readonly to: TypeParameter;
+  readonly from: TypeBinder;
+  readonly to: TypeBinder;
   readonly expanding: boolean;
 }
 
@@ -45,7 +42,7 @@ export function argumentEdges(
   return typeParametersOf(parameters).flatMap((to, index) => {
     const argument = typeArguments[index] ?? errorType;
     return openKeysIn(argument)
-      .filter((from): from is TypeParameter => own.has(from))
+      .filter((from): from is TypeBinder => own.has(from))
       .map((from) => ({ from, to, expanding: !isWhole(argument, from) }));
   });
 }
@@ -90,6 +87,6 @@ function cyclicEdgesFrom<Node, Edge extends ArgumentEdge>(
 }
 
 /** Whether `argument` is the parameter `from` itself, rather than a type built around it. */
-function isWhole(argument: Type, from: TypeParameter): boolean {
+function isWhole(argument: Type, from: TypeBinder): boolean {
   return argument.kind === 'parameter' && argument.declaration === from;
 }

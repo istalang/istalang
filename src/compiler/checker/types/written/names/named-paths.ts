@@ -13,7 +13,7 @@
 import type { Bindings } from '../../../../binder/bindings.ts';
 import type { Entity } from '../../../../binder/entities/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
-import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
+import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';
 
@@ -44,7 +44,7 @@ export function namesBare(
   bindings: Bindings,
   module: ModuleId,
   node: TypeNode,
-  parameter: TypeParameter,
+  parameter: TypeBinder,
 ): boolean {
   if (node.kind !== 'NamedType' || node.typeArguments.length > 0) {
     return false;

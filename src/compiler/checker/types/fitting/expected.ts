@@ -24,7 +24,7 @@
  */
 
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
-import { typeParametersOf } from '../../../syntax/declarations/type-parameters.ts';
+import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckedModule, CheckerContext } from '../../contexts/context.ts';

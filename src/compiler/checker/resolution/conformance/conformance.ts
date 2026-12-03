@@ -51,9 +51,9 @@
  *   "doesn't satisfy"; a candidate tried and passed over still reports nothing.
  */
 
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { RootGoals } from '../../contexts/goals.ts';
 import { meetingEveryBoundAt, silent, type UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
@@ -168,12 +168,12 @@ function searchGoalsAt(site: UseSite, search: Search): ArgumentGoals {
  */
 function witnessesOf(
   site: UseSite,
-  parameters: readonly TypeParameter[],
+  parameters: readonly TypeBinder[],
   { typeArguments, substitution }: Extract<Completion, { kind: 'complete' }>,
   search?: Search,
 ): Witnesses | Failure {
   const goals = search === undefined ? rootGoalsAt(site) : searchGoalsAt(site, search);
-  const witnesses = new Map<TypeParameter, readonly (readonly ResolvedCall[])[]>();
+  const witnesses = new Map<TypeBinder, readonly (readonly ResolvedCall[])[]>();
   for (const [index, parameter] of parameters.entries()) {
     const argument = typeArguments[index] ?? errorType;
     const bounds = parameterBounds(site.checker, parameter, substitution);

@@ -10,11 +10,8 @@
  *   derived where it is used through `any`, and an alias has the variance of the type it names.
  */
 
-import type {
-  GenericDeclaration,
-  TypeParameter,
-} from '../../../syntax/declarations/type-parameters.ts';
-import { typeParametersOf } from '../../../syntax/declarations/type-parameters.ts';
+import type { GenericDeclaration, TypeBinder } from '../../../syntax/declarations/binders.ts';
+import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { VarianceMarker } from '../../../syntax/tokens/words/type-words.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
@@ -37,7 +34,7 @@ export function checkVarianceMarkers(
 
 /** A variance written on one type parameter, and where it stands among them. */
 interface Written {
-  readonly parameter: TypeParameter;
+  readonly parameter: TypeBinder;
   readonly index: number;
   readonly word: VarianceMarker;
 }

@@ -10,15 +10,25 @@
  *
  * A type `match` case's `infer` variables (§4.6) are visible in its whole case: its pattern, so a
  * later bare `T` names the same part as `infer T`, and its type.
+ *
+ * A type binder's condition and default are bound by one walk (`bindTypeBinder`) whatever declares
+ * the binder; where its name is declared is its site's.
  */
 
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
+import type { TypeBinder } from '../../syntax/declarations/binders.ts';
 import type { Field } from '../../syntax/declarations/fields.ts';
 import type { AliasBody } from '../../syntax/declarations/type-declarations.ts';
-import type { Invalid } from '../../syntax/tree/node.ts';
-import type { ConstraintNode, StructConstraint } from '../../syntax/types/constraints.ts';
+import type { Identifier, Invalid } from '../../syntax/tree/node.ts';
+import {
+  type ConditionNode,
+  type ConditionPartNode,
+  type FieldEntry,
+  type FieldsNode,
+  partsOf,
+} from '../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
-import type { MappedField, StructType } from '../../syntax/types/structs.ts';
+import type { MappedField } from '../../syntax/types/structs.ts';
 import type { TypeCase } from '../../syntax/types/type-matches.ts';
 import { inferTypesIn } from '../../syntax/types/type-matches.ts';
 import { typeEntity } from '../entities/types.ts';
@@ -46,7 +56,7 @@ const typeHandlers: Handlers<LocalBinder, TypeNode, [Scope], void> = {
     );
     bindTypes(binder, node.returnType === undefined ? [] : [node.returnType], scope);
   },
-  StructType: (binder, node, scope) => bindStructType(binder, node, scope),
+  Fields: (binder, node, scope) => bindFieldsNode(binder, node, scope),
   AnyType: (binder, node, scope) => bindTypes(binder, node.traits, scope),
   UnionType: (binder, node, scope) => bindTypes(binder, node.members, scope),
   MeetType: (binder, node, scope) => bindTypes(binder, node.parts, scope),
@@ -55,7 +65,7 @@ const typeHandlers: Handlers<LocalBinder, TypeNode, [Scope], void> = {
   MemberType: (binder, node, scope) => bindType(binder, node.owner, scope),
   IndexedType: (binder, node, scope) => bindTypes(binder, [node.owner, node.key], scope),
   KeyofType: (binder, node, scope) => bindType(binder, node.owner, scope),
-  InferType: (binder, node, scope) => bindConstraints(binder, node.parameter.constraints, scope),
+  InferType: (binder, node, scope) => bindTypeBinder(binder, node.parameter, scope),
   Missing: holdsNoNames,
   Invalid: bindRejected,
 };
@@ -94,31 +104,29 @@ function bindTypeCase(binder: LocalBinder, node: TypeCase, scope: Scope): void {
     });
   }
   binder.enter(node, inner);
-  const { pattern } = node;
-  if (pattern.kind === 'StructConstraint') {
-    bindConstraints(binder, [pattern], inner);
-  } else if (pattern.kind !== 'WildcardPattern') {
-    bindType(binder, pattern, inner);
+  if (node.pattern.kind !== 'WildcardPattern') {
+    bindCondition(binder, node.pattern, inner);
   }
   bindType(binder, node.type, inner);
 }
 
-/** An anonymous struct type's entries: its fields, and its mapped entries, each in its own scope. */
-function bindStructType(binder: LocalBinder, node: StructType, scope: Scope): void {
-  checkFieldNames(binder, node.fields);
-  binder.eachItem(node.fields, scope, (field) =>
-    field.kind === 'MappedField'
-      ? bindMappedField(binder, field, scope)
-      : bindFieldType(binder, field, scope),
+/**
+ * Braces' entries, a struct type's or a shape's: names checked as a field list's, conditions bound,
+ * and mapped entries each in its own scope.
+ */
+function bindFieldsNode(binder: LocalBinder, node: FieldsNode, scope: Scope): void {
+  checkFieldNames(binder, node.entries);
+  binder.eachItem(node.entries, scope, (entry) =>
+    entry.kind === 'MappedField'
+      ? bindMappedField(binder, entry, scope)
+      : bindCondition(binder, entry.condition, scope),
   );
 }
 
 /** `[F in U]: T`: `U` in the type's scope, `T` where `F` names the parameter (the banner). */
 function bindMappedField(binder: LocalBinder, node: MappedField, scope: Scope): void {
   const { parameter } = node;
-  if (parameter.memberOf !== undefined) {
-    bindType(binder, parameter.memberOf, scope);
-  }
+  bindTypeBinder(binder, parameter, scope);
   const inner = Scope.nested(scope);
   binder.declare(inner, parameter.name, typeEntity(binder.module, parameter), {
     convention: 'type',
@@ -127,44 +135,45 @@ function bindMappedField(binder: LocalBinder, node: MappedField, scope: Scope): 
   bindType(binder, node.type, inner);
 }
 
-/**
- * Constraints after `is` (§8.1): a trait is a type's name; a struct constraint names fields, which
- * live in their own namespace.
- */
-export function bindConstraints(
-  binder: LocalBinder,
-  constraints: readonly ConstraintNode[],
-  scope: Scope,
-): void {
-  for (const constraint of constraints) {
-    if (constraint.kind === 'StructConstraint') {
-      bindStructConstraint(binder, constraint, scope);
-    } else {
-      bindType(binder, constraint, scope);
-    }
+/** Every operand of `condition`, bound in `scope`. */
+function bindCondition(binder: LocalBinder, condition: ConditionNode, scope: Scope): void {
+  bindParts(binder, partsOf(condition), scope);
+}
+
+function bindParts(binder: LocalBinder, parts: readonly ConditionPartNode[], scope: Scope): void {
+  for (const part of parts) {
+    bindType(binder, part.operand, scope);
   }
 }
 
-/** A struct constraint's entries: names checked as a field list's, types and constraints bound. */
-function bindStructConstraint(
-  binder: LocalBinder,
-  constraint: StructConstraint,
-  scope: Scope,
-): void {
-  binder.enter(constraint, scope);
-  binder.checkMemberNames(
-    constraint.entries.flatMap((entry) =>
-      entry.kind !== 'Invalid' && entry.field.kind === 'Identifier' ? [entry.field] : [],
-    ),
-    'value',
+/** `node`'s condition and default, bound in `scope` at once. */
+export function bindTypeBinder(binder: LocalBinder, node: TypeBinder, scope: Scope): void {
+  bindBinderAhead(binder, node, scope);
+  bindBinderBehind(binder, node, scope);
+}
+
+/**
+ * What of `node` names only the binders before it: its member bound and its default (§8.1), which
+ * a type parameter's site binds before declaring its name.
+ */
+export function bindBinderAhead(binder: LocalBinder, node: TypeBinder, scope: Scope): void {
+  bindParts(
+    binder,
+    partsOf(node.condition).filter((part) => part.relation === 'in'),
+    scope,
   );
-  binder.eachItem(constraint.entries, scope, (entry) => {
-    if (entry.kind === 'FieldTypeEntry') {
-      bindType(binder, entry.type, scope);
-    } else {
-      bindConstraints(binder, entry.constraints, scope);
-    }
-  });
+  if (node.defaultType !== undefined) {
+    bindType(binder, node.defaultType, scope);
+  }
+}
+
+/** The rest of `node`'s condition, which sees every binder of its site, its own name included. */
+export function bindBinderBehind(binder: LocalBinder, node: TypeBinder, scope: Scope): void {
+  bindParts(
+    binder,
+    partsOf(node.condition).filter((part) => part.relation !== 'in'),
+    scope,
+  );
 }
 
 /** A field list of a struct, a variant or an extern struct: names checked, types bound. */
@@ -177,15 +186,22 @@ export function bindFields(
   binder.eachItem(fields, scope, (field) => bindFieldType(binder, field, scope));
 }
 
-/** Checks the names of the fields among a list's `members`, which live in their own namespace. */
+/**
+ * Checks the names of the fields among a list's `members`, which live in their own namespace: a
+ * declared field's, and a braces entry's (a shape's `[_]` names none).
+ */
 export function checkFieldNames(
   binder: LocalBinder,
   members: readonly { readonly kind: string }[],
 ): void {
-  binder.checkMemberNames(
-    members.flatMap((member) => (isField(member) ? [member.name] : [])),
-    'value',
-  );
+  binder.checkMemberNames(members.flatMap(fieldNamesOf), 'value');
+}
+
+function fieldNamesOf(member: { readonly kind: string }): readonly Identifier[] {
+  if (isField(member)) {
+    return [member.name];
+  }
+  return isFieldEntry(member) && member.field.kind === 'Identifier' ? [member.field] : [];
 }
 
 /** Binds the type `field` is written with, if any. */
@@ -197,4 +213,8 @@ export function bindFieldType(binder: LocalBinder, field: Field, scope: Scope): 
 
 function isField(member: { readonly kind: string }): member is Field {
   return member.kind === 'FieldDeclaration' || member.kind === 'DeclaredField';
+}
+
+function isFieldEntry(member: { readonly kind: string }): member is FieldEntry {
+  return member.kind === 'FieldEntry';
 }

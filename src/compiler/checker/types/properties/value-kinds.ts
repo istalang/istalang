@@ -30,10 +30,8 @@
  */
 
 import { distinctItems } from '../../../../foundation/structures/equality.ts';
-import {
-  type TypeParameter,
-  typeParametersOf,
-} from '../../../syntax/declarations/type-parameters.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
+import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { isMarkVariable, isOneKind } from '../marks/marks.ts';
@@ -84,13 +82,13 @@ export function declaredKindsOf(checker: CheckerContext, entity: NominalEntity):
 export function partsDecidedBy(
   checker: CheckerContext,
   type: Type,
-  parameters: readonly TypeParameter[],
+  parameters: readonly TypeBinder[],
 ): readonly Type[] {
   return dependentAmong(typesHeld(handledView(checker), type), decidedBy(parameters));
 }
 
 /** Whether a type names one of `parameters`, so their arguments decide it. */
-function decidedBy(parameters: readonly TypeParameter[]): (part: Type) => boolean {
+function decidedBy(parameters: readonly TypeBinder[]): (part: Type) => boolean {
   return (part) =>
     openKeysIn(part).some((parameter) => parameters.some((each) => each === parameter));
 }

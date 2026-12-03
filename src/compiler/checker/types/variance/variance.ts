@@ -28,16 +28,14 @@
 
 import { stronglyConnected } from '../../../../foundation/structures/graphs/strongly-connected.ts';
 import { addToGroup } from '../../../../foundation/structures/groups.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
+import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { StructDeclaration } from '../../../syntax/declarations/structs.ts';
 import type {
   EnumDeclaration,
   TraitDeclaration,
   TypeAliasDeclaration,
 } from '../../../syntax/declarations/type-declarations.ts';
-import {
-  type TypeParameter,
-  typeParametersOf,
-} from '../../../syntax/declarations/type-parameters.ts';
 import type { VarianceMarker } from '../../../syntax/tokens/words/type-words.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import type { RecursiveGraph } from '../type/computed-types.ts';
@@ -46,6 +44,7 @@ import { isHandleDeclaration } from '../type/handle-declarations.ts';
 import type { NominalDeclaration, Type, VariedDeclaration } from '../type/index.ts';
 import { typeChildren } from '../type/type-children.ts';
 import { joined, type Usage, type Variance } from '../type/variance-lattice.ts';
+import { writtenMemberOf } from '../written/written-conditions.ts';
 import { UsageWalk } from './usage-walk.ts';
 
 /** What deriving a declaration's variance reads of the program. */
@@ -107,7 +106,7 @@ export function isDerived(declaration: VariedDeclaration): declaration is Derive
 }
 
 /** An extern's written variance, or a handle's: invariant. */
-function writtenVariance(declaration: NominalDeclaration, parameter: TypeParameter): Variance {
+function writtenVariance(declaration: NominalDeclaration, parameter: TypeBinder): Variance {
   if (isHandleDeclaration(declaration) || parameter.variance === undefined) {
     return 'invariant';
   }
@@ -119,7 +118,7 @@ function writtenVariance(declaration: NominalDeclaration, parameter: TypeParamet
  * declarations those hold, and its usages so far.
  */
 interface Solved {
-  readonly parameters: readonly TypeParameter[];
+  readonly parameters: readonly TypeBinder[];
   readonly parts: readonly HeldPart[];
   readonly holds: readonly DerivedDeclaration[];
   usages: Usage[];
@@ -235,7 +234,7 @@ function reach(solving: Solving, declaration: DerivedDeclaration, reading: Varia
   const parameters = typeParametersOf(declaration.typeParameters);
   // A member parameter is invariant whatever holds it: each member is its own instantiation.
   const usages = parameters.map(
-    (parameter): Usage => (parameter.memberOf === undefined ? 'unused' : 'invariant'),
+    (parameter): Usage => (writtenMemberOf(parameter) === undefined ? 'unused' : 'invariant'),
   );
   const holds: DerivedDeclaration[] = [];
   solving.set(declaration, { parameters, parts, holds, usages });

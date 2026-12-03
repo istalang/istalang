@@ -30,8 +30,8 @@
  */
 
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
+import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import { writtenFieldGroups } from '../../../syntax/declarations/field-defaults.ts';
-import { typeParametersOf } from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import { substitute, substitutionFor } from '../parts/substitution.ts';

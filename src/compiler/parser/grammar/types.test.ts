@@ -9,7 +9,18 @@ import { describe, expect, it } from 'vitest';
 import { reportedOnce } from '../../../foundation/diagnostics/diagnostic.test-kit.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
 import { parserDiagnostics } from '../diagnostics.ts';
-import { dumpClean, dumpOf, field, int, named, parseAs, reported } from '../parse.test-kit.ts';
+import {
+  condition,
+  dumpClean,
+  dumpOf,
+  fieldEntry,
+  int,
+  named,
+  parseAs,
+  part,
+  reported,
+  typeBinder,
+} from '../parse.test-kit.ts';
 import { printType, typeShapeOf, typeTree } from './type-precedence.test-kit.ts';
 
 const {
@@ -174,13 +185,14 @@ describe('call-like `any(…)` and `keyof(…)` (§4.2)', () => {
 
 describe('a list of traits joined by `&`, after `is` and inside `any(…)` alike (§8.1, §8.3)', () => {
   const [a, b] = [named('A'), named('B')];
-  const inferring = (constraints: string) => `(InferType (TypeParameter _ T _ [${constraints}] _))`;
+  const inferring = (...bounds: readonly string[]) =>
+    `(InferType ${typeBinder('T', condition(...bounds.map((bound) => part('extends', bound))))})`;
 
   const grouped = `(ParenthesizedType (MeetType [${a} (ParenthesizedType (UnionType [${b} ${a}]))]))`;
 
   it.each([
     ['any(A & B)', `(AnyType call [${a} ${b}])`],
-    ['infer T is A & B', inferring(`${a} ${b}`)],
+    ['infer T is A & B', inferring(a, b)],
     ['any((A & (B | A)))', `(AnyType call [${grouped}])`],
     ['infer T is (A & (B | A))', inferring(grouped)],
   ])('reads %s, each constraint as written', (text, tree) => {
@@ -263,11 +275,10 @@ describe('literal types', () => {
 });
 
 describe('anonymous struct types', () => {
-  const skuQty = `(StructType [${field('sku', named('String'))} ${field('qty', int)}])`;
+  const skuQty = `(Fields [${fieldEntry('sku', named('String'))} ${fieldEntry('qty', int)}])`;
 
   it.each([
     '{ sku: String, qty: Int }',
-    'struct { sku: String, qty: Int }',
     '{ sku: String, qty: Int, }',
     '{\n  sku: String\n  qty: Int\n}',
     '{\n  sku: String,\n\n  qty: Int\n}',
@@ -275,8 +286,14 @@ describe('anonymous struct types', () => {
     expect(dumpClean('type', text)).toBe(skuQty);
   });
 
+  it('parses `struct { … }` as the same fields, `struct` recorded as written', () => {
+    expect(dumpClean('type', 'struct { sku: String, qty: Int }')).toBe(
+      skuQty.replace('(Fields ', '(Fields isStruct '),
+    );
+  });
+
   it('parses an empty struct and one nested in type arguments', () => {
-    expect(dumpClean('type', '{}')).toBe('(StructType [])');
+    expect(dumpClean('type', '{}')).toBe('(Fields [])');
     expect(dumpClean('type', 'Array<{ sku: String, qty: Int }>')).toBe(
       `(NamedType [Array] [${skuQty}])`,
     );
@@ -324,7 +341,7 @@ describe('a struct constraint where a type stands (§8.1)', () => {
       reportedOnce(structConstraintAfterAny.code, 'struct { a: Int }'),
     );
     expect(dumpOf(parseAs('type', '{ a: Int, [_]: Int }'))).toBe(
-      `(StructType [${field('a', int)} !])`,
+      `(Fields [${fieldEntry('a', int)} !])`,
     );
   });
 });

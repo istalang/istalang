@@ -12,14 +12,11 @@
  */
 
 import type { AssociatedType } from '../../../../syntax/declarations/associated-types.ts';
+import type { TypeBinder, TypeParameters } from '../../../../syntax/declarations/binders.ts';
 import type {
   AliasDeclaration,
   TypeAliasDeclaration,
 } from '../../../../syntax/declarations/type-declarations.ts';
-import type {
-  TypeParameter,
-  TypeParameters,
-} from '../../../../syntax/declarations/type-parameters.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../../syntax/tree/index.ts';
 import { parentOf } from '../../../../syntax/tree/traversal.ts';
 import type { TypeCase } from '../../../../syntax/types/type-matches.ts';
@@ -38,6 +35,7 @@ import type {
 } from '../../type/fields/struct-constraint-model.ts';
 import type { NominalEntity, NominalType, Type } from '../../type/index.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
+import { writtenPattern, writtenShape } from '../written-conditions.ts';
 
 /** A type `match`'s subject and cases, its declaration's parameters open. */
 export interface TypeMatchForm {
@@ -50,7 +48,7 @@ export interface TypeMatchForm {
    * The parameter the subject is written as, if any: when a union distributes, it stands for the
    * member being matched inside a case (§4.6).
    */
-  readonly subjectParameter: TypeParameter | undefined;
+  readonly subjectParameter: TypeBinder | undefined;
   readonly cases: readonly CaseForm[];
 }
 
@@ -69,7 +67,7 @@ export type CasePatternForm =
 
 /** An `infer T is C` variable: the type parameter it is, and what the part it binds must meet. */
 export interface InferVariable {
-  readonly parameter: TypeParameter;
+  readonly parameter: TypeBinder;
   readonly constraints: ConstraintSet;
 }
 
@@ -160,7 +158,11 @@ export function structCaseOf(
   for (let parent = parentOf(tree, node); parent !== undefined; parent = parentOf(tree, parent)) {
     if (parent.kind === 'TypeCase') {
       const alias = parentOf(tree, parentOf(tree, parent) ?? parent);
-      const isStructCase = child === parent.type && parent.pattern.kind === 'StructConstraint';
+      const { pattern } = parent;
+      const isStructCase =
+        child === parent.type &&
+        pattern.kind !== 'WildcardPattern' &&
+        writtenShape(tree, writtenPattern(pattern)) !== undefined;
       return isStructCase &&
         (alias?.kind === 'TypeAliasDeclaration' || alias?.kind === 'AssociatedType')
         ? { node: parent, alias }

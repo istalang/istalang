@@ -9,22 +9,25 @@ import { reportedOnce } from '../../../../foundation/diagnostics/diagnostic.test
 import { parserDiagnostics } from '../../diagnostics.ts';
 import {
   bodyOf,
+  condition,
   declaredField,
   dumpClean,
   dumpOf,
   field,
+  fieldEntry,
   int,
   lines,
   moduleOf,
   named,
   parseAs,
+  part,
   reported,
   restField,
+  typeBinder,
 } from '../../parse.test-kit.ts';
 
 const { expected, topLevelStatement, externWithBody } = parserDiagnostics;
 
-const typeParameter = (name: string): string => `(TypeParameter _ ${name} _ [] _)`;
 const string = named('String');
 
 describe('imports', () => {
@@ -97,11 +100,11 @@ describe('type declarations', () => {
         '        value: Int',
         '        result: String',
       ),
-      `(StructDeclaration Response [] [${declaredField('id', string)} ${declaredField('data', `(StructType [${field('value', int)} ${field('result', string)}])`)}] [])`,
+      `(StructDeclaration Response [] [${declaredField('id', string)} ${declaredField('data', `(Fields [${fieldEntry('value', int)} ${fieldEntry('result', string)}])`)}] [])`,
     ],
     [
       'struct Node<T is Sendable & Comparable = Int> { value: T }',
-      `(StructDeclaration Node [(TypeParameter _ T _ [${named('Sendable')} ${named('Comparable')}] ${int})] [${declaredField('value', named('T'))}] [])`,
+      `(StructDeclaration Node [(TypeBinder _ T ${condition(part('extends', named('Sendable')), part('extends', named('Comparable')))} ${int})] [${declaredField('value', named('T'))}] [])`,
     ],
     [
       lines('enum Decision:', '    Approved(by: String)', '    Expired'),
@@ -136,15 +139,15 @@ describe('type declarations', () => {
     ],
     [
       'type Entries<T> = Array<(String, T)>',
-      `(TypeAliasDeclaration Entries [${typeParameter('T')}] (NamedType [Array] [(TupleType [${string} ${named('T')}])]))`,
+      `(TypeAliasDeclaration Entries [${typeBinder('T')}] (NamedType [Array] [(TupleType [${string} ${named('T')}])]))`,
     ],
     [
       'type Entries<T>= Array<T>',
-      `(TypeAliasDeclaration Entries [${typeParameter('T')}] (NamedType [Array] [${named('T')}]))`,
+      `(TypeAliasDeclaration Entries [${typeBinder('T')}] (NamedType [Array] [${named('T')}]))`,
     ],
     [
       lines('shared struct Inbox<T>:', '    backlog: Array<T>', '    queued: Int = 0'),
-      `(SharedStructDeclaration Inbox [${typeParameter('T')}] [${declaredField('backlog', `(NamedType [Array] [${named('T')}])`)} ${declaredField('queued', int, '0')}] [])`,
+      `(SharedStructDeclaration Inbox [${typeBinder('T')}] [${declaredField('backlog', `(NamedType [Array] [${named('T')}])`)} ${declaredField('queued', int, '0')}] [])`,
     ],
     ['shared struct Token', '(SharedStructDeclaration Token [] [] [])'],
     [
@@ -209,17 +212,17 @@ describe('externs and functions', () => {
     ],
     [
       'extern sendable struct Queue<T is Sendable>',
-      `(ExternStructDeclaration sendable Queue [(TypeParameter _ T _ [${named('Sendable')}] _)] [] [])`,
+      `(ExternStructDeclaration sendable Queue [${typeBinder('T', condition(part('extends', named('Sendable'))))}] [] [])`,
     ],
     [
       'extern shared struct Slot<T>',
-      `(ExternStructDeclaration shared Slot [${typeParameter('T')}] [] [])`,
+      `(ExternStructDeclaration shared Slot [${typeBinder('T')}] [] [])`,
     ],
     ['extern live struct Socket', '(ExternStructDeclaration live Socket [] [] [])'],
     ['extern struct Zone', '(ExternStructDeclaration _ Zone [] [] [])'],
     [
       'extern shared struct Future<T, K in Persistence>:\n  type Mode = K',
-      `(ExternStructDeclaration shared Future [${typeParameter('T')} (TypeParameter _ K ${named('Persistence')} [] _)] [] [(AssociatedType Mode ${named('K')})])`,
+      `(ExternStructDeclaration shared Future [${typeBinder('T')} ${typeBinder('K', condition(part('in', named('Persistence'))))}] [] [(AssociatedType Mode ${named('K')})])`,
     ],
     [
       'fn Duration.zero() -> Duration: Duration{value: 0}',
@@ -271,10 +274,13 @@ describe('getters (§5.2)', () => {
 
 describe('member type parameters (§8.1)', () => {
   it.each([
-    ['fn describe<S in Status>(s: S): s', `[(TypeParameter _ S ${named('Status')} [] _)]`],
+    [
+      'fn describe<S in Status>(s: S): s',
+      `[${typeBinder('S', condition(part('in', named('Status'))))}]`,
+    ],
     [
       'struct Entry<S, K in "a" | "b">:\n  key: K',
-      `[${typeParameter('S')} (TypeParameter _ K (UnionType [(LiteralType "a") (LiteralType "b")]) [] _)]`,
+      `[${typeBinder('S')} ${typeBinder('K', condition(part('in', '(UnionType [(LiteralType "a") (LiteralType "b")])')))}]`,
     ],
   ])('reads `name in Type` in %j', (text, parameters) => {
     expect(dumpClean('module', text)).toContain(parameters);
@@ -293,7 +299,7 @@ describe('member type parameters (§8.1)', () => {
 describe('member-bounded associated types (§8.2)', () => {
   it('reads `type Name in Type` in a trait', () => {
     expect(dumpClean('module', 'trait Waits:\n  type Mode in Persistence')).toContain(
-      `(RequiredAssociatedType Mode ${named('Persistence')} [])`,
+      `(RequiredAssociatedType ${typeBinder('Mode', condition(part('in', named('Persistence'))))})`,
     );
   });
 
@@ -315,12 +321,12 @@ describe('extern struct bodies (§17.2)', () => {
 describe('variance words', () => {
   it('reads `gives` and `takes` before a name or a pack', () => {
     expect(dumpClean('module', 'extern struct F<gives T, takes U, gives ...A>')).toContain(
-      '[(TypeParameter gives T _ [] _) (TypeParameter takes U _ [] _) (TypeParameter gives isPack A _ [] _)]',
+      '[(TypeBinder gives T _ _) (TypeBinder takes U _ _) (TypeBinder gives isPack A _ _)]',
     );
   });
 
   it('reads a parameter named `gives` as a name', () => {
-    expect(dumpClean('module', 'struct S<gives>')).toContain(`[${typeParameter('gives')}]`);
+    expect(dumpClean('module', 'struct S<gives>')).toContain(`[${typeBinder('gives')}]`);
   });
 
   it('reports two variance words once, over both', () => {
@@ -333,7 +339,7 @@ describe('variance words', () => {
 describe('type parameter packs', () => {
   it('reads `...A` as a pack, beside plain type parameters', () => {
     expect(dumpClean('module', 'fn logged<...A, R>(f: fn(...A) -> R): f')).toContain(
-      `[(TypeParameter _ isPack A _ [] _) ${typeParameter('R')}]`,
+      `[(TypeBinder _ isPack A _ _) ${typeBinder('R')}]`,
     );
   });
 });

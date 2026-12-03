@@ -13,17 +13,14 @@
  *   bound never derives a kind that may read the bound itself (`next: Self.Child`). No caller
  *   names the field's type in generic code, so a field holding data of another kind fails where
  *   its struct meets the constraint, naming the bound to widen.
- * - A struct constraint is a constraint, never a type, so the parser reads one only after `is`.
+ * - A struct constraint is a shape, never a type: braces are one only where `fieldsKindOf` says.
  *   One `[_]` entry at most is reported here, where the constraint is resolved.
  */
 
 import type { ModuleId } from '../../../program/module-ids.ts';
 import { isMissingName } from '../../../syntax/tree/node.ts';
-import type {
-  ConstraintNode,
-  FieldEntry,
-  StructConstraint,
-} from '../../../syntax/types/constraints.ts';
+import type { FieldEntry, FieldsNode } from '../../../syntax/types/conditions.ts';
+import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { inFieldOrder } from '../type/fields/field-order.ts';
@@ -34,6 +31,7 @@ import type {
 } from '../type/fields/struct-constraint-model.ts';
 import type { TraitBound } from '../type/index.ts';
 import { parameterType } from '../type/index.ts';
+import { writtenBounds, writtenEntryType, writtenShape } from '../written/written-conditions.ts';
 import { type ConstraintSite, resolveConstraint } from './constraints/index.ts';
 
 /**
@@ -43,17 +41,19 @@ import { type ConstraintSite, resolveConstraint } from './constraints/index.ts';
 export function resolveConstraintSet(
   checker: CheckerContext,
   module: ModuleId,
-  nodes: readonly ConstraintNode[],
+  nodes: readonly TypeNode[],
   selfOf: ConstraintSite['selfOf'] = parameterType,
 ): ConstraintSet {
   const traits: TraitBound[] = [];
   const structs: StructConstraintModel[] = [];
+  const tree = checker.inputs.treeOf(module);
   for (const node of nodes) {
-    if (node.kind === 'StructConstraint') {
-      structs.push(resolveStructConstraint(checker, module, node));
-    } else {
+    const shape = writtenShape(tree, node);
+    if (shape === undefined) {
       const trait = resolveConstraint(checker, module, node, { keyword: 'is', selfOf });
       traits.push(...(trait === undefined ? [] : [trait]));
+    } else {
+      structs.push(resolveStructConstraint(checker, module, shape));
     }
   }
   return { traits, structs };
@@ -62,9 +62,9 @@ export function resolveConstraintSet(
 export function resolveStructConstraint(
   checker: CheckerContext,
   module: ModuleId,
-  node: StructConstraint,
+  node: FieldsNode,
 ): StructConstraintModel {
-  const entries = node.entries.filter((entry) => entry.kind !== 'Invalid');
+  const entries = node.entries.filter((entry) => entry.kind === 'FieldEntry');
   const others = entries.filter((entry) => entry.field.kind === 'OtherFields');
   for (const extra of others.slice(1)) {
     checker.report(module, checkerDiagnostics.severalOtherFields(extra.field.span));
@@ -82,8 +82,12 @@ export function resolveStructConstraint(
 }
 
 function entryRule(checker: CheckerContext, module: ModuleId, entry: FieldEntry): EntryRule {
-  if (entry.kind === 'FieldTypeEntry') {
-    return { kind: 'type', type: checker.resolveType(module, entry.type) };
+  const type = writtenEntryType(entry);
+  if (type !== undefined) {
+    return { kind: 'type', type: checker.resolveType(module, type) };
   }
-  return { kind: 'meets', ...resolveConstraintSet(checker, module, entry.constraints) };
+  return {
+    kind: 'meets',
+    ...resolveConstraintSet(checker, module, writtenBounds(entry.condition)),
+  };
 }

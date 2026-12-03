@@ -24,13 +24,13 @@
  */
 
 import { namesTypeParameter } from '../../../../binder/entities/index.ts';
-import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
+import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';
 import type { Pattern } from '../../../../syntax/patterns/index.ts';
 import { parentOf } from '../../../../syntax/tree/traversal.ts';
+import type { FieldsNode } from '../../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
-import type { StructType } from '../../../../syntax/types/structs.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { KeySource } from '../../../surface/fields/checked-keys.ts';
@@ -40,6 +40,7 @@ import { typeKeys } from '../../identity/type-keys.ts';
 import { membersOf, type StructValueType, type Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
 import { errorType, isPrimitive } from '../../type/primitives.ts';
+import { writtenMemberOf } from '../../written/written-conditions.ts';
 
 /**
  * Whether `type` is a struct type (§8.1): a struct declaration's, not shared or extern, or an
@@ -116,9 +117,9 @@ export function withoutKeys(checker: CheckerContext, keys: Type, names: readonly
  * The keys of a mapped entry (§5.2): its parameter's `union`, less every name the braces `holding`
  * it give a field of their own.
  */
-function mappedKeys(checker: CheckerContext, holding: StructType, union: Type): Type {
-  const named = holding.fields.flatMap((field) =>
-    field.kind === 'FieldDeclaration' ? [field.name.text] : [],
+function mappedKeys(checker: CheckerContext, holding: FieldsNode, union: Type): Type {
+  const named = holding.entries.flatMap((entry) =>
+    entry.kind === 'FieldEntry' && entry.field.kind === 'Identifier' ? [entry.field.text] : [],
   );
   return withoutKeys(checker, union, named);
 }
@@ -133,14 +134,15 @@ function mappedKeys(checker: CheckerContext, holding: StructType, union: Type): 
  */
 export function declaredMemberUnionOf(
   checker: CheckerContext,
-  parameter: TypeParameter,
+  parameter: TypeBinder,
   resolve: (node: TypeNode) => Type = (node) =>
     checker.resolveType(checker.moduleOf(parameter), node),
 ): Type | undefined {
-  if (parameter.memberOf === undefined) {
+  const memberOf = writtenMemberOf(parameter);
+  if (memberOf === undefined) {
     return undefined;
   }
-  const union = resolve(parameter.memberOf);
+  const union = resolve(memberOf);
   if (namesOneType(union, checker)) {
     return errorType;
   }
@@ -148,7 +150,7 @@ export function declaredMemberUnionOf(
   const tree = checker.inputs.treeOf(module);
   const entry = parentOf(tree, parameter);
   const holding = entry?.kind === 'MappedField' ? parentOf(tree, entry) : undefined;
-  return holding?.kind === 'StructType' ? mappedKeys(checker, holding, union) : union;
+  return holding?.kind === 'Fields' ? mappedKeys(checker, holding, union) : union;
 }
 
 /**
@@ -200,7 +202,7 @@ export function keyOwnerOfValue(
 ): KeySource | undefined {
   const bare = unparenthesized(value);
   const entity = bare.kind === 'Identifier' ? context.entityOf(bare) : undefined;
-  const keys = namesTypeParameter(entity) ? entity.declaration.memberOf : undefined;
+  const keys = namesTypeParameter(entity) ? writtenMemberOf(entity.declaration) : undefined;
   if (keys !== undefined) {
     return context.resolveType(keys);
   }

@@ -10,8 +10,8 @@ import {
 } from '../../../../foundation/language/well-known/index.ts';
 import type { TypeEntity } from '../../../binder/entities/types.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
+import type { GenericDeclaration } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { GenericDeclaration } from '../../../syntax/declarations/type-parameters.ts';
 import type { Annotatable, Annotation } from '../../../syntax/items.ts';
 import type { Statement } from '../../../syntax/statements/index.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';

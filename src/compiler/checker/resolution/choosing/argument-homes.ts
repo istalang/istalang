@@ -3,7 +3,7 @@
 import type { NamedFunction } from '../../../binder/bindings.ts';
 import { namedFunctions } from '../../../binder/function-names.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
-import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { type ComputedType, isComputed } from '../../types/type/computed-types.ts';
 import { type Type, typeParameterOf } from '../../types/type/index.ts';
@@ -22,7 +22,7 @@ export type StaticTarget =
       readonly owner: StaticOwner;
       readonly module: ModuleId | undefined;
     }
-  | { readonly kind: 'constrained'; readonly on: TypeParameter | ComputedType };
+  | { readonly kind: 'constrained'; readonly on: TypeBinder | ComputedType };
 
 /** Which functions a lookup wants: those of one name, as a call's, or every one, as a listing's. */
 export type Wanted = { readonly kind: 'named'; readonly name: string } | { readonly kind: 'every' };

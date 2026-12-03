@@ -41,8 +41,7 @@ function syntaxStanding(parent: SyntaxNode, child: SyntaxNode): Standing {
     case 'Block':
       return 'lines';
     case 'BlockExpression':
-    case 'StructType':
-    case 'StructConstraint':
+    case 'Fields':
     case 'TemplateLiteral':
       return 'braces';
     case 'ArrayLiteral':

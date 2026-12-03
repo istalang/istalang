@@ -696,9 +696,9 @@ trait `Shape` becomes `Figure`.
 The plan (`docs/work/type-conditions/plan.md`, after approval) owns the phases; what the proposal
 fixes:
 
-- **One condition node and one binder node.** `TypeParameter` carries `memberOf`, `constraints` and
+- **One condition node and one binder node.** `TypeBinder` carries `memberOf`, `constraints` and
   `defaultType`; `RequiredAssociatedType` repeats two of them, and four parsers build
-  `TypeParameter` by hand with different subsets. One parse function reads Rule 2's condition,
+  `TypeBinder` by hand with different subsets. One parse function reads Rule 2's condition,
   bare or keyword, after every subject: a binder, `infer`, an entry's `:`, `case` and a pattern's
   type position. Braces and an indented block parse as one node; the binder gives it its kind from
   its nearest site, which `struct` overrides, so no later phase asks where braces stood. The type

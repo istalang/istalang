@@ -20,11 +20,9 @@
 
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { sameMembers } from '../../../../foundation/structures/equality.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
+import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import {
-  type TypeParameter,
-  typeParametersOf,
-} from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { FlowChecker } from '../../surface/body/checked-body.ts';
 import { instantiatingTypesOf } from '../../surface/calls/call-walks.ts';
@@ -72,12 +70,12 @@ export function opaqueParametersQuery(
     name: 'opaque parameters',
     compute: (declaration: FunctionDeclaration) =>
       mocked().has(declaration)
-        ? new Set<TypeParameter>()
+        ? new Set<TypeBinder>()
         : opaqueParametersOf(checker, declaration, query),
     equal: sameMembers,
-    cyclic: { standIn: () => new Set<TypeParameter>() },
+    cyclic: { standIn: () => new Set<TypeBinder>() },
   });
-  const query = (declaration: FunctionDeclaration): ReadonlySet<TypeParameter> =>
+  const query = (declaration: FunctionDeclaration): ReadonlySet<TypeBinder> =>
     table.get(declaration);
   return query;
 }
@@ -89,8 +87,8 @@ export function opaqueParametersQuery(
 function opaqueParametersOf(
   checker: Reader,
   declaration: FunctionDeclaration,
-  opaqueOf: (callee: FunctionDeclaration) => ReadonlySet<TypeParameter>,
-): ReadonlySet<TypeParameter> {
+  opaqueOf: (callee: FunctionDeclaration) => ReadonlySet<TypeBinder>,
+): ReadonlySet<TypeBinder> {
   const own = typeParametersOf(declaration.typeParameters);
   if (own.length === 0 || (declaration.isExtern && !isParametric(checker, declaration))) {
     return new Set();
@@ -112,7 +110,7 @@ function isParametric(checker: Reader, declaration: FunctionDeclaration): boolea
 class Uses {
   readonly #checker: Reader;
   readonly #declaration: FunctionDeclaration;
-  readonly #opaqueOf: (callee: FunctionDeclaration) => ReadonlySet<TypeParameter>;
+  readonly #opaqueOf: (callee: FunctionDeclaration) => ReadonlySet<TypeBinder>;
   /** What every parameter is read against, found once: the signature's types, flows and calls. */
   #signature: readonly Type[] | undefined;
   #codeFlows: readonly FlowFunction[] | undefined;
@@ -121,7 +119,7 @@ class Uses {
   constructor(
     checker: Reader,
     declaration: FunctionDeclaration,
-    opaqueOf: (callee: FunctionDeclaration) => ReadonlySet<TypeParameter>,
+    opaqueOf: (callee: FunctionDeclaration) => ReadonlySet<TypeBinder>,
   ) {
     this.#checker = checker;
     this.#declaration = declaration;
@@ -129,7 +127,7 @@ class Uses {
   }
 
   /** Whether the code uses `parameter` only opaquely. */
-  opaque(parameter: TypeParameter): boolean {
+  opaque(parameter: TypeBinder): boolean {
     const checker = this.#checker;
     const declaration = this.#declaration;
     this.#signature ??= [
@@ -170,7 +168,7 @@ class Uses {
   }
 
   /** Whether `call` keeps `parameter` opaque: a function's own parameter is given it, opaque. */
-  #callOpaque(call: ResolvedCall, parameter: TypeParameter): boolean {
+  #callOpaque(call: ResolvedCall, parameter: TypeBinder): boolean {
     if (call.kind === 'requirement') {
       return !instantiatingTypesOf(call).some((type) => names(type, parameter));
     }

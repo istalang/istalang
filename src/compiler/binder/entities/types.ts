@@ -7,10 +7,12 @@
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
-import type {
-  AssociatedType,
-  RequiredAssociatedType,
+import {
+  type AssociatedType,
+  nameDeclaredBy,
+  type RequiredAssociatedType,
 } from '../../syntax/declarations/associated-types.ts';
+import type { TypeBinder } from '../../syntax/declarations/binders.ts';
 import type {
   ExternStructDeclaration,
   SharedStructDeclaration,
@@ -22,7 +24,6 @@ import type {
   TypeAliasDeclaration,
   Variant,
 } from '../../syntax/declarations/type-declarations.ts';
-import type { TypeParameter } from '../../syntax/declarations/type-parameters.ts';
 
 type TypeDeclaration =
   | AssociatedType
@@ -33,7 +34,7 @@ type TypeDeclaration =
   | EnumDeclaration
   | TraitDeclaration
   | TypeAliasDeclaration
-  | TypeParameter;
+  | TypeBinder;
 
 export interface TypeEntity {
   readonly kind: 'type';
@@ -48,7 +49,10 @@ export function typeEntity(module: ModuleId, declaration: TypeDeclaration): Type
 
 /** The entity binding made for `declaration`, which a program's bindings declared. */
 export function boundTypeEntity(declaration: TypeDeclaration): TypeEntity {
-  return types.get(declaration) ?? unreachable(`No bindings declared ${declaration.name.text}.`);
+  return (
+    types.get(declaration) ??
+    unreachable(`No bindings declared ${nameDeclaredBy(declaration).text}.`)
+  );
 }
 
 const types = new WeakMap<TypeDeclaration, TypeEntity>();

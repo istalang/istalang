@@ -14,16 +14,15 @@
  */
 
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
-import {
-  type TypeParameter,
-  typeParametersOf,
-} from '../../../syntax/declarations/type-parameters.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
+import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { standsForOneMember } from '../../types/fitting/member-arguments.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { foldValue, laidOutView } from '../../types/properties/value-walk.ts';
 import type { NominalType, ParameterKey, Type } from '../../types/type/index.ts';
 import { wellKnownArguments } from '../../types/type/well-known.ts';
+import { writtenBounds } from '../../types/written/written-conditions.ts';
 
 export type TypeReader = Pick<
   CheckerContext,
@@ -35,7 +34,7 @@ export type TypeReader = Pick<
  * reads (types/properties/value-walk.ts `laidOutView`): a type reached again inside its own layout
  * adds nothing to what the walk so far finds.
  */
-export function opaquelyNamed(checker: TypeReader, type: Type, parameter: TypeParameter): boolean {
+export function opaquelyNamed(checker: TypeReader, type: Type, parameter: TypeBinder): boolean {
   return foldValue<boolean>(laidOutView(checker), type, {
     again: () => true,
     own: (part) => !names(part, parameter) || namesOpaquely(checker, part, parameter),
@@ -49,7 +48,7 @@ export function opaquelyNamed(checker: TypeReader, type: Type, parameter: TypePa
  * Whether `part`, which names `parameter`, names it opaquely itself, apart from the parts its
  * layout reads (the banner).
  */
-function namesOpaquely(checker: TypeReader, part: Type, parameter: TypeParameter): boolean {
+function namesOpaquely(checker: TypeReader, part: Type, parameter: TypeBinder): boolean {
   switch (part.kind) {
     case 'parameter':
       return part.declaration === parameter && part.memberOf === undefined;
@@ -71,7 +70,7 @@ function namesOpaquely(checker: TypeReader, part: Type, parameter: TypeParameter
 }
 
 /** Whether `type` names `parameter` in an argument its declared parameter constrains. */
-function atConstrained(checker: TypeReader, type: NominalType, parameter: TypeParameter): boolean {
+function atConstrained(checker: TypeReader, type: NominalType, parameter: TypeBinder): boolean {
   const declared = typeParametersOf(type.entity.declaration.typeParameters);
   return type.arguments.some((argument, position) => {
     const given = declared[position];
@@ -87,13 +86,13 @@ function atConstrained(checker: TypeReader, type: NominalType, parameter: TypePa
  */
 export function isConstrained(
   checker: Pick<CheckerContext, 'constraintsOf' | 'memberUnionOf'>,
-  own: readonly TypeParameter[],
-  parameter: TypeParameter,
+  own: readonly TypeBinder[],
+  parameter: TypeBinder,
 ): boolean {
   return (
     parameter.isPack ||
     standsForOneMember(parameter, checker) ||
-    parameter.constraints.length > 0 ||
+    writtenBounds(parameter.condition).length > 0 ||
     own.some((other) =>
       checker
         .constraintsOf(other)

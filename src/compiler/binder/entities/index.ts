@@ -18,11 +18,11 @@
 import type { Convention } from '../../../foundation/language/names/naming.ts';
 import type { PrimitiveName } from '../../../foundation/language/primitives.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
+import type { TypeBinder } from '../../syntax/declarations/binders.ts';
 import type {
   EnumDeclaration,
   TraitDeclaration,
 } from '../../syntax/declarations/type-declarations.ts';
-import type { TypeParameter } from '../../syntax/declarations/type-parameters.ts';
 import type { FunctionsEntity } from './functions.ts';
 import type { NamespaceEntity } from './namespaces.ts';
 import type { SelfEntity, TypeEntity, VariantEntity, VariantsEntity } from './types.ts';
@@ -95,8 +95,8 @@ export function namesTrait(
 /** Whether `entity` is a type parameter (§8.1). */
 export function namesTypeParameter(
   entity: Entity | undefined,
-): entity is TypeEntity & { readonly declaration: TypeParameter } {
-  return entity?.kind === 'type' && entity.declaration.kind === 'TypeParameter';
+): entity is TypeEntity & { readonly declaration: TypeBinder } {
+  return entity?.kind === 'type' && entity.declaration.kind === 'TypeBinder';
 }
 
 /**

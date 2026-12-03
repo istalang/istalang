@@ -66,12 +66,12 @@ function parseForAfter(
 ): For | FieldLoop {
   parser.cursor.advance();
   const targets = parseTargets(parser);
-  parser.expect('in');
   if (atFieldLoopSource(parser)) {
     const header = parseFieldLoopHeaderAfter(parser, start, targets);
     const body = parseHeaderBody(parser, start);
     return { kind: 'FieldLoop', span: parser.spanFrom(start), label, header, body };
   }
+  parser.expect('in');
   const iterable = parser.expression();
   const body = parseConditionBody(parser, start, iterable);
   return { kind: 'For', span: parser.spanFrom(start), label, targets, iterable, body };

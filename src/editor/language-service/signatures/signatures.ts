@@ -19,12 +19,12 @@ import {
 import { outcomeOf } from '../../../compiler/checker/types/type/functions/futures.ts';
 import type { FunctionType } from '../../../compiler/checker/types/type/index.ts';
 import { programModule } from '../../../compiler/program/modules.ts';
+import { typeParametersOf } from '../../../compiler/syntax/declarations/binders.ts';
 import { declaredFunctionName } from '../../../compiler/syntax/declarations/field-defaults.ts';
 import {
   type FunctionDeclaration,
   functionWords,
 } from '../../../compiler/syntax/declarations/functions.ts';
-import { typeParametersOf } from '../../../compiler/syntax/declarations/type-parameters.ts';
 import { patternNamedType } from '../../../compiler/syntax/expressions/closures/parameters.ts';
 import type { Pattern } from '../../../compiler/syntax/patterns/index.ts';
 import { modifiersText } from '../../../compiler/syntax/tokens/words/modifiers.ts';

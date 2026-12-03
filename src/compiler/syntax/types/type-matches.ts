@@ -9,7 +9,7 @@ import type { WildcardPattern } from '../patterns/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../tree/index.ts';
 import type { Invalid, NodeOf } from '../tree/node.ts';
 import { fieldChildrenOf, parentOf } from '../tree/traversal.ts';
-import type { StructConstraint } from './constraints.ts';
+import type { ConditionNode } from './conditions.ts';
 import type { InferType, TypeNode } from './index.ts';
 
 /** The `infer` types `node` holds, at any depth, in the order written. */
@@ -49,12 +49,9 @@ export interface TypeMatch extends NodeOf<'TypeMatch'> {
 
 /**
  * `case Field<infer T>: T`: what the subject must be, and the type the case gives. A pattern is a
- * type, which may hold `infer`, a struct constraint (`case struct { id: infer K }:`), or `_`.
+ * condition, which may hold `infer` and a shape (`case struct { id: infer K }:`), or `_`.
  */
 export interface TypeCase extends NodeOf<'TypeCase'> {
-  readonly pattern: CasePattern;
+  readonly pattern: ConditionNode | WildcardPattern;
   readonly type: TypeNode;
 }
-
-/** What a type `match` case matches: a type's form, a struct constraint, or any type (`_`). */
-export type CasePattern = TypeNode | StructConstraint | WildcardPattern;

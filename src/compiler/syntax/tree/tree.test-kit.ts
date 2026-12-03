@@ -42,9 +42,6 @@ function dumpField(
   if (typeof value === 'boolean') {
     return value ? name : undefined;
   }
-  if (Array.isArray(value)) {
-    return `[${value.map((each) => dumpValue(tree, each, view)).join(' ')}]`;
-  }
   if (name === 'qualifiers') {
     return wordsOf(value as FunctionQualifiers);
   }
@@ -57,7 +54,11 @@ function wordsOf(qualifiers: FunctionQualifiers): string | undefined {
   return words.length === 0 ? undefined : words.join(' ');
 }
 
+/** A field's value: a node, a list of values, a list of lists among them, or a plain value. */
 function dumpValue(tree: TreeBodies, value: unknown, view: NodeView): string {
+  if (Array.isArray(value)) {
+    return `[${value.map((each) => dumpValue(tree, each, view)).join(' ')}]`;
+  }
   return isNode(value) ? dumpViewed(tree, value, view) : String(value);
 }
 

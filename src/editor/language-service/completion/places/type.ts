@@ -57,9 +57,8 @@ function isDeclared(entity: Entity, kind: SyntaxNode['kind']): boolean {
 }
 
 /**
- * Whether the written type is a bound or follows `any`: its node's holder an `any`, or what holds
- * constraints after `is`, a type parameter, an associated type's requirement or a struct
- * constraint's entry, with the type among them.
+ * Whether the written type is a bound or follows `any`: its node's holder an `any`, or a condition's
+ * part written after `is`, whatever declares the condition.
  */
 function asksForTrait(chain: readonly SyntaxNode[]): boolean {
   const written = chain.at(-2);
@@ -67,14 +66,8 @@ function asksForTrait(chain: readonly SyntaxNode[]): boolean {
   if (written === undefined || holder === undefined) {
     return false;
   }
-  if (holder.kind === 'AnyType') {
-    return true;
-  }
-  const constraints: readonly SyntaxNode[] | undefined =
-    holder.kind === 'TypeParameter' ||
-    holder.kind === 'RequiredAssociatedType' ||
-    holder.kind === 'FieldConstraintEntry'
-      ? holder.constraints
-      : undefined;
-  return constraints?.includes(written) === true;
+  return (
+    holder.kind === 'AnyType' ||
+    (holder.kind === 'ConditionPart' && holder.relation === 'extends' && holder.operand === written)
+  );
 }

@@ -13,10 +13,7 @@
 
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
-import {
-  type GenericDeclaration,
-  typeParametersOf,
-} from '../../syntax/declarations/type-parameters.ts';
+import { type GenericDeclaration, typeParametersOf } from '../../syntax/declarations/binders.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { Type } from '../types/type/index.ts';
 

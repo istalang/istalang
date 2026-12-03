@@ -8,8 +8,8 @@
  * witness.
  */
 
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { traitAsAny } from '../../types/parts/substitution.ts';
 import {
@@ -35,11 +35,11 @@ import {
  */
 export function requirementsOn(
   checker: CheckerContext,
-  on: TypeParameter | AnyType | ComputedType | MeetType,
+  on: TypeBinder | AnyType | ComputedType | MeetType,
 ): readonly Requirement[] {
-  const type = on.kind === 'TypeParameter' ? parameterType(on) : on;
+  const type = on.kind === 'TypeBinder' ? parameterType(on) : on;
   return knownConstraints(checker, type).flatMap((constraint) => {
-    if (on.kind !== 'TypeParameter' && on.kind !== 'any' && on.kind !== 'meet') {
+    if (on.kind !== 'TypeBinder' && on.kind !== 'any' && on.kind !== 'meet') {
       return requiredFunctions(constraint.trait).map((declaration, member) =>
         computedRequirement(constraint, on, { declaration, member }),
       );
@@ -60,10 +60,10 @@ export function requirementsOn(
 
 /** The functions `constraint` requires of `on`, a type parameter or an `any` type it bounds. */
 export function constraintRequirements(
-  on: TypeParameter | AnyType,
+  on: TypeBinder | AnyType,
   constraint: TraitBound,
 ): readonly Requirement[] {
-  const type = on.kind === 'TypeParameter' ? parameterType(on) : on;
+  const type = on.kind === 'TypeBinder' ? parameterType(on) : on;
   const substitution = constraintSubstitution(constraint, type);
   return requiredFunctions(constraint.trait).map((declaration, member) => ({
     declaration,

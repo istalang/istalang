@@ -118,12 +118,12 @@ function toMapItem(item: CollectionItem | Invalid): MapLiteral['entries'][number
 function parseComprehension(parser: Parser): ComprehensionParts {
   const { start } = parser.cursor.advance().span;
   const targets = parseTargets(parser);
-  parser.expect('in');
   if (atFieldLoopSource(parser)) {
     const header = parseFieldLoopHeaderAfter(parser, start, targets);
     parser.expect(':');
     return { header, body: parser.expression() };
   }
+  parser.expect('in');
   const iterable = parser.cursor.beforeClause('if', () => parser.expression());
   const condition = parser.cursor.eat('if') === undefined ? undefined : parser.expression();
   parser.expect(':');

@@ -13,6 +13,7 @@ import type {
   AssociatedType,
   RequiredAssociatedType,
 } from '../../../syntax/declarations/associated-types.ts';
+import { nameDeclaredBy } from '../../../syntax/declarations/associated-types.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import { aliasedAs } from '../type/alias-uses.ts';
@@ -82,5 +83,5 @@ function associatedDeclarationOf(
   of: Type,
   name: string,
 ): AssociatedType | RequiredAssociatedType | undefined {
-  return associatedDeclarationsOn(checker, of).find((each) => each.name.text === name);
+  return associatedDeclarationsOn(checker, of).find((each) => nameDeclaredBy(each).text === name);
 }

@@ -6,7 +6,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { handMadeSpan } from '../../../syntax/tree/tree.test-kit.ts';
 import { matchFunctionParts, pairedParts } from '../fitting/fit/paired-parts.ts';
 import { sameNormalForm } from '../identity/identity.ts';
@@ -22,14 +22,13 @@ import { noProgramRules } from './type-rules.test-kit.ts';
 const span = handMadeSpan(0);
 
 /** A pack type parameter, `...A`. */
-const packDeclaration: TypeParameter = {
-  kind: 'TypeParameter',
+const packDeclaration: TypeBinder = {
+  kind: 'TypeBinder',
   span,
   variance: undefined,
   isPack: true,
   name: { kind: 'Identifier', span, text: 'A' },
-  memberOf: undefined,
-  constraints: [],
+  condition: undefined,
   defaultType: undefined,
 };
 const pack = { kind: 'parameter', declaration: packDeclaration } as const;

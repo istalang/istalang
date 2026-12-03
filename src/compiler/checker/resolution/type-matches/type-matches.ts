@@ -48,8 +48,8 @@ import type { EntryTable } from '../../../../foundation/structures/memo/entries/
 import { withPushed } from '../../../../foundation/structures/stack.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { AliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
+import type { FieldsNode } from '../../../syntax/types/conditions.ts';
 import { unparenthesizedType } from '../../../syntax/types/readings.ts';
-import type { StructType } from '../../../syntax/types/structs.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { recursiveOf } from '../../types/algebra/recursion/index.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';
@@ -95,7 +95,7 @@ const deepestReduction = 256;
  * would be itself, no type.
  */
 type RecursionVerdict =
-  | { readonly kind: 'recursive'; readonly origin: StructType; readonly use: MatchUse }
+  | { readonly kind: 'recursive'; readonly origin: FieldsNode; readonly use: MatchUse }
   | { readonly kind: 'itself' };
 
 /** The verdicts finding a use's recursion reached, by type key. */
@@ -276,7 +276,7 @@ export class TypeMatchReductions {
   }
 
   /** The struct type the case `use` picks writes, when it writes one and no union distributes. */
-  #structCaseOf({ declaration, typeArguments }: MatchUse): StructType | undefined {
+  #structCaseOf({ declaration, typeArguments }: MatchUse): FieldsNode | undefined {
     const checker = this.#checker;
     const form = checker.typeMatches.typeMatchOf(declaration);
     if (form === undefined) {
@@ -296,7 +296,7 @@ export class TypeMatchReductions {
       ),
     );
     const written = picked === undefined ? undefined : unparenthesizedType(picked.node.type);
-    return subject.kind !== 'union' && written?.kind === 'StructType' ? written : undefined;
+    return subject.kind !== 'union' && written?.kind === 'Fields' ? written : undefined;
   }
 
   #reduced({ declaration, typeArguments }: MatchUse): Type {

@@ -90,7 +90,7 @@ const covers: Handlers<Covering, TypeNode, [Type], Covered> = {
   Missing: tested,
   Invalid: tested,
   FunctionType: refused,
-  StructType: refused,
+  Fields: refused,
   ReferenceType: refused,
   MeetType: refused,
   DifferenceType: refused,

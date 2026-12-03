@@ -9,25 +9,37 @@
  * parameter, `K in keyof(S)`, as a mapped entry's is: its one target is its name.
  */
 
-import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { FieldHeader, FieldLoopHeader } from '../../../syntax/expressions/collections.ts';
 import type { Pattern } from '../../../syntax/patterns/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
+import { partsOf } from '../../../syntax/types/conditions.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import type { Parser } from '../../parser.ts';
+import { type BinderSite, parseTypeBinder } from './types/conditions.ts';
 
-/** Whether a field loop's header goes on after `in`: at its `...` or its `keyof`. */
-export function atFieldLoopSource(parser: Parser): boolean {
-  return parser.cursor.at('...') || parser.cursor.at('keyof');
+/**
+ * What follows a loop's `in`, at it; a missing `in` is looked past, so it is reported as one,
+ * whatever loop follows.
+ */
+function sourceKind(parser: Parser): string {
+  const { cursor } = parser;
+  return cursor.at('in') ? cursor.kindAt(1) : cursor.kind;
 }
 
-/** A field loop's header from what follows `in`, the targets before it parsed. */
+/** Whether a field loop's header goes on at its `in`: before a `...` or a `keyof`. */
+export function atFieldLoopSource(parser: Parser): boolean {
+  const kind = sourceKind(parser);
+  return kind === '...' || kind === 'keyof';
+}
+
+/** A field loop's header from its `in`, the targets before it parsed. */
 export function parseFieldLoopHeaderAfter(
   parser: Parser,
   start: number,
   targets: readonly Pattern[],
 ): FieldLoopHeader {
-  return parser.cursor.at('keyof')
+  return sourceKind(parser) === 'keyof'
     ? parseKeysHeader(parser, targets)
     : parseFieldsHeader(parser, start, targets);
 }
@@ -49,7 +61,7 @@ function refuseCondition(parser: Parser): void {
  * hold.
  */
 export function fieldLoopKeyName(header: FieldLoopHeader): string | undefined {
-  return header.kind === 'TypeParameter' ? header.name.text : plainName(header.key)?.text;
+  return header.kind === 'TypeBinder' ? header.name.text : plainName(header.key)?.text;
 }
 
 /**
@@ -62,6 +74,7 @@ function parseFieldsHeader(
   start: number,
   targets: readonly Pattern[],
 ): FieldHeader {
+  parser.expect('in');
   parser.expect('...');
   const subject = parser.expression();
   const span = parser.spanFrom(start);
@@ -89,7 +102,7 @@ function parseFieldsHeader(
  * targets are reported, a missing one already was, and the key then has no name, so nothing after
  * the parser reports it again.
  */
-function parseKeysHeader(parser: Parser, targets: readonly Pattern[]): TypeParameter {
+function parseKeysHeader(parser: Parser, targets: readonly Pattern[]): TypeBinder {
   const [first] = targets;
   const written = targets.length === 1 && first !== undefined ? plainName(first) : undefined;
   const at = first?.span ?? parser.placeholder().span;
@@ -108,23 +121,17 @@ function parseKeysHeader(parser: Parser, targets: readonly Pattern[]): TypeParam
     span: { ...at, to: at.from },
     text: '',
   };
-  const memberOf = parser.type();
-  if (memberOf.kind !== 'KeyofType') {
-    parser.report(parserDiagnostics.typeLoopKeys(parser.textSpanOf(memberOf.span)));
+  const key = parseTypeBinder(parser, loopKey, name);
+  const [keys] = partsOf(key.condition);
+  if (keys !== undefined && keys.operand.kind !== 'KeyofType') {
+    parser.report(parserDiagnostics.typeLoopKeys(parser.textSpanOf(keys.operand.span)));
   }
-  const span = parser.spanFrom(parser.startOf(first ?? memberOf));
   refuseCondition(parser);
-  return {
-    kind: 'TypeParameter',
-    variance: undefined,
-    span,
-    isPack: false,
-    name,
-    memberOf,
-    constraints: [],
-    defaultType: undefined,
-  };
+  return key;
 }
+
+/** A loop's key over a type's keys: a member type binder of `keyof(S)` (§8.1). */
+const loopKey: BinderSite = { named: "the loop's key", isParameter: false, spelling: 'member' };
 
 /** The one name `target` is, written plainly; undefined for any other target. */
 function plainName(target: Pattern): Identifier | undefined {

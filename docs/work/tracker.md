@@ -183,6 +183,7 @@ DRY, double standards, cohesion, layering, dead or misplaced code.
 | Q175 | `InferenceSite.isAgreeing` is a boolean selecting a `VariableSite` kind; pass the site kind instead. | easy | none | exit-outcomes 2026-12-03 phase 1 |
 | Q176 | Lazy separation (lifetimes) is whole-body: `mixed(a, b, f, shelf, y)` doing `a() + b()` then a stale re-read through `f` requires the a/b pair's separation too. Next: re-analyse per unknown call; real fix: separation provenance on facts. | medium | none | exit-outcomes 2026-12-03 phase 3c |
 | Q177 | 5725 (a call relying on separation) names neither of the two parameters nor the place that relies on them; its only related location is the callee. Naming the parameters (`Requirement.holder`/`value`) is cheap; the relying site needs provenance (Q176). | easy | none | exit-outcomes 2026-12-03 phase 3c |
+| Q178 | Conditions keep per-site spellings: `ConditionSpelling` (`binder`/`bounds`/`member`/`entry`/`bare`) and two entry parsers for one `FieldsNode` (`parseShapeEntry` with the `entry` spelling in `parts/types/conditions.ts`, `parseTypeField`/`parseFieldTypeAfter` in `parts/types/structs.ts`), so `name: T` is read twice. Collapse when old spellings go: `ConditionSpelling` deleted, one entry parser. | medium | type-conditions phase 5 | type-conditions phase 1 review 2026-12-03 |
 
 ### Behaviour and correctness (B)
 

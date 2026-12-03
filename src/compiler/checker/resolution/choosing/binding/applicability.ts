@@ -248,11 +248,11 @@ function judgedArgument(
   const { waits } = inference;
   const fits = matchArgumentType(slot, argument, matching);
   const conflict = addedBy(inference.conflicts, conflicts);
-  if (conflict?.kind === 'TypeParameter') {
+  if (conflict?.kind === 'TypeBinder') {
     return { kind: 'conflict', parameter: conflict };
   }
   const several = addedBy(inference.severalMembers, severalMembers);
-  if (several !== undefined && several[0].kind === 'TypeParameter') {
+  if (several !== undefined && several[0].kind === 'TypeBinder') {
     return { kind: 'severalMembers', index, parameter: several[0], found: several[1] };
   }
   if (!fits) {

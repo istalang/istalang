@@ -20,10 +20,10 @@ import type { BlockParameter } from '../binder/entities/implicit-parameters.ts';
 import type { Entity } from '../binder/entities/index.ts';
 import type { ModuleId } from '../program/module-ids.ts';
 import type { Program } from '../program/program.ts';
+import type { TypeBinder } from '../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import type { ContextConstantDeclaration, Declaration } from '../syntax/declarations/index.ts';
 import type { AliasDeclaration } from '../syntax/declarations/type-declarations.ts';
-import type { TypeParameter } from '../syntax/declarations/type-parameters.ts';
 import type { Parameter } from '../syntax/expressions/closures/parameters.ts';
 import type { Block, VariableDeclaration } from '../syntax/statements/index.ts';
 import type { Identifier } from '../syntax/tree/node.ts';
@@ -100,7 +100,7 @@ export interface Checker {
   /** Every diagnostic of checking `module`, which checks all of its declarations. */
   readonly diagnosticsOf: (module: ModuleId) => readonly Diagnostic<Span, ModuleId>[];
   /** The module declaring `declaration`: whose item it is, or whose tree holds a local one. */
-  readonly moduleOf: (declaration: Declaration | VariableDeclaration | TypeParameter) => ModuleId;
+  readonly moduleOf: (declaration: Declaration | VariableDeclaration | TypeBinder) => ModuleId;
   /** Whether the toolchain ships `module` (§19.2); false for none. */
   readonly isStd: (module: ModuleId | undefined) => boolean;
   /** The sole executable declaration named by a validated @AliasFor header (§5.5). */
@@ -211,7 +211,7 @@ export interface Checker {
   /** The type an alias stands for, its own type parameters left open (§4.6). */
   readonly aliasedType: (alias: AliasDeclaration) => Type;
   /** A type parameter's default, resolved where it is written, the parameters before it open. */
-  readonly defaultTypeOf: (parameter: TypeParameter) => Type;
+  readonly defaultTypeOf: (parameter: TypeBinder) => Type;
   /** The kind of a function's code (§9.1; types/marks/function-kinds.ts). */
   readonly kindOf: (declaration: FunctionDeclaration) => Type;
   /**
@@ -223,7 +223,7 @@ export interface Checker {
    * The type parameters of a function its code uses only opaquely, at which lowering compiles one
    * instance per representation of their arguments (rules/parametricity/).
    */
-  readonly opaqueParametersOf: (declaration: FunctionDeclaration) => ReadonlySet<TypeParameter>;
+  readonly opaqueParametersOf: (declaration: FunctionDeclaration) => ReadonlySet<TypeBinder>;
   /**
    * The functions the program's test modules mock (§18), whose instances are never shared across
    * types (rules/testing.ts).

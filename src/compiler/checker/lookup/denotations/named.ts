@@ -14,9 +14,9 @@ import {
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import { declarationOrigins, namedFunctions } from '../../../binder/function-names.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
+import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import { constructedVariant } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import { typeParametersOf } from '../../../syntax/declarations/type-parameters.ts';
 import { exactDecimalText } from '../../../syntax/expressions/literals/numbers.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';

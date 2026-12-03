@@ -19,11 +19,9 @@
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
+import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import {
-  type TypeParameter,
-  typeParametersOf,
-} from '../../../syntax/declarations/type-parameters.ts';
 import type { Checker } from '../../check.ts';
 import { sameConstraint } from '../../types/identity/identity.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
@@ -210,7 +208,7 @@ function ownWitness(
  * function's.
  */
 function givenWitness(
-  { on, constraint, member }: ConstraintRequirement & { readonly on: TypeParameter },
+  { on, constraint, member }: ConstraintRequirement & { readonly on: TypeBinder },
   within: Closing,
   program: Closer,
 ): ResolvedCall | undefined {

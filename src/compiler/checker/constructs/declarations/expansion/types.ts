@@ -32,12 +32,12 @@ import {
 } from '../../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
+import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import {
   type FieldedDeclaration,
   writtenFieldGroups,
 } from '../../../../syntax/declarations/field-defaults.ts';
-import type { DeclaredField, Field } from '../../../../syntax/declarations/fields.ts';
-import { typeParametersOf } from '../../../../syntax/declarations/type-parameters.ts';
+import type { DeclaredField, DeclaringField } from '../../../../syntax/declarations/fields.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { FieldMember, ParameterKey, Type } from '../../../types/type/index.ts';
@@ -129,7 +129,7 @@ export class TypeExpansion {
    * Whether `field` of `declaration` is cut from the graph, which reports it once; while defaults
    * are checked or a cut walks, whether the defaults checked already cut a field typed by its own.
    */
-  isEndless(declaration: FieldedDeclaration, field: Field): boolean {
+  isEndless(declaration: FieldedDeclaration, field: DeclaringField): boolean {
     if (field.kind !== 'DeclaredField') {
       return false;
     }

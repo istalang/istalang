@@ -10,6 +10,7 @@
 
 import { builders } from 'prettier/doc';
 import { membersAsWritten } from '../compiler/syntax/declarations/associated-types.ts';
+import type { TypeParameters } from '../compiler/syntax/declarations/binders.ts';
 import {
   type FunctionDeclaration,
   functionWords,
@@ -24,7 +25,6 @@ import type {
   ImportItem,
   ModuleDirective,
 } from '../compiler/syntax/declarations/module-directives.ts';
-import type { TypeParameters } from '../compiler/syntax/declarations/type-parameters.ts';
 import type { Annotation } from '../compiler/syntax/items.ts';
 import { modifiersAroundMark, modifiersText } from '../compiler/syntax/tokens/words/modifiers.ts';
 import { bodyOf, type SyntaxNode } from '../compiler/syntax/tree/index.ts';
@@ -37,7 +37,6 @@ import { bracedOrIndented, compactGroup } from './layout/compact.ts';
 import { itemLines, keepsItsLines, spacedDeclaration } from './layout/item-lines.ts';
 import { angled, bracketed } from './layout/lists.ts';
 import type { Printer, Printers } from './printer.ts';
-import { constraintsAfterIs } from './types.ts';
 
 const { hardline, join } = builders;
 
@@ -48,6 +47,26 @@ type DeclarationKind =
     >
   | Module
   | Annotation;
+
+/**
+ * `struct Name<T>` and its members: what a declaration with members prints, its `head` the words
+ * before its name.
+ */
+function typeDeclarationDoc(
+  printer: Printer,
+  node: Extract<DeclarationKind, { readonly typeParameters: TypeParameters }> & Documented,
+  head: string,
+  items: readonly SyntaxNode[],
+): builders.Doc {
+  return spacedDeclaration(
+    node,
+    annotated(printer, node, [
+      head,
+      named(printer, node.name, node.typeParameters),
+      members(printer, node, items),
+    ]),
+  );
+}
 
 /** `name<T, U>`: what every named declaration starts with. */
 function named(printer: Printer, name: Identifier, parameters: TypeParameters): builders.Doc {
@@ -124,32 +143,15 @@ export const declarationPrinters: Printers<DeclarationKind> = {
   FunctionDeclaration: (printer, node) =>
     spacedDeclaration(node, annotated(printer, node, functionDoc(printer, node))),
   StructDeclaration: (printer, node) =>
-    spacedDeclaration(
-      node,
-      annotated(printer, node, [
-        'struct ',
-        named(printer, node.name, node.typeParameters),
-        members(printer, node, membersAsWritten(node)),
-      ]),
-    ),
+    typeDeclarationDoc(printer, node, 'struct ', membersAsWritten(node)),
   SharedStructDeclaration: (printer, node) =>
-    spacedDeclaration(
-      node,
-      annotated(printer, node, [
-        'shared struct ',
-        named(printer, node.name, node.typeParameters),
-        members(printer, node, membersAsWritten(node)),
-      ]),
-    ),
+    typeDeclarationDoc(printer, node, 'shared struct ', membersAsWritten(node)),
   ExternStructDeclaration: (printer, node) =>
-    spacedDeclaration(
+    typeDeclarationDoc(
+      printer,
       node,
-      annotated(printer, node, [
-        modifiersText({ extern: 'extern', handle: node.handle }),
-        'struct ',
-        named(printer, node.name, node.typeParameters),
-        members(printer, node, membersAsWritten(node)),
-      ]),
+      `${modifiersText({ extern: 'extern', handle: node.handle })}struct `,
+      membersAsWritten(node),
     ),
   ExternConstantDeclaration: (printer, node) =>
     annotated(printer, node, ['extern ', printer.print(node.name), ': ', printer.print(node.type)]),
@@ -162,23 +164,11 @@ export const declarationPrinters: Printers<DeclarationKind> = {
       opened(printer, '=', node.initializer),
     ]),
   EnumDeclaration: (printer, node) =>
-    spacedDeclaration(
-      node,
-      annotated(printer, node, [
-        'enum ',
-        named(printer, node.name, node.typeParameters),
-        members(printer, node, membersAsWritten(node)),
-      ]),
-    ),
+    typeDeclarationDoc(printer, node, 'enum ', membersAsWritten(node)),
   AssociatedType: (printer, node) =>
     annotated(printer, node, ['type ', printer.print(node.name), ' = ', printer.print(node.type)]),
   RequiredAssociatedType: (printer, node) =>
-    annotated(printer, node, [
-      'type ',
-      printer.print(node.name),
-      node.memberOf === undefined ? '' : [' in ', printer.print(node.memberOf)],
-      constraintsAfterIs(printer, node.constraints),
-    ]),
+    annotated(printer, node, ['type ', printer.print(node.binder)]),
   // A variant's fields are its parameters (spec §5.3), so they print as a parameter list; one
   // without fields is its name alone, but for comments its parentheses hold.
   Variant: (printer, node) =>
@@ -188,15 +178,7 @@ export const declarationPrinters: Printers<DeclarationKind> = {
         ? ''
         : bracketed(printer, node, ['(', ')'], node.fields),
     ]),
-  TraitDeclaration: (printer, node) =>
-    spacedDeclaration(
-      node,
-      annotated(printer, node, [
-        'trait ',
-        named(printer, node.name, node.typeParameters),
-        members(printer, node, node.members),
-      ]),
-    ),
+  TraitDeclaration: (printer, node) => typeDeclarationDoc(printer, node, 'trait ', node.members),
   TypeAliasDeclaration: (printer, node) =>
     annotated(printer, node, [
       'type ',
@@ -204,12 +186,11 @@ export const declarationPrinters: Printers<DeclarationKind> = {
       ' = ',
       printer.print(node.type),
     ]),
-  TypeParameter: (printer, node) => [
+  TypeBinder: (printer, node) => [
     node.variance === undefined ? '' : [node.variance, ' '],
     node.isPack ? '...' : '',
     printer.print(node.name),
-    node.memberOf === undefined ? '' : [' in ', printer.print(node.memberOf)],
-    constraintsAfterIs(printer, node.constraints),
+    node.condition === undefined ? '' : [' ', printer.print(node.condition)],
     node.defaultType === undefined ? '' : [' = ', printer.print(node.defaultType)],
   ],
   DeclaredField: (printer, node) =>

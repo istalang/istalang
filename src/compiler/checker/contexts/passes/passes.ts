@@ -279,5 +279,5 @@ export interface FieldPassType {
  * pass's (§11.2); over a value's fields nothing, its key a variable.
  */
 export function keyBinding(header: FieldLoopHeader, pass: FieldPassType): Substitution {
-  return header.kind === 'TypeParameter' ? new Map([[header, pass.key]]) : new Map();
+  return header.kind === 'TypeBinder' ? new Map([[header, pass.key]]) : new Map();
 }

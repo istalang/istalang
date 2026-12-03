@@ -4,9 +4,9 @@
  */
 
 import type { RequiredAssociatedType } from '../../../../syntax/declarations/associated-types.ts';
+import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { TraitDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
-import { typeParametersOf } from '../../../../syntax/declarations/type-parameters.ts';
 import type { FieldDeclaration } from '../../../../syntax/types/structs.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { substitute } from '../../parts/substitution.ts';

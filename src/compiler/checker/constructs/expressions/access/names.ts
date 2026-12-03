@@ -11,8 +11,8 @@
 
 import { type Entity, namesTypeParameter } from '../../../../binder/entities/index.ts';
 import { localFunctionOf, type VariableEntity } from '../../../../binder/entities/variables.ts';
+import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import type { ContextConstantDeclaration } from '../../../../syntax/declarations/index.ts';
-import { typeParametersOf } from '../../../../syntax/declarations/type-parameters.ts';
 import type { MemberAccess } from '../../../../syntax/expressions/access/index.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
@@ -26,6 +26,7 @@ import { isLiteralLike } from '../../../types/type/literals.ts';
 import { markType } from '../../../types/type/mark-orders.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { fieldlessStructOf } from '../../../types/written/names/named-types.ts';
+import { writtenMemberOf } from '../../../types/written/written-conditions.ts';
 import { stops } from '../stopped-operations.ts';
 import {
   checkVariantValue,
@@ -200,7 +201,7 @@ export function declaredOutsideBodies(
  * other entity, or a member parameter one of whose members holds more values, such as `String`.
  */
 function memberParameterValue(context: BodyContext, entity: Entity): Type | undefined {
-  if (!namesTypeParameter(entity) || entity.declaration.memberOf === undefined) {
+  if (!namesTypeParameter(entity) || writtenMemberOf(entity.declaration) === undefined) {
     return undefined;
   }
   const type = context.inPass(parameterType(entity.declaration));

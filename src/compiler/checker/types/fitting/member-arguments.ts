@@ -8,9 +8,9 @@
  * and which written unions name one type already (`namesOneType`) live here too.
  */
 
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
 import type { Declaration } from '../../../syntax/declarations/index.ts';
-import type { TypeParameter } from '../../../syntax/declarations/type-parameters.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import { parentOf } from '../../../syntax/tree/traversal.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
@@ -22,6 +22,7 @@ import { typeText } from '../text/type-text.ts';
 import type { Type, TypeParameterType, VariableType } from '../type/index.ts';
 import { membersOf, standingTypeParameterOf } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
+import { writtenMemberOf } from '../written/written-conditions.ts';
 
 /** Whether `type` stands for one member of `union`, as a member parameter's argument must. */
 export function isOneMember(
@@ -48,7 +49,7 @@ export function isOneMember(
  */
 export function standsForMember(
   site: UseSite,
-  parameter: TypeParameter,
+  parameter: TypeBinder,
   argument: Type,
   union: Type | undefined,
 ): boolean {
@@ -75,7 +76,7 @@ export function standsForMember(
 /** How a message names what the kind parameter `parameter` is the kind of: its declaration. */
 function kindHolderName(
   lookup: Pick<CheckerContext, 'moduleOf' | 'inputs'>,
-  parameter: TypeParameter,
+  parameter: TypeBinder,
 ): string {
   const owner = declaringOf(lookup, parameter);
   if (owner === undefined) {
@@ -118,7 +119,7 @@ function isGenericDeclaration(node: SyntaxNode): node is SyntaxNode & GenericDec
 /** The declaration whose type parameter `parameter` is. */
 function declaringOf(
   lookup: Pick<CheckerContext, 'moduleOf' | 'inputs'>,
-  parameter: TypeParameter,
+  parameter: TypeBinder,
 ): GenericDeclaration | undefined {
   const tree = lookup.inputs.treeOf(lookup.moduleOf(parameter));
   for (let node = parentOf(tree, parameter); node !== undefined; node = parentOf(tree, node)) {
@@ -133,10 +134,11 @@ function declaringOf(
  * Whether the member parameter `parameter` is written of a type standing for one type already
  * (`S in S`, `A in B, B in A`, `K in W.Mode`): a mistake (§8.1).
  */
-export function namesMemberParameter(checker: CheckerContext, parameter: TypeParameter): boolean {
+export function namesMemberParameter(checker: CheckerContext, parameter: TypeBinder): boolean {
+  const memberOf = writtenMemberOf(parameter);
   return (
-    parameter.memberOf !== undefined &&
-    namesOneType(checker.resolveType(checker.moduleOf(parameter), parameter.memberOf), checker)
+    memberOf !== undefined &&
+    namesOneType(checker.resolveType(checker.moduleOf(parameter), memberOf), checker)
   );
 }
 
@@ -154,7 +156,7 @@ export function namesOneType(type: Type, reader: MemberUnionReader): boolean {
 
 /** What says the union a type parameter stands for one member of: the checker's `memberUnionOf`. */
 export interface MemberUnionReader {
-  readonly memberUnionOf: (parameter: TypeParameter) => Type | undefined;
+  readonly memberUnionOf: (parameter: TypeBinder) => Type | undefined;
 }
 
 /**
@@ -162,8 +164,8 @@ export interface MemberUnionReader {
  * after its `in`, known without resolving it, so a union's own members are asked of while it
  * resolves; or, an `infer` variable, where it stands (§4.6).
  */
-export function standsForOneMember(parameter: TypeParameter, reader: MemberUnionReader): boolean {
-  return parameter.memberOf !== undefined || reader.memberUnionOf(parameter) !== undefined;
+export function standsForOneMember(parameter: TypeBinder, reader: MemberUnionReader): boolean {
+  return writtenMemberOf(parameter) !== undefined || reader.memberUnionOf(parameter) !== undefined;
 }
 
 /**

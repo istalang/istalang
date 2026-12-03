@@ -17,9 +17,9 @@ import type { WellKnownDeclaration } from '../../../../../foundation/language/we
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import { namesTrait } from '../../../../binder/entities/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { TraitDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
-import type { TypeParameter } from '../../../../syntax/declarations/type-parameters.ts';
 import { isMissingName } from '../../../../syntax/tree/node.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
@@ -57,7 +57,7 @@ export interface Requirement {
   readonly declaration: FunctionDeclaration;
   readonly origin: RequirementOrigin;
   readonly substitution: Substitution;
-  readonly inferred?: readonly TypeParameter[] | undefined;
+  readonly inferred?: readonly TypeBinder[] | undefined;
 }
 
 /**

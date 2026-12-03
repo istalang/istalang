@@ -142,7 +142,7 @@ export function instanceDependent(
   if (!nodes.some((node) => node.kind === 'Lambda')) {
     return false;
   }
-  const declaredHere = new Set(nodes.filter((node) => node.kind === 'TypeParameter'));
+  const declaredHere = new Set(nodes.filter((node) => node.kind === 'TypeBinder'));
   return nodes.some((node) => {
     const bound = node.kind === 'Identifier' ? checker.bindings.entityOf(module, node) : undefined;
     return (

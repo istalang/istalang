@@ -6,8 +6,9 @@ import type { Parameter } from '../expressions/closures/parameters.ts';
 import type { Expression } from '../expressions/index.ts';
 import type { Annotatable } from '../items.ts';
 import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
+import type { FieldEntry } from '../types/conditions.ts';
 import type { TypeNode } from '../types/index.ts';
-import type { FieldDeclaration } from '../types/structs.ts';
+import { type FieldDeclaration, structTypeFieldOf } from '../types/structs.ts';
 
 /**
  * A field of a struct's or a variant's declaration: `name: Type`, `name: Type = default`, or
@@ -25,13 +26,19 @@ export interface DeclaredField extends NodeOf<'DeclaredField'>, Annotatable {
   readonly defaultValue: Expression | undefined;
 }
 
-/**
- * A field anywhere: of a struct's or a variant's declaration, an anonymous struct type or a trait.
- */
+/** A declared field: of a struct's or a variant's declaration, or a trait's. */
 export type Field = DeclaredField | FieldDeclaration;
 
+/** What declares a field: a declared field, or a struct type's named entry. */
+export type DeclaringField = Field | FieldEntry;
+
+/** The name `node` declares, a struct type's entry's as `structTypeFieldOf` reads it. */
+export function declaredFieldName(node: DeclaringField): Identifier {
+  return node.kind === 'FieldEntry' ? structTypeFieldOf(node).name : node.name;
+}
+
 /** Whether `field` has a default: only a struct's or a variant's field may (§5.2). */
-export function hasDefault(field: Field | Invalid): boolean {
+export function hasDefault(field: DeclaringField | Invalid): boolean {
   return field.kind === 'DeclaredField' && field.defaultValue !== undefined;
 }
 
@@ -48,7 +55,7 @@ export function isDefaultOf(holder: NodeOf<string> | undefined, value: unknown):
 }
 
 /** Whether `field` is a variant's rest, `...children: Array<Node>` (§5.3). */
-export function isRestField(field: Field | Invalid): boolean {
+export function isRestField(field: DeclaringField | Invalid): boolean {
   return field.kind === 'DeclaredField' && field.isRest;
 }
 

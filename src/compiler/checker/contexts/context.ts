@@ -23,7 +23,8 @@ import type { ModuleId } from '../../program/module-ids.ts';
 import type { PackageIdentity } from '../../program/program.ts';
 import type { StdLiterals } from '../../program/std-literals.ts';
 import type { RequiredAssociatedType } from '../../syntax/declarations/associated-types.ts';
-import type { Field } from '../../syntax/declarations/fields.ts';
+import type { GenericDeclaration, TypeBinder } from '../../syntax/declarations/binders.ts';
+import type { DeclaringField } from '../../syntax/declarations/fields.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { Declaration } from '../../syntax/declarations/index.ts';
 import type { DeclaredStruct } from '../../syntax/declarations/structs.ts';
@@ -31,10 +32,6 @@ import type {
   EnumDeclaration,
   TypeAliasDeclaration,
 } from '../../syntax/declarations/type-declarations.ts';
-import type {
-  GenericDeclaration,
-  TypeParameter,
-} from '../../syntax/declarations/type-parameters.ts';
 import type { Annotation } from '../../syntax/items.ts';
 import type { Block } from '../../syntax/statements/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../syntax/tree/index.ts';
@@ -76,7 +73,7 @@ export type ConstraintCheck =
       readonly kind: 'meets';
       readonly at: AnchoredSpan;
       readonly declaration: GenericDeclaration;
-      readonly parameter: TypeParameter;
+      readonly parameter: TypeBinder;
       readonly typeArguments: Substitution;
     }
   | {
@@ -219,7 +216,10 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
    * Whether `field` of `declaration` makes its instantiations endless, so the expansion rule cuts
    * it and layouts read it as the error type (constructs/declarations/expansion/types.ts).
    */
-  readonly isEndlessField: (declaration: DeclaredStruct | EnumDeclaration, field: Field) => boolean;
+  readonly isEndlessField: (
+    declaration: DeclaredStruct | EnumDeclaration,
+    field: DeclaringField,
+  ) => boolean;
   /**
    * Whether a function's defaults are being checked to type its parameters, as a field typed by its
    * default is (constructs/declarations/functions/parameters.ts).
@@ -240,11 +240,11 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
   readonly fitOf: (found: Type, expected: Type) => Fit | undefined;
   readonly fitValue: (producer: TypedProducer, expected: Type) => Fit | undefined;
   /** The trait constraints after `is` on a type parameter, resolved where it is declared (§8.1). */
-  readonly constraintsOf: (parameter: TypeParameter) => readonly TraitBound[];
+  readonly constraintsOf: (parameter: TypeBinder) => readonly TraitBound[];
   /**
    * The struct constraints after `is` on a type parameter, resolved where it is declared (§8.1).
    */
-  readonly structConstraintsOf: (parameter: TypeParameter) => readonly StructConstraintModel[];
+  readonly structConstraintsOf: (parameter: TypeBinder) => readonly StructConstraintModel[];
   /**
    * The bound a trait's associated type requirement states (`type Key is C`, §8.2), resolved in
    * the trait's module: each trait's `Self` the associated type of the trait's own `Self`.
@@ -262,7 +262,7 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
    * other.
    */
   readonly memberUnionOf: (
-    parameter: TypeParameter,
+    parameter: TypeBinder,
     resolve?: (node: TypeNode) => Type,
   ) => Type | undefined;
   /**
