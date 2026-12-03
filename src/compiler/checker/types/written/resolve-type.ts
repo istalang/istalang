@@ -23,8 +23,8 @@
  *   writing them (keys/declared-fields.ts).
  * - A path past the type it names reaches its associated types, `T.Data`, and so does `.Name` after
  *   type arguments, `Field<Int>.Data` (§5.2); either reduces through `TypeRules`.
- * - A `{…}` type is a shape (§5.2), or a mapped struct type, and `keyof(S)` and `S[K]` are key
- *   types (keys/key-types.ts).
+ * - A `{…}` type is an anonymous struct (§5.2), or a mapped struct type, and `keyof(S)` and `S[K]`
+ *   are key types (keys/key-types.ts).
  * - A trait names no type of its own; after `any` it names the traits of one (§8.2).
  * - A recursive alias's group closes from its bodies resolved apart (`resolveClosing`): a node
  *   writing a use of the group resolves afresh, that use a placeholder, and reports and notes
@@ -297,7 +297,8 @@ function argumentsOf(
 ): readonly Type[] | undefined {
   const { checker, module } = resolution;
   const written = node.typeArguments.map((argument) => resolve(resolution, argument));
-  // Closing a recursive group re-reads its types. The ordinary written resolution owns name diagnostics.
+  // Closing a recursive group re-reads its types. The ordinary written resolution owns name
+  // diagnostics.
   const { closing } = resolution;
   const list = {
     at: node.span,

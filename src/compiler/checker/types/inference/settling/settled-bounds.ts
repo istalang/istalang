@@ -72,7 +72,7 @@ export function withRelatives(
     ...bounds,
     lower: [
       ...bounds.lower,
-      ...settledOf(below).map((bound) => ({ ...bound, fresh: false, isShape: false })),
+      ...settledOf(below).map((bound) => ({ ...bound, fresh: false, isAnonymousStruct: false })),
     ],
     upper: [...bounds.upper, ...settledOf(above)],
   };

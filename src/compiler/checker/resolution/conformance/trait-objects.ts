@@ -11,8 +11,8 @@
  * through the instantiation it meets, with the types what a call takes and gives converts between
  * (`traitObjectsOf`).
  *
- * Membership in an `any` type is one rule, `canHold`, which sees variance (proposal 21, Rule 1): the
- * algebra reads it through the seam (`membership`, `TypeRules.meets`), so an `any` member of a
+ * Membership in an `any` type is one rule, `canHold`, which sees variance (proposal 21, Rule 1):
+ * the algebra reads it through the seam (`membership`, `TypeRules.meets`), so an `any` member of a
  * union takes whole every member whose values it holds, through variance too (Rule 4), and a type
  * test through an `any` type, alone or as a union's member, finds a value converted into it through
  * variance by its own type. Entering an `any` type takes one witness more, which fitting asks of
@@ -40,7 +40,7 @@ import { typeText } from '../../types/text/type-text.ts';
 import { constraintSubstitution, requirementType } from '../../types/traits/constraints/index.ts';
 import { requiredFieldType } from '../../types/traits/constraints/required-members.ts';
 import { type Answer, answerFor, mustHold, pendingAnswer } from '../../types/type/answers.ts';
-import type { AnyType, Constraint, FunctionType, Type } from '../../types/type/index.ts';
+import type { AnyType, FunctionType, TraitBound, Type } from '../../types/type/index.ts';
 import { soleConstraint } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/literals.ts';
 import { memberConstraint } from './met-instantiations/index.ts';
@@ -126,7 +126,7 @@ function canHold(checker: CheckerContext, type: Type, target: AnyType): boolean 
  * and `Self`, then its own.
  */
 function requiredSubstitution(
-  met: Constraint,
+  met: TraitBound,
   self: Type,
   {
     required,
@@ -149,13 +149,13 @@ interface Member {
  * The constraint a call through `through` on a value of `member` is made at (`called`), its trait
  * with `member` as its `Self`, and the instantiation `member` meets in its place.
  */
-function memberConstraints(checker: CheckerContext, asked: Member): MemberConversion<Constraint> {
+function memberConstraints(checker: CheckerContext, asked: Member): MemberConversion<TraitBound> {
   const called = calledConstraint(checker, asked);
   return { called, met: memberConstraint(checker, asked.member, called) };
 }
 
 /** The constraint a call through `through` on a value of `member` is made at. */
-function calledConstraint(checker: CheckerContext, { through, member }: Member): Constraint {
+function calledConstraint(checker: CheckerContext, { through, member }: Member): TraitBound {
   return constraintOn(soleConstraint(through), member, checker.typeRules);
 }
 
@@ -167,8 +167,8 @@ function meetsMember(checker: CheckerContext, asked: Member): boolean {
 
 /** What `shape` makes of each of `constraints`; undefined where the member meets the one called. */
 function converting<Shape>(
-  constraints: MemberConversion<Constraint>,
-  shape: (constraint: Constraint) => Shape,
+  constraints: MemberConversion<TraitBound>,
+  shape: (constraint: TraitBound) => Shape,
 ): MemberConversion<Shape> | undefined {
   const { called, met } = constraints;
   return sameConstraint(called, met) ? undefined : { called: shape(called), met: shape(met) };

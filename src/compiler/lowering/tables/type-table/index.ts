@@ -1,13 +1,13 @@
 /**
  * The type table of a Definition (docs/arch/definition.md): one entry per distinct type, keyed by
- * its table key (keys/names.ts), which is the same in every program, so an entry made for one program is
- * found by it in another. A declared type's entry is named by its declaration, any other by its
- * table key, which names nothing by an alias.
+ * its table key (keys/names.ts), which is the same in every program, so an entry made for one
+ * program is found by it in another. A declared type's entry is named by its declaration, any other
+ * by its table key, which names nothing by an alias.
  *
  * - An entry is numbered before its layout is computed, so a recursive type refers to itself
  *   through the table (§5.2).
- * - What an entry holds is its layout (layouts.ts); a shape is one entry per shape, so every place
- *   writing equal fields shares it (§5.2).
+ * - What an entry holds is its layout (layouts.ts); an anonymous struct is one entry per anonymous
+ *   struct, so every place writing equal fields shares it (§5.2).
  * - A recursive type (§4.6) is the entry of what it unfolds to, the same key, whose layout refers
  *   back to it; one unfolding to a tuple or a function type, which have no entry of their own, has
  *   an alias entry, numbered first for the same reason, as has the type written out (`folded`).

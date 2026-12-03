@@ -21,9 +21,9 @@ import { knownConstraints } from '../../types/traits/known-constraints.ts';
 import type { ComputedType } from '../../types/type/computed-types.ts';
 import {
   type AnyType,
-  type Constraint,
   type MeetType,
   parameterType,
+  type TraitBound,
   type Type,
 } from '../../types/type/index.ts';
 
@@ -61,7 +61,7 @@ export function requirementsOn(
 /** The functions `constraint` requires of `on`, a type parameter or an `any` type it bounds. */
 export function constraintRequirements(
   on: TypeParameter | AnyType,
-  constraint: Constraint,
+  constraint: TraitBound,
 ): readonly Requirement[] {
   const type = on.kind === 'TypeParameter' ? parameterType(on) : on;
   const substitution = constraintSubstitution(constraint, type);
@@ -78,7 +78,7 @@ export function constraintRequirements(
  * with, chosen then.
  */
 export function computedRequirement(
-  constraint: Constraint,
+  constraint: TraitBound,
   on: Type,
   { declaration, member }: { readonly declaration: FunctionDeclaration; readonly member: number },
 ): Requirement {

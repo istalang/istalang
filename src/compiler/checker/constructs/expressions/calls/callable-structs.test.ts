@@ -53,7 +53,7 @@ it('a callable struct retains its own type and a type name still calls from', ()
   ).toEqual([]);
 });
 
-it('a shape needs a visible overload and a refined value can use its struct guarantee', async () => {
+it('an anonymous struct needs a visible overload and a refined value can use its struct guarantee', async () => {
   const library = `struct Box { value: Int }
 fn op_call(self: Box) -> Int: self.value
 fn op_call(self: { value: Int }, offset: Int) -> Int: self.value + offset

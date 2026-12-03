@@ -1,9 +1,9 @@
 # error: 5912 at 14:19
 # error: 5912 at 16:37
 # error: 5912 at 19:22
-# Annotations apply to the fields of struct declarations and enum variants, never to a shape's,
+# Annotations apply to the fields of struct declarations and enum variants, never to an anonymous struct's,
 # which no declaration carries (§5.5): a field needing `@JsonName` lives in a struct. One is
-# refused before its value is checked, which may build the very struct its shape belongs to.
+# refused before its value is checked, which may build the very struct its anonymous struct belongs to.
 
 import JsonName from '/std/json'
 

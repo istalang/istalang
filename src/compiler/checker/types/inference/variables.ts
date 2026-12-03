@@ -39,7 +39,9 @@ import {
 import type { InferenceSite } from './matching.ts';
 import type { Settling } from './settling/settle.ts';
 
-/** Each parameter's variables, by the node of the site they stand at, a call's or an agreement's. */
+/**
+ * Each parameter's variables, by the node of the site they stand at, a call's or an agreement's.
+ */
 const variablesAt = {
   at: new WeakMap<NodeOf<string>, Map<ParameterKey, Variable>>(),
   agreeing: new WeakMap<NodeOf<string>, Map<ParameterKey, Variable>>(),
@@ -89,14 +91,18 @@ function isPlaceholderKey(key: OpenKey): key is Variable {
 
 /**
  * Whether `key` is an expression's placeholder, standing for a value an expression produces; an
- * expected field shape (`shapeFields`) guides construction but produces no value of its own.
+ * expected field anonymous struct (`anonymousStructFields`) guides construction but produces no
+ * value of its own.
  */
 export function producesValue(key: OpenKey): boolean {
   return key.kind === 'Variable' && key.origin.of === 'expression';
 }
 
-/** The fields an assignment target expects of a placeholder for its shape; undefined otherwise. */
-export function shapeFields(key: OpenKey): FieldExpectations | undefined {
+/**
+ * The fields an assignment target expects of a placeholder for its anonymous struct; undefined
+ * otherwise.
+ */
+export function anonymousStructFields(key: OpenKey): FieldExpectations | undefined {
   return key.kind === 'Variable' && key.origin.of === 'fields' ? key.origin.fields : undefined;
 }
 
@@ -124,10 +130,15 @@ export class CallVariables {
   readonly #renaming = new Map<OpenKey, VariableType>();
   /** What each variable infers. */
   readonly #inferred = new Map<Variable, OpenKey>();
-  /** The node of the call, literal or function value inferring, if it has one: where its bounds come from. */
+  /**
+   * The node of the call, literal or function value inferring, if it has one: where its bounds come
+   * from.
+   */
   readonly site: NodeOf<string> | undefined;
 
-  /** `site` is the call's own, if it has one; unsited, each parameter has one variable (the banner). */
+  /**
+   * `site` is the call's own, if it has one; unsited, each parameter has one variable (the banner).
+   */
   constructor(inferred: Iterable<OpenKey>, fitting: Fitting, site: VariableSite) {
     this.#fitting = fitting;
     this.site = site.kind === 'unsited' ? undefined : site.node;
@@ -186,7 +197,9 @@ export class CallVariables {
     return found;
   }
 
-  /** A substitution keyed by the original parameters, with each variable's type read as requested. */
+  /**
+   * A substitution keyed by the original parameters, with each variable's type read as requested.
+   */
   byParameter(
     found: ReadonlyMap<OpenKey, Type>,
     read: (type: Type) => Type = (type) => type,

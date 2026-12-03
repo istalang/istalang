@@ -98,7 +98,7 @@ describe('proposal 5 behaviour table: row by row', () => {
     expect(await mainGives('Int', 'total([1, [2, [3, 4]]])', decls)).toBe(10);
   });
 
-  it('row 8: "type List = { head: Int, tail: List? }" is a recursive shape', async () => {
+  it('row 8: "type List = { head: Int, tail: List? }" is a recursive anonymous struct', async () => {
     const decls = 'type List = { head: Int, tail: List? }';
     const body = lines(
       'const l: List =',
@@ -155,7 +155,7 @@ describe('proposal 5 behaviour table: row by row', () => {
     expect(await mainGives('Bool', body)).toBe(true);
   });
 
-  it('row 14: "{ sku: String, qty: Int }", "struct R { id: Int, value: String }", "enum Color { Red, Green }" build the shape, struct and enum', async () => {
+  it('row 14: "{ sku: String, qty: Int }", "struct R { id: Int, value: String }", "enum Color { Red, Green }" build the anonymous struct, struct and enum', async () => {
     const decls = lines(
       'type Item = { sku: String, qty: Int }',
       'struct R { id: Int, value: String }',

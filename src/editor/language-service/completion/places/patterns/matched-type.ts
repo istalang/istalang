@@ -8,9 +8,9 @@
  * Two places nothing records, both read by the checker's own rules:
  * - A parameter's pattern of a function with no body yet, which no body walks: it matches the
  *   parameter's type, which its head names (§6.1), and names that type's fields.
- * - A `struct{…}` pattern against a union, which selects the shape member having its items' fields
- *   (`kindMembers`): the walk counts the item being written, whose name no member has yet, so it
- *   selects none; its other items select the member whose fields it names.
+ * - A `struct{…}` pattern against a union, which selects the anonymous struct member having its
+ *   items' fields (`kindMembers`): the walk counts the item being written, whose name no member has
+ *   yet, so it selects none; its other items select the member whose fields it names.
  */
 
 import type { Checker } from '../../../../../compiler/checker/check.ts';
@@ -77,7 +77,7 @@ export function fieldsMatchedBy(
   const struct =
     body === undefined
       ? bodilessParameterType(cursor, parsed, pattern)
-      : shapeWritten(checker, parsed, pattern, body.matchedTypeOf(pattern));
+      : anonymousStructWritten(checker, parsed, pattern, body.matchedTypeOf(pattern));
   return (struct === undefined ? undefined : checker.fieldsOf(struct)) ?? [];
 }
 
@@ -102,8 +102,11 @@ function bodilessParameterType(
   return declared.find(({ node }) => node === parameter)?.type;
 }
 
-/** The shape member of `matched`, a union, that `pattern`'s other items select, `struct{…}`. */
-function shapeWritten(
+/**
+ * The anonymous struct member of `matched`, a union, that `pattern`'s other items select,
+ * `struct{…}`.
+ */
+function anonymousStructWritten(
   checker: Checker,
   parsed: Parsed,
   pattern: FieldsPattern,
@@ -116,6 +119,10 @@ function shapeWritten(
   const fields = pattern.fields.flatMap((item) =>
     item.kind === 'Invalid' || item.field === written ? [] : [item.field.text],
   );
-  const [only, ...others] = kindMembers(checker, { kind: 'shape', fields }, matched.members);
+  const [only, ...others] = kindMembers(
+    checker,
+    { kind: 'anonymousStruct', fields },
+    matched.members,
+  );
   return others.length === 0 ? only : undefined;
 }

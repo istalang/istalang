@@ -7,25 +7,26 @@
  *   across Program snapshots that keep the declaring module.
  * - A nominal type carries its type arguments; field and variant types are derived on demand by
  *   substituting them (the checker's `fieldsOf` and `variantsOf`), never stored per instantiation.
- * - An anonymous struct (§5.2) is its shape: its field names and their types, wherever and in
- *   whatever order it is written, so two with the same fields are one type. It carries its fields,
- *   since it has no declaration to derive them from, always in name order (`shapeType`), the one
- *   order every struct lays its fields out in (`inFieldOrder`). Where it was written (`origin`) is
- *   only its spelling, for tools to locate it: the value behind a shared struct (§5.4) is the
- *   shape of the shared struct's fields, written at its declaration.
+ * - An anonymous struct (§5.2) is its field names and their types, wherever and in whatever order
+ *   it is written, so two with the same fields are one type. It carries its fields, since it has no
+ *   declaration to derive them from, always in name order (`anonymousStructType`), the one order
+ *   every struct lays its fields out in (`inFieldOrder`). Where it was written (`origin`) is only
+ *   its spelling, for tools to locate it: the value behind a shared struct (§5.4) is the anonymous
+ *   struct of the shared struct's fields, written at its declaration.
  * - A literal type (§4.3) is the one value of a `String`, `Int` or `Bool` literal: `"draft"`, `-1`,
  *   `true`. Its base is derived from its value, never stored beside it.
- * - `A | B` (§4.2) is a value of one of its members, a set: the algebra's `unionOf` (../algebra/index.ts) normalizes it, so no
- *   value sits in two members and no union holds another. `A & B` is a value of every part, and
- *   `A - P` a value of `A` that isn't one of `P` (proposal 21, Rule 6): only the algebra's
- *   constructors build them (../algebra/index.ts), and only where they can't reduce, so a meet of
- *   concrete types is never one. Its members keep the order they were
- *   first written in, which only its text reads; identity sorts them (identity/type-keys.ts). `T?`
- *   is `T | None`, `None` being the primitive whose one value is `none`.
+ * - `A | B` (§4.2) is a value of one of its members, a set: the algebra's `unionOf`
+ *   (../algebra/index.ts) normalizes it, so no value sits in two members and no union holds
+ *   another. `A & B` is a value of every part, and `A - P` a value of `A` that isn't one of `P`
+ *   (proposal 21, Rule 6): only the algebra's constructors build them (../algebra/index.ts), and
+ *   only where they can't reduce, so a meet of concrete types is never one. Its members keep the
+ *   order they were first written in, which only its text reads; identity sorts them
+ *   (identity/type-keys.ts). `T?` is `T | None`, `None` being the primitive whose one value is
+ *   `none`.
  * - `error` stands for a type a diagnostic has already explained. It is compatible with everything,
  *   so one mistake is reported once instead of at every use that follows.
- * - `Never` (§4.1) is the type of expressions that don't produce a value, and fits wherever any type
- *   is expected. No value of it exists, so an operation on one never runs and reports nothing
+ * - `Never` (§4.1) is the type of expressions that don't produce a value, and fits wherever any
+ *   type is expected. No value of it exists, so an operation on one never runs and reports nothing
  *   (constructs/expressions/stopped-operations.ts).
  * - A type parameter is keyed by its declaration. A trait's `Self` is the trait's own implicit
  *   parameter, keyed by the trait declaration, so substituting the constrained type for it is the
@@ -95,7 +96,7 @@ export type NominalDeclaration = DeclaredStruct | EnumDeclaration | ExternStruct
 export type NominalEntity = TypeEntity & { readonly declaration: NominalDeclaration };
 
 /** A trait a type must meet, with its type arguments; `Self` stands for the type meeting it. */
-export interface Constraint {
+export interface TraitBound {
   readonly trait: TraitDeclaration;
   readonly arguments: readonly Type[];
 }
@@ -103,16 +104,16 @@ export interface Constraint {
 /** `any(A & B)`: a value of any type meeting every constraint, a set (§8.3). */
 export interface AnyType extends WrittenThrough {
   readonly kind: 'any';
-  readonly constraints: readonly Constraint[];
+  readonly constraints: readonly TraitBound[];
 }
 
 /** `any(…)` of `constraint` alone: a set of one, which `anyOf` keeps as it is. */
-export function anyOfTrait(constraint: Constraint): AnyType {
+export function anyOfTrait(constraint: TraitBound): AnyType {
   return { kind: 'any', constraints: [constraint] };
 }
 
 /** The one trait of `through`, an `any` type of one trait as `traitAsAny` makes it. */
-export function soleConstraint(through: AnyType): Constraint {
+export function soleConstraint(through: AnyType): TraitBound {
   const [constraint, ...others] = through.constraints;
   return constraint !== undefined && others.length === 0
     ? constraint
@@ -162,7 +163,10 @@ export interface FieldMember {
   readonly type: Type;
   /** Where the field is declared, and its type there, before any substitution. */
   readonly declared?: {
-    /** Structural projections keep their source for navigation and relinquish nominal field semantics. */
+    /**
+     * Structural projections keep their source for navigation and relinquish nominal field
+     * semantics.
+     */
     readonly kind: 'nominal' | 'structural';
     readonly node: Field;
     readonly module: ModuleId;
@@ -171,10 +175,11 @@ export interface FieldMember {
 }
 
 /**
- * A struct without a name, its shape (§5.2): introduced by a `{…}` type, by a `struct{…}` literal
- * with nothing to take a type from, by a shared struct as the value behind it (§5.4), by a
- * struct as the shape its value converts into, or by a struct pattern's rest (§11.3). Its fields
- * are in name order; `origin` is where it was written, which no relation reads.
+ * A struct without a name, its anonymous struct (§5.2): introduced by a `{…}` type, by a
+ * `struct{…}` literal with nothing to take a type from, by a shared struct as the value behind it
+ * (§5.4), by a struct as the anonymous struct its value converts into, or by a struct pattern's
+ * rest (§11.3). Its fields are in name order; `origin` is where it was written, which no relation
+ * reads.
  */
 export interface AnonymousStructType extends WrittenThrough {
   readonly kind: 'anonymous';
@@ -188,8 +193,11 @@ export interface RecursiveUse {
   readonly arguments: readonly Type[];
 }
 
-/** A structural field keeps its source for navigation. Nominal visibility and defaults belong to the declaration. */
-export function shapeType(
+/**
+ * A structural field keeps its source for navigation. Nominal visibility and defaults belong to the
+ * declaration.
+ */
+export function anonymousStructType(
   origin: AnonymousStructType['origin'],
   fields: readonly FieldMember[],
 ): AnonymousStructType {
@@ -287,7 +295,9 @@ export interface Variable {
       };
 }
 
-/** Destinations a destructuring assignment gives the fields of an as-yet unknown shape. */
+/**
+ * Destinations a destructuring assignment gives the fields of an as-yet unknown anonymous struct.
+ */
 export interface FieldExpectations {
   readonly named: ReadonlyMap<string, Type>;
   readonly positional: Type | undefined;
@@ -296,9 +306,9 @@ export interface FieldExpectations {
 /**
  * Where a call's variable stands: the node of the call, literal or function named as a value
  * inferring it; the node producers agree at, for the generic type they share
- * (../../constructs/agreement/head-shapes.ts), apart from a call's there, as a tail `Ok(1)` is; or,
- * for an inference with no site of its own (a trait requirement's instantiation), none, one
- * variable per parameter.
+ * (../../constructs/agreement/head-anonymous structs.ts), apart from a call's there, as a tail
+ * `Ok(1)` is; or, for an inference with no site of its own (a trait requirement's instantiation),
+ * none, one variable per parameter.
  */
 export type VariableSite =
   | { readonly kind: 'at'; readonly node: NodeOf<string> }
@@ -311,7 +321,7 @@ export type OpenKey = ParameterKey | Variable;
 /**
  * A type parameter, opaque inside the declaration that introduces it (§8.1). A mapped entry's binds
  * it within the type (§5.2), whose keys a substitution from outside changes, so its occurrences
- * carry the keys it ranges over (`within`), substituted with them, never read again from where it
+ * carry the keys it ranges over (`memberOf`), substituted with them, never read again from where it
  * is written. Its key holds them (identity/type-keys.ts): what is known of one field of several
  * keys isn't what is known of one of fewer, and results kept by a type's key must tell them apart.
  * A type `match`'s subject, written in the type of a `case struct …:`, stands for a member meeting
@@ -321,19 +331,19 @@ export type OpenKey = ParameterKey | Variable;
 export interface TypeParameterType extends WrittenThrough {
   readonly kind: 'parameter';
   readonly declaration: ParameterKey;
-  readonly within?: Type | undefined;
+  readonly memberOf?: Type | undefined;
   readonly meeting?: StructCaseConstraint | undefined;
 }
 
 /**
  * A variable of an open system as a type. A call's variable keeps what its parameter is: a member
- * parameter's union, its own parameters made variables too, it carries (`within`), as a parameter's
- * type does, substituted with it.
+ * parameter's union, its own parameters made variables too, it carries (`memberOf`), as a
+ * parameter's type does, substituted with it.
  */
 export interface VariableType extends WrittenThrough {
   readonly kind: 'variable';
   readonly variable: Variable;
-  readonly within?: Type | undefined;
+  readonly memberOf?: Type | undefined;
 }
 
 /** The type `key` names: a type parameter's, or a variable's. */
@@ -385,11 +395,11 @@ export function variableOf(origin: Variable['origin']): Variable {
   return { kind: 'Variable', origin };
 }
 
-/** `variable` as a type, carrying `within` where it stands for one member of it. */
-export function variableType(variable: Variable, within?: Type): VariableType {
-  return within === undefined
+/** `variable` as a type, carrying `memberOf` where it stands for one member of it. */
+export function variableType(variable: Variable, memberOf?: Type): VariableType {
+  return memberOf === undefined
     ? { kind: 'variable', variable }
-    : { kind: 'variable', variable, within };
+    : { kind: 'variable', variable, memberOf };
 }
 
 /**
@@ -397,7 +407,7 @@ export function variableType(variable: Variable, within?: Type): VariableType {
  * constraint's other field, or the key of a field loop's pass over the fields not known yet.
  */
 export function keyParameter(declaration: ParameterKey, keys: Type): TypeParameterType {
-  return { kind: 'parameter', declaration, within: keys };
+  return { kind: 'parameter', declaration, memberOf: keys };
 }
 
 /** The type a type parameter (or a trait's `Self`) stands for inside its declaration. */
@@ -443,7 +453,10 @@ export interface LiteralType extends WrittenThrough {
   readonly value: LiteralValue;
 }
 
-/** `A | B` (§4.2): a value of one of its members, two or more, normalized (../algebra/index.ts `unionOf`). */
+/**
+ * `A | B` (§4.2): a value of one of its members, two or more, normalized (../algebra/index.ts
+ * `unionOf`).
+ */
 export interface UnionType extends WrittenThrough {
   readonly kind: 'union';
   readonly members: readonly Type[];

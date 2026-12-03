@@ -2,8 +2,8 @@
  * What a type lacks to meet the associated types a trait requires (§8.2), in words a diagnostic
  * finishes ("it needs …"). A required associated type is met by the type's own (§5.2), which meets
  * the bound; a union or an `any` type has none, so it meets such a trait only for calls on its
- * values (../conformance.ts `callWitnessesFor`). A bound's struct constraints are judged as index.ts
- * judges them.
+ * values (../conformance.ts `callWitnessesFor`). A bound's struct constraints are judged as
+ * index.ts judges them.
  */
 
 import type { RequiredAssociatedType } from '../../../../syntax/declarations/associated-types.ts';
@@ -22,7 +22,7 @@ import { typeText } from '../../../types/text/type-text.ts';
 import { constraintSubstitution } from '../../../types/traits/constraints/index.ts';
 import { requiredAssociatedTypes } from '../../../types/traits/constraints/required-members.ts';
 import { isSimpleKindBound } from '../../../types/traits/derived/data-kind.ts';
-import type { Constraint, Type } from '../../../types/type/index.ts';
+import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { type Meets, structShortfall } from './index.ts';
 
 /**
@@ -33,7 +33,7 @@ import { type Meets, structShortfall } from './index.ts';
 export function associatedShortfall(
   checker: CheckerContext,
   type: Type,
-  constraint: Constraint,
+  constraint: TraitBound,
   meets: Meets,
 ): string | undefined {
   const substitution = constraintSubstitution(constraint, type);

@@ -1,8 +1,9 @@
 /**
  * The rules over types that need the program, as one checker gives them: normalizing types
- * (types/type/type-rules.ts: whether a type's values are an `any` type's, what an associated type, a field's type, a struct's keys or a mapped struct type of a known type reduce
- * to), and fitting a value to a type (types/fitting/fit/index.ts), which adds conformance, the
- * shapes of nominal structs and member parameters.
+ * (types/type/type-rules.ts: whether a type's values are an `any` type's, what an associated type,
+ * a field's type, a struct's keys or a mapped struct type of a known type reduce to), and fitting a
+ * value to a type (types/fitting/fit/index.ts), which adds conformance, the anonymous structs of
+ * nominal structs and member parameters.
  *
  * Membership in an `any` type (`meets`) is the algebra's seam into conformance, whose answers are
  * kept in the algebra's own tables, registered here when the checker is built (`algebraTables`):
@@ -62,8 +63,8 @@ import { typesNamedBy } from '../../types/type/fields/struct-constraint-model.ts
 import { functionType } from '../../types/type/functions/function-types.ts';
 import { futuresOf } from '../../types/type/functions/futures.ts';
 import {
-  type Constraint,
   standingTypeParameterOf,
+  type TraitBound,
   type Type,
   type VariedDeclaration,
 } from '../../types/type/index.ts';
@@ -87,7 +88,7 @@ interface Associated {
 /** A type and a constraint whose trait's instantiation it meets in its place is sought. */
 interface Sought {
   readonly found: Type;
-  readonly constraint: Constraint;
+  readonly constraint: TraitBound;
 }
 
 /** A type, and a trait whose instantiations it may meet are proposed. */
@@ -105,7 +106,7 @@ interface ProgramTypeRules {
 /** The rules of `checker`'s program, its answers kept in its entries. */
 export function programTypeRules(
   checker: CheckerContext,
-  layouts: { readonly nominalShapeOf: Fitting['shapeOf'] },
+  layouts: { readonly nominalAsAnonymousStruct: Fitting['anonymousStructOf'] },
 ): ProgramTypeRules {
   const reductions = new TypeMatchReductions(checker);
   // The associated types being expanded: what is under way, the only state.
@@ -156,7 +157,7 @@ export function programTypeRules(
     ...numericRules(checker),
     ...typeRules,
     ...instantiationsIn(checker),
-    shapeOf: (type, include) => layouts.nominalShapeOf(type, include),
+    anonymousStructOf: (type, include) => layouts.nominalAsAnonymousStruct(type, include),
     ...futures,
     packageOf: checker.inputs.packageOf,
   };
@@ -196,9 +197,10 @@ function computedReductions(
 /**
  * Whether a computed type of `inputs` reduces only once they are found: one awaits its
  * instantiation (`awaitsInstantiation`: a type not known yet, or a meet, a difference or a computed
- * type over one) and holds a call's variables still to be found (types/inference/variables.ts), as a signature
- * checked against its constraints, opened with some of its parameters given, is, and none holds a
- * mistake. A known type holding them, `Array<T>`, reduces now: it has no keys whatever `T` is.
+ * type over one) and holds a call's variables still to be found (types/inference/variables.ts), as
+ * a signature checked against its constraints, opened with some of its parameters given, is, and
+ * none holds a mistake. A known type holding them, `Array<T>`, reduces now: it has no keys whatever
+ * `T` is.
  */
 function unsolved(inputs: readonly Type[]): boolean {
   return (
@@ -226,7 +228,7 @@ function memberUnionOf(checker: CheckerContext, type: Type): Type | undefined {
     case 'variable': {
       const parameter = standingTypeParameterOf(type);
       return (
-        type.within ?? (parameter === undefined ? undefined : checker.memberUnionOf(parameter))
+        type.memberOf ?? (parameter === undefined ? undefined : checker.memberUnionOf(parameter))
       );
     }
     default:
@@ -319,7 +321,8 @@ function instantiationsIn(
       compute: (_key, { type, trait }: Proposing) => instantiationsOf(checker, type, trait),
       equal: sameItems(sameProposed),
       // Proposing reaches its own question again through a witness candidate relating into the
-      // `any` type proposed for (a requirement on `any(Named)` itself), which proposes nothing more.
+      // `any` type proposed for (a requirement on `any(Named)` itself), which proposes nothing
+      // more.
       cyclic: { standIn: () => [] },
     });
   const { typeKeys: keys } = checker;

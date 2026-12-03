@@ -13,7 +13,8 @@ import type { Fitting } from './index.ts';
 import { matchFunctionParts, pairedFitParts, type TypePair } from './paired-parts.ts';
 
 /** What relating two types part by part reads: the match it belongs to. */
-export interface PartsRelation extends Pick<Fitting, 'varianceOf' | 'shapeOf' | 'awaitedOf'> {
+export interface PartsRelation
+  extends Pick<Fitting, 'varianceOf' | 'anonymousStructOf' | 'awaitedOf'> {
   /** The pairs being related, so a recursive type's parts are related once. */
   readonly relating: UnfoldingPairs;
   /**
@@ -33,10 +34,11 @@ export interface PartsRelation extends Pick<Fitting, 'varianceOf' | 'shapeOf' | 
 
 /**
  * Whether `found` fits `expected` part by part (§8.1): instantiations of one declaration whose
- * arguments fit as its variance says, tuples of as many elements, a shape (or a nominal struct, as
- * its shape) into a shape of the same fields, or a function into a function type of its shape,
- * taking what it takes and giving what it gives, into a future's value where one is expected. A
- * recursive type is related as it unfolds, a pair met again holding, so relating one ends.
+ * arguments fit as its variance says, tuples of as many elements, an anonymous struct (or a nominal
+ * struct, as its shape) into a shape of the same fields, or a function into a function type of its
+ * shape, taking what it takes and giving what it gives, into a future's value where one is
+ * expected. A recursive type is related as it unfolds, a pair met again holding, so relating one
+ * ends.
  */
 export function fitsByParts(found: Type, expected: Type, relation: PartsRelation): boolean {
   return relation.relating.relate(found, expected, true, (value, place) => {
@@ -47,7 +49,9 @@ export function fitsByParts(found: Type, expected: Type, relation: PartsRelation
       return false;
     }
     const from =
-      place.kind === 'anonymous' && value.kind !== 'anonymous' ? relation.shapeOf(value) : value;
+      place.kind === 'anonymous' && value.kind !== 'anonymous'
+        ? relation.anonymousStructOf(value)
+        : value;
     return from !== undefined && pairsFit(pairedFitParts(from, place, relation), relation);
   });
 }

@@ -4,9 +4,9 @@
  * the origin the match is of, and each as its variable is filled (../../settling/fillings.ts): a
  * pack only by what stands for one, a member variable only by a type of one member of its union. A
  * receiver's match binds exactly; a written literal's base bound gives its literal type, fresh; a
- * struct literal's shape builds what it settles to (§5.2). A bound that disagrees, or a value of
- * several members, tells the system, which notes it where the whole match fails; `Never` and the
- * error type are noted where they meet one.
+ * struct literal's anonymous struct builds what it settles to (§5.2). A bound that disagrees, or a
+ * value of several members, tells the system, which notes it where the whole match fails; `Never`
+ * and the error type are noted where they meet one.
  */
 
 import type { Fitting } from '../../../fitting/fit/index.ts';
@@ -73,12 +73,12 @@ export class VariableBinding {
       literal !== undefined &&
       (sameNormalForm(filling, baseOf(literal)) ||
         (sameNormalForm(filling, literal) && this.#memberUnionOf(variable) === undefined));
-    const isShape = written?.kind === 'shape' && filling.kind === 'anonymous';
+    const isAnonymousStruct = written?.kind === 'anonymousStruct' && filling.kind === 'anonymous';
     const bound: LowerBound = {
       ...this.#bound(literal !== undefined && fresh ? literal : filling),
       fresh,
       numeric,
-      isShape,
+      isAnonymousStruct,
       isApart: written?.kind === 'apart',
     };
     return this.#add(variable, { role: 'lower', bound });
@@ -86,8 +86,9 @@ export class VariableBinding {
 
   /**
    * Bounds `variable` above by `expected`; whether its bounds agree. A receiver gives the callee's
-   * own parameter what it meets as it is (`between`); a variable of the receiver's own, as a literal
-   * it holds open, is bounded as an argument's is, so it settles as the `self` taking it says.
+   * own parameter what it meets as it is (`between`); a variable of the receiver's own, as a
+   * literal it holds open, is bounded as an argument's is, so it settles as the `self` taking it
+   * says.
    */
   upper(variable: OpenKey, expected: Type): boolean {
     if (isPack(openKeyType(variable)) && !fillsPack(expected)) {
@@ -102,9 +103,10 @@ export class VariableBinding {
 
   /**
    * Bounds `upper` below by `lower`, both variables, each taking the other's bounds (bounds.ts
-   * `relate`); whether their bounds agree. A receiver gives the callee's own parameter what it meets
-   * as it is, and so does an argument a local's uses still decide, receiver or not, so the call's
-   * other arguments bound it (Rule 3, §6.2: `xs.includes(a)` and `includes(xs, a)` are one call).
+   * `relate`); whether their bounds agree. A receiver gives the callee's own parameter what it
+   * meets as it is, and so does an argument a local's uses still decide, receiver or not, so the
+   * call's other arguments bound it (Rule 3, §6.2: `xs.includes(a)` and `includes(xs, a)` are one
+   * call).
    */
   between(lower: OpenKey, upper: OpenKey): boolean {
     const { kind, by } = this.#target.match();
@@ -167,7 +169,8 @@ export class VariableBinding {
     }
     const { notes, notesConflictingUses, isHeldOpen } = this.#target;
     // A use disagreeing with a local's earlier ones is the error at that use once the local
-    // settles, naming the earlier (Rule 3), where this system notes it; never a reason to refuse it.
+    // settles, naming the earlier (Rule 3), where this system notes it; never a reason to refuse
+    // it.
     if (use?.bound.site !== undefined && notesConflictingUses && isHeldOpen(variable)) {
       notes.refused(variable, use);
       return true;

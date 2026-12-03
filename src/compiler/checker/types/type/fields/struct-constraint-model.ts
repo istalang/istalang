@@ -6,7 +6,7 @@
  * ../../traits/struct-constraints.ts's.
  */
 
-import type { Constraint, Type } from '../index.ts';
+import type { TraitBound, Type } from '../index.ts';
 
 /**
  * A struct constraint, resolved (§8.1): its named fields' rules, in name order, and the others'.
@@ -24,7 +24,7 @@ export interface NamedEntry {
 
 /** What a constraint after `is` asks: traits, and struct constraints. */
 export interface ConstraintSet {
-  readonly traits: readonly Constraint[];
+  readonly traits: readonly TraitBound[];
   readonly structs: readonly StructConstraintModel[];
 }
 

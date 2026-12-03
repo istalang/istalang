@@ -2,13 +2,13 @@
 
 import type { ResolvedCall } from '../surface/calls/resolved-call.ts';
 import type { StructConstraintModel } from '../types/type/fields/struct-constraint-model.ts';
-import type { Constraint, Type } from '../types/type/index.ts';
+import type { TraitBound, Type } from '../types/type/index.ts';
 import type { UseSite } from './use-site.ts';
 
 /** A trait goal asked at the root of a witness search: `type` meeting `constraint`. */
 export interface TraitGoal {
   readonly type: Type;
-  readonly constraint: Constraint;
+  readonly constraint: TraitBound;
   /** Whether only calls on the type's values need it: a union's, through its members (§8.2). */
   readonly onValues: boolean;
 }

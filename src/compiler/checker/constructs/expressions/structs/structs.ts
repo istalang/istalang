@@ -1,9 +1,10 @@
 /**
  * Building structs (§5.2); reading their fields is ../access/member-access.ts's.
  *
- * - A struct literal names its type, or with `struct{…}` takes it: from the expected type when
- *   that is a struct, else from a leading spread's value, else it is the shape of its named items,
- *   each typed by its value. A literal through an alias of a shape builds the shape (§4.6).
+ * - A struct literal names its type, or with `struct{…}` takes it: from the expected type when that
+ *   is a struct, else from a leading spread's value, else it is the anonymous struct of its named
+ *   items, each typed by its value. A literal through an alias of an anonymous struct builds the
+ *   anonymous struct (§4.6).
  * - Its items are checked by one path (literal-fields/index.ts), so a generic struct's type
  *   arguments are written, expected, spread or inferred alike. A variant is built by its call
  *   (variants.ts), so braces after a variant's name, or a block below it, are refused, naming the
@@ -26,16 +27,19 @@ import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { FieldSource } from '../../../surface/body/checked-body.ts';
 import { builtFrom } from '../../../types/fitting/expected.ts';
-import { expectedField, takesShape } from '../../../types/inference/shape-expectations.ts';
-import { shapeFields } from '../../../types/inference/variables.ts';
+import {
+  expectedField,
+  takesAnonymousStruct,
+} from '../../../types/inference/anonymous-struct-expectations.ts';
+import { anonymousStructFields } from '../../../types/inference/variables.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { inFieldOrder } from '../../../types/type/fields/field-order.ts';
 import {
+  anonymousStructType,
   type FieldMember,
   type NominalEntity,
   type NominalType,
   nominalType,
-  shapeType,
   type Type,
   type UnionType,
 } from '../../../types/type/index.ts';
@@ -149,7 +153,10 @@ function checkNew(context: BodyContext, node: NamedLiteral, isShared: boolean): 
   }
 }
 
-/** `struct{…}`: the expected struct, a leading spread's struct, or else the shape of its items. */
+/**
+ * `struct{…}`: the expected struct, a leading spread's struct, or else the anonymous struct of its
+ * items.
+ */
 function checkAnonymousLiteral(
   context: BodyContext,
   node: StructLiteral,
@@ -250,21 +257,22 @@ function declaredShape(
 }
 
 /**
- * A `struct{…}` of `shape` in a constraint scope that doesn't know yet what it builds
- * (docs/work/done/variance-inference/i2-scope.md §3): a placeholder of the scope, bounded below by its
- * shape, marked as one, and above by what it is `expected` to be, so a call choosing sees its
- * fields' types and it settles on a struct its fields give where one is expected (§5.2). The scope builds it once it knows what is expected of
- * it, of its fields as they were checked, so a field the scope postponed is told what it is
- * expected to be then; with nothing expected, it is its shape.
+ * A `struct{…}` of `anonymousStruct` in a constraint scope that doesn't know yet what it builds
+ * (docs/work/done/variance-inference/i2-scope.md §3): a placeholder of the scope, bounded below by
+ * its anonymous struct, marked as one, and above by what it is `expected` to be, so a call choosing
+ * sees its fields' types and it settles on a struct its fields give where one is expected (§5.2).
+ * The scope builds it once it knows what is expected of it, of its fields as they were checked, so
+ * a field the scope postponed is told what it is expected to be then; with nothing expected, it is
+ * its anonymous struct.
  */
 function builtOnceExpected(
   context: BodyContext,
   node: StructLiteral,
-  shape: Type,
+  anonymousStruct: Type,
   expected: Type | undefined,
 ): Type {
   const { inference, type } = placeholderOf(context, node);
-  const judge = (known: Type | undefined) => builtAs(context, node, shape, known);
+  const judge = (known: Type | undefined) => builtAs(context, node, anonymousStruct, known);
   context.scopes.postpone({
     node,
     inference,
@@ -272,9 +280,9 @@ function builtOnceExpected(
     admits: () => true,
     judge,
     standsAlone: true,
-    shape,
+    shape: anonymousStruct,
   });
-  inference.matchShape(type, shape);
+  inference.matchAnonymousStruct(type, anonymousStruct);
   if (expected !== undefined) {
     inference.match(expected, type);
   }
@@ -282,42 +290,51 @@ function builtOnceExpected(
 }
 
 /**
- * What a `struct{…}` of `shape`, its fields checked already, builds where `expected` is expected
- * (§5.2): the struct or shape `expected` is, or of a union the one member it gives the fields of,
- * built of its fields as they were checked; else its own shape.
+ * What a `struct{…}` of `anonymousStruct`, its fields checked already, builds where `expected` is
+ * expected (§5.2): the struct or anonymous struct `expected` is, or of a union the one member it
+ * gives the fields of, built of its fields as they were checked; else its own anonymous struct.
  */
 function builtAs(
   context: BodyContext,
   node: StructLiteral,
-  shape: Type,
+  anonymousStruct: Type,
   expected: Type | undefined,
 ): Type {
   const target = builtFrom(expected);
-  const member = target?.kind === 'union' ? memberTaking(context, target, shape) : target;
+  const member = target?.kind === 'union' ? memberTaking(context, target, anonymousStruct) : target;
   const built = member === undefined ? undefined : shapeOf(context, member);
-  return built === undefined ? shape : checkLiteralFields(context, node, built, { checked: true });
+  return built === undefined
+    ? anonymousStruct
+    : checkLiteralFields(context, node, built, { checked: true });
 }
 
-/** The one member of `union` a `struct{…}` of `shape` builds or fits, if one is. */
-function memberTaking(context: BodyContext, union: UnionType, shape: Type): Type | undefined {
+/** The one member of `union` a `struct{…}` of `anonymousStruct` builds or fits, if one is. */
+function memberTaking(
+  context: BodyContext,
+  union: UnionType,
+  anonymousStruct: Type,
+): Type | undefined {
   const { fitting } = context.checker;
   const taking = union.members.filter(
     (member) =>
-      takesShape(member, shape, fitting) || context.checker.fitOf(shape, member) !== undefined,
+      takesAnonymousStruct(member, anonymousStruct, fitting) ||
+      context.checker.fitOf(anonymousStruct, member) !== undefined,
   );
   return taking.length === 1 ? taking[0] : undefined;
 }
 
 /**
- * A `struct{…}` with nothing to take a type from: the shape of its named items, typed by their
- * values (§5.2). Its fields keep the shape's name order, and so do the sources recorded for them.
+ * A `struct{…}` with nothing to take a type from: the anonymous struct of its named items, typed by
+ * their values (§5.2). Its fields keep the anonymous struct's name order, and so do the sources
+ * recorded for them.
  */
 function freshAnonymous(
   context: BodyContext,
   node: StructLiteral,
   expected: Type | undefined,
 ): Type {
-  const guides = expected?.kind === 'variable' ? shapeFields(expected.variable) : undefined;
+  const guides =
+    expected?.kind === 'variable' ? anonymousStructFields(expected.variable) : undefined;
   const given: {
     readonly name: string;
     readonly field: FieldMember;
@@ -350,7 +367,10 @@ function freshAnonymous(
   if (fits && comprehended !== undefined) {
     context.literals.record(node, [...ordered.map((each) => each.source), ...comprehended.sources]);
   }
-  return shapeType(node, [...ordered.map((each) => each.field), ...(comprehended?.fields ?? [])]);
+  return anonymousStructType(node, [
+    ...ordered.map((each) => each.field),
+    ...(comprehended?.fields ?? []),
+  ]);
 }
 
 /** Checks every value of a literal whose type is unknown, so each is still recorded. */

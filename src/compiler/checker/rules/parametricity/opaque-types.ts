@@ -7,10 +7,10 @@
  * - A declared type's argument, when its own layout (its fields, its shared value's, its variants',
  *   an extern type's arguments) names it so in turn, and its declared parameter there is
  *   constrained by nothing, which an argument naming a stand-in could not meet.
- * - Never inside a union, whose variants are ordered by their members' types, an `any`, computed
- *   or recursive type, a meet or a difference, which an instance reduces by its argument (`T - None`
- *   at `T = Int` is `Int`), a function type's pack or mark, or an `Instance`, whose entry writes its
- *   outcome by type.
+ * - Never inside a union, whose variants are ordered by their members' types, an `any`, computed or
+ *   recursive type, a meet or a difference, which an instance reduces by its argument (`T - None`
+ *   at `T = Int` is `Int`), a function type's pack or mark, or an `Instance`, whose entry writes
+ *   its outcome by type.
  */
 
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
@@ -52,7 +52,7 @@ export function opaquelyNamed(checker: TypeReader, type: Type, parameter: TypePa
 function namesOpaquely(checker: TypeReader, part: Type, parameter: TypeParameter): boolean {
   switch (part.kind) {
     case 'parameter':
-      return part.declaration === parameter && part.within === undefined;
+      return part.declaration === parameter && part.memberOf === undefined;
     case 'tuple':
     case 'anonymous':
       return true;

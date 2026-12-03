@@ -128,11 +128,16 @@ export class Inference {
   }
 
   /**
-   * Matches a struct literal of items where `declared` is taken, as its `shape`, which may build a
-   * struct a variable settles to, as a literal where a struct is expected builds it (§5.2).
+   * Matches a struct literal of items where `declared` is taken, as its `anonymousStruct`, which
+   * may build a struct a variable settles to, as a literal where a struct is expected builds it
+   * (§5.2).
    */
-  matchShape(declared: Type, shape: Type): boolean {
-    return this.#system.match(this.open(declared), shape, this.#matching({ kind: 'shape' }));
+  matchAnonymousStruct(declared: Type, anonymousStruct: Type): boolean {
+    return this.#system.match(
+      this.open(declared),
+      anonymousStruct,
+      this.#matching({ kind: 'anonymousStruct' }),
+    );
   }
 
   /**

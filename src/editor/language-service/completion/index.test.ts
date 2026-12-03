@@ -58,7 +58,7 @@ describe('completion', () => {
     expect(names('fn f() -> Int: [1].map(Result.O‸k<Int, String>).length()')).toContain('Ok');
   });
 
-  it("offers an alias's statics and variants, and an alias of a shape as a static's owner (§4.6)", () => {
+  it("offers an alias's statics and variants, and an alias of an anonymous struct as a static's owner (§4.6)", () => {
     const point = ['type Point = { x: Int, y: Int }', 'type Spot = { y: Int, x: Int }', ''];
     const origin = 'fn Point.origin() -> Point: Point{x: 0, y: 0}';
     expect(names(...point, origin, 'fn f() -> Spot: Spot.or‸igin()')).toContain('origin');

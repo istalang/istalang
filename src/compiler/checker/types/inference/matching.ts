@@ -17,7 +17,10 @@ export interface InferenceSite {
   readonly site?: NodeOf<string> | undefined;
   /** Whether its variables stand for the type producers agreeing at `site` share, not a call's. */
   readonly isAgreeing?: boolean | undefined;
-  /** A scope's inference, whose system this one's copies, so probing leaves it as it is (`commitTo`). */
+  /**
+   * A scope's inference, whose system this one's copies, so probing leaves it as it is
+   * (`commitTo`).
+   */
   readonly copying?: Inference | undefined;
   /** Whether a use a body's local refuses is noted rather than failing (system/index.ts). */
   readonly notesConflictingUses?: boolean | undefined;
@@ -47,7 +50,10 @@ export const expectedMatch: Matching = { kind: 'expected', by: undefined, writte
 export type Written =
   /** A literal, given as its base: its literal type, fresh, for settling to widen. */
   | { readonly kind: 'literal'; readonly literal: LiteralType }
-  /** A struct literal of items, given as its shape, which builds a struct its fields give. */
-  | { readonly kind: 'shape' }
+  /**
+   * A struct literal of items, given as its anonymous struct, which builds a struct its fields
+   * give.
+   */
+  | { readonly kind: 'anonymousStruct' }
   /** An item of a collection literal whose items agree on no one type (`LowerBound.isApart`). */
   | { readonly kind: 'apart' };

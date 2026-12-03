@@ -29,7 +29,7 @@ import { kindOfFunction } from '../../marks/function-kinds.ts';
 import { type Substitution, substitutionFor } from '../../parts/substitution.ts';
 import { plainSend } from '../../type/functions/function-qualifiers.ts';
 import { functionType } from '../../type/functions/function-types.ts';
-import type { Constraint, FunctionType, OpenKey, Type } from '../../type/index.ts';
+import type { FunctionType, OpenKey, TraitBound, Type } from '../../type/index.ts';
 import { parameterType } from '../../type/index.ts';
 import { namedPathOf } from '../../written/names/named-paths.ts';
 import { noteChecks, typeArgumentsFor } from '../../written/type-arguments.ts';
@@ -38,7 +38,7 @@ import { noteChecks, typeArgumentsFor } from '../../written/type-arguments.ts';
 export function wellKnownConstraint(
   checker: CheckerContext,
   declaration: WellKnownDeclaration,
-): Constraint {
+): TraitBound {
   const entity = checker.wellKnownEntity(declaration);
   if (!namesTrait(entity)) {
     unreachable(`The ${declaration.role} module declares no trait '${declaration.name}'.`);
@@ -69,7 +69,7 @@ export function resolveAnyConstraints(
   module: ModuleId,
   nodes: readonly TypeNode[],
   argumentType: (argument: TypeNode) => Type,
-): readonly (Constraint | undefined)[] {
+): readonly (TraitBound | undefined)[] {
   return nodes.map((node) =>
     resolveConstraint(checker, module, node, {
       keyword: 'any',
@@ -104,7 +104,7 @@ export function resolveConstraint(
     selfOf,
     argumentType = (argument: TypeNode): Type => checker.resolveType(module, argument),
   }: ConstraintSite,
-): Constraint | undefined {
+): TraitBound | undefined {
   if (node.kind !== 'NamedType') {
     checker.report(module, checkerDiagnostics.notTrait(node.span, keyword));
     return undefined;
@@ -147,7 +147,7 @@ export function requiredFunctions(trait: TraitDeclaration): readonly FunctionDec
 }
 
 /** How a constraint maps its trait's parameters, and `Self` to `constrained`. */
-export function constraintSubstitution(constraint: Constraint, constrained: Type): Substitution {
+export function constraintSubstitution(constraint: TraitBound, constrained: Type): Substitution {
   return new Map<OpenKey, Type>([
     [constraint.trait, constrained],
     ...substitutionFor(constraint.trait.typeParameters, constraint.arguments),

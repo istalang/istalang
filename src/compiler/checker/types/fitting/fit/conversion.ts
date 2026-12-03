@@ -27,22 +27,22 @@ import { fitsByParts } from './parts.ts';
 
 /**
  * What converts a value itself, before it goes into a union: nothing, the conversion into an `any`
- * type or of a nominal struct's value into a shape, a plain function made async (`to`), a value made a
- * one-element tuple (`tupled`), a one-element tuple's element taken out (`untupled`), a literal
- * type's value, or a union of literals', taken as their base (`base`), or the value's parts each
- * converted into `to`'s (`parts`). A conversion of parts says only what it converts into, never
- * how: an instantiation may make it nothing, and lowering derives the rest from the two types as
- * the instantiation made them. A value whose layout only an instantiation decides, of a meet or a
- * difference over a type not known yet (`layoutDecided`), converts as each instantiation's two
- * types fit (`undecided`): the body as checked can't tell how, only that it may. A product whose
- * part is a union goes into the union `to` as each of its products does (`split`, ../conversion-parts.ts),
- * told apart by the member that part holds.
+ * type or of a nominal struct's value into an anonymous struct, a plain function made async (`to`),
+ * a value made a one-element tuple (`tupled`), a one-element tuple's element taken out
+ * (`untupled`), a literal type's value, or a union of literals', taken as their base (`base`), or
+ * the value's parts each converted into `to`'s (`parts`). A conversion of parts says only what it
+ * converts into, never how: an instantiation may make it nothing, and lowering derives the rest
+ * from the two types as the instantiation made them. A value whose layout only an instantiation
+ * decides, of a meet or a difference over a type not known yet (`layoutDecided`), converts as each
+ * instantiation's two types fit (`undecided`): the body as checked can't tell how, only that it
+ * may. A product whose part is a union goes into the union `to` as each of its products does
+ * (`split`, ../conversion-parts.ts), told apart by the member that part holds.
  */
 export type Conversion =
   | { readonly kind: 'numeric'; readonly value: NumericValue }
   | { readonly kind: 'none' }
   | { readonly kind: 'any'; readonly to: AnyType }
-  | { readonly kind: 'shape'; readonly to: AnonymousStructType }
+  | { readonly kind: 'anonymousStruct'; readonly to: AnonymousStructType }
   | { readonly kind: 'async'; readonly to: FunctionType }
   | { readonly kind: 'tupled' }
   | { readonly kind: 'untupled' }
@@ -62,7 +62,7 @@ export function madeValueOf(found: Type, conversion: Conversion): Type | undefin
       return tupleType([found]);
     case 'untupled':
       return singleElement(found) ?? unreachable('only a one-element tuple is untupled');
-    case 'shape':
+    case 'anonymousStruct':
     case 'async':
       return conversion.to;
     default:
@@ -116,9 +116,9 @@ function ownConvertedInto(found: Type, expected: Type, rules: Matching): Convers
     return rules.entersAny(found, expected) ? { kind: 'any', to: expected } : undefined;
   }
   if (expected.kind === 'anonymous') {
-    const shape = found.kind === 'anonymous' ? found : rules.shapeOf(found);
-    if (shape !== undefined && rules.exact(expected, shape)) {
-      return { kind: 'shape', to: expected };
+    const anonymousStruct = found.kind === 'anonymous' ? found : rules.anonymousStructOf(found);
+    if (anonymousStruct !== undefined && rules.exact(expected, anonymousStruct)) {
+      return { kind: 'anonymousStruct', to: expected };
     }
   }
   if (isLiteralOf(found, expected, rules.exact)) {

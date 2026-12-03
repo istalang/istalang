@@ -42,7 +42,7 @@ import {
   type StructConstraintModel,
   typesNamedBy,
 } from '../../types/type/fields/struct-constraint-model.ts';
-import { type Constraint, membersOf, type OpenKey, type Type } from '../../types/type/index.ts';
+import { membersOf, type OpenKey, type TraitBound, type Type } from '../../types/type/index.ts';
 import { type ArgumentGoals, rootGoalsAt } from './witnesses/root-goals.ts';
 import { type Failure, isFailure } from './witnesses/witness-outcomes.ts';
 
@@ -51,7 +51,7 @@ export interface ParameterBounds {
   readonly parameter: TypeParameter;
   readonly memberOf: Type | undefined;
   readonly structs: readonly StructConstraintModel[];
-  readonly traits: readonly Constraint[];
+  readonly traits: readonly TraitBound[];
 }
 
 /** `parameter`'s bounds, with `substitution` applied. */
@@ -146,7 +146,8 @@ function requirementsMention(
 /**
  * Whether the type parameters `inference` found meet their bounds, asked of `goals`, by default the
  * root goals. Each is judged as the call settles it so far; a parameter still open, settling to a
- * type still holding a variable, or whose bounds mention one, waits for the arguments that decide it.
+ * type still holding a variable, or whose bounds mention one, waits for the arguments that decide
+ * it.
  */
 export function foundMeetBounds(
   checker: CheckerContext,

@@ -5,11 +5,12 @@
  * without a cycle. Associated types' shortfalls are associated-types.ts'.
  *
  * Only a struct type meets a struct constraint: a struct declaration, not a shared or extern one,
- * or a shape. Each named entry needs its field, of exactly its type or meeting its constraints; the
- * others' entry holds for every field the constraint doesn't name. A concrete struct already active
- * on the search stack for the same struct constraint counts as meeting it (coinductive, §8.1). A
- * type known only per instantiation meets one when its own struct constraints imply it
- * (`constraintShortfall`). A meet meets one by the fields every instance fixes (`fixedFieldTypeOf`).
+ * or an anonymous struct. Each named entry needs its field, of exactly its type or meeting its
+ * constraints; the others' entry holds for every field the constraint doesn't name. A concrete
+ * struct already active on the search stack for the same struct constraint counts as meeting it
+ * (coinductive, §8.1). A type known only per instantiation meets one when its own struct
+ * constraints imply it (`constraintShortfall`). A meet meets one by the fields every instance fixes
+ * (`fixedFieldTypeOf`).
  */
 
 import type { CheckerContext } from '../../../contexts/context.ts';
@@ -30,7 +31,7 @@ import type {
   EntryRule,
   StructConstraintModel,
 } from '../../../types/type/fields/struct-constraint-model.ts';
-import type { Constraint, FieldMember, Type } from '../../../types/type/index.ts';
+import type { FieldMember, TraitBound, Type } from '../../../types/type/index.ts';
 import { literalType } from '../../../types/type/literals.ts';
 import { keyedFieldType } from '../../../types/type/type-rules.ts';
 import { askLaidOut, valueLayoutOf } from '../../../types/type/value-guarantees.ts';
@@ -41,14 +42,14 @@ import { askLaidOut, valueLayoutOf } from '../../../types/type/value-guarantees.
  * (`reportEndless`).
  */
 export interface Meets {
-  (type: Type, constraint: Constraint): boolean;
+  (type: Type, constraint: TraitBound): boolean;
   /**
    * Runs `step` with `(type, goal)` marked active; returns `undefined` (no shortfall) when
    * `(type, goal)` is reached again while still active.
    */
   readonly enter: (
     type: Type,
-    goal: Constraint | StructConstraintModel,
+    goal: TraitBound | StructConstraintModel,
     step: () => string | undefined,
   ) => string | undefined;
   /**

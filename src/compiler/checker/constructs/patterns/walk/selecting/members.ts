@@ -10,8 +10,8 @@
  * - A pattern selecting no member never matches, a case its union rules out (§11.3). One selecting
  *   several where it must name one is refused: a variant several member enums declare is qualified,
  *   a generic type several members instantiate, or a variant of one, is given its type arguments,
- *   written in full, since the member names them all (`case Box<Int>{value}`,
- *   `case Ok<Int, String>(v)`, named-members.ts), and several shapes having the fields are named
+ *   written in full, since the member names them all (`case Box<Int>{value}`, `case Ok<Int,
+ *   String>(v)`, named-members.ts), and several anonymous structs having the fields are named
  *   through their aliases (`case Point as p`). A type's name a member enum's variant shares is
  *   qualified too.
  * - What binds the selection is what earlier cases left of the part, met with the members selected
@@ -113,8 +113,8 @@ function headIsType({ node, name }: PatternHead): boolean {
 }
 
 /**
- * How a pattern matching the members `texts` names one: a variant qualified by its enum, a shape
- * through its alias, any other member by its type.
+ * How a pattern matching the members `texts` names one: a variant qualified by its enum, an
+ * anonymous struct through its alias, any other member by its type.
  */
 function telling(node: Pattern | PatternPart, texts: readonly string[]): string {
   const [first = 'T'] = texts;
@@ -205,7 +205,7 @@ function candidates(
       const fields = node.fields.flatMap((item) =>
         item.kind === 'Invalid' ? [] : [item.field.text],
       );
-      selected = kindMembers(context.checker, { kind: 'shape', fields }, members);
+      selected = kindMembers(context.checker, { kind: 'anonymousStruct', fields }, members);
       break;
     }
     default:

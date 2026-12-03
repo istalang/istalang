@@ -6,7 +6,8 @@
  * - Every nominal type can be laid out: a struct by its fields, an enum by its variants, an extern
  *   type by who disposes it, which the checker derives from the `dispose` declared for it
  *   (checker/rules/disposal/disposal.ts).
- * - A shape is a struct entry without a name, its fields in the name order the shape keeps (§5.2).
+ * - An anonymous struct is a struct entry without a name, its fields in the name order the
+ *   anonymous struct keeps (§5.2).
  * - A union (§4.2) is an enum, one variant per member in the table's order, named by its table key:
  *   a member's value is the variant's one field, and a member with one value only, a literal type
  *   or `None`, is a variant without fields, its tag.
@@ -57,7 +58,10 @@ export interface TypeTableSeams {
   readonly declared: DeclaredTypes;
 }
 
-/** A type with an entry of its own: a declared struct, enum or extern type, a shape or a union. */
+/**
+ * A type with an entry of its own: a declared struct, enum or extern type, an anonymous struct or a
+ * union.
+ */
 export type EntryType = NominalType | AnonymousStructType | UnionType;
 
 /** What a layout reads: the checker, the seams, and the table it refers to other types through. */

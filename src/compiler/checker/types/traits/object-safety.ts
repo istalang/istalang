@@ -20,7 +20,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { kindOfFunction } from '../marks/function-kinds.ts';
 import { substitute } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
-import type { Constraint, Type } from '../type/index.ts';
+import type { TraitBound, Type } from '../type/index.ts';
 import { parameterType } from '../type/index.ts';
 import { constraintSubstitution, requiredFunctions } from './constraints/index.ts';
 import { requiredFields, requiredFieldType } from './constraints/required-members.ts';
@@ -31,7 +31,7 @@ import { requiredFields, requiredFieldType } from './constraints/required-member
  */
 export function objectUnsafety(
   checker: CheckerContext,
-  constraint: Constraint,
+  constraint: TraitBound,
 ): string | undefined {
   const { trait } = constraint;
   const self = parameterType(trait);

@@ -13,8 +13,9 @@ import {
 import { lengthKey } from './shape-keys.ts';
 
 /**
- * The length from which arrays are one constructor in an analysis of `shapes`: past every length a
- * pattern fixes, and long enough to hold the longest prefix and the longest suffix side by side.
+ * The length from which arrays are one constructor in an analysis of `shapes`: past every
+ * length a pattern fixes, and long enough to hold the longest prefix and the longest suffix side by
+ * side.
  */
 function longArrays(shapes: readonly Shape[]): number {
   const extents = shapes.flatMap(arrayExtents);

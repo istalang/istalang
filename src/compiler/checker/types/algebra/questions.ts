@@ -129,7 +129,8 @@ function apartComponents(first: Type, second: Type): boolean {
 
 /**
  * Whether `lower`, of another key, is surely not below `upper` by their forms alone: each of one
- * value, or apart, `lower` never empty. A tuple, shape or nominal type may be empty (Rule 8), and an empty type is below all.
+ * value, or apart, `lower` never empty. A tuple, anonymous struct or nominal type may be empty
+ * (Rule 8), and an empty type is below all.
  */
 function surelyApart(lower: Type, upper: Type): boolean {
   if (oneValueEach(lower, upper)) {
@@ -144,10 +145,10 @@ function surelyApart(lower: Type, upper: Type): boolean {
 
 /**
  * Whether `type` holds one value: it is not empty and its values are all equal, named by its type.
- * A literal, `None`, `Unit`, and a product whose every part holds one: a tuple, a shape, a struct
- * (a shared struct's value is a handle, one of many), an enum of one variant. Two such types of
- * different keys share no value and hold no other's. A type reached again inside its own parts, not
- * beside itself, holds more than one, or none.
+ * A literal, `None`, `Unit`, and a product whose every part holds one: a tuple, an anonymous
+ * struct, a struct (a shared struct's value is a handle, one of many), an enum of one variant. Two
+ * such types of different keys share no value and hold no other's. A type reached again inside its
+ * own parts, not beside itself, holds more than one, or none.
  */
 export function holdsOneValue(type: Type, rules: Pick<AlgebraRules, 'partsOf'>): boolean {
   const reached = new Set<string>();
@@ -180,9 +181,9 @@ function productFields(parts: NominalParts): readonly Type[] | undefined {
 }
 
 /**
- * Whether `type` holds one value by its form alone, reading no declaration, as building a union
- * may not: a literal, `None`, `Unit`, or a tuple or shape of these. Two such types of different keys
- * share no value and hold no other's.
+ * Whether `type` holds one value by its form alone, reading no declaration, as building a union may
+ * not: a literal, `None`, `Unit`, or a tuple or anonymous struct of these. Two such types of
+ * different keys share no value and hold no other's.
  */
 export function holdsOneValueByForm(type: Type): boolean {
   return holdsOneValueAs(type, () => false);

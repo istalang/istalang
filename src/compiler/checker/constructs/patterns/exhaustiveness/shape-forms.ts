@@ -1,7 +1,7 @@
 /**
- * The shapes patterns are read as for exhaustiveness (§11.3): anything, a guard, a constructor of
- * shapes keyed by name, literal or array length, alternatives, an array; and the constructors of a
- * type they are matched against (`Signature`).
+ * The shapes patterns are read as for exhaustiveness (§11.3): anything, a guard, a
+ * constructor of shapes keyed by name, literal or array length, alternatives, an array;
+ * and the constructors of a type they are matched against (`Signature`).
  *
  * - A part that acts as a guard (a comparison other than `==`, a range) is a shape of its own, at
  *   any depth: it may take any value, so a case holding it is reached as if it took anything, and

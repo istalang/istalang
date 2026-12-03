@@ -109,7 +109,7 @@ export function useSite(checker: CheckerContext, module: ModuleId, at: AnchoredS
 /** The type parameter `type` is, when `site` takes it as meeting every bound. */
 export function meetingEveryBoundAt(site: UseSite, type: Type): TypeParameter | undefined {
   const declaration =
-    type.kind === 'parameter' && type.within === undefined ? typeParameterOf(type) : undefined;
+    type.kind === 'parameter' && type.memberOf === undefined ? typeParameterOf(type) : undefined;
   return declaration !== undefined && site.meetingEveryBound?.includes(declaration) === true
     ? declaration
     : undefined;

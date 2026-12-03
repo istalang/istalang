@@ -28,7 +28,7 @@ import type { RootGoals, StructGoal, TraitGoal } from '../../../contexts/goals.t
 import { searchSite, type UseSite } from '../../../contexts/use-site.ts';
 import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import type { StructConstraintModel } from '../../../types/type/fields/struct-constraint-model.ts';
-import type { Constraint, Type } from '../../../types/type/index.ts';
+import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { type Failure, goalKey } from './witness-outcomes.ts';
 
 /** The root goals of `checker`'s program, each kept from what `searches` finds for it. */
@@ -58,7 +58,7 @@ export function programRootGoals(checker: CheckerContext, searches: RootGoals): 
 export interface ArgumentGoals {
   /** Where the goals are asked, which an unmet member union reports at. */
   readonly site: UseSite;
-  readonly witnesses: (type: Type, constraint: Constraint) => readonly ResolvedCall[] | Failure;
+  readonly witnesses: (type: Type, constraint: TraitBound) => readonly ResolvedCall[] | Failure;
   readonly structMet: (type: Type, model: StructConstraintModel) => boolean;
   /** What a bound with no witness, a member union or struct constraint, fails as when unmet. */
   readonly unmet: () => Failure;
@@ -149,7 +149,7 @@ class KeptGoals<Goal, Found> {
 }
 
 /** Whether `type` meets `constraint` at the use site, reporting there when it doesn't. */
-export function meets(site: UseSite, type: Type, constraint: Constraint): boolean {
+export function meets(site: UseSite, type: Type, constraint: TraitBound): boolean {
   return witnessesFor(site, type, constraint) !== undefined;
 }
 
@@ -157,7 +157,7 @@ export function meets(site: UseSite, type: Type, constraint: Constraint): boolea
 export function witnessesFor(
   site: UseSite,
   type: Type,
-  constraint: Constraint,
+  constraint: TraitBound,
 ): readonly ResolvedCall[] | undefined {
   return site.checker.rootGoals.witnesses(site, { type, constraint, onValues: false });
 }
@@ -170,7 +170,7 @@ export function witnessesFor(
 export function callWitnessesFor(
   site: UseSite,
   type: Type,
-  constraint: Constraint,
+  constraint: TraitBound,
 ): readonly ResolvedCall[] | undefined {
   return site.checker.rootGoals.witnesses(site, { type, constraint, onValues: true });
 }

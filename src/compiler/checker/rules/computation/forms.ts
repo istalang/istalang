@@ -2,12 +2,13 @@
  * What compile time computes values as (constant-form.ts), and how the walk (index.ts) reports a
  * part of an initializer: computed, refused, or already in error. The implicit conversions compile
  * time makes are here too (§4.1): taken into or out of a one-element tuple (§4.5), a struct's value
- * rebuilt as its shape, its fields in the shape's name order (§5.2), a value put into a union as
- * one of its members, as a `Json` literal is at any depth, and a value converted part by part
- * (§8.1), each part as the checker fits it, as lowering converts a value (lowering/functions/fits/);
- * the others, a union widened member by member, a value into an `any` type and a function made
- * async or converted, need the runtime, so they are refused. A recursive union's members are
- * flattened into a union holding it (§4.6), so every member a form names is its union's own.
+ * rebuilt as its anonymous struct, its fields in the anonymous struct's name order (§5.2), a value
+ * put into a union as one of its members, as a `Json` literal is at any depth, and a value
+ * converted part by part (§8.1), each part as the checker fits it, as lowering converts a value
+ * (lowering/functions/fits/); the others, a union widened member by member, a value into an `any`
+ * type and a function made async or converted, need the runtime, so they are refused. A recursive
+ * union's members are flattened into a union holding it (§4.6), so every member a form names is its
+ * union's own.
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -105,11 +106,11 @@ function convertedForm(
       const [element] = form.kind === 'tuple' && form.elements.length === 1 ? form.elements : [];
       return element ?? unreachable('Only a one-element tuple is untupled.');
     }
-    case 'shape': {
+    case 'anonymousStruct': {
       if (form.kind !== 'struct') {
-        return unreachable("Only a struct's value converts into its shape.");
+        return unreachable("Only a struct's value converts into its anonymous struct.");
       }
-      // A struct and its shape lay out the same fields in one order (field-order.ts).
+      // A struct and its anonymous struct lay out the same fields in one order (field-order.ts).
       return { kind: 'struct', type: conversion.to, fields: form.fields };
     }
     case 'parts':

@@ -5,8 +5,8 @@
  * - argument-dependent lookup: the exported functions of that name in the modules declaring the
  *   arguments' own types, not their type arguments' (including primitive homes);
  * - the functions the constraints on a type parameter require, for every type parameter the
- *   arguments mention, so generic code calls `op_add(x, y)` on `T is Addable` like any other; and so
- *   for every `any` type they mention, whose value's own type decides the function (§8.3);
+ *   arguments mention, so generic code calls `op_add(x, y)` on `T is Addable` like any other; and
+ *   so for every `any` type they mention, whose value's own type decides the function (§8.3);
  * - for a call written in a module on a union, the functions of its name that the traits visible
  *   there require (../conformance/union-traits.ts), which choosing tries only where no function
  *   takes the union whole (§8.2): a union has no module, so argument-dependent lookup finds nothing
@@ -15,8 +15,8 @@
  * A static function (`Duration.zero()`, `T.zero()`) is chosen among those declared on its type and
  * visible where it is called: in the calling module, the type's module, the prelude, or a module
  * the caller imports (§6.2); on a type parameter, among its constraints' static requirements. A
- * shape has no module (§13.1), so argument-dependent lookup finds nothing for it, and its static
- * functions are those the caller sees (§4.6).
+ * anonymous struct has no module (§13.1), so argument-dependent lookup finds nothing for it, and
+ * its static functions are those the caller sees (§4.6).
  *
  * A witness of a trait's requirement (§8.2), and a getter meeting a field it requires, is chosen
  * among the functions declared beside the types it takes, which argument-dependent lookup finds,
@@ -142,8 +142,8 @@ function traitCallCandidates(
 
 /**
  * The traits visible in `module` (§8.2): every trait its top level brings in, its own, imported or
- * the prelude's, two of one name through `*` imports both, and those a namespace it imports exports;
- * an imported module's other traits aren't.
+ * the prelude's, two of one name through `*` imports both, and those a namespace it imports
+ * exports; an imported module's other traits aren't.
  */
 export function visibleTraits(
   checker: CheckerContext,

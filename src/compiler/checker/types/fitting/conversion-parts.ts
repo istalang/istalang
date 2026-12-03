@@ -5,18 +5,18 @@
  * describes just the current value.
  *
  * - A union's value converts as the member it holds: each member into the whole type.
- * - A struct's or a shape's value into a shape, field by field, by index in the one name order
- *   every struct lays its fields out in (types/type/fields/field-order.ts).
+ * - A struct's or an anonymous struct's value into an anonymous struct, field by field, by index in
+ *   the one name order every struct lays its fields out in (types/type/fields/field-order.ts).
  * - A function, as the per-form table relates its parts: what the other takes into what it takes,
  *   but a `&`, passed on as it is; what it gives into what the other gives, or into the value of
  *   the future the other gives (§6.4).
  * - Tuples element by element; an array's items, a map's values; another nominal type's fields,
  *   every variant's for an enum, and none of a host's, whose JSON a wider type reads alike.
- * - A product, a tuple or a shape, whose part is a union splits by it (proposal 21, note 3):
- *   `(Int, String | Bool)` holds the values of `(Int, String) | (Int, Bool)`, two forms of one set
- *   only factoring would join, so a value of the first goes where the second is expected as each of
- *   its products does, told apart by the member its union part holds (`productSplitOf`). A nominal
- *   type's arguments never split it, its instances being no union of one another (Rule 4's
+ * - A product, a tuple or an anonymous struct, whose part is a union splits by it (proposal 21,
+ *   note 3): `(Int, String | Bool)` holds the values of `(Int, String) | (Int, Bool)`, two forms of
+ *   one set only factoring would join, so a value of the first goes where the second is expected as
+ *   each of its products does, told apart by the member its union part holds (`productSplitOf`). A
+ *   nominal type's arguments never split it, its instances being no union of one another (Rule 4's
  *   variance), and a recursive type isn't read through, so splitting ends.
  */
 
@@ -56,7 +56,7 @@ interface FieldPair extends PartPair {
 
 /**
  * A function records its selected result adaptation. Record fields are read on demand: converting
- * a nominal to a shape changes its layout even when no child has been queried.
+ * a nominal to an anonymous struct changes its layout even when no child has been queried.
  */
 export type ConversionParts =
   | { readonly kind: 'members'; readonly from: UnionType; readonly to: Type }

@@ -5,7 +5,7 @@
  *
  * A shared struct's fields are its value's, behind the handle that is the struct's value: they are
  * no fields of the struct type itself, so `x.f` and patterns never see them, and `*x` reads them as
- * the shape of those fields (§5.4), the same type as any shape of them.
+ * the anonymous struct of those fields (§5.4), the same type as any anonymous struct of them.
  *
  * - As declared (`declaredFieldsOf`): field types resolved in the declaring module, in declaration
  *   order, which only evaluation follows: a literal's sources and the defaults, each seeing the
@@ -14,9 +14,9 @@
  *   through the others. A field that would make the type's instantiation endless reads as the error
  *   type (constructs/declarations/expansion/types.ts), cut as a layout is read, never inside its
  *   entry: the cut's walk may check a default reading this layout, which then finds it closed.
- * - As laid out (`fieldsOf`): in name order, as every struct's fields are, nominal or shape (§5.2
- *   "Field order", `inFieldOrder`), so positions, the Definition's entry, patterns, codecs and a
- *   struct's conversion into its shape all follow one order.
+ * - As laid out (`fieldsOf`): in name order, as every struct's fields are, nominal or anonymous
+ *   struct (§5.2 "Field order", `inFieldOrder`), so positions, the Definition's entry, patterns,
+ *   codecs and a struct's conversion into its anonymous struct all follow one order.
  * - As instantiated: substituted for a nominal type's arguments, derived on demand from the
  *   declared layout and never stored per instantiation (types/type/index.ts).
  *
@@ -51,9 +51,9 @@ import { inFieldOrder } from '../../../types/type/fields/field-order.ts';
 import { mapRowFields, withFieldType } from '../../../types/type/fields/field-projections.ts';
 import {
   type AnonymousStructType,
+  anonymousStructType,
   type FieldMember,
   type NominalType,
-  shapeType,
   type Type,
 } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
@@ -212,15 +212,16 @@ export class Layouts {
       this.#fields.get(declaration),
       substitutionOf(type),
     );
-    return shapeType(declaration, fields);
+    return anonymousStructType(declaration, fields);
   }
 
   /**
-   * The shape a value of `type`, a nominal struct, converts into (§5.2): its fields, substituted
-   * for its type arguments, as a shape written at its declaration; undefined for another type, or
-   * a struct with an annotated field, whose shape would drop what the annotation says.
+   * The anonymous struct a value of `type`, a nominal struct, converts into (§5.2): its fields,
+   * substituted for its type arguments, as an anonymous struct written at its declaration;
+   * undefined for another type, or a struct with an annotated field, whose anonymous struct would
+   * drop what the annotation says.
    */
-  nominalShapeOf(
+  nominalAsAnonymousStruct(
     type: Type,
     include?: (field: FieldMember) => boolean,
   ): AnonymousStructType | undefined {
@@ -231,7 +232,10 @@ export class Layouts {
     const annotated = fields.some((field) => (field.declared?.node.annotations?.length ?? 0) > 0);
     return annotated
       ? undefined
-      : shapeType(type.entity.declaration, include === undefined ? fields : fields.filter(include));
+      : anonymousStructType(
+          type.entity.declaration,
+          include === undefined ? fields : fields.filter(include),
+        );
   }
 
   /**

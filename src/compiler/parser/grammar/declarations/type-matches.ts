@@ -2,8 +2,8 @@
  * What an alias or an associated type stands for (§5.2, §4.6): a type, or a type `match`, whose
  * cases follow layout as a `match` expression's do (grammar/layout/bodies.ts).
  *
- * - A case's pattern is `_`, a struct constraint at `struct` (never the shape `struct { … }`
- *   spells, which `{ … }` writes in a case), or a type, which may hold `infer` anywhere.
+ * - A case's pattern is `_`, a struct constraint at `struct` (never the anonymous struct `struct {
+ *   … }` spells, which `{ … }` writes in a case), or a type, which may hold `infer` anywhere.
  * - A case's type stands after its `:`, on the same line or indented below, as one body item:
  *   a second type there is reported, since a case gives one type.
  */

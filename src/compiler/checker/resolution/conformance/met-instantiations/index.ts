@@ -17,9 +17,9 @@
  *   and required fields, a parameter none finds taken from the constraint, is proposed.
  * - Of those that fit the constraint as the trait's variance says (types/variance/variance.ts), the
  *   closest is the one: the one every other fits. Several, none closer, are refused at a conversion
- *   showing them, as converting into several members of a union is (§4.2). Where none can be seen, a
- *   value an `any` type took from another, the first proposed stands, its functions declared first,
- *   as C# picks among interfaces a class implements.
+ *   showing them, as converting into several members of a union is (§4.2). Where none can be seen,
+ *   a value an `any` type took from another, the first proposed stands, its functions declared
+ *   first, as C# picks among interfaces a class implements.
  * - With no constraint sought, each of the trait's parameters is found as a varying one is, and a
  *   call through `any` passes nothing where it mentions one: what a type may meet whatever it is
  *   converted into, which inference relates through. A type holding type parameters, inference's
@@ -57,10 +57,10 @@ import {
 import { fieldOf } from '../../../types/traits/fields/field-reads.ts';
 import { knownConstraints } from '../../../types/traits/known-constraints.ts';
 import {
-  type Constraint,
   nominalType,
   type OpenKey,
   parameterType,
+  type TraitBound,
   type Type,
 } from '../../../types/type/index.ts';
 import type { Variance } from '../../../types/type/variance-lattice.ts';
@@ -84,7 +84,7 @@ import {
 export function searchMetInstantiation(
   checker: CheckerContext,
   found: Type,
-  constraint: Constraint,
+  constraint: TraitBound,
 ): MetInstantiation {
   const fitting = fittingInstantiations(checker, found, constraint);
   const [closest, ...others] = fitting.filter((candidate) =>
@@ -98,14 +98,15 @@ export function searchMetInstantiation(
 
 /**
  * The instantiation a value of `found`, inside an `any` type, is called through for `constraint`:
- * `Fitting.metInstantiation`'s, or, where none is closest, the first proposed (the banner). A value an
- * `any` type took from another met that one's constraint, which stands for this one, so one fits.
+ * `Fitting.metInstantiation`'s, or, where none is closest, the first proposed (the banner). A value
+ * an `any` type took from another met that one's constraint, which stands for this one, so one
+ * fits.
  */
 export function memberConstraint(
   checker: CheckerContext,
   found: Type,
-  constraint: Constraint,
-): Constraint {
+  constraint: TraitBound,
+): TraitBound {
   const met = checker.fitting.metInstantiation(found, constraint);
   switch (met.kind) {
     case 'met':
@@ -123,8 +124,8 @@ export function memberConstraint(
 function fittingInstantiations(
   checker: CheckerContext,
   found: Type,
-  constraint: Constraint,
-): readonly Constraint[] {
+  constraint: TraitBound,
+): readonly TraitBound[] {
   const site = searchSite(checker);
   if (meets(site, found, constraint)) {
     return [constraint];
@@ -167,8 +168,9 @@ export function proposedInstantiations(
 }
 
 /**
- * The instantiations of `trait` that `found` itself may meet, none sought (`proposedInstantiations`):
- * those it meets when it holds no type parameter, else every one proposed.
+ * The instantiations of `trait` that `found` itself may meet, none sought
+ * (`proposedInstantiations`): those it meets when it holds no type parameter, else every one
+ * proposed.
  */
 export function instantiationsOf(
   checker: CheckerContext,

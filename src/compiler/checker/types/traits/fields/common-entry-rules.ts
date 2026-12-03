@@ -8,7 +8,7 @@ import { searchSite } from '../../../contexts/use-site.ts';
 import { sameConstraint, sameNormalForm } from '../../identity/identity.ts';
 import { constraintOn } from '../../parts/substitution.ts';
 import type { EntryRule } from '../../type/fields/struct-constraint-model.ts';
-import type { Constraint, Type } from '../../type/index.ts';
+import type { TraitBound, Type } from '../../type/index.ts';
 import { constraintsImply } from '../constraint-implication.ts';
 
 /**
@@ -33,7 +33,7 @@ export function commonRules(
     rules.flatMap((rule) => (rule.kind === 'meets' ? checker.entryTraitsOf(rule) : [])),
   );
   const site = searchSite(checker);
-  const meets = (type: Type, constraint: Constraint) =>
+  const meets = (type: Type, constraint: TraitBound) =>
     checker.rootGoals.witnesses(site, { type, constraint, onValues: false }) !== undefined;
   const traits = asked.filter(
     (trait, index) =>
@@ -51,8 +51,8 @@ export function commonRules(
 export function rulesImply(
   checker: CheckerContext,
   given: readonly EntryRule[],
-  trait: Constraint,
-  meets: (type: Type, constraint: Constraint) => boolean,
+  trait: TraitBound,
+  meets: (type: Type, constraint: TraitBound) => boolean,
 ): boolean {
   const exact = given.find((rule) => rule.kind === 'type');
   if (exact !== undefined) {

@@ -5,16 +5,16 @@
  * dispatch and the reports of a misfit read one answer.
  */
 
-import type { Constraint, Type } from '../type/index.ts';
+import type { TraitBound, Type } from '../type/index.ts';
 
 /**
  * The instantiation of a constraint's trait a type meets in its place: one, none, or several that
  * fit, none closer than the others.
  */
 export type MetInstantiation =
-  | { readonly kind: 'met'; readonly constraint: Constraint }
+  | { readonly kind: 'met'; readonly constraint: TraitBound }
   | { readonly kind: 'none' }
-  | { readonly kind: 'several'; readonly fitting: readonly Constraint[] };
+  | { readonly kind: 'several'; readonly fitting: readonly TraitBound[] };
 
 /**
  * An instantiation of a trait a type may meet, and the type that meets it so: the type itself, or
@@ -23,5 +23,5 @@ export type MetInstantiation =
  */
 export interface ProposedInstantiation {
   readonly self: Type;
-  readonly constraint: Constraint;
+  readonly constraint: TraitBound;
 }

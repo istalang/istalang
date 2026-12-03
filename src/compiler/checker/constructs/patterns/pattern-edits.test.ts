@@ -53,7 +53,7 @@ const rows: readonly {
     reports: [5013],
   },
   {
-    rule: 'an alias of a struct shape losing a field no longer has the field its pattern takes',
+    rule: 'an alias of a anonymous struct losing a field no longer has the field its pattern takes',
     main: 'fn f(x: Pt | Int) -> Int:\n  match x:\n    case Pt{x, y}: x + y\n    case Int: 0\n',
     edit: ['{ x: Int, y: Int }', '{ x: Int }'],
     reports: [5013],

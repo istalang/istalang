@@ -1,11 +1,12 @@
 /**
- * A product split by its union part (checker/types/fitting/conversion-parts.ts `productSplitOf`): a value
- * of `(Int, String | Bool)` where `(Int, String) | (Int, Bool)` is expected switches on the member
- * its union part holds, and each case rebuilds the product (parts.ts `rebuilt`) as the product type
- * that member makes it, which then fits the union expected as the checker fits it.
+ * A product split by its union part (checker/types/fitting/conversion-parts.ts `productSplitOf`): a
+ * value of `(Int, String | Bool)` where `(Int, String) | (Int, Bool)` is expected switches on the
+ * member its union part holds, and each case rebuilds the product (parts.ts `rebuilt`) as the
+ * product type that member makes it, which then fits the union expected as the checker fits it.
  *
- * - The union part is read by position, a tuple's element or a shape's field, whose fields a shape
- *   keeps in its layout's order (§5.2 "Field order"), as `rebuilt` reads them.
+ * - The union part is read by position, a tuple's element or an anonymous struct's field, whose
+ *   fields an anonymous struct keeps in its layout's order (§5.2 "Field order"), as `rebuilt` reads
+ *   them.
  * - Rebuilding takes every part as it is but the union part, whose member the case read, and the
  *   products holding it, rebuilt around it.
  */
@@ -45,7 +46,9 @@ export function splitInto(
   });
 }
 
-/** The part of the product `typed` at `index`: a tuple's element, or a shape's field. */
+/**
+ * The part of the product `typed` at `index`: a tuple's element, or an anonymous struct's field.
+ */
 function partAt(
   context: CodeContext,
   typed: TypedValue,
@@ -55,7 +58,7 @@ function partAt(
   const { code, tables } = context;
   const { type, register } = typed;
   if (type.kind !== 'tuple' && type.kind !== 'anonymous') {
-    return unreachable('Only a tuple or a shape is split.');
+    return unreachable('Only a tuple or an anonymous struct is split.');
   }
   const parts: readonly Type[] =
     type.kind === 'tuple' ? type.elements : type.fields.map((field) => field.type);

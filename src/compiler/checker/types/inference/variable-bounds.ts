@@ -40,8 +40,10 @@ export function fromConsumer(bound: BoundRole, call: CallVariables | undefined):
 /** A type a parameter's argument must be at least; `fresh` when a written literal gave it. */
 export interface LowerBound extends Bound {
   readonly fresh: boolean;
-  /** Whether it is a struct literal's shape, which a struct its fields give takes (§5.2). */
-  readonly isShape: boolean;
+  /**
+   * Whether it is a struct literal's anonymous struct, which a struct its fields give takes (§5.2).
+   */
+  readonly isAnonymousStruct: boolean;
   /**
    * Whether it bounds its own variable alone, never one related to it: an item of a collection
    * literal whose items agree on no one type, which settles on what it goes into (design.md §4).
@@ -107,9 +109,12 @@ export function isRelated({ below, above }: Related): boolean {
   return below.length > 0 || above.length > 0;
 }
 
-/** Whether `bound` is a struct literal's shape, which a struct it settles to may take (§5.2). */
-export function isShape(bound: Bound | LowerBound): boolean {
-  return 'isShape' in bound && bound.isShape;
+/**
+ * Whether `bound` is a struct literal's anonymous struct, which a struct it settles to may take
+ * (§5.2).
+ */
+export function isAnonymousStruct(bound: Bound | LowerBound): boolean {
+  return 'isAnonymousStruct' in bound && bound.isAnonymousStruct;
 }
 
 /** `bounds` without the expected type's advice. */
@@ -132,7 +137,9 @@ export function mentionedBy(bounds: VariableBounds): readonly OpenKey[] {
   });
 }
 
-/** What `mentionedBy` found, by the bounds it read: a store's bounds are replaced, never changed. */
+/**
+ * What `mentionedBy` found, by the bounds it read: a store's bounds are replaced, never changed.
+ */
 const mentions = new WeakMap<VariableBounds, readonly OpenKey[]>();
 
 /**

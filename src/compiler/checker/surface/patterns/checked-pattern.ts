@@ -29,8 +29,8 @@ export type TargetOwner =
   | SelectCase;
 
 /**
- * A pattern naming fields of what it takes apart: a struct pattern's items, a struct's or a shape's
- * fields, or a call pattern's arguments, its variant's.
+ * A pattern naming fields of what it takes apart: a struct pattern's items, a struct's or an
+ * anonymous struct's fields, or a call pattern's arguments, its variant's.
  */
 export type FieldsPattern = StructPattern | VariantCallPattern;
 

@@ -11,9 +11,9 @@
  * - A generic type's arguments are written, or inferred from the values and the spread value, the
  *   expected type advising, as a call's does (§8.1): a value whose field type is already known is
  *   checked against it, any other is checked expecting what its field's type is so far, and
- *   matched. Defaults fill what
- *   is left; anything still open can't be inferred. A shape has no type parameters, but an alias
- *   naming one may (§4.6), and a literal through it infers them as a struct's.
+ *   matched. Defaults fill what is left; anything still open can't be inferred. An anonymous struct
+ *   has no type parameters, but an alias naming one may (§4.6), and a literal through it infers
+ *   them as a struct's.
  * - A literal is a member of the constraint scope it stands in
  *   (wiring/body/scopes/constraint-scope.ts): its items matched, it waits for the scope to settle
  *   before it is completed and anything is recorded.

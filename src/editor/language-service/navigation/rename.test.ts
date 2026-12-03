@@ -91,23 +91,23 @@ describe('renaming', () => {
     });
   });
 
-  it("refuses a shape's field, and a struct's whose field names a shape has (§5.2)", () => {
+  it("refuses an anonymous struct's field, and a struct's whose field names an anonymous struct has (§5.2)", () => {
     const { program, named } = navigable({
       main: 'type Point = { x: Int, y: Int }\nstruct Pixel { y: Int, x: Int }\nshared struct Lease { name: String }\nfn f(v: { name: String }) -> String: v.name\nstruct Size { width: Int }\n',
     });
     for (const use of [named('main', 'x'), named('main', 'x', 1), named('main', 'name')]) {
-      expect(refusalOf(program, use)).toContain('shape');
+      expect(refusalOf(program, use)).toContain('anonymous struct');
     }
     expect(refusalOf(program, named('main', 'width'))).toBeUndefined();
   });
 
-  it('counts an anonymous indented value as the shape its braces would write (§5.2)', () => {
+  it('counts an anonymous indented value as the anonymous struct its braces would write (§5.2)', () => {
     const refusal = (value: string) => {
       const { program, named } = navigable({ main: `struct Size { width: Int }\n${value}` });
       return refusalOf(program, named('main', 'width'));
     };
     const braces = refusal('const s: Size = struct{width: 1}\n');
-    expect(braces).toContain('shape');
+    expect(braces).toContain('anonymous struct');
     expect(refusal('const s: Size =\n  width: 1\n')).toBe(braces);
   });
 
@@ -266,7 +266,7 @@ describe('renaming', () => {
       main: 'shared struct Lease { name: String }\nstruct Plain { name: String }\nstruct Other { size: Int }\nshared struct Cell { size: Int }\nshared struct Lone { count: Int }\n',
     });
     for (const use of [named('main', 'name'), named('main', 'name', 1), named('main', 'size')]) {
-      expect(refusalOf(program, use)).toContain('shape');
+      expect(refusalOf(program, use)).toContain('anonymous struct');
     }
     expect(refusalOf(program, named('main', 'count'))).toBeUndefined();
   });

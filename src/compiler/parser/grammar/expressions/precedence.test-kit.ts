@@ -7,13 +7,13 @@
  * - The minimal printer parenthesizes only where the grammar requires it: levels, the operands an
  *   operator refuses without parentheses, `**`'s right-associativity and its refusal of a prefix
  *   before it (§10.3), comparisons in a row chaining so a comparison under another is wrapped, and
- *   `name < name > (…)` reading as a generic call (§8.1) so its comparison is wrapped, and `x as T <
- *   y` reading `<` as `T`'s type arguments, so an upcast before `<` is wrapped.
+ *   `name < name > (…)` reading as a generic call (§8.1) so its comparison is wrapped, and `x as T
+ *   < y` reading `<` as `T`'s type arguments, so an upcast before `<` is wrapped.
  * A short form, `g f(…)` (§6.5), is an operator at the prefix level whose operand is a call, or
- * another short form, read from the right; the operator tree stands in the call's argument,
- * which holds no call and no `await`, since a short form refuses them.
- * `shapeOf` turns a parsed expression back into a tree, ignoring parentheses, so the printed text
- * can be compared with the tree it came from.
+ * another short form, read from the right; the operator tree stands in the call's argument, which
+ * holds no call and no `await`, since a short form refuses them. `anonymousStructOf` turns a parsed
+ * expression back into a tree, ignoring parentheses, so the printed text can be compared with the
+ * tree it came from.
  */
 
 import fc from 'fast-check';

@@ -3,8 +3,8 @@
  * every positive atom that are of none of its negative types. Derived from the type's normal form,
  * never stored in it, memoized per type object, as type keys are (../../identity/type-keys.ts).
  *
- * - An atom is a type no question splits further: a primitive or a literal (`Bool` reads as
- *   `true | false`), a tuple, a shape, a nominal type, a function type, an `any` type, a type
+ * - An atom is a type no question splits further: a primitive or a literal (`Bool` reads as `true |
+ *   false`), a tuple, an anonymous struct, a nominal type, a function type, an `any` type, a type
  *   parameter, a variable, a computed type, the error type.
  * - A union is its members' clauses, a meet the product of its parts', and a difference its left
  *   side's, each with its right side among the negatives. A negative stays a type: a question
@@ -12,9 +12,9 @@
  * - A recursive type is what it unfolds to; a tuple, struct or function holding it is an atom, so
  *   unfolding stops at the first constructor. A cycle no constructor guards is refused where its
  *   aliases are declared, so none reaches a descriptor.
- * - Atoms of one component can hold one another, atoms of two never: the component is the base of
- *   a primitive or literal, a tuple's arity, a shape's field names, a nominal type's declaration,
- *   or being a function. An `any` type, an open type and the error type have none.
+ * - Atoms of one component can hold one another, atoms of two never: the component is the base of a
+ *   primitive or literal, a tuple's arity, an anonymous struct's field names, a nominal type's
+ *   declaration, or being a function. An `any` type, an open type and the error type have none.
  * - A union's members and a meet's parts are read in identity-key order (../keys.ts), so two
  *   spellings of one type have one descriptor.
  * - A descriptor over `mostClauses` clauses is none: its question is past the budget (Rule 2).
@@ -137,7 +137,7 @@ export function componentOf(atom: Type): Component | undefined {
     case 'tuple':
       return `tuple:${atom.elements.length}`;
     case 'anonymous':
-      return `shape:${atom.fields.map((field) => field.name).join(',')}`;
+      return `anonymousStruct:${atom.fields.map((field) => field.name).join(',')}`;
     case 'nominal':
       return atom.entity;
     case 'function':

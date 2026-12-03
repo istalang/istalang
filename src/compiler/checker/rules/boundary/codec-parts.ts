@@ -2,7 +2,7 @@
 import { typeParametersOf } from '../../../syntax/declarations/type-parameters.ts';
 import type { CodecSearch, DerivedForm, JsonField } from '../../surface/declared/json-form.ts';
 import { isHandleDeclaration } from '../../types/type/handle-declarations.ts';
-import type { Constraint, Type } from '../../types/type/index.ts';
+import type { TraitBound, Type } from '../../types/type/index.ts';
 
 /** What a derived codec writes and reads of a type: each part's type, named for a diagnostic. */
 interface Part {
@@ -13,7 +13,7 @@ interface Part {
 /** The first part of `form` that doesn't meet `constraint` within `search`, said as it lacks. */
 export function partMissing(
   form: DerivedForm,
-  constraint: Constraint,
+  constraint: TraitBound,
   search: CodecSearch,
 ): string | undefined {
   const failing = partsOf(form).find(({ type }) => !search(type, constraint));

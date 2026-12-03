@@ -15,9 +15,9 @@ export function store(): BoundStore {
     orderOf: () => undefined,
     same: sameNormalForm,
     isOpen: () => false,
-    takesShape: () => false,
+    takesAnonymousStruct: () => false,
     constrain: (found, expected) => sameNormalForm(found, expected),
     equate: sameNormalForm,
-    constrainShape: () => false,
+    constrainAnonymousStruct: () => false,
   });
 }

@@ -45,7 +45,7 @@ type Skeleton =
   | { readonly kind: 'leaf'; readonly name: string }
   | { readonly kind: 'generic'; readonly head: 'Array' | 'Box'; readonly of: Skeleton }
   | { readonly kind: 'tuple'; readonly elements: readonly Skeleton[] }
-  | { readonly kind: 'shape'; readonly of: Skeleton }
+  | { readonly kind: 'anonymousStruct'; readonly of: Skeleton }
   | { readonly kind: 'union'; readonly members: readonly Skeleton[] }
   | {
       readonly kind: 'function';
@@ -66,7 +66,7 @@ const skeleton: fc.Arbitrary<Skeleton> = fc.letrec<{ type: Skeleton }>((tie) => 
       kind: fc.constant('tuple' as const),
       elements: fc.array(tie('type'), { minLength: 2, maxLength: 2 }),
     }),
-    fc.record({ kind: fc.constant('shape' as const), of: tie('type') }),
+    fc.record({ kind: fc.constant('anonymousStruct' as const), of: tie('type') }),
     fc.record({
       kind: fc.constant('union' as const),
       members: fc.array(tie('type'), { minLength: 2, maxLength: 3 }),
@@ -117,7 +117,7 @@ function render(shape: Skeleton, choices: readonly number[]): string {
         return `${each.head}<${write(each.of)}>`;
       case 'tuple':
         return `(${each.elements.map(write).join(', ')})`;
-      case 'shape':
+      case 'anonymousStruct':
         return `{ a: ${write(each.of)} }`;
       case 'union':
         return each.members.map((member) => `(${write(member)})`).join(' | ');

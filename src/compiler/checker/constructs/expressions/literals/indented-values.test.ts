@@ -1,9 +1,9 @@
 /**
  * Checking and running indented values (proposal 5 §1, notes 3 and 11): every row of the
- * meaning-by-type table (structs, shapes, aliases, shared structs with 'new T:', variants refused,
- * maps with bare and quoted keys and custom IndexAssignable+Default types, arrays with '- item' and
- * '- key: value' blocks, unions, and untyped blocks), compile-time constants, every listed error,
- * and the fast-check commutation property against brace and bracket literals.
+ * meaning-by-type table (structs, anonymous structs, aliases, shared structs with 'new T:',
+ * variants refused, maps with bare and quoted keys and custom IndexAssignable+Default types, arrays
+ * with '- item' and '- key: value' blocks, unions, and untyped blocks), compile-time constants,
+ * every listed error, and the fast-check commutation property against brace and bracket literals.
  */
 
 import fc from 'fast-check';
@@ -44,7 +44,7 @@ function constantTypeText(source: string, name = 'target'): string {
   return type === undefined ? 'missing' : typeText(type);
 }
 
-describe('meaning by type: structs, variants, shapes, aliases and shared structs (§1)', () => {
+describe('meaning by type: structs, variants, anonymous structs, aliases and shared structs (§1)', () => {
   const serviceDecls = lines(
     'struct Retry { times: Int = 3, backoffMs: Int = 200 }',
     'struct Service:',
@@ -74,7 +74,7 @@ describe('meaning by type: structs, variants, shapes, aliases and shared structs
     ).toEqual(['api', 1, [80, 443], 'debug', 'eu', 3, 500]);
   });
 
-  it('builds shapes, aliases of shapes, and shared structs via new T:', async () => {
+  it('builds anonymous structs, aliases of anonymous structs, and shared structs via new T:', async () => {
     const decls = lines(
       'type Point = { x: Int, y: Int }',
       'shared struct Counter { count: Int, tag: String = "c" }',
@@ -250,7 +250,7 @@ describe('meaning by type: maps, arrays, unions, untyped blocks and constants (�
     expect(await mainGives('(String, String, Bool)', body, decls)).toEqual(['eu', 'ap', true]);
   });
 
-  it('types an untyped indented value as a shape when its keys are names, a Map<String, V> when they are quoted, and an Array<T> when items', () => {
+  it('types an untyped indented value as an anonymous struct when its keys are names, a Map<String, V> when they are quoted, and an Array<T> when items', () => {
     expect(constantTypeText(lines('const target =', '  x: 1, y: "two"'))).toBe(
       'struct { x: Int, y: String }',
     );
@@ -281,7 +281,7 @@ describe('indented value errors (§1)', () => {
       'items below T:, which builds a struct',
       lines('struct S { a: Int }', 'const s = S:', '  - 1'),
     ],
-    ['an array where a shape is expected', lines('const s: { a: Int } =', '  - 1')],
+    ['an array for an anonymous struct', lines('const s: { a: Int } =', '  - 1')],
     ['an array where a map is expected', lines('const m: Map<String, Int> =', '  - 1')],
     ['a struct where an array is expected', lines('const xs: Array<Int> =', '  a: 1')],
     ['a struct of names where a map is expected', lines('const m: Map<String, Int> =', '  a: 1')],
@@ -290,7 +290,7 @@ describe('indented value errors (§1)', () => {
       'a quoted key where a nominal struct is built',
       lines('struct S { name: String }', 'const s = S:', '  "name": "api"'),
     ],
-    ['a map where a shape is expected', lines('const s: { name: String } =', '  "name": "api"')],
+    ['a map for an anonymous struct', lines('const s: { name: String } =', '  "name": "api"')],
     [
       'a quoted key where the map key type no String literal fits',
       lines('const m: Map<Int, String> =', '  "1": "x"'),

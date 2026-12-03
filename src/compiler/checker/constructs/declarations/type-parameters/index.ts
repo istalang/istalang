@@ -51,14 +51,14 @@ import type {
   StructConstraintModel,
   TypeBounds,
 } from '../../../types/type/fields/struct-constraint-model.ts';
-import { type Constraint, parameterType, type Type } from '../../../types/type/index.ts';
+import { parameterType, type TraitBound, type Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { impliedBounds } from './implied-bounds.ts';
 import { failureDiagnostic, ReductionRequirements } from './reduction-requirements.ts';
 
 export class TypeParameters {
   readonly #checker: CheckerContext;
-  readonly #constraints: EntryTable<CheckerNote, TypeParameter, readonly Constraint[]>;
+  readonly #constraints: EntryTable<CheckerNote, TypeParameter, readonly TraitBound[]>;
   readonly #structConstraints: EntryTable<
     CheckerNote,
     TypeParameter,
@@ -67,7 +67,7 @@ export class TypeParameters {
   /** What each `infer` variable carries from where it stands, once for every reader. */
   readonly #implied: EntryTable<CheckerNote, TypeParameter, TypeBounds>;
   readonly #bounds: EntryTable<CheckerNote, RequiredAssociatedType, TypeBounds>;
-  readonly #kindBounds: EntryTable<CheckerNote, RequiredAssociatedType, readonly Constraint[]>;
+  readonly #kindBounds: EntryTable<CheckerNote, RequiredAssociatedType, readonly TraitBound[]>;
   /** Each check by `checkKey`, run with the note that asked for it. */
   readonly #checks: EntryTable<CheckerNote, string, void, ConstraintNote>;
   readonly #requirements: ReductionRequirements;
@@ -128,7 +128,7 @@ export class TypeParameters {
     });
   }
 
-  constraintsOf(parameter: TypeParameter): readonly Constraint[] {
+  constraintsOf(parameter: TypeParameter): readonly TraitBound[] {
     return this.#constraints.get(parameter);
   }
 
@@ -310,7 +310,7 @@ function boundCycleReport(
 function kindBoundsTable(
   checker: CheckerContext,
   written: EntryTable<CheckerNote, RequiredAssociatedType, TypeBounds>,
-): EntryTable<CheckerNote, RequiredAssociatedType, readonly Constraint[]> {
+): EntryTable<CheckerNote, RequiredAssociatedType, readonly TraitBound[]> {
   return checker.entries.table({
     name: 'associated kind bounds',
     compute: (requirement) => withKindBound(checker, written.get(requirement)),
@@ -376,7 +376,7 @@ function resolveConstraints(
   checker: CheckerContext,
   module: ModuleId,
   parameter: TypeParameter,
-): readonly Constraint[] {
+): readonly TraitBound[] {
   const self = parameterType(parameter);
   return parameter.constraints.flatMap((node) => {
     const constraint =

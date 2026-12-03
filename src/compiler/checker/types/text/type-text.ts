@@ -4,13 +4,14 @@
  *
  * Nominal types print their declared name without a module: inside a message the source location
  * already says where. A type written through an alias reads as the alias, with its arguments
- * (§4.6), as the programmer wrote it; any other shape reads as its fields, never as a key. A
- * recursive type reads as the alias it was written through, else as its node's label. A function
- * type reads as its head would write it, `sendable live fn(Int) -> Bool`, or as `Fn<(T,), U, M>`
- * where its mark or sendability is a variable no head's word spells. Types one message spells
- * together tell apart distinct type parameters of one name, and distinct nominal types of one name
- * (`typeTextsTogether`): each such type reads with its module's path, `/lib/forms/form.Form`, and
- * with its package's name and version where the two are copies of one package (proposal 18).
+ * (§4.6), as the programmer wrote it; any other anonymous struct reads as its fields, never as a
+ * key. A recursive type reads as the alias it was written through, else as its node's label. A
+ * function type reads as its head would write it, `sendable live fn(Int) -> Bool`, or as `Fn<(T,),
+ * U, M>` where its mark or sendability is a variable no head's word spells. Types one message
+ * spells together tell apart distinct type parameters of one name, and distinct nominal types of
+ * one name (`typeTextsTogether`): each such type reads with its module's path,
+ * `/lib/forms/form.Form`, and with its package's name and version where the two are copies of one
+ * package (proposal 18).
  */
 
 import { selfType } from '../../../../foundation/language/well-known/index.ts';
@@ -27,7 +28,6 @@ import { modifiersOf } from '../type/functions/function-qualifiers.ts';
 import {
   type AnonymousStructType,
   type AnyType,
-  type Constraint,
   type FunctionType,
   type NominalEntity,
   type NominalType,
@@ -35,6 +35,7 @@ import {
   type ParameterKey,
   type ParameterSlot,
   standingParameter,
+  type TraitBound,
   type Type,
   type TypeParameterType,
   type UnionType,
@@ -117,9 +118,9 @@ function ownerText(type: Type): string {
 
 /**
  * `type` as written and, when it was written through an alias, an associated type or a struct's
- * keys, what that names, `keyof(Settings) = "region" | "retries"`: what a tool shows of a type, so a
- * spelling never hides what it stands for (§4.6). A spelling naming only itself, an unreduced one,
- * shows once.
+ * keys, what that names, `keyof(Settings) = "region" | "retries"`: what a tool shows of a type, so
+ * a spelling never hides what it stands for (§4.6). A spelling naming only itself, an unreduced
+ * one, shows once.
  */
 export function writtenAndNamedText(type: Type): string {
   const written = typeText(type);
@@ -283,7 +284,7 @@ export function slotText({ type, reference }: ParameterSlot): string {
  * standing for each value's own type, is the default it came from, so trailing ones are left out
  * (`Iterable<Int>`).
  */
-export function constraintText({ trait, arguments: typeArguments }: Constraint): string {
+export function constraintText({ trait, arguments: typeArguments }: TraitBound): string {
   const isOwnSelf = (type: Type | undefined) =>
     type?.kind === 'parameter' && type.declaration === trait;
   let written = typeArguments.length;
@@ -345,7 +346,7 @@ function operandText(type: Type, side: 'meet' | 'of' | 'minus'): string {
   return loose ? `(${text})` : text;
 }
 
-/** A shape as written, its fields in the name order it keeps them in (§5.2). */
+/** An anonymous struct as written, its fields in the name order it keeps them in (§5.2). */
 /**
  * The keys of a struct type not known yet that its constraints don't name: `keyof(S)`, less the
  * names also left out, as a mapped entry's or a rest's (§5.2): `keyof(S) - ("a" | "b")`.
@@ -380,7 +381,7 @@ function parameterizedText(name: string, typeArguments: readonly Type[]): string
  * settling replaces before any type is shown, as `_`.
  */
 export function parameterText(type: TypeParameterType): string {
-  return keyedText(type.declaration, type.within, type.declaration);
+  return keyedText(type.declaration, type.memberOf, type.declaration);
 }
 
 /**
@@ -388,9 +389,9 @@ export function parameterText(type: TypeParameterType): string {
  * apart from that parameter where both are printed together, as two parameters of one name are; an
  * expression's as `_`, an argument no type of its own is known for.
  */
-function variableText({ variable, within }: VariableType): string {
+function variableText({ variable, memberOf }: VariableType): string {
   const standing = standingParameter(variable);
-  return standing === undefined ? '_' : keyedText(standing, within, variable);
+  return standing === undefined ? '_' : keyedText(standing, memberOf, variable);
 }
 
 /**

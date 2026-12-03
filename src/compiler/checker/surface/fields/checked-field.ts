@@ -16,7 +16,7 @@ import type { Expression } from '../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../syntax/expressions/index.ts';
 import type { FieldDeclaration } from '../../../syntax/types/structs.ts';
 import type { Checker } from '../../check.ts';
-import type { Constraint, FieldMember, Type } from '../../types/type/index.ts';
+import type { FieldMember, TraitBound, Type } from '../../types/type/index.ts';
 import { askLaidOut } from '../../types/type/value-guarantees.ts';
 import type { ResolvedCall } from '../calls/resolved-call.ts';
 import { fieldsSharedBy, type VariantFieldAt } from './named-variants.ts';
@@ -26,7 +26,7 @@ import { fieldsSharedBy, type VariantFieldAt } from './named-variants.ts';
  * read's type meets it at, and its field's declaration.
  */
 export interface RequiredField {
-  readonly constraint: Constraint;
+  readonly constraint: TraitBound;
   readonly field: FieldDeclaration;
 }
 

@@ -2,9 +2,9 @@
  * Emptiness per component of structured values (proposal 21, Rule 1): products, nominal types and
  * function types, each asking its parts' questions inside the question asking it (`Question`).
  *
- * - A product (a tuple by its arity, a shape by its fields) is a set of item tuples, its items
- *   covariant (../../type/form-variance.ts): its values without a negative product's are those
- *   differing from it at some item, one branch per item (CDuce's decomposition).
+ * - A product (a tuple by its arity, an anonymous struct by its fields) is a set of item tuples,
+ *   its items covariant (../../type/form-variance.ts): its values without a negative product's are
+ *   those differing from it at some item, one branch per item (CDuce's decomposition).
  * - A nominal or function value has one type, its own, and is a value of every type above it. So a
  *   clause of instances (or function types) holds the values below each of them, the instance their
  *   meet stands for, and a negative removes them all exactly where that meet is below it. Instances

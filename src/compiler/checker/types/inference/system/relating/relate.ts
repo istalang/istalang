@@ -236,8 +236,8 @@ function fromUnionHolding(expected: UnionType, found: UnionType, relating: Relat
 
 /**
  * A value of `found`, holding variables, into a union without any (§8.1): bounded by the one member
- * it can go into; going into several, it gives nothing, not yet decided, as an expected union naming
- * two instantiations of the result's type does (`Box<Int> | Box<String>`).
+ * it can go into; going into several, it gives nothing, not yet decided, as an expected union
+ * naming two instantiations of the result's type does (`Box<Int> | Box<String>`).
  */
 function intoOneMember(expected: UnionType, found: Type, relating: Relating): Answer {
   return throughOne(expected.members, relating, (member) =>
@@ -316,7 +316,8 @@ function relatedByParts(expected: Type, found: Type, relating: Relating): Answer
     return answerFor(sameNormalForm(expected, found));
   }
   if (expected.kind === 'any') {
-    // Anything else converts, through what it may meet, by the traits' variance (`convertsIntoAny`).
+    // Anything else converts, through what it may meet, by the traits' variance
+    // (`convertsIntoAny`).
     return answerFor(sameNormalForm(expected, found));
   }
   if (found.kind === 'any') {
@@ -346,7 +347,7 @@ function relatedFromParts(
 function partsRelation(relating: Relating): PartsRelation {
   return {
     varianceOf: relating.fitting.varianceOf,
-    shapeOf: relating.fitting.shapeOf,
+    anonymousStructOf: relating.fitting.anonymousStructOf,
     awaitedOf: relating.fitting.awaitedOf,
     // `constrain` undoes what a failure bound, so a probe of it leaves nothing behind.
     attempt: (probe) => probe(),

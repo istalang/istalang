@@ -9,7 +9,7 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import type { UseSite } from '../../../contexts/use-site.ts';
 import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import { wellKnownConstraint } from '../../../types/traits/constraints/index.ts';
-import type { Constraint, Type } from '../../../types/type/index.ts';
+import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { conform } from '../conformance.ts';
 import { witnessesFor } from './root-goals.ts';
 import { type ConformanceOutcome, isFailure, startSearch } from './witness-outcomes.ts';
@@ -27,7 +27,7 @@ export function resolveDefault(site: UseSite, type: Type): ConformanceOutcome {
   return conformWitnesses(site, type, defaultConstraint(site.checker));
 }
 
-function defaultConstraint(checker: CheckerContext): Constraint {
+function defaultConstraint(checker: CheckerContext): TraitBound {
   return wellKnownConstraint(checker, wellKnown.default);
 }
 
@@ -36,7 +36,7 @@ function defaultConstraint(checker: CheckerContext): Constraint {
  * function has no declared candidate, or `failed` after reporting at `site` why `type` doesn't
  * meet `constraint`.
  */
-function conformWitnesses(site: UseSite, type: Type, constraint: Constraint): ConformanceOutcome {
+function conformWitnesses(site: UseSite, type: Type, constraint: TraitBound): ConformanceOutcome {
   let undeclared = false;
   const witnesses = conform({ site, type, constraint }, startSearch(), () => {
     undeclared = true;

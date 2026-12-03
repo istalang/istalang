@@ -1,10 +1,10 @@
 /**
  * The fields a declaration or a `{…}` type writes, resolved where written (`declaredFields`), and
- * the field a field's declaring node declares (§5.2, §8.2, §5.3), as its owner's layout has it:
- * a struct's, an enum variant's, a shape's `{…}` type's, or a trait's required field, typed where
- * it is written. Annotations, which read a field's declared type, and the tools' denotations, which
- * show it, read fields here, each finding the owner its own way: one from the module's items, the
- * other from the node's ancestors.
+ * the field a field's declaring node declares (§5.2, §8.2, §5.3), as its owner's layout has it: a
+ * struct's, an enum variant's, an anonymous struct's `{…}` type's, or a trait's required field,
+ * typed where it is written. Annotations, which read a field's declared type, and the tools'
+ * denotations, which show it, read fields here, each finding the owner its own way: one from the
+ * module's items, the other from the node's ancestors.
  */
 
 import type { ModuleId } from '../../../../program/module-ids.ts';
@@ -23,7 +23,10 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import type { FieldMember, Type } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
 
-/** What declares a field: a struct, an enum through one of its variants, a shape or a trait. */
+/**
+ * What declares a field: a struct, an enum through one of its variants, an anonymous struct or a
+ * trait.
+ */
 export type FieldOwner = DeclaredStruct | EnumDeclaration | StructType | TraitDeclaration;
 
 /** All checked fields in source order, with variants traversed in declaration order. */

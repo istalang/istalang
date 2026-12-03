@@ -15,7 +15,7 @@ import type { Fitting } from '../fitting/fit/index.ts';
 import { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
 import { noAnswer, pendingAnswer } from '../type/answers.ts';
 import type { AssociatedOfType } from '../type/computed-types.ts';
-import { type Constraint, type Type, variableOf, variableType } from '../type/index.ts';
+import { type TraitBound, type Type, variableOf, variableType } from '../type/index.ts';
 import { intType, stringType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';
 import { noProgramRules } from '../type/type-rules.test-kit.ts';
@@ -109,10 +109,11 @@ describe('a relation depending on a variable', () => {
 
 describe('a value converted into an `any` type holding a variable', () => {
   const trait = { kind: 'TraitDeclaration', name: { text: 'Conv' } } as unknown as TraitDeclaration;
-  const conv = (argument: Type): Constraint => ({ trait, arguments: [argument] });
+  const conv = (argument: Type): TraitBound => ({ trait, arguments: [argument] });
 
   it('is not yet decided where several instantiations of its trait relate', () => {
-    // `Int` meets both `Conv<Int>` and `Conv<String>`: which one `any(Conv<T>)` takes waits for `T`.
+    // `Int` meets both `Conv<Int>` and `Conv<String>`: which one `any(Conv<T>)` takes waits for
+    // `T`.
     const fitting = {
       ...noProgramRules,
       proposedInstantiations: () => [

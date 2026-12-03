@@ -12,9 +12,9 @@
  * - Every key, a table key too, is spelled by one structural walk (`structureKeyOf`), how an
  *   identity is spelled passed in (`IdentitySpelling`), so an attribute a type gains is keyed once
  *   for both.
- * - A shape (§5.2) is its field names and their keys, in name order, as the type keeps its fields:
- *   `{x:Int,y:Int}` however it was written. The key is the canonical text itself, never a digest,
- *   since a collision would make two types one without any error.
+ * - An anonymous struct (§5.2) is its field names and their keys, in name order, as the type keeps
+ *   its fields: `{x:Int,y:Int}` however it was written. The key is the canonical text itself, never
+ *   a digest, since a collision would make two types one without any error.
  * - A literal type is its value, a string's quoted as JSON, so no text it holds can end it early.
  * - A union is its members' keys, sorted, since its members are a set.
  * - A type holding a recursive type (§4.6) is the canonical spelling of its minimized term graph
@@ -22,10 +22,11 @@
  *   equal unfoldings are one key, so a recursive type, what it unfolds to, and the same structure
  *   written out or through another alias are one type; a recursive type `match` use closes into
  *   such a graph too. A key holding `~` is no other type's.
- * - A type computed from types not known yet (`T.Data`, `S["meta"]`, `keyof(S)`) is its parts' keys:
- *   such a type is opaque, equal only to itself (§8.1). A mapped struct type not reduced yet keys
- *   its own parameter by how deep it binds, so its spelling's name for it never makes two types; it
- *   starts with `*`, as no other type's key does, so it never keys alike with a shape.
+ * - A type computed from types not known yet (`T.Data`, `S["meta"]`, `keyof(S)`) is its parts'
+ *   keys: such a type is opaque, equal only to itself (§8.1). A mapped struct type not reduced yet
+ *   keys its own parameter by how deep it binds, so its spelling's name for it never makes two
+ *   types; it starts with `*`, as no other type's key does, so it never keys alike with an
+ *   anonymous struct.
  * - An alias names no type of its own (§4.6), so no key mentions one.
  * - A canonical key is kept by the type's pre-key: its structure, keyed as here, down to each
  *   recursive type it reaches, spelled by that type's graph and node. A graph is immutable and
@@ -39,14 +40,15 @@
  *   each of those parameters by its position, which is the same as substituting canonical
  *   parameters, without building them; such keys are computed afresh.
  * - A type's spelled key (`spelledKey`) is its key with everything it is spelled with: the alias,
- *   associated type or keys it was written through, the node each shape, mapped type and field was
- *   written at, an `any`'s constraints, a union's members and a meet's parts in written order, and
- *   the type `match` use an error type carries. A recursive type spells its graph by its nodes' spellings
- *   and labels, `~i` where a node is reached again, so one spelling closed twice, by one checker or
- *   two, spells alike. Two types are alike in every part (`sameNormalFormSpelled`)
- *   exactly when their spelled keys are equal. A result computed from a type's spelling, such as a
- *   type `match`'s reduction, is kept by this key, never by the type's, so it never answers one
- *   spelling with another's: a later revision would otherwise keep nodes an earlier tree made.
+ *   associated type or keys it was written through, the node each anonymous struct, mapped type and
+ *   field was written at, an `any`'s constraints, a union's members and a meet's parts in written
+ *   order, and the type `match` use an error type carries. A recursive type spells its graph by its
+ *   nodes' spellings and labels, `~i` where a node is reached again, so one spelling closed twice,
+ *   by one checker or two, spells alike. Two types are alike in every part
+ *   (`sameNormalFormSpelled`) exactly when their spelled keys are equal. A result computed from a
+ *   type's spelling, such as a type `match`'s reduction, is kept by this key, never by the type's,
+ *   so it never answers one spelling with another's: a later revision would otherwise keep nodes an
+ *   earlier tree made.
  */
 
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
@@ -94,10 +96,10 @@ export interface TypeKeys {
   /** The key of `type`. Type parameters in `positions` are keyed by their position there. */
   readonly typeKey: (type: Type, positions?: ReadonlyMap<ParameterKey, number>) => string;
   /**
-   * The key of a shape, `typeKey`'s, which starts with `{`, as no other type's does; or `~[` where
-   * the shape holds a recursive type, as a recursive type's key does.
+   * The key of an anonymous struct, `typeKey`'s, which starts with `{`, as no other type's does; or
+   * `~[` where the anonymous struct holds a recursive type, as a recursive type's key does.
    */
-  readonly shapeKey: (type: AnonymousStructType) => ShapeKey;
+  readonly anonymousStructKey: (type: AnonymousStructType) => AnonymousStructKey;
   /** The key of `type`'s own structure, each type it is built from spelled by `partKey`. */
   readonly structureKey: (type: Type, partKey: (part: Type) => string) => string;
   /**
@@ -113,8 +115,8 @@ export interface TypeKeys {
   readonly spelledKey: (type: Type) => string;
 }
 
-/** A shape's key (`TypeKeys.shapeKey`), or a recursive type's. */
-export type ShapeKey = `{${string}` | `~[${string}`;
+/** An anonymous struct's key (`TypeKeys.anonymousStructKey`), or a recursive type's. */
+export type AnonymousStructKey = `{${string}` | `~[${string}`;
 
 /**
  * How a key spells what a type names by an object's identity rather than by its structure: by
@@ -219,7 +221,7 @@ const structureKeys: Handlers<KeyWalk, Type, [], string> = {
   match: ({ spelling, key }, type) => spelling.unreduced(type, key),
   nominal: ({ spelling, key }, type) =>
     `#${spelling.entity(type.entity)}<${type.arguments.map(key).join(',')}>`,
-  anonymous: ({ key }, type) => shapeKeyOf(type, key),
+  anonymous: ({ key }, type) => anonymousStructKeyOf(type, key),
   recursive: () => unreachable('A recursive type is keyed by its graph.'),
   tuple: ({ key }, type) => `(${type.elements.map(key).join(',')})`,
   function: ({ key }, type) => functionKeyOf(type, key),
@@ -258,7 +260,7 @@ function numberedAt(positions: ReadonlyMap<ParameterKey, number> | undefined): I
     trait: (trait) => String(identityOf(trait)),
     parameter: (type, key) => parameterKeyOf(type, positions, key),
     variable: (type, key) =>
-      `'${identityOf(type.variable)}${type.within === undefined ? '' : `in ${key(type.within)}`}`,
+      `'${identityOf(type.variable)}${type.memberOf === undefined ? '' : `in ${key(type.memberOf)}`}`,
     unreduced: (type, key) =>
       type.kind === 'mapped' ? mappedKeyOf(type, positions) : useKeyOf(type, key),
   };
@@ -280,14 +282,15 @@ function parameterKeyOf(
   if (position !== undefined) {
     return `$${position}`;
   }
-  const ranging = type.within === undefined ? '' : `in ${key(type.within)}`;
+  const ranging = type.memberOf === undefined ? '' : `in ${key(type.memberOf)}`;
   const meeting = type.meeting === undefined ? '' : `@${identityOf(type.meeting.pattern)}`;
   return `'${identityOf(type.declaration)}${ranging}${meeting}`;
 }
 
 /**
- * A mapped struct type's key: its named fields' in name order, its keys' and its value's, its own parameter keyed
- * by how many mapped types bind one around it, so two alike up to that name are one type.
+ * A mapped struct type's key: its named fields' in name order, its keys' and its value's, its own
+ * parameter keyed by how many mapped types bind one around it, so two alike up to that name are one
+ * type.
  */
 function mappedKeyOf(
   type: MappedParts,
@@ -296,7 +299,7 @@ function mappedKeyOf(
   const outer = positions ?? new Map<ParameterKey, number>();
   const bound = -1 - [...outer.values()].filter((position) => position < 0).length;
   const inner = new Map([...outer, [type.parameter, bound]]);
-  // Its named fields are a set, as a shape's are: keyed in name order (B127).
+  // Its named fields are a set, as an anonymous struct's are: keyed in name order (B127).
   const named = [...type.named]
     .sort((one, other) => (one.name < other.name ? -1 : Number(one.name > other.name)))
     .map((field) => `${field.name}:${typeKey(field.type, positions)}`);
@@ -304,7 +307,10 @@ function mappedKeyOf(
   return `*{${[...named, mapped].join(',')}}`;
 }
 
-function shapeKeyOf(type: AnonymousStructType, key: (type: Type) => string): ShapeKey {
+function anonymousStructKeyOf(
+  type: AnonymousStructType,
+  key: (type: Type) => string,
+): AnonymousStructKey {
   return `{${type.fields.map((field) => `${field.name}:${key(field.type)}`).join(',')}}`;
 }
 
@@ -449,7 +455,7 @@ function aliasKeyOf(alias: AliasUse | undefined, key: (part: Type) => string): s
 export const typeKeys: TypeKeys = {
   identityOf,
   typeKey,
-  shapeKey: (type) => typeKey(type) as ShapeKey,
+  anonymousStructKey: (type) => typeKey(type) as AnonymousStructKey,
   structureKey: (type, partKey) => structureKeyOf(type, numberedIdentities, partKey),
   keyWith,
   spelledKey,

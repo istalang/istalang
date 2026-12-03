@@ -11,12 +11,12 @@ import { isOneMember } from '../../../types/fitting/member-arguments.ts';
 import type { Admits } from '../../../types/inference/complete.ts';
 import { substituteConstraint } from '../../../types/parts/substitution.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
-import type { Constraint, Type } from '../../../types/type/index.ts';
+import type { TraitBound, Type } from '../../../types/type/index.ts';
 
 /** What a type parameter admits, `meets` saying whether a type meets a constraint. */
 export function admitting(
   checker: Pick<CheckerContext, 'memberUnionOf' | 'constraintsOf' | 'fitting' | 'typeRules'>,
-  meets: (type: Type, constraint: Constraint) => boolean,
+  meets: (type: Type, constraint: TraitBound) => boolean,
 ): Admits {
   return (parameter, type) => {
     const union = checker.memberUnionOf(parameter);

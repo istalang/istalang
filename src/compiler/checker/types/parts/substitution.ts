@@ -24,10 +24,10 @@ import { aliasedAs, mappedAsWritten } from '../type/alias-uses.ts';
 import type { ComputedType, MappedParts, RecursiveType } from '../type/computed-types.ts';
 import type {
   AnyType,
-  Constraint,
   DifferenceType,
   MeetType,
   OpenKey,
+  TraitBound,
   Type,
   TypeParameterType,
   UnionType,
@@ -178,10 +178,10 @@ function substituteSpelling(part: Type, substitution: Substitution, rules: TypeR
 
 /** `constraint` with `substitution` applied to its trait's arguments. */
 export function substituteConstraint(
-  constraint: Constraint,
+  constraint: TraitBound,
   substitution: Substitution,
   rules: TypeRules,
-): Constraint {
+): TraitBound {
   return {
     trait: constraint.trait,
     arguments: constraint.arguments.map((argument) => substitute(argument, substitution, rules)),
@@ -189,15 +189,16 @@ export function substituteConstraint(
 }
 
 /** `constraint` of an `any` type as met by `type`: its trait's own `Self` replaced by `type`. */
-export function constraintOn(constraint: Constraint, type: Type, rules: TypeRules): Constraint {
+export function constraintOn(constraint: TraitBound, type: Type, rules: TypeRules): TraitBound {
   return substituteConstraint(constraint, new Map([[constraint.trait, type]]), rules);
 }
 
 /**
- * `constraint`, met by `on`, as `any` takes it (§8.3), the way back from `constraintOn`: an argument
- * that is `on` itself is the trait's own `Self`, so each type `on` may become reads it alike.
+ * `constraint`, met by `on`, as `any` takes it (§8.3), the way back from `constraintOn`: an
+ * argument that is `on` itself is the trait's own `Self`, so each type `on` may become reads it
+ * alike.
  */
-export function traitAsAny(constraint: Constraint, on: Type): AnyType {
+export function traitAsAny(constraint: TraitBound, on: Type): AnyType {
   const self = parameterType(constraint.trait);
   const typeArguments = constraint.arguments.map((each) =>
     sameNormalForm(each, on) ? self : each,

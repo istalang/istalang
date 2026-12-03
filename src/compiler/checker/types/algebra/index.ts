@@ -32,8 +32,8 @@ import {
 import {
   type AnyType,
   anyOfTrait,
-  type Constraint,
   membersOf,
+  type TraitBound,
   type Type,
   typeParameterOf,
 } from '../type/index.ts';
@@ -223,7 +223,7 @@ function metAt(
  * of two implying each other stays decided in the listing order (keys.ts).
  */
 export function anyOf(
-  constraints: readonly Constraint[],
+  constraints: readonly TraitBound[],
   rules: Pick<TypeRules, 'traitImplies'>,
 ): AnyType {
   const written = distinctItems(constraints, sameConstraint);

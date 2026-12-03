@@ -43,7 +43,7 @@ import {
   type BoundRole,
   type BoundUse,
   isAdvice,
-  isShape,
+  isAnonymousStruct,
   type LowerBound,
   type Related,
   requirementsOf,
@@ -59,8 +59,10 @@ export interface BoundRules {
    * instead of by fitting (types/type/mark-orders.ts).
    */
   readonly orderOf: (parameter: OpenKey) => QualifierOrder | undefined;
-  /** Whether `target`, a struct its fields give, takes a struct literal of shape `shape` (§5.2). */
-  readonly takesShape: (target: Type, shape: Type) => boolean;
+  /**
+   * Whether `target`, a struct its fields give, takes a struct literal of `anonymousStruct` (§5.2).
+   */
+  readonly takesAnonymousStruct: (target: Type, anonymousStruct: Type) => boolean;
   /** Whether `first` and `second` are the same type. */
   readonly same: (first: Type, second: Type) => boolean;
   /** Whether `type` mentions a parameter still to be found. */
@@ -74,10 +76,14 @@ export interface BoundRules {
   /** Whether `first` and `second` are the same type, equating what either mentions likewise. */
   readonly equate: (first: Type, second: Type, relating: BoundRole) => boolean;
   /**
-   * Whether a struct literal of `shape` builds `target`, a struct (§5.2), its fields bounding what
-   * either mentions as `constrain` does.
+   * Whether a struct literal of `anonymousStruct` builds `target`, a struct (§5.2), its fields
+   * bounding what either mentions as `constrain` does.
    */
-  readonly constrainShape: (target: Type, shape: Type, relating: BoundRole) => boolean;
+  readonly constrainAnonymousStruct: (
+    target: Type,
+    anonymousStruct: Type,
+    relating: BoundRole,
+  ) => boolean;
 }
 
 const noBounds: VariableBounds = { equal: undefined, lower: [], upper: [] };
@@ -324,13 +330,16 @@ export class BoundStore {
    * has substituted it, as is one met past `maximumDepth` bounds deep.
    */
   #agree(parameter: OpenKey, below: Bound | LowerBound, above: Bound): boolean {
-    const { isOpen, fits, takesShape, constrain, orderOf, same } = this.#rules;
+    const { isOpen, fits, takesAnonymousStruct, constrain, orderOf, same } = this.#rules;
     if (!(isOpen(below.type) || isOpen(above.type))) {
       const order = orderOf(parameter);
       if (order !== undefined) {
         return order.below(below.type, above.type, same);
       }
-      return fits(below, above.type) || (isShape(below) && takesShape(above.type, below.type));
+      return (
+        fits(below, above.type) ||
+        (isAnonymousStruct(below) && takesAnonymousStruct(above.type, below.type))
+      );
     }
     const relating = relatingOf(below, above);
     return this.#deeper(
@@ -338,7 +347,8 @@ export class BoundStore {
       [below.type, above.type],
       () =>
         constrain(below.type, above.type, relating) ||
-        (isShape(below) && this.#rules.constrainShape(above.type, below.type, relating)),
+        (isAnonymousStruct(below) &&
+          this.#rules.constrainAnonymousStruct(above.type, below.type, relating)),
     );
   }
 
@@ -377,7 +387,9 @@ export class BoundStore {
     }
   }
 
-  /** Every relation or stored bound is replaced as a whole, with its previous value on the undo log. */
+  /**
+   * Every relation or stored bound is replaced as a whole, with its previous value on the undo log.
+   */
   #put<Value>(map: Map<OpenKey, Value>, key: OpenKey, value: Value): void {
     const before = map.get(key);
     map.set(key, value);
@@ -400,14 +412,16 @@ export class BoundStore {
   }
 }
 
-/** The lower bounds of `lower` its variable's other bounds are checked against: all but items apart. */
+/**
+ * The lower bounds of `lower` its variable's other bounds are checked against: all but items apart.
+ */
 function joining(lower: readonly LowerBound[]): readonly LowerBound[] {
   return lower.filter(({ isApart }) => isApart !== true);
 }
 
 /** An equality as the lower bound it is to a variable above the one it holds for. */
 function asLower(equal: Bound): LowerBound {
-  return { ...equal, fresh: false, isShape: false };
+  return { ...equal, fresh: false, isAnonymousStruct: false };
 }
 
 /**

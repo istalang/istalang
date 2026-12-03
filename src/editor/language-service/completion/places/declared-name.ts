@@ -4,9 +4,9 @@
  *
  * - A top-level function's name may first name the type a static is declared on (`fn Duration.
  *   zero()`, §6.2): whatever the checker's static functions may be declared on
- *   (types/written/names/named-types.ts), an alias of a shape among them (§4.6); a trait's
- *   function, `Self` (§8.2). A module's own function may be a getter instead, `fn get full(…)`
- *   (§5.2).
+ *   (types/written/names/named-types.ts), an alias of an anonymous struct among them (§4.6); a
+ *   trait's function, `Self` (§8.2). A module's own function may be a getter instead, `fn get
+ *   full(…)` (§5.2).
  * - `extern` is followed by what an extern's head may go on with
  *   (syntax/tokens/words/modifiers.ts), or by the constant's name; a handle's word by `struct`
  *   (§17.2).
