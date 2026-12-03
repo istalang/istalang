@@ -63,6 +63,11 @@ Acceptance:
 
 ## 2. Condition model (structural)
 
+Split by size: 2a (done) built the model, the resolver, `knownOf`/`upperBoundOf` and moved every reader
+onto `Condition` (`contract.md` §7). 2b is the rest: `meets` with `Met`/`Shortfall`/`Witness`,
+`TraitRecord` with getters, `Witness` `'field'`, `implies`, `shortfallText`, the missing normal form
+(§7), the properties and the architecture section.
+
 Scope: `contract.md` §1–§3 and §5, in their homes.
 - **The model:** `Condition` and its constructor, invariants, `unconstrained`/`unmeetable`, substitution
   and predicates (`admitsUnion`, `isUnconstrained`, `typesNamedBy`).
@@ -90,7 +95,7 @@ Acceptance:
   - `implies(a, b) ∧ implies(b, a) ⇔ a.key === b.key` for closed conditions;
   - `meets(t, a)` holds ⇒ `meets(t, b)` holds, whenever `implies(a, b)`;
   - substitution builds through the constructor.
-- Net lines in the replaced modules go down.
+- Net lines over phase 2 as a whole go down, or by phase 3's end at the latest (phase 3).
 - `docs/arch/architecture.md` has the model's section, and its "the one place" sentence about bounds is
   true.
 
@@ -105,14 +110,20 @@ Scope:
 - **What goes:** `matchCase`, `matchStruct`, `bindVariable`, `variableMeets`, `CasePatternForm` and
   `InferVariable` (now `ConditionVariable`).
 - **`TypeParameterType.meeting`** becomes a `Condition`, keyed by `condition.key`.
-- **`mayBecomeUnion`** becomes `admitsUnion`.
+- **`mayBecomeUnion`** becomes `admitsUnion` (re-added in `condition.ts`).
+- **Phase 2a's interim units go:** `constructs/declarations/bodies/struct-constraints.ts`
+  (`resolveStructConstraint`, `resolveConstraintSet`), `types/type/fields/struct-constraint-model.ts`
+  (`StructConstraintModel`), `resolution/type-matches/struct-constraint.ts`
+  (`substituteStructConstraint`), `shapeOfStructModel` in `known.ts`, and the `writtenPattern` and
+  `writtenShape` peeks.
 
 Acceptance:
 - Every test passes unchanged.
-- `tsm refs` finds none of the deleted names.
+- `tsm refs` finds none of the deleted names, the 2a interim units included.
+- Net lines over phases 2a, 2b and 3 together go down.
 - No unit outside `meets` reads a case pattern.
 
-## 4. Traits (behaviour; after 2, beside 3, 5 and 6)
+## 4. Traits (behaviour; after 2b, beside 3, 5 and 6)
 
 Scope: P22 Rule 1's trait half and `contract.md` §6's phase-4 units.
 - `fn get x(self: Self) -> U` in a trait. Its `x: T` is accepted as the same requirement.
