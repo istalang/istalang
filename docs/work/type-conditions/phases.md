@@ -88,7 +88,7 @@ A changed diagnostic order goes in its own commit, with every re-baselined expec
 Acceptance:
 - Every test passes, except the listed re-baselines.
 - `tsm refs` finds none of §5's replaced units, the five `CheckerContext` accessors, or `TypeRules`'
-  `constraintsOf`/`memberUnionOf`/`traitImplies`.
+  `constraintsOf`/`memberUnionOf` (`traitImplies` stays, `contract.md` §7).
 - `rg '\.(memberOf|constraints|condition)\b' src/compiler/checker` hits no syntax read outside the
   resolver.
 - **Properties (fast-check, generated conditions):**
@@ -123,7 +123,7 @@ Scope:
 Acceptance:
 - Every test passes unchanged.
 - `tsm refs` finds none of the deleted names, the 2a interim units, `boundWitnesses` and
-  `conditionShortfall` included; a type argument's `exactly`, `within` and `or` are judged (a test
+  `conditionShortfall` included; tracker Q182, Q183 and Q184 closed; a type argument's `exactly`, `within` and `or` are judged (a test
   each, through the resolver's record).
 - Net lines over phases 2a, 2b and 3 together go down.
 - No unit outside `meets` reads a case pattern.
