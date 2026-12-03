@@ -4,7 +4,8 @@
  * member parameter whose own union's members all are, which each instantiation makes one of them.
  * Never several, nor a type outside `U`, nor a type parameter that could be any type. Inference
  * fills one only so (types/inference/infer.ts `#filling`), and an argument is checked here; both
- * read the rule `isOneMember` states.
+ * read the rule `isOneMember` states. Which parameters stand for one member (`standsForOneMember`)
+ * and which written unions name one type already (`namesOneType`) live here too.
  */
 
 import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
@@ -18,8 +19,8 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { hasMember } from '../identity/identity.ts';
 import { isSimpleMark, standsForOneKind } from '../marks/marks.ts';
 import { typeText } from '../text/type-text.ts';
-import type { Type } from '../type/index.ts';
-import { membersOf, namesOneType } from '../type/index.ts';
+import type { Type, TypeParameterType, VariableType } from '../type/index.ts';
+import { membersOf, standingTypeParameterOf } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 
 /** Whether `type` stands for one member of `union`, as a member parameter's argument must. */
@@ -136,5 +137,49 @@ export function namesMemberParameter(checker: CheckerContext, parameter: TypePar
   return (
     parameter.memberOf !== undefined &&
     namesOneType(checker.resolveType(checker.moduleOf(parameter), parameter.memberOf), checker)
+  );
+}
+
+/**
+ * Whether `type`, written after `in`, names among its members one standing for one type already
+ * rather than listing members to choose from (§8.1, §8.2): a member parameter, or an associated
+ * type, opaque. A member bound naming one is a mistake, and bounds nothing, so nothing follows it
+ * round a cycle (`type Mode in Self.Mode | "live"`).
+ */
+export function namesOneType(type: Type, reader: MemberUnionReader): boolean {
+  return membersOf(type).some(
+    (member) => isMemberParameter(member, reader) || member.kind === 'associated',
+  );
+}
+
+/** What says the union a type parameter stands for one member of: the checker's `memberUnionOf`. */
+export interface MemberUnionReader {
+  readonly memberUnionOf: (parameter: TypeParameter) => Type | undefined;
+}
+
+/**
+ * Whether `parameter` stands for one member of a union (§8.1), `reader` having one for it: written
+ * after its `in`, known without resolving it, so a union's own members are asked of while it
+ * resolves; or, an `infer` variable, where it stands (§4.6).
+ */
+export function standsForOneMember(parameter: TypeParameter, reader: MemberUnionReader): boolean {
+  return parameter.memberOf !== undefined || reader.memberUnionOf(parameter) !== undefined;
+}
+
+/**
+ * Whether `type` stands for exactly one member of a union (§8.1): a member parameter, `K in U`, or
+ * a key a mapped type or a field loop ranges over (`within`). Each instantiation makes it a value
+ * of one member, never of the union around it.
+ */
+function isMemberParameter(
+  type: Type,
+  reader: MemberUnionReader,
+): type is TypeParameterType | VariableType {
+  if (type.kind !== 'parameter' && type.kind !== 'variable') {
+    return false;
+  }
+  const standing = standingTypeParameterOf(type);
+  return (
+    type.within !== undefined || (standing !== undefined && standsForOneMember(standing, reader))
   );
 }

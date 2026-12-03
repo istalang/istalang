@@ -33,8 +33,9 @@ import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { KeySource } from '../../../surface/fields/checked-keys.ts';
 import { unionOf } from '../../algebra/index.ts';
+import { namesOneType } from '../../fitting/member-arguments.ts';
 import { typeKeys } from '../../identity/type-keys.ts';
-import { membersOf, namesOneType, type StructValueType, type Type } from '../../type/index.ts';
+import { membersOf, type StructValueType, type Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
 import { errorType, isPrimitive } from '../../type/primitives.ts';
 
