@@ -12,7 +12,7 @@ tags: [exit-outcomes, try-catch, plan, F7]
 
 Design: `design.md`. Evidence: `research-raw/` (plan review 1: `review-plan-1.md`).
 
-**Process.** Four phases: 1 ∥ (2 → 3 → (3b ∥ 4)), each a cold `expert` in its own worktree off integration
+**Process.** Phases: 1 ∥ (2 → 3 → 3c → 4), each a cold `expert` in its own worktree off integration
 branch `exit-outcomes`, rebasing and fast-forwarding it; each gets its own cold reviewer and QA; the
 tech-lead runs `npm run verify` per phase, then the integration step, then a cold merge review of the
 whole branch before `main`. Why parallel: the row-tag encoding resolves with today's overload
@@ -102,19 +102,19 @@ Acceptance:
 Add `try { Ok(parse(s)? + 1) } catch fn(e): …` (and its async form) to phase 3's suites for every
 `Result` row; acceptance: they pass, and `npm run verify` is green.
 
-## Phase 3b — variance for `try` (on hold: awaits the human; WIP on `eo-p3b-wip`)
+## Phase 3c — lazy separation (lifetimes checker; before 4's remaining rewrites)
 
-Phase 3 met two §8.1 limits (decisions 8–9). Scope, one commit each: (1) a member parameter of an
-ordered union (`Mark`, `Sendability`) derives its variance like any other parameter, so one used only
-as an `Fn`'s `Kind`/`Send` is ordered; `Tried`/`Caught` then take the higher of the work's and the
-handler's mark; (2) an `exact` variance word beside `gives`/`takes`: declares a parameter invariant
-and counts as its use; `Tried` drops `_row`. Spec §8.1, §6.4, §12, cheat sheet. Integration step
-above goes first, in the same branch.
+Scope (`research-raw/report-shared-closures.md` §5 "L", §6): (1) share-born 5721 gets its own
+wording (a separation finding, not "writes one of what it is given into another"); (2) an unknown
+call no longer requires its inputs' separation at the call: the pair stays pending and becomes a
+`share` requirement only where a later fact relies on the relation it held before the call (a lift or
+check on it, a re-read through-path, a summary projection); spec §16 unchanged unless the wording
+needs it; design.md §5.5 and findings.md (`logNode` line) updated.
 
-Acceptance: a simple work's sync `try` takes an `ista` handler and a `live` handler (the call then
-`ista`/`live`); an `ista` work with a `live` handler is still an error; `struct S<exact T>` with no
-field using `T` makes `S<Int>` no `S<Int?>`, and `exact` asserted beside a field is accepted;
-`Tried` has no `_row` and every `_attempts` suite still passes.
+Acceptance: the canonical `worker` (work and handler both `log.send`), `fn two(a, b): a() + b()`
+with two closures over one inbox, and §12's `catch fn(e): release(item)` check clean; `stale`, `atk`
+and `relay` (report §1) stay refused; every `cyclicPrograms` case still fails; the std still checks;
+the share-born 5721 names the separation.
 
 ## Phase 4 — remove `worker.disposing()`
 
@@ -148,9 +148,11 @@ no outcome differs from (1).
 7. A type `match` with no matching case is `Never` (TypeScript), not an error; `@OnEmpty` names the
    alias at the diagnostic where a value meets it.
 
-8. Withdrawn: §9.1's mark rules stay as they are; a sync `try` pinning its handler's mark comes from
-   `op_call`'s `self` (§8.1), a std detail, pending the human.
-9. Phantom invariance is written: an `exact` variance word, not a changed default.
+8. Phase 3b leaves this feature (2026-12-03): ordered member parameters and `exact` wait for
+   proposals 22 (type conditions) and 23 (marks as sets). Until then a sync `try`'s handler shares
+   its work's mark (§12 says so) and `Tried` keeps `_row`.
+9. 5721 for two closures sharing a disposable is fixed in the checker now (phase 3c, lazy
+   separation), not worked around with `WeakRef` (2026-12-03).
 
 Out of scope: `finally`; a panic handler (`wrap(f, p)`); option (a)'s ranking rule (root of
 B227/Q140 stays filed).
