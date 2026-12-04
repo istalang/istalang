@@ -31,6 +31,7 @@ import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { unaliased } from '../../types/parts/spellings.ts';
 import { constraintOn, substituteConstraint } from '../../types/parts/substitution.ts';
 import {
+  type Answer,
   type NotYet,
   noAnswer,
   pendingAnswer,
@@ -47,9 +48,7 @@ import type { OpenKey, TraitBound, Type } from '../../types/type/index.ts';
 import { bindJoined, relatesConstraint, relatesWithin } from './inclusion.ts';
 import type { Asking } from './matching.ts';
 import {
-  everyJudged,
   type Judged,
-  judgedAs,
   type Matching,
   matchingOf,
   mentionsVariable,
@@ -182,6 +181,26 @@ function isNamed(variable: OpenKey): boolean {
 /** Whether `alternative` asks of its subject whole, `in U` or `exactly`, which no member answers. */
 function asksWhole({ memberOf, exactly }: Conjunction): boolean {
   return memberOf !== undefined || exactly !== undefined;
+}
+
+/** `answer`, lacking `shortfall` when it doesn't hold. */
+function judgedAs(answer: Answer, shortfall: () => Shortfall): Judged {
+  return answer.kind === 'yes' ? answer : { ...answer, shortfall: shortfall() };
+}
+
+/** Whether every part `asks` asks holds: the first no, else the first not yet, else yes. */
+function everyJudged(asks: readonly (() => Judged)[]): Judged {
+  let open: Judged | undefined;
+  for (const ask of asks) {
+    const judged = ask();
+    if (judged.kind === 'no') {
+      return judged;
+    }
+    if (judged.kind === 'notYet' && open === undefined) {
+      open = judged;
+    }
+  }
+  return open ?? yesAnswer;
 }
 
 /** Whether `subject`, standing as `standing` says, meets one of `condition`'s alternatives. */
