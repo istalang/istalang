@@ -202,3 +202,56 @@ describe('`->` on a union of shared structs (decision 38)', () => {
     expect(await mainGives('String', body, `${shapes}\n${declaration}`)).toEqual(printed);
   });
 });
+
+describe('`->` through a bound (decision 38 as amended)', () => {
+  it.each([
+    'fn f<S: Acc | Tag>(s: S) -> Int | String: s->id',
+    'fn f<S: Acc>(s: S):\n  s->id = 1',
+    'fn g<S: Acc | Dev>(s: S) -> Int: s->id\nfn f(a: Acc | Dev) -> Int: g(a)',
+    'fn g<S: Acc | Dev>(s: S) -> Int: s->id\nfn f(a: Dev) -> Int: g(a)',
+    'fn f<S: S1 | S2>(s: S) -> Int:\n  const k = s->kind\n  if k == "s1": 1 else: 2',
+  ])('accepts %s', (declaration) => {
+    expect(codesOf(shapes, declaration)).toEqual([]);
+  });
+
+  it.each([
+    [
+      'gives the union of the bound members’ types',
+      'fn f<S: Acc | Tag>(s: S) -> Int: s->id',
+      typeMismatch.code,
+    ],
+    [
+      'refuses a write through a union bound, as through a union',
+      'fn f<S: Acc | Dev>(s: S):\n  s->id = 1',
+      checkerDiagnostics.readOnlyPart.code,
+    ],
+    [
+      'refuses an argument outside the bound',
+      'fn g<S: Acc | Dev>(s: S) -> Int: s->id\nfn f(a: Tag) -> Int: g(a)',
+      checkerDiagnostics.unmetCondition.code,
+    ],
+  ])('%s', (_, declaration, code) => {
+    expect(codesOf(shapes, declaration)).toEqual([code]);
+  });
+
+  it('runs a write through a bound and a read through a union bound', async () => {
+    const declarations =
+      'fn bump<S: Acc>(s: S):\n  s->id = 5\nfn idOf<S: Acc | Dev>(s: S) -> Int: s->id';
+    const body =
+      'const a = new Acc{id: 1, owner: "x"}\nbump(a)\n`${idOf(a)} ${idOf(new Dev{model: "m", id: 7})}`';
+    expect(await mainGives('String', body, `${shapes}\n${declarations}`)).toEqual('5 7');
+  });
+});
+
+describe('`->` through a bound a type test narrowed runs as `.` does', () => {
+  it.each([
+    'fn f<S: S1 | S2>(s: S) -> Int:\n  if s is S1: s->a else: s->b',
+    'fn f<S: S1 | S2>(s: S) -> Int:\n  match s:\n    case S1: s->a\n    case S2: s->b',
+  ])('%s', async (declaration) => {
+    const body = [
+      'const both: S1 | S2 = new S2{b: 6, kind: "s2"}',
+      '`${f(new S1{kind: "s1", a: 5})} ${f(new S2{b: 6, kind: "s2"})} ${f(both)}`',
+    ].join('\n');
+    expect(await mainGives('String', body, `${shapes}\n${declaration}`)).toEqual('5 6 6');
+  });
+});

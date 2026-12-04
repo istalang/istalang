@@ -48,6 +48,12 @@ export function partRead(
   const { span } = site;
   const value = writer.typed(from);
   const resultType = () => context.tables.types.reference(writer.typeOf(into));
+  // A value of `Never`, a meet an instantiation emptied, is never there to read (§4.2), so no part
+  // of it is either, whatever type checking recorded the part with.
+  if (isPrimitive(value.type, 'Never')) {
+    context.code.emit({ kind: 'unreachable', span });
+    return context.code.allocate(resultType());
+  }
   switch (part.kind) {
     case 'step':
       return stepRead(
@@ -108,10 +114,6 @@ function stepRead(
   const { context } = writer;
   const { code, tables } = context;
   const typed = (type: Type) => tables.types.reference(concreteType(context, type));
-  // A value of `Never`, a meet an instantiation emptied, is never there to read (§4.2).
-  if (isPrimitive(value.type, 'Never')) {
-    return value.register;
-  }
   if (typeof step === 'number') {
     return itemRead(writer, { value, index: step, result }, span);
   }
@@ -218,7 +220,8 @@ function readAs(
 
 /**
  * The value behind the shared struct `handle` is, its cell's; behind a union of them, the one
- * behind whichever it holds (proposal 22 decision 38).
+ * behind whichever it holds (proposal 22 decision 38); as a value of `result`, which an open
+ * handle's bound may make a union of several.
  */
 function readBehind(
   context: CodeContext,
@@ -226,18 +229,21 @@ function readBehind(
   result: Type,
   span: AnchoredSpan,
 ): Register {
-  const { register, type } = handle;
-  const laidOut = unfolded(type);
-  if (laidOut.kind === 'union') {
-    const union = { register, type: laidOut };
-    return eachMember(context, union, { result, span }, (member) => {
-      const behind =
-        context.tables.declared.sharedValueOf(member.type) ?? unreachable('A shared struct.');
-      const value = { register: loadBehind(context, member.register, behind, span), type: behind };
-      return fittedIn(context, value, result, span);
-    });
-  }
-  return loadBehind(context, register, result, span);
+  const laidOut = unfolded(handle.type);
+  const fittedBehind = (one: TypedValue) => {
+    const behind =
+      context.tables.declared.sharedValueOf(one.type) ?? unreachable('A shared struct.');
+    const value = { register: loadBehind(context, one.register, behind, span), type: behind };
+    return fittedIn(context, value, result, span);
+  };
+  return laidOut.kind === 'union'
+    ? eachMember(
+        context,
+        { register: handle.register, type: laidOut },
+        { result, span },
+        fittedBehind,
+      )
+    : fittedBehind(handle);
 }
 
 /** The value in the cell of the handle `register` holds, borrowed as a value of `type`. */
