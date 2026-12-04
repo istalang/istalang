@@ -149,3 +149,136 @@ This is still a second opinion; check it yourself.
 
 Verified by running the conditions, narrowing, patterns and lowering-flow tests: 42 files,
 1179 tests, all passing. Typecheck is clean.
+
+## Follow-up review: `2bb1c729d` (decision 38 as amended in `9073028dc`)
+
+```
+VERDICT: changes required
+```
+
+This is still a second opinion; check it yourself.
+
+What works, checked against the build:
+- `s->id` under `S: Account` and under `S: Account | Device`, and `s?->id`.
+- `s->owner` is refused where one member lacks it, and `*s` through a bound is refused.
+- The narrowing-nothing test is in place (`x->kind == "a"` then `x->r` gives 5013).
+- Runtime reads through a bound.
+- Moving `valuesBehind` into `types/properties/handles.ts` and sharing it with `isConstrained`
+  keeps one home. `isConstrained` must see a shared bound as a constraint for the same reason it
+  sees a field bound as one.
+
+### Must fix
+
+1. **Double standard: `->` reads through an open handle only when it is bare.** It fails once the
+   handle is narrowed. Under `fn f<S: A | B>(s: S)`, `if s is A: s->r` reports 5220 ("not
+   shared") on `s->`. The same test through `.` under `S: C | D` reads `s.r` without complaint.
+   `S: A?` with `if s is none: … else: s->r` works, because the difference is narrowing an open
+   type, which `openTypeBoundOf` reads.
+
+   The cause: `valuesThrough` (`dereference.ts`) sees through the open type with a bare
+   `openTypeBoundOf(handle) ?? handle`. `.` goes through `fieldOf` and `storedFieldOf` /
+   `askLaidOut`, which read a meet part by part. So the meet `S & A` that `is A` leaves has no
+   bound and no shared value.
+
+   The acceptance says "as `.` reads through a bound", and `is` is the recommended way to narrow a
+   handle union (see the nit below), so this is the main case.
+
+   Fix: see through the open type the way `.` does. Ideally that is one helper in
+   `conditions/reading/open-bounds.ts`: "the closed type every value of this is one of, each open
+   part read through its bound and the meet taken".
+   - `holders.ts` already has exactly this, as the private `closedOf`. That is the second copy;
+     make it the shared one.
+   - Use it in both `valuesThrough` and `holders.ts`, then add `if s is A: s->r` to the bound
+     cases in `shared-fields.spec.test.ts`.
+
+### Nits
+
+- **Spec wording (decision 38 as amended):** "a local copy narrows" can't be done for the union
+  case, which is the only one it is about. `*x` on `x: A | B` is refused (5220), and `x->` on its
+  own is not an expression. What does narrow is a type test on the handle:
+  `if x is A: x->r` checks clean. Say "a type test on the handle narrows (`x is A`)" instead.
+- The 5220 text "not shared" is misleading for `s->` on `S & A`: the bound is shared. This goes
+  away with the fix above.
+
+### Root cause
+
+"Read an open type through its bound" exists in two forms. One reads layouts part by part
+(`askLaidOut` and `storedFieldOf`, used by `.`). The other reads only a bare open type
+(`openTypeBoundOf`, used by `->`, and part of `holders.closedOf`). Each new construct that needs
+to see through an open type picks one, and the narrowed forms (meet, difference) behave
+differently depending on which. One named reader for "the closed type behind this" would end it.
+
+Verified by running probes against the build (`.` versus `->` under a narrowed bound, the
+optional bound, and `*x` on a union).
+
+## Follow-up re-review: `cdca36b47`
+
+```
+VERDICT: approve (one move recommended before merge)
+```
+
+This is still a second opinion; check it yourself.
+
+- **Must-fix (`->` through a narrowed bound): fixed.**
+  - `valuesThrough` now reads through `closedOf`, so `S & A` under `S: A | B` reads as `A`.
+    `if s is Account: s->owner` checks, and it runs (`nameOf` in the runtime test).
+  - `closedOf` is now one shared helper, used by `holders.ts` and `dereference.ts`.
+  - The new tests cover writes through a single shared bound, the refused write through a union
+    bound, an argument outside the bound, and runtime.
+- **Placement (cohesion by feature), recommended:** `closedOf` went to
+  `constructs/narrowing/closed-types.ts`. But it is a pure type reader: it knows nothing about
+  facts or paths, and its own banner defers to `types/conditions/reading/open-bounds.ts`. Its
+  natural home is beside `openTypeBoundOf` in `open-bounds.ts`. As placed, dereference and the
+  next reader of a closed type depend on the narrowing construct for a type-algebra question.
+  It's a single `tsm move`, with no behaviour change.
+- **Spec nit (decision 38's "a local copy narrows"):** not addressed in this diff. If that's
+  intended, leave it for phase 7's spec sync.
+
+Verified by running the conditions and narrowing tests: 32 files, 1085 tests, all passing.
+
+## Delta re-review: `57f187dea` (after QA)
+
+```
+VERDICT: approve
+```
+
+This is still a second opinion; check it yourself.
+
+- **The `Never` guard moved from `stepRead` up to `partRead`. That's correct, and it fixes a
+  root cause, not a symptom.** A branch that an instantiation empties (`S & S1` with `S = S2`)
+  now emits `unreachable` for every kind of part: `behind`, `inside` and `given`, not only
+  `step`. The old guard handed back the `Never` value's register as the part's result, using one
+  register as a value of two types. The new one allocates a register of the result type, as
+  `trait-objects.ts` already does for a `Never` receiver. The new runtime test pins
+  `s is S1` / `match` through `->` with both a direct argument and a union argument.
+- **Still open, recommended:** move `closedOf` from `constructs/narrowing/closed-types.ts` to
+  `types/conditions/reading/open-bounds.ts` (see the previous section).
+
+Verified by running the conditions and lowering tests: 27 files, 765 tests, all passing.
+
+## Delta re-review 2: `a604faf19` (after QA re-check 2)
+
+```
+VERDICT: approve with debt
+```
+
+This is still a second opinion; check it yourself.
+
+- **The write and `&` pass through a narrowed, instantiation-emptied handle are correct.** `locate`
+  stops at a `Never` step and returns undefined. `writePlace` and `passedArguments` then emit
+  `unreachable`. The new tests run a write and an `&` pass through `if s is Account` with both a
+  `Device` and an `Account`.
+- **Debt, filed as Q207: the same guard now repeats in three places.** `partRead`, `writePlace`
+  and `passedArguments` each check for `Never`, emit `unreachable` and make a placeholder
+  register. This breaks "contain complexity": the same guard repeats across callers. The guards
+  are symptoms. The cause is that a branch an instantiation makes dead is lowered anyway, because
+  decisions are never re-taken per instantiation (`decidedOf` and `isRuledOut` are
+  `instantiated: asChecked`). Deciding type tests per instantiation rules the branch out once and
+  deletes all three guards. Don't add a fourth guard in the meantime: route a new kind of place
+  access through `locate`.
+- **Still recommended:** move `closedOf` to `types/conditions/reading/open-bounds.ts`.
+- There is an untracked `.../conditions/zz-probe.test.ts` in the worktree that isn't mine, and it
+  fails to load. Delete it before running verify.
+
+Verified by running the conditions and lowering tests: 767 tests, all passing, not counting that
+probe file.

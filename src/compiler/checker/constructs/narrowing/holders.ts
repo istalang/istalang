@@ -16,14 +16,14 @@
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import type { Facts, Known, ValuePath } from '../../contexts/narrowing-facts.ts';
 import type { AlgebraRules } from '../../types/algebra/algebra-rules.ts';
-import { anyOf, differenceOf, meetOfAll } from '../../types/algebra/index.ts';
-import { openTypeBoundOf } from '../../types/conditions/reading/open-bounds.ts';
+import { anyOf, differenceOf } from '../../types/algebra/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import type { Type } from '../../types/type/index.ts';
 import { literalType } from '../../types/type/literals.ts';
 import { isPrimitive } from '../../types/type/primitives.ts';
 import { convertedTrait } from '../../types/type/traits/trait.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
+import { closedOf } from './closed-types.ts';
 import { assume, knownOf } from './facts.ts';
 import { declaredAt } from './paths.ts';
 
@@ -79,16 +79,4 @@ function withHoldersNarrowed(reads: HolderReads, facts: Facts, path: ValuePath |
 /** The type the value `path` reaches holds where `facts` stand: as known, else as declared. */
 function typeAt(reads: HolderReads, facts: Facts, path: ValuePath): Type | undefined {
   return knownOf(facts, path)?.type ?? declaredAt(path, reads.declaredOf(path.root), reads.rules);
-}
-
-/**
- * The type every value of `type` is a value of, read through the bound of each open part (a meet's
- * parts each), so what two such types hold compares: `S["kind"] & "circle"` as `"circle"`.
- */
-function closedOf(type: Type, rules: AlgebraRules & TypeRules): Type {
-  const parts = type.kind === 'meet' ? type.parts : [type];
-  return meetOfAll(
-    parts.map((part) => openTypeBoundOf(part, rules) ?? part),
-    rules,
-  );
 }

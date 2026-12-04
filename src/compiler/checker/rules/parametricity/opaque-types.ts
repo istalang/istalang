@@ -20,13 +20,14 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { guaranteedBy, holdingTypeOf } from '../../types/conditions/reading/guarantees.ts';
 import { standsForOneMember } from '../../types/fitting/member-arguments.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
+import { valuesBehind } from '../../types/properties/handles.ts';
 import { foldValue, laidOutView } from '../../types/properties/value-walk.ts';
 import type { NominalType, ParameterKey, Type } from '../../types/type/index.ts';
 import { wellKnownArguments } from '../../types/type/well-known.ts';
 
 export type TypeReader = Pick<
   CheckerContext,
-  'conditionOf' | 'fieldsOf' | 'sharedValueOf' | 'variantsOf' | 'wellKnownType'
+  'conditionOf' | 'fieldsOf' | 'sharedValueOf' | 'typeRules' | 'variantsOf' | 'wellKnownType'
 >;
 
 /**
@@ -83,10 +84,11 @@ function atConstrained(checker: TypeReader, type: NominalType, parameter: TypeBi
 /**
  * Whether `parameter`, one of `own`, differs by more than its argument's representation: it is
  * constrained, within a struct type whose fields a body reads by name through it (proposal 22
- * Rule 3), a mark's (`in`) or a pack, or another of `own`'s constraints names it.
+ * Rule 3) or a shared struct type it reads behind (decision 38), a mark's (`in`) or a pack, or
+ * another of `own`'s constraints names it.
  */
 export function isConstrained(
-  checker: Pick<CheckerContext, 'conditionOf' | 'fieldsOf'>,
+  checker: Pick<CheckerContext, 'conditionOf' | 'fieldsOf' | 'sharedValueOf' | 'typeRules'>,
   own: readonly TypeBinder[],
   parameter: TypeBinder,
 ): boolean {
@@ -98,7 +100,8 @@ export function isConstrained(
     standsForOneMember(parameter, checker) ||
     traits.length > 0 ||
     shape !== undefined ||
-    (holding !== undefined && checker.fieldsOf(holding) !== undefined) ||
+    (holding !== undefined &&
+      (checker.fieldsOf(holding) !== undefined || valuesBehind(checker, holding) !== undefined)) ||
     own.some((other) =>
       guaranteedBy(checker.conditionOf(other)).traits.some(({ arguments: types }) =>
         types.some((type) => names(type, parameter)),

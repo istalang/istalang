@@ -10,6 +10,9 @@
  * struct`), and a `process` one stays in the process that made it (`extern live struct`).
  */
 
+import type { CheckerContext } from '../../contexts/context.ts';
+import { unionOfEach } from '../algebra/index.ts';
+import { outerLayoutOf } from '../type/computed-types.ts';
 import { identityOf, isHandleDeclaration } from '../type/handle-declarations.ts';
 import type { NominalDeclaration, NominalType, Type } from '../type/index.ts';
 
@@ -31,4 +34,18 @@ export function staysInProcess(declaration: NominalDeclaration): boolean {
 /** Whether `type`'s values are handles, which every copy shares. */
 export function isHandleType(type: Type): type is NominalType {
   return type.kind === 'nominal' && isHandleDeclaration(type.entity.declaration);
+}
+
+/**
+ * The value behind `handle`: a shared struct's, or behind a union of them, the union of each one's,
+ * since a value is one of them (proposal 22 decision 38); undefined for another type.
+ */
+export function valuesBehind(
+  checker: Pick<CheckerContext, 'sharedValueOf' | 'typeRules'>,
+  handle: Type,
+): Type | undefined {
+  const laidOut = outerLayoutOf(handle);
+  return laidOut.kind === 'union'
+    ? unionOfEach(laidOut.members, checker.sharedValueOf, checker.typeRules)
+    : checker.sharedValueOf(handle);
 }

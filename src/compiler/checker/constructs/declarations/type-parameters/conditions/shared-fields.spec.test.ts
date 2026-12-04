@@ -142,6 +142,65 @@ describe('a shared struct’s field every member names, read with `->` (decision
     expect(reportedWith(declaration)).toEqual([code]);
   });
 
+  it.each([
+    'fn f<S: Account>(s: S) -> Int: s->id',
+    'fn f<S: Account>(s: S) -> String: s->owner',
+    'fn f<S: Account | Device>(s: S) -> Int: s->id',
+    'fn f<S: Account | Device>(s: S?) -> Int?: s?->id',
+    'fn f<S: Account | Device>(s: S) -> String:\n  if s is Account: s->owner else: ""',
+  ])('reads through a bound as `.` does: %s', (declaration) => {
+    expect(reportedWith(declaration)).toEqual([]);
+  });
+
+  it.each([
+    ['a field one lacks', 'fn f<S: Account | Device>(s: S) -> String: s->owner', unknownField.code],
+    ['the whole value behind', 'fn f<S: Account>(s: S):\n  const v = *s', notShared.code],
+  ])('refuses through a bound %s', (_, declaration, code) => {
+    expect(reportedWith(declaration)).toEqual([code]);
+  });
+
+  it('narrows nothing by a literal test through it, as another holder may write between', () => {
+    const tagged = [
+      'shared struct A { kind: "a", r: Int }',
+      'shared struct B { kind: "b" }',
+      'fn f(x: A | B) -> Int:\n  if x->kind == "a": x->r else: 0',
+    ].join('\n');
+    expect(codesOf('', tagged)).toEqual([unknownField.code]);
+  });
+
+  it('runs through a bound', async () => {
+    const declarations = [
+      'fn idOf<S: Account | Device>(s: S) -> Int: s->id',
+      'fn ownerOf<S: Account>(s: S) -> String: s->owner',
+      'fn nameOf<S: Account | Device>(s: S) -> String:\n  if s is Account: s->owner else: "d"',
+    ].join('\n');
+    const body = [
+      '`${idOf(new Account{id: 1, owner: "a"})} ${idOf(new Device{model: "m", id: 7})}',
+      '${ownerOf(new Account{id: 2, owner: "o"})} ${nameOf(new Account{id: 3, owner: "n"})}`',
+    ].join(' ');
+    expect(await mainGives('String', body, `${handles}\n${declarations}`)).toEqual('1 7 o n');
+  });
+
+  it.each([
+    ['writes', 'fn bump<S: Account | Device>(s: S):\n  if s is Account: s->id = 7', '7'],
+    [
+      'passes by `&`',
+      'fn inc(n: &Int): n = n + 1\nfn bump<S: Account | Device>(s: S):\n  if s is Account: inc(&s->id)',
+      '2',
+    ],
+  ])(
+    '%s through a narrowed bound, the branch dead at another member',
+    async (_, declarations, printed) => {
+      const body = [
+        'const account = new Account{id: 1, owner: "a"}',
+        'bump(new Device{model: "m", id: 5})',
+        'bump(account)',
+        '`${account->id}`',
+      ].join('\n');
+      expect(await mainGives('String', body, `${handles}\n${declarations}`)).toEqual(printed);
+    },
+  );
+
   it('runs', async () => {
     const declaration = 'fn idOf(x: Account | Device) -> Int: x->id';
     const body = '`${idOf(new Account{id: 1, owner: "a"})} ${idOf(new Device{model: "m", id: 7})}`';
