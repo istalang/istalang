@@ -2,7 +2,7 @@
  * A row of fields checked against a shape (§8.1): each entry the shape names, then every other field
  * against its `[_]`. What a field's evidence is, and what a lack is, are the caller's: a known shape
  * implying another (../implication.ts), a struct's fields meeting one
- * (types/traits/conditions/shortfalls.ts).
+ * (types/traits/conditions/meets/).
  */
 
 import type { Condition, Shape } from '../type/conditions.ts';

@@ -405,12 +405,12 @@ function holdingItself({ declaration, typeArguments }: MatchUse, field: string):
  * is a part of a different type: `Box<"a">` is no `Box<String>`.
  */
 function caseMet(checker: CheckerContext, subject: Type, pattern: Condition): Met {
-  const met = meets(checker, subject, pattern, silentAsking(searchSite(checker)));
+  const met = meets(subject, pattern, silentAsking(searchSite(checker)));
   const refined = refinedOf(unaliased(subject));
   // Kept open: a yes or a not yet is returned as it is, only a no is asked of the refined type.
   return met.kind !== 'no' || refined === undefined
     ? met
-    : meets(checker, refined, pattern, silentAsking(searchSite(checker)));
+    : meets(refined, pattern, silentAsking(searchSite(checker)));
 }
 
 /**

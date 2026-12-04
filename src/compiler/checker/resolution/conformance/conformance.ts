@@ -65,7 +65,7 @@ import type { Settling } from '../../types/inference/settling/settle.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { type Substitution, substitute, traitAsAny } from '../../types/parts/substitution.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';
-import type { Asking } from '../../types/traits/conditions/shortfalls.ts';
+import type { Asking } from '../../types/traits/conditions/meets/asking.ts';
 import { constraintSubstitution, type Requirement } from '../../types/traits/constraints/index.ts';
 import { outerLayoutOf } from '../../types/type/computed-types.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -202,7 +202,7 @@ export function settlingAt(
   search: Search = startSearch(),
 ): Settling {
   const { typeParameters } = signature;
-  const admits = admitting(site.checker, silentAsking(site, search));
+  const admits = admitting(site.checker, silentAsking(site, search).trait);
   return kindsSettledAt(site, signature, settlingOf(site.checker, typeParameters, admits));
 }
 
@@ -341,7 +341,7 @@ function throughMembers(
   const { site, constraint } = meeting;
   const memberMeets = silentAsking(site, search);
   const shortfall = memberMeets.enter(members.union, constraint, () =>
-    membersShortfall(site.checker, members, memberMeets),
+    membersShortfall(site.checker, members, memberMeets.trait),
   );
   if (shortfall !== undefined) {
     return search.endless === undefined ? lacks(meeting, shortfall) : 'endless';

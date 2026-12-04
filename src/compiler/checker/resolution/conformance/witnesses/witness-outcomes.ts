@@ -25,7 +25,7 @@ import type { ResolvedCall, Witness } from '../../../surface/calls/resolved-call
 import { shapeKeyedBy } from '../../../types/conditions/condition/keys.ts';
 import type { TypeKeys } from '../../../types/identity/type-keys.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import type { Asking } from '../../../types/traits/conditions/shortfalls.ts';
+import type { Asking } from '../../../types/traits/conditions/meets/asking.ts';
 import type { Shape, Shortfall } from '../../../types/type/conditions.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 
@@ -306,15 +306,17 @@ export function askingWith(
   search: Search,
   check: (type: Type, constraint: TraitBound) => readonly Witness[] | Failure,
 ): Asking {
-  const { typeKeys: keys } = site.checker;
-  const judge = (type: Type, constraint: TraitBound): boolean => {
-    const outcome = check(type, constraint);
-    if (outcome === 'endless') {
-      search.endless ??= { type, constraint };
-    }
-    return !isFailure(outcome);
-  };
-  return Object.assign(judge, {
+  const { checker } = site;
+  const keys = checker.typeKeys;
+  return {
+    checker,
+    trait: (type, constraint) => {
+      const outcome = check(type, constraint);
+      if (outcome === 'endless') {
+        search.endless ??= { type, constraint };
+      }
+      return !isFailure(outcome);
+    },
     enter: (type: Type, constraint: TraitBound, step: () => string | undefined) =>
       search.goals.traitLack(goalKey(keys, type, constraint), step),
     enterShape: (type: Type, shape: Shape, step: () => Shortfall | undefined) =>
@@ -326,7 +328,7 @@ export function askingWith(
       endlessAt(site, search, search.endless.type, search.endless.constraint);
       return true;
     },
-  });
+  };
 }
 
 /**

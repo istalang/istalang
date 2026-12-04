@@ -90,7 +90,7 @@ function sameOrFails(pattern: Type, type: Type): Answer {
 
 /** A union pattern (the banner): its members each among `type`'s, the variables' taking the rest. */
 function exactlyUnion(matching: Matching, members: readonly Type[], type: Type): Answer {
-  const { typeRules } = matching.checker;
+  const { typeRules } = matching.asking.checker;
   const { open: binding, fixed } = partitionMembers(members, (key) => matching.variables.has(key));
   if (binding.length === 0) {
     return sameOrFails(unionOf(members, typeRules), type);
