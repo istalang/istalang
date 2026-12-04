@@ -1,7 +1,8 @@
 /**
  * A condition's and a shape's keys (./index.ts): meaning, each type keyed in normal form, or as
- * spelled where reuse across revisions and messages need the spelling. Traits sort in a key of
- * meaning, as `A & B` and `B & A` are one condition, and keep their written order as spelled.
+ * spelled where reuse across revisions and messages need the spelling. Traits and alternatives sort
+ * in a key of meaning, as `A & B` and `B & A` are one condition, and keep their written order as
+ * spelled.
  */
 
 import { boundKeyOf, typeKeys } from '../../identity/type-keys.ts';
@@ -31,7 +32,8 @@ export function conditionKey(
   key: TypeKey,
   sortTraits: boolean,
 ): string {
-  return `(${alternatives.map((each) => conjunctionKey(each, key, sortTraits)).join('|')})`;
+  const keys = alternatives.map((each) => conjunctionKey(each, key, sortTraits));
+  return `(${(sortTraits ? keys.toSorted() : keys).join('|')})`;
 }
 
 export function conjunctionKey(

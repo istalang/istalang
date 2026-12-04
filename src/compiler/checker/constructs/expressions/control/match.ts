@@ -10,7 +10,8 @@
  *   before it, is warned of.
  * - Literal cases that cover what an open subject is `within` but leave the subject uncovered
  *   report 5880, suggesting it be declared `in` (proposal 22, Rule 6): cases over each member are
- *   written for a subject that is one member, which only `in` declares.
+ *   written for a subject that is one member, which only `in` declares. Other cases cover an open
+ *   subject as they cover its bound, every value of it being one of the bound's (Rule 3).
  * - A case whose pattern its subject's type can't hold, as a field loop's value or key in another
  *   field's pass (§11.2), never matches (`cantMatch`, §11.3): it is warned of, and its guard and body
  *   are neither checked nor lowered.
@@ -235,7 +236,10 @@ function reportCoverage(
   cases: readonly CoveringCase[],
 ): void {
   const { checker } = context;
-  const { missing, unreachable, ruledOut } = analyzedCases(checker, subject, cases, possible);
+  const covered = literalsOnly(node)
+    ? subject
+    : (openTypeBoundOf(subject, checker.typeRules) ?? subject);
+  const { missing, unreachable, ruledOut } = analyzedCases(checker, covered, cases, possible);
   if (missing.length > 0 && !refused) {
     const { span } = node.subject;
     const union = literalsCoverBound(context, node, subject, cases);
@@ -277,8 +281,13 @@ function literalsCoverBound(
   const { checker } = context;
   const union = openTypeBoundOf(subject, checker.typeRules);
   return union !== undefined &&
-    casesOf(node).every(({ pattern }) => matchesLiteralsOnly(pattern)) &&
+    literalsOnly(node) &&
     analyzedCases(checker, union, cases).missing.length === 0
     ? union
     : undefined;
+}
+
+/** Whether every case of `node` matches literals only, which Rule 6 leaves to `in`. */
+function literalsOnly(node: Match): boolean {
+  return casesOf(node).every(({ pattern }) => matchesLiteralsOnly(pattern));
 }

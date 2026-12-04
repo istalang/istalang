@@ -17,7 +17,7 @@ import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { guaranteedBy } from '../../types/conditions/reading/guarantees.ts';
+import { guaranteedBy, holdingTypeOf } from '../../types/conditions/reading/guarantees.ts';
 import { standsForOneMember } from '../../types/fitting/member-arguments.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { foldValue, laidOutView } from '../../types/properties/value-walk.ts';
@@ -82,19 +82,23 @@ function atConstrained(checker: TypeReader, type: NominalType, parameter: TypeBi
 
 /**
  * Whether `parameter`, one of `own`, differs by more than its argument's representation: it is
- * constrained, a mark's (`in`) or a pack, or another of `own`'s constraints names it.
+ * constrained, within a struct type whose fields a body reads by name through it (proposal 22
+ * Rule 3), a mark's (`in`) or a pack, or another of `own`'s constraints names it.
  */
 export function isConstrained(
-  checker: Pick<CheckerContext, 'conditionOf'>,
+  checker: Pick<CheckerContext, 'conditionOf' | 'fieldsOf'>,
   own: readonly TypeBinder[],
   parameter: TypeBinder,
 ): boolean {
-  const { traits, shape } = guaranteedBy(checker.conditionOf(parameter));
+  const guaranteed = guaranteedBy(checker.conditionOf(parameter));
+  const { traits, shape } = guaranteed;
+  const holding = holdingTypeOf(guaranteed);
   return (
     parameter.isPack ||
     standsForOneMember(parameter, checker) ||
     traits.length > 0 ||
     shape !== undefined ||
+    (holding !== undefined && checker.fieldsOf(holding) !== undefined) ||
     own.some((other) =>
       guaranteedBy(checker.conditionOf(other)).traits.some(({ arguments: types }) =>
         types.some((type) => names(type, parameter)),

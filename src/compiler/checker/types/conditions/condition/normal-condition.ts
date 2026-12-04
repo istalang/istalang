@@ -1,7 +1,9 @@
 /**
  * A condition made of its alternatives (./index.ts): each kept once by key, one another implies
- * dropped, the rest in key order, its key computed once asked. Every constructor of a condition ends
- * here, so its normal form's last steps have one home.
+ * dropped, the rest in the order written, its key computed once asked. Every constructor of a
+ * condition ends here, so its normal form's last steps have one home. The order is kept because an
+ * `or` case binds from the first alternative matching (proposal 22 decision 33); the key sorts it,
+ * as `A or B` and `B or A` are one condition.
  */
 
 import { typeKeys } from '../../identity/type-keys.ts';
@@ -11,8 +13,8 @@ import { conjunctionImplies, recordImplying } from '../implication.ts';
 import { conditionKey, conjunctionKey } from './keys.ts';
 
 /**
- * A condition of `alternatives`, each kept once by key, in key order, with its key; one another
- * implies from the record alone adds no type beside it and goes: `A & B or A` is `A`.
+ * A condition of `alternatives`, each kept once by key, in the order written, with its key; one
+ * another implies from the record alone adds no type beside it and goes: `A & B or A` is `A`.
  */
 export function normalCondition(alternatives: readonly Conjunction[], rules: TypeRules): Condition {
   if (alternatives.length === 1 && alternatives[0] !== undefined) {
@@ -40,9 +42,7 @@ export function normalCondition(alternatives: readonly Conjunction[], rules: Typ
         implies(alternative, general) &&
         (other < key || !implies(general, alternative)),
     );
-  const kept = [...byKey]
-    .filter((entry) => !absorbed(entry))
-    .toSorted(([first], [second]) => (first < second ? -1 : 1));
+  const kept = [...byKey].filter((entry) => !absorbed(entry));
   return keyedCondition(kept.map(([, alternative]) => alternative));
 }
 

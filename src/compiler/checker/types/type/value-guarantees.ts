@@ -15,14 +15,23 @@
  * A union is none of these forms: a value of `A | B` is a value of one member.
  */
 
-import { isOpaque, type LaidOutType, laidOutThrough, unfolded } from './computed-types.ts';
+import {
+  isOpaque,
+  type LaidOutType,
+  laidOutThrough,
+  outerLayoutOf,
+  unfolded,
+} from './computed-types.ts';
 import type { DifferenceType, MeetType, Type } from './index.ts';
 
-/** A type a value is a value of that is no meet or difference: what `askGuaranteed` asks. */
-export type Guaranteed = Exclude<Type, MeetType | DifferenceType>;
+/**
+ * A type a value is a value of that is no meet, nor a difference but one narrowing an open type
+ * (`narrowsOpen`): what `askGuaranteed` asks.
+ */
+export type Guaranteed = Exclude<Type, MeetType>;
 
-/** A type a value is laid out as that is no meet: what `askLaidOut` asks. */
-export type LaidOutPart = Exclude<LaidOutType, MeetType>;
+/** A type a value is laid out as that is no meet, but a narrowing difference: what `askLaidOut` asks. */
+export type LaidOutPart = Exclude<LaidOutType, MeetType> | DifferenceType;
 
 /** The types a value of `type` is a value of, one step down: a meet's parts, a difference's left side. */
 export function guaranteedTypesOf(type: Type): readonly Type[] {
@@ -36,14 +45,18 @@ export function guaranteedTypesOf(type: Type): readonly Type[] {
   }
 }
 
-/** `ask` of every type a value of `type` is a value of, each as it is, the answers combined. */
+/**
+ * `ask` of every type a value of `type` is a value of, each as it is, the answers combined. A
+ * difference narrowing an open type is asked whole: what it takes out narrows what is known of the
+ * open type (proposal 22 Rule 3), which has no layout of its own to read instead.
+ */
 export function askGuaranteed<A>(
   type: Type,
   ask: (part: Guaranteed) => A,
   combine: (answers: readonly A[]) => A,
 ): A {
   const parts = (each: Type): readonly Guaranteed[] =>
-    each.kind === 'meet' || each.kind === 'difference'
+    each.kind === 'meet' || (each.kind === 'difference' && !narrowsOpen(each))
       ? guaranteedTypesOf(each).flatMap(parts)
       : [each];
   return combine(parts(type).map(ask));
@@ -64,6 +77,12 @@ export function askLaidOut<A>(
     (part) => (part.kind === 'recursive' ? askLaidOut(unfolded(part), ask, combine) : ask(part)),
     combine,
   );
+}
+
+/** Whether `type` is a difference laid out as an open type, which what it takes out narrows. */
+export function narrowsOpen(type: Type): type is DifferenceType {
+  const { laidOut, takenOut } = laidOutThrough(type);
+  return takenOut.length > 0 && isOpaque(laidOut);
 }
 
 /**
@@ -89,5 +108,9 @@ export function valueLayoutOf(type: Type): ValueLayout {
  * instantiation, or a meet or difference with such a part (§8.1).
  */
 export function readsThroughConstraints(type: Type): boolean {
-  return askGuaranteed(type, isOpaque, (answers) => answers.some(Boolean));
+  return askGuaranteed(
+    type,
+    (part) => isOpaque(outerLayoutOf(part)),
+    (answers) => answers.some(Boolean),
+  );
 }

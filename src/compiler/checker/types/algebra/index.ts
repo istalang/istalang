@@ -244,7 +244,8 @@ export function anyOf(
  * parameter there (§4.2): `Never` where `of` is below it, `of` where they share none, each member
  * of a union apart, else a difference of `of` and the members of `minus` overlapping it.
  */
-export function differenceOf(of: Type, minus: Type, rules: AlgebraRules): Type {
+export function differenceOf(of: Type, given: Type, rules: AlgebraRules): Type {
+  const minus = takenOutOf(of, given, rules);
   if (of.kind === 'error' || isPrimitive(minus, 'Never')) {
     return of;
   }
@@ -270,6 +271,27 @@ export function differenceOf(of: Type, minus: Type, rules: AlgebraRules): Type {
     );
   }
   return { kind: 'difference', of, minus: unionOf(membersSharing(of, minus, rules), rules) };
+}
+
+/**
+ * What taking `taken` out of `of` leaves out of it, `differenceOf`'s right side in normal form: a
+ * meet's parts every value of `of` already holds dropped (`A - (A & B)` is `A - B`), so a pattern
+ * taking `T & None` of a `T` takes `None` of it.
+ */
+export function takenOutOf(of: Type, taken: Type, rules: AlgebraRules): Type {
+  const members = membersOf(taken);
+  if (!members.some((member) => member.kind === 'meet')) {
+    return taken;
+  }
+  const narrowing = (part: Type) => !mustHold(isBelow(of, part, rules), 'fails');
+  const each = members.map((member) => {
+    if (member.kind !== 'meet') {
+      return member;
+    }
+    const parts = member.parts.filter(narrowing);
+    return parts.length === 0 ? of : meetOfAll(parts, rules);
+  });
+  return unionOf(each, rules);
 }
 
 /**

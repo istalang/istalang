@@ -9,7 +9,7 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { meetOfAll, unionOf } from '../../algebra/index.ts';
 import { entryOf, guaranteedBy, isMistaken } from '../../conditions/reading/guarantees.ts';
 import { aliasedAs } from '../../type/alias-uses.ts';
-import { isOpaque } from '../../type/computed-types.ts';
+import { isOpaque, outerLayoutOf } from '../../type/computed-types.ts';
 import type { FieldMember, Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
 import { errorType, isPrimitive, neverType } from '../../type/primitives.ts';
@@ -58,7 +58,22 @@ function fieldSource(checker: CheckerContext, of: Type): FieldSource | undefined
     const row = mappedFields(checker, of);
     return { kind: 'open', keys: row.keys, provided: row.at };
   }
-  const shape = isOpaque(of) ? knownShapeOf(checker, of) : undefined;
+  if (of.kind !== 'difference') {
+    return isOpaque(of) ? shapeSource(checker, of) : undefined;
+  }
+  // A difference narrowing an open type (`askLaidOut`): a field its left side knows keeps that
+  // side's form (proposal 21 Rule 6), so `(S - None)["x"]` is `S["x"]` where `S` stores `x`; the
+  // rest is read narrowed, as `id` of `S["meta"] - None` under `meta: { id: Int }?`.
+  const whole = shapeSource(checker, of);
+  const left = shapeSource(checker, outerLayoutOf(of));
+  return whole === undefined || left === undefined
+    ? whole
+    : { ...whole, keys: left.keys, provided: (key) => left.provided(key) ?? whole.provided(key) };
+}
+
+/** The row an open type's known shape gives it (`knownShapeOf`); undefined where it knows none. */
+function shapeSource(checker: CheckerContext, of: Type): FieldSource | undefined {
+  const shape = knownShapeOf(checker, of);
   if (shape === undefined) {
     return undefined;
   }
@@ -175,12 +190,17 @@ export function fieldTypeOf(checker: CheckerContext, of: Type, key: Type): Type 
   if (of.kind === 'meet' || of.kind === 'difference') {
     return askLaidOut(
       of,
-      (part) => fieldTypeOf(checker, part, key),
+      (part) => rowFieldType(checker, part, key),
       (types) => {
         const found = types.filter((type) => type !== undefined);
         return found.length === 0 ? undefined : meetOfAll(found, checker.typeRules);
       },
     );
   }
+  return rowFieldType(checker, of, key);
+}
+
+/** The type of the field `key` names in the one row of `of`. */
+function rowFieldType(checker: CheckerContext, of: Type, key: Type): Type | undefined {
   return isPrimitive(key, 'Never') ? neverType : recordRowOfPart(checker, of)?.at(key)?.type;
 }

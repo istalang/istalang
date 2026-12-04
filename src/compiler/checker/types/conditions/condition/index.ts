@@ -5,7 +5,7 @@
  * (docs/work/type-conditions/contract.md) one input.
  *
  * - Disjunctive normal form: an `or` of `and`s. `and` distributes over `or`; alternatives are kept
- *   once each by key, in key order.
+ *   once each by key, in the order written, which an `or` case binds by; the key sorts them.
  * - One representation per meaning: `unconstrained` is one empty conjunction, an unmeetable
  *   condition none; no condition is ever undefined.
  * - Built only here (`conditionOf`, `eitherOf`, `conditionChanged` and what builds on them), so every invariant holds
@@ -74,6 +74,13 @@ export function eitherOf(conditions: readonly Condition[], rules: TypeRules): Co
     conditions.flatMap((each) => each.alternatives),
     rules,
   );
+}
+
+/** Each of `condition`'s alternatives as a condition of its own: what a subject meeting it meets. */
+export function alternativesOf(condition: Condition): readonly Condition[] {
+  return condition.alternatives.length < 2
+    ? [condition]
+    : condition.alternatives.map((alternative) => keyedCondition([alternative]));
 }
 
 /** Every variable `condition`'s alternatives find, each once. */

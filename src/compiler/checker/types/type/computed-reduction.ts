@@ -7,7 +7,7 @@
 
 import type { ComputedType, MappedParts } from './computed-types.ts';
 import type { Type } from './index.ts';
-import { errorType } from './primitives.ts';
+import { errorType, isPrimitive, neverType } from './primitives.ts';
 import type { TypeRules } from './type-rules.ts';
 
 /**
@@ -22,8 +22,14 @@ export function reducedComputed(
     // An associated type, a field or keys none has is reported where written; it stands for none.
     case 'associated':
       return rules.associatedType(map(type.of), type.name) ?? errorType;
-    case 'field':
-      return rules.fieldType(map(type.of), map(type.key)) ?? errorType;
+    case 'field': {
+      const of = map(type.of);
+      // No value reaches a field of `Never`, which an instantiation may reduce a narrowed struct
+      // type to (`(T - None)["id"]` at `T = None`): it is of no value either.
+      return isPrimitive(of, 'Never')
+        ? neverType
+        : (rules.fieldType(of, map(type.key)) ?? errorType);
+    }
     case 'keys':
       return rules.keysOf(map(type.of), type.without) ?? errorType;
     case 'mapped':

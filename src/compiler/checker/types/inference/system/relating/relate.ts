@@ -29,9 +29,12 @@
  *   One over the enclosing body's parameters alone is what it is now: expected, only itself takes
  *   it; given, a meet is a value of each part and relates as the one part relating, a difference as
  *   its left side (Rule 6), so `v: U & (Int, Int)` given for a `(T, Int)` bounds `T` by `Int`.
+ * - An open type given relates as the type its bounds put it below, its values being that type's
+ *   (proposal 22 Rule 3): an `a: A` under `A: Array<Int>` given for an `Array<T>` bounds `T` by `Int`.
  */
 
 import { unionOf } from '../../../algebra/index.ts';
+import { openTypeBoundOf } from '../../../conditions/reading/open-bounds.ts';
 import { fitsAsIs } from '../../../fitting/as-is.ts';
 import { entersAny } from '../../../fitting/fit/any-entry.ts';
 import type { Fitting } from '../../../fitting/fit/index.ts';
@@ -310,6 +313,11 @@ function relatedByParts(expected: Type, found: Type, relating: Relating): Answer
   }
   if (!reducesOnceKnown(expected) && (found.kind === 'meet' || found.kind === 'difference')) {
     return relatedFromParts(expected, found, relating);
+  }
+  const bound = reducesOnceKnown(expected) ? undefined : openTypeBoundOf(found, relating.fitting);
+  if (bound !== undefined) {
+    // A value of an open type is a value of its bound (proposal 22 Rule 3).
+    return relatedAsIs(expected, bound, relating);
   }
   if (reducesOnceKnown(expected) || reducesOnceKnown(found)) {
     // Over the enclosing body's parameters alone, as `S[K]` there, it is what it is now.
