@@ -17,7 +17,7 @@ ownership: `contract.md` (fixed). Scope and acceptance: `phases.md`. Reviews: `p
 **Base.** `type-conditions`, rebased on main after exit-outcomes merged (47a7fc531), is the
 integration branch. The research line numbers predate that merge, so each phase re-reads the code.
 
-**Process.** `1 → 2a → 2b → 3a → 3b → 3c → 5 → 6 → 7`, with `2c` beside 3a and 3b, and `4a → 4b` beside 5 and 6 once 3c has merged (4a structural: lacks, record, `TraitBound.trait`; 4b behaviour: converted traits). 3c is the model-wide cleanup from `review-model.md`.
+**Process.** `1 → 2a → 2b → 3a → 3b → 3c → 5a → 5b → 6 → 7`, with `2c` beside 3a and 3b, and `4a → 4b` beside 5 and 6 once 3c has merged (4a structural: lacks, record, `TraitBound.trait`; 4b behaviour: converted traits). 3c is the model-wide cleanup from `review-model.md`. 5a adds the grammar and model beside the old spellings; 5b migrates, flips and removes them.
 Phase 2 is split by size (2026-12-03): 2a is the model, the resolver, `knownOf`/`upperBoundOf` and every
 reader moved onto `Condition`; 2b is `meets` with structured shortfalls, `implies`, the normal form, the
 properties and the architecture section; 2c is `TraitRecord` with getters and `Witness = call | field`
