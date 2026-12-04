@@ -3,7 +3,7 @@
  * 22): an operand of the wrong kind for its relation, a condition no inhabited type meets, `in` and
  * `exactly` beside `or`, a shape where a type stands, entries braces of the other kind can't hold, a
  * value given to a field an entry leaves open, a type parameter only one type meets, and `within`
- * and `in` mistaken for each other (Rule 6). A part of the checker's one catalog (index.ts).
+ * and `in` mistaken for each other (Rule 6), and a type `match`'s cases as a whole (Rule 7). A part of the checker's one catalog (index.ts).
  */
 
 export const conditionTemplates = {
@@ -83,5 +83,16 @@ export const conditionTemplates = {
     code: 5891,
     message: (name: string, union: string, found: string) =>
       `'${name}' stands for one member of ${union}, and ${found} is several: '${name}: ${union}' takes a union of its members (§8.1).`,
+  },
+  exactlyUnionCase: {
+    code: 5892,
+    message: (union: string) =>
+      `A union subject is matched member by member, so no member is exactly ${union}: match a one-element tuple, 'match (T,)' with 'case (exactly ${union},):', for the union whole (§4.6).`,
+  },
+  unreachableTypeCase: {
+    code: 5893,
+    severity: 'warning',
+    message: () =>
+      'No type reaches this case: every type it matches, a case before it matches (§4.6).',
   },
 } as const;

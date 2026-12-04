@@ -144,7 +144,7 @@ describe('type `match` (§4 and pre-P4 debt #1)', () => {
       ...dataOfDecls,
       'type WholeOrUnion<D> = match (D,):',
       '  case (Int | String,): "whole-union"',
-      '  case (Int,): "int-only"',
+      '  case (Bool,): "bool-only"',
       '  case _: "other"',
     ];
     expect(
