@@ -7,6 +7,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import { checkedApart } from '../../check.test-kit.ts';
 import type { Type, VariedDeclaration } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
+import type { ConvertedTrait } from '../type/traits/trait.ts';
 import type { Variance } from '../type/variance-lattice.ts';
 
 const variedKinds: ReadonlySet<string> = new Set([
@@ -25,7 +26,9 @@ function variancesIn(text: string): ReadonlyMap<string, readonly Variance[]> {
   const { items } = programModule(program, idOf('main.ista')).tree.root;
   return new Map(
     items
-      .filter((item): item is VariedDeclaration => variedKinds.has(item.kind))
+      .filter((item): item is Exclude<VariedDeclaration, ConvertedTrait> =>
+        variedKinds.has(item.kind),
+      )
       .map((item) => [item.name.text, checker.fitting.varianceOf(item)] as const),
   );
 }

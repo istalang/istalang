@@ -6,7 +6,6 @@
  * making it invariant. variance.ts runs it to a fixpoint.
  */
 
-import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import {
   type RecursiveGraph,
   type RecursiveType,
@@ -14,7 +13,7 @@ import {
 } from '../type/computed-types.ts';
 import { type FormVariance, formPositions, type StructuralForm } from '../type/form-variance.ts';
 import type { AwaitedType } from '../type/functions/futures.ts';
-import type { NominalDeclaration, Type, TypeParameterType } from '../type/index.ts';
+import type { NominalDeclaration, ParameterKey, Type, TypeParameterType } from '../type/index.ts';
 import type { Trait } from '../type/traits/trait.ts';
 import { typeChildren } from '../type/type-children.ts';
 import type { Variance } from '../type/variance-lattice.ts';
@@ -23,14 +22,14 @@ import { composed, flipped, joined, type Usage } from '../type/variance-lattice.
 /** One walk over a declaration's parts, noting where each of its parameters is met. */
 export class UsageWalk {
   readonly usages: Usage[];
-  readonly #parameters: readonly TypeBinder[];
+  readonly #parameters: readonly ParameterKey[];
   readonly #variancesOf: (declaration: NominalDeclaration | Trait) => readonly Usage[];
   readonly #awaitedOf: (type: Type) => AwaitedType | undefined;
   /** Each node of a recursive type is walked once per position it is met at. */
   readonly #walked = new Map<RecursiveGraph, Set<string>>();
 
   constructor(
-    parameters: readonly TypeBinder[],
+    parameters: readonly ParameterKey[],
     variancesOf: (declaration: NominalDeclaration | Trait) => readonly Usage[],
     awaitedOf: (type: Type) => AwaitedType | undefined,
   ) {
@@ -71,7 +70,7 @@ export class UsageWalk {
   }
 
   #meet(parameter: TypeParameterType['declaration'], at: Variance): void {
-    const index = parameter.kind === 'TypeBinder' ? this.#parameters.indexOf(parameter) : -1;
+    const index = this.#parameters.indexOf(parameter);
     if (index >= 0) {
       this.usages[index] = joined(this.usages[index] ?? 'unused', at);
     }

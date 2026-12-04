@@ -5,7 +5,6 @@
  * for every instantiation stands, so one declared for one instantiation says which it is.
  */
 
-import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { Inference } from '../../../types/inference/infer.ts';
@@ -89,7 +88,7 @@ export function agreed(first: Binding, second: Binding): Binding | undefined {
 interface Requirement {
   readonly required: RequiredSignature;
   readonly called: RequiredSignature;
-  readonly open: readonly TypeBinder[];
+  readonly open: readonly OpenKey[];
   readonly unsought: readonly OpenKey[];
   readonly free: readonly OpenKey[];
 }

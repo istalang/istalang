@@ -269,14 +269,18 @@ export function fieldGetterCandidates(
     .getters;
 }
 
-/** The functions `name` declared in `home`, a trait's module, or beside `parameterTypes`. */
+/**
+ * The functions `name` declared in `home`, a trait's module, or beside `parameterTypes`; beside them
+ * alone for a trait with no module (a converted one).
+ */
 function besideTypesOrTrait(
   checker: CheckerContext,
-  home: ModuleId,
+  home: ModuleId | undefined,
   name: string,
   parameterTypes: readonly Type[],
 ): readonly Candidate[] {
-  const exported = exportedFunctions(checker, home, { kind: 'named', name });
+  const exported =
+    home === undefined ? [] : exportedFunctions(checker, home, { kind: 'named', name });
   return callCandidates(checker, exported, name, parameterTypes);
 }
 

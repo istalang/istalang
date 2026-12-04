@@ -33,7 +33,6 @@ import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { StructDeclaration } from '../../../syntax/declarations/structs.ts';
 import type {
   EnumDeclaration,
-  TraitDeclaration,
   TypeAliasDeclaration,
 } from '../../../syntax/declarations/type-declarations.ts';
 import type { VarianceMarker } from '../../../syntax/tokens/words/type-words.ts';
@@ -43,7 +42,12 @@ import type { RecursiveGraph } from '../type/computed-types.ts';
 import type { AwaitedType } from '../type/functions/futures.ts';
 import { isHandleDeclaration } from '../type/handle-declarations.ts';
 import type { NominalDeclaration, Type, VariedDeclaration } from '../type/index.ts';
-import { isTrait } from '../type/traits/trait.ts';
+import {
+  isTrait,
+  type Trait,
+  type TraitParameter,
+  traitParametersOf,
+} from '../type/traits/trait.ts';
 import { typeChildren } from '../type/type-children.ts';
 import { joined, type Usage, type Variance } from '../type/variance-lattice.ts';
 import { UsageWalk } from './usage-walk.ts';
@@ -70,11 +74,7 @@ export interface HeldPart {
 }
 
 /** A declaration whose variance is derived from what its values hold, or a trait's requirements. */
-export type DerivedDeclaration =
-  | StructDeclaration
-  | EnumDeclaration
-  | TypeAliasDeclaration
-  | TraitDeclaration;
+export type DerivedDeclaration = StructDeclaration | EnumDeclaration | TypeAliasDeclaration | Trait;
 
 /** The variance each word writes. */
 export const markerVariances = {
@@ -87,13 +87,22 @@ export function varianceOf(
   declaration: VariedDeclaration,
   reading: VarianceReading,
 ): readonly Variance[] {
-  const parameters = typeParametersOf(declaration.typeParameters);
+  const parameters = variedParametersOf(declaration);
   if (parameters.length === 0) {
     return [];
   }
   return isDerived(declaration)
     ? solvedVariances(declaration, reading)
-    : parameters.map((parameter) => writtenVariance(declaration, parameter));
+    : typeParametersOf(declaration.typeParameters).map((parameter) =>
+        writtenVariance(declaration, parameter),
+      );
+}
+
+/** `declaration`'s type parameters, in order: a trait's as it states them, a converted one's too. */
+export function variedParametersOf(declaration: VariedDeclaration): readonly TraitParameter[] {
+  return isTrait(declaration)
+    ? traitParametersOf(declaration)
+    : typeParametersOf(declaration.typeParameters);
 }
 
 /** Whether `declaration`'s variance is derived from what its values hold. */
@@ -119,7 +128,7 @@ function writtenVariance(declaration: NominalDeclaration, parameter: TypeBinder)
  * declarations those hold, and its usages so far.
  */
 interface Solved {
-  readonly parameters: readonly TypeBinder[];
+  readonly parameters: readonly TraitParameter[];
   readonly parts: readonly HeldPart[];
   readonly holds: readonly DerivedDeclaration[];
   usages: Usage[];
@@ -232,10 +241,13 @@ function reach(solving: Solving, declaration: DerivedDeclaration, reading: Varia
     return;
   }
   const parts = reading.partsOf(declaration);
-  const parameters = typeParametersOf(declaration.typeParameters);
+  const parameters = variedParametersOf(declaration);
   // A member parameter is invariant whatever holds it: each member is its own instantiation.
   const usages = parameters.map(
-    (parameter): Usage => (writtenMemberOf(parameter) === undefined ? 'unused' : 'invariant'),
+    (parameter): Usage =>
+      parameter.kind === 'TypeBinder' && writtenMemberOf(parameter) !== undefined
+        ? 'invariant'
+        : 'unused',
   );
   const holds: DerivedDeclaration[] = [];
   solving.set(declaration, { parameters, parts, holds, usages });

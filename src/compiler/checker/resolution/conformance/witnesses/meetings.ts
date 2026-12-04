@@ -75,7 +75,9 @@ export function lacks(meeting: Meeting, search: Search, missing: Shortfall): Fai
     return endlessAt(site, search, type, constraint);
   }
   const trait = traitNameOf(constraint.trait);
-  const subject = subjectOf(traitOriginOf(constraint.trait), constraint.arguments, type);
+  // A converted trait has no declaration for hints to concern.
+  const origin = traitOriginOf(constraint.trait);
+  const subject = origin === undefined ? undefined : subjectOf(origin, constraint.arguments, type);
   const needs = shortfallText(missing, shortfallWording(site.checker), type);
   site.report((at) =>
     concerning(checkerDiagnostics.notConforming(at, typeText(type), trait, needs), { subject }),

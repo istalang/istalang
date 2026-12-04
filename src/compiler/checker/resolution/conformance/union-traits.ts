@@ -175,13 +175,15 @@ function traitAsCalled(
   const typeArguments: Type[] = [];
   const inferred: TypeBinder[] = [];
   for (const parameter of traitParametersOf(trait)) {
-    if (parameter.defaultType === undefined) {
-      inferred.push(parameter);
+    // A converted trait's parameter stands for itself: it requires no function a call infers it by.
+    const declared = parameter.kind === 'ConvertedParameter' ? undefined : parameter;
+    if (declared !== undefined && declared.defaultType === undefined) {
+      inferred.push(declared);
     }
     const argument =
-      parameter.defaultType === undefined
+      declared?.defaultType === undefined
         ? parameterType(parameter)
-        : defaultArgument(checker, parameter, substitution);
+        : defaultArgument(checker, declared, substitution);
     substitution.set(parameter, argument);
     typeArguments.push(argument);
   }

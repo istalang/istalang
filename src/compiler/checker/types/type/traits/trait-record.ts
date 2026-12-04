@@ -33,13 +33,14 @@ export interface FunctionRequirement {
 
 /**
  * A value read by `.name`, of `result` in the trait's own parameters and `Self`; `declaration` is
- * the getter or field writing it, for tools and spans, never for rules.
+ * the getter or field writing it, for tools and spans, never for rules, and none for a converted
+ * trait's.
  */
 export interface GetterRequirement {
   readonly kind: 'getter';
   readonly name: string;
   readonly result: Type;
-  readonly declaration: FieldDeclaration | FunctionDeclaration;
+  readonly declaration: FieldDeclaration | FunctionDeclaration | undefined;
 }
 
 export interface AssociatedRequirement {

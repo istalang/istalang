@@ -22,7 +22,7 @@ import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import { type IdentitySpelling, typeKeys } from '../identity/type-keys.ts';
 import type { ParameterKey, Type, Variable } from '../type/index.ts';
-import { traitNameOf } from '../type/traits/trait.ts';
+import { type ConvertedParameter, type ConvertedTrait, traitNameOf } from '../type/traits/trait.ts';
 import { typeChildren } from '../type/type-children.ts';
 
 /** The key of the question whether `pos` without `neg` is empty. */
@@ -41,11 +41,22 @@ function sortedKeys(types: readonly Type[]): readonly string[] {
  */
 const namedIdentities: IdentitySpelling = {
   entity: (entity) => `${entity.module}.${entity.declaration.name.text}`,
-  trait: (trait) => placed(traitNameOf(trait), trait),
+  trait: (trait) =>
+    trait.kind === 'ConvertedTrait' ? convertedName(trait) : placed(trait.name.text, trait),
   parameter: (type, key) => `'${parameterName(type.declaration)}${memberOfText(type, key)}`,
   variable: (type, key) => `?${variableName(type.variable)}${memberOfText(type, key)}`,
   unreduced: (type, key) => `${type.kind}(${typeChildren(type).map(key).join(',')})`,
 };
+
+/**
+ * A converted trait, or its parameter, by its fields, which name it in every run: it is written
+ * nowhere (types/type/traits/trait.ts).
+ */
+function convertedName(key: ConvertedTrait | ConvertedParameter): string {
+  return key.kind === 'ConvertedTrait'
+    ? traitNameOf(key)
+    : `${traitNameOf(key.trait)}.${key.field}`;
+}
 
 /**
  * `name` at where `node` is written: its segment's kind and its offset there, which no run changes;
@@ -60,12 +71,17 @@ function placed(name: string, node: NodeOf<string>): string {
  * closing placeholder by its parameter's, marked apart from it.
  */
 function parameterName(declaration: ParameterKey): string {
-  if (declaration.kind === 'DefaultBody') {
-    return `=${parameterName(declaration.parameter)}`;
+  switch (declaration.kind) {
+    case 'DefaultBody':
+      return `=${parameterName(declaration.parameter)}`;
+    case 'ConvertedTrait':
+    case 'ConvertedParameter':
+      return convertedName(declaration);
+    default:
+      return 'name' in declaration
+        ? placed(declaration.name.text, declaration)
+        : placed(declaration.kind, declaration);
   }
-  return 'name' in declaration
-    ? placed(declaration.name.text, declaration)
-    : placed(declaration.kind, declaration);
 }
 
 /** How a variable is spelled: by the parameter it stands for at its site, or by its expression. */

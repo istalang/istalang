@@ -14,7 +14,7 @@
  * type's graph closes again from its parts substituted (algebra/recursion/closing.ts).
  */
 
-import { type TypeParameters, typeParametersOf } from '../../../syntax/declarations/binders.ts';
+import type { Invalid } from '../../../syntax/tree/node.ts';
 import { anyOf } from '../algebra/index.ts';
 import { unionStoodFor } from '../conditions/reading/guarantees.ts';
 import { sameNormalForm } from '../identity/identity.ts';
@@ -25,6 +25,7 @@ import type {
   DifferenceType,
   MeetType,
   OpenKey,
+  ParameterKey,
   TraitBound,
   Type,
   TypeParameterType,
@@ -46,14 +47,11 @@ export const noSubstitution: Substitution = new Map();
  * parameter left without one stands for the error type.
  */
 export function substitutionFor(
-  parameters: TypeParameters,
+  parameters: readonly (ParameterKey | Invalid)[],
   typeArguments: readonly Type[],
 ): Substitution {
-  return new Map(
-    typeParametersOf(parameters).map(
-      (parameter, index) => [parameter, typeArguments[index] ?? errorType] as const,
-    ),
-  );
+  const keys = parameters.filter((each): each is ParameterKey => each.kind !== 'Invalid');
+  return new Map(keys.map((key, index) => [key, typeArguments[index] ?? errorType] as const));
 }
 
 /** `type` with every type parameter in `substitution` replaced, built by the program's `rules`. */

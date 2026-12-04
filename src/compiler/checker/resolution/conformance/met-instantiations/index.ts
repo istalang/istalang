@@ -30,7 +30,6 @@
 
 import { distinctItems } from '../../../../../foundation/structures/equality.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { searchSite } from '../../../contexts/use-site.ts';
@@ -58,7 +57,11 @@ import {
   type TraitBound,
   type Type,
 } from '../../../types/type/index.ts';
-import { type Trait, traitParametersOf } from '../../../types/type/traits/trait.ts';
+import {
+  type Trait,
+  type TraitParameter,
+  traitParametersOf,
+} from '../../../types/type/traits/trait.ts';
 import type { Variance } from '../../../types/type/variance-lattice.ts';
 import { defaultArgument } from '../../../types/written/type-arguments.ts';
 import { fieldGetterCandidates } from '../../choosing/candidates.ts';
@@ -322,7 +325,10 @@ function receiverEntry(binding: Binding, key: OpenKey): readonly (readonly [Open
 }
 
 /** Whether `parameter` of `trait` defaults to the trait's own `Self` (`C = Self`). */
-function defaultsToSelf(checker: CheckerContext, trait: Trait, parameter: TypeBinder): boolean {
+function defaultsToSelf(checker: CheckerContext, trait: Trait, parameter: TraitParameter): boolean {
+  if (parameter.kind === 'ConvertedParameter') {
+    return false;
+  }
   const written = defaultArgument(checker, parameter, new Map());
   return written.kind === 'parameter' && written.declaration === trait;
 }
