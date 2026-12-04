@@ -342,8 +342,9 @@ it, it wins. Still to come:
   a condition (`T: struct { y: exactly Int? }`), and conditions at nested binder positions
   (`T: Box<Named>`, `T: Box<{ x: Int }>`, `Box<within Int?>`), as inference `Variable`s; a union
   condition met member by member (Rule 3: `Point3 | None` meets `None or extends Point`).
-- **Pending the human:** an `infer V` named in two `or` alternatives (`case Box<infer V> or
-  Array<infer V>:`) is error 4005 until decided.
+- **Phase 6, decided 2026-12-04 (P22 decisions 33, 34):** an `infer` name in several `or`
+  alternatives binds as an or-pattern (same names in every alternative; error naming one that isn't);
+  5833 only where a distributed alternative lacks its `in`/`exactly`. 5841 stays a warning.
 - **Open:** Q193, `exactly` related by parts beside `sameNormalForm`.
 
 ## Rules every phase follows
