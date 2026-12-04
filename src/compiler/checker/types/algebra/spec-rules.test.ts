@@ -292,6 +292,30 @@ describe('Rule 9: a type match stays exact', () => {
       '"other"',
     );
   });
+
+  it('fails a case an inferred part known to miss its bound rules out, though another part awaits', () => {
+    const matching = stdProgramOf({
+      'main.ista': [
+        'struct Pair<A, B> { first: A, second: B }',
+        'trait Named:',
+        '  fn name(self: Self) -> String',
+        'type Pick<T> = match T:',
+        '  case Pair<infer B is Named, String>: "pick"',
+        '  case _: "other"',
+        'type Awaiting<T> = Pair<Int, T>',
+      ].join('\n'),
+    });
+    const program = checkProgram(matching);
+    const alias = (name: string) =>
+      matching.modules
+        .get(idOf('main.ista'))
+        ?.tree.root.items.find(
+          (item): item is TypeAliasDeclaration =>
+            item.kind === 'TypeAliasDeclaration' && item.name.text === name,
+        ) as TypeAliasDeclaration;
+    const awaiting = program.aliasedType(alias('Awaiting'));
+    expect(typeText(program.typeRules.matchType(alias('Pick'), [awaiting]))).toBe('"other"');
+  });
 });
 
 describe("Rule 10: a literal type's identity includes its base", () => {
