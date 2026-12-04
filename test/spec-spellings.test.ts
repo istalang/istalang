@@ -81,7 +81,9 @@ const removedSpellings: readonly (readonly [string, RegExp])[] = [
 ];
 
 const removedWords: readonly (readonly [string, RegExp])[] = [
-  ['"struct constraint", which §8.6 calls a shape', /struct constraint/iu],
+  ['"struct constraint", which §8.6 calls a shape', /struct[- ]constraint/iu],
+  ['"a constraint after `is`", the removed spelling', /constraint after `is`/u],
+  ['"constraint entries", which are a shape\'s entries', /constraint entries/u],
   ['the example trait `Shape`, which is `Figure`', /\btrait Shape\b/u],
 ];
 
