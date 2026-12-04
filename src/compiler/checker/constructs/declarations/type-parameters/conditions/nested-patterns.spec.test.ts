@@ -226,3 +226,14 @@ describe('`or` at a nested position of a pattern (Rule 7, decision 33)', () => {
     ).toEqual([inferredOnOneSide.code]);
   });
 });
+
+describe('a tuple position of a pattern takes a whole condition (Rule 7)', () => {
+  it('takes `or`, as a type argument does', () => {
+    expect(
+      codesOf(
+        declarations,
+        'type P<C> = match C:\n  case (Int or None, String): Int\n  case _: Bool',
+      ),
+    ).toEqual([]);
+  });
+});

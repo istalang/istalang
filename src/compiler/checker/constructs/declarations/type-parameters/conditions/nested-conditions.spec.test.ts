@@ -243,9 +243,12 @@ describe('a nested position takes a whole condition, `and` and `or` included', (
     expect(codesOf(declarations, 'fn f(x: Box<Int?>) -> Int: 0')).toEqual([]);
   });
 
-  it('is an error at a type argument of a type position', () => {
-    expect(codesOf(declarations, 'fn f(x: Box<Int or None>) -> Int: 0')).toEqual([
-      conditionOutsideCondition.code,
-    ]);
+  it.each([
+    'fn f(x: Box<Int or None>) -> Int: 0',
+    'fn f(x: (Int or None, String)) -> Int: 0',
+    'fn f(x: fn(Int or None) -> Int) -> Int: 0',
+    'fn f(x: Int or None) -> Int: 0',
+  ])('is an error at a position of a type: %s', (declaration) => {
+    expect(codesOf(declarations, declaration)).toEqual([conditionOutsideCondition.code]);
   });
 });
