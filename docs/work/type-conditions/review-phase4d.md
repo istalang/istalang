@@ -96,3 +96,26 @@ Nothing found. My probes, all in a scratch test outside the repo, matched P22:
   acceptance row's "and `formats/`".
 - `contract.md` §7's 4d entry still says "memoized by shape key, its own `Self` key". The build is
   one per field, keyed by field name. This is for the root tech-lead, who owns contract.md.
+
+## Re-review: `e430cbcac`
+
+REVIEW: phase 4d, fixes (diff `3d4c4df37..e430cbcac`)
+VERDICT: approve
+
+This is a second witness, not an instruction: validate each item yourself and decide.
+
+- **Item 1: fixed.** `writtenDefaultArgument(checker, parameter: TraitParameter, …)` is the one answer
+  to "this parameter's written default". It also replaced `settlingOf`'s own `defaultType` guard, a
+  third copy, and `defaultArgument` is now private. `defaultsToSelf` has no branch.
+  `traitAsCalled` and `traitCallsOn` take a `TraitDeclaration`, which `visibleTraits` gives anyway,
+  so the converted case is ruled out by type rather than by a branch. `convertedParameterNameOf` is
+  the one spelling.
+- **Nits:** `ShapeConversion` is one discriminated union, and 5813–5815 moved to `trait-objects.ts`
+  beside `notObjectSafe`. `shape-values.ista` adds cover: a union, a literal field, a getter, array
+  widening, `==`, a downcast and copy semantics.
+- **Q203** is in the tracker.
+
+Left as is, and fine: messages name a converted trait `{ x }` (that's message wording, for phase 7),
+and contract §7's "memoized by shape key" is the lead's.
+
+Tiny nit: `ShapeConversion`'s TSDoc line in `shape-traits.ts` runs past the 100-column width.
