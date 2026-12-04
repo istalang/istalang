@@ -2,10 +2,11 @@
  * What constraints imply of one another (§8.2): a type meeting some meets another when it is one of
  * them, or Sendable implied by one requiring it of every type meeting it (`Encodable`,
  * `Decodable`), or Inert implied by Sendable, every sendable type being inert, or `DataKind<K>`
- * implied by Sendable where `K` holds `"simple"`, no sendable value holding a kind, or by a
- * `DataKind` whose marks are all `K`'s (proposal 8, Rule 3). Traits declare no supertraits, so this
- * is all one implies of another. Apart from sendability (derived/sendability.ts), which reads what
- * a type meets, so what reads what a type meets may ask it too.
+ * implied by Sendable where `K` holds `"simple"`, no sendable value holding a kind (proposal 8,
+ * Rule 3); one `DataKind` implies another by `K`'s covariance alone (proposal 22, Rule 6), as any
+ * trait's instantiations relate (`traitsImply`). Traits declare no supertraits, so this is all one
+ * implies of another. Apart from sendability (derived/sendability.ts), which reads what a type
+ * meets, so what reads what a type meets may ask it too.
  */
 
 import {
@@ -40,11 +41,10 @@ function constraintsImply(
     return sendabilityOrder.below(impliedSendability(checker, given), marked, sameNormalForm);
   }
   const wanted = marksOf(checker, needed);
-  if (wanted === undefined) {
-    return false;
-  }
-  const allowed = marksAllowedBy(checker, given);
-  return allowed?.every((mark) => wanted.some((each) => sameNormalForm(each, mark))) ?? false;
+  return (
+    (wanted?.some((mark) => sameNormalForm(mark, simpleMark)) ?? false) &&
+    meetsOneOf(checker, given, sendableTraits)
+  );
 }
 
 /**
