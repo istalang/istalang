@@ -250,8 +250,8 @@ export interface FieldEntry extends NodeOf<'FieldEntry'> {
   `fieldsKindOf(tree, node): 'structType' | 'shape'` (`syntax/types/conditions.ts`, a few lookups in
   the tree's memoized parent map), walking to the nearest site as P22 Rule 1 lists them. The resolver, the formatter and the
   editor call it; the binder stores nothing.
-- **Operand kind, one derivation:** `operandKindOf(bindings, module, node): 'trait' | 'shape' |
-  'type' | undefined` (`binder/entities/`), built in **phase 5** beside `namesTrait`. The resolver's
+- **Operand kind, one derivation:** `operandKindOf(…, tree, node): 'trait' | 'shape' |
+  'type' | undefined` (`checker/types/written/names/operand-kinds.ts`), built in **phase 5a**. The resolver's
   bare-form reading uses it; `anyGroupingOf` is rewritten over it in phase 5; phase 7 only hands it to the
   formatter as `FormattingFacts.operandKinds`.
 
@@ -310,6 +310,10 @@ it, it wins. Still to come:
   parameters' bounds). Open: Q195, Q196.
 - **Phase 5:** variables per alternative (Q181, Q186); `_` and nested positions get inference
   `Variable`s (an `infer V` stays keyed by its `TypeBinder`).
+- **5b:** `Self` in a shape declaration (`shape List { next: Self? }`), substituted with the subject
+  by `meets`; braces in a type argument inside a condition read as a shape (decision 32).
+- **Phase 6:** `_` in an entry or struct type of a condition, and conditions at nested binder positions
+  (`T: Box<Named>`, `T: Box<{ x: Int }>`), as inference `Variable`s.
 - **Open:** Q193, `exactly` related by parts beside `sameNormalForm`.
 
 ## Rules every phase follows
