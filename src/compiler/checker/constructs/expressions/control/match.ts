@@ -28,9 +28,12 @@ import type { Evidence, Facts, Variants } from '../../../contexts/narrowing-fact
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { cantMatch } from '../../../surface/patterns/checked-tests.ts';
 import { meetOf } from '../../../types/algebra/index.ts';
+import { openTypeBoundOf } from '../../../types/conditions/reading/open-bounds.ts';
+import { typeText } from '../../../types/text/type-text.ts';
 import { keyOwnerOfValue, recordPatternKeys } from '../../../types/traits/fields/struct-keys.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
-import type { Type } from '../../../types/type/index.ts';
+import { membersOf, type Type } from '../../../types/type/index.ts';
+import { isLiteralLike } from '../../../types/type/literals.ts';
 import { boolType, isPrimitive, neverType } from '../../../types/type/primitives.ts';
 import { meetVariants, normalizedKnown } from '../../narrowing/variants.ts';
 import { analyzedCases } from '../../patterns/exhaustiveness/outside-values.ts';
@@ -231,8 +234,16 @@ function reportCoverage(
   const { checker } = context;
   const { missing, unreachable, ruledOut } = analyzedCases(checker, subject, cases, possible);
   if (missing.length > 0 && !refused) {
-    const text = missing.map((shape) => witnessText(checker, shape, subject)).join(', ');
-    context.report(checkerDiagnostics.nonExhaustiveMatch(node.subject.span, text));
+    const { span } = node.subject;
+    const union = literalUnionCovered(context, subject, cases);
+    context.report(
+      union === undefined
+        ? checkerDiagnostics.nonExhaustiveMatch(
+            span,
+            missing.map((shape) => witnessText(checker, shape, subject)).join(', '),
+          )
+        : checkerDiagnostics.withinMatched(span, typeText(subject), typeText(union)),
+    );
   }
   for (const index of unreachable) {
     const at = cases[index]?.at;
@@ -247,4 +258,22 @@ function reportCoverage(
       context.report(checkerDiagnostics.heldNoValue(at));
     }
   }
+}
+
+/**
+ * The union of literals `subject` is within, where `cases` cover each of its members: literal
+ * cases over a `within` parameter are exhaustive only were it written `in` (Rule 6); else undefined.
+ */
+function literalUnionCovered(
+  context: BodyContext,
+  subject: Type,
+  cases: readonly CoveringCase[],
+): Type | undefined {
+  const { checker } = context;
+  const union = openTypeBoundOf(subject, checker.typeRules);
+  return union !== undefined &&
+    membersOf(union).every(isLiteralLike) &&
+    analyzedCases(checker, union, cases).missing.length === 0
+    ? union
+    : undefined;
 }
