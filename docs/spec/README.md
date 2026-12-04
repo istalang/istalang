@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-25
+last_updated: 2026-12-05
 tags: [language, spec, index]
 ---
 
@@ -54,6 +54,8 @@ Cross-references are written `§n` or `§n.m`; each names the section of that nu
   - [8.2 Traits](08-generics-and-traits/02-traits.md)
   - [8.3 Trait objects](08-generics-and-traits/03-trait-objects.md)
   - [8.4 Built-in traits](08-generics-and-traits/04-built-in-traits.md)
+  - [8.5 Type conditions](08-generics-and-traits/05-type-conditions.md)
+  - [8.6 Shapes](08-generics-and-traits/06-shapes.md)
 - [9. Marks](09-marks/01-marks-and-the-data-rule.md)
   - [9.1 Marks and the data rule](09-marks/01-marks-and-the-data-rule.md)
   - [9.2 Mark parameters](09-marks/02-mark-parameters.md)
