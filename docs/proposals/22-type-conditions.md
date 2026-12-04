@@ -142,7 +142,8 @@ Examples use `struct Point { x: Int, y: Int }`, `struct Point3 { x: Int, y: Int,
   contravariant, its result covariant, a future's value followed, each nested position by its
   composed variance (§8.1). So `async fn next(self: Feed) -> Int` meets `async fn next(self: Self)
   -> Int?`, and `fn put(self: P, x: Int?)` meets `fn put(self: Self, x: Int)`; where several
-  witnesses fit, §8.3's closest one is taken. So `struct { price: 1 }` meets `fn get
+  witnesses fit, §8.3's closest one is taken, and two of which neither is closer are ambiguous, an
+  error (5101), as `fn f(self: P, x: Int?)` beside `fn f(self: P, x: Int | String)` for `x: Int`. So `struct { price: 1 }` meets `fn get
   price(self: Self) -> Int`, and a shape implies the trait it converts to. A body reads a getter
   with `.`, never writes, indexes or loops over it. `price: Int` in a trait is accepted as that
   getter requirement (a type only, no condition), and `ista fmt` writes the getter: the shorter form
