@@ -10,7 +10,10 @@ import type { Condition, Shape } from '../../../../types/type/conditions/conditi
 import type { TraitBound, Type } from '../../../../types/type/index.ts';
 import { convertedTrait } from '../../../../types/type/traits/trait.ts';
 
-/** The traits a shape converts to, or why it converts to none: its `[_]`, an entry giving no one type, or no field at all. */
+/**
+ * The traits a shape converts to, or why it converts to none: its `[_]`, an entry giving no one
+ * type, or no field at all.
+ */
 export type ShapeConversion =
   | { readonly kind: 'converted'; readonly constraints: readonly TraitBound[] }
   | { readonly kind: 'others' }
