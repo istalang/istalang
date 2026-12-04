@@ -35,10 +35,9 @@ import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import { isGenericDeclaration, typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import type { TypeAliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
-import { bareOperandOf } from '../../../../syntax/types/conditions.ts';
 import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';
 import type { TypeMatch } from '../../../../syntax/types/type-matches.ts';
-import { inferTypesIn } from '../../../../syntax/types/type-matches.ts';
+import { inferTypesIn, inspectsSubject } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { isMatchAlias } from '../../../types/type/computed-types.ts';
 import { namedPathOf, namesBare } from '../../../types/written/names/named-paths.ts';
@@ -285,10 +284,7 @@ export class BodyRecursions {
   #matchStanding(module: ModuleId, body: TypeMatch, parameter: TypeBinder): Standing {
     const inSubject = this.#usesOf(module, body.subject, [parameter]).length > 0;
     const cases = body.cases.flatMap((each) => (each.kind === 'TypeCase' ? [each] : []));
-    const inspects = cases.some(
-      ({ pattern }) =>
-        pattern.kind !== 'WildcardPattern' && bareOperandOf(pattern)?.kind !== 'InferType',
-    );
+    const inspects = cases.some(({ pattern }) => inspectsSubject(pattern));
     if (inSubject && inspects) {
       return { guards: false, blocks: true };
     }
