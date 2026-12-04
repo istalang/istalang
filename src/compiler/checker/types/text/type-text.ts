@@ -286,6 +286,14 @@ export function slotText({ type, reference }: ParameterSlot): string {
  * (`Iterable<Int>`).
  */
 export function constraintText({ trait, arguments: typeArguments }: TraitBound): string {
+  if (trait.kind === 'ConvertedTrait') {
+    // Written as the shape it converts: its fields, each with its argument.
+    const fields = trait.parameters.map(({ field }, index) => {
+      const argument = typeArguments[index];
+      return `${field}: ${argument === undefined ? '_' : typeText(argument)}`;
+    });
+    return `{ ${fields.join(', ')} }`;
+  }
   const isOwnSelf = (type: Type | undefined) =>
     type?.kind === 'parameter' && type.declaration === trait;
   let written = typeArguments.length;
@@ -402,7 +410,10 @@ function variableText({ variable, memberOf }: VariableType): string {
 function keyedText(declaration: ParameterKey, within: Type | undefined, identity: object): string {
   switch (declaration.kind) {
     case 'TraitDeclaration':
+    case 'ConvertedTrait':
       return selfType;
+    case 'ConvertedParameter':
+      return `${traitNameOf(declaration.trait)}.${declaration.field}`;
     case 'FieldHeader':
       return within === undefined ? 'keyof(…)' : typeText(within);
     case 'TypeBinder':

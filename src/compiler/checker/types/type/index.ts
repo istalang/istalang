@@ -76,7 +76,7 @@ import type {
 } from './computed-types.ts';
 import type { Condition } from './conditions/conditions.ts';
 import { inFieldOrder } from './fields/field-order.ts';
-import type { Trait } from './traits/trait.ts';
+import type { ConvertedParameter, Trait } from './traits/trait.ts';
 
 /** What every type carries beside its kind: the alias it was written through, if any. */
 export interface WrittenThrough {
@@ -249,7 +249,8 @@ export interface FunctionType extends WrittenThrough {
 export type PackType = TypeParameterType | VariableType | ErrorType;
 
 /**
- * What a type parameter is keyed by: its declaration, a trait standing for its `Self`, a field
+ * What a type parameter is keyed by: its declaration, a trait standing for its `Self`, a converted
+ * trait's parameter (traits/trait.ts), a field
  * loop's header, whose pass over the fields a struct constraint leaves unnamed stands for one of
  * them by a key of its own (§11.2), a struct pattern's rest, whose struct maps each key it takes to
  * its field by one (§11.3), or a recursive alias or default, whose own uses inside its group's
@@ -260,6 +261,7 @@ export type PackType = TypeParameterType | VariableType | ErrorType;
 export type ParameterKey =
   | TypeBinder
   | Trait
+  | ConvertedParameter
   | FieldHeader
   | RestPattern
   | TypeAliasDeclaration

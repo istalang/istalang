@@ -24,7 +24,6 @@ import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { sameItems } from '../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import { withEmptied } from '../../../../foundation/structures/stack.ts';
-import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import {
   instantiationsOf,
@@ -70,6 +69,7 @@ import {
   type DerivedDeclaration,
   type HeldPart,
   varianceOf,
+  variedParametersOf,
 } from '../../types/variance/variance.ts';
 import { declaredMembers } from '../../types/written/keys/declared-fields.ts';
 
@@ -141,7 +141,7 @@ export function programTypeRules(
     // a variance reads as invariant: what meeting exactly decides, as before it is known.
     varianceOf: (declaration) =>
       variances.running(declaration)
-        ? typeParametersOf(declaration.typeParameters).map(() => 'invariant')
+        ? variedParametersOf(declaration).map(() => 'invariant')
         : variances.get(declaration),
     ...algebraSeams(checker),
   };

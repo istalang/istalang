@@ -22,7 +22,7 @@ import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { IdentitySpelling } from '../../../checker/types/identity/type-keys.ts';
 import type { NominalDeclaration, Type } from '../../../checker/types/type/index.ts';
-import { isTrait, type Trait } from '../../../checker/types/type/traits/trait.ts';
+import { isTrait, type Trait, traitNameOf } from '../../../checker/types/type/traits/trait.ts';
 import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type {
@@ -84,7 +84,8 @@ function nameOf(declaration: NamedDeclaration): string {
  * through.
  */
 export function qualifiedTraitNameOf(checker: LoweringChecker, trait: Trait): string {
-  return qualifiedNameOf(checker, trait);
+  // A converted trait is its fields, the same in every program: no module qualifies it.
+  return trait.kind === 'ConvertedTrait' ? traitNameOf(trait) : qualifiedNameOf(checker, trait);
 }
 
 /** `type`'s table key (the banner), computed once per key of each program. */

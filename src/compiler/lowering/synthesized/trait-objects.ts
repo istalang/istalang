@@ -37,7 +37,6 @@ import type { AnyType, Type } from '../../checker/types/type/index.ts';
 import { soleConstraint } from '../../checker/types/type/index.ts';
 import { isLiteralOrNone } from '../../checker/types/type/literals.ts';
 import { isPrimitive } from '../../checker/types/type/primitives.ts';
-import { traitModuleOf, traitOriginOf } from '../../checker/types/type/traits/trait.ts';
 import {
   closeWitness,
   type Dispatch,
@@ -55,6 +54,7 @@ import { heldAt, heldStep, heldVariants } from '../values/members/holdings.ts';
 import { outOfUnion } from '../values/members/index.ts';
 import { readMetField } from '../values/required-fields.ts';
 import { SynthesizedCode } from './index.ts';
+import { traitSite } from './sites.ts';
 
 /**
  * The entry calling `dispatch`'s function for each type the value it is called on may have, as the
@@ -145,7 +145,8 @@ export function anyConversionEntry(
   if (first === undefined) {
     unreachable('An any type takes at least one trait.');
   }
-  const { span } = traitOriginOf(first.trait).name;
+  const site = traitSite(lowering, first.trait);
+  const { span } = site;
   const code = new SynthesizedCode(lowering, span, {
     parameters: [tables.types.reference(from)],
     result: tables.types.reference(to),
@@ -165,7 +166,7 @@ export function anyConversionEntry(
     code.return(convertedIntoAny(code, { value: held, from: type, to }, span));
   });
   const name = `${tableKey(checker, from)} as ${tableKey(checker, to)}`;
-  return code.entry(tables.headerAt(name, traitModuleOf(checker, first.trait), span));
+  return code.entry(tables.headerAt(name, site.module, span));
 }
 
 /**
@@ -179,7 +180,9 @@ export function anyFieldEntry(
   const { checker, tables } = lowering;
   const { trait } = soleConstraint(through);
   const { name } = getter;
-  const { span } = getter.declaration.name;
+  const site = traitSite(lowering, trait);
+  // A converted trait's getter is written nowhere, so its read stands where the trait does.
+  const span = getter.declaration?.name.span ?? site.span;
   const code = new SynthesizedCode(lowering, span, {
     parameters: [tables.types.reference(on)],
     result: tables.types.reference(result),
@@ -198,7 +201,7 @@ export function anyFieldEntry(
     code.return(readMetField(code, { value: member, name, result }, meeting, code.span));
   });
   const entryName = `${tableKey(checker, on)}.${name}`;
-  return code.entry(tables.headerAt(entryName, traitModuleOf(checker, trait), span));
+  return code.entry(tables.headerAt(entryName, site.module, span));
 }
 
 /**

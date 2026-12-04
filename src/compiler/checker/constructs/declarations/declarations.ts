@@ -296,7 +296,9 @@ function refuseGettersRequiredTwice(
   module: ModuleId,
   trait: TraitDeclaration,
 ): void {
-  const getters = requirementsOf(checker.traitRecordOf(trait), 'getter');
+  const getters = requirementsOf(checker.traitRecordOf(trait), 'getter').flatMap(
+    ({ name, declaration }) => (declaration === undefined ? [] : [{ name, declaration }]),
+  );
   for (const [name, written] of Map.groupBy(getters, (getter) => getter.name)) {
     // Two fields of one name are the binder's to report, as any name declared twice in a scope.
     if (written.some(({ declaration }) => declaration.kind === 'FunctionDeclaration')) {

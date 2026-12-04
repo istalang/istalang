@@ -76,16 +76,22 @@ export function fieldOf(
     getterResultFor(checker, each.constraint, each.getter, type),
   );
   const { constraint, getter } = read;
+  const module = traitModuleOf(checker, constraint.trait);
   return {
     member: {
       name,
       type: meetOfAll(types, checker.typeRules),
-      declared: {
-        kind: 'structural',
-        node: getter.declaration,
-        module: traitModuleOf(checker, constraint.trait),
-        type: getter.result,
-      },
+      // A converted trait's getter is written by no declaration.
+      ...(getter.declaration === undefined || module === undefined
+        ? {}
+        : {
+            declared: {
+              kind: 'structural',
+              node: getter.declaration,
+              module,
+              type: getter.result,
+            },
+          }),
     },
     read: { kind: 'required', on: type, required: { constraint, getter } },
   };

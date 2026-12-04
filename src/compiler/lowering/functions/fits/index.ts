@@ -27,14 +27,13 @@ import type { FunctionType, StructValueType, Type } from '../../../checker/types
 import { membersOf } from '../../../checker/types/type/index.ts';
 import { baseOf } from '../../../checker/types/type/literals.ts';
 import { singleElement, tupleType } from '../../../checker/types/type/tuples.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
-import { programModule } from '../../../program/modules.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { emitCall } from '../../calls/emit-call.ts';
 import type { CodeContext, FunctionContext, Lowering, TypedValue } from '../../context.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
 import { SynthesizedCode } from '../../synthesized/index.ts';
+import { languageSite } from '../../synthesized/sites.ts';
 import { constantValue, emitConstant } from '../../tables/constants.ts';
 import type { ConversionEntry } from '../../tables/instances/index.ts';
 import { conversionName } from '../../tables/instances/instance-keys.ts';
@@ -249,22 +248,6 @@ function fitBetween(context: Pick<CodeContext, 'checker'>, from: Type, to: Type)
 }
 
 /**
- * Where every conversion's entry stands: the prelude as a whole, the language's own code. A
- * conversion is one entry per pair of types wherever it is met (tables/instances/instance-keys.ts),
- * so no site it was met at may name it, or which site lowering reached first would show in the
- * Definition.
- */
-function conversionSite(lowering: Lowering): {
-  readonly module: ModuleId;
-  readonly span: AnchoredSpan;
-} {
-  const { program } = lowering.checker;
-  const prelude =
-    program.roles.prelude ?? unreachable('A program converting a value has a prelude.');
-  return { module: prelude, span: programModule(program, prelude).tree.root.span };
-}
-
-/**
  * The entry making a value of `entry.from` fit `entry.to` as the checker fits them; its own pair
  * converting part by part is rebuilt here, as converting it by this entry would call itself.
  */
@@ -274,7 +257,7 @@ export function convertingEntry(
 ): CodeFunction {
   const { checker, tables } = lowering;
   const { from, to } = entry;
-  const at = conversionSite(lowering);
+  const at = languageSite(lowering);
   const code = new SynthesizedCode(lowering, at.span, {
     parameters: [tables.types.reference(from)],
     result: tables.types.reference(to),
@@ -319,7 +302,7 @@ export function wrappingEntry(
 ): CodeFunction {
   const { checker, tables } = lowering;
   const { from, to } = entry;
-  const at = conversionSite(lowering);
+  const at = languageSite(lowering);
   const resultFit = resultConversion(checker, from, to);
   const async = resultFit.kind === 'resolved';
   const code = new SynthesizedCode(lowering, at.span, {

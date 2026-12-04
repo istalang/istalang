@@ -9,7 +9,7 @@ import { nameDeclaredBy } from '../../../syntax/declarations/associated-types.ts
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { substitute } from '../parts/substitution.ts';
-import type { TraitBound, Type } from '../type/index.ts';
+import { parameterType, type TraitBound, type Type } from '../type/index.ts';
 import type { Trait } from '../type/traits/trait.ts';
 import type {
   AssociatedRequirement,
@@ -29,11 +29,26 @@ export function traitRecordsOf(checker: CheckerContext): (trait: Trait) => Trait
   return (trait) => records.get(trait);
 }
 
-/** What `trait` requires, in the one order: functions, getters, associated types. */
+/**
+ * What `trait` requires, in the one order: functions, getters, associated types. A converted trait
+ * requires one getter per field, giving its parameter (types/type/traits/trait.ts).
+ */
 function resolveTraitRecord(
   checker: Pick<CheckerContext, 'resolveType' | 'resultOf' | 'moduleOf'>,
   trait: Trait,
 ): TraitRecord {
+  if (trait.kind === 'ConvertedTrait') {
+    return {
+      requirements: trait.parameters.map(
+        (parameter): GetterRequirement => ({
+          kind: 'getter',
+          name: parameter.field,
+          result: parameterType(parameter),
+          declaration: undefined,
+        }),
+      ),
+    };
+  }
   const functions = trait.members.flatMap((member): FunctionRequirement[] =>
     member.kind === 'FunctionDeclaration' && !member.isGetter
       ? [{ kind: 'function', name: member.name.text, declaration: member }]
