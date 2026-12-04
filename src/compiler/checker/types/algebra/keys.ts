@@ -22,7 +22,12 @@ import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import { type IdentitySpelling, typeKeys } from '../identity/type-keys.ts';
 import type { ParameterKey, Type, Variable } from '../type/index.ts';
-import { type ConvertedParameter, type ConvertedTrait, traitNameOf } from '../type/traits/trait.ts';
+import {
+  type ConvertedParameter,
+  type ConvertedTrait,
+  convertedParameterNameOf,
+  traitNameOf,
+} from '../type/traits/trait.ts';
 import { typeChildren } from '../type/type-children.ts';
 
 /** The key of the question whether `pos` without `neg` is empty. */
@@ -53,9 +58,7 @@ const namedIdentities: IdentitySpelling = {
  * nowhere (types/type/traits/trait.ts).
  */
 function convertedName(key: ConvertedTrait | ConvertedParameter): string {
-  return key.kind === 'ConvertedTrait'
-    ? traitNameOf(key)
-    : `${traitNameOf(key.trait)}.${key.trait.field}`;
+  return key.kind === 'ConvertedTrait' ? traitNameOf(key) : convertedParameterNameOf(key);
 }
 
 /**

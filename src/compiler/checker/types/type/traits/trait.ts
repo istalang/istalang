@@ -68,6 +68,11 @@ export function traitNameOf(trait: Trait): string {
   return trait.kind === 'ConvertedTrait' ? `{ ${trait.field} }` : trait.name.text;
 }
 
+/** A converted trait's parameter as keys and messages spell it: its trait's name, then its field. */
+export function convertedParameterNameOf({ trait }: ConvertedParameter): string {
+  return `${traitNameOf(trait)}.${trait.field}`;
+}
+
 /** The parameters of `trait`, which a bound's arguments map in order. */
 export function traitParametersOf(trait: Trait): readonly TraitParameter[] {
   return trait.kind === 'ConvertedTrait'

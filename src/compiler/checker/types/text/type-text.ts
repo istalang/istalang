@@ -43,7 +43,11 @@ import {
 } from '../type/index.ts';
 import { literalText } from '../type/literals.ts';
 import { isPrimitive } from '../type/primitives.ts';
-import { type ConvertedTrait, traitNameOf } from '../type/traits/trait.ts';
+import {
+  type ConvertedTrait,
+  convertedParameterNameOf,
+  traitNameOf,
+} from '../type/traits/trait.ts';
 import { holdsRecursion } from '../type/type-children.ts';
 import { type PackagesOf, type SharedNameReading, sharedNameReadings } from './shared-names.ts';
 
@@ -426,7 +430,7 @@ function keyedText(declaration: ParameterKey, within: Type | undefined, identity
     case 'ConvertedTrait':
       return selfType;
     case 'ConvertedParameter':
-      return `${traitNameOf(declaration.trait)}.${declaration.trait.field}`;
+      return convertedParameterNameOf(declaration);
     case 'FieldHeader':
       return within === undefined ? 'keyof(…)' : typeText(within);
     case 'TypeBinder':

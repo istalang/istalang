@@ -19,8 +19,9 @@
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { NamedFunction } from '../../../binder/bindings.ts';
 import { directFunction } from '../../../binder/function-names.ts';
-import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
+import { type TypeBinder, typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { Failure } from '../../contexts/goals.ts';
 import type { MembersRequirement } from '../../surface/calls/call-requirements.ts';
@@ -35,9 +36,8 @@ import { mustHold } from '../../types/type/answers.ts';
 import type { Shortfall } from '../../types/type/conditions/shortfalls.ts';
 import type { AnyType, ParameterKey, TraitBound, Type, UnionType } from '../../types/type/index.ts';
 import { parameterType } from '../../types/type/index.ts';
-import { type Trait, traitParametersOf } from '../../types/type/traits/trait.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
-import { defaultArgument } from '../../types/written/type-arguments.ts';
+import { writtenDefaultArgument } from '../../types/written/type-arguments.ts';
 import { type Meeting, requiredOf } from './witnesses/meetings.ts';
 
 /** A call through a union's trait, as a candidate: the required function, and how it is reached. */
@@ -151,7 +151,7 @@ export function membersRequirementOf(candidate: {
 export function traitCallsOn(
   checker: CheckerContext,
   union: UnionType,
-  trait: Trait,
+  trait: TraitDeclaration,
   named: (name: string) => boolean,
 ): readonly MembersCall[] {
   const { written, inferred } = traitAsCalled(checker, trait);
@@ -169,21 +169,17 @@ export function traitCallsOn(
  */
 function traitAsCalled(
   checker: CheckerContext,
-  trait: Trait,
+  trait: TraitDeclaration,
 ): { readonly written: TraitBound; readonly inferred: readonly TypeBinder[] } {
   const substitution = new Map<ParameterKey, Type>([[trait, parameterType(trait)]]);
   const typeArguments: Type[] = [];
   const inferred: TypeBinder[] = [];
-  for (const parameter of traitParametersOf(trait)) {
-    // A converted trait's parameter stands for itself: it requires no function a call infers it by.
-    const declared = parameter.kind === 'ConvertedParameter' ? undefined : parameter;
-    if (declared !== undefined && declared.defaultType === undefined) {
-      inferred.push(declared);
+  for (const parameter of typeParametersOf(trait.typeParameters)) {
+    const written = writtenDefaultArgument(checker, parameter, substitution);
+    if (written === undefined) {
+      inferred.push(parameter);
     }
-    const argument =
-      declared?.defaultType === undefined
-        ? parameterType(parameter)
-        : defaultArgument(checker, declared, substitution);
+    const argument = written ?? parameterType(parameter);
     substitution.set(parameter, argument);
     typeArguments.push(argument);
   }

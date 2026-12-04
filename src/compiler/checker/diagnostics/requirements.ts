@@ -1,7 +1,7 @@
 /**
- * The checker's diagnostics of trait requirements, codes 5810–5829 (§8.2, proposal 22 Rule 1): a
- * getter requirement written other than as `fn get x(self: Self) -> U`, and a shape or struct type
- * that converts to no trait for `any`. A part of the checker's one catalog (index.ts).
+ * The checker's diagnostics of trait requirements, codes 5810–5812 (§8.2, proposal 22 Rule 1): a
+ * getter requirement written twice, or other than as `fn get x(self: Self) -> U`. A part of the
+ * checker's one catalog (index.ts).
  */
 
 export const requirementTemplates = {
@@ -19,20 +19,5 @@ export const requirementTemplates = {
     code: 5812,
     message: (name: string) =>
       `A getter requirement reads '${name}' off the type meeting the trait, so it takes 'self: Self' (proposal 22, Rule 1).`,
-  },
-  entryNotConverted: {
-    code: 5813,
-    message: (field: string) =>
-      `'any' takes a shape as the traits of its fields' getters, but the entry '${field}' gives no one type: write it 'within', 'in' or 'exactly' a type, not 'extends' or a trait (proposal 22, Rule 1).`,
-  },
-  othersNotConverted: {
-    code: 5814,
-    message: () =>
-      "'any' takes a shape as the traits of its fields' getters, and '[_]' names no field to read (proposal 22, Rule 1).",
-  },
-  noFieldConverted: {
-    code: 5815,
-    message: () =>
-      "'any' takes a shape as the traits of its fields' getters, and this one has no field to read (proposal 22, Rule 1).",
   },
 } as const;

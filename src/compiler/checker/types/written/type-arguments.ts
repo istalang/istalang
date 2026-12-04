@@ -21,6 +21,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { type Substitution, substitute, substitutionFor } from '../parts/substitution.ts';
 import type { OpenKey, ParameterKey, Type } from '../type/index.ts';
+import type { TraitParameter } from '../type/traits/trait.ts';
 import { checkKeyArguments } from './keys/key-types.ts';
 import { reportWritten, type Written } from './written.ts';
 
@@ -80,10 +81,24 @@ export function typeArgumentsFor(
 }
 
 /**
+ * The default `parameter` is written with, with the parameters before it (and `Self`) as `earlier`
+ * maps them; none where it writes none, as a converted trait's parameter never does.
+ */
+export function writtenDefaultArgument(
+  checker: CheckerContext,
+  parameter: TraitParameter,
+  earlier: ReadonlyMap<OpenKey, Type>,
+): Type | undefined {
+  return parameter.kind === 'TypeBinder' && parameter.defaultType !== undefined
+    ? defaultArgument(checker, parameter, earlier)
+    : undefined;
+}
+
+/**
  * The default of `parameter`, with the parameters before it (and `Self`) as `earlier` maps them;
  * the error type when it has none.
  */
-export function defaultArgument(
+function defaultArgument(
   checker: CheckerContext,
   parameter: TypeBinder,
   earlier: ReadonlyMap<OpenKey, Type>,

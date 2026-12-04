@@ -22,7 +22,7 @@ import { parameterType, type TraitBound, type Type } from '../../../../types/typ
 import { errorType } from '../../../../types/type/primitives.ts';
 import { traitNameOf } from '../../../../types/type/traits/trait.ts';
 import { noVariables, type Reading, resolveAnyOperand } from './reading.ts';
-import { type ShapeRefusal, shapeTraits } from './shape-traits.ts';
+import { type ShapeConversion, shapeTraits } from './shape-traits.ts';
 
 /**
  * The type `any` followed by `operands` denotes in `module`, their type arguments resolved by
@@ -114,15 +114,15 @@ function convertedConstraints(
     rules,
   ).alternatives[0]?.shape;
   const converted = met === undefined ? ({ kind: 'empty' } as const) : shapeTraits(met);
-  if ('kind' in converted) {
-    checker.report(module, refusal(first.node, converted));
-    return undefined;
+  if (converted.kind === 'converted') {
+    return converted.constraints;
   }
-  return converted;
+  checker.report(module, refusal(first.node, converted));
+  return undefined;
 }
 
 /** The report of a shape `any` refuses, at `node`. */
-function refusal(node: TypeNode, refused: ShapeRefusal) {
+function refusal(node: TypeNode, refused: Exclude<ShapeConversion, { kind: 'converted' }>) {
   switch (refused.kind) {
     case 'entry':
       return checkerDiagnostics.entryNotConverted(node.span, refused.field);

@@ -10,7 +10,7 @@ import { type Substitution, substitute } from '../parts/substitution.ts';
 import type { Condition } from '../type/conditions/conditions.ts';
 import type { OpenKey, Type } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
-import { defaultArgument } from '../written/type-arguments.ts';
+import { writtenDefaultArgument } from '../written/type-arguments.ts';
 import type { Inference } from './infer.ts';
 import type { Settling } from './settling/settle.ts';
 
@@ -44,9 +44,9 @@ export function settlingOf(
     },
     defaultOf: (key, found) => {
       const parameter = byKey.get(key);
-      return parameter?.defaultType === undefined
+      return parameter === undefined
         ? undefined
-        : defaultArgument(checker, parameter, found);
+        : writtenDefaultArgument(checker, parameter, found);
     },
   };
 }
