@@ -7,7 +7,6 @@
 import { sameConstraint, sameNormalForm } from '../../identity/identity.ts';
 import type { Condition, Conjunction, Shape } from '../../type/conditions/conditions.ts';
 import type { Type } from '../../type/index.ts';
-import type { TypeRules } from '../../type/type-rules.ts';
 
 /**
  * What every subject meeting `condition` meets under each alternative alike. A shape is kept for a
@@ -81,21 +80,6 @@ export function isMistaken(shape: Shape): boolean {
   return holdingTypeOf(guaranteedBy(shape.others))?.kind === 'error';
 }
 
-/**
- * The union `type` itself stands for one member of (§8.1): a member parameter's, the one it carries
- * or its declared one, its variable's, an associated type's its bound makes one stand so; undefined
- * for any other type, a meet or a difference over one among them included, none being one member
- * itself.
- */
-export function unionStoodFor(
-  type: Type,
-  rules: Pick<TypeRules, 'knownBoundsOf'>,
-): Type | undefined {
-  return type.kind === 'parameter' || type.kind === 'variable' || type.kind === 'associated'
-    ? memberUnionOf(rules.knownBoundsOf(type))
-    : undefined;
-}
-
 /** Every type `condition` names, at any depth: its relations' types and its traits' arguments. */
 export function typesNamedBy(condition: Condition): readonly Type[] {
   return [
@@ -116,15 +100,22 @@ function typesNamedByShape(shape: Shape): readonly Type[] {
 }
 
 /**
- * The type every subject meeting `condition` is below: the type it must be, else the union it is
- * one member of, else the type it is within, else an `any` of its traits; undefined where none.
+ * The type every subject meeting `condition` is below by its relations: the type it must be, else
+ * the union it is one member of, else the type it is within; undefined where none.
+ */
+export function typeBoundOf(condition: Condition): Type | undefined {
+  const { exactly, memberOf, within } = guaranteedBy(condition);
+  return exactly ?? memberOf ?? within;
+}
+
+/**
+ * The type every subject meeting `condition` is below: its relations' (`typeBoundOf`), else an
+ * `any` of its traits; undefined where none.
  */
 export function upperBoundOf(condition: Condition): Type | undefined {
-  const { exactly, memberOf, within, traits } = guaranteedBy(condition);
+  const { traits } = guaranteedBy(condition);
   return (
-    exactly ??
-    memberOf ??
-    within ??
+    typeBoundOf(condition) ??
     (traits.length === 0 ? undefined : { kind: 'any', constraints: traits })
   );
 }

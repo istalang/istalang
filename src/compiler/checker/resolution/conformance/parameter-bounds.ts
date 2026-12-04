@@ -21,6 +21,7 @@ import { meetOf } from '../../types/algebra/index.ts';
 import { isEmpty } from '../../types/algebra/questions.ts';
 import { substituteCondition } from '../../types/conditions/condition/index.ts';
 import { guaranteedBy, holdingTypeOf } from '../../types/conditions/reading/guarantees.ts';
+import { openTypeBoundOf } from '../../types/conditions/reading/open-bounds.ts';
 import { reportNotOneMember } from '../../types/fitting/member-arguments.ts';
 import { constraintOn, type Substitution } from '../../types/parts/substitution.ts';
 import { conditionText } from '../../types/text/condition-text.ts';
@@ -105,13 +106,14 @@ export function argumentWitnesses(
 }
 
 /**
- * Whether some type besides `Never` is within both what `parameter`'s own bounds hold and some
- * alternative of `condition`: a type parameter taken as meeting every bound stands for one type
- * both take, so `T: Int` never stands for a `U: String` (§6.3).
+ * Whether some type besides `Never` is within both the type `parameter`'s relations hold it below
+ * and some alternative of `condition`: a type parameter taken as meeting every bound stands for one
+ * type both take, so `T: Int` never stands for a `U: String` (§6.3). Relations alone decide
+ * (proposal 22, Rule 6), never traits a type may yet meet, so either side tried answers alike.
  */
 function sharesSomeType(checker: CheckerContext, parameter: Type, condition: Condition): boolean {
   const rules = checker.fitting;
-  const own = holdingTypeOf(guaranteedBy(rules.knownBoundsOf(parameter)));
+  const own = openTypeBoundOf(parameter, rules);
   return condition.alternatives.some((alternative) => {
     const asked = holdingTypeOf(alternative);
     return (

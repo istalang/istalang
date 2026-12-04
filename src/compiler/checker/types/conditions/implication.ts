@@ -23,7 +23,8 @@ import type { Shortfall } from '../type/conditions/shortfalls.ts';
 import { membersOf, type TraitBound, type Type } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { rowEntries } from './entry-rows.ts';
-import { entryOf, guaranteedBy, holdingTypeOf, isMistaken } from './reading/guarantees.ts';
+import { entryOf, isMistaken } from './reading/guarantees.ts';
+import { openTypeBoundOf } from './reading/open-bounds.ts';
 
 /** What implication asks beyond the record: its asker's judgment. */
 export interface Implying {
@@ -95,21 +96,16 @@ function surelyImplies(
 }
 
 /**
- * Whether every value of `type` is a value of `within`: by the algebra, else through what `type`'s
- * own bounds hold it within, so a `T: Int` is within `Int?` (§8.1).
+ * Whether every value of `type` is a value of `within` as it is laid out: their meet is `type`, or
+ * an open `type`'s bound is within (§8.1). Unlike the algebra's `isBelow`, equivalent types laid
+ * out apart are not within each other, as a requirement naming a type exactly needs.
  */
 export function isWithin(type: Type | undefined, within: Type, rules: TypeRules): boolean {
-  if (type === undefined) {
-    return false;
-  }
-  if (sameNormalForm(meetOf(type, within, rules), type)) {
-    return true;
-  }
-  const holding =
-    type.kind === 'parameter' || type.kind === 'associated'
-      ? holdingTypeOf(guaranteedBy(rules.knownBoundsOf(type)))
-      : undefined;
-  return holding !== undefined && isWithin(holding, within, rules);
+  return (
+    type !== undefined &&
+    (sameNormalForm(meetOf(type, within, rules), type) ||
+      isWithin(openTypeBoundOf(type, rules), within, rules))
+  );
 }
 
 /** Whether one member of `given` is always one member of `asked`: each of its members is one. */
@@ -118,10 +114,10 @@ function isMemberOfEither(given: Type, asked: Type): boolean {
 }
 
 /**
- * Implication from the record alone, as the constructor asks it: an exact type meets what holds
- * of it as a type (`in`, `within`, `exactly`); whether it meets a trait or a shape needs its
- * witnesses or fields, which the record can't tell. A member is one as keyed (`hasMember`), more conservative than fitting's
- * (`isOneMember`), which the checker's judgment of a type asks.
+ * Implication from the record alone, as the constructor asks it: an exact type meets what holds of
+ * it as a type (`in`, `within`, `exactly`); whether it meets a trait or a shape needs its witnesses
+ * or fields, which the record can't tell. A member is one as keyed (`hasMember`), more conservative
+ * than fitting's (`isOneMember`), which the checker's judgment of a type asks.
  */
 export function recordImplying(rules: TypeRules): Implying {
   return {

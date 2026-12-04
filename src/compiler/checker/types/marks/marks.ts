@@ -8,7 +8,7 @@
 
 import { marks, persistences } from '../../../../foundation/language/well-known/marks.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
-import { unionStoodFor } from '../conditions/reading/guarantees.ts';
+import { unionStoodFor } from '../conditions/reading/open-bounds.ts';
 import { membersOf, standingTypeParameterOf, type Type } from '../type/index.ts';
 import { markOrder, persistenceOf } from '../type/mark-orders.ts';
 import type { TypeRules } from '../type/type-rules.ts';

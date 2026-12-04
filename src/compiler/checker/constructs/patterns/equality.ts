@@ -29,7 +29,7 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { comparisonOf } from '../../surface/body/equality-fit.ts';
 import { areDisjoint, equivalent, holdsOneValue } from '../../types/algebra/questions.ts';
-import { unionStoodFor } from '../../types/conditions/reading/guarantees.ts';
+import { unionStoodFor } from '../../types/conditions/reading/open-bounds.ts';
 import { numericDiagnostic } from '../../types/fitting/fit/numeric/diagnostics.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { mustHold } from '../../types/type/answers.ts';

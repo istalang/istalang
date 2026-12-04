@@ -15,7 +15,7 @@ import type { AlgebraRules } from '../../../types/algebra/algebra-rules.ts';
 import { isTestedNow, membersSharing } from '../../../types/algebra/index.ts';
 import { laidOutElementsOf } from '../../../types/algebra/layout.ts';
 import { isBelow, isEmpty } from '../../../types/algebra/questions.ts';
-import { unionStoodFor } from '../../../types/conditions/reading/guarantees.ts';
+import { unionStoodFor } from '../../../types/conditions/reading/open-bounds.ts';
 import { mustHold } from '../../../types/type/answers.ts';
 import { outerLayoutOf } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';

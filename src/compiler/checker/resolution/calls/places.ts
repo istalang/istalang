@@ -47,7 +47,7 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { unionStoodFor } from '../../types/conditions/reading/guarantees.ts';
+import { unionStoodFor } from '../../types/conditions/reading/open-bounds.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { keyMembers } from '../../types/traits/fields/struct-keys.ts';
 import type { Type } from '../../types/type/index.ts';

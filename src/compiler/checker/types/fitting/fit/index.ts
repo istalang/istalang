@@ -44,7 +44,7 @@ import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import { concerning } from '../../../contexts/diagnostic-about.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { isEmpty } from '../../algebra/questions.ts';
-import { unionStoodFor } from '../../conditions/reading/guarantees.ts';
+import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { hasMember, sameConstraint, sameNormalForm } from '../../identity/identity.ts';
 import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
 import { literalOrBase } from '../../parts/literal-types.ts';

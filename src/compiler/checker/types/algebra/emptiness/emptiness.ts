@@ -24,7 +24,8 @@
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import { memberUnionOf, unionStoodFor, upperBoundOf } from '../../conditions/reading/guarantees.ts';
+import { memberUnionOf, upperBoundOf } from '../../conditions/reading/guarantees.ts';
+import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { typeKeys } from '../../identity/type-keys.ts';
 import {
   type Answer,

@@ -19,7 +19,8 @@
 
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import { guaranteedBy, unionStoodFor } from '../../conditions/reading/guarantees.ts';
+import { guaranteedBy } from '../../conditions/reading/guarantees.ts';
+import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { sameNormalForm } from '../../identity/identity.ts';
 import { isSimpleMark } from '../../marks/marks.ts';
 import type { TraitLack } from '../../type/conditions/shortfalls.ts';

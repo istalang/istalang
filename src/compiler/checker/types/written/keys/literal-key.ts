@@ -14,7 +14,7 @@ import {
   nameableField,
 } from '../../../surface/fields/checked-keys.ts';
 import { unionOf } from '../../algebra/index.ts';
-import { unionStoodFor } from '../../conditions/reading/guarantees.ts';
+import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { awaitsInstantiation } from '../../parts/knowing.ts';
 import {
   type AssociatedUse,

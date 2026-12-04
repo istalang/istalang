@@ -31,7 +31,8 @@ import { type MappedField, structTypeFieldOf } from '../../../../syntax/types/st
 import type { CheckedModule, CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { KeySource } from '../../../surface/fields/checked-keys.ts';
-import { memberUnionOf, unionStoodFor } from '../../conditions/reading/guarantees.ts';
+import { memberUnionOf } from '../../conditions/reading/guarantees.ts';
+import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { type Substitution, substitute, substitutionFor } from '../../parts/substitution.ts';
 import { typeText } from '../../text/type-text.ts';
 import { aliasedAs } from '../../type/alias-uses.ts';
