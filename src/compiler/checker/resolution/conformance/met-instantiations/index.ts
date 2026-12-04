@@ -57,16 +57,11 @@ import {
   type TraitBound,
   type Type,
 } from '../../../types/type/index.ts';
-import {
-  type Trait,
-  type TraitParameter,
-  traitParametersOf,
-} from '../../../types/type/traits/trait.ts';
+import { type Trait, traitParametersOf } from '../../../types/type/traits/trait.ts';
 import type { Variance } from '../../../types/type/variance-lattice.ts';
-import { writtenDefaultArgument } from '../../../types/written/type-arguments.ts';
 import { fieldGetterCandidates } from '../../choosing/candidates.ts';
 import { signatureOf } from '../../choosing/choice.ts';
-import { fieldGetterSignature } from '../witnesses/declared-witness.ts';
+import { fieldGetterSignature, selfDefaultOf } from '../witnesses/declared-witness.ts';
 import { meetsTraitAt } from '../witnesses/root-goals.ts';
 import {
   agreed,
@@ -184,7 +179,7 @@ export function instantiationsOf(
     trait,
     // A parameter standing for `Self` unless written (`C = Self`) is sought as the type itself.
     arguments: parameters.map((parameter) =>
-      defaultsToSelf(checker, trait, parameter) ? found : undefined,
+      selfDefaultOf(checker, parameter) === trait ? found : undefined,
     ),
     variances: checker.fitting.varianceOf(trait),
     free,
@@ -322,10 +317,4 @@ function proposalOf(
 function receiverEntry(binding: Binding, key: OpenKey): readonly (readonly [OpenKey, Type])[] {
   const type = binding.get(key);
   return type === undefined ? [] : [[key, type]];
-}
-
-/** Whether `parameter` of `trait` defaults to the trait's own `Self` (`C = Self`). */
-function defaultsToSelf(checker: CheckerContext, trait: Trait, parameter: TraitParameter): boolean {
-  const written = writtenDefaultArgument(checker, parameter, new Map());
-  return written?.kind === 'parameter' && written.declaration === trait;
 }

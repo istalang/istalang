@@ -1,7 +1,11 @@
 /**
  * Finding the function declared to meet a trait's requirement for a type (§8.2): chosen among the
- * witness candidates (choosing/candidates.ts) by the required parameter types, taken exactly, so a
- * function taking the type only once wrapped into an optional is one for the optional. A member
+ * witness candidates (choosing/candidates.ts) as a function value fitting the required function
+ * type is (proposal 22, Rule 1; §6.4), the closest of several, by the required parameter types:
+ * each fitting contravariantly but those of the type itself, taken exactly, since a type meets a
+ * trait only with its own functions, so a function taking the type only once wrapped into an
+ * optional is one for the optional (`selfSlotsOf`). Its result is judged once it is instantiated
+ * (../conformance.ts). A member
  * with no function of its own meets the trait through one declared for a union naming no type
  * parameter that holds it, its receiver passed as the union's (`coveredUnion`): coherence asks one
  * witness per type, so two such tying are refused at their declarations
@@ -34,6 +38,8 @@ import { unfolded } from '../../../types/type/computed-types.ts';
 import type { TraitBound, Type, UnionType } from '../../../types/type/index.ts';
 import { baseOf } from '../../../types/type/literals.ts';
 import { simpleMark } from '../../../types/type/mark-orders.ts';
+import { isTrait, type Trait, type TraitParameter } from '../../../types/type/traits/trait.ts';
+import { writtenDefaultArgument } from '../../../types/written/type-arguments.ts';
 import { leastMarkMaking } from '../../applying/call-kinds.ts';
 import type { CallArgument } from '../../choosing/binding/call-arguments.ts';
 import {
@@ -69,8 +75,9 @@ export function declaresWitness(
 
 /**
  * The function declared to meet `required`, a requirement mapped for `type`: chosen among the
- * witness candidates by the required parameter types, taken exactly and bound as a function value
- * is, a rest parameter one array, since a call through the requirement passes it so (§8.2); else,
+ * witness candidates by the required parameter types, taken as `chooseWitnessAmong` says and bound as a
+ * function value is, a rest parameter one array, since a call through the requirement passes it so
+ * (§8.2); else,
  * for a member, among those declared for a union holding it (`coveredUnion`). Each candidate's
  * bounds are judged by `goals`, as the search asking judges them.
  */
@@ -147,7 +154,7 @@ function receivedUnion(
 export type RequiredSignature = Pick<
   Signature,
   'typeParameters' | 'parameters' | 'result' | 'kind'
->;
+> & { readonly declaration: FunctionDeclaration | undefined };
 
 /**
  * A witness wanted: of `type`, meeting `signature`, a requirement mapped for it; `asMember` where
@@ -166,6 +173,7 @@ export interface WantedWitness {
 export function fieldGetterSignature(self: Type, fieldType: () => Type): RequiredSignature {
   const receiver = { name: undefined, type: self, reference: false, isReceiver: true };
   return {
+    declaration: undefined,
     typeParameters: [],
     parameters: [{ ...receiver, hasDefault: false, rest: undefined }],
     result: fieldType,
@@ -196,8 +204,9 @@ export function chooseFieldGetter(
 
 /**
  * `chooseWitness` among `candidates`, as a witness is chosen wherever they come from: only those
- * whose kind may meet the requirement's (`meetsRequirementKind`); one generic over its mark is
- * judged once its instantiation is chosen (../conformance.ts).
+ * whose kind may meet the requirement's (`meetsRequirementKind`), each parameter fitting
+ * contravariantly but a `&`, a rest and one of the type itself (`selfSlotsOf`), taken exactly. One
+ * generic over its mark is judged once its instantiation is chosen (../conformance.ts).
  */
 export function chooseWitnessAmong(
   checker: CheckerContext,
@@ -209,14 +218,37 @@ export function chooseWitnessAmong(
     const kind = candidateSignature(checker, candidate).kind();
     return isMarkVariable(checker, kind) || meetsRequirementKind(checker, required, kind, type);
   });
-  const callArguments = required.parameters.map(
-    ({ type: each, reference }, index): CallArgument => ({
-      type: !reference && each.kind === 'literal' ? baseOf(each) : each,
+  const ofSelf = selfSlotsOf(checker, required);
+  const callArguments = required.parameters.map((slot, index): CallArgument => {
+    const { type: each, reference, isReceiver } = slot;
+    const exact = slot.reference || slot.rest !== undefined || ofSelf[index] === true;
+    return {
+      type: exact && !reference && each.kind === 'literal' ? baseOf(each) : each,
       passing: reference ? 'reference' : 'value',
-      exact: !(asMember && index === 0),
-    }),
-  );
+      exact: exact && !(asMember && isReceiver),
+    };
+  });
   return chooseAsValue(checker, candidates, callArguments, { boundGoals: goals });
+}
+
+/**
+ * Which of `required`'s parameters are declared as the type meeting the trait, before its mapping:
+ * `Self`, or a trait parameter defaulting to it (`Addable<T = Self>`), whatever type an
+ * instantiation gives another. A witness takes those exactly, since they say whose function it is
+ * and a type meets a trait only with its own functions (§8.2); a getter, which no function
+ * declares, takes its receiver alone, `Self`.
+ */
+function selfSlotsOf(checker: CheckerContext, required: RequiredSignature): readonly boolean[] {
+  if (required.declaration === undefined) {
+    return required.parameters.map(() => true);
+  }
+  return signatureOf(checker, required.declaration).parameters.map(({ type }) => {
+    if (type.kind !== 'parameter') {
+      return false;
+    }
+    const key = type.declaration;
+    return isTrait(key) || (key.kind === 'TypeBinder' && selfDefaultOf(checker, key) !== undefined);
+  });
 }
 
 /**
@@ -260,4 +292,15 @@ function meetsRequirementKind(
     same(given, kind) ||
     (isSimpleMark(kind) && checker.valueKindsOf(self).some((each) => same(each, given)))
   );
+}
+
+/** The trait whose `Self` `parameter` defaults to (`C = Self`); none where it defaults to else. */
+export function selfDefaultOf(
+  checker: CheckerContext,
+  parameter: TraitParameter,
+): Trait | undefined {
+  const written = writtenDefaultArgument(checker, parameter, new Map());
+  return written?.kind === 'parameter' && isTrait(written.declaration)
+    ? written.declaration
+    : undefined;
 }

@@ -25,7 +25,9 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { MemberConversion, TraitObjects } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { hostSite, searchSite } from '../../contexts/use-site.ts';
+import { instanceOf, substitutionOf } from '../../surface/calls/witness-closing.ts';
 import { isBelow } from '../../types/algebra/questions.ts';
+import { resultFitBetween } from '../../types/fitting/conversion-parts.ts';
 import { meetsEach } from '../../types/fitting/fit/any-entry.ts';
 import { sameConstraint } from '../../types/identity/identity.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
@@ -80,7 +82,21 @@ export function traitObjectsOf(checker: CheckerContext): TraitObjects {
       );
     },
     callSubstitution: (through, on, call) =>
-      requiredSubstitution(calledConstraint(checker, { through, member: on }), on, call),
+      callSubstitution(checker, { through, member: on }, call),
+    resolvesFuture: (witness, { through, on, required, typeArguments }) => {
+      const substitution = callSubstitution(
+        checker,
+        { through, member: on },
+        { required, typeArguments },
+      );
+      const wanted = substitute(checker.resultOf(required), substitution, checker.typeRules);
+      const given = substitute(
+        checker.resultOf(witness.function),
+        substitutionOf(instanceOf(witness)),
+        checker.typeRules,
+      );
+      return resultFitBetween(checker, given, wanted)?.kind === 'resolved';
+    },
     memberFieldMeeting,
     // Read as an `any` value of the trait alone reads it, through the instantiation the type meets.
     fieldMeeting: (type, { constraint, getter }) =>
@@ -160,6 +176,15 @@ function memberConstraints(checker: CheckerContext, asked: Member): MemberConver
 /** The constraint a call through `through` on a value of `member` is made at. */
 function calledConstraint(checker: CheckerContext, { through, member }: Member): TraitBound {
   return constraintOn(soleConstraint(through), member, checker.typeRules);
+}
+
+/** What a call of a requirement of `asked.through`'s trait substitutes, made on its member. */
+function callSubstitution(
+  checker: CheckerContext,
+  asked: Member,
+  call: { readonly required: FunctionDeclaration; readonly typeArguments: readonly Type[] },
+): Substitution {
+  return requiredSubstitution(calledConstraint(checker, asked), asked.member, call);
 }
 
 /** Whether `member` meets the one trait of `through`: not where a mistake put it in. */

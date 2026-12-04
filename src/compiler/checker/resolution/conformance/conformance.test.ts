@@ -377,29 +377,15 @@ describe('two overloads bounded by the trait they witness', () => {
   });
 });
 
-describe('a type a requirement names exactly', () => {
-  // Equivalent types may be laid out apart, and a met requirement's value is used as it is.
-  const pairs = '(Int, Bool) | (String, Bool)';
-  const box = 'struct Box { held: (Int | String, Bool) }';
-
-  it.each([
-    [
-      "a witness's result",
-      `trait Pairs { fn pair(self: Self) -> ${pairs} }\n${box}\nfn pair(self: Box) -> (Int | String, Bool): self.held\nfn via<T: Pairs>(t: T) -> ${pairs}: t.pair()`,
-      notConforming.code,
-    ],
-    [
-      'a stored field meeting a required one',
-      `trait Held { held: ${pairs} }\n${box}\nfn via<T: Held>(t: T) -> ${pairs}: t.held`,
-      notConforming.code,
-    ],
-    [
-      "a struct constraint's field",
-      `${box}\nfn via<S: { held: ${pairs} }>(s: S) -> ${pairs}: s.held`,
-      unmetCondition.code,
-    ],
-  ])('is no equivalent one laid out apart: %s', (_, declarations, code) => {
+describe('a type a struct constraint names exactly', () => {
+  // Equivalent types may be laid out apart, and a field a struct constraint names is read as it is.
+  it('is no equivalent one laid out apart', () => {
+    const pairs = '(Int, Bool) | (String, Bool)';
+    const declarations = [
+      'struct Box { held: (Int | String, Bool) }',
+      `fn via<S: { held: ${pairs} }>(s: S) -> ${pairs}: s.held`,
+    ].join('\n');
     const source = `${declarations}\nfn main() -> Int:\n  _ = via(Box{held: ("x", true)})\n  1`;
-    expect(reported(source).codes).toEqual([code]);
+    expect(reported(source).codes).toEqual([unmetCondition.code]);
   });
 });

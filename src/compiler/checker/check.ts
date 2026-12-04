@@ -293,6 +293,20 @@ export interface TraitObjects {
     call: { readonly required: FunctionDeclaration; readonly typeArguments: readonly Type[] },
   ) => Substitution;
   /**
+   * Whether `witness`, the function meeting `required` for `on` (`callSubstitution`'s call), gives
+   * a value where the requirement gives a future of it (§6.4), which only an async entry returning
+   * it makes.
+   */
+  readonly resolvesFuture: (
+    witness: FunctionCall,
+    call: {
+      readonly through: AnyType;
+      readonly on: Type;
+      readonly required: FunctionDeclaration;
+      readonly typeArguments: readonly Type[];
+    },
+  ) => boolean;
+  /**
    * A read of the field `getter` is, which the one trait of `through` requires, on a value of
    * `member`: how `member` meets it, and the types the read converts between, where they differ.
    */

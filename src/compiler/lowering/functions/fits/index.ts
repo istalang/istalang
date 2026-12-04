@@ -8,7 +8,8 @@
  * changes (parts.ts), each part fitted as the checker fits it.
  *
  * A function made async where an async function is expected (§6.4) is wrapped as any function
- * converted part by part is: a closure of the `wrapping` entry of its pair of types, capturing it.
+ * converted part by part is: a closure of the `wrapping` entry of its pair of types, capturing it,
+ * whose result is fitted as a requirement's witness's is (`fittedResult`).
  */
 
 import type { Argument } from '../../../../definition/instructions/calls.ts';
@@ -219,7 +220,7 @@ export function fittedIn(
 }
 
 /** How a value is rebuilt inside a conversion's entry, each part fitted as the checker fits it. */
-function rebuildingIn(code: SynthesizedCode, span: AnchoredSpan): Rebuilding {
+function rebuildingIn(code: CodeContext, span: AnchoredSpan): Rebuilding {
   const { tables } = code;
   return {
     span,
@@ -293,8 +294,10 @@ function convertedInEntry(
 }
 
 /**
- * The wrapper adapts values around its captured call (§6.4). A plain result can resolve an async
- * entry; an awaited result follows the caller's future. A start runs the original function (§18).
+ * The wrapper adapts values around its captured call (§6.4): what it takes fitted into what the
+ * function takes, and what that gives into what the wrapper gives (`fittedResult`), a plain result
+ * resolving the wrapper's own future as an async entry's value. A start runs the original
+ * function (§18).
  */
 export function wrappingEntry(
   lowering: Lowering,
@@ -303,13 +306,13 @@ export function wrappingEntry(
   const { checker, tables } = lowering;
   const { from, to } = entry;
   const at = languageSite(lowering);
-  const resultFit = resultConversion(checker, from, to);
-  const async = resultFit.kind === 'resolved';
+  const resultFit = resultConversion(checker, from.result, to.result);
+  const resolves = resultFit.kind === 'resolved';
   const code = new SynthesizedCode(lowering, at.span, {
     parameters: to.parameters.map((parameter) => parameterTypeOf(tables.types, parameter)),
     captures: [tables.types.reference(from)],
-    result: tables.types.reference(async ? resultFit.to : to.result),
-    mode: codeModeOf(async, builtKindOf(checker, entry.to)),
+    result: tables.types.reference(resolves ? resultFit.to : to.result),
+    mode: codeModeOf(resolves, builtKindOf(checker, entry.to)),
   });
   const [original] = code.captures;
   if (original === undefined) {
@@ -321,18 +324,46 @@ export function wrappingEntry(
     { span: at.span, callee: { kind: 'value', register: original }, arguments: passed },
     tables.types.reference(from.result),
   );
-  const returned =
-    resultFit.kind === 'awaited'
-      ? convertedFuture(
-          code,
-          called,
-          { value: resultFit.from, into: resultFit.to, type: to.result },
-          rebuildingIn(code, at.span),
-        )
-      : fittedIn(code, { register: called, type: resultFit.from }, resultFit.to, at.span);
-  code.return(returned);
+  const given = { register: called, type: from.result };
+  code.return(
+    resolves
+      ? fittedIn(code, given, resultFit.to, at.span)
+      : fittedResult(code, given, to.result, at.span),
+  );
   const header = tables.headerAt(conversionName(checker, entry), at.module, at.span);
   return { ...code.entry(header), wrapping: true };
+}
+
+/**
+ * `typed`, what a function's call gave, made what one giving `to` gives where that function fits
+ * (§6.4): converted as a value, or followed into a future of a wider value. A requirement's witness
+ * gives it so (proposal 22, Rule 1), as a wrapper does. A plain result made a future is an async
+ * entry's to return, a wrapper's or a dispatch's (synthesized/trait-objects.ts), never converted.
+ */
+export function fittedResult(
+  code: CodeContext,
+  typed: TypedValue,
+  to: Type,
+  span: AnchoredSpan,
+): Register {
+  const fit = resultConversion(code.checker, typed.type, to);
+  switch (fit.kind) {
+    case 'value':
+      return fittedIn(code, typed, to, span);
+    case 'awaited':
+      return convertedFuture(
+        code,
+        typed.register,
+        { value: fit.from, into: fit.to, type: to },
+        rebuildingIn(code, span),
+      );
+    case 'resolved':
+      return unreachable('Only an async entry returning a plain result makes its future.');
+    default: {
+      const unhandled: never = fit.kind;
+      return unhandled;
+    }
+  }
 }
 
 /**
@@ -378,16 +409,16 @@ function functionTypeOf(type: Type): FunctionType {
   return type;
 }
 
-/** The base a literal type, or a union of literals of one base, is taken as. */
-function baseOfAll(type: Type): Type {
-  const [first] = membersOf(type);
-  return first === undefined ? unreachable('A union has members.') : baseOf(first);
-}
-
 /**
  * The kind an entry built as a function of `type` waits in: that of the future it gives, which a
  * simple function type's mark doesn't say; its mark where it gives none.
  */
 function builtKindOf(checker: LoweringChecker, type: FunctionType): Type {
   return awaitedOf(checker, type.result)?.mode ?? type.mark;
+}
+
+/** The base a literal type, or a union of literals of one base, is taken as. */
+function baseOfAll(type: Type): Type {
+  const [first] = membersOf(type);
+  return first === undefined ? unreachable('A union has members.') : baseOf(first);
 }

@@ -121,7 +121,7 @@ export function conversionParts(rules: PartRules, given: Type, target: Type): Co
 
 /** A function passes values back toward the source and gives the fitted result forward. */
 function functionParts(rules: PartRules, from: FunctionType, to: FunctionType): ConversionParts {
-  const result = resultConversion(rules, from, to);
+  const result = resultConversion(rules, from.result, to.result);
   const parts = (pairedParts(from, to) ?? []).flatMap(
     ({ first, second, role, variance }): PartPair[] => {
       if (role === 'result') {
@@ -211,23 +211,36 @@ export function partPairs(parts: ConversionParts): readonly PartPair[] {
   }
 }
 
-/** How the result of a function of type `from` fits where `to` is expected, as the checker found. */
+/**
+ * How a function's result `given` fits where one giving `expected` is, as the checker fits values
+ * (§6.4): as it is, made a future already resolved, or followed into a future of a wider value.
+ * Undefined where it doesn't fit.
+ */
+export function resultFitBetween(
+  rules: Pick<Checker, 'fitOf' | 'wellKnownType'>,
+  given: Type,
+  expected: Type,
+): ResultFit | undefined {
+  const fits = (value: Type, place: Type) => rules.fitOf(value, place) !== undefined;
+  return resultFitOf(given, expected, fits, futuresOf(rules));
+}
+
+/** How a function's result `from`, which the checker found fits, fits where `to` is expected. */
 export function resultConversion(
   rules: Pick<Checker, 'fitOf' | 'wellKnownType'>,
-  from: FunctionType,
-  to: FunctionType,
+  from: Type,
+  to: Type,
 ): ResultConversion {
-  const fits = (given: Type, expected: Type) => rules.fitOf(given, expected) !== undefined;
   const fit =
-    resultFitOf(from.result, to.result, fits, futuresOf(rules)) ??
+    resultFitBetween(rules, from, to) ??
     unreachable('A function converted part by part gives what fits.');
   return fit.kind === 'value'
-    ? { kind: fit.kind, from: from.result, to: to.result }
+    ? { kind: fit.kind, from, to }
     : { kind: fit.kind, from: fit.value, to: fit.into };
 }
 
 /** Where a product's first union part is, a position per product read through, and that union. */
-export interface ProductSplit {
+interface ProductSplit {
   readonly path: readonly number[];
   readonly union: UnionType;
 }
