@@ -33,8 +33,9 @@ import type { Pass, Passes, PassTable } from '../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { AssignedPart } from '../../surface/body/checked-fit.ts';
 import type { TargetBinding, TargetOwner } from '../../surface/patterns/checked-pattern.ts';
+import { Inference } from '../../types/inference/infer.ts';
 import { widened } from '../../types/parts/widening.ts';
-import type { Type } from '../../types/type/index.ts';
+import { type Type, variableOf, variableType } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import { declareTargets } from '../patterns/targets.ts';
 import { teachAsRead, teachAssigned, variantsHeldBy } from './assignments.ts';
@@ -253,7 +254,9 @@ function initializing(
       : undefined;
   if (stored === undefined) {
     const held = declared ?? (node.isMutable ? widened(initial, 'kept', typeRules) : initial);
-    return { held, initial };
+    const decided =
+      declared === undefined && node.isMutable ? decidedByUses(context, node, held) : undefined;
+    return { held: decided ?? held, initial };
   }
   const held = widened(stored, 'kept', typeRules);
   context.fit(initial, held, node.initializer);
@@ -273,4 +276,27 @@ function checkTransient(context: BodyContext, node: VariableDeclaration): void {
   } else {
     context.variables.noteInCell(entity);
   }
+}
+
+/**
+ * The type a `let` of an entry's opaque type holds (decision 27): a variable its uses decide, from
+ * below by its initializer's `S["price"]` and every value assigned, so `p = p + 1` makes it the
+ * bound's `Int` and a swap keeps `S["a"]`; undefined for any other type, which a `let` holds as it
+ * is, a type parameter never widening.
+ */
+function decidedByUses(
+  context: BodyContext,
+  node: VariableDeclaration,
+  held: Type,
+): Type | undefined {
+  if (held.kind !== 'field') {
+    return undefined;
+  }
+  const placeholder = variableOf({ of: 'expression', node: node.initializer });
+  const inference = new Inference([placeholder], context.checker.fitting, undefined, {
+    site: node.initializer,
+  });
+  const type = inference.open(variableType(placeholder));
+  inference.matchArgument(type, { type: held });
+  return context.locals.openLocal(node.initializer, inference, [placeholder]) ? type : undefined;
 }
