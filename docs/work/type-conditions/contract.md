@@ -345,7 +345,12 @@ it, it wins. Still to come:
 - **4e (P22 decision 30 as amended 2026-12-04):** a witness meets a requirement as a function value
   fits its type (§6.4): parameters contravariant, result covariant, a future's value followed, nested
   positions by composed variance, §8.3's closest witness among several; lowering converts arguments
-  as 4c converts results. Replaces 4c's results-only inclusion.
+  as 4c converts results. Replaces 4c's results-only inclusion. Built with every `Self`-declared
+  slot (and a `Self`-defaulted trait parameter) exact, `&` and rest parameters exact.
+- **4f (P22 decision 30 as amended again 2026-12-04):** the receiver alone is exact; every other
+  slot declared `Self`, or by a trait parameter defaulting to it, follows §6.4 like any parameter
+  (`fn op_add(self: P, other: P?)` meets `Addable`; `fn describe(self: Int | String)` makes neither
+  member meet a trait). `&` stays exact, a place. Two witnesses neither closer stay 5101.
 - **Phase 6, decided 2026-12-04 (P22 decisions 33, 34):** an `infer` name in several `or`
   alternatives binds as an or-pattern (same names in every alternative; error naming one that isn't);
   5833 only where a distributed alternative lacks its `in`/`exactly`. 5841 stays a warning.
