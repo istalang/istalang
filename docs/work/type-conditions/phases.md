@@ -151,7 +151,7 @@ Acceptance:
 ## 4. Traits (behaviour; after 3c, beside 5 and 6)
 
 Scope: P22 Rule 1's trait half and `contract.md` §6's phase-4 units.
-- **Trait lacks as `Shortfall`s** (Q184, from 3c): every `lacks()` producer, then one lack answer in
+- **First, trait lacks as `Shortfall`s** (Q184, from 3c), before any new lack: every `lacks()` producer, then one lack answer in
   `SearchGoals`; `enterShape` and `search.endless` go.
 - **`TraitBound.trait` becomes a `TraitRecord`**, `Self` keyed by the record (`contract.md` §7); this
   phase starts after 3b merges, since that swap touches `meets` and the witness search.
