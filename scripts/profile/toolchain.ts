@@ -116,10 +116,10 @@ async function profileFormBuilder(outDir: string | undefined, fbDir: string) {
   const uniqueTypeObjects = new Set<object>();
   const uniqueTypeKeys = new Set<string>();
   const origTypeKey = typeKeys.typeKey;
-  (typeKeys as { typeKey: typeof origTypeKey }).typeKey = (type, positions) => {
+  (typeKeys as { typeKey: typeof origTypeKey }).typeKey = (type) => {
     typeKeyCalls += 1;
     uniqueTypeObjects.add(type);
-    const key = origTypeKey(type, positions);
+    const key = origTypeKey(type);
     uniqueTypeKeys.add(key);
     return key;
   };
