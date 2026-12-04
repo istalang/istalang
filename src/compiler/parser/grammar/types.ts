@@ -167,9 +167,12 @@ function literalType(value: LiteralType['value']): TypeNode {
   return { kind: 'LiteralType', span: value.span, value };
 }
 
-/** A parameter's type: the one place where `&T` is allowed. */
+/**
+ * A parameter's or a tuple's item type: the one place where `&T` is allowed, else a whole condition
+ * (proposal 22, Rule 3), so a pattern's `(Int or None, String)` holds one.
+ */
 export function parseParameterType(parser: Parser): TypeNode {
-  return parser.cursor.at('&') ? parseReferenceType(parser) : parser.type();
+  return parser.cursor.at('&') ? parseReferenceType(parser) : parseConditionType(parser);
 }
 
 /** A type a contextual word starts, or else a named type. */
