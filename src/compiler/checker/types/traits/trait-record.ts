@@ -39,21 +39,19 @@ function resolveTraitRecord(
       ? [{ kind: 'function', name: member.name.text, declaration: member }]
       : [],
   );
+  // A getter requirement has two spellings, `x: T` and `fn get x(self: Self) -> T`: one requirement.
   const getters = trait.members.flatMap((member): GetterRequirement[] => {
-    if (member.kind === 'FieldDeclaration') {
-      const result = checker.resolveType(checker.moduleOf(trait), member.type);
-      return [{ kind: 'getter', name: member.name.text, result, declaration: member }];
+    const isGetter =
+      member.kind === 'FieldDeclaration' ||
+      (member.kind === 'FunctionDeclaration' && member.isGetter);
+    if (!isGetter) {
+      return [];
     }
-    return member.kind === 'FunctionDeclaration' && member.isGetter
-      ? [
-          {
-            kind: 'getter',
-            name: member.name.text,
-            result: checker.resultOf(member),
-            declaration: member,
-          },
-        ]
-      : [];
+    const result =
+      member.kind === 'FieldDeclaration'
+        ? checker.resolveType(checker.moduleOf(trait), member.type)
+        : checker.resultOf(member);
+    return [{ kind: 'getter', name: member.name.text, result, declaration: member }];
   });
   const associated = trait.members.flatMap((member): AssociatedRequirement[] =>
     member.kind === 'RequiredAssociatedType'

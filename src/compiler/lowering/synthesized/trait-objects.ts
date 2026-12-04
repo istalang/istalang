@@ -104,7 +104,8 @@ export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionD
     const self = memberReceiver(code, switched, { on: laidOut, type, variant, references });
     const closed = closeWitness(witness, dispatch, checker);
     const call = code.call(closed, [self, ...passed]);
-    // What the witness gives is within what the call gives (proposal 22, Rule 1): converted.
+    // What the witness gives is within what the call gives (proposal 22, Rule 1), converted here
+    // and not by calls/fitted-calls.ts, since the await sits between the call and its conversion.
     const gives = resultOfCall(lowering, closed);
     const given = givesFuture ? code.await(call, gives) : call;
     code.return(

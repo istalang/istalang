@@ -28,7 +28,7 @@ import { resultVariants } from '../../../foundation/language/well-known/variants
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { AnonymousStructType, NominalType, Type } from '../../checker/types/type/index.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
-import { type ClosedCall, resultOfCall } from '../calls/closed-calls.ts';
+import type { ClosedCall } from '../calls/closed-calls.ts';
 import { emitCall, emitFunctionCall, referenceTo } from '../calls/emit-call.ts';
 import type { CodeContext, Lowering } from '../context.ts';
 import type { LoweringChecker } from '../declared-types.ts';
@@ -86,18 +86,17 @@ export class SynthesizedCode implements CodeContext {
     return emitConstant(this, value, type, span);
   }
 
-  /**
-   * Calls `callee` with `values`, each a register or an argument as written; what it gives, of
-   * `result`, which a closed call's own result type is unless given.
-   */
+  /** Calls the numbered entry `callee` with `values`, each a register or an argument as written. */
+  call(callee: FunctionId, values: readonly (Register | Argument)[], result: Type): Register;
+  /** Calls `callee` with `values`, giving what it gives. */
+  call(callee: ClosedCall, values: readonly (Register | Argument)[]): Register;
   call(callee: Callee, values: readonly (Register | Argument)[], result?: Type): Register {
     const { span } = this;
-    if (typeof callee === 'number') {
-      const given = result ?? unreachable('A call of a numbered entry names its result.');
-      return emitCall(this, { span, callee, arguments: values }, this.typed(given));
+    if (typeof callee !== 'number') {
+      return emitFunctionCall(this, { span, call: callee, arguments: values });
     }
-    const reference = this.typed(result ?? resultOfCall(this, callee));
-    return emitFunctionCall(this, { span, call: callee, arguments: values }, reference);
+    const given = result ?? unreachable('A call of a numbered entry names its result.');
+    return emitCall(this, { span, callee, arguments: values }, this.typed(given));
   }
 
   variant(type: NominalType, name: string, fields: readonly Register[]): Register {

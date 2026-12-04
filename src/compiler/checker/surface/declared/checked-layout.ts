@@ -1,3 +1,5 @@
+/** Declared types as laid out for later phases: a struct's fields in order, an enum's variant members, and how a member meets a field a trait requires. */
+
 import type { FieldMember } from '../../types/type/index.ts';
 import type { Witness } from '../calls/resolved-call.ts';
 
@@ -15,7 +17,7 @@ export interface VariantMember {
 
 /**
  * How a member reads a field a trait requires: the witness it meets the getter requirement with,
- * a field it has or a getter's call, whose value the read converts into what it gives.
+ * a field it has or a getter's call, found when the read is written.
  */
 export interface MetField {
   readonly witness: () => Witness;

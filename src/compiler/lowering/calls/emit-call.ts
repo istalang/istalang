@@ -73,7 +73,7 @@ export function emitCall(
 }
 
 /** A closed call of a resolved function to write: where, the call, and the arguments it passes. */
-interface FunctionCallToEmit {
+export interface FunctionCallToEmit {
   readonly span: AnchoredSpan;
   readonly call: ClosedCall;
   /** Numbered as the call's binding numbers them: a method's receiver first, then as written. */
@@ -81,38 +81,39 @@ interface FunctionCallToEmit {
 }
 
 /**
- * Writes `toEmit`, its parameters bound as its binding says first; `dst` holds its result. A
- * dispatch takes the required function's parameters, which have no defaults (§8.2).
+ * Writes `toEmit`, its parameters bound as its binding says first, giving what the callee gives
+ * (`resultOfCall`), or `narrowed`, a type the checker knows its value has, laid out alike (a
+ * literal as its base); calls/fitted-calls.ts converts it into a type it is only within. A dispatch
+ * takes the required function's parameters, which have no defaults (§8.2).
  */
 export function emitFunctionCall(
   context: CodeContext,
   toEmit: FunctionCallToEmit,
-  given?: TypeReference,
-  dst?: Register,
+  narrowed?: Type,
 ): Register {
   const { span, call } = toEmit;
-  const result = given ?? context.tables.types.reference(resultOfCall(context, call));
+  const result = context.tables.types.reference(narrowed ?? resultOfCall(context, call));
   const parameters = boundParameters(context, toEmit);
   if (call.kind === 'dispatch') {
     const callee = context.tables.index({ kind: 'dispatch', dispatch: call.dispatch });
-    return emitCall(context, { span, callee, arguments: parameters }, result, dst);
+    return emitCall(context, { span, callee, arguments: parameters }, result);
   }
   const { instance } = call;
   if (parameters.some(isOmitted)) {
     const callee = context.tables.leavingOutIndex(instance);
-    return emitCall(context, { span, callee, arguments: parameters }, result, dst);
+    return emitCall(context, { span, callee, arguments: parameters }, result);
   }
   const own = ownEntryOf(context, instance);
   switch (own.kind) {
     case 'constructor':
-      return buildConstructed(context, { instance, fields: parameters.map(registerOf) }, span, dst);
+      return buildConstructed(context, { instance, fields: parameters.map(registerOf) }, span);
     case 'primitive': {
       const operands = parameters.map(registerOf);
-      return emitPrimitive(context, { span, op: own.op, operands }, result, dst);
+      return emitPrimitive(context, { span, op: own.op, operands }, result);
     }
     default: {
       const callee = context.tables.index({ kind: 'instance', instance });
-      return emitCall(context, { span, callee, arguments: parameters }, result, dst);
+      return emitCall(context, { span, callee, arguments: parameters }, result);
     }
   }
 }

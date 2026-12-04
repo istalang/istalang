@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { mainGives } from '../../../../stdlib/prelude/prelude.test-kit.ts';
+import { binderDiagnostics } from '../../../binder/diagnostics.ts';
 import { reported } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 
@@ -114,6 +115,19 @@ describe('a getter meets a field a trait requires (§8.2)', () => {
     const declarations = 'trait Wide:\n  fn get size(self: Self, n: Int) -> Int';
     expect(reportedBeside(declarations, '_ = 1').codes).toEqual([
       checkerDiagnostics.getterShape.code,
+    ]);
+  });
+
+  it('refuses a getter requirement written twice, in either spelling', () => {
+    const twice = (lines: readonly string[]) =>
+      reportedBeside(['trait Twice:', ...lines.map((line) => `  ${line}`)].join('\n'), '_ = 1')
+        .codes;
+    const getter = 'fn get size(self: Self) -> Int';
+    expect(twice([getter, 'size: Int'])).toEqual([checkerDiagnostics.getterRequiredTwice.code]);
+    expect(twice(['size: Int', getter])).toEqual([checkerDiagnostics.getterRequiredTwice.code]);
+    expect(twice([getter, getter])).toEqual([checkerDiagnostics.getterRequiredTwice.code]);
+    expect(twice(['size: Int', 'size: Int'])).toEqual([
+      binderDiagnostics.duplicateDeclaration.code,
     ]);
   });
 
