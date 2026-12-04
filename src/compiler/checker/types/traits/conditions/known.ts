@@ -10,7 +10,9 @@
  *   a trait, `Self` meets the trait itself. A union or an `any` type has none: only a type's own
  *   declaration declares one.
  * - `S["meta"]` (§8.1) meets what `S`'s shape asks of the field its key names (`entryAt`), its
- *   traits met by the field's type. A mapped type meets the shape of its fields.
+ *   traits met by the field's type; under a union condition, what each alternative asks of it, as
+ *   one `or` (`fieldConditionOf`, proposal 22 decision 35). A mapped type meets the shape of its
+ *   fields.
  * - A meet or a difference meets what each type a value of it is a value of meets (Rule 6,
  *   `askGuaranteed`), so `A & B`, both `is Stringable`, meets `Stringable` once.
  * - A key not known yet names one of several fields: it reads what each of them asks in common
@@ -26,14 +28,21 @@ import { nameDeclaredBy } from '../../../../syntax/declarations/associated-types
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import {
+  alternativesOf,
   conditionChanged,
   conditionOf,
+  eitherOf,
   shapeOnSubject,
   substituteCondition,
   unconstrained,
 } from '../../conditions/condition/index.ts';
 import { implies } from '../../conditions/implication.ts';
-import { entryOf, guaranteedBy, isMistaken } from '../../conditions/reading/guarantees.ts';
+import {
+  entryOf,
+  guaranteedBy,
+  isMistaken,
+  typeBoundOf,
+} from '../../conditions/reading/guarantees.ts';
 import { sameConstraint, sameNormalForm } from '../../identity/identity.ts';
 import { constraintOn } from '../../parts/substitution.ts';
 import { isOpaque } from '../../type/computed-types.ts';
@@ -188,11 +197,52 @@ const knownByKind: Handlers<Knowing, Guaranteed, [self: Type], Condition> = {
  * any type but a field of a struct type not known yet.
  */
 export function entryConditionOf(checker: CheckerContext, type: Type): Condition {
-  if (type.kind !== 'field') {
-    return unconstrained;
+  return type.kind === 'field'
+    ? (fieldConditionOf(checker, type.of, type.key) ?? unconstrained)
+    : unconstrained;
+}
+
+/**
+ * What `of`'s known condition asks of the field `key` names: its shape's entry (`entryAt`),
+ * undefined for a name it doesn't name; under a union condition (proposal 22 decision 35), each
+ * alternative's, as one `or`, where every one names the field, by a shape's entry or as the field
+ * of the type it is within; undefined where one names none.
+ */
+export function fieldConditionOf(
+  checker: CheckerContext,
+  of: Type,
+  key: Type,
+): Condition | undefined {
+  const shape = knownShapeOf(checker, of);
+  if (shape !== undefined) {
+    const name = keyName(key);
+    const named = name === undefined || isMistaken(shape) || entryOf(shape, name) !== undefined;
+    return named ? entryAt(checker, shape, key) : undefined;
   }
-  const shape = knownShapeOf(checker, type.of);
-  return shape === undefined ? unconstrained : entryAt(checker, shape, type.key);
+  const entries = alternativesOf(knownOf(checker, of)).map((alternative) =>
+    alternativeEntryAt(checker, alternative, key),
+  );
+  return entries.length > 0 && entries.every((entry) => entry !== undefined)
+    ? eitherOf(entries, checker.typeRules)
+    : undefined;
+}
+
+/** What one alternative of a union condition asks of the field `key` names (`fieldConditionOf`). */
+function alternativeEntryAt(
+  checker: CheckerContext,
+  alternative: Condition,
+  key: Type,
+): Condition | undefined {
+  const { shape } = guaranteedBy(alternative);
+  const name = keyName(key);
+  if (shape !== undefined) {
+    return name === undefined ? undefined : entryOf(shape, name);
+  }
+  const bound = typeBoundOf(alternative);
+  const field = bound === undefined ? undefined : checker.typeRules.fieldType(bound, key);
+  return field === undefined
+    ? undefined
+    : conditionOf([{ kind: 'within', type: field }], checker.typeRules);
 }
 
 /**

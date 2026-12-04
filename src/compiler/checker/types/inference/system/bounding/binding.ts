@@ -24,7 +24,7 @@ import type { Matching, MatchKind } from '../../matching.ts';
 import { fillingOf, loweredTypes, sameMember } from '../../settling/fillings.ts';
 import type { Bound, BoundSource, BoundUse, LowerBound } from '../../variable-bounds.ts';
 import type { CallVariables } from '../../variables.ts';
-import type { BoundStore } from './bounds.ts';
+import type { BoundStore } from './bounds/index.ts';
 import type { MatchNotes } from './notes.ts';
 
 /** What gave a bound a match of each kind makes (`BoundSource`). */
@@ -111,11 +111,11 @@ export class VariableBinding {
   }
 
   /**
-   * Bounds `upper` below by `lower`, both variables, each taking the other's bounds (bounds.ts
-   * `relate`); whether their bounds agree. A receiver gives the callee's own parameter what it
-   * meets as it is, and so does an argument a local's uses still decide, receiver or not, so the
-   * call's other arguments bound it (Rule 3, §6.2: `xs.includes(a)` and `includes(xs, a)` are one
-   * call).
+   * Bounds `upper` below by `lower`, both variables, each taking the other's bounds
+   * (bounds/index.ts `relate`); whether their bounds agree. A receiver gives the callee's own
+   * parameter what it meets as it is, and so does an argument a local's uses still decide, receiver
+   * or not, so the call's other arguments bound it (Rule 3, §6.2: `xs.includes(a)` and
+   * `includes(xs, a)` are one call).
    */
   between(lower: OpenKey, upper: OpenKey): boolean {
     const { kind, by } = this.#target.match();

@@ -1,9 +1,9 @@
 /** Bound stores over hand-made variables, whose bounds agree only as the very same type. */
 
-import type { TypeBinder } from '../../../../../syntax/declarations/binders.ts';
-import { sameNormalForm } from '../../../identity/identity.ts';
-import type { OpenKey } from '../../../type/index.ts';
-import { type BoundRules, BoundStore } from './bounds.ts';
+import type { TypeBinder } from '../../../../../../syntax/declarations/binders.ts';
+import { sameNormalForm } from '../../../../identity/identity.ts';
+import type { OpenKey } from '../../../../type/index.ts';
+import { type BoundRules, BoundStore } from './index.ts';
 
 /** A key standing for a variable, as a call's variable for a type parameter is. */
 export const variable = (name: string): OpenKey =>

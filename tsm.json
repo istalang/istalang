@@ -90,9 +90,6 @@
       // What the algebra answers, and how a caller deciding now reads a "not yet".
       "src/compiler/checker/types/type/answers.ts",
       "src/compiler/checker/types/text/type-text.ts",
-      // A trait by identity, declared or converted from a shape's field: the readers every layer
-      // and lowering read, and the one constructor of a converted trait, beside the type it builds.
-      "src/compiler/checker/types/type/traits/trait.ts",
       // Node, token and entity vocabularies every phase reads; the program's loading seam.
       // Assignment operators, derived from the one table.
       "src/compiler/syntax/expressions/operators/assignments.ts",

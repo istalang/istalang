@@ -1,8 +1,8 @@
 /**
  * The rules a system's matching runs by (index.ts): how fitting relates a type holding the system's
  * variables where a value may fit without a conversion (relate.ts, equal.ts), and how its bound
- * store checks two bounds against each other (bounds.ts). Each is the system's own operations, put
- * together here so the system's surface stays its own.
+ * store checks two bounds against each other (bounds/index.ts). Each is the system's own
+ * operations, put together here so the system's surface stays its own.
  */
 
 import { differenceOf, unionOf } from '../../algebra/index.ts';
@@ -18,7 +18,7 @@ import { anonymousStructTaking, takesAnonymousStruct } from '../anonymous-struct
 import { expectedMatch, type Matching } from '../matching.ts';
 import { type BoundRole, isAdvice, strengthOf } from '../variable-bounds.ts';
 import type { VariableBinding } from './bounding/binding.ts';
-import type { BoundRules } from './bounding/bounds.ts';
+import type { BoundRules } from './bounding/bounds/index.ts';
 import { equalTypes } from './relating/equal.ts';
 import { convertsIntoAny, orderedAsIs, type Relating, relatedAsIs } from './relating/relate.ts';
 
@@ -42,7 +42,7 @@ export interface SystemOperations {
   readonly noteNever: (variable: OpenKey) => void;
   /** Whether a relation's answer holds for now, one not yet decided noted (`MatchNotes.held`). */
   readonly held: (answer: Answer) => boolean;
-  /** The literals written open `variable` holds, fresh (bounds.ts). */
+  /** The literals written open `variable` holds, fresh (bounds/index.ts). */
   readonly freshLiteralsOf: (variable: OpenKey) => readonly LiteralType[];
 }
 
@@ -62,8 +62,8 @@ export function equalityOf(ops: SystemOperations): SystemOperations['equal'] {
  */
 export function conversionRulesOf(ops: SystemOperations): ConversionRules {
   const { fitting, atomic, trial } = ops;
-  // Only advises, as the expected type does: set aside where it disagrees (bounds.ts), and only a
-  // literal written open takes it (types/fitting/fit/literal-advice.ts).
+  // Only advises, as the expected type does: set aside where it disagrees (bounds/index.ts), and
+  // only a literal written open takes it (types/fitting/fit/literal-advice.ts).
   const advise: Advise = (variable, takenOut) => {
     const literals = variable.kind === 'variable' ? ops.freshLiteralsOf(variable.variable) : [];
     if (literals.length > 0) {
@@ -96,7 +96,7 @@ export function conversionRulesOf(ops: SystemOperations): ConversionRules {
     attempt: atomic,
     trial,
     holds: held,
-    // Only advises, as the expected type does: set aside where it disagrees (bounds.ts).
+    // Only advises, as the expected type does: set aside where it disagrees (bounds/index.ts).
     advise,
     entersAny: (found, target) => atomic(() => held(convertsIntoAny(target, found, relating))),
   };
@@ -113,7 +113,7 @@ export function boundRulesOf(ops: SystemOperations): BoundRules {
     same: sameNormalForm,
     isOpen: ops.isOpen,
     constrain: (found, expected, relating) =>
-      under(relatingMatch(relating), () => ops.constrain(found, expected)),
+      under(relatingMatch(relating), () => atomic(() => ops.constrain(found, expected))),
     equate: (first, second, relating) =>
       under(relatingMatch(relating), () => atomic(() => ops.equal(first, second))),
     constrainAnonymousStruct: (target, anonymousStruct, relating) =>
@@ -126,8 +126,8 @@ export function boundRulesOf(ops: SystemOperations): BoundRules {
 
 /**
  * The match relating two of a variable's bounds makes, as their `role` says
- * (system/bounding/bounds.ts `relatingOf`): the expected type's where either advises, else one made
- * by the construct whose match made the bound above, at the strength of the weaker.
+ * (system/bounding/bounds/bound-pairs.ts `relatingOf`): the expected type's where either advises,
+ * else one made by the construct whose match made the bound above, at the strength of the weaker.
  */
 function relatingMatch(role: BoundRole): Matching {
   if (isAdvice(role)) {

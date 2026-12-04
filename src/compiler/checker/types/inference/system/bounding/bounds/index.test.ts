@@ -5,10 +5,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { sameNormalForm } from '../../../identity/identity.ts';
-import type { Type } from '../../../type/index.ts';
-import { intType, stringType } from '../../../type/primitives.ts';
-import { type BoundRole, type BoundUse, strengthOf } from '../../variable-bounds.ts';
+import { sameNormalForm } from '../../../../identity/identity.ts';
+import type { Type } from '../../../../type/index.ts';
+import { intType, stringType } from '../../../../type/primitives.ts';
+import { type BoundRole, type BoundUse, strengthOf } from '../../../variable-bounds.ts';
 import { store, variable } from './bounds.test-kit.ts';
 
 const argument = (type: Type) => ({ type, source: 'match', by: undefined }) as const;

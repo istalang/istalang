@@ -2,7 +2,7 @@
  * Inferring type arguments (§8.1): each type parameter a call or literal leaves to inference is a
  * variable of its own (variables.ts), so a generic function's own call inside its body tells its
  * variables from its rigid parameters, and matching the types it is given against the types its
- * declaration takes bounds them (system/bounding/bounds.ts), which settling then decides
+ * declaration takes bounds them (system/bounding/bounds/index.ts), which settling then decides
  * (settling/settle.ts). This class speaks in the parameters' names; the system of variables it
  * speaks for is system/index.ts.
  *
@@ -14,9 +14,9 @@
  *   members may go apart puts each into its place, and one with variables puts each member, so
  *   `V?` expected to be a `Json` bounds `V` by `Json`.
  * - The expected type bounds the call's result likewise, but only advises
- *   (system/bounding/bounds.ts); rule 2 knows which variables stand at the result's top (`expect`),
- *   and chooses among what consumes the call's value: an expected type, or an enclosing call's
- *   parameter (`Matching`).
+ *   (system/bounding/bounds/index.ts); rule 2 knows which variables stand at the result's top
+ *   (`expect`), and chooses among what consumes the call's value: an expected type, or an enclosing
+ *   call's parameter (`Matching`).
  * - A type argument written is taken as given: what is matched has it in place before matching, so
  *   `f<Int?>(o)` for `fn f<T>(x: T?)` matches `Int?` against `Int?`. A method's receiver gives its
  *   variables the same way, as Swift and Rust bind a method's `Self` (`matchReceiver`): matched
@@ -204,7 +204,7 @@ export class Inference {
   /**
    * Notes the call's `result`, so its variables at the top of it stand there (settling/settle.ts
    * rule 2), and bounds it by the type it is `expected` to give, which only advises: where the two
-   * disagree, nothing is bounded (system/bounding/bounds.ts).
+   * disagree, nothing is bounded (system/bounding/bounds/index.ts).
    */
   expect(result: Type, expected: Type | undefined): void {
     this.#system.yields(this.open(result), expected);

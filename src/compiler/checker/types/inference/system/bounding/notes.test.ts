@@ -11,8 +11,8 @@ import { reported } from '../../../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import type { OpenKey, Type } from '../../../type/index.ts';
 import { intType, stringType } from '../../../type/primitives.ts';
-import { store, variable } from './bounds.test-kit.ts';
-import type { BoundStore } from './bounds.ts';
+import { store, variable } from './bounds/bounds.test-kit.ts';
+import type { BoundStore } from './bounds/index.ts';
 import { MatchNotes } from './notes.ts';
 
 const variables = [variable('T'), variable('U'), variable('V')];

@@ -5,8 +5,9 @@
  * (surface/fields/checked-field.ts `FieldRead`); a tuple's items by position, read off the tuple it
  * is laid out as (../../algebra/layout.ts).
  * Whether one may be written is ../../../resolution/calls/part-writes.ts'. One rule for a read, a
- * call, conformance, a flow and what tools list. A union has no field (§4.2): a value of it is a
- * value of one member.
+ * call, conformance, a flow and what tools list. A value of a union is a value of one member, so a
+ * union has only the fields every member stores, read by name from the member it is (proposal 22
+ * decision 35), as an open type under a union condition has those every alternative names.
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
@@ -30,7 +31,7 @@ import { traitModuleOf } from '../../type/traits/trait.ts';
 import { askLaidOut, type LaidOutPart, narrowsOpen } from '../../type/value-guarantees.ts';
 import { knownShapeOf, knownTraitsOf } from '../conditions/known.ts';
 import { getterNamed, getterResultFor, requirementsOf } from '../trait-record.ts';
-import { storedFieldOf } from './field-types.ts';
+import { sharedFieldOf, storedFieldOf } from './field-types.ts';
 
 /**
  * The field `name` of `type`, read on the type its value is laid out as, a difference's left side
@@ -63,6 +64,10 @@ export function fieldOf(
   const bounding = boundFieldOf(checker, type, name);
   if (bounding !== undefined) {
     return bounding;
+  }
+  const shared = sharedFieldOf(checker, type, literalType(name));
+  if (shared !== undefined) {
+    return { member: { name, type: shared }, read: namedFieldRead(checker, type, name) };
   }
   const requiring = knownTraitsOf(checker, type).flatMap((each) => {
     const getter = getterNamed(checker.traitRecordOf(each.trait), name);
@@ -115,9 +120,9 @@ function boundFieldOf(checker: CheckerContext, type: Type, name: string): FoundF
 /**
  * How a read of the field `name` reaches it on a value of `type`, which has it, on the type the
  * value is laid out as (a difference as its left side, proposal 21 Rule 6, but one narrowing an open
- * type, proposal 22 Rule 3): by name on a type known only per instantiation or a meet over one, and
- * on `Never`, which an instantiation may reduce a meet to where no value reaches the read; by
- * position on a struct.
+ * type, proposal 22 Rule 3): by name on a type known only per instantiation, a meet over one or a
+ * union, and on `Never`, which an instantiation may reduce a meet to where no value reaches the
+ * read; by position on a struct.
  */
 export function namedFieldRead(
   checker: Pick<Checker, 'fieldNamed'>,
@@ -125,7 +130,12 @@ export function namedFieldRead(
   name: string,
 ): FieldRead {
   const laidOut = outerLayoutOf(type);
-  if (isOpaque(laidOut) || laidOut.kind === 'meet' || isPrimitive(laidOut, 'Never')) {
+  if (
+    isOpaque(laidOut) ||
+    laidOut.kind === 'meet' ||
+    laidOut.kind === 'union' ||
+    isPrimitive(laidOut, 'Never')
+  ) {
     // A difference narrowing an open type stays whole, as an instantiation reduces it.
     return { kind: 'named', on: narrowsOpen(type) ? type : laidOut, name };
   }

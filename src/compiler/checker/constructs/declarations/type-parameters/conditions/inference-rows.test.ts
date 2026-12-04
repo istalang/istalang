@@ -23,6 +23,9 @@ const declarations = [
   'fn make2<T: Status = "draft">() -> Array<T>: []',
   'fn get<V, S: { value: V }>(s: S) -> V: panic("")',
   'fn get2<V, S: { value: exactly V }>(s: S) -> V: panic("")',
+  'struct Wrap { value: Array<Int> }',
+  'fn get3<V, S: { value: Array<V> }>(s: S) -> V: panic("")',
+  'fn firstOf<V, S: Array<V>>(s: S) -> V: panic("")',
   'struct Opt { value: Int? }',
   'fn tagIn<S in Status>(s: S) -> Box<S>: panic("")',
   'fn two<T: Int?>(a: T, b: T) -> T: panic("")',
@@ -64,6 +67,17 @@ describe('a `within` bound joins inference (Rule 4)', () => {
   it('feeds an entry’s variable from its subject', () => {
     expect(codesIn('const v = get(Item{value: 1})', 'const i: Int = v')).toEqual([]);
     expect(codesIn('const v = get2(Item{value: 1})', 'const i: Int = v')).toEqual([]);
+  });
+
+  it('matches an entry’s type against its field’s, as a parameter’s against an argument’s (decision 36)', () => {
+    expect(codesIn('const v = get3(Wrap{value: [1]})', 'const i: Int = v')).toEqual([]);
+    expect(codesIn('const v = get3(Wrap{value: [1]})', 'const s: String = v')).toEqual([
+      typeMismatch.code,
+    ]);
+  });
+
+  it('matches a `within` type holding another parameter against the argument alike', () => {
+    expect(codesIn('const v = firstOf([1])', 'const i: Int = v')).toEqual([]);
   });
 });
 
@@ -112,6 +126,7 @@ describe('what a call’s bounds do and do not decide', () => {
     expect(codesIn('const a = first(["a"])')).toEqual([unmetCondition.code]);
     expect(codesIn('const b = pick("draft", "zzz")')).toEqual([unmetCondition.code]);
     expect(codesIn('const v = get(Label{title: "a"})')).toEqual([unmetCondition.code]);
+    expect(codesIn('const v = get3(Item{value: 1})')).toEqual([unmetCondition.code]);
     expect(codesIn('hold("x", Box{v: 1})')).toEqual([unmetCondition.code]);
     expect(codesIn('holdAfter(Box{v: 1}, "x")')).toEqual([unmetCondition.code]);
     expect(codesIn('hold(single("a"), Box{v: [1]})')).toEqual([unmetCondition.code]);

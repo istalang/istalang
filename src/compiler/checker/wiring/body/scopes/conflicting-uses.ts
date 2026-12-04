@@ -5,7 +5,7 @@
  * its own, as one holding the local inside itself does, names no pair. What a choice made now
  * settled is a use at the choice's node (role `chosen`), named as the choice; a bound no use wrote
  * counts toward both, though neither names it; advice, which an expected type gives and which only
- * advises (types/inference/system/bounding/bounds.ts), counts toward neither.
+ * advises (types/inference/system/bounding/bounds/index.ts), counts toward neither.
  *
  * - Uses have one type where the system takes their bounds together and settles the local on
  *   them (types/inference/system/uses.ts): one definition, the one settling the local uses.

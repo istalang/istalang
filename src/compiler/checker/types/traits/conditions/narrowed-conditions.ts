@@ -1,17 +1,27 @@
 /**
- * What a type is known to meet once a test took a type out of it (proposal 22 Rule 3, decision
- * 25): a union condition narrowed alternative by alternative, `known`'s difference entry
- * (./known.ts).
+ * What a type is known to meet once a test took a type out of it (proposal 22 Rule 3, decisions
+ * 25 and 35): a union condition narrowed alternative by alternative, `known`'s difference entry
+ * (./known.ts). An alternative holding only values of what was taken out goes: one within a type
+ * below it, or one implying the traits of an `any` taken out, as a shape alternative implies the
+ * field a literal test on it ruled out (`S - any({ kind: "rect" })`).
  */
 
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { differenceOf } from '../../algebra/index.ts';
 import { isBelow } from '../../algebra/questions.ts';
-import { alternativesOf, conditionChanged, eitherOf } from '../../conditions/condition/index.ts';
+import {
+  alternativesOf,
+  conditionChanged,
+  conditionOf,
+  eitherOf,
+} from '../../conditions/condition/index.ts';
+import { implies } from '../../conditions/implication.ts';
 import { typeBoundOf } from '../../conditions/reading/guarantees.ts';
+import { constraintOn } from '../../parts/substitution.ts';
 import { mustHold } from '../../type/answers.ts';
 import type { Condition } from '../../type/conditions/conditions.ts';
 import type { Type } from '../../type/index.ts';
+import { rootImplying } from './implying.ts';
 
 /**
  * `condition` with what `minus` takes out taken out of it (proposal 22 Rule 3): the alternatives
@@ -25,10 +35,26 @@ export function conditionNarrowed(
   minus: Type,
 ): Condition {
   const rules = checker.typeRules;
-  const kept = alternativesOf(condition).filter((alternative) => {
+  const traitsTakenOut =
+    minus.kind === 'any'
+      ? conditionOf(
+          minus.constraints.map((constraint) => ({
+            kind: 'trait',
+            bound: constraintOn(constraint, minus, rules),
+          })),
+          rules,
+        )
+      : undefined;
+  const takenOut = (alternative: Condition) => {
     const bound = typeBoundOf(alternative);
-    return bound === undefined || !mustHold(isBelow(bound, minus, rules), 'fails');
-  });
+    if (bound !== undefined) {
+      return mustHold(isBelow(bound, minus, rules), 'fails');
+    }
+    return (
+      traitsTakenOut !== undefined && implies(alternative, traitsTakenOut, rootImplying(checker))
+    );
+  };
+  const kept = alternativesOf(condition).filter((alternative) => !takenOut(alternative));
   return conditionChanged(
     eitherOf(kept, rules),
     (conjunction) =>

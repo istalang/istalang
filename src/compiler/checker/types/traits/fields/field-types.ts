@@ -14,7 +14,7 @@ import type { FieldMember, Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
 import { errorType, isPrimitive, neverType } from '../../type/primitives.ts';
 import { askLaidOut } from '../../type/value-guarantees.ts';
-import { entryConditionOf, knownShapeOf } from '../conditions/known.ts';
+import { entryConditionOf, fieldConditionOf, knownShapeOf } from '../conditions/known.ts';
 import { mappedFields } from './mapped-fields.ts';
 import { isKeyWithin, isStructType, keyName, rowKeys } from './struct-keys.ts';
 
@@ -187,6 +187,9 @@ export function fieldTypeOf(checker: CheckerContext, of: Type, key: Type): Type 
   if (of.kind === 'error' || key.kind === 'error') {
     return errorType;
   }
+  if (of.kind === 'union') {
+    return sharedFieldOf(checker, of, key);
+  }
   if (of.kind === 'meet' || of.kind === 'difference') {
     return askLaidOut(
       of,
@@ -200,7 +203,34 @@ export function fieldTypeOf(checker: CheckerContext, of: Type, key: Type): Type 
   return rowFieldType(checker, of, key);
 }
 
-/** The type of the field `key` names in the one row of `of`. */
+/**
+ * The type of the field `key` names in the one row of `of`; for an open type under a union
+ * condition, which has no row, the field every alternative names (`sharedFieldOf`).
+ */
 function rowFieldType(checker: CheckerContext, of: Type, key: Type): Type | undefined {
-  return isPrimitive(key, 'Never') ? neverType : recordRowOfPart(checker, of)?.at(key)?.type;
+  if (isPrimitive(key, 'Never')) {
+    return neverType;
+  }
+  const row = recordRowOfPart(checker, of);
+  return row === undefined ? sharedFieldOf(checker, of, key) : row.at(key)?.type;
+}
+
+/**
+ * The type of the field `key` names in every member of a union `of` is laid out as, the union of
+ * theirs, or in every alternative of an open `of`'s union condition (`fieldConditionOf`), read per
+ * instantiation (proposal 22 decision 35): one mechanism for both; undefined where one names none.
+ */
+export function sharedFieldOf(checker: CheckerContext, of: Type, key: Type): Type | undefined {
+  const laidOut = outerLayoutOf(of);
+  if (laidOut.kind === 'union') {
+    const types = laidOut.members.map((member) => checker.typeRules.fieldType(member, key));
+    return types.every((type) => type !== undefined)
+      ? unionOf(types, checker.typeRules)
+      : undefined;
+  }
+  return isOpaque(laidOut) &&
+    keyName(key) !== undefined &&
+    fieldConditionOf(checker, of, key) !== undefined
+    ? { kind: 'field', of, key }
+    : undefined;
 }

@@ -1,8 +1,8 @@
 /**
  * The inference of the calls and literals of one constraint scope (design.md §4,
  * wiring/body/scopes/constraint-scope.ts), as one system of their variables (../variables.ts): the
- * bounds matching gives them (bounding/bounds.ts, relating/relate.ts, relating/equal.ts), the types
- * given some outright, the notes a failed or partial match leaves, and settling them
+ * bounds matching gives them (bounding/bounds/index.ts, relating/relate.ts, relating/equal.ts), the
+ * types given some outright, the notes a failed or partial match leaves, and settling them
  * (../settling/settle.ts). Inference (../infer.ts) speaks for one call in its parameters' names;
  * this class meets only the variables standing for them.
  *
@@ -32,7 +32,7 @@ import { budgetReadingOf } from '../../type/answers.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
 import { errorType, isPrimitive } from '../../type/primitives.ts';
 import { expectedMatch, type Matching } from '../matching.ts';
-import { relatedByConditions } from '../settling/condition-bounds.ts';
+import { matchedByConditions, relatedByConditions } from '../settling/condition-bounds.ts';
 import {
   type Settling,
   type SettlingOf,
@@ -48,7 +48,7 @@ import {
 } from '../variable-bounds.ts';
 import type { CallVariables } from '../variables.ts';
 import { VariableBinding } from './bounding/binding.ts';
-import { BoundStore } from './bounding/bounds.ts';
+import { BoundStore } from './bounding/bounds/index.ts';
 import { MatchNotes } from './bounding/notes.ts';
 import {
   expectedChoiceIn,
@@ -146,12 +146,16 @@ export class ConstraintSystem {
 
   /**
    * Adds a call's `variables`, those standing for its parameters `given` taken as given, related as
-   * their conditions relate them (../settling/condition-bounds.ts `relatedByConditions`).
+   * their conditions relate them, each value of a subject matched against what they match it
+   * against (../settling/condition-bounds.ts).
    */
   add(variables: CallVariables, given: Substitution): void {
     this.#variables.add(variables, given);
     for (const [lower, upper] of relatedByConditions(variables, this.reading.fitting)) {
       this.#store.relate(lower, upper, 'related');
+    }
+    for (const { subject, type } of matchedByConditions(variables, this.reading.fitting)) {
+      this.#store.matchEach(subject, type);
     }
   }
 
