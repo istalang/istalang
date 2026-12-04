@@ -4,33 +4,14 @@
  * bound hidden as messages hide it; this module only chooses the diagnostic.
  */
 
-import { meetingEveryBoundAt, type UseSite } from '../../../contexts/use-site.ts';
+import type { UseSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { conditionOf } from '../../../types/conditions/condition/index.ts';
-import { shapeText, shortfallText } from '../../../types/text/condition-text.ts';
+import { shortfallText } from '../../../types/text/condition-text.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Asking } from '../../../types/traits/conditions/meets/asking.ts';
-import { shortfallOf } from '../../../types/traits/conditions/meets/index.ts';
 import { isSimpleKindBound } from '../../../types/traits/derived/data-kind.ts';
-import type { Shape, Shortfall } from '../../../types/type/conditions.ts';
+import type { Shortfall } from '../../../types/type/conditions.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
-
-/**
- * Whether `argument` meets `shape`, as a type parameter `site` takes as meeting every bound does,
- * reporting at `site` what it lacks.
- */
-export function shapeMetAt(site: UseSite, argument: Type, shape: Shape, asking: Asking): boolean {
-  if (meetingEveryBoundAt(site, argument) !== undefined) {
-    return true;
-  }
-  const condition = conditionOf([{ kind: 'shape', shape }], site.checker.typeRules);
-  const shortfall = shortfallOf(argument, condition, asking);
-  if (shortfall !== undefined) {
-    const asked = (hidden: (bound: TraitBound) => boolean) => shapeText(shape, hidden);
-    reportUnmetCondition(site, { argument, shortfall, asked }, asking);
-  }
-  return shortfall === undefined;
-}
 
 /** A condition an argument doesn't meet: what it lacks, and how the condition is worded. */
 export interface UnmetCondition {

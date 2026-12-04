@@ -1,7 +1,7 @@
-/** Conformance’s root goals: what the program’s checker asks a trait or a struct constraint to meet. */
+/** Conformance’s root goals: what the program’s checker asks a type to meet. */
 
 import type { Witness } from '../surface/calls/resolved-call.ts';
-import type { Shape, Shortfall } from '../types/type/conditions.ts';
+import type { Condition, Shape, Shortfall } from '../types/type/conditions.ts';
 import type { TraitBound, Type } from '../types/type/index.ts';
 import type { UseSite } from './use-site.ts';
 
@@ -13,12 +13,6 @@ export interface TraitGoal {
   readonly onValues: boolean;
 }
 
-/** A shape goal asked at the root of a witness search: `type` meeting `shape`. */
-export interface StructGoal {
-  readonly type: Type;
-  readonly shape: Shape;
-}
-
 /**
  * Goals asked at the root of a witness search (resolution/conformance/conformance.ts), each
  * searched once per program, since meeting is the same wherever it is asked (§8.2;
@@ -27,8 +21,8 @@ export interface StructGoal {
 export interface RootGoals {
   /** The witness of every function `goal`'s trait requires; undefined after reporting why not. */
   readonly witnesses: (site: UseSite, goal: TraitGoal) => readonly Witness[] | undefined;
-  /** Whether `goal` is met, reported at `site` when it isn't. */
-  readonly structMet: (site: UseSite, goal: StructGoal) => boolean;
+  /** Whether `subject` meets `condition`, judged at `site` as a probe does, reporting nothing. */
+  readonly meets: (site: UseSite, subject: Type, condition: Condition) => boolean;
   /** A search of its own at `site`, asking traits and goals as a probe does, reporting nothing. */
   readonly asking: (site: UseSite) => GoalAsking;
 }

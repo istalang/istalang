@@ -1,13 +1,13 @@
 /**
- * The instantiation of a trait a type meetsTraitAt where an `any` type's constraint asks for another
- * (§8.3): a value of `IntSource`, which meetsTraitAt `Source<Int>`, goes into an `any(Source<Int?>)` as
+ * The instantiation of a trait a type meets where an `any` type's constraint asks for another
+ * (§8.3): a value of `IntSource`, which meets `Source<Int>`, goes into an `any(Source<Int?>)` as
  * itself, called through `Source<Int>`'s witnesses, each call converting what it gives and takes
  * (lowering/synthesized/trait-objects.ts).
  *
- * - A type meeting the constraint itself meetsTraitAt it so: a type meetsTraitAt a trait with the same functions
+ * - A type meeting the constraint itself meets it so: a type meets a trait with the same functions
  *   wherever it is met (coherence), whatever converts around it.
  * - Else instantiations it may meet are proposed, and each must then be met as any constraint is
- *   (../conformance.ts), which has the last word: those it meetsTraitAt by what it is
+ *   (../conformance.ts), which has the last word: those it meets by what it is
  *   (types/traits/conditions/known.ts: an `any` type's, a type parameter's, a computed type's),
  *   and those its witness candidates make. A candidate is matched against each requirement as a
  *   witness is chosen (../witnesses/declared-witness.ts), a by-value literal as its base and its
@@ -23,7 +23,7 @@
  * - With no constraint sought, each of the trait's parameters is found as a varying one is, and a
  *   call through `any` passes nothing where it mentions one: what a type may meet whatever it is
  *   converted into, which inference relates through. A type holding type parameters, inference's
- *   variables among them, can't be asked whether it meetsTraitAt one until they are known, so what its
+ *   variables among them, can't be asked whether it meets one until they are known, so what its
  *   witnesses' signatures propose stands; a nominal one's are its declaration's own instance's,
  *   the receiver binding exactly (§8.2), so one search per declaration serves them all.
  */
@@ -75,7 +75,7 @@ import {
 } from './witness-bindings.ts';
 
 /**
- * The instantiation of `constraint`'s trait `found` meetsTraitAt in its place (the banner), searched: the
+ * The instantiation of `constraint`'s trait `found` meets in its place (the banner), searched: the
  * program keeps each answer (`Fitting.metInstantiation`), which every other reader asks.
  */
 export function searchMetInstantiation(
@@ -117,7 +117,7 @@ export function memberConstraint(
   }
 }
 
-/** The instantiations `found` meetsTraitAt that fit `constraint`, the constraint itself alone when met. */
+/** The instantiations `found` meets that fit `constraint`, the constraint itself alone when met. */
 function fittingInstantiations(
   checker: CheckerContext,
   found: Type,
@@ -145,7 +145,7 @@ function fittingInstantiations(
  * value through where an `any` type is expected (types/inference/system/relating/relate.ts), each
  * type's answer kept (`kept`). Of a nominal type holding type parameters, inference's variables
  * among them, those its declaration's own instance is proposed, its type arguments put in: whether
- * it meetsTraitAt one is judged once they are known, a witness's own constraints and the instantiation it
+ * it meets one is judged once they are known, a witness's own constraints and the instantiation it
  * is declared for among what decides it.
  */
 export function proposedInstantiations(
@@ -168,7 +168,7 @@ export function proposedInstantiations(
 
 /**
  * The instantiations of `trait` that `found` itself may meet, none sought
- * (`proposedInstantiations`): those it meetsTraitAt when it holds no type parameter, else every one
+ * (`proposedInstantiations`): those it meets when it holds no type parameter, else every one
  * proposed.
  */
 export function instantiationsOf(
@@ -195,7 +195,7 @@ export function instantiationsOf(
 }
 
 /**
- * The instantiations of a trait `found` may meet, met or not, once each: those it meetsTraitAt by what it
+ * The instantiations of a trait `found` may meet, met or not, once each: those it meets by what it
  * is, then those its witness candidates make.
  */
 function proposedFor(
@@ -218,7 +218,7 @@ function proposedFor(
  * A trait whose instantiations are being found, with its parameters' variances and the argument
  * sought for each, a call through `any` passing it; undefined where none is, the parameter then
  * found as a varying one is. The type's own `free` parameters may be found too, where a witness is
- * declared for one instantiation of it, which then meetsTraitAt the trait.
+ * declared for one instantiation of it, which then meets the trait.
  */
 interface Sought {
   readonly trait: TraitDeclaration;
