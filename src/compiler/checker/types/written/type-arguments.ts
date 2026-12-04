@@ -176,7 +176,6 @@ export function noteChecks(
     checker.constrainLater(module, {
       kind: 'meets',
       at,
-      declaration,
       parameter,
       typeArguments: substitution,
     });

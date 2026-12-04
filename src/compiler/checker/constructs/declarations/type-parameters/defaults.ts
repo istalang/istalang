@@ -37,7 +37,6 @@ export function checkDefault(
   checker.constrainLater(module, {
     kind: 'meets',
     at: written.span,
-    declaration,
     parameter,
     typeArguments: new Map([[parameter, resolved]]),
   });

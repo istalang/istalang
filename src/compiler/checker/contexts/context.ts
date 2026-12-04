@@ -63,14 +63,13 @@ export type Instantiable = FunctionDeclaration | NominalDeclaration | TypeAliasD
 
 /**
  * What an instantiation at `at` must pass once its module is checked (§8.1): `typeArguments`
- * giving `parameter`, one of `declaration`'s, an argument meeting its bounds, or giving
- * `declaration` arguments every type `match` it reaches reduces for (§4.6).
+ * giving `parameter` an argument meeting its bounds, or giving `declaration` arguments every type
+ * `match` it reaches reduces for (§4.6).
  */
 export type ConstraintCheck =
   | {
       readonly kind: 'meets';
       readonly at: AnchoredSpan;
-      readonly declaration: GenericDeclaration;
       readonly parameter: TypeBinder;
       readonly typeArguments: Substitution;
     }
