@@ -5,7 +5,7 @@
  * another, is more specific, so neither clashes, as is a generic function whose parameter types
  * another's take as declared, but not the reverse; two functions each narrower somewhere, or alike
  * at some call once each instantiates its own type parameters with neither more specific as
- * declared, clash.
+ * declared, clash. `within` bounds overlap only where their meet is more than `Never` (P22 Rule 3).
  */
 
 import { describe, expect, it } from 'vitest';
@@ -76,6 +76,9 @@ const signatures = [
   '<J in "b" | "c">(a: J)',
   '<J in "c">(a: J)',
   '<J: Stringable>(a: J)',
+  '<T: Int>(a: T)',
+  '<U: String>(a: U)',
+  '<U: Int?>(a: U)',
 ] as const;
 
 type Signature = (typeof signatures)[number];
@@ -142,6 +145,10 @@ describe('overload clashes', () => {
     ['<K in "a" | "b">(a: K)', '<J in "a" | "b">(a: J)', true],
     ['<K in "a" | "b">(a: K)', '<J in "c">(a: J)', false],
     ['<K in "a" | "b">(a: K)', '<J: Stringable>(a: J)', true],
+    ['<T: Int>(a: T)', '<U: String>(a: U)', false],
+    ['<T: Int>(a: T)', '<U: Int?>(a: U)', false],
+    ['<T: Int>(a: T)', '<U>(a: U)', false],
+    ['<U: String>(a: U)', '<J: Stringable>(a: J)', true],
   ])('%s and %s clash: %s', (first, second, clash) => {
     expect(clashes(first, second)).toBe(clash);
   });
