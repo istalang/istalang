@@ -46,6 +46,15 @@ export function memberUnionOf(condition: Condition): Type | undefined {
   return guaranteedBy(condition).memberOf;
 }
 
+/**
+ * Whether a subject meeting `condition` may be a union, which a type `match` distributes (§4.6):
+ * not one member of a union, and not a struct a shape asks for.
+ */
+export function admitsUnion(condition: Condition): boolean {
+  const { memberOf, shape } = guaranteedBy(condition);
+  return memberOf === undefined && shape === undefined;
+}
+
 /** The condition `shape`'s `field` must meet; undefined for a field it names none of. */
 export function entryOf(shape: Shape, field: string): Condition | undefined {
   return shape.entries.find((entry) => entry.field === field)?.condition;

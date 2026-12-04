@@ -14,6 +14,7 @@ import {
   conjunctionParts,
   eitherOf,
   shapeOf,
+  withVariables,
 } from '../../conditions/condition/index.ts';
 import { guaranteedBy } from '../../conditions/reading/guarantees.ts';
 import { sameNormalForm } from '../../identity/identity.ts';
@@ -59,7 +60,7 @@ interface KindBinding {
 /** `condition` with its entries' kinds bound, and its subject's where `bound`. */
 function boundCondition(binding: KindBinding, condition: Condition, bound: boolean): Condition {
   const rules = binding.checker.typeRules;
-  return eitherOf(
+  const kinded = eitherOf(
     condition.alternatives.map((conjunction) => {
       const { shape } = conjunction;
       const inner: Conjunction = {
@@ -87,6 +88,7 @@ function boundCondition(binding: KindBinding, condition: Condition, bound: boole
     }),
     rules,
   );
+  return withVariables(kinded, condition.variables, rules);
 }
 
 /**

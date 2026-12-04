@@ -1,12 +1,13 @@
 /**
  * The one resolver of written conditions (proposal 22, Rule 2): a `ConditionNode` to a `Condition`
  * (types/conditions/condition/index.ts), wherever it is written, a type parameter's, an associated
- * type requirement's, an `infer` variable's, a shape entry's. No reader reads a condition's syntax
+ * type requirement's, an `infer` variable's, a shape entry's, a type `match` case's. No reader reads a condition's syntax
  * after this: a question about a declared bound asks the condition.
  *
  * - Today's spellings: `in U` is one member of `U`, `is A & B` a trait or a shape each, a field's
  *   bare type is exactly that type; `within` and `exactly` are what they say.
- * - Braces after `is` are a shape where `fieldsKindOf` says, the one rule deciding it.
+ * - Braces after `is`, and a case's bare `struct` braces, are a shape where `fieldsKindOf` says,
+ *   the one rule deciding it. A case's other bare pattern is the type itself (`exactly`).
  * - Each trait's `Self` stands for the subject: a type parameter, an associated type of its trait's
  *   own `Self`; in a shape's entry the trait's own, as `any` takes it, since each field is its own
  *   type, applied where a field's type is judged.
@@ -28,6 +29,7 @@ import {
   fieldsKindOf,
 } from '../../../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../../../syntax/types/index.ts';
+import { inferTypesIn, type TypeCase } from '../../../../../syntax/types/type-matches.ts';
 import type { CheckerContext } from '../../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import {
@@ -35,6 +37,7 @@ import {
   eitherOf,
   shapeOf,
   unconstrained,
+  withVariables,
 } from '../../../../types/conditions/condition/index.ts';
 import { namesOneType } from '../../../../types/fitting/member-arguments.ts';
 import { resolveConstraint } from '../../../../types/traits/constraints/index.ts';
@@ -91,6 +94,33 @@ export function resolveBinderCondition(
   );
 }
 
+/**
+ * What the case `node` of a type `match` matches, resolved in `module`: anything for `_`, else its
+ * pattern's condition, finding each `infer` variable it writes (§4.6). A trait's `Self` is its own,
+ * as in an entry: the subject is no binder.
+ */
+export function resolveCaseCondition(
+  checker: CheckerContext,
+  module: ModuleId,
+  node: TypeCase,
+): Condition {
+  const { pattern } = node;
+  if (pattern.kind === 'WildcardPattern') {
+    return unconstrained;
+  }
+  const resolve = (operand: TypeNode) => checker.resolveType(module, operand);
+  const condition = resolveCondition(
+    { checker, module, stage: 'whole', selfOf: parameterType, resolve, memberUnion: resolve },
+    pattern,
+  );
+  const variables = inferTypesIn(pattern).map(({ parameter }) => ({
+    variable: parameter,
+    name: parameter.name.text,
+    condition: checker.conditionOf(parameter),
+  }));
+  return withVariables(condition, variables, checker.typeRules);
+}
+
 /** A shape entry's condition, resolved in `module`: each trait's `Self` its own. */
 function resolveEntryCondition(reading: Reading, node: ConditionNode): Condition {
   return resolveCondition({ ...reading, selfOf: parameterType }, node);
@@ -133,9 +163,14 @@ function resolvePart(reading: Reading, part: ConditionPartNode): readonly Condit
       });
       return bound === undefined ? [] : [{ kind: 'trait', bound }];
     }
-    // `exactly`, or a bare part: a field's type.
-    default:
-      return [{ kind: 'exactly', type: resolve(part.operand) }];
+    // `exactly`, or a bare part: a field's type, a case's pattern, or a shape where braces are one.
+    default: {
+      const shape =
+        part.relation === undefined ? shapeWritten(checker, module, part.operand) : undefined;
+      return shape === undefined
+        ? [{ kind: 'exactly', type: resolve(part.operand) }]
+        : [{ kind: 'shape', shape: resolveShape(reading, shape) }];
+    }
   }
 }
 

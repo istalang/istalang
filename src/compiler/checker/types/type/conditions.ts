@@ -4,7 +4,7 @@
  * of its normal form, is ../conditions/condition/index.ts's, the one constructor.
  */
 
-import type { TraitBound, Type, Variable } from './index.ts';
+import type { OpenKey, TraitBound, Type } from './index.ts';
 
 /** A condition on one subject, in normal form. Built only by `conditionOf` and its siblings. */
 export interface Condition {
@@ -30,9 +30,12 @@ export interface Conjunction {
   readonly shape?: Shape | undefined;
 }
 
-/** A type the checker finds, with what it must meet. */
+/**
+ * A type the checker finds, with what it must meet: an `infer V` keyed by its binder, since the
+ * case's type names it by that key; `_` and a nested position by an inference variable.
+ */
 export interface ConditionVariable {
-  readonly variable: Variable;
+  readonly variable: OpenKey;
   /** `infer V`'s name; undefined for `_` and a nested condition. */
   readonly name: string | undefined;
   readonly condition: Condition;

@@ -27,14 +27,13 @@ import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import type { AliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { guaranteedBy } from '../../../types/conditions/reading/guarantees.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
+import type { Condition } from '../../../types/type/conditions.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
 import { typeChildren } from '../../../types/type/type-children.ts';
-import type {
-  CasePatternForm,
-  TypeMatchQueries,
-} from '../../../types/written/matches/type-match.ts';
+import type { TypeMatchQueries } from '../../../types/written/matches/type-match.ts';
 import { type ArgumentEdge, endlessEdgesFrom } from './edges.ts';
 
 interface ReductionEdge extends ArgumentEdge {
@@ -98,8 +97,8 @@ function reductionEdges(
     return [];
   }
   const own = new Set<OpenKey>(typeParametersOf(form.parameters));
-  return form.cases.flatMap(({ node, pattern, variables }) => {
-    const reading = caseReading(own, form.subject, pattern, variables);
+  return form.cases.flatMap(({ node, pattern }) => {
+    const reading = caseReading(own, form.subject, pattern);
     return usesIn(matches.caseTypeOf(alias, node)).flatMap((use) => {
       const reached = use.declaration;
       const parameters = typeParametersOf(matches.typeMatchOf(reached)?.parameters ?? []);
@@ -146,17 +145,13 @@ interface ArgumentPart {
   readonly whole: boolean;
 }
 
-function caseReading(
-  own: ReadonlySet<OpenKey>,
-  subject: Type,
-  pattern: CasePatternForm,
-  variables: readonly TypeBinder[],
-): CaseReading {
-  const rebuilt = pattern.kind === 'type' ? matchedParts(pattern.type, subject) : [];
+function caseReading(own: ReadonlySet<OpenKey>, subject: Type, pattern: Condition): CaseReading {
+  const { exactly } = guaranteedBy(pattern);
+  const rebuilt = exactly === undefined ? [] : matchedParts(exactly, subject);
   const ownIn = (type: Type) =>
     openKeysIn(type).filter((each): each is TypeBinder => own.has(each));
   const sources = new Map<OpenKey, readonly TypeBinder[]>(
-    variables.map((parameter) => {
+    pattern.variables.map(({ variable: parameter }) => {
       const innermost = rebuilt.findLast((each) => openKeysIn(each.pattern).includes(parameter));
       return [parameter, ownIn(innermost?.subject ?? subject)];
     }),

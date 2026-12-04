@@ -283,7 +283,7 @@ function parameterKeyOf(
     return `$${position}`;
   }
   const ranging = type.memberOf === undefined ? '' : `in ${key(type.memberOf)}`;
-  const meeting = type.meeting === undefined ? '' : `@${identityOf(type.meeting.pattern)}`;
+  const meeting = type.meeting === undefined ? '' : `@${type.meeting.key}`;
   return `'${identityOf(type.declaration)}${ranging}${meeting}`;
 }
 
