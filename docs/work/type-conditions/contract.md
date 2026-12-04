@@ -4,13 +4,15 @@ owner: tech-lead
 status: draft
 applies_to: istalang
 last_verified: 2026-12-03
-last_updated: 2026-12-03
+last_updated: 2026-12-04
 tags: [type-conditions, plan, contract, proposal-22]
 ---
 
 # Contract: the condition model
 
-Fixed, not indicative: every phase codes against these names, types, homes and owners. A change goes
+Built so far (phases 1–3): `docs/arch/architecture.md` "Conditions" and the code are authoritative;
+§7 lists what they still owe. §4 (syntax), §6 (ownership) and the rules below stay binding for phases
+4–7. Fixed, not indicative: every phase codes against these names, types, homes and owners. A change goes
 to the tech-lead, who decides and tells every affected phase; no phase amends it alone. Source:
 `plan-review-2.md` ("Design additions"), adopted. Paths are under `src/compiler/checker/` unless
 rooted. Phase numbers are `plan.md`'s. Once phase 2 lands, `docs/arch/architecture.md` records the
@@ -292,72 +294,17 @@ Seams, after (as built by 2a; §7):
 | Diagnostic codes | the tech-lead assigns each phase a range in `code-blocks.ts` before the fork |
 | `docs/arch/architecture.md`, `docs/reuse/types-and-fitting.md` | 2 writes the model's section; later phases edit only their own lines |
 
-### 7. As built (phase 2a), overriding §1–§5 where they differ
+### 7. What the built model still owes (phases 4–6)
 
-- **Stages.** `ConditionStage = 'bounds' | 'whole'` (`types/type/conditions.ts`). A binder's bounds
-  (`in`, `within`, `exactly`, traits) resolve before its shapes, and set questions asked while a shape
-  resolves read the bounds. One selector, `declaredCondition(checker, binder, stage)`. A reader that
-  needs shapes must take the whole stage; `knownBoundsOf` has none.
-- **Homes.** Record interfaces: `types/type/conditions.ts` (the contexts name them). Constructor:
-  `types/conditions/condition.ts`. Pure readers: `types/conditions/reading/guarantees.ts` (its own
-  layer below the algebra: `guaranteedBy`, `memberUnionOf`, `entryOf`, `isMistaken`, `upperBoundOf`,
-  `unionStoodFor`, `typesNamedBy`, `emptyConjunction`). `knownOf`, `knownBoundsOf`, `knownShapeOf`,
-  `knownTraitsOf`, `entryConditionOf`, `conditionMeetsTrait`: `types/traits/conditions/known.ts`.
-  Resolver: `constructs/declarations/type-parameters/conditions/` (`resolve.ts`
-  `resolveBinderCondition`, `implied.ts` `impliedCondition`). Kind bounds:
-  `types/traits/derived/kind-bounds.ts` (`withKindBounds(checker, condition, { subject, kinds })`).
-- **Signatures.** `eitherOf(conditions)` and `upperBoundOf(condition)` take no rules.
-  `conditionText(condition, hidden)` and `shapeText(shape, hidden)` take a `HiddenTraits` predicate.
-  `ConditionPart` has a `'condition'` variant (an `and` of conditions is `conditionOf`).
-- **Constants and predicates.** `unmeetable` is added by 2b when first used; two different `exactly`
-  fold to it. `isUnconstrained`/`admitsUnion` were deleted as unused; a phase needing one adds it back.
-- **Normal form still missing** (2b, for its key-equality property): `exactly` beside `within` folding,
-  dropping an implied alternative, and cross-alternative normalization in `eitherOf`.
-- **Kind bound.** `DataKind<"simple">` is stored in entry conditions; messages hide it
-  (`isSimpleKindBound`).
-- **Syntax peeks** (`writtenMemberOf`, `writtenBounds`, `writtenShape`, `writtenPattern`) live in
-  `syntax/types/conditions.ts`, with their only readers named in its banner. `writtenShape` and
-  `writtenPattern` go in phase 3.
-- **2b: implication.** `implies(given, needed, implying: Implying): boolean` in
-  `types/conditions/implication.ts`; `Implying = { rules, exactMeets, traitImplied }`, built by
-  `recordImplying(rules)` (the constructor's) or `implyingAt(checker, meets)` (the checker's,
-  `types/traits/conditions/shortfalls.ts`). `TypeRules.traitImplies` stays as the algebra's seam (the
-  algebra sits below the conditions layer) and is the one trait-implication rule `implies` uses.
-  `eitherOf` takes `rules` again.
-- **2b: shortfalls.** `Shortfall` (`types/type/conditions.ts`): `notOneMember`, `notExactly`,
-  `notWithin`, `noAlternative`, `unmetTrait`, `noStruct`, `noField`, `othersUnknown`, `entryUnknown`,
-  `entry`; worded by `shortfallText(shortfall, { hidden, rules })`.
-- **2b: two judges until phase 3.** `conditionShortfall(checker, subject, condition, meets)` judges every
-  subject but a type argument; a type argument is still judged by parameter-bounds' `boundWitnesses`
-  over `guaranteedBy` (`in`, shape, traits), since it reports through the program-wide root goals and
-  can't probe `or` alternatives. Phase 3 merges both into `meets(subject, condition) → Met`.
-- **2c: `TraitBound.trait` stays a `TraitDeclaration`** (it is also the `Self` key in `ParameterKey`);
-  phase 4 makes it a `TraitRecord`, keying `Self` by the record, after 3b merges.
-- **3a: `ConditionVariable.variable` is an `OpenKey`:** an `infer V` stays keyed by its `TypeBinder`,
-  which case types substitute by; `_` and nested positions get inference `Variable`s when phases 5–6
-  need them.
-- **3a: type match.** `resolveCaseCondition` (resolver) builds a case's condition: `_` is
-  `unconstrained`, a bare pattern `exactly`, a struct case a shape. `meets(checker, subject, condition):
-  Met`, `Met = YesAnswer & { bound } | NoAnswer | NotYet`, in `meets/` (`index.ts`, `matching.ts`,
-  `relations.ts` with `relatesExactly`, `shapes.ts`); 3c moved it to `resolution/meets/`.
-  Substitution is `conditionTypesMapped(condition, map)`; `withVariables` and `admitsUnion` are in
-  `reading/guarantees.ts`. A literal's refinement retry belongs to the reducer, so `exactly` has one
-  meaning. `mayBecomeUnion` stays for types; `admitsUnion` is its condition part. Variables per
-  alternative are due by phase 5's `or` cases (Q186, Q181).
-- **2c: trait record.** Types in `types/type/trait-record.ts`, readers in `types/traits/trait-record.ts`
-  (`requirementsOf`, `witnessedRequirements`, `positionOf`, `getterNamed`, `getterResultFor`), memoized
-  behind `CheckerContext.traitRecordOf`. The record holds only `requirements` in one order (functions,
-  getters, associated types); functions and associated types carry their `declaration`, getters `result`
-  and `declaration`. Not yet: `name`/`key`/`home`/`parameters`, `signature`/`condition` on
-  requirements, `traitOf`; `requiredFunctions` still feeds the record. Phase 4 adds them and makes
-  `requiredFunctions` a filter of the record.
-- **2c: witnesses.** `Witness = call | field`; `Witnesses` holds `Witness[]` per bound, positioned by
-  `witnessedRequirements`. "Stored field, else getter" is decided once (`getterRequirementWitness`);
-  lowering reads `MetField.witness`. `Never` meets each getter by a `field` witness. Exception: a type
-  parameter taken as meeting its bounds (`conform`'s `throughRequirements`) lists functions only, since
-  it is never instantiated.
-- **Binder modules.** Requirement binders are stamped with their module in the binder, so a condition
-  keys by `TypeBinder` alone.
+The model as built is `docs/arch/architecture.md` "Conditions" and the code; where §1–§5 differ from
+it, it wins. Still to come:
+- **Phase 4:** the trait record completes (`name`, `key`, `home`, `parameters`, each requirement's
+  `signature`/`condition`, `traitOf`; `requiredFunctions` a filter of it); `TraitBound.trait` becomes the
+  record, `Self` keyed by it; trait lacks become `Shortfall`s (Q184). A type parameter taken as meeting
+  its bounds lists function witnesses only, since it is never instantiated.
+- **Phase 5:** variables per alternative (Q181, Q186); `_` and nested positions get inference
+  `Variable`s (an `infer V` stays keyed by its `TypeBinder`).
+- **Open:** Q193, `exactly` related by parts beside `sameNormalForm`.
 
 ## Rules every phase follows
 
