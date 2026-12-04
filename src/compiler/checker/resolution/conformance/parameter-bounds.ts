@@ -2,44 +2,34 @@
  * A type argument judged against every bound on its type parameter (§8.1), in one place for each
  * place one is given: a call's instantiation (conformance.ts), a written type's noted check
  * (constructs/declarations/type-parameters/index.ts), and probes of what an inference found
- * (`foundMeetBounds`): a receiver's (choosing/members/receivers.ts) and a candidate's ranked as
- * declared (choosing/choice.ts).
+ * (choosing/found-bounds.ts).
  *
  * - Its member union first, then its shape, then its traits, whose witnesses an instantiation
  *   calls. The first unmet ends it, so an argument is reported once.
  * - The goals are the asker's (`ArgumentGoals`): the program's root goals, or a witness search's,
  *   which also says what an unmet bound with no witness fails as. A witness search's probe of its
  *   candidates' bounds asks its own (conformance.ts `candidateBoundGoals`).
- * - A probe whose inference left parameters open judges only a parameter whose bounds mention none
- *   of them (`boundParameters`); the call's own instantiation judges the rest once they are given.
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { type Failure, isFailure } from '../../contexts/goals.ts';
-import { meetingEveryBoundAt, searchSite } from '../../contexts/use-site.ts';
+import { meetingEveryBoundAt } from '../../contexts/use-site.ts';
 import type { Witness } from '../../surface/calls/resolved-call.ts';
 import { meetOf } from '../../types/algebra/index.ts';
 import { isEmpty } from '../../types/algebra/questions.ts';
 import { substituteCondition } from '../../types/conditions/condition/index.ts';
-import {
-  guaranteedBy,
-  holdingTypeOf,
-  typesNamedBy,
-} from '../../types/conditions/reading/guarantees.ts';
+import { guaranteedBy, holdingTypeOf } from '../../types/conditions/reading/guarantees.ts';
 import { reportNotOneMember } from '../../types/fitting/member-arguments.ts';
-import type { Inference } from '../../types/inference/infer.ts';
-import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import { constraintOn, type Substitution } from '../../types/parts/substitution.ts';
-import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { conditionText } from '../../types/text/condition-text.ts';
 import { budgetReadingOf, mustHold } from '../../types/type/answers.ts';
 import type { Condition } from '../../types/type/conditions/conditions.ts';
-import type { OpenKey, TraitBound, Type } from '../../types/type/index.ts';
+import type { TraitBound, Type } from '../../types/type/index.ts';
 import { meets } from '../meets/index.ts';
 import { reportUnmetCondition } from './shortfalls/index.ts';
-import { type ArgumentGoals, rootGoalsAt } from './witnesses/root-goals.ts';
+import type { ArgumentGoals } from './witnesses/root-goals.ts';
 import { endlessIn } from './witnesses/witness-outcomes.ts';
 
 /** What bounds a type parameter (§8.1), read with the arguments given its other parameters. */
@@ -58,11 +48,6 @@ export function parameterBounds(
     parameter,
     condition: substituteCondition(checker.conditionOf(parameter), substitution, checker.typeRules),
   };
-}
-
-/** The type parameters `condition` mentions, a type parameter's or an associated type's. */
-function boundParameters(condition: Condition): readonly OpenKey[] {
-  return typesNamedBy(condition).flatMap(openKeysIn);
 }
 
 /**
@@ -133,36 +118,6 @@ function sharesSomeType(checker: CheckerContext, parameter: Type, condition: Con
       own === undefined ||
       asked === undefined ||
       !mustHold(isEmpty(meetOf(own, asked, rules), rules), budgetReadingOf(rules))
-    );
-  });
-}
-
-/**
- * Whether the type parameters `inference` found meet their bounds, asked of `goals`, by default the
- * root goals. Each is judged as the call settles it so far; a parameter still open, settling to a
- * type still holding a variable, or whose bounds mention one, waits for the arguments that decide
- * it.
- */
-export function foundMeetBounds(
-  checker: CheckerContext,
-  parameters: readonly TypeBinder[],
-  inference: Inference,
-  goals: ArgumentGoals = rootGoalsAt(searchSite(checker)),
-): boolean {
-  const substitution = inference.substitution();
-  const isOpen = (parameter: OpenKey) =>
-    inference.isUnknown(parameter) && inference.boundOf(parameter) === undefined;
-  return parameters.every((parameter) => {
-    // As the call settles it so far, as a `struct{…}` it decides; one still open waits.
-    const bound = inference.boundOf(parameter);
-    const found = bound === undefined ? undefined : inference.tentativeIn(bound);
-    if (found === undefined || mentionsAnyVariable(found)) {
-      return true;
-    }
-    const bounds = parameterBounds(checker, parameter, substitution);
-    return (
-      boundParameters(bounds.condition).some(isOpen) ||
-      !isFailure(argumentWitnesses(found, bounds, goals))
     );
   });
 }

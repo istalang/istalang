@@ -15,11 +15,11 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import type { TypedProducer } from '../../../types/fitting/producer.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { foundMeetBounds } from '../../conformance/parameter-bounds.ts';
 import { takenBy } from '../binding/applicability.ts';
 import { bindArguments } from '../binding/binding.ts';
 import type { Candidate } from '../candidates.ts';
 import { signatureOf } from '../choice.ts';
+import { foundMeetBounds } from '../found-bounds.ts';
 
 /**
  * Whether `candidate` is a method a call through a value of `type` may choose, its other arguments
