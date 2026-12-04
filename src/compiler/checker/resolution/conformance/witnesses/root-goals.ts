@@ -25,27 +25,38 @@ import type { EntryTable } from '../../../../../foundation/structures/memo/entri
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import type { RootGoals, TraitGoal } from '../../../contexts/goals.ts';
-import { searchSite, type UseSite } from '../../../contexts/use-site.ts';
+import { searchSite, silent, type UseSite } from '../../../contexts/use-site.ts';
 import type { Witness } from '../../../surface/calls/resolved-call.ts';
 import type { Asking } from '../../../types/traits/conditions/meets/asking.ts';
+import { meets } from '../../../types/traits/conditions/meets/index.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
-import { type Failure, goalKey } from './witness-outcomes.ts';
+import { askingWith, type Failure, goalKey, isFailure, startSearch } from './witness-outcomes.ts';
 
-/** The root goals of `checker`'s program, each kept from what `searches` finds for it. */
-export function programRootGoals(checker: CheckerContext, searches: RootGoals): RootGoals {
+/** How a trait goal is searched from its root at a site (../conformance.ts `rootSearch`). */
+export type RootSearch = (site: UseSite, goal: TraitGoal) => readonly Witness[] | Failure;
+
+/** The root goals of `checker`'s program, each kept from what `search` finds for it. */
+export function programRootGoals(checker: CheckerContext, search: RootSearch): RootGoals {
   const { typeKeys } = checker;
   const key = (type: Type) => typeKeys.spelledKey(type);
   const traits = new KeptGoals(checker, {
     name: 'root trait goals',
-    search: searches.witnesses,
-    meetsNothing: undefined,
+    search,
+    meetsNothing: 'failed' as readonly Witness[] | Failure,
     keyOf: ({ type, constraint, onValues }: TraitGoal) =>
       `${onValues ? 'values ' : ''}${goalKey(typeKeys, type, constraint, key)}`,
   });
+  const asking = (site: UseSite): Asking =>
+    askingWith(site, startSearch(), (type, constraint) =>
+      traits.found(silent(site), { type, constraint, onValues: false }),
+    );
   return {
-    witnesses: (site, goal) => traits.found(site, goal),
-    meets: searches.meets,
-    asking: searches.asking,
+    witnesses: (site, goal) => {
+      const found = traits.found(site, goal);
+      return isFailure(found) ? undefined : found;
+    },
+    meets: (site, subject, condition) => meets(subject, condition, asking(site)).kind === 'yes',
+    asking,
   };
 }
 

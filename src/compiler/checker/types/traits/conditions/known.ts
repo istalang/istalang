@@ -25,7 +25,6 @@ import type {
 import { nameDeclaredBy } from '../../../../syntax/declarations/associated-types.ts';
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import { searchSite } from '../../../contexts/use-site.ts';
 import {
   conditionOf,
   onSubject,
@@ -48,7 +47,7 @@ import { withKindBounds } from '../derived/kind-bounds.ts';
 import { mappedFields } from '../fields/mapped-fields.ts';
 import { keyMembers, keyName } from '../fields/struct-keys.ts';
 import { requirementsOf } from '../trait-record.ts';
-import { implyingThrough } from './meets/implying.ts';
+import { rootImplying } from './meets/implying.ts';
 
 /** What `type` meets by what it is, each trait's `Self` the type itself (the banner). */
 export function knownOf(checker: CheckerContext, type: Type): Condition {
@@ -230,10 +229,7 @@ function commonCondition(checker: CheckerContext, each: readonly Condition[]): C
   ) {
     return conditionOf([{ kind: 'exactly', type: shared }], rules);
   }
-  const site = searchSite(checker);
-  const implying = implyingThrough(rules, (subject, condition) =>
-    checker.rootGoals.meets(site, subject, condition),
-  );
+  const implying = rootImplying(checker);
   const asked = each.flatMap((condition) => guaranteedBy(condition).traits);
   const traits = asked.filter(
     (trait, index) =>

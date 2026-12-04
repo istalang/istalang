@@ -161,7 +161,10 @@ describe("a type argument's condition, judged through the record", () => {
   const met = { failed: false, reports: 0 };
   const unmet = { failed: true, reports: 1 };
 
-  it('asks exactly in an entry, which a field within it fails', () => {
+  it('asks exactly, of the argument and in an entry, which a type within it fails', () => {
+    const exactInt = conditionOf([{ kind: 'exactly', type: intType }], rules);
+    expect(judged(int, exactInt)).toEqual(met);
+    expect(judged(none, exactInt)).toEqual(unmet);
     const entry = conditionOf([{ kind: 'exactly', type: optionalInt }], rules);
     const exactX = conditionOf(
       [{ kind: 'shape', shape: shapeOf([{ field: 'x', condition: entry }], undefined, rules) }],
