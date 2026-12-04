@@ -333,11 +333,9 @@ it, it wins. Still to come:
   `holdingTypeOf` is the one home for "a value within U is a U" (disposal, kinds, must-use,
   `isMistaken`, expansion). Inference settling reads resolved conditions. The rewrite passes are
   deleted; the migration is reproducible from e2905000d (`docs/reuse/syntax-and-trees.md`).
-- **5c:** parenthesized grouping, the hints, `Self` in a shape declaration (substituted with the subject
-  by `meets`).
-- **5b also:** parenthesized grouping of `and`/`or` (Rule 2: a grouping node, distributed to normal form
-  by the resolver); the hints of phases.md §5 (`T: Point` → `p: Point`; a write under `x: Int` →
-  `exactly`).
+- **5c:** parenthesized grouping of `and`/`or` (Rule 2: a grouping node, distributed to normal form by
+  the resolver); the hints of phases.md §5 (`T: Point` → `p: Point`; a write under `x: Int` →
+  `exactly`); `Self` in a shape declaration (substituted with the subject by `meets`).
 - **Phase 6:** braces in a type argument inside a condition read as a shape by the resolver too (syntax
   already does; `fn f<T: Box<{ x: within Int }>>` gives a wrong 5837 until then).
 - **Phase 6:** `_` in an entry or struct type of a condition, a condition on a struct type's field inside
