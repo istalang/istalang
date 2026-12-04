@@ -312,7 +312,8 @@ it, it wins. Still to come:
   uninhabited type fits anywhere unconverted. Open: Q200; async results (pending the human).
 - **4d:** a trait getter with a body or a `self` other than `Self` is refused as a function requirement
   is.
-- **4d:** `Trait = TraitDeclaration | ConvertedTrait` (memoized by shape key, its own `Self` key),
+- **4d:** a converted trait is per field: `any({ x: Int, y: Int })` is `any({ x }<Int> & { y }<Int>)`, so
+  `anyOf` normalization, variance and `meets` apply unchanged; printing merges them back. `Trait = TraitDeclaration | ConvertedTrait` (memoized by shape key, its own `Self` key),
   `traitOf` with its refusals, `any(X)` over a struct type (shapes once 5a lands), getters, results by
   inclusion converted in lowering, the persisted key; check the `anyField` entry identity omitting
   `result`.
