@@ -57,6 +57,7 @@ import {
 import { StaticFunctions } from '../../constructs/declarations/functions/statics.ts';
 import { Layouts } from '../../constructs/declarations/layout/index.ts';
 import { ModuleChecks } from '../../constructs/declarations/module-checks.ts';
+import { resolveAnyType } from '../../constructs/declarations/type-parameters/conditions/any-types.ts';
 import { TypeParameters } from '../../constructs/declarations/type-parameters/index.ts';
 import { settledChecks } from '../../constructs/narrowing/loop-turns.ts';
 import type {
@@ -82,7 +83,6 @@ import { type Fit, type Fitting, fitOf, matchConversion } from '../../types/fitt
 import type { TypedProducer } from '../../types/fitting/producer.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';
 import { programKinds } from '../../types/properties/kind-entries.ts';
-import { resolveAnyType } from '../../types/traits/constraints/any-types.ts';
 import { boundKindsOf } from '../../types/traits/derived/data-kind.ts';
 import { programSendability } from '../../types/traits/derived/sendability-entries.ts';
 import { traitRecordsOf } from '../../types/traits/trait-record.ts';
@@ -326,10 +326,10 @@ export class ProgramChecker implements CheckerContext {
 
   anyTypeOf(
     module: ModuleId,
-    traits: readonly TypeNode[],
+    operands: readonly TypeNode[],
     argumentType: (argument: TypeNode) => Type,
   ): Type {
-    return resolveAnyType(this, module, traits, argumentType);
+    return resolveAnyType(this, module, operands, argumentType);
   }
 
   parametersOf(declaration: FunctionDeclaration): readonly SignatureParameter[] {

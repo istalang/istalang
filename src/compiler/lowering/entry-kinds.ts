@@ -117,8 +117,10 @@ export const entryKinds: { readonly [Kind in EntryKind]: EntryKindRow<Kind> } = 
     entry: (lowering, { from, to }) => anyConversionEntry(lowering, from, to),
   },
   anyField: {
-    identity: (keys, { on, through, getter }) =>
-      `${keys.type(on)}:${keys.type(through)}.${getter.name}`,
+    // A read through one constraint gives its field's type, one through all of them their meet
+    // (Rule 6), so one field read through one constraint may give two results.
+    identity: (keys, { on, through, getter, result }) =>
+      `${keys.type(on)}:${keys.type(through)}.${getter.name}->${keys.type(result)}`,
     closing: true,
     entry: anyFieldEntry,
   },

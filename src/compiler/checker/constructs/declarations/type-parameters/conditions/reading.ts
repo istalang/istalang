@@ -130,7 +130,7 @@ function resolvePart(reading: Reading, part: ConditionPartNode): readonly Condit
         ? [{ kind: part.relation, type: resolve(part.operand) }]
         : [];
     case 'extends':
-      return [{ kind: 'condition', condition: extendsCondition(reading, part.operand, false) }];
+      return [{ kind: 'condition', condition: extendsCondition(reading, part.operand, written) }];
     default:
       return bareSiteOf(reading.checker.inputs.treeOf(reading.module), part) === 'condition'
         ? [{ kind: 'condition', condition: bareCondition(reading, part.operand) }]
@@ -161,7 +161,7 @@ function bareCondition(reading: Reading, node: TypeNode): Condition {
         rules,
       );
     default:
-      return extendsCondition(reading, inner, false);
+      return extendsCondition(reading, inner, written);
   }
 }
 
@@ -181,36 +181,61 @@ function namesCondition(reading: Reading, node: TypeNode): boolean {
 }
 
 /**
- * `extends`'s operand (Rule 3): `&` joins its parts, `|` gives either; each part a trait, a shape,
- * or a struct type's shape; another type is reported, `inUnion` naming the alternative it may be.
+ * Where an operand read as `extends` reads one stands: after `extends`, or bare, or after `any`
+ * (§8.3); `inUnion` where it is an alternative of a `|`, which a report names.
  */
-function extendsCondition(reading: Reading, node: TypeNode, inUnion: boolean): Condition {
+interface OperandSite {
+  readonly keyword: 'extends' | 'any';
+  readonly inUnion: boolean;
+}
+
+const written: OperandSite = { keyword: 'extends', inUnion: false };
+
+/**
+ * `any`'s operand (§8.3), read as `extends` reads one: a trait, a shape, or a struct type's shape,
+ * which `any` takes as the traits it converts to.
+ */
+export function resolveAnyOperand(reading: Reading, node: TypeNode): Condition {
+  return extendsCondition(reading, node, { keyword: 'any', inUnion: false });
+}
+
+/**
+ * `extends`'s operand (Rule 3): `&` joins its parts, `|` gives either; each part a trait, a shape,
+ * or a struct type's shape; another type is reported, as its `site` says.
+ */
+function extendsCondition(reading: Reading, node: TypeNode, site: OperandSite): Condition {
   const rules = reading.checker.typeRules;
   const inner = unparenthesizedType(node);
   switch (inner.kind) {
     case 'MeetType':
       return joined(
         reading,
-        inner.parts.map((part) => extendsCondition(reading, part, inUnion)),
+        inner.parts.map((part) => extendsCondition(reading, part, site)),
       );
     case 'UnionType':
       return eitherOf(
-        inner.members.map((member) => extendsCondition(reading, member, true)),
+        inner.members.map((member) =>
+          extendsCondition(reading, member, { ...site, inUnion: true }),
+        ),
         rules,
       );
     default:
-      return conditionOf(extendsPart(reading, inner, inUnion), rules);
+      return conditionOf(extendsPart(reading, inner, site), rules);
   }
 }
 
-function extendsPart(reading: Reading, node: TypeNode, inUnion: boolean): readonly ConditionPart[] {
+function extendsPart(
+  reading: Reading,
+  node: TypeNode,
+  site: OperandSite,
+): readonly ConditionPart[] {
   switch (kindOf(reading, node)) {
     case 'trait':
       return traitBound(reading, node);
     case 'shape':
       return reading.stage === 'whole' ? [{ kind: 'shape', shape: shapeNamed(reading, node) }] : [];
     case 'type':
-      return reading.stage === 'whole' ? structShapePart(reading, node, inUnion) : [];
+      return reading.stage === 'whole' ? structShapePart(reading, node, site) : [];
     default:
       // A name naming nothing was reported where it is written.
       return [];
@@ -221,7 +246,7 @@ function extendsPart(reading: Reading, node: TypeNode, inUnion: boolean): readon
 function structShapePart(
   reading: Reading,
   node: TypeNode,
-  inUnion: boolean,
+  { keyword, inUnion }: OperandSite,
 ): readonly ConditionPart[] {
   const { checker, module } = reading;
   const type = reading.resolve(node);
@@ -236,8 +261,8 @@ function structShapePart(
   checker.report(
     module,
     shape === 'handle'
-      ? checkerDiagnostics.fieldsOfHandle(node.span, text)
-      : checkerDiagnostics.notExtendable(node.span, text, inUnion),
+      ? checkerDiagnostics.fieldsOfHandle(node.span, keyword, text)
+      : checkerDiagnostics.notExtendable(node.span, keyword, text, inUnion),
   );
   return [];
 }
@@ -264,7 +289,6 @@ function kindOf(reading: Reading, node: TypeNode): OperandKind | undefined {
 function traitBound(reading: Reading, operand: TypeNode): readonly ConditionPart[] {
   const { checker, module, resolve } = reading;
   const bound = resolveConstraint(checker, module, operand, {
-    keyword: 'extends',
     selfOf: reading.selfOf,
     argumentType: resolve,
   });

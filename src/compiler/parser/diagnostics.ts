@@ -259,11 +259,6 @@ export const parserDiagnostics = defineDiagnostics('parser', {
     message: () =>
       "A field loop visits every field, so its header takes no 'if': test inside its body or value instead (§11.2).",
   },
-  structConstraintAfterAny: {
-    code: 2036,
-    message: () =>
-      "'any' takes traits and shapes; 'struct { … }' is a struct type: write its braces alone for a shape (§8.3).",
-  },
   operatorOperands: {
     code: 2056,
     message: (suggestion: string) =>

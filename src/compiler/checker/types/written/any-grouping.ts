@@ -1,8 +1,8 @@
 /**
  * A bare `any`'s grouping (§8.3, §4.2): the parser keeps `any X & Y & T` as one node, since only
- * resolution tells a trait from a type, and this splits it at the first name that isn't a trait, so
- * `any X & T` is `any(X) & T`. Its first name is the `any`'s whatever it names, as a call-like
- * `any(…)`'s is: what isn't a trait there is reported, never split off. A name is a trait as
+ * resolution tells a trait or a shape from a type, and this splits it at the first name that is a
+ * type, so `any X & T` is `any(X) & T`. Its first name is the `any`'s whatever it names, as a
+ * call-like `any(…)`'s is, a struct type there taken as its shape. A name is a type as
  * `operandKindOf` reads it, so formatting reads the grouping as data through compiler/compile, since the
  * formatter can't import the checker.
  */
@@ -16,7 +16,7 @@ import { operandKindOf } from './names/operand-kinds.ts';
 
 /**
  * How many of bare `node`'s names its `any` takes, the rest meeting it; undefined where a name
- * before the first that isn't a trait names nothing, so the grouping isn't known.
+ * before the first type names nothing, so the grouping isn't known.
  */
 export function anyGroupingOf(
   bindings: Bindings,
@@ -24,18 +24,18 @@ export function anyGroupingOf(
   module: ModuleId,
   node: AnyType,
 ): number | undefined {
-  for (const [index, name] of node.traits.entries()) {
+  for (const [index, name] of node.operands.entries()) {
     if (index > 0) {
       const kind = operandKindOf(bindings, tree, module, name);
       if (kind === undefined) {
         return undefined;
       }
-      if (kind !== 'trait') {
+      if (kind === 'type') {
         return index;
       }
     }
   }
-  return node.traits.length;
+  return node.operands.length;
 }
 
 /** How each bare `any` of `tree`, module `module`'s, groups its names, where they told. */

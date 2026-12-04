@@ -1,19 +1,20 @@
 /**
- * `any` types: a value of any type meeting traits (§8.3).
+ * `any` types: a value of any type meeting traits (§8.3), a shape's or struct type's included.
  */
 
 import type { NodeOf } from '../tree/node.ts';
 import type { OperatorForm, TypeNode } from './index.ts';
 
 /**
- * `any(X)`, `any(A & B)`, or bare `any A & B`: a value of any type conforming to the traits (§8.3).
- * A bare one keeps every `&`-joined name after it, traits or not, since only resolution tells
- * them apart: the grouping function (checker/types/written/) splits it at the first that isn't a
- * trait, so `any X & T` means `any(X) & T`, its `?` applying to the whole.
+ * `any(X)`, `any(A & B)`, or bare `any A & B`: a value of any type meeting what its operands ask
+ * (§8.3): traits, and the traits shapes and struct types convert to. A bare one keeps every
+ * `&`-joined name after it, since only resolution tells a type from the rest: the grouping
+ * function (checker/types/written/) splits it at the first type, so `any X & T` means
+ * `any(X) & T`, its `?` applying to the whole.
  */
 export interface AnyType extends NodeOf<'AnyType'> {
   readonly form: OperatorForm;
-  readonly traits: readonly TypeNode[];
+  readonly operands: readonly TypeNode[];
 }
 
 /**

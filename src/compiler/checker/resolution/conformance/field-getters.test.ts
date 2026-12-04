@@ -118,6 +118,17 @@ describe('a getter meets a field a trait requires (§8.2)', () => {
     ]);
   });
 
+  it('refuses a getter requirement with a body, or reading another type than Self', () => {
+    const codesOf = (getter: string) => reportedBeside(`trait Odd:\n  ${getter}`, '_ = 1').codes;
+    expect(codesOf('fn get size(self: Self) -> Int: 1')).toEqual([
+      checkerDiagnostics.getterRequirementBody.code,
+    ]);
+    expect(codesOf('fn get size(self: Int) -> Int')).toEqual([
+      checkerDiagnostics.getterRequirementSelf.code,
+    ]);
+    expect(codesOf('fn get size(self: Self) -> Int')).toEqual([]);
+  });
+
   it('refuses a getter requirement written twice, in either spelling', () => {
     const twice = (lines: readonly string[]) =>
       reportedBeside(['trait Twice:', ...lines.map((line) => `  ${line}`)].join('\n'), '_ = 1')

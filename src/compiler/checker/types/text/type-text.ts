@@ -43,7 +43,7 @@ import {
 } from '../type/index.ts';
 import { literalText } from '../type/literals.ts';
 import { isPrimitive } from '../type/primitives.ts';
-import { traitNameOf } from '../type/traits/trait.ts';
+import { type ConvertedTrait, traitNameOf } from '../type/traits/trait.ts';
 import { holdsRecursion } from '../type/type-children.ts';
 import { type PackagesOf, type SharedNameReading, sharedNameReadings } from './shared-names.ts';
 
@@ -139,7 +139,25 @@ export function writtenAndNamedText(type: Type): string {
 function anyText(type: AnyType): string {
   return printsAsMeet(type)
     ? type.constraints.map((constraint) => `any(${constraintText(constraint)})`).join(' & ')
-    : `any(${type.constraints.map(constraintText).join(' & ')})`;
+    : `any(${constraintsText(type.constraints)})`;
+}
+
+/**
+ * Constraints joined by `&`, the converted ones written together as the one shape their fields
+ * make (`{ x: Int, y: Int }`), as `any` over that shape is written.
+ */
+function constraintsText(constraints: readonly TraitBound[]): string {
+  const entries = constraints.flatMap(({ trait, arguments: typeArguments }) =>
+    trait.kind === 'ConvertedTrait' ? [convertedEntryText(trait, typeArguments)] : [],
+  );
+  const declared = constraints.filter(({ trait }) => trait.kind !== 'ConvertedTrait');
+  const shape = entries.length === 0 ? [] : [`{ ${entries.join(', ')} }`];
+  return [...shape, ...declared.map(constraintText)].join(' & ');
+}
+
+/** A converted trait's field as a shape entry, with the type its argument gives. */
+function convertedEntryText(trait: ConvertedTrait, [given]: readonly Type[]): string {
+  return `${trait.field}: ${given === undefined ? '_' : typeText(given)}`;
 }
 
 /** Whether `type` reads as a meet: a meet, or an `any` type naming a trait twice (`anyText`). */
@@ -287,12 +305,7 @@ export function slotText({ type, reference }: ParameterSlot): string {
  */
 export function constraintText({ trait, arguments: typeArguments }: TraitBound): string {
   if (trait.kind === 'ConvertedTrait') {
-    // Written as the shape it converts: its fields, each with its argument.
-    const fields = trait.parameters.map(({ field }, index) => {
-      const argument = typeArguments[index];
-      return `${field}: ${argument === undefined ? '_' : typeText(argument)}`;
-    });
-    return `{ ${fields.join(', ')} }`;
+    return `{ ${convertedEntryText(trait, typeArguments)} }`;
   }
   const isOwnSelf = (type: Type | undefined) =>
     type?.kind === 'parameter' && type.declaration === trait;
@@ -413,7 +426,7 @@ function keyedText(declaration: ParameterKey, within: Type | undefined, identity
     case 'ConvertedTrait':
       return selfType;
     case 'ConvertedParameter':
-      return `${traitNameOf(declaration.trait)}.${declaration.field}`;
+      return `${traitNameOf(declaration.trait)}.${declaration.trait.field}`;
     case 'FieldHeader':
       return within === undefined ? 'keyof(…)' : typeText(within);
     case 'TypeBinder':

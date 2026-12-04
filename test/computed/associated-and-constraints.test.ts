@@ -352,15 +352,15 @@ describe('struct constraints (§2)', () => {
     ]);
   });
 
-  it('refuses accessing unstated fields on a constrained type parameter, struct constraints in type position or after `any`, and two `[_]` entries', () => {
+  it('refuses accessing unstated fields on a constrained type parameter, struct constraints in type position, and two `[_]` entries', () => {
     expect(codesOf('fn readUnknown<S: { title: String }>(s: S) -> Int: s.other')).toEqual([
       checkerDiagnostics.unknownField.code,
     ]);
 
-    // Struct constraint where a type is expected, or after `any`, or with two `[_]` entries:
+    // Struct constraint where a type is expected, or with two `[_]` entries; `any` takes a struct type:
     expect(codesOf('fn badTypePos(x: struct): ()').length).toBeGreaterThan(0);
     expect(codesOf('fn badTypePos2(x: struct { [_]: Int }): ()').length).toBeGreaterThan(0);
-    expect(codesOf('fn badAny(x: any struct { title: String }): ()').length).toBeGreaterThan(0);
+    expect(codesOf('fn titled(x: any struct { title: String }): ()')).toEqual([]);
     expect(
       codesOf('fn badTwoWildcards<S: { [_]: Int, [_]: Int }>(s: S): ()').length,
     ).toBeGreaterThan(0);

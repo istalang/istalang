@@ -52,7 +52,7 @@ import { parseDelimited, parseEnclosed, parseGroup } from './layout/lists.ts';
 import { headAhead, parseHead } from './parts/heads.ts';
 import { type Negatable, parseLiteral, parseNegativeLiteral } from './parts/literals.ts';
 import { namedTypeFrom, parseQualifiedName } from './parts/names.ts';
-import { parseCalledAnyType, traitOnly } from './parts/types/any-types.ts';
+import { parseCalledAnyType } from './parts/types/any-types.ts';
 import { type BinderSite, parseTypeBinder } from './parts/types/conditions.ts';
 import { type LeveledParselet, leveledGrammar } from './parts/types/levels.ts';
 import { parseOperands } from './parts/types/operands.ts';
@@ -307,16 +307,16 @@ function parseRestType(parser: Parser): RestType {
 }
 
 /**
- * Bare `any X` or `any A & B`, at `any`: the unit, its first trait and each `&`-joined name after
+ * Bare `any X` or `any A & B`, at `any`: the unit, its first operand and each `&`-joined name after
  * it (the banner). `?` after it applies to the whole, so `any X?` is `any(X)?`.
  */
 function parseBareAnyType(parser: Parser): TypeNode {
   const { start } = parser.cursor.advance().span;
-  const traits = [parseAnyTrait(parser)];
+  const operands = [parseAnyOperand(parser)];
   for (let name = joinedName(parser); name !== undefined; name = joinedName(parser)) {
-    traits.push(name);
+    operands.push(name);
   }
-  return { kind: 'AnyType', span: parser.spanFrom(start), form: 'bare', traits };
+  return { kind: 'AnyType', span: parser.spanFrom(start), form: 'bare', operands };
 }
 
 /**
@@ -334,17 +334,11 @@ function joinedName(parser: Parser): TypeNode | undefined {
   });
 }
 
-/**
- * The first trait a bare `any` takes. Shape braces there are read whole, so recovery goes on past
- * them, then reported as inside `any(…)` (`traitOnly`).
- */
-function parseAnyTrait(parser: Parser): TypeNode {
-  return traitOnly(
-    parser,
-    parser.cursor.at('struct')
-      ? parseBraces(parser)
-      : withUnitPostfixes(parser, parseNamedType(parser)),
-  );
+/** The first operand a bare `any` takes: a trait, a shape's name, or a struct type's braces. */
+function parseAnyOperand(parser: Parser): TypeNode {
+  return parser.cursor.at('struct')
+    ? parseBraces(parser)
+    : withUnitPostfixes(parser, parseNamedType(parser));
 }
 
 /** The postfix operators binding tighter than a bare `any`'s unit: all but `?`, which spans it. */

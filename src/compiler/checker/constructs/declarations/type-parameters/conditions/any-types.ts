@@ -1,0 +1,138 @@
+/**
+ * `any(A & B)` written as a type (§8.3): a set of constraints, each trait's `Self` its own,
+ * standing for the type of the value inside. Each operand is read as `extends` reads one, a trait,
+ * a shape or a struct type's shape (reading.ts); the shapes, met into one, are taken as the traits
+ * they convert to (proposal 22 Rule 1, shape-traits.ts). A value of an `any` type is
+ * used through its traits with its own type known only when it runs, so every trait must be
+ * object safe (types/traits/object-safety.ts), and no declared one may be named twice in one
+ * `any(…)`. It is built as every `any` type is (types/algebra/index.ts `anyOf`): a set, a
+ * constraint the others imply dropped (§8.3); so a meet of two (`any(Conv<Int>) & any(Conv<String>)`)
+ * may hold one trait twice, which no `any(…)` writes.
+ */
+
+import type { ModuleId } from '../../../../../program/module-ids.ts';
+import type { TypeNode } from '../../../../../syntax/types/index.ts';
+import type { CheckerContext } from '../../../../contexts/context.ts';
+import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
+import { anyOf } from '../../../../types/algebra/index.ts';
+import { conditionOf } from '../../../../types/conditions/condition/index.ts';
+import { objectUnsafety } from '../../../../types/traits/object-safety.ts';
+import type { Shape } from '../../../../types/type/conditions/conditions.ts';
+import { parameterType, type TraitBound, type Type } from '../../../../types/type/index.ts';
+import { errorType } from '../../../../types/type/primitives.ts';
+import { traitNameOf } from '../../../../types/type/traits/trait.ts';
+import { noVariables, type Reading, resolveAnyOperand } from './reading.ts';
+import { type ShapeRefusal, shapeTraits } from './shape-traits.ts';
+
+/**
+ * The type `any` followed by `operands` denotes in `module`, their type arguments resolved by
+ * `argumentType`; the error type after a report.
+ */
+export function resolveAnyType(
+  checker: CheckerContext,
+  module: ModuleId,
+  operands: readonly TypeNode[],
+  argumentType: (argument: TypeNode) => Type,
+): Type {
+  const reading: Reading = {
+    checker,
+    module,
+    stage: 'whole',
+    selfOf: parameterType,
+    resolve: argumentType,
+    memberUnion: argumentType,
+    variablesOf: noVariables,
+    reportsEmpty: true,
+  };
+  const declared: TraitBound[] = [];
+  const shapes: { readonly shape: Shape; readonly node: TypeNode }[] = [];
+  for (const node of operands) {
+    // `any` takes no `|`, so its operand is one conjunction; none where its report was made.
+    const [read] = resolveAnyOperand(reading, node).alternatives;
+    if (read === undefined || (read.traits.length === 0 && read.shape === undefined)) {
+      return errorType;
+    }
+    for (const constraint of read.traits) {
+      if (!admitted(checker, module, { declared, constraint, node })) {
+        return errorType;
+      }
+      declared.push(constraint);
+    }
+    if (read.shape !== undefined) {
+      shapes.push({ shape: read.shape, node });
+    }
+  }
+  const converted = convertedConstraints(checker, module, shapes);
+  return converted === undefined
+    ? errorType
+    : anyOf([...declared, ...converted], checker.typeRules);
+}
+
+/** Whether `constraint`, written at `node`, may join `declared`; reported where it may not. */
+function admitted(
+  checker: CheckerContext,
+  module: ModuleId,
+  {
+    declared,
+    constraint,
+    node,
+  }: {
+    readonly declared: readonly TraitBound[];
+    readonly constraint: TraitBound;
+    readonly node: TypeNode;
+  },
+): boolean {
+  const name = traitNameOf(constraint.trait);
+  if (declared.some((each) => each.trait === constraint.trait)) {
+    checker.report(module, checkerDiagnostics.repeatedTrait(node.span, name));
+    return false;
+  }
+  const unsafety = objectUnsafety(checker, constraint);
+  if (unsafety !== undefined) {
+    checker.report(module, checkerDiagnostics.notObjectSafe(node.span, name, unsafety));
+    return false;
+  }
+  return true;
+}
+
+/**
+ * The traits the `shapes` written, met into one, convert to; undefined after a report at the first
+ * of them, naming what refuses.
+ */
+function convertedConstraints(
+  checker: CheckerContext,
+  module: ModuleId,
+  shapes: readonly { readonly shape: Shape; readonly node: TypeNode }[],
+): readonly TraitBound[] | undefined {
+  const [first] = shapes;
+  if (first === undefined) {
+    return [];
+  }
+  const rules = checker.typeRules;
+  const met = conditionOf(
+    shapes.map(({ shape }) => ({ kind: 'shape', shape })),
+    rules,
+  ).alternatives[0]?.shape;
+  const converted = met === undefined ? ({ kind: 'empty' } as const) : shapeTraits(met);
+  if ('kind' in converted) {
+    checker.report(module, refusal(first.node, converted));
+    return undefined;
+  }
+  return converted;
+}
+
+/** The report of a shape `any` refuses, at `node`. */
+function refusal(node: TypeNode, refused: ShapeRefusal) {
+  switch (refused.kind) {
+    case 'entry':
+      return checkerDiagnostics.entryNotConverted(node.span, refused.field);
+    case 'others':
+      return checkerDiagnostics.othersNotConverted(node.span);
+    case 'empty':
+      return checkerDiagnostics.noFieldConverted(node.span);
+    default: {
+      const unhandled: never = refused;
+      return unhandled;
+    }
+  }
+}

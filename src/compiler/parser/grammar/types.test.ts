@@ -29,7 +29,6 @@ const {
   operatorOperands,
   removedBareStruct,
   removedIsCondition,
-  structConstraintAfterAny,
   unclosedBracket,
   unionInsideAny,
 } = parserDiagnostics;
@@ -204,12 +203,12 @@ describe('a list of traits joined by `&`, after `extends` and inside `any(…)` 
     expect(parseAs('type', 'any(A | B)').diagnostics[0]?.message).toContain("'any(A) | any(B)'");
   });
 
-  it.each([
-    ['any struct { a: Int }', 'struct { a: Int }'],
-    ['any(struct { a: Int })', 'struct { a: Int }'],
-  ])('reports the struct constraint in %j once', (text, spanText) => {
-    expect(reported('type', text)).toEqual(reportedOnce(structConstraintAfterAny.code, spanText));
-  });
+  it.each(['any struct { a: Int }', 'any(struct { a: Int })', 'any({ a: Int } & B)'])(
+    'takes the struct type or shape in %j, reporting nothing',
+    (text) => {
+      expect(reported('type', text).codes).toEqual([]);
+    },
+  );
 });
 
 describe('bare `any` and `keyof` (§4.2)', () => {
@@ -329,12 +328,6 @@ describe('braces where a type stands (§8.1)', () => {
     '{ a: struct { [_]: Int } }',
   ])('parse every entry of %j, which only their site rules out', (text) => {
     expect(reported('type', text)).toEqual({ codes: [], spanTexts: [] });
-  });
-
-  it("reports a struct constraint after 'any' once", () => {
-    expect(reported('type', 'any struct { a: Int }')).toEqual(
-      reportedOnce(structConstraintAfterAny.code, 'struct { a: Int }'),
-    );
   });
 });
 

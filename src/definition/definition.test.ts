@@ -48,6 +48,21 @@ describe('a Definition persisted', () => {
     expect(encodeDefinition(read.definition).bytes).toEqual(bytes);
   });
 
+  it('reads back an `any` over a struct type, its traits keyed by their fields', () => {
+    const converted = compiledEncoded(
+      [
+        'struct Point { x: Int, y: Int }',
+        'struct Point3 { x: Int, y: Int, z: Int }',
+        'fn first(p: any(Point)) -> Int: p.x',
+        'live async fn main() -> Int: first(Point3{x: 1, y: 2, z: 3})',
+      ].join('\n'),
+    );
+    const read = readDefinition(converted.bytes);
+    expect(read.definition).toStrictEqual(converted.definition);
+    expect(read.hash).toBe(converted.hash);
+    expect(read.definition.types.map(({ name }) => name)).toContain('any{{ x }<Int>&{ y }<Int>}');
+  });
+
   it('gives the same bytes and hash every time it is written', () => {
     const again = encodeDefinition(compiled);
     expect(again.bytes).toEqual(bytes);
