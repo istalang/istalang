@@ -25,7 +25,6 @@ import { sameItems } from '../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import { withEmptied } from '../../../../foundation/structures/stack.ts';
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
-import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import {
   instantiationsOf,
@@ -64,6 +63,7 @@ import { futuresOf } from '../../types/type/functions/futures.ts';
 import type { TraitBound, Type, VariedDeclaration } from '../../types/type/index.ts';
 import { literalType } from '../../types/type/literals.ts';
 import { errorType, stringType } from '../../types/type/primitives.ts';
+import { isTrait, type Trait } from '../../types/type/traits/trait.ts';
 import { knownKeys, type TypeRules } from '../../types/type/type-rules.ts';
 import type { Variance } from '../../types/type/variance-lattice.ts';
 import {
@@ -88,7 +88,7 @@ interface Sought {
 /** A type, and a trait whose instantiations it may meet are proposed. */
 interface Proposing {
   readonly type: Type;
-  readonly trait: TraitDeclaration;
+  readonly trait: Trait;
 }
 
 /** The type rules and the fitting of `checker`'s program. */
@@ -350,7 +350,7 @@ function partsOf(
   if (declaration.kind === 'TypeAliasDeclaration') {
     return [given(checker.aliasedType(declaration))];
   }
-  if (declaration.kind === 'TraitDeclaration') {
+  if (isTrait(declaration)) {
     return checker.traitRecordOf(declaration).requirements.flatMap((requirement): HeldPart[] => {
       switch (requirement.kind) {
         case 'function': {

@@ -37,6 +37,7 @@ import type { AnyType, Type } from '../../checker/types/type/index.ts';
 import { soleConstraint } from '../../checker/types/type/index.ts';
 import { isLiteralOrNone } from '../../checker/types/type/literals.ts';
 import { isPrimitive } from '../../checker/types/type/primitives.ts';
+import { traitModuleOf, traitOriginOf } from '../../checker/types/type/traits/trait.ts';
 import {
   closeWitness,
   type Dispatch,
@@ -133,7 +134,7 @@ export function anyConversionEntry(
   if (first === undefined) {
     unreachable('An any type takes at least one trait.');
   }
-  const { span } = first.trait.name;
+  const { span } = traitOriginOf(first.trait).name;
   const code = new SynthesizedCode(lowering, span, {
     parameters: [tables.types.reference(from)],
     result: tables.types.reference(to),
@@ -153,7 +154,7 @@ export function anyConversionEntry(
     code.return(convertedIntoAny(code, { value: held, from: type, to }, span));
   });
   const name = `${tableKey(checker, from)} as ${tableKey(checker, to)}`;
-  return code.entry(tables.headerAt(name, checker.moduleOf(first.trait), span));
+  return code.entry(tables.headerAt(name, traitModuleOf(checker, first.trait), span));
 }
 
 /**
@@ -186,7 +187,7 @@ export function anyFieldEntry(
     code.return(readMetField(code, { value: member, name, result }, meeting, code.span));
   });
   const entryName = `${tableKey(checker, on)}.${name}`;
-  return code.entry(tables.headerAt(entryName, checker.moduleOf(trait), span));
+  return code.entry(tables.headerAt(entryName, traitModuleOf(checker, trait), span));
 }
 
 /**

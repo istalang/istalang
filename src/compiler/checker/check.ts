@@ -49,7 +49,7 @@ import type {
   NominalType,
   Type,
 } from './types/type/index.ts';
-import type { GetterRequirement } from './types/type/trait-record.ts';
+import type { GetterRequirement } from './types/type/traits/trait-record.ts';
 import type { TypeRules } from './types/type/type-rules.ts';
 import { type CheckerOptions, ProgramChecker } from './wiring/program/program-checker.ts';
 

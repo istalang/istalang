@@ -37,6 +37,7 @@ import { substitute } from '../../types/parts/substitution.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
+import { traitNameOf } from '../../types/type/traits/trait.ts';
 import type { CallArgument, Inapplicability } from '../choosing/binding/call-arguments.ts';
 import type { Candidate } from '../choosing/candidates.ts';
 import {
@@ -311,8 +312,8 @@ function ambiguity(
     const list = argumentListText(request.arguments);
     return checkerDiagnostics.ambiguousCall(request.span, request.name, list);
   }
-  const traits = origins.map(
-    ({ through, on }) => traitMetBy(through, on, checker.typeRules).trait.name.text,
+  const traits = origins.map(({ through, on }) =>
+    traitNameOf(traitMetBy(through, on, checker.typeRules).trait),
   );
   return checkerDiagnostics.severalTraits(request.span, request.name, typeText(first.on), traits);
 }

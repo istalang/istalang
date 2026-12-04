@@ -34,15 +34,16 @@ import {
 import { implies } from '../../conditions/implication.ts';
 import { entryOf, guaranteedBy, isMistaken } from '../../conditions/reading/guarantees.ts';
 import { sameConstraint, sameNormalForm } from '../../identity/identity.ts';
-import { constraintOn, substituteConstraint } from '../../parts/substitution.ts';
+import { constraintOn } from '../../parts/substitution.ts';
 import { isOpaque } from '../../type/computed-types.ts';
 import type { Condition, ConditionStage, Shape } from '../../type/conditions/conditions.ts';
 import type { TraitBound, Type, TypeParameterType, VariableType } from '../../type/index.ts';
-import { parameterType, standingTypeParameterOf } from '../../type/index.ts';
+import { standingTypeParameterOf } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
+import { isTrait } from '../../type/traits/trait.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import { askGuaranteed, type Guaranteed } from '../../type/value-guarantees.ts';
-import { constraintSubstitution } from '../constraints/index.ts';
+import { constraintSubstitution, selfBoundOf } from '../constraints/index.ts';
 import { withKindBounds } from '../derived/kind-bounds.ts';
 import { mappedFields } from '../fields/mapped-fields.ts';
 import { keyMembers, keyName } from '../fields/struct-keys.ts';
@@ -321,15 +322,9 @@ function requirementsDeclaring(
  * The constraints `of` meets, as its associated types are found: inside a trait, `Self` meets it.
  */
 function constraintsDeclaring(checker: CheckerContext, of: Type): readonly TraitBound[] {
-  return of.kind === 'parameter' && of.declaration.kind === 'TraitDeclaration'
-    ? [selfConstraint(of.declaration)]
+  return of.kind === 'parameter' && isTrait(of.declaration)
+    ? [selfBoundOf(of.declaration)]
     : knownTraitsOf(checker, of);
-}
-
-/** A trait as its own `Self` meets it: with its own type parameters as its arguments. */
-function selfConstraint(trait: TraitBound['trait']): TraitBound {
-  const parameters = trait.typeParameters.filter((each) => each.kind === 'TypeBinder');
-  return { trait, arguments: parameters.map(parameterType) };
 }
 
 /** The condition every requirement of `type` states, as `type` meets them all. */
@@ -369,9 +364,7 @@ function onSubject(condition: Condition, self: Type, rules: TypeRules): Conditio
     condition,
     (conjunction) => ({
       ...conjunction,
-      traits: conjunction.traits.map((trait) =>
-        substituteConstraint(trait, new Map([[trait.trait, self]]), rules),
-      ),
+      traits: conjunction.traits.map((trait) => constraintOn(trait, self, rules)),
     }),
     rules,
   );

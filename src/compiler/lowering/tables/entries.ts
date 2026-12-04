@@ -16,7 +16,7 @@
 
 import type { FunctionInstance } from '../../checker/surface/calls/witness-closing.ts';
 import type { AnyType, Type } from '../../checker/types/type/index.ts';
-import type { GetterRequirement } from '../../checker/types/type/trait-record.ts';
+import type { GetterRequirement } from '../../checker/types/type/traits/trait-record.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type {
   ConstantDeclaration,

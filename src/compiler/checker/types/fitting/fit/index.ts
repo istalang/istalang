@@ -40,7 +40,6 @@
  */
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
-import type { TraitDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import { concerning } from '../../../contexts/diagnostic-about.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
@@ -58,6 +57,7 @@ import type { Futures } from '../../type/functions/futures.ts';
 import type { AnyType, TraitBound, Type, UnionType } from '../../type/index.ts';
 import { membersOf } from '../../type/index.ts';
 import { isPrimitive } from '../../type/primitives.ts';
+import type { Trait } from '../../type/traits/trait.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import { fitsAsIs, isValueOf, layoutDecided, standsAsIs } from '../as-is.ts';
 import type { MetInstantiation, ProposedInstantiation } from '../met-instantiation.ts';
@@ -110,10 +110,7 @@ export interface Fitting extends TypeRules, Futures, NumericRules {
    * sought (§8.2): what inference relates a value through where an `any` type is expected, those
    * of a type holding variables judged once they are known.
    */
-  readonly proposedInstantiations: (
-    found: Type,
-    trait: TraitDeclaration,
-  ) => readonly ProposedInstantiation[];
+  readonly proposedInstantiations: (found: Type, trait: Trait) => readonly ProposedInstantiation[];
   /** The package each module's copy is a copy of, which a misfit's message names (§13.2). */
   readonly packageOf: PackagesOf;
 }

@@ -10,12 +10,12 @@ import {
   wellKnown,
 } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { Checker } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { unfolded } from './computed-types.ts';
 import type { NominalType, Type } from './index.ts';
 import { errorType } from './primitives.ts';
+import type { Trait } from './traits/trait.ts';
 
 /**
  * The type arguments of `type` when it is the well-known `declaration`, such as `[T]` for an
@@ -80,7 +80,7 @@ export function arrayElement(
 /** Whether `trait` is the well-known trait `declaration` names. */
 export function isWellKnownTrait(
   checker: CheckerContext,
-  trait: TraitDeclaration,
+  trait: Trait,
   declaration: WellKnownDeclaration,
 ): boolean {
   const entity = checker.wellKnownEntity(declaration);

@@ -43,6 +43,7 @@ import { type Answer, answerFor, mustHold, pendingAnswer } from '../../types/typ
 import type { AnyType, FunctionType, TraitBound, Type } from '../../types/type/index.ts';
 import { soleConstraint } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/literals.ts';
+import { traitNameOf } from '../../types/type/traits/trait.ts';
 import { memberConstraint } from './met-instantiations/index.ts';
 import { witnessesFor } from './witnesses/root-goals.ts';
 
@@ -64,7 +65,7 @@ export function traitObjectsOf(checker: CheckerContext): TraitObjects {
       witness: () =>
         memberWitnesses(through, member)?.[position] ??
         unreachable(
-          `${typeText(member)} meets ${trait.name.text} without its field '${getter.name}'.`,
+          `${typeText(member)} meets ${traitNameOf(trait)} without its field '${getter.name}'.`,
         ),
       types: converting(memberConstraints(checker, { through, member }), (each) =>
         getterResultFor(checker, each, getter, member),

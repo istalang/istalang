@@ -22,8 +22,8 @@ import { substitute } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import type { TraitBound, Type } from '../type/index.ts';
 import { parameterType } from '../type/index.ts';
-import { constraintSubstitution, requiredFunctions } from './constraints/index.ts';
-import { getterResultFor, requirementsOf } from './trait-record.ts';
+import { constraintSubstitution } from './constraints/index.ts';
+import { getterResultFor, requiredFunctionsOf, requirementsOf } from './trait-record.ts';
 
 /**
  * Why `constraint`, written with its trait's own `Self` (as after `any`), can't be met through
@@ -49,7 +49,7 @@ export function objectUnsafety(
     },
     mentionsSelf: (type) => mentionsSelf(substitute(type, substitution, checker.typeRules)),
   };
-  for (const required of requiredFunctions(trait)) {
+  for (const required of requiredFunctionsOf(checker, trait)) {
     const unsafe = functionUnsafety(checker, required, reading);
     if (unsafe !== undefined) {
       return `'${required.name.text}' ${unsafe}`;

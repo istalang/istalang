@@ -27,11 +27,8 @@ import { equivalent } from '../../../types/algebra/questions.ts';
 import { memberHolding } from '../../../types/identity/identity.ts';
 import { isMarkVariable, isSimpleMark } from '../../../types/marks/marks.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
-import {
-  constraintSubstitution,
-  requiredFunctions,
-} from '../../../types/traits/constraints/index.ts';
-import { getterResultFor } from '../../../types/traits/trait-record.ts';
+import { constraintSubstitution } from '../../../types/traits/constraints/index.ts';
+import { getterResultFor, requiredFunctionsOf } from '../../../types/traits/trait-record.ts';
 import { mustHold } from '../../../types/type/answers.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
 import type { TraitBound, Type, UnionType } from '../../../types/type/index.ts';
@@ -64,7 +61,7 @@ export function declaresWitness(
 ): boolean {
   const substitution = constraintSubstitution(constraint, type);
   const goals = rootGoalsAt(searchSite(checker));
-  return requiredFunctions(constraint.trait).some((declaration) => {
+  return requiredFunctionsOf(checker, constraint.trait).some((declaration) => {
     const required = signatureOf(checker, declaration, substitution);
     return chooseWitness(checker, type, required, goals).kind !== 'none';
   });

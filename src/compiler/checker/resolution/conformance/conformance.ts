@@ -228,7 +228,11 @@ export function conform(
   }
   const meetingAny = meetingEveryBoundAt(site, type);
   if (meetingAny !== undefined) {
-    return throughRequirements(meeting, constraintRequirements(meetingAny, constraint), search);
+    return throughRequirements(
+      meeting,
+      constraintRequirements(site.checker, meetingAny, constraint),
+      search,
+    );
   }
   const { checker } = site;
   const never = isPrimitive(type, 'Never');

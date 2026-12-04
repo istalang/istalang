@@ -7,7 +7,6 @@
  */
 
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
-import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import {
   type RecursiveGraph,
   type RecursiveType,
@@ -16,6 +15,7 @@ import {
 import { type FormVariance, formPositions, type StructuralForm } from '../type/form-variance.ts';
 import type { AwaitedType } from '../type/functions/futures.ts';
 import type { NominalDeclaration, Type, TypeParameterType } from '../type/index.ts';
+import type { Trait } from '../type/traits/trait.ts';
 import { typeChildren } from '../type/type-children.ts';
 import type { Variance } from '../type/variance-lattice.ts';
 import { composed, flipped, joined, type Usage } from '../type/variance-lattice.ts';
@@ -24,14 +24,14 @@ import { composed, flipped, joined, type Usage } from '../type/variance-lattice.
 export class UsageWalk {
   readonly usages: Usage[];
   readonly #parameters: readonly TypeBinder[];
-  readonly #variancesOf: (declaration: NominalDeclaration | TraitDeclaration) => readonly Usage[];
+  readonly #variancesOf: (declaration: NominalDeclaration | Trait) => readonly Usage[];
   readonly #awaitedOf: (type: Type) => AwaitedType | undefined;
   /** Each node of a recursive type is walked once per position it is met at. */
   readonly #walked = new Map<RecursiveGraph, Set<string>>();
 
   constructor(
     parameters: readonly TypeBinder[],
-    variancesOf: (declaration: NominalDeclaration | TraitDeclaration) => readonly Usage[],
+    variancesOf: (declaration: NominalDeclaration | Trait) => readonly Usage[],
     awaitedOf: (type: Type) => AwaitedType | undefined,
   ) {
     this.#parameters = parameters;
@@ -78,11 +78,7 @@ export class UsageWalk {
   }
 
   /** The type arguments `given` to `declaration`, met where its variance puts each. */
-  #arguments(
-    declaration: NominalDeclaration | TraitDeclaration,
-    given: readonly Type[],
-    at: Variance,
-  ): void {
+  #arguments(declaration: NominalDeclaration | Trait, given: readonly Type[], at: Variance): void {
     const inner = this.#variancesOf(declaration);
     given.forEach((argument, index) => {
       const position = composed(at, inner[index] ?? 'invariant');

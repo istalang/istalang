@@ -20,13 +20,17 @@ import type { RequiredField } from '../../../surface/fields/checked-field.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { shortfallText } from '../../../types/text/condition-text.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { requiredFunctions } from '../../../types/traits/constraints/index.ts';
 import { fieldOf } from '../../../types/traits/fields/field-reads.ts';
-import { getterResultFor, witnessedRequirements } from '../../../types/traits/trait-record.ts';
+import {
+  getterResultFor,
+  requiredFunctionsOf,
+  witnessedRequirements,
+} from '../../../types/traits/trait-record.ts';
 import type { Shortfall } from '../../../types/type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { isPrimitive } from '../../../types/type/primitives.ts';
-import type { GetterRequirement } from '../../../types/type/trait-record.ts';
+import { traitNameOf, traitOriginOf } from '../../../types/type/traits/trait.ts';
+import type { GetterRequirement } from '../../../types/type/traits/trait-record.ts';
 import { shortfallWording } from '../shortfalls/index.ts';
 import {
   endlessAt,
@@ -53,7 +57,12 @@ export function meetingKey({ site, type, constraint, onValues }: Meeting): strin
 
 /** `declaration`, a function `meeting`'s trait requires, with its position among them. */
 export function requiredOf(meeting: Meeting, declaration: FunctionDeclaration) {
-  return { declaration, member: requiredFunctions(meeting.constraint.trait).indexOf(declaration) };
+  return {
+    declaration,
+    member: requiredFunctionsOf(meeting.site.checker, meeting.constraint.trait).indexOf(
+      declaration,
+    ),
+  };
 }
 
 /**
@@ -65,8 +74,8 @@ export function lacks(meeting: Meeting, search: Search, missing: Shortfall): Fai
   if (endlessIn(missing) !== undefined) {
     return endlessAt(site, search, type, constraint);
   }
-  const trait = constraint.trait.name.text;
-  const subject = subjectOf(constraint.trait, constraint.arguments, type);
+  const trait = traitNameOf(constraint.trait);
+  const subject = subjectOf(traitOriginOf(constraint.trait), constraint.arguments, type);
   const needs = shortfallText(missing, shortfallWording(site.checker), type);
   site.report((at) =>
     concerning(checkerDiagnostics.notConforming(at, typeText(type), trait, needs), { subject }),

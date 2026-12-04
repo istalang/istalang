@@ -57,7 +57,6 @@ import type {
 import type {
   AliasDeclaration,
   EnumDeclaration,
-  TraitDeclaration,
   TypeAliasDeclaration,
 } from '../../../syntax/declarations/type-declarations.ts';
 import type { FieldHeader } from '../../../syntax/expressions/collections.ts';
@@ -77,6 +76,7 @@ import type {
 } from './computed-types.ts';
 import type { Condition } from './conditions/conditions.ts';
 import { inFieldOrder } from './fields/field-order.ts';
+import type { Trait } from './traits/trait.ts';
 
 /** What every type carries beside its kind: the alias it was written through, if any. */
 export interface WrittenThrough {
@@ -96,7 +96,7 @@ export type NominalEntity = TypeEntity & { readonly declaration: NominalDeclarat
 
 /** A trait a type must meet, with its type arguments; `Self` stands for the type meeting it. */
 export interface TraitBound {
-  readonly trait: TraitDeclaration;
+  readonly trait: Trait;
   readonly arguments: readonly Type[];
 }
 
@@ -259,7 +259,7 @@ export type PackType = TypeParameterType | VariableType | ErrorType;
  */
 export type ParameterKey =
   | TypeBinder
-  | TraitDeclaration
+  | Trait
   | FieldHeader
   | RestPattern
   | TypeAliasDeclaration
@@ -506,4 +506,4 @@ export function membersOf(type: Type): readonly Type[] {
 }
 
 /** A declaration whose type parameters have a variance. */
-export type VariedDeclaration = NominalDeclaration | TypeAliasDeclaration | TraitDeclaration;
+export type VariedDeclaration = NominalDeclaration | TypeAliasDeclaration | Trait;

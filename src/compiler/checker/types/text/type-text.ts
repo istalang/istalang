@@ -43,6 +43,7 @@ import {
 } from '../type/index.ts';
 import { literalText } from '../type/literals.ts';
 import { isPrimitive } from '../type/primitives.ts';
+import { traitNameOf } from '../type/traits/trait.ts';
 import { holdsRecursion } from '../type/type-children.ts';
 import { type PackagesOf, type SharedNameReading, sharedNameReadings } from './shared-names.ts';
 
@@ -291,7 +292,7 @@ export function constraintText({ trait, arguments: typeArguments }: TraitBound):
   while (written > 0 && isOwnSelf(typeArguments[written - 1])) {
     written -= 1;
   }
-  return parameterizedText(trait.name.text, typeArguments.slice(0, written));
+  return parameterizedText(traitNameOf(trait), typeArguments.slice(0, written));
 }
 
 function nominalTypeText(type: NominalType): string {

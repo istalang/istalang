@@ -16,7 +16,7 @@ import type { Expression } from '../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../syntax/expressions/index.ts';
 import type { Checker } from '../../check.ts';
 import type { FieldMember, TraitBound, Type } from '../../types/type/index.ts';
-import type { GetterRequirement } from '../../types/type/trait-record.ts';
+import type { GetterRequirement } from '../../types/type/traits/trait-record.ts';
 import { askLaidOut } from '../../types/type/value-guarantees.ts';
 import { fieldsSharedBy, type VariantFieldAt } from './named-variants.ts';
 

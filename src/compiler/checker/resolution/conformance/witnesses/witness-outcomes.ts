@@ -25,11 +25,12 @@ import type { UseSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { ResolvedCall, Witness } from '../../../surface/calls/resolved-call.ts';
 import { shapeKeyedBy } from '../../../types/conditions/condition/keys.ts';
-import type { TypeKeys } from '../../../types/identity/type-keys.ts';
+import { boundKeyOf, type TypeKeys } from '../../../types/identity/type-keys.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Shape } from '../../../types/type/conditions/conditions.ts';
 import type { EndlessSearch, Shortfall } from '../../../types/type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
+import { traitNameOf } from '../../../types/type/traits/trait.ts';
 import type { Asking } from '../../meets/matching.ts';
 
 /** How deeply witness searches nest before one counts as endless. */
@@ -270,7 +271,7 @@ export function endlessAt(
   constraint: TraitBound,
 ): Failure {
   if (search.depth === 0) {
-    const trait = constraint.trait.name.text;
+    const trait = traitNameOf(constraint.trait);
     site.report((at) => checkerDiagnostics.endlessConformance(at, typeText(type), trait));
   }
   return 'endless';
@@ -305,19 +306,9 @@ export function goalKey(
   goal: TraitBound | Shape,
   key: (type: Type) => string = (each) => keys.typeKey(each),
 ): string {
-  const goalKeys = { identityOf: keys.identityOf, key };
-  const goalText = 'trait' in goal ? constraintKey(goalKeys, goal) : shapeKeyedBy(goal, key);
+  const goalText =
+    'trait' in goal ? boundKeyOf(goal, keys.identityOf, key) : shapeKeyedBy(goal, key);
   return `${key(type)}:${goalText}`;
-}
-
-/** How a goal's parts are keyed: identities, and types by `key`. */
-interface GoalKeys {
-  readonly identityOf: (object: object) => number;
-  readonly key: (type: Type) => string;
-}
-
-function constraintKey(keys: GoalKeys, { trait, arguments: args }: TraitBound): string {
-  return `${keys.identityOf(trait)}<${args.map(keys.key).join(',')}>`;
 }
 
 /**

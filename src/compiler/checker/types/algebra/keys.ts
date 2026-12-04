@@ -22,6 +22,7 @@ import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import { type IdentitySpelling, typeKeys } from '../identity/type-keys.ts';
 import type { ParameterKey, Type, Variable } from '../type/index.ts';
+import { traitNameOf } from '../type/traits/trait.ts';
 import { typeChildren } from '../type/type-children.ts';
 
 /** The key of the question whether `pos` without `neg` is empty. */
@@ -40,7 +41,7 @@ function sortedKeys(types: readonly Type[]): readonly string[] {
  */
 const namedIdentities: IdentitySpelling = {
   entity: (entity) => `${entity.module}.${entity.declaration.name.text}`,
-  trait: (trait) => placed(trait.name.text, trait),
+  trait: (trait) => placed(traitNameOf(trait), trait),
   parameter: (type, key) => `'${parameterName(type.declaration)}${memberOfText(type, key)}`,
   variable: (type, key) => `?${variableName(type.variable)}${memberOfText(type, key)}`,
   unreduced: (type, key) => `${type.kind}(${typeChildren(type).map(key).join(',')})`,

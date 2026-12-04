@@ -20,9 +20,7 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { NamedFunction } from '../../../binder/bindings.ts';
 import { directFunction } from '../../../binder/function-names.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
-import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { Failure } from '../../contexts/goals.ts';
 import type { MembersRequirement } from '../../surface/calls/call-requirements.ts';
@@ -30,16 +28,14 @@ import type { Witness } from '../../surface/calls/resolved-call.ts';
 import { anyOf } from '../../types/algebra/index.ts';
 import { equivalent } from '../../types/algebra/questions.ts';
 import { constraintOn, substitute, traitAsAny } from '../../types/parts/substitution.ts';
-import {
-  constraintSubstitution,
-  type Requirement,
-  requiredFunctions,
-} from '../../types/traits/constraints/index.ts';
+import { constraintSubstitution, type Requirement } from '../../types/traits/constraints/index.ts';
 import { objectUnsafety } from '../../types/traits/object-safety.ts';
+import { requiredFunctionsOf } from '../../types/traits/trait-record.ts';
 import { mustHold } from '../../types/type/answers.ts';
 import type { Shortfall } from '../../types/type/conditions/shortfalls.ts';
 import type { AnyType, ParameterKey, TraitBound, Type, UnionType } from '../../types/type/index.ts';
 import { parameterType } from '../../types/type/index.ts';
+import { type Trait, traitParametersOf } from '../../types/type/traits/trait.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { defaultArgument } from '../../types/written/type-arguments.ts';
 import { type Meeting, requiredOf } from './witnesses/meetings.ts';
@@ -155,12 +151,12 @@ export function membersRequirementOf(candidate: {
 export function traitCallsOn(
   checker: CheckerContext,
   union: UnionType,
-  trait: TraitDeclaration,
+  trait: Trait,
   named: (name: string) => boolean,
 ): readonly MembersCall[] {
   const { written, inferred } = traitAsCalled(checker, trait);
   const through = anyOf([written], checker.typeRules);
-  return requiredFunctions(trait).flatMap((declaration, member) =>
+  return requiredFunctionsOf(checker, trait).flatMap((declaration, member) =>
     named(declaration.name.text) && takesSelfFirst(checker, written, declaration)
       ? [membersCall(checker.typeRules, union, through, { declaration, member, inferred })]
       : [],
@@ -173,12 +169,12 @@ export function traitCallsOn(
  */
 function traitAsCalled(
   checker: CheckerContext,
-  trait: TraitDeclaration,
+  trait: Trait,
 ): { readonly written: TraitBound; readonly inferred: readonly TypeBinder[] } {
   const substitution = new Map<ParameterKey, Type>([[trait, parameterType(trait)]]);
   const typeArguments: Type[] = [];
   const inferred: TypeBinder[] = [];
-  for (const parameter of typeParametersOf(trait.typeParameters)) {
+  for (const parameter of traitParametersOf(trait)) {
     if (parameter.defaultType === undefined) {
       inferred.push(parameter);
     }

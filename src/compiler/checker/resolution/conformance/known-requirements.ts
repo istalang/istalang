@@ -13,11 +13,8 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { CheckerContext } from '../../contexts/context.ts';
 import { traitAsAny } from '../../types/parts/substitution.ts';
 import { knownTraitsOf } from '../../types/traits/conditions/known.ts';
-import {
-  constraintSubstitution,
-  type Requirement,
-  requiredFunctions,
-} from '../../types/traits/constraints/index.ts';
+import { constraintSubstitution, type Requirement } from '../../types/traits/constraints/index.ts';
+import { requiredFunctionsOf } from '../../types/traits/trait-record.ts';
 import type { ComputedType } from '../../types/type/computed-types.ts';
 import {
   type AnyType,
@@ -40,7 +37,7 @@ export function requirementsOn(
   const type = on.kind === 'TypeBinder' ? parameterType(on) : on;
   return knownTraitsOf(checker, type).flatMap((constraint) => {
     if (on.kind !== 'TypeBinder' && on.kind !== 'any' && on.kind !== 'meet') {
-      return requiredFunctions(constraint.trait).map((declaration, member) =>
+      return requiredFunctionsOf(checker, constraint.trait).map((declaration, member) =>
         computedRequirement(constraint, on, { declaration, member }),
       );
     }
@@ -48,24 +45,25 @@ export function requirementsOn(
       // A meet's instance may meet the trait only through its variance, as a union's member may,
       // so its call converts as theirs does (§8.2, §8.3).
       const substitution = constraintSubstitution(constraint, type);
-      return requiredFunctions(constraint.trait).map((declaration, member) => ({
+      return requiredFunctionsOf(checker, constraint.trait).map((declaration, member) => ({
         declaration,
         substitution,
         origin: { kind: 'members', on, through: traitAsAny(constraint, type), member } as const,
       }));
     }
-    return constraintRequirements(on, constraint);
+    return constraintRequirements(checker, on, constraint);
   });
 }
 
 /** The functions `constraint` requires of `on`, a type parameter or an `any` type it bounds. */
 export function constraintRequirements(
+  checker: Pick<CheckerContext, 'traitRecordOf'>,
   on: TypeBinder | AnyType,
   constraint: TraitBound,
 ): readonly Requirement[] {
   const type = on.kind === 'TypeBinder' ? parameterType(on) : on;
   const substitution = constraintSubstitution(constraint, type);
-  return requiredFunctions(constraint.trait).map((declaration, member) => ({
+  return requiredFunctionsOf(checker, constraint.trait).map((declaration, member) => ({
     declaration,
     substitution,
     origin: { kind: 'constraint', on, constraint, member } as const,
