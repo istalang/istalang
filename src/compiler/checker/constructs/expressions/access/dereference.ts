@@ -16,11 +16,11 @@ import { chainStepOf } from '../../../../syntax/expressions/access/chains.ts';
 import type { Dereference } from '../../../../syntax/expressions/access/index.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { closedOf } from '../../../types/properties/closed-types.ts';
 import { valuesBehind } from '../../../types/properties/handles.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { closedOf } from '../../narrowing/closed-types.ts';
 import { stoppedOperation } from '../stopped-operations.ts';
 import { insideOptional } from './inside-optional.ts';
 
