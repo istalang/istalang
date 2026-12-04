@@ -8,6 +8,9 @@
  *   (constructs/patterns/exhaustiveness/exhaustiveness.ts). A comparison other than `==` against a
  *   literal or variant acts as a guard there (§11.3). A case no value can reach, given the cases
  *   before it, is warned of.
+ * - Cases that cover what an open subject is `within` but leave the subject uncovered report 5880,
+ *   suggesting it be declared `in` (proposal 22, Rule 6): cases over each member are written for
+ *   a subject that is one member, which only `in` declares.
  * - A case whose pattern its subject's type can't hold, as a field loop's value or key in another
  *   field's pass (§11.2), never matches (`cantMatch`, §11.3): it is warned of, and its guard and body
  *   are neither checked nor lowered.
@@ -32,8 +35,7 @@ import { openTypeBoundOf } from '../../../types/conditions/reading/open-bounds.t
 import { typeText } from '../../../types/text/type-text.ts';
 import { keyOwnerOfValue, recordPatternKeys } from '../../../types/traits/fields/struct-keys.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
-import { membersOf, type Type } from '../../../types/type/index.ts';
-import { isLiteralLike } from '../../../types/type/literals.ts';
+import type { Type } from '../../../types/type/index.ts';
 import { boolType, isPrimitive, neverType } from '../../../types/type/primitives.ts';
 import { meetVariants, normalizedKnown } from '../../narrowing/variants.ts';
 import { analyzedCases } from '../../patterns/exhaustiveness/outside-values.ts';
@@ -235,7 +237,7 @@ function reportCoverage(
   const { missing, unreachable, ruledOut } = analyzedCases(checker, subject, cases, possible);
   if (missing.length > 0 && !refused) {
     const { span } = node.subject;
-    const union = literalUnionCovered(context, subject, cases);
+    const union = boundCovered(context, subject, cases);
     context.report(
       union === undefined
         ? checkerDiagnostics.nonExhaustiveMatch(
@@ -261,19 +263,17 @@ function reportCoverage(
 }
 
 /**
- * The union of literals `subject` is within, where `cases` cover each of its members: literal
- * cases over a `within` parameter are exhaustive only were it written `in` (Rule 6); else undefined.
+ * The type an open `subject` is within, where `cases` cover it: cases covering a `within` bound,
+ * literals or not, are exhaustive only were the subject declared `in` it (Rule 6); else undefined.
  */
-function literalUnionCovered(
+function boundCovered(
   context: BodyContext,
   subject: Type,
   cases: readonly CoveringCase[],
 ): Type | undefined {
   const { checker } = context;
   const union = openTypeBoundOf(subject, checker.typeRules);
-  return union !== undefined &&
-    membersOf(union).every(isLiteralLike) &&
-    analyzedCases(checker, union, cases).missing.length === 0
+  return union !== undefined && analyzedCases(checker, union, cases).missing.length === 0
     ? union
     : undefined;
 }

@@ -93,7 +93,7 @@ export const conditionTemplates = {
   withinMatched: {
     code: 5880,
     message: (name: string, union: string) =>
-      `'${name}' is some type within ${union}, a union of its members or one, so literal cases are exhaustive over it only as '${name} in ${union}', one member: write that, or end with 'case _' (§8.1).`,
+      `'${name}' is some type within ${union}, a union of its members or one, so cases covering ${union} are exhaustive over it only where it is declared 'in ${union}', one member: declare it so, or end with 'case _' (§8.1).`,
   },
   unionForMember: {
     code: 5891,

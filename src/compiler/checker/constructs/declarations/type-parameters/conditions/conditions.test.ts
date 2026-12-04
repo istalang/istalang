@@ -285,6 +285,21 @@ describe('`within` and `in` mistaken for each other (Rule 6)', () => {
     expect(codesOf('fn d<S in Status>(s: S) -> Int:', ...cases)).toEqual([]);
   });
 
+  it.each([
+    ['an optional union', 'fn d<S: Status?>(s: S) -> Int:', ['"draft"', '"sent"', 'none']],
+    ['`Bool`', 'fn d<S: Bool>(s: S) -> Int:', ['true', 'false']],
+    ['an entry', 'fn d<T: { s: Status }>(t: T) -> Int:', ['"draft"', '"sent"'], 't.s'],
+    [
+      'an associated type',
+      'trait HasK:\n  type K: Status\n  fn k(self: Self) -> Self.K\nfn d<T: HasK>(t: T) -> Int:',
+      ['"draft"', '"sent"'],
+      't.k()',
+    ],
+  ])('suggests `in` for %s whose bound the cases cover', (_kind, head, values, subject = 's') => {
+    const cases = values.map((value, index) => `    case ${value}: ${index}`);
+    expect(codesOf(head, `  match ${subject}:`, ...cases)).toEqual([withinMatched.code]);
+  });
+
   it('leaves a `within` parameter’s literal `match` ending with `case _`, or missing a member, as it was', () => {
     const head = ['fn d<S: Status>(s: S) -> Int:', '  match s:', '    case "draft": 1'];
     expect(codesOf(...head, '    case _: 2')).toEqual([]);
