@@ -12,30 +12,20 @@
  *   candidates' bounds asks its own (conformance.ts `candidateBoundGoals`).
  * - A probe whose inference left parameters open judges only a parameter whose bounds mention none
  *   of them (`boundParameters`); the call's own instantiation judges the rest once they are given.
- * - A trait bound gives a member parameter none of its trait's requirements mentions a union of
- *   members too, meaning any of them (proposal 21 Rule 14.2): no call through the trait reads which
- *   member it is, so `DataKind<"live" | "simple">` bounds a kind to either. Each member is judged
- *   as the one member it may be (`givenMembers`). One a requirement mentions takes one member, or a
- *   call through the trait would have no one type.
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import {
-  type GenericDeclaration,
-  type TypeBinder,
-  typeParametersOf,
-} from '../../../syntax/declarations/binders.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { type Failure, isFailure } from '../../contexts/goals.ts';
 import { meetingEveryBoundAt, searchSite } from '../../contexts/use-site.ts';
 import type { Witness } from '../../surface/calls/resolved-call.ts';
-import { substituteCondition } from '../../types/conditions/condition/index.ts';
 import { meetOf } from '../../types/algebra/index.ts';
 import { isEmpty } from '../../types/algebra/questions.ts';
+import { substituteCondition } from '../../types/conditions/condition/index.ts';
 import {
   guaranteedBy,
   holdingTypeOf,
-  memberUnionOf,
   typesNamedBy,
 } from '../../types/conditions/reading/guarantees.ts';
 import { reportNotOneMember } from '../../types/fitting/member-arguments.ts';
@@ -44,11 +34,9 @@ import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import { constraintOn, type Substitution } from '../../types/parts/substitution.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { conditionText } from '../../types/text/condition-text.ts';
-import { requirementType } from '../../types/traits/constraints/index.ts';
 import { budgetReadingOf, mustHold } from '../../types/type/answers.ts';
 import type { Condition } from '../../types/type/conditions/conditions.ts';
-import { membersOf, type OpenKey, type TraitBound, type Type } from '../../types/type/index.ts';
-import { isTrait, type Trait } from '../../types/type/traits/trait.ts';
+import type { OpenKey, TraitBound, Type } from '../../types/type/index.ts';
 import { meets } from '../meets/index.ts';
 import { reportUnmetCondition } from './shortfalls/index.ts';
 import { type ArgumentGoals, rootGoalsAt } from './witnesses/root-goals.ts';
@@ -146,47 +134,6 @@ function sharesSomeType(checker: CheckerContext, parameter: Type, condition: Con
       asked === undefined ||
       !mustHold(isEmpty(meetOf(own, asked, rules), rules), budgetReadingOf(rules))
     );
-  });
-}
-
-/**
- * What `argument`, given `parameter` of `declaration`, stands for, each judged against its bounds:
- * each member of a union a trait's member parameter none of its requirements mentions takes, else
- * `argument` itself.
- */
-export function givenMembers(
-  checker: CheckerContext,
-  declaration: GenericDeclaration,
-  parameter: TypeBinder,
-  argument: Type,
-): readonly Type[] {
-  const takesUnion =
-    isTrait(declaration) &&
-    memberUnionOf(checker.conditionOf(parameter)) !== undefined &&
-    !requirementsMention(checker, declaration, parameter);
-  return takesUnion ? membersOf(argument) : [argument];
-}
-
-/** Whether a requirement of `trait`, a function, a field or an associated type, mentions `key`. */
-function requirementsMention(checker: CheckerContext, trait: Trait, key: TypeBinder): boolean {
-  return checker.traitRecordOf(trait).requirements.some((requirement) => {
-    switch (requirement.kind) {
-      case 'function':
-        return [
-          ...openKeysIn(requirementType(checker, requirement.declaration)),
-          ...typeParametersOf(requirement.declaration.typeParameters).flatMap((own) =>
-            boundParameters(checker.conditionOf(own)),
-          ),
-        ].includes(key);
-      case 'getter':
-        return openKeysIn(requirement.result).includes(key);
-      case 'associated':
-        return boundParameters(checker.conditionOf(requirement.declaration.binder)).includes(key);
-      default: {
-        const unhandled: never = requirement;
-        return unhandled;
-      }
-    }
   });
 }
 

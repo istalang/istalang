@@ -17,6 +17,7 @@ import { writtenMemberOf } from '../../../syntax/types/conditions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { isWithin } from '../conditions/implication.ts';
 import { memberUnionOf, unionStoodFor } from '../conditions/reading/guarantees.ts';
 import { hasMember } from '../identity/identity.ts';
 import { isSimpleMark, standsForOneKind } from '../marks/marks.ts';
@@ -51,16 +52,16 @@ export function reportNotOneMember(
   union: Type,
 ): void {
   const { checker } = site;
-  site.report((at) =>
-    standsForOneKind(checker, parameter) && isSimpleMark(argument)
-      ? checkerDiagnostics.oneKindOfEither(at, kindHolderName(checker, parameter))
-      : checkerDiagnostics.notMemberArgument(
-          at,
-          parameter.name.text,
-          typeText(union),
-          typeText(argument),
-        ),
-  );
+  const [name, unionText, found] = [parameter.name.text, typeText(union), typeText(argument)];
+  site.report((at) => {
+    if (standsForOneKind(checker, parameter) && isSimpleMark(argument)) {
+      return checkerDiagnostics.oneKindOfEither(at, kindHolderName(checker, parameter));
+    }
+    // Several members are one type within the union, which `within` takes (Rule 6).
+    return membersOf(argument).length > 1 && isWithin(argument, union, checker.typeRules)
+      ? checkerDiagnostics.unionForMember(at, name, unionText, found)
+      : checkerDiagnostics.notMemberArgument(at, name, unionText, found);
+  });
 }
 
 /** How a message names what the kind parameter `parameter` is the kind of: its declaration. */

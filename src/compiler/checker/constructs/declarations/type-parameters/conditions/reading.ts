@@ -29,9 +29,9 @@ import {
   type ConditionNode,
   type ConditionPartNode,
   type ConditionTerm,
+  dividedPartsOf,
   type FieldsNode,
   fieldsKindOf,
-  dividedPartsOf,
 } from '../../../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../../../syntax/types/index.ts';
 import { namedTypeText, unparenthesizedType } from '../../../../../syntax/types/readings.ts';

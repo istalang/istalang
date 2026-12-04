@@ -1,9 +1,7 @@
 /**
- * A trait bound's type arguments (§8.1, proposal 21 Rule 14.2): each is judged against its
- * parameter's bounds, as a type's are. A member parameter no requirement of its trait mentions
- * takes a union of members too, meaning any of them, so `DataKind<"live" | "simple">` is a bound;
- * one a requirement mentions takes one member, since a call through the trait would give no one
- * type.
+ * A trait bound's type arguments (§8.1, proposal 22 Rule 6): each is judged against its parameter's
+ * bounds, as a type's are. A member parameter takes one member wherever its trait mentions it, a
+ * union suggesting `within`; `DataKind<"live" | "simple">` is one type within `Mark`.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -22,7 +20,7 @@ import { ProgramChecker } from '../../wiring/program/program-checker.ts';
 import { argumentWitnesses } from './parameter-bounds.ts';
 import { rootGoalsAt } from './witnesses/root-goals.ts';
 
-const { notConforming, notMemberArgument } = checkerDiagnostics;
+const { notConforming, notMemberArgument, unionForMember } = checkerDiagnostics;
 
 /** The codes reported for `lines`, after a union of statuses and two traits over one. */
 function codesOf(...lines: readonly string[]): readonly number[] {
@@ -37,49 +35,25 @@ function codesOf(...lines: readonly string[]): readonly number[] {
 }
 
 describe('a member parameter in a trait bound', () => {
-  it('takes a union of members where no requirement mentions it', () => {
-    expect(codesOf('fn f<T: DataKind<"live" | "simple">>(x: T) -> T: x')).toEqual([]);
-    expect(codesOf('fn f<T: Named<"draft" | "sent">>(x: T) -> T: x')).toEqual([]);
-  });
-
-  it('takes one member where a requirement mentions it, its call having no one type', () => {
+  it('takes one member, a union of them suggesting within, mentioned or not', () => {
     expect(codesOf('fn f<T: Tagged<"draft">>(x: T) -> T: x')).toEqual([]);
-    expect(codesOf('fn f<T: Tagged<"draft" | "sent">>(x: T) -> T: x')).toEqual([
-      notMemberArgument.code,
-    ]);
+    for (const refused of [
+      'fn f<T: Named<"draft" | "sent">>(x: T) -> T: x',
+      'fn f<T: Tagged<"draft" | "sent">>(x: T) -> T: x',
+      'fn f(x: any(Named<"draft" | "sent">)) -> Int: 1',
+      'struct Hold<T: Tagged<"draft" | "sent">> { v: T }',
+      'fn f<T: Tagged<Status>>(x: T) -> T: x',
+    ]) {
+      expect(codesOf(refused), refused).toEqual([unionForMember.code]);
+    }
   });
 
   it('takes one member where a requirement is of its mark', () => {
     const producer = 'trait Producer<K in Persistence> { K fn produce(self: Self) -> Int }';
     expect(codesOf(producer, 'fn f<T: Producer<"live">>(x: T) -> T: x')).toEqual([]);
     expect(codesOf(producer, 'fn f<T: Producer<"live" | "ista">>(x: T) -> T: x')).toEqual([
-      notMemberArgument.code,
+      unionForMember.code,
     ]);
-  });
-
-  it.each([
-    ['a field', 'trait M<S in Status> { s: S }'],
-    ['a nested type', 'trait M<S in Status> { fn m(self: Self) -> Array<S> }'],
-    ['an associated type bound', 'trait M<S in Status> { type K: Tagged<S> }'],
-    [
-      "a generic requirement's bound",
-      'trait M<S in Status> { fn m<X: Tagged<S>>(self: Self, x: X) -> Int }',
-    ],
-  ])('takes one member where %s mentions it', (_, trait) => {
-    expect(codesOf(trait, 'fn f<T: M<"draft" | "sent">>(x: T) -> T: x')).toEqual([
-      notMemberArgument.code,
-    ]);
-  });
-
-  it('is judged alike after any, in a struct bound and through an alias', () => {
-    expect(codesOf('fn f(x: any(Named<"draft" | "sent">)) -> Int: 1')).toEqual([]);
-    for (const refused of [
-      'fn f(x: any(Tagged<"draft" | "sent">)) -> Int: 1',
-      'struct Hold<T: Tagged<"draft" | "sent">> { v: T }',
-      'fn f<T: Tagged<Status>>(x: T) -> T: x',
-    ]) {
-      expect(codesOf(refused), refused).toEqual([notMemberArgument.code]);
-    }
   });
 
   it('takes no type outside its union, alone or in a union', () => {
@@ -92,16 +66,16 @@ describe('a member parameter in a trait bound', () => {
   it('takes a member parameter of its union, which each instantiation makes one member', () => {
     expect(codesOf('fn f<S in Status, T: Tagged<S>>(x: T) -> T: x')).toEqual([]);
   });
+});
 
-  it('is met by a type meeting the trait for one of the members, as DataKind reads its union', () => {
+describe('DataKind takes one type within Mark (P22 Rule 6)', () => {
+  it('a union of marks among them, met by a kind within it, covariantly', () => {
     expect(
       codesOf(
         'struct Doc { n: Int }',
-        'fn name(self: Doc) -> String: "doc"',
-        'fn f<T: Named<"draft" | "sent">>(x: T) -> T: x',
         'fn g<T: DataKind<"live" | "simple">>(x: T) -> T: x',
+        'fn h<T: DataKind<"simple">>(x: T) -> T: g(x)',
         'fn main() -> Int:',
-        '  _ = f(Doc{n: 1})',
         '  _ = g(Doc{n: 2})',
         '  1',
       ),
