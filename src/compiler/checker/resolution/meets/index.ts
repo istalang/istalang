@@ -92,7 +92,9 @@ function conditionJudged(
           ? condition.variables.map((variable) => () => ownConditionJudged(matching, variable))
           : [],
       );
-      return own.kind === 'yes' || held.kind === 'notYet' ? held : own;
+      // The first no wins, as `everyJudged` gives it: a variable known to miss its bound fails
+      // the alternative, though a part of the subject awaits.
+      return own.kind === 'yes' || (held.kind === 'notYet' && own.kind === 'notYet') ? held : own;
     });
     if (judged.kind === 'yes') {
       return { ...judged, alternative };
