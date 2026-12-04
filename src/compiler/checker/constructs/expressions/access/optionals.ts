@@ -30,13 +30,13 @@ import type { BodyContext, Chains } from '../../../contexts/body/body-context.ts
 import type { Pass, Passes, PassTable } from '../../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { ChainLink } from '../../../surface/body/checked-body.ts';
-import { optionalOf } from '../../../types/algebra/index.ts';
+import { differenceOf, meetOf, optionalOf } from '../../../types/algebra/index.ts';
 import { type Joining, joinOf } from '../../../types/fitting/join.ts';
 import { numericEvidence, type TypedProducer } from '../../../types/fitting/producer.ts';
 import { besidePossibleNone, unwrapped } from '../../../types/fitting/unwrapped.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { isPrimitive } from '../../../types/type/primitives.ts';
+import { isPrimitive, noneType } from '../../../types/type/primitives.ts';
 import { type StoppingOperand, stoppedOperation } from '../stopped-operations.ts';
 
 /**
@@ -114,17 +114,25 @@ export class OptionalChains implements Chains {
 /**
  * What the optional operator `operator` works on in `operand`: the value beside `none`; undefined
  * where `operand` never holds `none`, reported as redundant, so the operator gives it as it is.
+ * Where it may, its test for `none` is recorded, which an instantiation decides by its routes
+ * (surface/body/decisions.ts): `t?.x` on a `T` made `None` never reads `x`.
  */
 export function optionalOperand(
   context: BodyContext,
   operand: StoppingOperand,
   operator: string,
 ): Type | undefined {
-  const inner = besidePossibleNone(operand.type, context.checker.typeRules);
+  const rules = context.checker.typeRules;
+  const inner = besidePossibleNone(operand.type, rules);
   if (inner === undefined) {
     const found = typeText(operand.type);
     context.report(checkerDiagnostics.redundantOptional(operand.node.span, operator, found));
+    return undefined;
   }
+  context.decisions.test(operand.node, {
+    holding: [differenceOf(operand.type, noneType, rules)],
+    failing: [meetOf(operand.type, noneType, rules)],
+  });
   return inner;
 }
 

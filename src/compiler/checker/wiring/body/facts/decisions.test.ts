@@ -116,6 +116,13 @@ describe('a branch an instantiation makes dead', () => {
       'b',
       'a',
     ],
+    ['an optional chain on `none`', 'fn subject<T: Point?>(t: T) -> Int?: t?.x', 'nothing', 'x'],
+    [
+      '`?` on `none`',
+      'fn subject<T: Point?>(t: T) -> Int?:\n  const p = t?\n  p.x',
+      'nothing',
+      'x',
+    ],
     [
       '`is none` holding',
       'fn subject<T: Point?>(t: T) -> Int:\n  if t is none: 0 else: t.x',
@@ -126,8 +133,11 @@ describe('a branch an instantiation makes dead', () => {
     expect(fieldsReached(declaration, argument)).not.toContain(field);
   });
 
-  it('is reached as checked, generically (control)', () => {
-    expect(fieldsReached(isA)).toContain('a');
+  it.each([
+    ['an `is` type test', isA, 'a'],
+    ['an optional chain', 'fn subject<T: Point?>(t: T) -> Int?: t?.x', 'x'],
+  ])('is reached as checked, generically: %s', (_, declaration, field) => {
+    expect(fieldsReached(declaration)).toContain(field);
   });
 
   it('is reached at an instance it holds for (control)', () => {
@@ -144,6 +154,11 @@ describe('a route an instantiation makes dead', () => {
   ])('holds no %s through what it narrows, refused as checked', (_, line) => {
     const text = `${declarations}\nfn subject<S: A | B>(s: S):\n  ${line}`;
     expect(codes(text)).toContain(checkerDiagnostics.readOnlyPart.code);
+  });
+
+  it('runs no pass of a loop over items an instantiation leaves no value', async () => {
+    const total = 'fn total<T: A>(xs: Array<T>) -> Int:\n  let n = 0\n  for x in xs: n += x.a\n  n';
+    expect(await gives('`${total<Never>([])}`', `${structs}\n${total}`)).toBe('0');
   });
 
   it('runs, reading nothing of what it narrows', async () => {

@@ -14,7 +14,17 @@
  *   what settling a local makes of them later (a case left nothing) runs as checked.
  */
 
+import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { Block } from '../../../syntax/statements/index.ts';
 import type { Type } from '../../types/type/index.ts';
+import type { Iteration } from './checked-iteration.ts';
+
+/**
+ * What a decision is recorded of, each kind its own node: a test or condition (`is`, `==`, `not`,
+ * `and`, ...); an optional operand, of its test for `none` (`?.`, `??`, `?`); an iterating
+ * construct, of its test for a next item; a branch or case body.
+ */
+export type DecidedNode = Expression | Block | Iteration;
 
 /** The types a test leaves what it tests where it holds and where it fails; empty for none. */
 export interface TestRoutes {

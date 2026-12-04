@@ -16,7 +16,7 @@ import { presentOr } from './chains.ts';
 
 export function propagateNone(builder: FlowBuilder, node: Propagate, operand: ValueId): ValueId {
   const into = builder.temporaryOf(node);
-  presentOr(builder, operand, { site: node, into }, () => {
+  presentOr(builder, operand, { site: node, tested: node.operand, into }, () => {
     const value = builder.constant(node, builder.result, unitForm);
     builder.end({ kind: 'return', value, site: node });
   });

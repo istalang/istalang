@@ -11,7 +11,12 @@ import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Assignment, Block } from '../../../syntax/statements/index.ts';
 import type { DecisionRecord } from '../../contexts/body/unit-records.ts';
 import type { Pass, Passes, PassTable } from '../../contexts/passes/passes.ts';
-import { type Decision, mappedDecision, type TestRoutes } from '../../surface/body/decisions.ts';
+import {
+  type DecidedNode,
+  type Decision,
+  mappedDecision,
+  type TestRoutes,
+} from '../../surface/body/decisions.ts';
 import { mappedPropagation, type Propagation } from '../../surface/body/propagation.ts';
 
 /** No decision: nothing fixed, nothing learned. */
@@ -21,7 +26,7 @@ const undecided: Decision = { value: undefined, holding: [], failing: [] };
 export class FlowDecisions implements DecisionRecord {
   readonly #propagated: PassTable<Propagate, Propagation>;
   readonly #stops: PassTable<Expression | Assignment, readonly Expression[]>;
-  readonly #decisions: PassTable<Expression | Block, Decision>;
+  readonly #decisions: PassTable<DecidedNode, Decision>;
 
   constructor(passes: Passes) {
     this.#stops = passes.table();
@@ -57,7 +62,7 @@ export class FlowDecisions implements DecisionRecord {
     return this.#decisions.get(node)?.value;
   }
 
-  test(node: Expression | Block, routes: TestRoutes): void {
+  test(node: DecidedNode, routes: TestRoutes): void {
     this.#record(node, routes);
   }
 
@@ -75,12 +80,12 @@ export class FlowDecisions implements DecisionRecord {
     this.test(node, all ? { holding: types, failing: [] } : { holding: [], failing: types });
   }
 
-  decisionOf(node: Expression | Block, pass?: Pass): Decision | undefined {
+  decisionOf(node: DecidedNode, pass?: Pass): Decision | undefined {
     return this.#decisions.get(node, pass);
   }
 
   /** Records `part` of what is decided of `node`, keeping what was recorded of it before. */
-  #record(node: Expression | Block, part: Partial<Decision>): void {
+  #record(node: DecidedNode, part: Partial<Decision>): void {
     this.#decisions.set(node, { ...undecided, ...this.#decisions.get(node), ...part });
   }
 }

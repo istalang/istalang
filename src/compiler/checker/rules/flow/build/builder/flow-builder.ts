@@ -368,6 +368,19 @@ export class FlowBuilder {
     return to;
   }
 
+  /**
+   * Branches two ways on `test`, where it holds first; where `decided` fixes its value, goes to the
+   * path taken alone, the other reached by none.
+   */
+  decidedBranch(test: BranchTest, decided: boolean | undefined): readonly [BlockId, BlockId] {
+    if (decided === undefined) {
+      return this.branch(test) as [BlockId, BlockId];
+    }
+    const to = [this.newBlock(), this.newBlock()] as const;
+    this.end({ kind: 'goto', to: decided ? to[0] : to[1] });
+    return to;
+  }
+
   /** Goes on in `block`, which something else jumps to. */
   resumeIn(block: BlockId): void {
     this.#current = block;

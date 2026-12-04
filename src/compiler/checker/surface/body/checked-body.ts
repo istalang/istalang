@@ -50,7 +50,7 @@ import type {
 import type { AssignedPart, SiteFit, ValueSite } from './checked-fit.ts';
 import type { CheckedFunction, NestedFunction } from './checked-function.ts';
 import type { CollectionForm, FieldPass, Iteration, IterationForm } from './checked-iteration.ts';
-import type { Decision } from './decisions.ts';
+import type { DecidedNode, Decision } from './decisions.ts';
 import type { Propagation } from './propagation.ts';
 import type { CoreExpression } from './sugars.ts';
 
@@ -230,11 +230,12 @@ export interface BodyFacts {
    */
   readonly passesOf: (header: FieldLoopHeader) => readonly FieldPass[];
   /**
-   * What checking decided of `node`, a test, a condition, or a branch or case body
+   * What checking decided of `node`: a test or condition, an optional operand's or an iterating
+   * construct's test, or a branch or case body
    * (surface/body/decisions.ts `decidedValue`): a body decided false never runs, so nothing of it
    * was checked and nothing is lowered.
    */
-  readonly decisionOf: (node: Expression | Block) => Decision | undefined;
+  readonly decisionOf: (node: DecidedNode) => Decision | undefined;
   /**
    * The operands an operation on a value of type `Never` runs before it stops (§4.1); else undefined.
    */

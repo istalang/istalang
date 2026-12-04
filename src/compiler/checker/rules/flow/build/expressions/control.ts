@@ -272,7 +272,7 @@ function nullishFlow(builder: FlowBuilder, node: Binary): ValueId {
   const steps = fitted === 'misfit' ? [] : fitted;
   const [first] = steps;
   const inside = first === undefined ? result : builder.temporary(node.left, first.from);
-  presentOr(builder, whole, { site: node, into: inside }, () => {
+  presentOr(builder, whole, { site: node, tested: node.left, into: inside }, () => {
     const right = builder.expression(node.right);
     builder.emit({ op: 'copy', site: node, into: result, from: right, fit: undefined });
     builder.end({ kind: 'goto', to: join });

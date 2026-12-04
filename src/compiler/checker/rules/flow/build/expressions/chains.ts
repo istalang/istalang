@@ -15,7 +15,7 @@
 import { chainStepOf, isOptionalStep } from '../../../../../syntax/expressions/access/chains.ts';
 import type { Expression } from '../../../../../syntax/expressions/index.ts';
 import { unitForm } from '../../../../surface/declared/literal-forms.ts';
-import type { BlockId, ValueId } from '../../../../surface/flow/flow-ir.ts';
+import type { ValueId } from '../../../../surface/flow/flow-ir.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
 import type { OpenChain } from '../builder/flow-inputs.ts';
 
@@ -80,7 +80,7 @@ export function stepTarget(builder: FlowBuilder, link: Expression, target: Expre
     return builder.fit(target, value);
   }
   const inside = builder.temporary(target, chained.base);
-  presentOr(builder, value, { site: target, into: inside }, () => {
+  presentOr(builder, value, { site: target, tested: target, into: inside }, () => {
     builder.compute(chain.result, link, { kind: 'constant', form: unitForm });
     builder.end({ kind: 'goto', to: chain.end });
   });
@@ -101,19 +101,28 @@ function linksOf(builder: FlowBuilder, node: Expression): ReadonlySet<Expression
 }
 
 /**
- * The value inside the optional `whole`, read into `into` at `site` where `whole` holds one; where
- * it is `none`, `absent` runs from a branch of its own, which goes on elsewhere or ends (§10.4).
+ * The value inside the optional `whole`, `tested`'s value, read into `into` at `site` where `whole`
+ * holds one; where it is `none`, `absent` runs from a branch of its own, which goes on elsewhere or
+ * ends (§10.4). Where checking, or the instantiation the body is read for, decides the test, only
+ * the path taken is reached.
  */
 export function presentOr(
   builder: FlowBuilder,
   whole: ValueId,
-  { site, into }: { readonly site: Expression; readonly into: ValueId },
+  { site, tested, into }: PresenceTest,
   absent: () => void,
 ): void {
   const test = { kind: 'present', value: whole } as const;
-  const [present, none] = builder.branch(test) as [BlockId, BlockId];
+  const [present, none] = builder.decidedBranch(test, builder.body.decisionOf(tested)?.value);
   builder.resumeIn(none);
   absent();
   builder.resumeIn(present);
   builder.emit({ op: 'read', site, into, from: whole, part: { kind: 'inside' } });
+}
+
+/** Where `presentOr` reads: at `site`, the value of `tested`, into `into`. */
+interface PresenceTest {
+  readonly site: Expression;
+  readonly tested: Expression;
+  readonly into: ValueId;
 }
