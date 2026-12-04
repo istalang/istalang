@@ -258,7 +258,10 @@ Each keyword asks one thing and takes a fixed kind of operand, known where it is
   `case Conv<Int?, infer B>:` refuses `Conv<Int, String>` as `case Conv<Int?, String>:` does. A
   keyword states its own relation at its position (`Box<within Int?>`). A trait or a shape has no
   variance reading, so in a nested position it is a bare condition: `Box<Comparable>` is
-  `Box<extends Comparable>`, `Box<{ id: Int }>` a `Box` of a struct with `id`.
+  `Box<extends Comparable>`, `Box<{ id: Int }>` a `Box` of a struct with `id`. A nested position
+  takes a whole condition, `and` and `or` included (2026-12-04): `Box<None or extends Point>` is a
+  `Box` whose argument meets either, so `Box<Point?>` meets it member by member, which `Box<None> or
+  Box<extends Point>` doesn't; an `infer` name stands in every alternative (decision 33).
 - **Spellings.** Every spelling the compiler reads one way is accepted, and `ista fmt` rewrites each
   condition to its canonical form of exactly the same meaning: the bare form where one exists, else
   the keyword form. It rewrites a condition only to one met by the same subjects, which the plan's
