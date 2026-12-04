@@ -299,8 +299,10 @@ Seams, after (as built by 2a; §7):
 The model as built is `docs/arch/architecture.md` "Conditions" and the code; where §1–§5 differ from
 it, it wins. Still to come:
 - **Phase 4:** the trait record completes (`name`, `key`, `home`, `parameters`, each requirement's
-  `signature`/`condition`, `traitOf`; `requiredFunctions` a filter of it); `TraitBound.trait` becomes the
-  record, `Self` keyed by it; trait lacks become `Shortfall`s (Q184). A type parameter taken as meeting
+  `signature`/`condition`, `traitOf`; `requiredFunctions` a filter of it). `TraitBound.trait` is the
+  trait's identity, `Trait` (a declaration, and from 4b a converted trait keyed by its shape), never the
+  resolved record, since the record's requirements resolve types that need the bound (a cycle);
+  `Self` is keyed by the identity, and requirements are read only through `traitRecordOf(trait)`; trait lacks become `Shortfall`s (Q184). A type parameter taken as meeting
   its bounds lists function witnesses only, since it is never instantiated.
 - **Phase 5:** variables per alternative (Q181, Q186); `_` and nested positions get inference
   `Variable`s (an `infer V` stays keyed by its `TypeBinder`).
