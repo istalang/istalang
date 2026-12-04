@@ -16,7 +16,7 @@
 import type { Fitting } from '../../../types/fitting/fit/index.ts';
 import { Inference } from '../../../types/inference/infer.ts';
 import type { Settling } from '../../../types/inference/settling/settle.ts';
-import type { BoundUse } from '../../../types/inference/variable-bounds.ts';
+import { type BoundUse, isAdvice } from '../../../types/inference/variable-bounds.ts';
 import type { OpenKey } from '../../../types/type/index.ts';
 import { budgetHolding } from '../../../types/type/type-rules.ts';
 
@@ -44,7 +44,7 @@ export function conflictingUses(
   uses: readonly BoundUse[],
 ): ConflictingUses | undefined {
   const haveOneType = (judged: readonly BoundUse[]) => settles(local, judged, local.fitting);
-  const unwritten = uses.filter(({ bound }) => bound.site === undefined && !bound.advice);
+  const unwritten = uses.filter(({ bound }) => bound.site === undefined && !isAdvice(bound));
   const written = outermostInOrder(uses);
   for (const [index, later] of written.entries()) {
     const before = written.slice(0, index);

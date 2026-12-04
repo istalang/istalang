@@ -26,8 +26,11 @@ export interface InferenceSite {
   readonly notesConflictingUses?: boolean | undefined;
 }
 
-/** What a match is: an argument's, the expected type's, or a method's receiver's. */
-export type MatchKind = 'argument' | 'expected' | 'receiver';
+/**
+ * What a match is: an argument's, the expected type's, a method's receiver's, or one relating two
+ * bounds a condition's relation handed on (`related`, variable-bounds.ts `BoundSource`).
+ */
+export type MatchKind = 'argument' | 'expected' | 'receiver' | 'related';
 
 /**
  * The match being made: what it is, the construct making it, whose own variables it gives what

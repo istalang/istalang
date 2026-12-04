@@ -13,20 +13,51 @@ import type { LiteralType, OpenKey, Type } from '../type/index.ts';
 import type { CallVariables } from './variables.ts';
 
 /**
- * What a bound says beside its type (design.md §4): whether it only advises, the expected type's,
- * set aside where it disagrees; and which construct's match made it, if one did. Whether it comes
- * from what consumes its variable's construct, which settling's rule 2 may choose, is read against
- * the variable holding it (`fromConsumer`), so a bound handed from one variable to another
- * (`BoundStore.relate`) reads as the other's.
+ * What gave a bound (design.md §4), which decides how firmly it holds (`strengthOf`): the expected
+ * type's advice; a condition of its call's (proposal 22, Rule 4), its variable's `own` or another
+ * parameter's shape `entry` naming it (settling/condition-bounds.ts), or one a condition relating
+ * two variables handed on (`related`, system/bounding/bounds.ts `relate`); or a construct's `match`.
+ */
+export type BoundSource = 'expected' | 'own' | 'entry' | 'related' | 'match';
+
+/**
+ * How firmly a bound holds, weakest first: where bounds leave a variable no type, settling sets
+ * the weakest aside in turn (settling/settle.ts), and a bound being added is judged only against
+ * those as firm (system/bounding/bounds.ts).
+ */
+export const strengths = ['advice', 'condition', 'requirement'] as const;
+
+/** How firmly a bound holds (`strengths`). */
+export type Strength = (typeof strengths)[number];
+
+/** Each source's strength (`strengths`). */
+const sourceStrengths = {
+  expected: 'advice',
+  own: 'condition',
+  entry: 'condition',
+  related: 'condition',
+  match: 'requirement',
+} as const satisfies Record<BoundSource, Strength>;
+
+/**
+ * What a bound says beside its type: what gave it, and which construct's match made it, if one
+ * did. Whether it comes from what consumes its variable's construct, which settling's rule 2 may
+ * choose, is read against the variable holding it (`fromConsumer`), so a bound handed from one
+ * variable to another (`BoundStore.relate`) reads as the other's.
  */
 export interface BoundRole {
-  readonly advice: boolean;
+  readonly source: BoundSource;
   readonly by: CallVariables | undefined;
+}
+
+/** How firmly `bound` holds (`strengths`). */
+export function strengthOf(bound: BoundRole): Strength {
+  return sourceStrengths[bound.source];
 }
 
 /** Whether `bound` only advises: the expected type's, set aside where it disagrees. */
 export function isAdvice(bound: BoundRole): boolean {
-  return bound.advice;
+  return bound.source === 'expected';
 }
 
 /**
@@ -34,7 +65,7 @@ export function isAdvice(bound: BoundRole): boolean {
  * type's, or one another construct's match made, as an enclosing call's parameter.
  */
 export function fromConsumer(bound: BoundRole, call: CallVariables | undefined): boolean {
-  return bound.advice || (bound.by !== undefined && bound.by !== call);
+  return isAdvice(bound) || (bound.by !== undefined && bound.by !== call);
 }
 
 /** A type a parameter's argument must be at least; `fresh` when a written literal gave it. */
@@ -72,8 +103,8 @@ export interface Bound extends BoundRole, TypedProducer {
 /** The equality fixing a variable as `type`, made at `site` where a choice made now fixed it. */
 export function fixedBound(type: Type, by: CallVariables | undefined, site?: Bound['site']): Bound {
   return site === undefined
-    ? { type, advice: false, by }
-    : { type, advice: false, by, site, chosen: true };
+    ? { type, source: 'match', by }
+    : { type, source: 'match', by, site, chosen: true };
 }
 
 /** What one parameter is bound by. */
@@ -98,10 +129,28 @@ export function usesIn({ equal, lower, upper }: VariableBounds): readonly BoundU
   ];
 }
 
-/** The variables one is related to (`BoundStore.relate`): those below it, and those above it. */
+/**
+ * The variables one is related to (`BoundStore.relate`): those below it, and those above it; and
+ * of both, those a condition relates it to, which hand it bounds as `related`.
+ */
 export interface Related {
   readonly below: readonly OpenKey[];
   readonly above: readonly OpenKey[];
+  readonly byCondition: readonly OpenKey[];
+}
+
+/**
+ * `bound` as the relation `from` has to `to` hands it on: as `related`, of condition strength,
+ * across one a condition made (`Related.byCondition`); advice stays advice, any other as it is.
+ */
+export function handedAcross<Handed extends Bound>(
+  bound: Handed,
+  to: OpenKey,
+  from: Related,
+): Handed {
+  return from.byCondition.includes(to) && !isAdvice(bound)
+    ? { ...bound, source: 'related' }
+    : bound;
 }
 
 /** Whether a variable is related to any other. */
@@ -117,13 +166,14 @@ export function isAnonymousStruct(bound: Bound | LowerBound): boolean {
   return 'isAnonymousStruct' in bound && bound.isAnonymousStruct;
 }
 
-/** `bounds` without the expected type's advice. */
-export function requirementsOf(bounds: VariableBounds): VariableBounds {
-  const isRequired = (bound: Bound) => !isAdvice(bound);
+/** `bounds` without those weaker than `strength` (`strengths`). */
+export function atLeast(bounds: VariableBounds, strength: Strength): VariableBounds {
+  const floor = strengths.indexOf(strength);
+  const holds = (bound: Bound) => strengths.indexOf(strengthOf(bound)) >= floor;
   return {
-    equal: bounds.equal !== undefined && isRequired(bounds.equal) ? bounds.equal : undefined,
-    lower: bounds.lower.filter(isRequired),
-    upper: bounds.upper.filter(isRequired),
+    equal: bounds.equal !== undefined && holds(bounds.equal) ? bounds.equal : undefined,
+    lower: bounds.lower.filter(holds),
+    upper: bounds.upper.filter(holds),
   };
 }
 
@@ -158,7 +208,7 @@ export function hasBounds({ equal, lower, upper }: VariableBounds): boolean {
 /** What bounds nothing. */
 export const noBounds: VariableBounds = { equal: undefined, lower: [], upper: [] };
 
-/** An equality as the lower bound it is to a variable above the one it holds for. */
+/** A bound as a lower bound: neither fresh nor a struct literal's (an equality, as one above sees it). */
 export function asLower(equal: Bound): LowerBound {
   return { ...equal, fresh: false, isAnonymousStruct: false };
 }

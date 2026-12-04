@@ -213,11 +213,15 @@ function isKeyOf(checker: CheckerContext, key: Type, of: Type): boolean {
 /** What the algebra reads of `checker`'s declarations (types/type/type-rules.ts). */
 function algebraSeams(
   checker: CheckerContext,
-): Pick<TypeRules, 'meets' | 'partsOf' | 'knownBoundsOf' | 'openBoundOf' | 'traitImplies'> {
+): Pick<
+  TypeRules,
+  'meets' | 'partsOf' | 'knownBoundsOf' | 'knownOf' | 'openBoundOf' | 'traitImplies'
+> {
   return {
     meets: (type, target) => membership(checker, type, target),
     partsOf: (type) => nominalPartsOf(checker, type),
     knownBoundsOf: (type) => knownBoundsOf(checker, type),
+    knownOf: (type) => knownOf(checker, type),
     openBoundOf: (type, read) => {
       const bounds = knownCasesOf(checker, type).map(read);
       return bounds.every((bound) => bound !== undefined)

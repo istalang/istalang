@@ -26,13 +26,12 @@ export function admitting(
     const own = new Map([[parameter, type]]);
     return (
       (union === undefined || isOneMember(union, type, checker.fitting)) &&
-      traits.every((constraint) => {
-        const mapped = substituteConstraint(constraint, own, checker.typeRules);
-        return (
-          mapped.arguments.some((argument) => openKeysIn(argument).length > 0) ||
-          !isFailure(meets(type, mapped))
-        );
-      })
+      traits.every(
+        (constraint) =>
+          constraint.arguments.some((argument) =>
+            openKeysIn(argument).some((key) => key !== parameter),
+          ) || !isFailure(meets(type, substituteConstraint(constraint, own, checker.typeRules))),
+      )
     );
   };
 }

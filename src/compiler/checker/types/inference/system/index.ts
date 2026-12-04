@@ -32,6 +32,7 @@ import { budgetReadingOf } from '../../type/answers.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
 import { errorType, isPrimitive } from '../../type/primitives.ts';
 import { expectedMatch, type Matching } from '../matching.ts';
+import { relatedByConditions } from '../settling/condition-bounds.ts';
 import {
   type Settling,
   type SettlingOf,
@@ -143,9 +144,15 @@ export class ConstraintSystem {
     }
   }
 
-  /** Adds a call's `variables`, those standing for its parameters `given` taken as given. */
+  /**
+   * Adds a call's `variables`, those standing for its parameters `given` taken as given, related as
+   * their conditions relate them (../settling/condition-bounds.ts `relatedByConditions`).
+   */
   add(variables: CallVariables, given: Substitution): void {
     this.#variables.add(variables, given);
+    for (const [lower, upper] of relatedByConditions(variables, this.reading.fitting)) {
+      this.#store.relate(lower, upper, 'related');
+    }
   }
 
   /** Takes `type` as given for `variable` from here on, as a method's receiver gives it. */

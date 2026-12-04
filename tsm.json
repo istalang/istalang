@@ -554,8 +554,8 @@
       "src/compiler/checker/types/type/answers.ts=20",
       // The computed-type variants, with their readers.
       "src/compiler/checker/types/type/computed-types.ts=19",
-      // The bounds vocabulary: its types and their readers.
-      "src/compiler/checker/types/inference/variable-bounds.ts=18",
+      // The bounds vocabulary: its types, what gave each and how firmly it holds, and their readers.
+      "src/compiler/checker/types/inference/variable-bounds.ts=23",
       // The algebra's surface: constructors and the none-questions lowering asks.
       "src/compiler/checker/types/algebra/index.ts=14",
       // A pattern's types: one subject.
