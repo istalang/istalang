@@ -53,7 +53,7 @@ import { headAhead, parseHead } from './parts/heads.ts';
 import { type Negatable, parseLiteral, parseNegativeLiteral } from './parts/literals.ts';
 import { namedTypeFrom, parseQualifiedName } from './parts/names.ts';
 import { parseCalledAnyType } from './parts/types/any-types.ts';
-import { type BinderSite, parseCondition, parseTypeBinder } from './parts/types/conditions.ts';
+import { type BinderSite, parseConditionType, parseTypeBinder } from './parts/types/conditions.ts';
 import { type LeveledParselet, leveledGrammar } from './parts/types/levels.ts';
 import { parseOperands } from './parts/types/operands.ts';
 import { parseBraces } from './parts/types/structs.ts';
@@ -269,15 +269,12 @@ function parseRelationType(parser: Parser): TypeNode | undefined {
     : undefined;
 }
 
-/** A keyword condition where a type stands, at its relation's word; where it may stand is the checker's. */
-function parseConditionType(parser: Parser): TypeNode {
-  const condition = parseCondition(parser);
-  return { kind: 'ConditionType', span: condition.span, condition };
-}
-
-/** `<A, B>`, starting at the `<`. */
+/**
+ * `<A, B>`, starting at the `<`: each argument a whole condition (proposal 22, Rule 3), so
+ * `Box<None or extends Point>` holds one, and `Array<Int>` its type as written.
+ */
 export function parseTypeArguments(parser: Parser): readonly TypeNode[] {
-  return parseDelimited(parser, '<', () => parser.type()).items;
+  return parseDelimited(parser, '<', () => parseConditionType(parser)).items;
 }
 
 function parseNamedType(parser: Parser): TypeNode {

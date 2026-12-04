@@ -205,3 +205,24 @@ describe('`infer` in several `or` alternatives (decision 33)', () => {
     );
   });
 });
+
+describe('`or` at a nested position of a pattern (Rule 7, decision 33)', () => {
+  it('matches a part meeting either alternative', () => {
+    const cases = ['case Box<None or extends Point>: Int'];
+    expect(reduction(cases, 'Box<Point?>')).toEqual(['1']);
+    expect(reduction(cases, 'Box<String>')).toEqual(['true']);
+  });
+
+  it('binds an `infer` name standing in every alternative', () => {
+    const cases = ['case Box<Array<infer V> or Box<infer V>>: V'];
+    expect(reduction(cases, 'Box<Array<Int>>')).toEqual(['1']);
+    expect(reduction(cases, 'Box<Box<String>>')).toEqual(['"s"']);
+    expect(reduction(cases, 'Box<Int>')).toEqual(['true']);
+  });
+
+  it('refuses an `infer` name standing in one alternative only', () => {
+    expect(
+      codesOf(declarations, 'type P<C> = match C:\n  case Box<infer V or Int>: V\n  case _: Bool'),
+    ).toEqual([inferredOnOneSide.code]);
+  });
+});

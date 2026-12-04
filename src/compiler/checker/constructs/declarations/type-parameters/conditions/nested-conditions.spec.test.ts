@@ -220,3 +220,32 @@ describe('a keyword condition where a type is expected (5870)', () => {
     expect(codesOf(declarations, 'fn f(x: struct { a: within Int }) -> Int: 0')).not.toEqual([]);
   });
 });
+
+describe('a nested position takes a whole condition, `and` and `or` included', () => {
+  it.each<[condition: string, argument: string, meets: boolean]>([
+    ['Box<None or extends Point>', 'Box<Point3>', true],
+    ['Box<None or extends Point>', 'Box<None>', true],
+    ['Box<None or extends Point>', 'Box<Point3?>', true],
+    ['Box<None or extends Point>', 'Box<Label>', false],
+    ['Box<within Int? and Comparable>', 'Box<Int>', true],
+    ['Box<within Int and Named>', 'Box<Int>', false],
+    ['Box<Named and Comparable>', 'Box<Label>', false],
+    ['Box<(None or extends Point)>', 'Box<Point?>', true],
+  ])('%s against %s gives %s', (condition, argument, meets) => {
+    expect(takes(condition, argument)).toBe(meets);
+  });
+
+  it('meets member by member where a condition outside the argument doesn’t', () => {
+    expect(takes('Box<None> or Box<extends Point>', 'Box<Point?>')).toBe(false);
+  });
+
+  it('keeps a type argument a type where it is one bare type', () => {
+    expect(codesOf(declarations, 'fn f(x: Box<Int?>) -> Int: 0')).toEqual([]);
+  });
+
+  it('is an error at a type argument of a type position', () => {
+    expect(codesOf(declarations, 'fn f(x: Box<Int or None>) -> Int: 0')).toEqual([
+      conditionOutsideCondition.code,
+    ]);
+  });
+});
