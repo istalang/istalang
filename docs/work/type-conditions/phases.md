@@ -144,13 +144,15 @@ Scope, from `review-model.md`:
 
 Acceptance:
 - Every test passes unchanged; `npm run cohesion` and knip clean.
-- `tsm refs` finds none of `traitWitnesses`, `ShapeGap`, `shapeAsked`, `enterShape`; Q184 and
-  Q191–Q194 closed.
+- `tsm refs` finds none of `traitWitnesses`, `ShapeGap`, `shapeAsked`; Q191, Q192 and Q194 closed
+  (Q184 moved to phase 4; the review's two questions answered as load-bearing).
 - Net non-test `src` lines go down from 3b's head.
 
 ## 4. Traits (behaviour; after 3c, beside 5 and 6)
 
 Scope: P22 Rule 1's trait half and `contract.md` §6's phase-4 units.
+- **Trait lacks as `Shortfall`s** (Q184, from 3c): every `lacks()` producer, then one lack answer in
+  `SearchGoals`; `enterShape` and `search.endless` go.
 - **`TraitBound.trait` becomes a `TraitRecord`**, `Self` keyed by the record (`contract.md` §7); this
   phase starts after 3b merges, since that swap touches `meets` and the witness search.
 - **The record completes** (`contract.md` §7, 2c): `name`, `key`, `home`, `parameters`, each

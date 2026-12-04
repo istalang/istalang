@@ -339,7 +339,7 @@ Seams, after (as built by 2a; §7):
 - **3a: type match.** `resolveCaseCondition` (resolver) builds a case's condition: `_` is
   `unconstrained`, a bare pattern `exactly`, a struct case a shape. `meets(checker, subject, condition):
   Met`, `Met = YesAnswer & { bound } | NoAnswer | NotYet`, in `meets/` (`index.ts`, `matching.ts`,
-  `relations.ts` with `relatesExactly`, `shapes.ts`); 3b moves it to `resolution/conformance/meets/`.
+  `relations.ts` with `relatesExactly`, `shapes.ts`); 3c moved it to `resolution/meets/`.
   Substitution is `conditionTypesMapped(condition, map)`; `withVariables` and `admitsUnion` are in
   `reading/guarantees.ts`. A literal's refinement retry belongs to the reducer, so `exactly` has one
   meaning. `mayBecomeUnion` stays for types; `admitsUnion` is its condition part. Variables per
