@@ -4,7 +4,7 @@ owner: tech-lead
 status: draft
 applies_to: istalang
 last_verified: 2026-12-03
-last_updated: 2026-12-03
+last_updated: 2026-12-04
 tags: [type-conditions, plan, proposal-22]
 ---
 
@@ -17,7 +17,7 @@ ownership: `contract.md` (fixed). Scope and acceptance: `phases.md`. Reviews: `p
 **Base.** `type-conditions`, rebased on main after exit-outcomes merged (47a7fc531), is the
 integration branch. The research line numbers predate that merge, so each phase re-reads the code.
 
-**Process.** `1 → 2a → 2b → 3a → 3b → 3c → 5a → 5b → 5c → 6 → 7`, with `2c` beside 3a and 3b, and `4a → 4b → 4c → 4d → 4e` beside 5 and 6 once 3c has merged (4a: lacks as shortfalls; 4b structural: one identity reader for a trait; 4c: getters and results by inclusion; 4d: converted traits; 4e: witnesses fit as function values, P22 decision 30). 3c is the model-wide cleanup from `review-model.md`. 5a adds the grammar and model beside the old spellings; 5b migrates, flips and removes them; 5c adds grouping, the hints and `Self` in a shape.
+**Process.** `1 → 2a → 2b → 3a → 3b → 3c → 5a → 5b → 5c → 6a → 6b → 7`, with `6c` beside 6a and 6b, with `2c` beside 3a and 3b, and `4a → 4b → 4c → 4d → 4e` beside 5 and 6 once 3c has merged (4a: lacks as shortfalls; 4b structural: one identity reader for a trait; 4c: getters and results by inclusion; 4d: converted traits; 4e: witnesses fit as function values, P22 decision 30). 3c is the model-wide cleanup from `review-model.md`. 5a adds the grammar and model beside the old spellings; 5b migrates, flips and removes them; 5c adds grouping, the hints and `Self` in a shape. Phase 6 is split by size (2026-12-04): 6a binds nested positions, `_` and `infer` through the inference engine; 6b is Rule 4 at calls and bodies (bounds join inference, expected types, body reads through entry bounds); 6c is the independent rows (case errors, overload specificity, defaults, shape variance, decision 34, narrowing).
 Phase 2 is split by size (2026-12-03): 2a is the model, the resolver, `knownOf`/`upperBoundOf` and every
 reader moved onto `Condition`; 2b is `meets` with structured shortfalls, `implies`, the normal form, the
 properties and the architecture section; 2c is `TraitRecord` with getters and `Witness = call | field`
@@ -35,7 +35,7 @@ cold merge review of the branch against main.
   behaviour" verdict arrives before anything builds on it.
 - **Running a phase.** Each phase is a fork in its own worktree, branched from the integration head. It
   rebases and fast-forwards the integration branch itself. Checker diagnostic codes: phase 2
-  5800–5809, phase 4 5810–5829, phase 5 5830–5869, phase 6 5870–5899; parser codes: phase 5 2400–2419.
+  5800–5809, phase 4 5810–5829, phase 5 5830–5869, phase 6 5870–5899 (6a 5870–5879, 6b 5880–5889, 6c 5890–5899); parser codes: phase 5 2400–2419.
 - **Examiners**, when a phase is finished: a cold `reviewer` for every phase, and a cold `qa` for phases
   4–7. Phases 1–3 skip qa: they keep behaviour, and the whole suite (golden, corpus, spec examples,
   sweeps) is their check. Their reviewer diffs the re-baselined expectations against the condition order
