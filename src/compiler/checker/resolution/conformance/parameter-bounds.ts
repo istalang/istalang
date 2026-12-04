@@ -19,11 +19,15 @@
  *   call through the trait would have no one type.
  */
 
-import type { GenericDeclaration, TypeBinder } from '../../../syntax/declarations/binders.ts';
+import {
+  type GenericDeclaration,
+  type TypeBinder,
+  typeParametersOf,
+} from '../../../syntax/declarations/binders.ts';
 import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite } from '../../contexts/use-site.ts';
-import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
+import type { Witness } from '../../surface/calls/resolved-call.ts';
 import { substituteCondition } from '../../types/conditions/condition/index.ts';
 import {
   guaranteedBy,
@@ -35,7 +39,7 @@ import type { Inference } from '../../types/inference/infer.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import type { Substitution } from '../../types/parts/substitution.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
-import { requirementParts } from '../../types/traits/constraints/required-members.ts';
+import { requirementType } from '../../types/traits/constraints/index.ts';
 import type { Condition } from '../../types/type/conditions.ts';
 import { membersOf, type OpenKey, type Type } from '../../types/type/index.ts';
 import { type ArgumentGoals, rootGoalsAt } from './witnesses/root-goals.ts';
@@ -73,7 +77,7 @@ export function boundWitnesses(
   argument: Type,
   { parameter, condition }: ParameterBounds,
   goals: ArgumentGoals,
-): readonly (readonly ResolvedCall[])[] | Failure {
+): readonly (readonly Witness[])[] | Failure {
   const { memberOf, shape, traits } = guaranteedBy(condition);
   if (
     !(
@@ -83,7 +87,7 @@ export function boundWitnesses(
   ) {
     return goals.unmet();
   }
-  const met: (readonly ResolvedCall[])[] = [];
+  const met: (readonly Witness[])[] = [];
   for (const trait of traits) {
     const witnesses = goals.witnesses(argument, trait);
     if (isFailure(witnesses)) {
@@ -118,15 +122,25 @@ function requirementsMention(
   trait: TraitDeclaration,
   key: TypeBinder,
 ): boolean {
-  const { functions, fields, associated } = requirementParts(checker, trait);
-  return [
-    ...functions.flatMap(({ type, ownBounds }) => [
-      ...openKeysIn(type),
-      ...ownBounds.flatMap(boundParameters),
-    ]),
-    ...fields.flatMap(openKeysIn),
-    ...associated.flatMap(boundParameters),
-  ].includes(key);
+  return checker.traitRecordOf(trait).requirements.some((requirement) => {
+    switch (requirement.kind) {
+      case 'function':
+        return [
+          ...openKeysIn(requirementType(checker, requirement.declaration)),
+          ...typeParametersOf(requirement.declaration.typeParameters).flatMap((own) =>
+            boundParameters(checker.conditionOf(own)),
+          ),
+        ].includes(key);
+      case 'getter':
+        return openKeysIn(requirement.result).includes(key);
+      case 'associated':
+        return boundParameters(checker.conditionOf(requirement.declaration.binder)).includes(key);
+      default: {
+        const unhandled: never = requirement;
+        return unhandled;
+      }
+    }
+  });
 }
 
 /**

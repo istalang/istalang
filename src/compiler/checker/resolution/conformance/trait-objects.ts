@@ -38,7 +38,7 @@ import {
 } from '../../types/parts/substitution.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { constraintSubstitution, requirementType } from '../../types/traits/constraints/index.ts';
-import { requiredFieldType } from '../../types/traits/constraints/required-members.ts';
+import { getterResultFor, positionOf } from '../../types/traits/trait-record.ts';
 import { type Answer, answerFor, mustHold, pendingAnswer } from '../../types/type/answers.ts';
 import type { AnyType, FunctionType, TraitBound, Type } from '../../types/type/index.ts';
 import { soleConstraint } from '../../types/type/index.ts';
@@ -57,10 +57,20 @@ export function traitObjectsOf(checker: CheckerContext): TraitObjects {
     // instance closed with one was made.
     return witnessesFor(hostSite(searchSite(checker)), member, calledConstraint(checker, asked));
   };
-  const memberFieldTypes: TraitObjects['memberFieldTypes'] = (through, member, field) =>
-    converting(memberConstraints(checker, { through, member }), (each) =>
-      requiredFieldType(checker, each, field, member),
-    );
+  const memberFieldMeeting: TraitObjects['memberFieldMeeting'] = (through, member, getter) => {
+    const { trait } = soleConstraint(through);
+    const position = positionOf(checker.traitRecordOf(trait), 'getter', getter.name);
+    return {
+      witness: () =>
+        memberWitnesses(through, member)?.[position] ??
+        unreachable(
+          `${typeText(member)} meets ${trait.name.text} without its field '${getter.name}'.`,
+        ),
+      types: converting(memberConstraints(checker, { through, member }), (each) =>
+        getterResultFor(checker, each, getter, member),
+      ),
+    };
+  };
   return {
     memberWitnesses,
     memberSignatures: (through, member, call) => {
@@ -73,15 +83,10 @@ export function traitObjectsOf(checker: CheckerContext): TraitObjects {
     },
     callSubstitution: (through, on, call) =>
       requiredSubstitution(calledConstraint(checker, { through, member: on }), on, call),
-    memberFieldTypes,
+    memberFieldMeeting,
     // Read as an `any` value of the trait alone reads it, through the instantiation the type meets.
-    fieldMeeting: (type, constraint, field) => {
-      const through = traitAsAny(constraint, type);
-      return {
-        witnesses: () => memberWitnesses(through, type),
-        types: memberFieldTypes(through, type, field),
-      };
-    },
+    fieldMeeting: (type, { constraint, getter }) =>
+      memberFieldMeeting(traitAsAny(constraint, type), type, getter),
     canHold: (type, target) => mustHold(checker.typeRules.meets(type, target), 'fails'),
     holds: (type, target) => holds(checker, type, target),
     holdingMember: (members, type) =>

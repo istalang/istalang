@@ -52,7 +52,7 @@ import { mentionsError } from '../../types/parts/type-parts.ts';
 import { programQualifiers } from '../../types/properties/kind-entries.ts';
 import { associatedTypeOf, type Expansion } from '../../types/traits/associated-types.ts';
 import { knownBoundsOf, knownOf } from '../../types/traits/conditions/known.ts';
-import { requiredTypes } from '../../types/traits/constraints/required-members.ts';
+import { requirementType } from '../../types/traits/constraints/index.ts';
 import { fieldTypeOf, keysOf } from '../../types/traits/fields/field-types.ts';
 import { mappedTypeOf } from '../../types/traits/fields/mapped-fields.ts';
 import { isKeyWithin, keyMembers } from '../../types/traits/fields/struct-keys.ts';
@@ -342,6 +342,7 @@ function partsOf(
     | 'kindOf'
     | 'wellKnownType'
     | 'conditionOf'
+    | 'traitRecordOf'
   >,
   declaration: DerivedDeclaration,
 ): readonly HeldPart[] {
@@ -350,22 +351,33 @@ function partsOf(
     return [given(checker.aliasedType(declaration))];
   }
   if (declaration.kind === 'TraitDeclaration') {
-    const { functions, fields, associated } = requiredTypes(checker, declaration);
-    const requirements = functions.flatMap(({ declaration: required, type }): HeldPart[] => {
-      // A static requirement has no receiver; object safety keeps it from any `any` type.
-      const [receiver, ...taken] = required.owner === undefined ? type.parameters : [];
-      return receiver === undefined
-        ? [given(type)]
-        : [
-            given(functionType({ ...type, parameters: taken })),
-            { type: receiver.type, at: 'invariant' },
-          ];
+    return checker.traitRecordOf(declaration).requirements.flatMap((requirement): HeldPart[] => {
+      switch (requirement.kind) {
+        case 'function': {
+          const type = requirementType(checker, requirement.declaration);
+          // A static requirement has no receiver; object safety keeps it from any `any` type.
+          const [receiver, ...taken] =
+            requirement.declaration.owner === undefined ? type.parameters : [];
+          return receiver === undefined
+            ? [given(type)]
+            : [
+                given(functionType({ ...type, parameters: taken })),
+                { type: receiver.type, at: 'invariant' },
+              ];
+        }
+        case 'getter':
+          return [given(requirement.result)];
+        case 'associated':
+          // A bound says what a witness's associated type is, which no variance of its own relates.
+          return typesNamedBy(checker.conditionOf(requirement.declaration.binder)).map(
+            (type): HeldPart => ({ type, at: 'invariant' }),
+          );
+        default: {
+          const unhandled: never = requirement;
+          return unhandled;
+        }
+      }
     });
-    // A bound says what a witness's associated type is, which no variance of its own relates.
-    const bounds = associated.flatMap((each) =>
-      typesNamedBy(each).map((type): HeldPart => ({ type, at: 'invariant' })),
-    );
-    return [...requirements, ...fields.map(given), ...bounds];
   }
   return declaredMembers(checker, declaration).map((field) => given(field.type));
 }

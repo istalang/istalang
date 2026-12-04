@@ -23,7 +23,7 @@ import type {
   Type,
   UnionType,
 } from '../../types/type/index.ts';
-import type { ResolvedCall } from '../calls/resolved-call.ts';
+import { sameWitness } from '../calls/resolved-call.ts';
 import type { FunctionInstance } from '../calls/witness-closing.ts';
 import type { TargetStep } from '../patterns/checked-steps.ts';
 
@@ -241,7 +241,7 @@ function sameHeads(left: ConstantForm, right: ConstantForm): boolean {
 
 const sameTypeArguments = sameItems(sameNormalFormSpelled);
 // A chosen witness may change across revisions even when its parameter's type stays the same.
-const sameWitnesses = sameEntries(sameItems(sameItems<ResolvedCall>()));
+const sameWitnesses = sameEntries(sameItems(sameItems(sameWitness)));
 
 /** A closure reused by incremental checking must keep the same body and instantiation. */
 function sameOwner(left: ConstantClosureOwner, right: ConstantClosureOwner): boolean {

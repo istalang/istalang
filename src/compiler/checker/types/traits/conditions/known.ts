@@ -44,10 +44,10 @@ import { parameterType, standingTypeParameterOf } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
 import { askGuaranteed, type Guaranteed } from '../../type/value-guarantees.ts';
 import { constraintSubstitution } from '../constraints/index.ts';
-import { requiredAssociatedTypes } from '../constraints/required-members.ts';
 import { withKindBounds } from '../derived/kind-bounds.ts';
 import { mappedFields } from '../fields/mapped-fields.ts';
 import { keyMembers, keyName } from '../fields/struct-keys.ts';
+import { requirementsOf } from '../trait-record.ts';
 
 /** What `type` meets by what it is, each trait's `Self` the type itself (the banner). */
 export function knownOf(checker: CheckerContext, type: Type): Condition {
@@ -287,7 +287,11 @@ export function associatedDeclarationsOn(
     );
   }
   return isOpaque(of)
-    ? constraintsDeclaring(checker, of).flatMap(({ trait }) => requiredAssociatedTypes(trait))
+    ? constraintsDeclaring(checker, of).flatMap(({ trait }) =>
+        requirementsOf(checker.traitRecordOf(trait), 'associated').map(
+          ({ declaration }) => declaration,
+        ),
+      )
     : [];
 }
 
@@ -329,9 +333,9 @@ function requirementsDeclaring(
   name: string,
 ): readonly DeclaringConstraint[] {
   return constraintsDeclaring(checker, of).flatMap((constraint) =>
-    requiredAssociatedTypes(constraint.trait)
-      .filter((each) => each.binder.name.text === name)
-      .map((requirement) => ({ constraint, requirement })),
+    requirementsOf(checker.traitRecordOf(constraint.trait), 'associated')
+      .filter((each) => each.name === name)
+      .map(({ declaration }) => ({ constraint, requirement: declaration })),
   );
 }
 

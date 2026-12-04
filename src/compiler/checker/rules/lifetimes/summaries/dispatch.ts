@@ -22,7 +22,12 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import type { WrittenFit } from '../../../surface/body/checked-fit.ts';
 import { isKeyedFit } from '../../../surface/body/checked-fit.ts';
 import { functionCallsWithin } from '../../../surface/calls/call-walks.ts';
-import type { FunctionCall, RequirementCall } from '../../../surface/calls/resolved-call.ts';
+import {
+  type FunctionCall,
+  type RequirementCall,
+  witnessCallAt,
+  witnessCalls,
+} from '../../../surface/calls/resolved-call.ts';
 import type { FlowFunction, Operation } from '../../../surface/flow/flow-ir.ts';
 import {
   conversionParts,
@@ -55,9 +60,10 @@ export function witnessesOf(
   const members = requirement.kind === 'members' ? membersOf(requirement.on) : [requirement.on];
   return members.every(isKnown)
     ? members.filter(hasWitnesses).flatMap((member) => {
-        const witness = rules.traitObjects.memberWitnesses(requirement.through, member)?.[
-          requirement.member
-        ];
+        const witness = witnessCallAt(
+          rules.traitObjects.memberWitnesses(requirement.through, member),
+          requirement.member,
+        );
         return witness?.kind === 'function' ? [witness] : [];
       })
     : undefined;
@@ -90,8 +96,8 @@ export function witnessesPutIn(
   if (member.kind === 'any') {
     return [];
   }
-  const calls = to.constraints.flatMap(
-    (constraint) => rules.traitObjects.memberWitnesses(anyOfTrait(constraint), member) ?? [],
+  const calls = to.constraints.flatMap((constraint) =>
+    witnessCalls(rules.traitObjects.memberWitnesses(anyOfTrait(constraint), member) ?? []),
   );
   const named =
     calls.every((call) => call.kind === 'function') && (calls.length > 0 || isKnown(member));

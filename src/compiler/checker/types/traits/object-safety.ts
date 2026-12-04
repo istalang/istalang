@@ -23,7 +23,7 @@ import { openKeysIn } from '../parts/type-parts.ts';
 import type { TraitBound, Type } from '../type/index.ts';
 import { parameterType } from '../type/index.ts';
 import { constraintSubstitution, requiredFunctions } from './constraints/index.ts';
-import { requiredFields, requiredFieldType } from './constraints/required-members.ts';
+import { getterResultFor, requirementsOf } from './trait-record.ts';
 
 /**
  * Why `constraint`, written with its trait's own `Self` (as after `any`), can't be met through
@@ -36,12 +36,12 @@ export function objectUnsafety(
   const { trait } = constraint;
   const self = parameterType(trait);
   const mentionsSelf = (type: Type) => openKeysIn(type).includes(trait);
-  for (const field of requiredFields(trait)) {
-    if (mentionsSelf(requiredFieldType(checker, constraint, field, self))) {
-      return `its field '${field.name.text}' has a type built from Self`;
+  const substitution = constraintSubstitution(constraint, self);
+  for (const getter of requirementsOf(checker.traitRecordOf(trait), 'getter')) {
+    if (mentionsSelf(getterResultFor(checker, constraint, getter, self))) {
+      return `its field '${getter.name}' has a type built from Self`;
     }
   }
-  const substitution = constraintSubstitution(constraint, self);
   const reading: SelfReading = {
     isSelf: (type) => {
       const written = substitute(type, substitution, checker.typeRules);

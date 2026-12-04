@@ -72,6 +72,28 @@ describe('a getter meets a field a trait requires (§8.2)', () => {
     expect(await mainGives('Array<Int>', body, declarations)).toEqual([1, 2]);
   });
 
+  it('reads a field a trait requires before its functions, stored or by a getter', async () => {
+    const declarations = [
+      'trait Labelled:\n  size: Int\n  fn label(self: Self) -> String\n  weight: Int',
+      'struct Kept:\n  size: Int\n  weight: Int',
+      'fn label(self: Kept) -> String: "kept"',
+      'struct Made:\n  n: Int',
+      'fn get size(self: Made) -> Int: self.n',
+      'fn get weight(self: Made) -> Int: self.n * 2',
+      'fn label(self: Made) -> String: "made"',
+      'fn read<T is Labelled>(x: T) -> String: `${x.label()} ${x.size} ${x.weight}`',
+      'fn readAny(x: any(Labelled)) -> String: `${x.label()} ${x.size} ${x.weight}`',
+    ].join('\n\n');
+    const body =
+      '[read(Kept{size: 1, weight: 2}), readAny(Kept{size: 3, weight: 4}), read(Made{n: 5}), readAny(Made{n: 6})]';
+    expect(await mainGives('Array<String>', body, declarations)).toEqual([
+      'kept 1 2',
+      'kept 3 4',
+      'made 5 10',
+      'made 6 12',
+    ]);
+  });
+
   it('reads and writes a field a struct constraint names as stored, a trait requiring it too', async () => {
     const declarations = [
       sized,

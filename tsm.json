@@ -320,9 +320,9 @@
       // One §8.1 rule: `standsForMember` applies `isOneMember`, and `namesMemberParameter` refuses
       // a union already one type; its readers span the checker.
       "src/compiler/checker/types/fitting/member-arguments.ts",
-      // The entries build on each other (`requirementParts` on `requiredTypes` on `requiredFields`,
-      // `declaredFieldType`): one reading of §8.2.
-      "src/compiler/checker/types/traits/constraints/required-members.ts",
+      // One reading of §8.2: a trait's requirements in one order, and the filters, positions and
+      // getter results every reader takes of it, so no reader orders or indexes them again.
+      "src/compiler/checker/types/traits/trait-record.ts",
       // One rule (§6.4, §7.4): what a value lets a capturing function be, derived in one fold every
       // reader takes, so none classifies parts again.
       "src/compiler/checker/types/traits/derived/sendability.ts",
@@ -503,7 +503,7 @@
     ],
     "max-entries-for": [
       // The representation layer: one file per subject of the type model, functions/ and fields/ grouped.
-      "src/compiler/checker/types/type=19",
+      "src/compiler/checker/types/type=20",
       // Each sub-folder is one depcruise layer (typeModelLayers, inference, traits).
       "src/compiler/checker/types=13",
       // The top-level folders are toolchain features (AGENTS.md); live/ can't fold into codegen/
@@ -516,6 +516,9 @@
       "src/compiler/checker/diagnostics=15"
     ],
     "max-exports-for": [
+      // The call model lowering reads, and its witnesses: the `Witness` union beside the readers of
+      // it every walker over calls shares (the call at a position, every call, closing, equality).
+      "src/compiler/checker/surface/calls/resolved-call.ts=13",
       // Condition and fields nodes, their one parse's derived reading (`fieldsKindOf`), and the
       // peeks a binder's own resolution asks of its syntax.
       "src/compiler/syntax/types/conditions.ts=13",

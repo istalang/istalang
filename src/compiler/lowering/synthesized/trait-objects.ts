@@ -30,6 +30,7 @@ import type { Argument } from '../../../definition/instructions/calls.ts';
 import type { Register } from '../../../definition/operands.ts';
 import type { FunctionDefinition } from '../../../definition/tables/functions.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import { witnessCallAt } from '../../checker/surface/calls/resolved-call.ts';
 import { kindOfFunction } from '../../checker/types/marks/function-kinds.ts';
 import { awaitedOf } from '../../checker/types/type/functions/futures.ts';
 import type { AnyType, Type } from '../../checker/types/type/index.ts';
@@ -90,7 +91,7 @@ export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionD
   // A receiver by `&` is switched on by the value it refers to.
   const switched = references[0] === true ? loaded(code, receiver, laidOut) : receiver;
   switchOverMembers(code, laidOut, switched, (type, variant) => {
-    const witness = checker.traitObjects.memberWitnesses(through, type)?.[member];
+    const witness = witnessCallAt(checker.traitObjects.memberWitnesses(through, type), member);
     if (witness === undefined) {
       unreachable(
         `${tableKey(checker, type)} meets ${tableKey(checker, through)} without '${required.name.text}'.`,
@@ -156,15 +157,18 @@ export function anyConversionEntry(
 }
 
 /**
- * The entry reading `field`, which the one trait of `through` requires, from a value of `on`: each
- * member's stored field, or its getter's call (§8.2).
+ * The entry reading the field `getter` is, which the one trait of `through` requires, from a value
+ * of `on`: each member's stored field, or its getter's call (§8.2).
  */
 export function anyFieldEntry(
   lowering: Lowering,
-  { on, through, field, result }: Omit<EntryOf<'anyField'>, 'kind'>,
+  { on, through, getter, result }: Omit<EntryOf<'anyField'>, 'kind'>,
 ): FunctionDefinition {
   const { checker, tables } = lowering;
-  const code = new SynthesizedCode(lowering, field.name.span, {
+  const { trait } = soleConstraint(through);
+  const { name } = getter;
+  const { span } = getter.declaration.name;
+  const code = new SynthesizedCode(lowering, span, {
     parameters: [tables.types.reference(on)],
     result: tables.types.reference(result),
     mode: 'simple',
@@ -178,15 +182,11 @@ export function anyFieldEntry(
       register: heldAt(code, value, { variant, held: type }, code.span),
       type,
     };
-    const meeting = {
-      witnesses: () => checker.traitObjects.memberWitnesses(through, type),
-      types: checker.traitObjects.memberFieldTypes(through, type, field),
-    };
-    code.return(readMetField(code, { value: member, field, result }, meeting, code.span));
+    const meeting = checker.traitObjects.memberFieldMeeting(through, type, getter);
+    code.return(readMetField(code, { value: member, name, result }, meeting, code.span));
   });
-  const name = `${tableKey(checker, on)}.${field.name.text}`;
-  const { trait } = soleConstraint(through);
-  return code.entry(tables.headerAt(name, checker.moduleOf(trait), field.name.span));
+  const entryName = `${tableKey(checker, on)}.${name}`;
+  return code.entry(tables.headerAt(entryName, checker.moduleOf(trait), span));
 }
 
 /**

@@ -176,7 +176,9 @@ src/
                                                                  (settling/), in one system for the calls and literals one expression joins
                                                                  (system/index.ts, which reads itself through system/reading.ts); a mark or
                                                                  sendability variable's bounds agree and join by its order
-        traits/                                                  above inference: constraints (constraints/), the derived `Sendable`, `Inert` and `DataKind`
+        traits/                                                  above inference: constraints (constraints/), a trait's record (trait-record.ts:
+                                                                 its requirements in one order, functions, getters, associated types, which a witness's
+                                                                 position follows; kept once per trait, `traitRecordOf`), the derived `Sendable`, `Inert` and `DataKind`
                                                                  and whether a type is disposable (derived/), struct keys and fields (fields/), `any` types,
                                                                  and the object safety they
                                                                  need (object-safety.ts), and what a

@@ -16,6 +16,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite, type UseSite } from '../../contexts/use-site.ts';
 import type { MembersRequirement } from '../../surface/calls/call-requirements.ts';
+import { witnessCallAt } from '../../surface/calls/resolved-call.ts';
 import { type Substitution, substituteAny } from '../../types/parts/substitution.ts';
 import { constraintSubstitution } from '../../types/traits/constraints/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
@@ -78,7 +79,7 @@ function reachedThrough(
   origin: MembersRequirement,
 ): 'members' | FunctionDeclaration | undefined {
   const met = traitMetBy(origin.through, origin.on, site.checker.typeRules);
-  const witness = callWitnessesFor(site, origin.on, met)?.[origin.member];
+  const witness = witnessCallAt(callWitnessesFor(site, origin.on, met), origin.member);
   if (witness === undefined) {
     return undefined;
   }

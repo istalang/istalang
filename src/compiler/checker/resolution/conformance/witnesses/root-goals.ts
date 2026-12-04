@@ -26,7 +26,7 @@ import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import type { RootGoals, StructGoal, TraitGoal } from '../../../contexts/goals.ts';
 import { searchSite, type UseSite } from '../../../contexts/use-site.ts';
-import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
+import type { Witness } from '../../../surface/calls/resolved-call.ts';
 import type { Shape } from '../../../types/type/conditions.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { type Failure, goalKey } from './witness-outcomes.ts';
@@ -58,7 +58,7 @@ export function programRootGoals(checker: CheckerContext, searches: RootGoals): 
 export interface ArgumentGoals {
   /** Where the goals are asked, which an unmet member union reports at. */
   readonly site: UseSite;
-  readonly witnesses: (type: Type, constraint: TraitBound) => readonly ResolvedCall[] | Failure;
+  readonly witnesses: (type: Type, constraint: TraitBound) => readonly Witness[] | Failure;
   readonly structMet: (type: Type, shape: Shape) => boolean;
   /** What a bound with no witness, a member union or struct constraint, fails as when unmet. */
   readonly unmet: () => Failure;
@@ -158,7 +158,7 @@ export function witnessesFor(
   site: UseSite,
   type: Type,
   constraint: TraitBound,
-): readonly ResolvedCall[] | undefined {
+): readonly Witness[] | undefined {
   return site.checker.rootGoals.witnesses(site, { type, constraint, onValues: false });
 }
 
@@ -171,6 +171,6 @@ export function callWitnessesFor(
   site: UseSite,
   type: Type,
   constraint: TraitBound,
-): readonly ResolvedCall[] | undefined {
+): readonly Witness[] | undefined {
   return site.checker.rootGoals.witnesses(site, { type, constraint, onValues: true });
 }

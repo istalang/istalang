@@ -237,6 +237,7 @@ export const checkerSurface = [
   'types/type/literals.ts',
   'types/type/mark-orders.ts',
   'types/type/primitives.ts',
+  'types/type/trait-record.ts',
   'types/type/tuples.ts',
   'types/type/type-children.ts',
   'types/type/type-rules.ts',

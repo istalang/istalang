@@ -29,6 +29,7 @@ import type { Declaration } from '../../syntax/declarations/index.ts';
 import type { DeclaredStruct } from '../../syntax/declarations/structs.ts';
 import type {
   EnumDeclaration,
+  TraitDeclaration,
   TypeAliasDeclaration,
 } from '../../syntax/declarations/type-declarations.ts';
 import type { Annotation } from '../../syntax/items.ts';
@@ -50,6 +51,7 @@ import type { TypedProducer } from '../types/fitting/producer.ts';
 import type { Substitution } from '../types/parts/substitution.ts';
 import type { Condition } from '../types/type/conditions.ts';
 import type { FieldMember, NominalDeclaration, Type } from '../types/type/index.ts';
+import type { TraitRecord } from '../types/type/trait-record.ts';
 import type { TypeMatchQueries } from '../types/written/matches/type-match.ts';
 import type { StaticOwner } from '../types/written/names/static-owners.ts';
 import type { CheckerDiagnostic } from './diagnostic-about.ts';
@@ -248,6 +250,8 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
    * or traits (`T is struct { next: T? }`) is no cycle, as one reading its fields is.
    */
   readonly boundsConditionOf: (binder: TypeBinder) => Condition;
+  /** What `trait` requires, in the one order every rule reads (types/traits/trait-record.ts). */
+  readonly traitRecordOf: (trait: TraitDeclaration) => TraitRecord;
   /**
    * The distinct kinds what a value of `type` holds is of (§9.1; types/properties/value-kinds.ts),
    * read once per type however many signatures hold it.

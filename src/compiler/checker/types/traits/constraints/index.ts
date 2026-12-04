@@ -1,6 +1,6 @@
 /**
  * Constraints (§8.1, §8.2): the traits after `is` on a type parameter or after `any`, and their
- * requirements. What a constraint requires of a type's members is required-members.ts's.
+ * requirements, which a trait's record lists in one order (../trait-record.ts).
  *
  * - A constraint names a trait, with its type arguments resolved and defaults filled, where `Self`
  *   stands for the constrained parameter: `T is Addable` is `Addable<T>`. After `any`, `Self` stays

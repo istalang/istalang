@@ -2,7 +2,7 @@
 
 import type { MemberConversion } from '../../check.ts';
 import type { FieldMember, Type } from '../../types/type/index.ts';
-import type { ResolvedCall } from '../calls/resolved-call.ts';
+import type { Witness } from '../calls/resolved-call.ts';
 
 /** A field of a struct type, as the type has it, and its position in the type's layout (§5.2). */
 export interface LaidOutField {
@@ -17,10 +17,10 @@ export interface VariantMember {
 }
 
 /**
- * How a member reads a field a trait requires: the calls it meets the trait with, asked only where
- * it stores none of the field, and the types the read converts between, where they differ.
+ * How a member reads a field a trait requires: the witness it meets the getter requirement with,
+ * a field it has or a getter's call, and the types the read converts between, where they differ.
  */
 export interface MetField {
-  readonly witnesses: () => readonly ResolvedCall[] | undefined;
+  readonly witness: () => Witness;
   readonly types: MemberConversion<Type> | undefined;
 }

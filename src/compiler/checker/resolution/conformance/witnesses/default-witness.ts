@@ -7,7 +7,7 @@
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { UseSite } from '../../../contexts/use-site.ts';
-import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
+import { type ResolvedCall, witnessCallAt } from '../../../surface/calls/resolved-call.ts';
 import { wellKnownConstraint } from '../../../types/traits/constraints/index.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { conform } from '../conformance.ts';
@@ -16,7 +16,7 @@ import { type ConformanceOutcome, isFailure, startSearch } from './witness-outco
 
 /** The call giving `type`'s default, Default's witness; undefined after `site` reports why not. */
 export function defaultWitness(site: UseSite, type: Type): ResolvedCall | undefined {
-  return witnessesFor(site, type, defaultConstraint(site.checker))?.[0];
+  return witnessCallAt(witnessesFor(site, type, defaultConstraint(site.checker)), 0);
 }
 
 /**

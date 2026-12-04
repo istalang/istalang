@@ -31,7 +31,7 @@ import {
   constraintSubstitution,
   requiredFunctions,
 } from '../../../types/traits/constraints/index.ts';
-import { requiredFieldType } from '../../../types/traits/constraints/required-members.ts';
+import { getterResultFor } from '../../../types/traits/trait-record.ts';
 import { mustHold } from '../../../types/type/answers.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
 import type { TraitBound, Type, UnionType } from '../../../types/type/index.ts';
@@ -183,14 +183,16 @@ export function fieldGetterSignature(self: Type, fieldType: () => Type): Require
 export function chooseFieldGetter(
   checker: CheckerContext,
   type: Type,
-  { constraint, field }: RequiredField,
+  { constraint, getter }: RequiredField,
   goals: ArgumentGoals,
 ): { readonly choice: Choice; readonly signature: RequiredSignature } {
   const signature = fieldGetterSignature(type, () =>
-    requiredFieldType(checker, constraint, field, type),
+    getterResultFor(checker, constraint, getter, type),
   );
-  const name = field.name.text;
-  const candidates = fieldGetterCandidates(checker, type, { trait: constraint.trait, name });
+  const candidates = fieldGetterCandidates(checker, type, {
+    trait: constraint.trait,
+    name: getter.name,
+  });
   const choice = chooseWitnessAmong(checker, candidates, { type, signature }, goals);
   return { choice, signature };
 }

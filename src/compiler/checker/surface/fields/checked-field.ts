@@ -14,20 +14,19 @@ import type { SharedStructDeclaration } from '../../../syntax/declarations/struc
 import type { Index, MemberAccess } from '../../../syntax/expressions/access/index.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../syntax/expressions/index.ts';
-import type { FieldDeclaration } from '../../../syntax/types/structs.ts';
 import type { Checker } from '../../check.ts';
 import type { FieldMember, TraitBound, Type } from '../../types/type/index.ts';
+import type { GetterRequirement } from '../../types/type/trait-record.ts';
 import { askLaidOut } from '../../types/type/value-guarantees.ts';
-import type { ResolvedCall } from '../calls/resolved-call.ts';
 import { fieldsSharedBy, type VariantFieldAt } from './named-variants.ts';
 
 /**
  * A field a trait requires (§8.2): the constraint requiring it, its trait with the arguments the
- * read's type meets it at, and its field's declaration.
+ * read's type meets it at, and the getter requirement it is.
  */
 export interface RequiredField {
   readonly constraint: TraitBound;
-  readonly field: FieldDeclaration;
+  readonly getter: GetterRequirement;
 }
 
 /**
@@ -54,20 +53,6 @@ export type FieldRead =
 
 /** What reads a field: `s.name`, or `s[k]` with a key of `s`'s type (§10.2). */
 export type FieldReading = MemberAccess | Index;
-
-/**
- * The getter among `witnesses`, those a type meets a constraint with, that meets `field`, which
- * the constraint's trait requires and the type stores none of: they follow the functions', each
- * named as the field it meets (§8.2).
- */
-export function fieldGetterAmong(
-  witnesses: readonly ResolvedCall[],
-  field: FieldDeclaration,
-): ResolvedCall | undefined {
-  return witnesses.find(
-    (call) => call.function.isGetter && call.function.name.text === field.name.text,
-  );
-}
 
 /** A field a read finds, as the type read has it, and how the read reaches it. */
 export interface FoundField {

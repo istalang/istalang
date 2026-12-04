@@ -1,0 +1,119 @@
+/**
+ * A trait's record (types/type/trait-record.ts), resolved from its declaration, and what readers
+ * ask of it: the requirements of a kind, a requirement's position, a getter's result for a
+ * constraint. Function order is `requiredFunctions`', which readers indexing only functions read
+ * without a checker. Kept once per trait (`CheckerContext.traitRecordOf`), so every reader walks one
+ * list.
+ */
+
+import { nameDeclaredBy } from '../../../syntax/declarations/associated-types.ts';
+import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
+import type { CheckerContext } from '../../contexts/context.ts';
+import { substitute } from '../parts/substitution.ts';
+import type { TraitBound, Type } from '../type/index.ts';
+import type {
+  AssociatedRequirement,
+  FunctionRequirement,
+  GetterRequirement,
+  TraitRecord,
+  TraitRequirement,
+} from '../type/trait-record.ts';
+import { constraintSubstitution, requiredFunctions } from './constraints/index.ts';
+
+/** Each trait's record, kept once per trait among the checker's entries (`traitRecordOf`). */
+export function traitRecordsOf(checker: CheckerContext): (trait: TraitDeclaration) => TraitRecord {
+  const records = checker.entries.table({
+    name: 'trait records',
+    compute: (trait: TraitDeclaration) => resolveTraitRecord(checker, trait),
+  });
+  return (trait) => records.get(trait);
+}
+
+/** What `trait` requires, in the one order: functions, getters, associated types. */
+function resolveTraitRecord(
+  checker: Pick<CheckerContext, 'resolveType' | 'moduleOf'>,
+  trait: TraitDeclaration,
+): TraitRecord {
+  const functions = requiredFunctions(trait).map(
+    (declaration): FunctionRequirement => ({
+      kind: 'function',
+      name: declaration.name.text,
+      declaration,
+    }),
+  );
+  const getters = trait.members.flatMap((member): GetterRequirement[] =>
+    member.kind === 'FieldDeclaration'
+      ? [
+          {
+            kind: 'getter',
+            name: member.name.text,
+            result: checker.resolveType(checker.moduleOf(trait), member.type),
+            declaration: member,
+          },
+        ]
+      : [],
+  );
+  const associated = trait.members.flatMap((member): AssociatedRequirement[] =>
+    member.kind === 'RequiredAssociatedType'
+      ? [{ kind: 'associated', name: nameDeclaredBy(member).text, declaration: member }]
+      : [],
+  );
+  return { requirements: [...functions, ...getters, ...associated] };
+}
+
+/** The requirements of `kind` in `record`, in its order. */
+export function requirementsOf<Kind extends TraitRequirement['kind']>(
+  record: TraitRecord,
+  kind: Kind,
+): readonly Extract<TraitRequirement, { readonly kind: Kind }>[] {
+  return record.requirements.filter(
+    (requirement): requirement is Extract<TraitRequirement, { readonly kind: Kind }> =>
+      requirement.kind === kind,
+  );
+}
+
+/**
+ * The requirements a witness meets, functions then getters, each at its witness's position among a
+ * constraint's (an associated type is met by the type's own, which no witness calls).
+ */
+export function witnessedRequirements(
+  record: TraitRecord,
+): readonly (FunctionRequirement | GetterRequirement)[] {
+  return record.requirements.filter(
+    (requirement): requirement is FunctionRequirement | GetterRequirement =>
+      requirement.kind !== 'associated',
+  );
+}
+
+/**
+ * Where the requirement `name` of `kind` stands among `record`'s, which is where its witness stands
+ * among a constraint's; -1 where `record` requires none.
+ */
+export function positionOf(
+  record: TraitRecord,
+  kind: TraitRequirement['kind'],
+  name: string,
+): number {
+  return record.requirements.findIndex(
+    (requirement) => requirement.kind === kind && requirement.name === name,
+  );
+}
+
+/** The getter `name` `record` requires; undefined where it requires none. */
+export function getterNamed(record: TraitRecord, name: string): GetterRequirement | undefined {
+  return requirementsOf(record, 'getter').find((getter) => getter.name === name);
+}
+
+/** What `constraint` requires its getter `getter` to give, for the type `constrained`. */
+export function getterResultFor(
+  checker: Pick<CheckerContext, 'typeRules'>,
+  constraint: TraitBound,
+  getter: GetterRequirement,
+  constrained: Type,
+): Type {
+  return substitute(
+    getter.result,
+    constraintSubstitution(constraint, constrained),
+    checker.typeRules,
+  );
+}
