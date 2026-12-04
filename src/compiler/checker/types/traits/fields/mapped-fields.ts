@@ -7,7 +7,7 @@
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { unionOf } from '../../algebra/index.ts';
 import { shapeOf } from '../../conditions/condition/index.ts';
-import { memberUnionOf } from '../../conditions/reading/guarantees.ts';
+import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { noSubstitution, type Substitution, substitute } from '../../parts/substitution.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
 import { isOpaque, type MappedParts, type MappedType } from '../../type/computed-types.ts';
@@ -63,7 +63,7 @@ export function mappedFields(checker: CheckerContext, of: MappedType) {
         return { fixed: true, type: explicit.type };
       }
       if (
-        (name === undefined && memberUnionOf(checker.typeRules.knownBoundsOf(key)) === undefined) ||
+        (name === undefined && unionStoodFor(key, checker.typeRules) === undefined) ||
         !isKeyWithin(checker, key, of.keys)
       ) {
         return;
