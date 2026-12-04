@@ -6,7 +6,6 @@
  */
 
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
-import type { TraitDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { unionOf } from '../../algebra/index.ts';
 import { conditionChanged, shapeConditionsMapped } from '../../conditions/condition/index.ts';
@@ -16,6 +15,7 @@ import { isSimpleMark } from '../../marks/marks.ts';
 import type { Condition, Conjunction } from '../../type/conditions/conditions.ts';
 import type { TraitBound, Type } from '../../type/index.ts';
 import { aboveBottom, simpleMark } from '../../type/mark-orders.ts';
+import type { Trait } from '../../type/traits/trait.ts';
 import { marksAllowedBy } from '../trait-implication.ts';
 
 /**
@@ -47,7 +47,7 @@ export function marksMeeting(
 /** How kinds are bound: the program's `DataKind`, and whether only `"simple"` is. */
 interface KindBinding {
   readonly checker: CheckerContext;
-  readonly dataKind: TraitDeclaration;
+  readonly dataKind: Trait;
   readonly simpleOnly: boolean;
 }
 

@@ -15,6 +15,7 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { anyOf } from '../../algebra/index.ts';
 import type { TraitBound, Type } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
+import { traitNameOf } from '../../type/traits/trait.ts';
 import { objectUnsafety } from '../object-safety.ts';
 import { resolveAnyConstraints } from './index.ts';
 
@@ -35,7 +36,7 @@ export function resolveAnyType(
     if (constraint === undefined || node === undefined) {
       return errorType;
     }
-    const name = constraint.trait.name.text;
+    const name = traitNameOf(constraint.trait);
     if (constraints.some((each) => each.trait === constraint.trait)) {
       checker.report(module, checkerDiagnostics.repeatedTrait(node.span, name));
       return errorType;

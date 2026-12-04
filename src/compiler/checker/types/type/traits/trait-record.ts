@@ -13,10 +13,10 @@
  * - An associated type keeps its declaration, whose binder `conditionOf` resolves.
  */
 
-import type { RequiredAssociatedType } from '../../../syntax/declarations/associated-types.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { FieldDeclaration } from '../../../syntax/types/structs.ts';
-import type { Type } from './index.ts';
+import type { RequiredAssociatedType } from '../../../../syntax/declarations/associated-types.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import type { FieldDeclaration } from '../../../../syntax/types/structs.ts';
+import type { Type } from '../index.ts';
 
 /** A trait's requirements, in their one order (§8.2). */
 export interface TraitRecord {

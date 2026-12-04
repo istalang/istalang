@@ -25,7 +25,6 @@ import {
   type TypeBinder,
   typeParametersOf,
 } from '../../../syntax/declarations/binders.ts';
-import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { type Failure, isFailure } from '../../contexts/goals.ts';
 import { meetingEveryBoundAt, searchSite } from '../../contexts/use-site.ts';
@@ -45,6 +44,7 @@ import { conditionText } from '../../types/text/condition-text.ts';
 import { requirementType } from '../../types/traits/constraints/index.ts';
 import type { Condition } from '../../types/type/conditions/conditions.ts';
 import { membersOf, type OpenKey, type TraitBound, type Type } from '../../types/type/index.ts';
+import { isTrait, type Trait } from '../../types/type/traits/trait.ts';
 import { meets } from '../meets/index.ts';
 import { reportUnmetCondition } from './shortfalls/index.ts';
 import { type ArgumentGoals, rootGoalsAt } from './witnesses/root-goals.ts';
@@ -136,18 +136,14 @@ export function givenMembers(
   argument: Type,
 ): readonly Type[] {
   const takesUnion =
-    declaration.kind === 'TraitDeclaration' &&
+    isTrait(declaration) &&
     memberUnionOf(checker.conditionOf(parameter)) !== undefined &&
     !requirementsMention(checker, declaration, parameter);
   return takesUnion ? membersOf(argument) : [argument];
 }
 
 /** Whether a requirement of `trait`, a function, a field or an associated type, mentions `key`. */
-function requirementsMention(
-  checker: CheckerContext,
-  trait: TraitDeclaration,
-  key: TypeBinder,
-): boolean {
+function requirementsMention(checker: CheckerContext, trait: Trait, key: TypeBinder): boolean {
   return checker.traitRecordOf(trait).requirements.some((requirement) => {
     switch (requirement.kind) {
       case 'function':

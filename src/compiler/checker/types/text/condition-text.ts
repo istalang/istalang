@@ -16,6 +16,7 @@ import type { Condition, Conjunction, Shape } from '../type/conditions/condition
 import type { JsonFormless, Shortfall } from '../type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../type/index.ts';
 import { literalType } from '../type/literals.ts';
+import { traitNameOf } from '../type/traits/trait.ts';
 import { keyedFieldType, type TypeRules } from '../type/type-rules.ts';
 import { constraintText, typeText } from './type-text.ts';
 
@@ -85,7 +86,7 @@ const shortfallTexts: Handlers<ShortfallWording, Shortfall, [subject: Type], str
   notOneMember: (_, { union }) => `isn't one member of ${typeText(union)}`,
   notExactly: (_, { exactly }) => `isn't ${typeText(exactly)}`,
   notWithin: (_, { within }) => `isn't within ${typeText(within)}`,
-  unmetTrait: (_, { bound }) => `doesn't meet ${traitName(bound)}`,
+  unmetTrait: (_, { bound }) => `doesn't meet ${traitNameOf(bound.trait)}`,
   noAlternative: (wording, { each }, subject) =>
     each.length === 0
       ? 'a condition no type meets'
@@ -108,8 +109,9 @@ const shortfallTexts: Handlers<ShortfallWording, Shortfall, [subject: Type], str
   },
   endless: () => unreachable('An endless search is reported as such, never worded as a lack.'),
   // A trait's lacks finish "it needs …".
-  noFunction: (_, { name, bound }) => `'${name}' as ${traitName(bound)} declares it`,
-  manyFunctions: (_, { name, bound }) => `a single '${name}' as ${traitName(bound)} declares it`,
+  noFunction: (_, { name, bound }) => `'${name}' as ${traitNameOf(bound.trait)} declares it`,
+  manyFunctions: (_, { name, bound }) =>
+    `a single '${name}' as ${traitNameOf(bound.trait)} declares it`,
   wrongResult: (_, { name, wanted, given }) =>
     `'${name}' giving ${typeText(wanted)}, where the one declared gives ${typeText(given)}`,
   noGetter: (_, { name, type }) => `a field '${name}: ${typeText(type)}'`,
@@ -134,10 +136,10 @@ const shortfallTexts: Handlers<ShortfallWording, Shortfall, [subject: Type], str
       : needed;
   },
   memberUnmet: (_, { member, bound }) =>
-    `its member ${typeText(member)} to satisfy ${traitName(bound)} too`,
+    `its member ${typeText(member)} to satisfy ${traitNameOf(bound.trait)} too`,
   notThroughMembers: (_, { name, bound, unsafety }) =>
-    `'${name}' declared for it, as ${traitName(bound)} can't be met through its members: ${unsafety}`,
-  partUnmet: (_, { part, bound }) => `its ${part} to be ${traitName(bound)}`,
+    `'${name}' declared for it, as ${traitNameOf(bound.trait)} can't be met through its members: ${unsafety}`,
+  partUnmet: (_, { part, bound }) => `its ${part} to be ${traitNameOf(bound.trait)}`,
   noJsonForm: (_, { of }) => `a JSON form, ${noJsonFormBecause[of]}`,
   tagTaken: (_, { tag, field }) =>
     `no field named '${tag}' in JSON, which names the variant, as '${field}' has`,
@@ -151,10 +153,6 @@ const noJsonFormBecause = {
   handle: 'which no handle has: it stays in its instance',
   host: 'which a host handle has only when a `dispose` makes it a resource',
 } as const satisfies Record<JsonFormless, string>;
-
-function traitName(bound: TraitBound): string {
-  return bound.trait.name.text;
-}
 
 /** The shortfalls whose clause is said of their subject, unnamed, rather than naming a struct. */
 const saidOfSubject: ReadonlySet<Shortfall['kind']> = new Set([

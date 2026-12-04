@@ -16,12 +16,10 @@
  */
 
 import type { ModuleId } from '../../../../program/module-ids.ts';
-import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import {
   declaredFunctions,
   type FunctionDeclaration,
 } from '../../../../syntax/declarations/functions.ts';
-import type { TraitDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { searchSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
@@ -33,15 +31,14 @@ import {
 } from '../../../resolution/conformance/witnesses/declared-witness.ts';
 import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import {
-  constraintSubstitution,
-  requiredFunctions,
-} from '../../../types/traits/constraints/index.ts';
-import { parameterType, type Type, type UnionType } from '../../../types/type/index.ts';
+import { constraintSubstitution, selfBoundOf } from '../../../types/traits/constraints/index.ts';
+import { requiredFunctionsOf } from '../../../types/traits/trait-record.ts';
+import type { Type, UnionType } from '../../../types/type/index.ts';
+import { type Trait, traitNameOf } from '../../../types/type/traits/trait.ts';
 
 /** A member two union functions of one trait both cover, and the other function, of `union`. */
 interface Overlap {
-  readonly trait: TraitDeclaration;
+  readonly trait: Trait;
   readonly member: Type;
   readonly union: UnionType;
 }
@@ -68,7 +65,7 @@ export function checkWitnessOverlaps(checker: CheckerContext, module: ModuleId):
       const { span, text } = declaration.name;
       const member = typeText(overlap.member);
       const other = typeText(overlap.union);
-      const trait = overlap.trait.name.text;
+      const trait = traitNameOf(overlap.trait);
       checker.report(
         module,
         checkerDiagnostics.overlappingWitnesses(span, { name: text, member, other, trait }),
@@ -90,20 +87,20 @@ function overlapBefore(
     readonly declaration: FunctionDeclaration;
     readonly before: (other: FunctionDeclaration, declaration: FunctionDeclaration) => boolean;
   },
-  trait: TraitDeclaration,
+  trait: Trait,
   member: Type,
 ): Overlap | undefined {
-  const required = requiredFunctions(trait).find(
+  const required = requiredFunctionsOf(checker, trait).find(
     (each) => each.name.text === declaration.name.text,
   );
   if (required === undefined) {
     return undefined;
   }
-  const constraint = {
-    trait,
-    arguments: typeParametersOf(trait.typeParameters).map(parameterType),
-  };
-  const signature = signatureOf(checker, required, constraintSubstitution(constraint, member));
+  const signature = signatureOf(
+    checker,
+    required,
+    constraintSubstitution(selfBoundOf(trait), member),
+  );
   const choice = chooseWitness(checker, member, signature, rootGoalsAt(searchSite(checker)));
   if (choice.kind !== 'several') {
     return undefined;

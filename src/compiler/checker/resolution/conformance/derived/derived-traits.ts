@@ -18,7 +18,6 @@ import {
   type WellKnownDeclaration,
   wellKnown,
 } from '../../../../../foundation/language/well-known/index.ts';
-import type { TraitDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { CheckerContext, ValueSendability } from '../../../contexts/context.ts';
 import { meetingEveryBoundAt, type UseSite } from '../../../contexts/use-site.ts';
 import {
@@ -31,6 +30,7 @@ import { letsCapture, sendabilityOfValues } from '../../../types/traits/derived/
 import type { TraitLack } from '../../../types/type/conditions/shortfalls.ts';
 import { inertSend, sendableSend } from '../../../types/type/functions/function-qualifiers.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
+import type { Trait } from '../../../types/type/traits/trait.ts';
 import { isWellKnownTrait } from '../../../types/type/well-known.ts';
 import type { Asking } from '../../meets/matching.ts';
 
@@ -94,10 +94,7 @@ const derivations: ReadonlyMap<WellKnownDeclaration, Derivation> = new Map<
 ]);
 
 /** How `trait` is derived; undefined for a trait met by declared functions alone. */
-export function derivationOf(
-  checker: CheckerContext,
-  trait: TraitDeclaration,
-): Derivation | undefined {
+export function derivationOf(checker: CheckerContext, trait: Trait): Derivation | undefined {
   for (const [declaration, derivation] of derivations) {
     if (isWellKnownTrait(checker, trait, declaration)) {
       return derivation;

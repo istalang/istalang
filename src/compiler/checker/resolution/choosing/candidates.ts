@@ -47,6 +47,7 @@ import { anyTypesIn, computedTypesIn, meetsIn, openKeysIn } from '../../types/pa
 import type { Requirement } from '../../types/traits/constraints/index.ts';
 import type { ComputedType } from '../../types/type/computed-types.ts';
 import type { AnyType, MeetType, Type } from '../../types/type/index.ts';
+import { type Trait, traitModuleOf } from '../../types/type/traits/trait.ts';
 import { requirementsOn } from '../conformance/known-requirements.ts';
 import { traitCallsOn } from '../conformance/union-traits.ts';
 import {
@@ -262,9 +263,9 @@ export function witnessCandidates(
 export function fieldGetterCandidates(
   checker: CheckerContext,
   type: Type,
-  { trait, name }: { readonly trait: TraitDeclaration; readonly name: string },
+  { trait, name }: { readonly trait: Trait; readonly name: string },
 ): readonly Candidate[] {
-  return receiverMembers(besideTypesOrTrait(checker, checker.moduleOf(trait), name, [type]))
+  return receiverMembers(besideTypesOrTrait(checker, traitModuleOf(checker, trait), name, [type]))
     .getters;
 }
 

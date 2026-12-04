@@ -54,7 +54,6 @@
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { AliasUse } from '../type/alias-uses.ts';
 import type { MappedParts, MappedType, MatchType, RecursiveGraph } from '../type/computed-types.ts';
 import type {
@@ -64,12 +63,14 @@ import type {
   NominalEntity,
   ParameterKey,
   RecursiveUse,
+  TraitBound,
   Type,
   TypeParameterType,
   UnreducedUse,
   VariableType,
 } from '../type/index.ts';
 import { literalText } from '../type/literals.ts';
+import type { Trait } from '../type/traits/trait.ts';
 import { holdsRecursion } from '../type/type-children.ts';
 import { canonicalKey, unionKeyOf } from './recursive-terms.ts';
 
@@ -127,7 +128,7 @@ export interface IdentitySpelling {
   /** A nominal type's entity. */
   readonly entity: (entity: NominalEntity) => string;
   /** The trait an `any` type's constraint names. */
-  readonly trait: (trait: TraitDeclaration) => string;
+  readonly trait: (trait: Trait) => string;
   /**
    * A type parameter, its parts keyed by `key`; of an instantiated type, only the `Self` an `any`
    * type's constraint names.
@@ -225,13 +226,11 @@ const structureKeys: Handlers<KeyWalk, Type, [], string> = {
   recursive: () => unreachable('A recursive type is keyed by its graph.'),
   tuple: ({ key }, type) => `(${type.elements.map(key).join(',')})`,
   function: ({ key }, type) => functionKeyOf(type, key),
-  any: ({ spelling, key }, type) => {
-    const constraints = type.constraints.map(
-      ({ trait, arguments: typeArguments }) =>
-        `${spelling.trait(trait)}<${typeArguments.map(key).join(',')}>`,
-    );
-    return `any{${constraints.sort().join('&')}}`;
-  },
+  any: ({ spelling, key }, type) =>
+    `any{${type.constraints
+      .map((bound) => boundKeyOf(bound, spelling.trait, key))
+      .sort()
+      .join('&')}}`,
   literal: (_, type) => `=${literalText(type.value)}`,
   union: ({ key }, type) => unionKeyOf(type.members.map(key).sort()),
   meet: ({ key }, type) => `meet{${type.parts.map(key).sort().join('&')}}`,
@@ -240,6 +239,15 @@ const structureKeys: Handlers<KeyWalk, Type, [], string> = {
   field: ({ key }, type) => `${key(type.of)}[${key(type.key)}]`,
   keys: ({ key }, type) => `keyof(${key(type.of)})-${JSON.stringify(type.without)}`,
 };
+
+/** A trait bound's key: its trait as `spelledTrait` spells it, then its arguments by `key`. */
+export function boundKeyOf(
+  { trait, arguments: typeArguments }: TraitBound,
+  spelledTrait: (trait: Trait) => string | number,
+  key: (part: Type) => string,
+): string {
+  return `${spelledTrait(trait)}<${typeArguments.map(key).join(',')}>`;
+}
 
 /**
  * `type`'s key by its kind and parts, each part keyed by `key`, each identity it names spelled by
@@ -381,13 +389,8 @@ const spelledKindKeys: Handlers<(part: Type) => string, Type, [], string> = {
     type.unreduced === undefined ? '?' : `?${unreducedKeyOf(type.unreduced, key)}`,
   anonymous: (key, type) =>
     `{@${identityOf(type.origin)}:${type.fields.map((field) => spelledFieldKey(field, key)).join(',')}}`,
-  any: (key, type) => {
-    const constraints = type.constraints.map(
-      ({ trait, arguments: typeArguments }) =>
-        `${identityOf(trait)}<${typeArguments.map(key).join(',')}>`,
-    );
-    return `any{${constraints.join('&')}}`;
-  },
+  any: (key, type) =>
+    `any{${type.constraints.map((bound) => boundKeyOf(bound, identityOf, key)).join('&')}}`,
   union: (key, type) => unionKeyOf(type.members.map(key)),
   meet: (key, type) => `meet{${type.parts.map(key).join('&')}}`,
   difference: (key, type) => `minus{${key(type.of)},${key(type.minus)}}`,

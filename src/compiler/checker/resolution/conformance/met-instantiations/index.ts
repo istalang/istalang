@@ -32,7 +32,6 @@ import { distinctItems } from '../../../../../foundation/structures/equality.ts'
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
-import type { TraitDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { searchSite } from '../../../contexts/use-site.ts';
 import { constraintFits } from '../../../types/fitting/fit/index.ts';
@@ -50,9 +49,8 @@ import {
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import { constraintText, typeText } from '../../../types/text/type-text.ts';
 import { knownTraitsOf } from '../../../types/traits/conditions/known.ts';
-import { requiredFunctions } from '../../../types/traits/constraints/index.ts';
 import { fieldOf } from '../../../types/traits/fields/field-reads.ts';
-import { requirementsOf } from '../../../types/traits/trait-record.ts';
+import { requiredFunctionsOf, requirementsOf } from '../../../types/traits/trait-record.ts';
 import {
   nominalType,
   type OpenKey,
@@ -60,6 +58,7 @@ import {
   type TraitBound,
   type Type,
 } from '../../../types/type/index.ts';
+import { type Trait, traitParametersOf } from '../../../types/type/traits/trait.ts';
 import type { Variance } from '../../../types/type/variance-lattice.ts';
 import { defaultArgument } from '../../../types/written/type-arguments.ts';
 import { fieldGetterCandidates } from '../../choosing/candidates.ts';
@@ -174,9 +173,9 @@ export function proposedInstantiations(
 export function instantiationsOf(
   checker: CheckerContext,
   found: Type,
-  trait: TraitDeclaration,
+  trait: Trait,
 ): readonly ProposedInstantiation[] {
-  const parameters = typeParametersOf(trait.typeParameters);
+  const parameters = traitParametersOf(trait);
   const free = openKeysIn(found);
   const proposed = proposedFor(checker, found, {
     trait,
@@ -221,7 +220,7 @@ function proposedFor(
  * declared for one instantiation of it, which then meets the trait.
  */
 interface Sought {
-  readonly trait: TraitDeclaration;
+  readonly trait: Trait;
   readonly arguments: readonly (Type | undefined)[];
   readonly variances: readonly Variance[];
   readonly free: readonly OpenKey[];
@@ -239,7 +238,7 @@ function instantiationsMet(
   sought: Sought,
 ): readonly ProposedInstantiation[] {
   const { trait, variances, free } = sought;
-  const parameters = typeParametersOf(trait.typeParameters);
+  const parameters = traitParametersOf(trait);
   const given = (index: number) => sought.arguments[index];
   const varies = (index: number) =>
     given(index) === undefined || (variances[index] ?? 'invariant') !== 'invariant';
@@ -261,7 +260,7 @@ function instantiationsMet(
   ]);
   const unsought = parameters.filter((_, index) => given(index) === undefined);
   const findings = [
-    ...requiredFunctions(trait).map((required) =>
+    ...requiredFunctionsOf(checker, trait).map((required) =>
       candidateBindings(checker, found, {
         required: signatureOf(checker, required, self),
         called: signatureOf(checker, required, called),
@@ -305,7 +304,7 @@ function proposalOf(
   binding: Binding,
   { trait, arguments: sought, free }: Sought,
 ): readonly ProposedInstantiation[] {
-  const instantiated = typeParametersOf(trait.typeParameters).map(
+  const instantiated = traitParametersOf(trait).map(
     (parameter, index) => binding.get(parameter) ?? sought[index],
   );
   if (!instantiated.every((each) => each !== undefined)) {
@@ -323,11 +322,7 @@ function receiverEntry(binding: Binding, key: OpenKey): readonly (readonly [Open
 }
 
 /** Whether `parameter` of `trait` defaults to the trait's own `Self` (`C = Self`). */
-function defaultsToSelf(
-  checker: CheckerContext,
-  trait: TraitDeclaration,
-  parameter: TypeBinder,
-): boolean {
+function defaultsToSelf(checker: CheckerContext, trait: Trait, parameter: TypeBinder): boolean {
   const written = defaultArgument(checker, parameter, new Map());
   return written.kind === 'parameter' && written.declaration === trait;
 }

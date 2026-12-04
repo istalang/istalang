@@ -41,7 +41,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { Parameter } from '../../../syntax/expressions/closures/parameters.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
-import { declaredNameOf, qualifiedNameOf, tableKey } from './names.ts';
+import { declaredNameOf, qualifiedNameOf, qualifiedTraitNameOf, tableKey } from './names.ts';
 
 /** A parameter as a key spells it: its type, whether by `&`, and its node when declared. */
 interface KeyedParameter {
@@ -172,7 +172,7 @@ const ownKeyTypes: Handlers<KeySpelling, Type, [], KeyType> = {
     kind: 'any',
     traits: type.constraints.map(({ trait, arguments: typeArguments }) => ({
       kind: 'named',
-      name: qualifiedNameOf(checker, trait),
+      name: qualifiedTraitNameOf(checker, trait),
       arguments: typeArguments.map(part),
     })),
   }),

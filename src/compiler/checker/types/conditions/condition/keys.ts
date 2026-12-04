@@ -4,7 +4,7 @@
  * meaning, as `A & B` and `B & A` are one condition, and keep their written order as spelled.
  */
 
-import { typeKeys } from '../../identity/type-keys.ts';
+import { boundKeyOf, typeKeys } from '../../identity/type-keys.ts';
 import type {
   Condition,
   Conjunction,
@@ -45,9 +45,7 @@ export function conjunctionKey(
 ): string {
   const relation = (word: string, type: Type | undefined) =>
     type === undefined ? '' : `${word} ${key(type)};`;
-  const traits = conjunction.traits.map(
-    (trait) => `${typeKeys.identityOf(trait.trait)}<${trait.arguments.map(key).join(',')}>`,
-  );
+  const traits = conjunction.traits.map((bound) => boundKeyOf(bound, typeKeys.identityOf, key));
   const { shape } = conjunction;
   return [
     relation('in', conjunction.memberOf),

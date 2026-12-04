@@ -25,6 +25,7 @@ import { isOpaque, outerLayoutOf } from '../../type/computed-types.ts';
 import type { FieldMember, TraitBound, Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
 import { isPrimitive } from '../../type/primitives.ts';
+import { traitModuleOf } from '../../type/traits/trait.ts';
 import { askLaidOut, type LaidOutPart } from '../../type/value-guarantees.ts';
 import { knownShapeOf, knownTraitsOf } from '../conditions/known.ts';
 import { getterNamed, getterResultFor, requirementsOf } from '../trait-record.ts';
@@ -82,7 +83,7 @@ export function fieldOf(
       declared: {
         kind: 'structural',
         node: getter.declaration,
-        module: checker.moduleOf(constraint.trait),
+        module: traitModuleOf(checker, constraint.trait),
         type: getter.result,
       },
     },

@@ -19,7 +19,6 @@
 
 import type { ModuleId } from '../../../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../../../syntax/declarations/binders.ts';
-import type { TraitDeclaration } from '../../../../../syntax/declarations/type-declarations.ts';
 import { isMissingName } from '../../../../../syntax/tree/node.ts';
 import { parentOf } from '../../../../../syntax/tree/traversal.ts';
 import {
@@ -50,6 +49,7 @@ import type {
 } from '../../../../types/type/conditions/conditions.ts';
 import { parameterType, type Type } from '../../../../types/type/index.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
+import type { Trait } from '../../../../types/type/traits/trait.ts';
 
 /** How one condition is read: where it is written, and how its types resolve there. */
 interface Reading {
@@ -57,7 +57,7 @@ interface Reading {
   readonly module: ModuleId;
   readonly stage: ConditionStage;
   /** What a trait's `Self` stands for in it. */
-  readonly selfOf: (trait: TraitDeclaration) => Type;
+  readonly selfOf: (trait: Trait) => Type;
   readonly resolve: (node: TypeNode) => Type;
   /** The union an `in` part names, as its site reads it. */
   readonly memberUnion: (operand: TypeNode) => Type;

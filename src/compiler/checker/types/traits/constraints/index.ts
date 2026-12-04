@@ -19,7 +19,6 @@ import { namesTrait } from '../../../../binder/entities/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import type { TraitDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import { isMissingName } from '../../../../syntax/tree/node.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
@@ -31,6 +30,7 @@ import { plainSend } from '../../type/functions/function-qualifiers.ts';
 import { functionType } from '../../type/functions/function-types.ts';
 import type { FunctionType, OpenKey, TraitBound, Type } from '../../type/index.ts';
 import { parameterType } from '../../type/index.ts';
+import { type Trait, traitParametersOf } from '../../type/traits/trait.ts';
 import { namedPathOf } from '../../written/names/named-paths.ts';
 import { noteChecks, typeArgumentsFor } from '../../written/type-arguments.ts';
 
@@ -86,7 +86,7 @@ export function resolveAnyConstraints(
  */
 export interface ConstraintSite {
   readonly keyword: 'is' | 'any';
-  readonly selfOf: (trait: TraitDeclaration) => Type;
+  readonly selfOf: (trait: Trait) => Type;
   readonly argumentType?: (argument: TypeNode) => Type;
 }
 
@@ -141,17 +141,17 @@ export function resolveConstraint(
   return resolved;
 }
 
-/** The functions a trait requires, in its order. */
-export function requiredFunctions(trait: TraitDeclaration): readonly FunctionDeclaration[] {
-  return trait.members.filter((member) => member.kind === 'FunctionDeclaration');
-}
-
 /** How a constraint maps its trait's parameters, and `Self` to `constrained`. */
 export function constraintSubstitution(constraint: TraitBound, constrained: Type): Substitution {
   return new Map<OpenKey, Type>([
     [constraint.trait, constrained],
-    ...substitutionFor(constraint.trait.typeParameters, constraint.arguments),
+    ...substitutionFor(traitParametersOf(constraint.trait), constraint.arguments),
   ]);
+}
+
+/** `trait` as its own `Self` meets it: with its own type parameters as its arguments. */
+export function selfBoundOf(trait: Trait): TraitBound {
+  return { trait, arguments: traitParametersOf(trait).map(parameterType) };
 }
 
 /**

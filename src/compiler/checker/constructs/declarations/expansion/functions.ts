@@ -34,7 +34,7 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { reachedCalls } from '../../../rules/reach.ts';
 import { type ResolvedCall, witnessCallAt } from '../../../surface/calls/resolved-call.ts';
 import { guaranteedBy } from '../../../types/conditions/reading/guarantees.ts';
-import { requiredFunctions } from '../../../types/traits/constraints/index.ts';
+import { requiredFunctionsOf } from '../../../types/traits/trait-record.ts';
 import type { ParameterKey, Type } from '../../../types/type/index.ts';
 import { type ArgumentEdge, argumentEdges, endlessEdgesFrom } from './edges.ts';
 
@@ -115,7 +115,9 @@ export class Expansion {
   #required(module: ModuleId): ReadonlySet<FunctionDeclaration> {
     const items = this.#checker.inputs.itemsOf(module);
     return new Set(
-      items.flatMap((item) => (item.kind === 'TraitDeclaration' ? requiredFunctions(item) : [])),
+      items.flatMap((item) =>
+        item.kind === 'TraitDeclaration' ? requiredFunctionsOf(this.#checker, item) : [],
+      ),
     );
   }
 
@@ -176,7 +178,7 @@ function usedBy(
 function metEdges(checker: CheckerContext, call: ResolvedCall): readonly Edge[] {
   return [...call.witnesses].flatMap(([parameter, met]) =>
     guaranteedBy(checker.conditionOf(parameter)).traits.flatMap(({ trait }, index) =>
-      requiredFunctions(trait).flatMap((required, member) => {
+      requiredFunctionsOf(checker, trait).flatMap((required, member) => {
         const witness = witnessCallAt(met[index], member);
         return witness === undefined
           ? []

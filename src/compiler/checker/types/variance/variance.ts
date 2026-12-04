@@ -43,6 +43,7 @@ import type { RecursiveGraph } from '../type/computed-types.ts';
 import type { AwaitedType } from '../type/functions/futures.ts';
 import { isHandleDeclaration } from '../type/handle-declarations.ts';
 import type { NominalDeclaration, Type, VariedDeclaration } from '../type/index.ts';
+import { isTrait } from '../type/traits/trait.ts';
 import { typeChildren } from '../type/type-children.ts';
 import { joined, type Usage, type Variance } from '../type/variance-lattice.ts';
 import { UsageWalk } from './usage-walk.ts';
@@ -101,7 +102,7 @@ export function isDerived(declaration: VariedDeclaration): declaration is Derive
     declaration.kind === 'StructDeclaration' ||
     declaration.kind === 'EnumDeclaration' ||
     declaration.kind === 'TypeAliasDeclaration' ||
-    declaration.kind === 'TraitDeclaration'
+    isTrait(declaration)
   );
 }
 

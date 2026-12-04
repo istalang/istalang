@@ -1,30 +1,30 @@
 /**
- * A trait's record (types/type/trait-record.ts), resolved from its declaration, and what readers
- * ask of it: the requirements of a kind, a requirement's position, a getter's result for a
- * constraint. Function order is `requiredFunctions`', which readers indexing only functions read
- * without a checker. Kept once per trait (`CheckerContext.traitRecordOf`), so every reader walks one
- * list.
+ * A trait's record (types/type/traits/trait-record.ts), resolved from its declaration, and what
+ * readers ask of it: the requirements of a kind, a requirement's position, a getter's result for a
+ * constraint. Kept once per trait (`CheckerContext.traitRecordOf`), the one reader of a trait's
+ * members, so every rule walks one list.
  */
 
 import { nameDeclaredBy } from '../../../syntax/declarations/associated-types.ts';
-import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { substitute } from '../parts/substitution.ts';
 import type { TraitBound, Type } from '../type/index.ts';
+import type { Trait } from '../type/traits/trait.ts';
 import type {
   AssociatedRequirement,
   FunctionRequirement,
   GetterRequirement,
   TraitRecord,
   TraitRequirement,
-} from '../type/trait-record.ts';
-import { constraintSubstitution, requiredFunctions } from './constraints/index.ts';
+} from '../type/traits/trait-record.ts';
+import { constraintSubstitution } from './constraints/index.ts';
 
 /** Each trait's record, kept once per trait among the checker's entries (`traitRecordOf`). */
-export function traitRecordsOf(checker: CheckerContext): (trait: TraitDeclaration) => TraitRecord {
+export function traitRecordsOf(checker: CheckerContext): (trait: Trait) => TraitRecord {
   const records = checker.entries.table({
     name: 'trait records',
-    compute: (trait: TraitDeclaration) => resolveTraitRecord(checker, trait),
+    compute: (trait: Trait) => resolveTraitRecord(checker, trait),
   });
   return (trait) => records.get(trait);
 }
@@ -32,14 +32,12 @@ export function traitRecordsOf(checker: CheckerContext): (trait: TraitDeclaratio
 /** What `trait` requires, in the one order: functions, getters, associated types. */
 function resolveTraitRecord(
   checker: Pick<CheckerContext, 'resolveType' | 'moduleOf'>,
-  trait: TraitDeclaration,
+  trait: Trait,
 ): TraitRecord {
-  const functions = requiredFunctions(trait).map(
-    (declaration): FunctionRequirement => ({
-      kind: 'function',
-      name: declaration.name.text,
-      declaration,
-    }),
+  const functions = trait.members.flatMap((member): FunctionRequirement[] =>
+    member.kind === 'FunctionDeclaration'
+      ? [{ kind: 'function', name: member.name.text, declaration: member }]
+      : [],
   );
   const getters = trait.members.flatMap((member): GetterRequirement[] =>
     member.kind === 'FieldDeclaration'
@@ -59,6 +57,16 @@ function resolveTraitRecord(
       : [],
   );
   return { requirements: [...functions, ...getters, ...associated] };
+}
+
+/** The functions `trait` requires, in its order: each at its witness's position (functions first). */
+export function requiredFunctionsOf(
+  checker: Pick<CheckerContext, 'traitRecordOf'>,
+  trait: Trait,
+): readonly FunctionDeclaration[] {
+  return requirementsOf(checker.traitRecordOf(trait), 'function').map(
+    ({ declaration }) => declaration,
+  );
 }
 
 /** The requirements of `kind` in `record`, in its order. */

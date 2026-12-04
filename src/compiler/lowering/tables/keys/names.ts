@@ -22,6 +22,7 @@ import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { IdentitySpelling } from '../../../checker/types/identity/type-keys.ts';
 import type { NominalDeclaration, Type } from '../../../checker/types/type/index.ts';
+import { isTrait, type Trait } from '../../../checker/types/type/traits/trait.ts';
 import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type {
@@ -77,6 +78,15 @@ function nameOf(declaration: NamedDeclaration): string {
   }
 }
 
+/**
+ * A trait as table keys and extern keys spell it, wherever it is named, its `Self` included: the
+ * one seam a trait with no declaration to qualify (types/type/traits/trait.ts) spells itself
+ * through.
+ */
+export function qualifiedTraitNameOf(checker: LoweringChecker, trait: Trait): string {
+  return qualifiedNameOf(checker, trait);
+}
+
 /** `type`'s table key (the banner), computed once per key of each program. */
 export function tableKey(checker: LoweringChecker, type: Type): string {
   const byKey = memo(tableKeysByProgram, checker, () => new Map<string, string>());
@@ -92,10 +102,10 @@ const tableKeysByProgram = new WeakMap<LoweringChecker, Map<string, string>>();
 function qualifiedIdentities(checker: LoweringChecker): IdentitySpelling {
   return memo(qualifiedByProgram, checker, () => ({
     entity: (entity) => qualifiedNameOf(checker, entity.declaration),
-    trait: (trait) => qualifiedNameOf(checker, trait),
+    trait: (trait) => qualifiedTraitNameOf(checker, trait),
     parameter: (type) =>
-      type.declaration.kind === 'TraitDeclaration'
-        ? `'${qualifiedNameOf(checker, type.declaration)}`
+      isTrait(type.declaration)
+        ? `'${qualifiedTraitNameOf(checker, type.declaration)}`
         : unreachable("A type parameter other than a constraint's `Self` reached lowering."),
     variable: () => unreachable('An inference variable reached lowering.'),
     unreduced: (type) => unreachable(`A ${type.kind} type reached lowering.`),
