@@ -19,6 +19,7 @@ const {
   exactlyOnBinder,
   fieldsOfHandle,
   mappedEntryInShape,
+  notConforming,
   notExtendable,
   shapeAsType,
   shapeCycle,
@@ -263,5 +264,34 @@ describe('`within` and `in` mistaken for each other (Rule 6)', () => {
   it('refuses a `within` parameter read as a value, suggesting `in`', () => {
     expect(codesOf('fn d<S: Status>() -> String: S')).toEqual([withinAsValue.code]);
     expect(codesOf('fn d<S in Status>() -> String: S')).toEqual([]);
+  });
+});
+
+describe('trait and shape arguments follow variance (decision 24)', () => {
+  it('meets `Source<Int?>` by a type meeting `Source<Int>`, `Source` giving its argument', () => {
+    const source = [
+      'trait Source<T> { fn next(self: Self) -> T }',
+      'struct S',
+      'fn next(self: S) -> Int: 1',
+    ];
+    expect(
+      codesOf(...source, 'fn f<T: Source<Int?>>(t: T) -> Int: 1', 'fn g() -> Int: f(S)'),
+    ).toEqual([]);
+    expect(
+      codesOf(...source, 'fn f<T: Source<String>>(t: T) -> Int: 1', 'fn g() -> Int: f(S)'),
+    ).toEqual([notConforming.code]);
+  });
+
+  it("varies a shape's parameter as its entries use it", () => {
+    const keeps = 'shape Keeps<T> { v: T }';
+    const wide = 'fn f<S: Keeps<Int?>>(s: S) -> Int: 1';
+    expect(codesOf(keeps, wide, 'fn g<S: Keeps<Int>>(s: S) -> Int: f(s)')).toEqual([]);
+    expect(
+      codesOf(
+        keeps,
+        'fn f<S: Keeps<Int>>(s: S) -> Int: 1',
+        'fn g<S: Keeps<Int?>>(s: S) -> Int: f(s)',
+      ),
+    ).toEqual([unmetCondition.code]);
   });
 });
