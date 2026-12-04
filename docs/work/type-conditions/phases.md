@@ -160,7 +160,8 @@ Scope:
   - braces and blocks by their site (decision 32);
   - the `shape` declaration, joining every hand list of declaration kinds;
   - `operandKindOf`, with `anyGroupingOf` rewritten over it;
-  - the resolver fills `or`, `within`, `exactly`, variables and shapes.
+  - the resolver fills `or`, `within`, `exactly`, variables and shapes; variables are per alternative
+    (Q186, Q181).
 - **Semantics of the spellings:**
   - the relations and the bare form;
   - struct type → shape conversion (one level, visible fields);
