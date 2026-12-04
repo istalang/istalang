@@ -159,9 +159,11 @@ Examples use `struct Point { x: Int, y: Int }`, `struct Point3 { x: Int, y: Int,
     `Point`'s fields). `and` binds tighter than `or`, as for `Bool` (§10.3), and parentheses group.
   - **A union condition** is one joined by `|` or `or`; it is met member by member (Rule 3):
     `Point3 | None` meets `None or extends Point`.
-  - **`in` and `exactly` take no `or`:** each stands for one type, and a union condition is met
-    member by member, so `S in A or in B` would admit a union, against Rule 6's one member, and
-    `T exactly Int or exactly String` would admit `Int | String`. The error suggests `in A | B`.
+  - **An alternative without its `in` or `exactly` is an error:** each stands for one type, and a
+    union condition is met member by member, so `S in A or in B` would admit a union, against Rule 6's
+    one member, and `T exactly Int or exactly String` would admit `Int | String`. The error suggests
+    `in A | B`. An `or` every distributed alternative of which keeps the `in` is valid:
+    `S: in Status and (Named or Tagged)` is `(in Status and Named) or (in Status and Tagged)`.
   - **Other joins stay as written** where no form met by the same subjects is shorter:
     `in U and within V` and `exactly T and C` are valid (`&` cuts members, so `in U & V` would
     differ), and an error only where no inhabited type meets them (below).
@@ -474,6 +476,10 @@ only "a type").
   `Comparable`. The open test, TypeScript's `T extends { id: infer K } ? K : never` and Scala 3's
   match types, is `case { id: infer K }:`; the inclusion test `case struct { … }:`; the identity
   test `case exactly { … }:`.
+- **An `infer` name may stand in several `or` alternatives,** as an or-pattern's binding does in
+  Rust, Swift, Python and C#: every alternative binds the same names, and the case body's `V` is what
+  the alternative that matched bound. `case Box<infer V> or Array<infer V>: V`; `case Box<infer V> or
+  Array<infer W>:` is an error naming `W`.
 - **Every type position in a pattern takes a condition,** as the top does: `case Box<within Int?>:`
   is a `Box` of some type inside `Int?`, which differs from `case Box<Int?>:` where `Box`'s argument
   is invariant; `case (within Int, exactly String):`; `case Box<_>:` any `Box`. `infer V within U`,
@@ -591,7 +597,7 @@ A type pattern (§11.3) tests membership, as `within` does for types: `x is Stri
 | `case struct { tag: infer K }:` | the open test | inclusion in that anonymous struct type, which no declared struct meets; the open test is `case { tag: infer K }:` |
 | `case exactly { id: Int }:`, `T within { id: Int }` | — | the struct type: `exactly` and `within` take types, so their braces are one |
 | `case _ extends C:`, `infer K: Int` | — | accepted; `ista fmt` writes `case extends C:`, `infer K within Int` |
-| `S in A or in B`, `T exactly Int or exactly String` | — | error: `in` and `exactly` take no `or`; suggests `in A \| B` |
+| `S in A or in B`, `T exactly Int or exactly String` | — | error: an alternative without its `in`/`exactly`; suggests `in A \| B` |
 | `case Iterable<infer T>:` on `Array<Int>` | no match | `T = Int` |
 | `case Pair<infer T, T>:` on `Pair<Int?, Int>`, `Pair` covariant | no match: the same part | matches, `T = Int?`; identity is `exactly T` |
 | `case Conv<Int?, infer B>:` on `Conv<Int, String>`, `Conv` invariant | — | no match, as `case Conv<Int?, String>:` |
@@ -861,3 +867,7 @@ of reviews and three cold reviews.
     decision 2, 2026-12-03): a type site a struct type, a condition site a shape; nested braces and
     blocks inherit their site's kind, type arguments included; `struct` is the one explicit switch,
     used only inside a condition; `ista fmt` drops a `struct` the site already assigns (Rule 1).
+33. **An `infer` name in several `or` alternatives** binds as an or-pattern does (2026-12-04): every
+    alternative binds the same names, and the body reads what the matching one bound (Rule 7).
+34. **`in` and `exactly` beside `or`** are an error only where a distributed alternative lacks them
+    (2026-12-04, amending decisions 14 and 15): `S: in Status and (Named or Tagged)` is valid (Rule 2).
