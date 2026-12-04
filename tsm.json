@@ -225,6 +225,9 @@
       // One `NumericSource` encoding of a literal's digits; checker and lowering read it through
       // the same `decimalDigits`, so a constant means one number.
       "src/compiler/syntax/expressions/literals/numbers.ts",
+      // A type `match`'s nodes and the walks over them (`matchPlaceOf`, `inferTypesIn`), pure syntax
+      // kept beside the nodes, though only the checker asks for the `infer`s a pattern holds.
+      "src/compiler/syntax/types/type-matches.ts",
       // One rule (§5.2, §5.3): a struct's defaults and a variant's fields read as one function's
       // parameters, for checker, lowering and editor.
       "src/compiler/syntax/declarations/field-defaults.ts",
@@ -341,9 +344,6 @@
       // `literalTypeWhileInferring` reduces to `literalOrBase`, so checking and inferring share one
       // §4.3 rule.
       "src/compiler/checker/types/parts/literal-types.ts",
-      // The one join (proposal 21, Rule 5; §4.2): the type several values agree on, taken over all
-      // at once, building no union but `None`'s.
-      "src/compiler/checker/types/fitting/join.ts",
       // One settling policy (§8.1): the six ordered rules by which an inference picks each
       // parameter's type from its bounds, one or all alike.
       "src/compiler/checker/types/inference/settling/settle.ts",
@@ -528,8 +528,9 @@
       // Condition and fields nodes, a group's among a condition's terms, their one parse's derived
       // reading (`fieldsKindOf`), and the peeks a binder's own resolution and completion ask of its
       // syntax (a part's site, `bareSiteOf`; whether a part is a bound, `isBoundPart`; whether it
-      // writes `or`, `writesAlternatives`).
-      "src/compiler/syntax/types/conditions.ts=17",
+      // writes `or`, `writesAlternatives`), and the kinds a condition's site passes through
+      // (`passingKinds`), which a nested position's walk widens (nested-positions.ts).
+      "src/compiler/syntax/types/conditions.ts=18",
       // The one path home: its syntax, where a module lies, resolving through mounts, simplifying.
       "src/foundation/language/names/import-paths.ts=13",
       // The paths that name package copies: three brands, the one reader of each, and how copies chain.

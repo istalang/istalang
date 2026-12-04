@@ -38,8 +38,8 @@ import { spellsName } from '../../../compiler/syntax/tokens/lexical/characters.t
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import type { Invalid } from '../../../compiler/syntax/tree/node.ts';
 import { childrenOf, nodesUnder, parentOf } from '../../../compiler/syntax/tree/traversal.ts';
-import { fieldsKindOf } from '../../../compiler/syntax/types/conditions.ts';
-import { structTypeFieldsOf } from '../../../compiler/syntax/types/structs.ts';
+import { type FieldsNode, fieldsKindOf } from '../../../compiler/syntax/types/conditions.ts';
+import { type StructTypeField, structTypeFieldOf } from '../../../compiler/syntax/types/structs.ts';
 import {
   bindsInPattern,
   type Convention,
@@ -392,4 +392,11 @@ function spelledAnew(
     return isField ? `${newName} as ${old}` : `${old} as ${newName}`;
   }
   return newName;
+}
+
+/** The fields `fields`, a struct type, declares; its mapped entry and shape's entries aside. */
+function structTypeFieldsOf(fields: FieldsNode): readonly StructTypeField[] {
+  return fields.entries.flatMap((entry) =>
+    entry.kind === 'FieldEntry' ? (structTypeFieldOf(entry) ?? []) : [],
+  );
 }

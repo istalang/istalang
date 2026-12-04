@@ -7,15 +7,24 @@
  *
  * A trait is no type of its own, so a trait is offered only where a condition stands, beside the
  * types and shapes: after `extends` and `any`, which take a trait, a shape or a struct type
- * (proposal 22, Rules 1 and 3), and after a bare part a site reads as a condition (`T: ‸`,
- * `type Key: ‸`, `[_]: ‸` in a shape, a case's pattern). After `new`, only a shared struct is built
- * (§5.4).
+ * (proposal 22, Rules 1 and 3), after a bare part a site reads as a condition (`T: ‸`,
+ * `type Key: ‸`, `[_]: ‸` in a shape, a case's pattern), and at a nested position of a condition
+ * (`T: Box<‸`), where a condition's keywords are offered too. After `new`, only a shared struct is
+ * built (§5.4).
  */
 
 import { type Entity, namesType } from '../../../../compiler/binder/entities/index.ts';
-import { type TypeWord, typeWords } from '../../../../compiler/syntax/tokens/words/type-words.ts';
+import {
+  conditionRelations,
+  type TypeWord,
+  typeWords,
+} from '../../../../compiler/syntax/tokens/words/type-words.ts';
 import type { SyntaxNode } from '../../../../compiler/syntax/tree/index.ts';
-import { bareSiteOf, isBoundPart } from '../../../../compiler/syntax/types/conditions.ts';
+import {
+  atNestedPosition,
+  bareSiteOf,
+  isBoundPart,
+} from '../../../../compiler/syntax/types/conditions.ts';
 import { matchPlaceOf } from '../../../../compiler/syntax/types/type-matches.ts';
 import type { Candidate } from '../candidate.ts';
 import type { Cursor } from '../cursor.ts';
@@ -31,24 +40,34 @@ export function offerType(
   if (followsNew(cursor)) {
     return namesWhere(cursor, (entity) => isDeclared(entity, 'SharedStructDeclaration'));
   }
-  const traits = askedAt(parsed) === 'condition';
+  // The chain ends at the placeholder's name, inside the type written there.
+  const written = parsed.chain.at(-2);
+  const nested = written !== undefined && atNestedPosition(parsed.tree, written);
+  const traits = nested || askedAt(parsed) === 'condition';
   return [
     ...namesWhere(
       cursor,
       (entity) => namesType(entity) && (traits || !isDeclared(entity, 'TraitDeclaration')),
     ),
-    ...wordCandidates(offeredTypeWords(parsed)),
+    ...wordCandidates(offeredTypeWords(parsed, nested)),
   ];
 }
 
 /**
  * The words a type starts with, as written here: `infer` only in a type `match` case's pattern,
- * where its variable is bound (`matchPlaceOf`), the one place it may stand.
+ * where its variable is bound (`matchPlaceOf`), and a condition's keywords only at a nested position
+ * of a condition, the one place each may stand.
  */
-function offeredTypeWords({ chain, tree }: ParsedPlace['parsed']): readonly TypeWord[] {
+function offeredTypeWords(
+  { chain, tree }: ParsedPlace['parsed'],
+  nested: boolean,
+): readonly TypeWord[] {
   const placeholder = chain.at(-1);
   const inPattern = placeholder !== undefined && matchPlaceOf(tree, placeholder) === 'pattern';
-  return typeWords.filter((word) => word !== 'struct' && (word !== 'infer' || inPattern));
+  return typeWords.filter(
+    (word) =>
+      word !== 'struct' && (word !== 'infer' || inPattern) && (!conditionWords.has(word) || nested),
+  );
 }
 
 /** The visible names `keeps`, with the namespaces, which may qualify one. */
@@ -87,3 +106,6 @@ function askedAt({ chain, tree }: ParsedPlace['parsed']): 'condition' | 'type' {
     ? 'condition'
     : 'type';
 }
+
+/** The words starting a keyword condition, which stands where a type does (proposal 22, Rule 7). */
+const conditionWords: ReadonlySet<TypeWord> = new Set(conditionRelations);

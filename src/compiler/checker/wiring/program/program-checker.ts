@@ -86,8 +86,8 @@ import { programKinds } from '../../types/properties/kind-entries.ts';
 import { boundKindsOf } from '../../types/traits/derived/data-kind.ts';
 import { programSendability } from '../../types/traits/derived/sendability-entries.ts';
 import { traitRecordsOf } from '../../types/traits/trait-record.ts';
-import type { Condition, Shape } from '../../types/type/conditions/conditions.ts';
-import type { NominalType, Type } from '../../types/type/index.ts';
+import type { Condition, ConditionStage, Shape } from '../../types/type/conditions/conditions.ts';
+import type { NestedCondition, NominalType, Type } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { cellTypeOf } from '../../types/type/well-known.ts';
 import { literalKey } from '../../types/written/keys/literal-key.ts';
@@ -362,6 +362,10 @@ export class ProgramChecker implements CheckerContext {
 
   declaredShapeOf(declaration: ShapeDeclaration): Shape {
     return this.#typeParameters.declaredShapeOf(declaration);
+  }
+
+  nestedConditionOf(key: NestedCondition, stage?: ConditionStage): Condition {
+    return this.#typeParameters.nestedConditionOf(key, stage);
   }
 
   constrainLater(module: ModuleId, check: ConstraintCheck): void {

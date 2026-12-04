@@ -3,7 +3,7 @@
  * case reads every name it uses here and two files never declare one name two ways.
  */
 
-import { reportedCodes } from '../../../../check.test-kit.ts';
+import { reported, reportedCodes } from '../../../../check.test-kit.ts';
 
 const declarations = [
   'trait Named { fn name(self: Self) -> String }',
@@ -24,4 +24,9 @@ const declarations = [
 /** What checking `lines` after the declarations above reports, by code. */
 export function codesOf(...lines: readonly string[]): readonly number[] {
   return reportedCodes([declarations, ...lines, ''].join('\n'));
+}
+
+/** The text of each span reported for `lines` checked after the declarations above, in order. */
+export function spansOf(...lines: readonly string[]): readonly string[] {
+  return reported([declarations, ...lines, ''].join('\n')).spanTexts;
 }

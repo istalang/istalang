@@ -331,46 +331,4 @@ describe('rows later phases build', () => {
     expect(codesOf('fn h<S: { next: S? }>(s: S) -> S?: s.next')).toEqual([]);
     expect(codesOf('shape List { next: Self? }', 'fn h<S: List>(s: S) -> S?: s.next')).toEqual([]);
   });
-
-  // Phase 6. P22 Rule 3: "`Point3 | None` meets `None or extends Point`": a union is met member by member.
-  it.fails('meets a union condition member by member', () => {
-    expect(
-      codesOf(
-        'fn f<T: None or extends Point>(t: T) -> Int: 0',
-        'fn g(a: Point3 | None) -> Int: f(a)',
-      ),
-    ).toEqual([]);
-  });
-
-  // Phase 6. P22 Rule 5: "in a condition's operand ... a struct type's field also takes a condition":
-  // `T: struct { x: Int, y: exactly Int? }`.
-  it.fails('takes a condition at a struct type’s field inside a condition', () => {
-    expect(codesOf('fn f<T: struct { x: Int, y: exactly Int? }>(t: T) -> Int: 0')).toEqual([]);
-  });
-
-  // Phase 6. P22 Rule 1 / decision 32: nested braces, type arguments included, take the condition site's
-  // kind: `T: Box<{ x: Int }>` is a `Box` of some struct with `x`.
-  it.fails('reads braces in a type argument of a condition as a shape', () => {
-    expect(
-      codesOf(
-        'fn f<T: Box<{ x: Int }>>(t: T) -> Int: 0',
-        'fn g() -> Int: f(Box{v: Point{x: 1, y: 2}})',
-      ),
-    ).toEqual([]);
-  });
-
-  // Phase 6. P22 Rule 7: "every type position in a pattern takes a condition: `case Box<within Int?>:`,
-  // `case (within Int, exactly String):`".
-  it.fails('takes a keyword condition at a nested pattern position', () => {
-    expect(
-      codesOf(
-        'type M<T> = match T:\n  case Box<within Int?>: 1\n  case (within Int, exactly String): 2\n  case _: 3',
-      ),
-    ).toEqual([]);
-  });
-
-  // Phase 6. P22 Rule 2: "`_` is an unnamed type the checker finds": `T: struct { x: Int, y: _ }`.
-  it.fails('takes `_` as an unnamed type in a condition', () => {
-    expect(codesOf('fn f<T: struct { x: Int, y: _ }>(t: T) -> Int: 0')).toEqual([]);
-  });
 });

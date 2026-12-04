@@ -22,6 +22,7 @@
 import { unreachable } from '../../../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../../../program/module-ids.ts';
 import type { ShapeDeclaration } from '../../../../../syntax/declarations/type-declarations.ts';
+import type { SyntaxNode } from '../../../../../syntax/tree/index.ts';
 import { isMissingName } from '../../../../../syntax/tree/node.ts';
 import { nodesUnder, parentOf } from '../../../../../syntax/tree/traversal.ts';
 import {
@@ -34,6 +35,7 @@ import {
   partsOf,
 } from '../../../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../../../syntax/types/index.ts';
+import { isUnnamedType } from '../../../../../syntax/types/nested-positions.ts';
 import { namedTypeText, unparenthesizedType } from '../../../../../syntax/types/readings.ts';
 import type { CheckerContext } from '../../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
@@ -59,6 +61,7 @@ import { parameterType, type Type } from '../../../../types/type/index.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
 import type { Trait } from '../../../../types/type/traits/trait.ts';
 import { namedPathOf } from '../../../../types/written/names/named-paths.ts';
+import { namesCondition, writtenInOf } from '../../../../types/written/names/nested-conditions.ts';
 import {
   namedOperandOf,
   type OperandKind,
@@ -67,6 +70,7 @@ import {
 import { typeArgumentsFor } from '../../../../types/written/type-arguments.ts';
 import { type ResolvedParts, refuseDividedOneTypes } from './divided-parts.ts';
 import { isUninhabited } from './emptiness.ts';
+import { nestedConditionsIn } from './nested-ownership.ts';
 import { structShapeOf } from './struct-shapes.ts';
 
 /** How one condition is read: where it is written, and how its types resolve there. */
@@ -120,21 +124,44 @@ export function resolveCondition(reading: Reading, node: ConditionNode | undefin
   return condition;
 }
 
-/** `node`'s alternatives, each its terms joined, a group's distributed by the constructor. */
+/**
+ * `node`'s alternatives, each its terms joined, a group's distributed by the constructor, with the
+ * variables it finds: its site's, and the conditions written at its nested positions.
+ */
 function alternativesOf(reading: Reading, node: ConditionNode, parts: ResolvedParts): Condition {
   const rules = reading.checker.typeRules;
   return eitherOf(
-    node.alternatives.map((terms) =>
-      conditionOf(
+    node.alternatives.map((terms) => {
+      const written = terms.filter((term) => term.kind === 'ConditionPart');
+      return conditionOf(
         [
           ...terms.flatMap((term) => resolveTerm(reading, term, parts)),
-          ...reading.variablesOf(terms.filter((term) => term.kind === 'ConditionPart')),
+          ...reading.variablesOf(written),
+          ...nestedVariablesOf(reading, written),
         ],
         rules,
-      ),
-    ),
+      );
+    }),
     rules,
   );
+}
+
+/**
+ * The variables the conditions written at nested positions in `nodes` stand for, each with its own:
+ * the one walk finding the ones a condition owns (nested-ownership.ts).
+ */
+export function nestedVariablesOf(
+  reading: Reading,
+  nodes: readonly SyntaxNode[],
+): readonly ConditionPart[] {
+  const { checker } = reading;
+  const written = writtenInOf(reading.checker, reading.module);
+  return nodes
+    .flatMap((node) => nestedConditionsIn(written, node))
+    .map((key) => ({
+      kind: 'variable',
+      variable: { variable: key, name: undefined, condition: checker.nestedConditionOf(key) },
+    }));
 }
 
 function resolveTerm(
@@ -168,12 +195,15 @@ function resolvePart(reading: Reading, part: ConditionPartNode): readonly Condit
 
 /**
  * A bare operand where a condition stands, read by what it names (Rule 3): a trait or a shape as
- * `extends` reads it, a type as `within`. `&` and `|` read part by part, but a join of types alone
- * is one type, the subject within it.
+ * `extends` reads it, a type as `within`, `_` as no condition (the unnamed type, Rule 2). `&` and
+ * `|` read part by part, but a join of types alone is one type, the subject within it.
  */
-function bareCondition(reading: Reading, node: TypeNode): Condition {
+export function bareCondition(reading: Reading, node: TypeNode): Condition {
   const rules = reading.checker.typeRules;
-  if (!namesCondition(reading, node)) {
+  if (isUnnamedType(node)) {
+    return unconstrained;
+  }
+  if (!namesCondition(writtenInOf(reading.checker, reading.module), node)) {
     return conditionOf([{ kind: 'within', type: reading.resolve(node) }], rules);
   }
   const inner = unparenthesizedType(node);
@@ -190,21 +220,6 @@ function bareCondition(reading: Reading, node: TypeNode): Condition {
       );
     default:
       return extendsCondition(reading, inner, written);
-  }
-}
-
-/** Whether some part of `node`, through `&` and `|`, names a trait or a shape. */
-function namesCondition(reading: Reading, node: TypeNode): boolean {
-  const inner = unparenthesizedType(node);
-  switch (inner.kind) {
-    case 'MeetType':
-      return inner.parts.some((part) => namesCondition(reading, part));
-    case 'UnionType':
-      return inner.members.some((member) => namesCondition(reading, member));
-    default: {
-      const kind = kindOf(reading, inner);
-      return kind === 'trait' || kind === 'shape';
-    }
   }
 }
 

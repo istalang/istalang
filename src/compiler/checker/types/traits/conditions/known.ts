@@ -113,16 +113,13 @@ const noDeclaredBounds = {
 };
 
 /**
- * What a type parameter, or a variable standing for one, is declared to meet, ranging over the
- * keys it carries where it carries them, with the shape a struct case's subject meets.
+ * What a type parameter, or a variable standing for one, is declared to meet, a condition written
+ * at a nested position included, ranging over the keys it carries where it carries them, with the
+ * shape a struct case's subject meets.
  */
 function parameterCondition(knowing: Knowing, type: TypeParameterType | VariableType): Condition {
   const { checker } = knowing;
-  const parameter = standingTypeParameterOf(type);
-  const declared =
-    parameter === undefined
-      ? unconstrained
-      : declaredCondition(knowing.checker, parameter, knowing.stage);
+  const declared = writtenConditionOf(knowing, type);
   const ranged =
     type.memberOf === undefined ? declared : ranging(declared, type.memberOf, checker.typeRules);
   const meeting = type.kind === 'parameter' && knowing.stage === 'whole' ? type.meeting : undefined;
@@ -135,6 +132,18 @@ function parameterCondition(knowing: Knowing, type: TypeParameterType | Variable
         ],
         checker.typeRules,
       );
+}
+
+/** What `type`'s parameter is written to meet: its binder's condition, or a nested position's. */
+function writtenConditionOf(
+  { checker, stage }: Knowing,
+  type: TypeParameterType | VariableType,
+): Condition {
+  if (type.kind === 'parameter' && type.declaration.kind === 'NestedCondition') {
+    return checker.nestedConditionOf(type.declaration, stage);
+  }
+  const parameter = standingTypeParameterOf(type);
+  return parameter === undefined ? unconstrained : declaredCondition(checker, parameter, stage);
 }
 
 /** What `binder` is declared to meet, resolved to `stage`. */

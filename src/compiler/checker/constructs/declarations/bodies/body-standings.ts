@@ -89,6 +89,8 @@ export function typeChildrenOf(
       return blocking([node.owner, node.key]);
     case 'AnyType':
       return guarded(node.operands);
+    case 'ConditionType':
+      return guarded(partsOf(node.condition).map((part) => part.operand));
     case 'LiteralType':
     case 'InferType':
     case 'Missing':

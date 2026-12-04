@@ -7,8 +7,12 @@
  *   the shape, the traits), then each variable meets its own condition with what every variable
  *   was bound to substituted; the first alternative holding wins, what a failed one bound undone
  *   (./matching.ts `tried`). Meeting none, the subject lacks what it lacks for each.
- * - `exactly` relates a pattern (./relations.ts), binding the variables it names; a shape's entries
- *   are conditions on its fields, judged here again (./shapes.ts).
+ * - `exactly` relates a pattern (./relations.ts), `within` one by inclusion (./inclusion.ts), each
+ *   binding the variables it names; a shape's entries are conditions on its fields, judged here
+ *   again (./shapes.ts). The variables are every one the condition finds, its entries' and its
+ *   variables' own conditions' included, each meeting its own condition where it is found.
+ * - A union no alternative takes whole meets a condition member by member (Rule 3, `byMembers`),
+ *   at the top, at a nested position and as a shape's entry alike.
  * - The subject asked is undecided while it isn't known: a relation it doesn't meet yet, but for
  *   `exactly`, which decides that itself, is "not yet", as what it becomes might meet it. An entry
  *   binding nothing is decided, as a bound on the field it holds.
@@ -16,13 +20,17 @@
  *   goals.
  */
 
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { isFailure } from '../../contexts/goals.ts';
 import type { Witness } from '../../surface/calls/resolved-call.ts';
 import { substituteCondition, variablesOf } from '../../types/conditions/condition/index.ts';
+import { guaranteedBy } from '../../types/conditions/reading/guarantees.ts';
+import { constraintFits } from '../../types/fitting/fit/index.ts';
 import { isOneMember } from '../../types/fitting/member-arguments.ts';
 import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
-import { constraintOn } from '../../types/parts/substitution.ts';
+import { unaliased } from '../../types/parts/spellings.ts';
+import { constraintOn, substituteConstraint } from '../../types/parts/substitution.ts';
 import {
   type NotYet,
   noAnswer,
@@ -37,9 +45,18 @@ import type {
 } from '../../types/type/conditions/conditions.ts';
 import type { Shortfall } from '../../types/type/conditions/shortfalls.ts';
 import type { OpenKey, TraitBound, Type } from '../../types/type/index.ts';
+import { bindJoined, relatesConstraint, relatesWithin } from './inclusion.ts';
 import type { Asking } from './matching.ts';
-import { everyJudged, type Judged, judgedAs, type Matching, tried } from './matching.ts';
-import { relatesExactly, relatesWithin } from './relations.ts';
+import {
+  everyJudged,
+  type Judged,
+  judgedAs,
+  type Matching,
+  mentionsVariable,
+  probed,
+  tried,
+} from './matching.ts';
+import { relatesExactly } from './relations.ts';
 import { shapeJudged } from './shapes.ts';
 
 /**
@@ -62,14 +79,122 @@ type Standing = 'asked' | 'entry';
 
 /** Whether `subject` meets `condition`, asked through `asking`, its variables bound (the banner). */
 export function meets(subject: Type, condition: Condition, asking: Asking): Met {
-  const matching: Matching = {
+  const matching = matchingOf(condition, asking);
+  const judged = conditionJudged(matching, subject, condition, 'asked');
+  if (judged.kind === 'yes') {
+    return { ...judged, bound: matching.bound };
+  }
+  const members =
+    judged.kind === 'no' ? byMembers(matching, subject, condition, 'asked') : undefined;
+  return members === undefined ? judged : { ...members, bound: matching.bound };
+}
+
+/**
+ * `conditionJudged`, a union `type` no alternative takes whole then met member by member
+ * (`byMembers`): at a nested position and a shape's entry as at the top (Rule 3).
+ */
+function memberwiseJudged(
+  matching: Matching,
+  type: Type,
+  condition: Condition,
+  standing: Standing,
+): Held | Exclude<Judged, YesAnswer> {
+  const judged = conditionJudged(matching, type, condition, standing);
+  return judged.kind === 'no' ? (byMembers(matching, type, condition, standing) ?? judged) : judged;
+}
+
+/** A question of `condition` asked through `asking`, nothing bound yet. */
+function matchingOf(condition: Condition, asking: Asking): Matching {
+  return {
     asking,
-    variables: new Set(variablesOf(condition).map(({ variable }) => variable)),
+    variables: new Set(allVariablesOf(condition)),
     bound: new Map(),
     unfolding: new UnfoldingPairs(),
   };
-  const judged = conditionJudged(matching, subject, condition, 'asked');
-  return judged.kind === 'yes' ? { ...judged, bound: matching.bound } : judged;
+}
+
+/**
+ * A union subject meeting a condition member by member (Rule 3): each member meets one of its
+ * alternatives, each binding apart (`T: Cell<_>` takes `Cell<Int> | Cell<String>`), what they bind
+ * to named variables joined as bounds (./inclusion.ts `bindJoined`) and held to their own
+ * conditions; one asking of the subject whole (`in U`, `exactly`) is met by none, and one holding a
+ * shape by one member at most, so narrowing to it leaves a struct type. Held, it has the witnesses
+ * of the traits every alternative asks, met through the members (§8.2); undefined where it isn't
+ * held so.
+ */
+function byMembers(
+  matching: Matching,
+  subject: Type,
+  condition: Condition,
+  standing: Standing,
+): Held | undefined {
+  const members = unaliased(subject);
+  if (members.kind !== 'union') {
+    return undefined;
+  }
+  const shapesMet = new Set<Conjunction>();
+  const bindings: ReadonlyMap<OpenKey, Type>[] = [];
+  const variables = new Set<ConditionVariable>();
+  for (const member of members.members) {
+    const apart: Matching = { ...matching, bound: new Map(matching.bound) };
+    const held = conditionJudged(apart, member, condition, standing);
+    if (held.kind !== 'yes' || asksWhole(held.alternative)) {
+      return undefined;
+    }
+    if (held.alternative.shape !== undefined) {
+      if (shapesMet.has(held.alternative)) {
+        return undefined;
+      }
+      shapesMet.add(held.alternative);
+    }
+    bindings.push(new Map([...apart.bound].filter(([variable]) => isNamed(variable))));
+    for (const variable of held.alternative.variables) {
+      if (isNamed(variable.variable)) {
+        variables.add(variable);
+      }
+    }
+  }
+  const alternative = guaranteedBy(condition);
+  const joined = tried(matching, () => {
+    if (!bindJoined(matching, bindings)) {
+      return noAnswer;
+    }
+    const own = ownConditionsJudged(matching, [...variables]);
+    return own.kind === 'yes' ? traitsJudged(matching, alternative.traits, subject, false) : own;
+  });
+  return joined.kind === 'yes' ? { ...joined, alternative } : undefined;
+}
+
+/**
+ * Whether a case reads what `variable` binds: an anonymous one, a condition at a nested position,
+ * binds apart in each member, as nothing reads it.
+ */
+function isNamed(variable: OpenKey): boolean {
+  return variable.kind !== 'NestedCondition';
+}
+
+/** Whether `alternative` asks of its subject whole, `in U` or `exactly`, which no member answers. */
+function asksWhole({ memberOf, exactly }: Conjunction): boolean {
+  return memberOf !== undefined || exactly !== undefined;
+}
+
+/**
+ * Every variable `condition` finds, its alternatives', its shapes' entries' and each variable's own
+ * condition's: one question binds them all.
+ */
+function allVariablesOf(condition: Condition): readonly OpenKey[] {
+  return variablesOf(condition)
+    .flatMap(({ variable, condition: own }) => [variable, ...allVariablesOf(own)])
+    .concat(
+      condition.alternatives.flatMap(({ shape }) =>
+        shape === undefined
+          ? []
+          : [
+              ...shape.entries.map((entry) => entry.condition),
+              ...(shape.others ? [shape.others] : []),
+            ].flatMap(allVariablesOf),
+      ),
+    );
 }
 
 /** Whether `subject`, standing as `standing` says, meets one of `condition`'s alternatives. */
@@ -87,11 +212,7 @@ function conditionJudged(
       if (held.kind === 'no') {
         return held;
       }
-      const own = everyJudged(
-        standing === 'asked'
-          ? alternative.variables.map((variable) => () => ownConditionJudged(matching, variable))
-          : [],
-      );
+      const own = ownConditionsJudged(matching, alternative.variables);
       // The first no wins, as `everyJudged` gives it: a variable known to miss its bound fails
       // the alternative, though a part of the subject awaits.
       return own.kind === 'yes' || (held.kind === 'notYet' && own.kind === 'notYet') ? held : own;
@@ -130,7 +251,7 @@ function conjunctionJudged(
   const holds = (holding: boolean, shortfall: Shortfall): Judged =>
     decided(holding ? yesAnswer : { ...noAnswer, shortfall });
   const entry = (field: Type, entryCondition: Condition) =>
-    conditionJudged(matching, field, entryCondition, 'entry');
+    memberwiseJudged(matching, field, entryCondition, 'entry');
   const relations = everyJudged([
     ...(memberOf === undefined
       ? []
@@ -182,7 +303,8 @@ function traitsJudged(
 ): Witnessed | Exclude<Judged, YesAnswer> {
   const rules = matching.asking.checker.typeRules;
   const witnesses: (readonly Witness[])[] = [];
-  for (const bound of traits) {
+  for (const written of traits) {
+    const bound = boundThroughMet(matching, written, subject);
     const found = matching.asking.trait(subject, constraintOn(bound, subject, rules));
     if (isFailure(found)) {
       const shortfall: Shortfall =
@@ -197,6 +319,63 @@ function traitsJudged(
 }
 
 /**
+ * `written` with its variables bound through the instantiation of its trait `subject` meets that
+ * stands where it asks, the closest of several (Rule 7: `infer` inside a trait's arguments binds
+ * among the instantiations the subject's own declarations give it); as it is where it binds none,
+ * or none stands so, for the trait's search to refuse.
+ */
+function boundThroughMet(matching: Matching, written: TraitBound, subject: Type): TraitBound {
+  const { checker } = matching.asking;
+  const rules = checker.typeRules;
+  const bound = substituteConstraint(written, matching.bound, rules);
+  if (!bound.arguments.some((argument) => mentionsVariable(matching, argument))) {
+    return bound;
+  }
+  const sought = constraintOn(bound, subject, rules);
+  const relating = checker.fitting
+    .proposedInstantiations(subject, bound.trait)
+    .map(({ constraint }) => constraint)
+    .filter(
+      (met) =>
+        probed(matching, () => relatesConstraint(matching, sought, met, rules)).kind === 'yes',
+    );
+  const closest = relating.find((met) =>
+    relating.every((other) => constraintFits(met, other, checker.fitting)),
+  );
+  if (closest === undefined) {
+    return bound;
+  }
+  // It held as a probe, so binding it holds the same.
+  relatesConstraint(matching, sought, closest, rules);
+  return substituteConstraint(bound, matching.bound, rules);
+}
+
+/**
+ * Whether each of `variables` meets its own condition, the bound ones first, again while judging
+ * one binds another (a shape at a nested position binds the `infer` in its entries); one bound by
+ * nothing leaves its pattern undecided, which decides the question.
+ */
+function ownConditionsJudged(matching: Matching, variables: readonly ConditionVariable[]): Judged {
+  let waiting = variables;
+  let open: Judged | undefined;
+  while (waiting.length > 0) {
+    const ready = waiting.filter(({ variable }) => matching.bound.has(variable));
+    if (ready.length === 0) {
+      return pendingAnswer;
+    }
+    const judged = everyJudged(
+      ready.map((variable) => () => ownConditionJudged(matching, variable)),
+    );
+    if (judged.kind === 'no') {
+      return judged;
+    }
+    open ??= judged.kind === 'notYet' ? judged : undefined;
+    waiting = waiting.filter((each) => !ready.includes(each));
+  }
+  return open ?? yesAnswer;
+}
+
+/**
  * Whether `variable`, bound to a type, meets its own condition (§4.6), with what every variable is
  * bound to substituted.
  */
@@ -204,16 +383,7 @@ function ownConditionJudged(
   matching: Matching,
   { variable, condition }: ConditionVariable,
 ): Judged {
-  const type = matching.bound.get(variable);
-  if (type === undefined) {
-    // Bound nothing: its pattern is undecided, which decides the question.
-    return pendingAnswer;
-  }
-  const rules = matching.asking.checker.typeRules;
-  return conditionJudged(
-    matching,
-    type,
-    substituteCondition(condition, matching.bound, rules),
-    'asked',
-  );
+  const type = matching.bound.get(variable) ?? unreachable('Only a bound variable is judged.');
+  const own = substituteCondition(condition, matching.bound, matching.asking.checker.typeRules);
+  return memberwiseJudged(matching, type, own, 'asked');
 }

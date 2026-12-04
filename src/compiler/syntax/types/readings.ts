@@ -41,6 +41,7 @@ const writtenTypeKinds = {
   IndexedType: true,
   KeyofType: true,
   InferType: true,
+  ConditionType: true,
 } as const satisfies Record<WrittenType['kind'], true>;
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
 

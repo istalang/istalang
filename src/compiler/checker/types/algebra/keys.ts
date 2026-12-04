@@ -80,6 +80,8 @@ function parameterName(declaration: ParameterKey): string {
     case 'ConvertedTrait':
     case 'ConvertedParameter':
       return convertedName(declaration);
+    case 'NestedCondition':
+      return placed('_', declaration.node);
     default:
       return 'name' in declaration
         ? placed(declaration.name.text, declaration)

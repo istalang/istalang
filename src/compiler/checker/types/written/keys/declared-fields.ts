@@ -19,9 +19,8 @@ import type {
   EnumDeclaration,
   TraitDeclaration,
 } from '../../../../syntax/declarations/type-declarations.ts';
-import type { FieldsNode } from '../../../../syntax/types/conditions.ts';
+import type { FieldEntry, FieldsNode } from '../../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
-import { structTypeFieldsOf } from '../../../../syntax/types/structs.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { FieldMember, Type } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
@@ -98,15 +97,22 @@ export function declaredField(
   return fieldMember(module, field, type);
 }
 
-/** The fields a struct type's named entries declare, each type resolved by `resolve`. */
+/**
+ * The fields a struct type's named entries declare, each of the type `typeOf` gives; an entry it
+ * gives none is no field.
+ */
 export function structTypeMembers(
   module: ModuleId,
   node: FieldsNode,
-  resolve: (node: TypeNode) => Type,
+  typeOf: (entry: FieldEntry) => Type | undefined,
 ): readonly FieldMember[] {
-  return structTypeFieldsOf(node).map(({ entry, type }) =>
-    fieldMember(module, entry, resolve(type)),
-  );
+  return node.entries.flatMap((entry) => {
+    if (entry.kind !== 'FieldEntry' || entry.field.kind !== 'Identifier') {
+      return [];
+    }
+    const type = typeOf(entry);
+    return type === undefined ? [] : [fieldMember(module, entry, type)];
+  });
 }
 
 /** The field `node` declares in `module`, of `type`: nominal for a declaration's own field. */

@@ -53,7 +53,7 @@ import { headAhead, parseHead } from './parts/heads.ts';
 import { type Negatable, parseLiteral, parseNegativeLiteral } from './parts/literals.ts';
 import { namedTypeFrom, parseQualifiedName } from './parts/names.ts';
 import { parseCalledAnyType } from './parts/types/any-types.ts';
-import { type BinderSite, parseTypeBinder } from './parts/types/conditions.ts';
+import { type BinderSite, parseCondition, parseTypeBinder } from './parts/types/conditions.ts';
 import { type LeveledParselet, leveledGrammar } from './parts/types/levels.ts';
 import { parseOperands } from './parts/types/operands.ts';
 import { parseBraces } from './parts/types/structs.ts';
@@ -83,6 +83,7 @@ const typeParselets: Partial<Record<CursorKind, TypeParselet>> = {
   true: parseLiteralType,
   false: parseLiteralType,
   '-': (parser) => literalType(parseNegativeLiteral(parser, negatableIntegers)),
+  in: parseConditionType,
 } satisfies StartParselets<TypeWord, TypeParselet>;
 
 /**
@@ -103,6 +104,9 @@ const wordParselets = {
   },
   infer: (parser) =>
     parser.cursor.kindAt(1) === 'identifier' ? parseInferType(parser) : undefined,
+  extends: parseRelationType,
+  within: parseRelationType,
+  exactly: parseRelationType,
 } satisfies WordParselets<TypeWord, (parser: Parser) => TypeNode | undefined>;
 
 const typeOperators: Partial<Record<CursorKind, LeveledParselet<TypeLevel, TypeNode>>> = {
@@ -252,6 +256,23 @@ function parseInferType(parser: Parser): TypeNode {
   const { start } = parser.cursor.advance().span;
   const parameter = parseTypeBinder(parser, inferVariable);
   return { kind: 'InferType', span: parser.spanFrom(start), parameter };
+}
+
+/**
+ * `within Int?`, `extends C`, `exactly T` where a type stands, at the word (proposal 22, Rule 7);
+ * undefined, nothing consumed, where no type follows the word, which then names a type.
+ */
+function parseRelationType(parser: Parser): TypeNode | undefined {
+  const next = parser.cursor.kindAt(1);
+  return next === 'identifier' || typeParselets[next] !== undefined
+    ? parseConditionType(parser)
+    : undefined;
+}
+
+/** A keyword condition where a type stands, at its relation's word; where it may stand is the checker's. */
+function parseConditionType(parser: Parser): TypeNode {
+  const condition = parseCondition(parser);
+  return { kind: 'ConditionType', span: condition.span, condition };
 }
 
 /** `<A, B>`, starting at the `<`. */

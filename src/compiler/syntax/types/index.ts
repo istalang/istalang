@@ -25,6 +25,7 @@ import type {
   FieldsNode,
   OtherFields,
 } from './conditions.ts';
+import type { ConditionType } from './nested-positions.ts';
 import type { FieldDeclaration, MappedField } from './structs.ts';
 import type { TypeCase, TypeMatch } from './type-matches.ts';
 
@@ -114,6 +115,7 @@ export type TypeNode =
   | IndexedType
   | KeyofType
   | InferType
+  | ConditionType
   | Missing
   | Invalid;
 

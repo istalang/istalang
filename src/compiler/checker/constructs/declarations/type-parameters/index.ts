@@ -43,11 +43,15 @@ import type {
   ConditionStage,
   Shape,
 } from '../../../types/type/conditions/conditions.ts';
-import type { Type } from '../../../types/type/index.ts';
+import type { NestedCondition, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import type { TypeRules } from '../../../types/type/type-rules.ts';
 import { impliedCondition } from './conditions/implied.ts';
-import { resolveBinderCondition, resolveDeclaredShape } from './conditions/resolve.ts';
+import {
+  resolveBinderCondition,
+  resolveDeclaredShape,
+  resolveNestedCondition,
+} from './conditions/resolve.ts';
 import { failureDiagnostic, ReductionRequirements } from './reduction-requirements.ts';
 
 export class TypeParameters {
@@ -64,6 +68,10 @@ export class TypeParameters {
   readonly #conditions: EntryTable<CheckerNote, TypeBinder, Condition>;
   /** Each shape declaration's, by `resolveDeclaredShape`. */
   readonly #shapes: EntryTable<CheckerNote, ShapeDeclaration, Shape>;
+  /** Each condition written at a nested position, whole and to its bounds' stage. */
+  readonly #nested: Readonly<
+    Record<ConditionStage, EntryTable<CheckerNote, NestedCondition, Condition>>
+  >;
   /** Each check by `checkKey`, run with the note that asked for it. */
   readonly #checks: EntryTable<CheckerNote, string, void, ConstraintNote>;
   readonly #requirements: ReductionRequirements;
@@ -115,6 +123,14 @@ export class TypeParameters {
         },
       },
     });
+    const nestedTable = (stage: ConditionStage) =>
+      checker.entries.table({
+        name: `nested conditions to ${stage}`,
+        compute: (key: NestedCondition) => resolveNestedCondition(checker, key, stage),
+        equal: sameConditionSpelled,
+        cyclic: { standIn: () => reported },
+      });
+    this.#nested = { whole: nestedTable('whole'), bounds: nestedTable('bounds') };
     this.#checks = checker.entries.table({
       name: 'constraint checks',
       compute: (_key, { module, check }) => this.#check(module, check),
@@ -133,6 +149,10 @@ export class TypeParameters {
 
   declaredShapeOf(declaration: ShapeDeclaration): Shape {
     return this.#shapes.get(declaration);
+  }
+
+  nestedConditionOf(key: NestedCondition, stage: ConditionStage = 'whole'): Condition {
+    return this.#nested[stage].get(key);
   }
 
   constrainLater(module: ModuleId, check: ConstraintCheck): void {

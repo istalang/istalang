@@ -94,6 +94,7 @@ export const typePrinters: Printers<TypeKind> = {
   ],
   KeyofType: (printer, node) => ['keyof', enclosed(printer, node, ['(', ')'], node.owner)],
   InferType: (printer, node) => ['infer ', printer.print(node.parameter)],
+  ConditionType: (printer, node) => printer.print(node.condition),
   TypeMatch: (printer, node) => [
     'match ',
     printer.print(node.subject),

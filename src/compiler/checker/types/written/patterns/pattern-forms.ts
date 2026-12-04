@@ -98,6 +98,7 @@ const covers: Handlers<Covering, TypeNode, [Type], Covered> = {
   IndexedType: refused,
   KeyofType: refused,
   InferType: refused,
+  ConditionType: refused,
 };
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
 

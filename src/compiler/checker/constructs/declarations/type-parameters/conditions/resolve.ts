@@ -21,10 +21,11 @@ import type { ModuleId } from '../../../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../../../syntax/declarations/binders.ts';
 import type { ShapeDeclaration } from '../../../../../syntax/declarations/type-declarations.ts';
 import type { SyntaxNode } from '../../../../../syntax/tree/index.ts';
-import { parentOf } from '../../../../../syntax/tree/traversal.ts';
+import { fieldChildrenOf, parentOf } from '../../../../../syntax/tree/traversal.ts';
 import { type ConditionPartNode, partsOf } from '../../../../../syntax/types/conditions.ts';
-import type { TypeNode } from '../../../../../syntax/types/index.ts';
-import { inferTypesIn, type TypeCase } from '../../../../../syntax/types/type-matches.ts';
+import type { InferType, TypeNode } from '../../../../../syntax/types/index.ts';
+import type { TypeCase } from '../../../../../syntax/types/type-matches.ts';
+import { inferTypesIn } from '../../../../../syntax/types/type-matches.ts';
 import type { CheckerContext } from '../../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { conditionOf, unconstrained } from '../../../../types/conditions/condition/index.ts';
@@ -38,9 +39,17 @@ import type {
   ConditionStage,
   Shape,
 } from '../../../../types/type/conditions/conditions.ts';
-import { parameterType, type Type } from '../../../../types/type/index.ts';
+import { type NestedCondition, parameterType, type Type } from '../../../../types/type/index.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
-import { noVariables, resolveCondition, resolveShape } from './reading.ts';
+import { inferVariableOf } from '../../../../types/written/matches/written-matches.ts';
+import {
+  bareCondition,
+  nestedVariablesOf,
+  noVariables,
+  type Reading,
+  resolveCondition,
+  resolveShape,
+} from './reading.ts';
 
 /**
  * What `binder` is declared to meet, resolved in `module` to `stage`, its
@@ -122,14 +131,21 @@ export function resolveCaseCondition(
   if (pattern.kind === 'WildcardPattern') {
     return unconstrained;
   }
+  const variableOf = (infer: InferType) => inferVariableOf(checker, module, infer);
+  for (const infer of inferredUnevenly(variableOf, pattern)) {
+    checker.report(
+      module,
+      checkerDiagnostics.inferredOnOneSide(infer.parameter.name.span, infer.parameter.name.text),
+    );
+  }
   const resolve = (operand: TypeNode) => checker.resolveType(module, operand);
   const variablesOf = (parts: readonly ConditionPartNode[]): readonly ConditionPart[] =>
-    parts.flatMap(inferTypesIn).map(({ parameter }) => ({
+    firstOfEachVariable(variableOf, parts.flatMap(inferTypesIn)).map((infer) => ({
       kind: 'variable',
       variable: {
-        variable: parameter,
-        name: parameter.name.text,
-        condition: checker.conditionOf(parameter),
+        variable: variableOf(infer),
+        name: infer.parameter.name.text,
+        condition: checker.conditionOf(infer.parameter),
       },
     }));
   return resolveCondition(
@@ -170,6 +186,45 @@ export function resolveDeclaredShape(
     },
     declaration.fields,
   );
+}
+
+/**
+ * What the condition written at a nested position (types/written/names/nested-conditions.ts) asks
+ * of the type standing there, to `stage`: a keyword condition as written, a struct type's entry
+ * with its bare parts read by what they name, `_` nothing, and a trait, a shape or a join of them
+ * as a bare condition reads it; each trait's `Self` that type.
+ */
+export function resolveNestedCondition(
+  checker: CheckerContext,
+  key: NestedCondition,
+  stage: ConditionStage,
+): Condition {
+  const { node, module } = key;
+  const resolve = (operand: TypeNode) => checker.resolveType(module, operand);
+  const reading: Reading = {
+    checker,
+    module,
+    stage,
+    selfOf: () => parameterType(key),
+    resolve,
+    memberUnion: resolve,
+    variablesOf: noVariables,
+    reportsEmpty: true,
+  };
+  switch (node.kind) {
+    case 'Condition':
+      return resolveCondition(reading, node);
+    case 'ConditionType':
+      return resolveCondition(reading, node.condition);
+    default:
+      return conditionOf(
+        [
+          { kind: 'condition', condition: bareCondition(reading, node) },
+          ...nestedVariablesOf(reading, [node]),
+        ],
+        checker.typeRules,
+      );
+  }
 }
 
 /**
@@ -227,4 +282,41 @@ function memberUnionWritten(
     each.kind === 'FieldEntry' && each.field.kind === 'Identifier' ? [each.field.text] : [],
   );
   return withoutKeys(checker, union, named);
+}
+
+/** The binder declaring an `infer`'s variable (`inferVariableOf`). */
+type VariableOf = (infer: InferType) => TypeBinder;
+
+/**
+ * The `infer`s of `node` whose variable some other alternative of an `or` holding them doesn't
+ * infer, as a value or-pattern's alternatives bind different names (§11.3): the first of each
+ * variable in each alternative.
+ */
+function inferredUnevenly(variableOf: VariableOf, node: SyntaxNode): readonly InferType[] {
+  const nested = fieldChildrenOf(node).flatMap((child) => inferredUnevenly(variableOf, child));
+  if (node.kind !== 'Condition' || node.alternatives.length < 2) {
+    return nested;
+  }
+  const inferred = node.alternatives.map((terms) =>
+    firstOfEachVariable(variableOf, terms.flatMap(inferTypesIn)),
+  );
+  const variables = inferred.map((infers) => new Set(infers.map(variableOf)));
+  const uneven = inferred
+    .flat()
+    .filter((infer) => variables.some((each) => !each.has(variableOf(infer))));
+  return [...uneven, ...nested.filter((infer) => !uneven.includes(infer))];
+}
+
+/** The first `infer` of each variable among `infers`: a name inferred again names the first's. */
+function firstOfEachVariable(
+  variableOf: VariableOf,
+  infers: readonly InferType[],
+): readonly InferType[] {
+  const seen = new Set<TypeBinder>();
+  return infers.filter((infer) => {
+    const variable = variableOf(infer);
+    const first = !seen.has(variable);
+    seen.add(variable);
+    return first;
+  });
 }

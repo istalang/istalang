@@ -13,6 +13,8 @@
  */
 
 import type { Entity } from '../../../../binder/entities/index.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import type {
   AliasDeclaration,
   TypeAliasDeclaration,
@@ -21,6 +23,7 @@ import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { InferType, NamedType } from '../../../../syntax/types/index.ts';
 import { matchPlaceOf } from '../../../../syntax/types/type-matches.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { guaranteedBy } from '../../conditions/reading/guarantees.ts';
 import { aliasedAs } from '../../type/alias-uses.ts';
@@ -117,10 +120,25 @@ export function inCasePattern(written: Written, node: SyntaxNode): boolean {
 /** `infer T` (§4.6): its type variable, in a case's pattern; anywhere else, reported. */
 export function inferWritten(written: Written, node: InferType): Type {
   if (inCasePattern(written, node)) {
-    return parameterType(node.parameter);
+    return parameterType(inferVariableOf(written.checker, written.module, node));
   }
   reportWritten(written, checkerDiagnostics.inferOutsideCase(node.span));
   return errorType;
+}
+
+/**
+ * The binder declaring `node`'s variable: its own, or, the name inferred again in a later `or`
+ * alternative, the first's, which the binder made it name (binder/constructs/alternatives.ts).
+ */
+export function inferVariableOf(
+  checker: CheckerContext,
+  module: ModuleId,
+  node: InferType,
+): TypeBinder {
+  const entity = checker.bindings.entityOf(module, node.parameter.name);
+  return entity?.kind === 'type' && entity.declaration.kind === 'TypeBinder'
+    ? entity.declaration
+    : node.parameter;
 }
 
 /** Whether `declaration`'s body is a type `match` (§4.6). */

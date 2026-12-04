@@ -11,7 +11,7 @@
 import type { TypeBinder } from '../declarations/binders.ts';
 import type { Annotatable } from '../items.ts';
 import type { Identifier, NodeOf } from '../tree/node.ts';
-import { bareOperandOf, type FieldEntry, type FieldsNode } from './conditions.ts';
+import { bareOperandOf, type FieldEntry } from './conditions.ts';
 import type { TypeNode } from './index.ts';
 
 /**
@@ -47,11 +47,4 @@ export function structTypeFieldOf(entry: FieldEntry): StructTypeField | undefine
   return entry.field.kind === 'Identifier' && type !== undefined
     ? { entry, name: entry.field, type }
     : undefined;
-}
-
-/** The fields `fields`, a struct type, declares; its mapped entry and shape's entries aside. */
-export function structTypeFieldsOf(fields: FieldsNode): readonly StructTypeField[] {
-  return fields.entries.flatMap((entry) =>
-    entry.kind === 'FieldEntry' ? (structTypeFieldOf(entry) ?? []) : [],
-  );
 }
