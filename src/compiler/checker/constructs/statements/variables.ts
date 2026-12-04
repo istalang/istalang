@@ -38,6 +38,7 @@ import type { Pass, Passes, PassTable } from '../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { AssignedPart } from '../../surface/body/checked-fit.ts';
 import type { TargetBinding, TargetOwner } from '../../surface/patterns/checked-pattern.ts';
+import { openTypeBoundOf } from '../../types/conditions/reading/open-bounds.ts';
 import { Inference } from '../../types/inference/infer.ts';
 import { widened } from '../../types/parts/widening.ts';
 import { type Type, variableOf, variableType } from '../../types/type/index.ts';
@@ -286,7 +287,8 @@ function checkTransient(context: BodyContext, node: VariableDeclaration): void {
 /**
  * The type a `let` of an entry's opaque type holds (decision 27): a variable its uses decide, from
  * below by its initializer's `S["price"]` and every value assigned, so `p = p + 1` makes it the
- * bound's `Int` and a swap keeps `S["a"]`; undefined for any other type, which a `let` holds as it
+ * bound's `Int` and a swap keeps `S["a"]`, a choice made before they decide it reading it as the
+ * bound; undefined for any other type, which a `let` holds as it
  * is, a type parameter never widening.
  */
 function decidedByUses(
@@ -303,5 +305,8 @@ function decidedByUses(
   });
   const type = inference.open(variableType(placeholder));
   inference.matchArgument(type, { type: held });
-  return context.locals.openLocal(node.initializer, inference, [placeholder]) ? type : undefined;
+  const bound = openTypeBoundOf(held, context.checker.typeRules);
+  return context.locals.openLocal(node.initializer, inference, [placeholder], bound)
+    ? type
+    : undefined;
 }

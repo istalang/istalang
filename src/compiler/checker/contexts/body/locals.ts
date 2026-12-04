@@ -22,12 +22,14 @@ export interface Locals {
   readonly declaringLocal: <Result>(initializer: Expression, check: () => Result) => Result;
   /**
    * Holds `inference`'s variables open for the uses of the local `node`, an empty literal, is the
-   * initializer of; false where it is none, and `inference` stays the literal's own.
+   * initializer of, a choice made before they decide one reading it as `readByChoices` if given;
+   * false where it is none, and `inference` stays the literal's own.
    */
   readonly openLocal: (
     node: Expression,
     inference: Inference,
     variables: readonly OpenKey[],
+    readByChoices?: Type,
   ) => boolean;
   /**
    * `type`, read by a choice made now (proposal 21, Rule 2: a member of a value of it, the overload

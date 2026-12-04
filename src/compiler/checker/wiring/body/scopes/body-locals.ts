@@ -65,11 +65,16 @@ export class BodyLocals implements Locals {
     }
   }
 
-  openLocal(node: Expression, inference: Inference, variables: readonly OpenKey[]): boolean {
+  openLocal(
+    node: Expression,
+    inference: Inference,
+    variables: readonly OpenKey[],
+    readByChoices?: Type,
+  ): boolean {
     if (!this.isDeclaring(node)) {
       return false;
     }
-    this.opened().open(inference, variables);
+    this.opened().open(inference, variables, readByChoices);
     return true;
   }
 

@@ -105,18 +105,16 @@ describe('a `let` of an entry’s opaque type (decision 27)', () => {
     expect(codesOf(program)).toEqual([]);
   });
 
-  // Decision 27: assigning `p + 1` makes `p` the bound's `Int` wherever it stands; a first
-  // assignment inside a loop gives 5310 (an assignment before the loop, or in an `if`, doesn't).
-  it.fails('takes the bound from an assignment inside a loop', () => {
-    for (const loop of ['for i in 0..3:', 'while p < 10:']) {
-      expect(
-        codesOf(
-          'fn f<S: { price: Int }>(s: S) -> Int:\n  let p = s.price',
-          `  ${loop}\n    p = p + 1\n  p`,
-        ),
-      ).toEqual([]);
-    }
-  });
+  it.each(['for i in 0..3:', 'while p < 10:'])(
+    'takes the bound from an assignment inside a loop: %s',
+    (loop) => {
+      const head = 'fn f<S: { price: Int }>(s: &S) -> Int:\n  let p = s.price';
+      expect(codesOf(head, `  ${loop}\n    p = p + 1\n  p`)).toEqual([]);
+      expect(codesOf(head, `  ${loop}\n    p = p + 1\n  s.price = p\n  0`)).toEqual([
+        localUses.code,
+      ]);
+    },
+  );
 
   it('is an error both widened and written back into the entry’s place', () => {
     expect(
