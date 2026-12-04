@@ -32,7 +32,7 @@ Validation of `examples/FormBuilder` (`forms.ista`, `order.ista`, `supplier.ista
 | 12 | Structural `==` and `!=` on structs and computed types | spec §8 #12 | **Fixed** |
 | 13 | Parsing JSON into literal unions and structs (`json.parse<T>`) | spec §8 #13 | **Fixed** |
 | 14 | Recursive form definitions (`CategoryModel` with `List<Group<CategoryModel>>`) | spec §8 #14 | **Fixed** |
-| 15 | Struct constraints (`struct { [_] is FormNode }`) met by anonymous structs | spec §8 #15 | **Fixed** |
+| 15 | Struct constraints (`{ [_]: FormNode }`) met by anonymous structs | spec §8 #15 | **Fixed** |
 | 16 | Implicit conversion of a `shared struct` (`Hidden<N>`) to `(any Showable)?` | spec §8 #16 | **Fixed** |
 | 17 | Empty struct declarations and values (`struct CategoryParams`) | spec §8 #17 | **Fixed** |
 | 18 | Lambda parameter type annotations and bare `Fixed` variants in generic calls | spec §8 #18 | **Fixed** |
@@ -70,9 +70,9 @@ Validation of `examples/FormBuilder` (`forms.ista`, `order.ista`, `supplier.ista
   1. `case` is a reserved word (§2.2) and cannot name a struct field.
   2. While `{ [K in keyof C]: … }[keyof C]` is a valid indexed mapped type (§5.2), inside generic `Variant.read<C>` it remains an unreduced `FieldType` (`of[keyof C]`), and Istalang's fitting rules (`fit/index.ts`) do not convert a struct `{ tag: k, value: … }` built with a field-loop key `k: K in keyof C` into that unreduced `FieldType`.
   3. In Istalang v0.1, general unions of structs do not derive `Encodable` or `Decodable` (§17.4, §21), which would prevent any form result containing a `Variant` from crossing the host/JSON boundary.
-- **Alternative used:** Renamed `case` to `tag` (matching `Variant.tag` and the schema's `tag` property), simplified `Variant<C is struct { [_] is FormNode }>` so `cases: C` holds each case's `Group<…>` directly, and used `form-builder-spec.md` §8 #2's fallback struct:
+- **Alternative used:** Renamed `case` to `tag` (matching `Variant.tag` and the schema's `tag` property), simplified `Variant<C: { [_]: FormNode }>` so `cases: C` holds each case's `Group<…>` directly, and used `form-builder-spec.md` §8 #2's fallback struct:
   ```ista
-  struct Variant<C is struct { [_] is FormNode }>:
+  struct Variant<C: { [_]: FormNode }>:
       tag: Field<keyof C>
       cases: C
       type Data = { tag: keyof C, value: { [K in keyof C]: C[K].Data? } }
@@ -86,7 +86,7 @@ Validation of `examples/FormBuilder` (`forms.ista`, `order.ista`, `supplier.ista
 - **Spec (`docs/spec.md` §5.2, §8.2, §11.2):** Because each field of `C` has its own `Group` type with a distinct `Data` associated type, `self.cases[k]` for an unnarrowed `k: keyof C` is a union of distinct `Group` types, and a union has no associated types (§5.2, §8.2).
 - **Alternative used:** Built `Variant.read()` with a struct comprehension over `...self.cases`, where each pass types `g` at its own key `k` and only the active case calls `g.read()?`:
   ```ista
-  fn read<C is struct { [_] is FormNode }>(self: Variant<C>) -> Result<Variant<C>.Data>:
+  fn read<C: { [_]: FormNode }>(self: Variant<C>) -> Result<Variant<C>.Data>:
       const active = self.tag.read()?
       const activeStr: String = active
       Ok{struct{tag: active, value: struct{for k, g in ...self.cases: [k]: if activeStr == k: g.read()? else: none}}}
@@ -153,8 +153,8 @@ Validation of `examples/FormBuilder` (`forms.ista`, `order.ista`, `supplier.ista
 ### 13. Parsing JSON into literal unions and computed types (spec §8 #13) — **Fixed**
 
 - **Assumption:** `json.parse<T>(value)` parses JSON strings into primitives, structs, and literal unions (`"small" | "medium" | "large"`).
-- **Spec (`docs/spec.md` §8.1, §17.4):** The compiler derives `Encodable` and `Decodable` for structs, enums, tuples, literal types, and unions of literals (§17.4). Generic functions calling `json.parse<T>` or `json.stringify` must constrain `T is Decodable` / `T is Encodable` (§8.1).
-- **Change:** Constrained `setJson<T is Decodable>` and `FieldView.draw<Sc, T is Encodable & Decodable>` in `forms.ista`.
+- **Spec (`docs/spec.md` §8.1, §17.4):** The compiler derives `Encodable` and `Decodable` for structs, enums, tuples, literal types, and unions of literals (§17.4). Generic functions calling `json.parse<T>` or `json.stringify` must constrain `T: Decodable` / `T: Encodable` (§8.1).
+- **Change:** Constrained `setJson<T: Decodable>` and `FieldView.draw<Sc, T: Encodable & Decodable>` in `forms.ista`.
 
 ### 14. Recursive types through generic containers (spec §8 #14) — **Fixed**
 
@@ -162,12 +162,12 @@ Validation of `examples/FormBuilder` (`forms.ista`, `order.ista`, `supplier.ista
 - **What works after fixing `Group<S>`:**
   - In `forms.ista`, `Group<S>` originally wrote `type Data = { [F in keyof S]: S[F].Data }` and `type Seen = { [F in keyof S]: S[F].Seen }`. Per `docs/spec.md` §5.2 and §4.6, only an alias or associated type whose body is a `type match` may refer to itself; a non-`match` associated type on a recursive struct caused a stack overflow in `substituteMapped`.
   - Wrapping `Group<S>`'s associated types in a `type match` (`type Data = match S: case _: { [F in keyof S]: S[F].Data }` and `type Seen = match S: case _: { [F in keyof S]: S[F].Seen }`) fixes the stack overflow and resolves `Group<CategoryModel>.Data` and `Group<CategoryModel>.Seen` to recursive shapes (§4.6).
-- **Spec (`docs/spec.md` §8.1):** A recursive struct type meets a struct constraint when its fields do, assuming the struct itself meets it while its fields are checked. So `CategoryModel is struct { [_] is FormNode }`, which reaches itself through `List<Group<CategoryModel>> is FormNode` and `Group<CategoryModel> is FormNode`, holds.
+- **Spec (`docs/spec.md` §8.1):** A recursive struct type meets a shape when its fields do, assuming the struct itself meets it while its fields are checked. So `CategoryModel` meets `{ [_]: FormNode }`, which reaches itself through `List<Group<CategoryModel>>` and `Group<CategoryModel>` meeting `FormNode`, holds.
 - **Status:** `supplier.gen.ista` checks with no errors, and a program building `categoryModel()` and `categoryView(…)` runs.
 
 ### 15. Struct constraints satisfied by nested anonymous structs (spec §8 #15) — **Fixed**
 
-- **Assumption:** `Group<{ sku: Field<String>, qty: Field<Int> }>` satisfies `S is struct { [_] is FormNode }`.
+- **Assumption:** `Group<{ sku: Field<String>, qty: Field<Int> }>` satisfies `S: { [_]: FormNode }`.
 - **Spec (`docs/spec.md` §8.1):** Both nominal `struct` declarations and anonymous struct types (shapes) satisfy `struct { … }` constraints when their fields meet the entries. Once anonymous struct literals in `generate.ts` were written `struct{…}`, this compiled without changes.
 
 ### 16. Implicit conversion of a shared struct to `any Trait` (spec §8 #16) — **Fixed**
@@ -226,7 +226,7 @@ Validation of `examples/FormBuilder` (`forms.ista`, `order.ista`, `supplier.ista
 
 - **Assumption:** Template interpolations `${data.country}` and `String(data.country)` work directly on `Seen` fields of type `T?`.
 - **Spec (`docs/spec.md` §4.2, §19.3, §8.4):** `None` does not implement `Stringable`, so `T?` (`T | None`) does not satisfy `Stringable`.
-- **Change:** Added `fn text<T is Stringable>(v: T?) -> String` in `forms.ista` and updated `generate.ts` (`templateSpans`) to wrap template interpolations in `forms.text(…)`.
+- **Change:** Added `fn text<T: Stringable>(v: T?) -> String` in `forms.ista` and updated `generate.ts` (`templateSpans`) to wrap template interpolations in `forms.text(…)`.
 
 ### 25. Reference arguments require explicit `&` at call sites — **Fixed**
 

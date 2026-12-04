@@ -105,7 +105,7 @@ export type Binding = ReadonlyMap<OpenKey, Type>;
  * converting into what it takes; then every parameter and the result are matched exactly, and a
  * parameter it binds to a type its own type parameters leave open is no finding of it. A
  * requirement of a type parameter's or an `any` type's constraint stands as any function does, its
- * trait mapped as the constraint says: `T is MySource<Int>` meets `Source<Int>` through `next`.
+ * trait mapped as the constraint says: `T: MySource<Int>` meets `Source<Int>` through `next`.
  */
 function candidateBinding(
   checker: CheckerContext,

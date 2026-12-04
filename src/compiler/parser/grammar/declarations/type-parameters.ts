@@ -1,6 +1,6 @@
 /**
  * Type parameters (§8.1, §8.2, §5.3): `<T, U>`, each a type binder (grammar/parts/types/
- * conditions.ts), with a condition (`T is Sendable & Comparable`, `S in Status`), a default (`E =
+ * conditions.ts), with a condition (`T: Sendable & Comparable`, `S in Status`), a default (`E =
  * Error`), a pack of types (`...A`) and a variance written first (`gives T`, `takes T`).
  *
  * A member parameter's default, one of the union's members (`Kind in Mark = "simple"`), is the

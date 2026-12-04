@@ -7,7 +7,7 @@
  * it.
  *
  * - Type parameters are all defined before any constraint or default is bound, so they may refer
- *   to one another (`<A, B is Convertible<A>>`).
+ *   to one another (`<A, B: Convertible<A>>`).
  * - A parameter's default may use the parameters before it (§6.1), so each parameter is defined
  *   after its own type and default are bound: its name, and the names its pattern binds, which the
  *   parameter owns, as a declaration owns its targets' (patterns.ts). A field's default may use the
@@ -312,7 +312,7 @@ function typeParameterScope(
 function defineTypeParameters(binder: LocalBinder, parameters: TypeParameters, scope: Scope): void {
   const declared = typeParametersOf(parameters);
   // A parameter's union and default name only the parameters before it (§8.1), as a statement
-  // names only the variables before it; constraints name them all (`T is Into<T>`).
+  // names only the variables before it; constraints name them all (`T: Into<T>`).
   for (const parameter of declared) {
     scope.expect(parameter.name.text);
   }

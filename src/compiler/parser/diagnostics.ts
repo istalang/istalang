@@ -343,12 +343,12 @@ export const parserDiagnostics = defineDiagnostics('parser', {
   removedIsCondition: {
     code: 2400,
     message: () =>
-      "'is' writes a condition no more (proposal 22): write 'T: C', 'S in U and C', 'infer V extends C', or a field's 'name: C' (§8.1).",
+      "'is' writes a condition no more: write 'T: C', 'S in U and C', 'infer V extends C', or a field's 'name: C' (§8.1).",
   },
   removedBareStruct: {
     code: 2401,
     message: () =>
-      "'struct' alone stands for every struct no more (proposal 22): write '{}', the shape every struct meets (§8.1).",
+      "'struct' alone names nothing (§8.1): where a condition stands, '{}' is the shape every struct meets.",
   },
   conditionEndsInLambda: {
     code: 2142,

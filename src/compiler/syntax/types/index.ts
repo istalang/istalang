@@ -126,7 +126,7 @@ interface MemberType extends NodeOf<'MemberType'> {
 }
 
 /**
- * `infer T`, `infer T is C` in a type `match` case's pattern (§4.6): a new type variable, bound to
+ * `infer T`, `infer T extends C` in a type `match` case's pattern (§4.6): a new type variable, bound to
  * the part of the subject standing there and visible in the case's type. `T` is a TypeBinder
  * node, so it is a type parameter like any other; `infer` is contextual (§2.2). Written anywhere
  * else it is a compile error.

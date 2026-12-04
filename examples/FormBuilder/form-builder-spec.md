@@ -427,7 +427,7 @@ The design uses Istalang as the guide describes it: structs, enums, generics, tr
 | 9 | Structural `==` on structs and computed types | An equal result keeps the old object and stops the update | `if cell->value == next: …` | Compare JSON strings |
 | 10 | Parsing JSON into literal unions and computed types | Events set a tag; snapshots | `json.parse<"card" \| "wire">(v)` | Parse a string, then match |
 | 11 | Recursive types through generic containers | A def mounting itself | `struct CategoryModel: children: List<Group<CategoryModel>>` | None needed if supported |
-| 12 | Struct constraints satisfied by nested anonymous structs of generic nodes | `Group<{ a: Field<String>, b: Hidden<Field<Int>> }>` | `S is struct { [_] is FormNode }` | None found |
+| 12 | Struct constraints satisfied by nested anonymous structs of generic nodes | `Group<{ a: Field<String>, b: Hidden<Field<Int>> }>` | `S: { [_]: FormNode }` | None found |
 | 13 | Empty struct declarations | Params of a def with none | `struct CategoryParams {}` | A `Unit` field |
 | 14 | Closure parameter types inferred from the expected type | Every generated closure | `item: fn(r1, row1, at): …` | Spell each one out |
 | 15 | Keyed members (proposal 16) | Scope variables read field by field, each read tracked | `data.company.size` through `fn op_index<S, K in keyof S>(self: GroupScope<S>, key: K) -> S[K].Scope` | A generated getter per field |

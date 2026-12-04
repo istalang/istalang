@@ -22,7 +22,7 @@ import type { RequirementOrigin } from './call-requirements.ts';
  *   its type parameters' constraints calls (`witnesses`), and where each of its parameters takes
  *   its value from at the call (`binding`, §6.1).
  * - `requirement`: a function a constraint requires, on one of the calling function's own type
- *   parameters, such as `op_add` under `T is Addable`, on an `any` type, or on a union through a trait
+ *   parameters, such as `op_add` under `T: Addable`, on an `any` type, or on a union through a trait
  *   it meets (§6). Which function it is depends, for a type parameter, on the caller's
  *   instantiation: the `witnesses` of the call that made it; for an `any` type, on the type of the
  *   value it is called with (§8.3); for a union, on how the union meets the trait: a function

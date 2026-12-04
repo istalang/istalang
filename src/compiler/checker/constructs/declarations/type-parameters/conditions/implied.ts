@@ -1,8 +1,8 @@
 /**
  * What an `infer` variable carries from where it stands (§4.6): a case's pattern is a type, so the
  * part it binds is a type argument some declaration constrains, and it meets those constraints in
- * any type the case matches. `Field<infer T>`, with `struct Field<T is Encodable>`, gives `T` the
- * constraint `Encodable` in the case's type, beside any written `infer T is C`; `Future<infer T,
+ * any type the case matches. `Field<infer T>`, with `struct Field<T: Encodable>`, gives `T` the
+ * constraint `Encodable` in the case's type, beside any written `infer T extends C`; `Future<infer T,
  * infer K>` makes `K` one member of `Persistence`, as `K in Persistence` would.
  *
  * - The places are read from the pattern as written, never from the type match it is part of:

@@ -35,14 +35,12 @@ import {
 } from '../../types/type/answers.ts';
 import type { Type } from '../../types/type/index.ts';
 import { membersOf } from '../../types/type/index.ts';
-import { baseOf } from '../../types/type/literals.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { bindVariable, type Matching, mentionsVariable, tried, variableOf } from './matching.ts';
 
 /**
  * Whether `subject` is within `pattern` (Rule 3). A pattern holding variables binds them by its form,
- * as `exactly` relates it, the subject taken whole or as the type it refines (a literal's base, a
- * difference's left side): a case's `Box<infer T>` binds what stands in the subject's `Box`. One
+ * as `exactly` relates it: a case's `Box<infer T>` binds what stands in the subject's `Box`. One
  * holding none is inclusion. A variable never binds through inclusion: that is inference's, which
  * nested positions join (`contract.md` §7, phase 6).
  */
@@ -55,27 +53,7 @@ export function relatesWithin(
   if (!mentionsVariable(matching, pattern)) {
     return isWithin(subject, pattern, rules) ? yesAnswer : noAnswer;
   }
-  const related = tried(
-    matching,
-    () => relatesExactly(matching, pattern, subject),
-    (outcome) => outcome.kind !== 'no',
-  );
-  const refined = refinedOf(unaliased(subject));
-  return related.kind !== 'no' || refined === undefined
-    ? related
-    : relatesExactly(matching, pattern, refined);
-}
-
-/** The type `type` refines, as a whole: a literal's base, a difference's left side; else none. */
-function refinedOf(type: Type): Type | undefined {
-  switch (type.kind) {
-    case 'literal':
-      return baseOf(type);
-    case 'difference':
-      return type.of;
-    default:
-      return undefined;
-  }
+  return relatesExactly(matching, pattern, subject);
 }
 
 /** Whether `subject` is exactly `pattern`, each variable binding its part (the banner). */
