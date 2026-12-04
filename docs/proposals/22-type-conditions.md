@@ -137,9 +137,12 @@ Examples use `struct Point { x: Int, y: Int }`, `struct Point3 { x: Int, y: Int,
 - **A trait** keeps §8.2's functions, static functions and associated types, and **has no fields**:
   what §8.2 calls a field requirement is a getter requirement, `fn get label(self: Self) -> String`.
   It is met by a getter (§5.2) or by a field read with `.`, never by a shared struct's field (read
-  with `->`) or a keyed read (§10.2). Every requirement's result, a getter's included, is met by
-  inclusion: a witness whose result is within the required one, as Java, Kotlin, Swift and C# take
-  covariant returns; parameters stay as written (§8.2). So `struct { price: 1 }` meets `fn get
+  with `->`) or a keyed read (§10.2). A witness meets a requirement, a getter included, when it fits
+  the requirement's function type as any function value fits one (§6.4): its parameters
+  contravariant, its result covariant, a future's value followed, each nested position by its
+  composed variance (§8.1). So `async fn next(self: Feed) -> Int` meets `async fn next(self: Self)
+  -> Int?`, and `fn put(self: P, x: Int?)` meets `fn put(self: Self, x: Int)`; where several
+  witnesses fit, §8.3's closest one is taken. So `struct { price: 1 }` meets `fn get
   price(self: Self) -> Int`, and a shape implies the trait it converts to. A body reads a getter
   with `.`, never writes, indexes or loops over it. `price: Int` in a trait is accepted as that
   getter requirement (a type only, no condition), and `ista fmt` writes the getter: the shorter form
@@ -570,7 +573,7 @@ A type pattern (§11.3) tests membership, as `within` does for types: `x is Stri
 | `S is struct { meta: struct { id: Int } }` | exact | `meta: struct { id: Int }`, inclusion; exact is `meta: exactly { id: Int }` |
 | `S is struct { next: S? }` | a list | `S: { next: S? }` |
 | `trait Priced { price: Int }` | a field requirement, met by a field or a getter of type `Int` | the getter requirement `fn get price(self: Self) -> Int`, which `ista fmt` writes |
-| `fn get price(self: Self) -> Int` given a field `price: 1`; `fn cost(self: Self) -> Int` given `fn cost(self: P) -> 1` | refused: exact types and signatures | accepted: every requirement's result is met by inclusion |
+| `fn get price(self: Self) -> Int` given a field `price: 1`; `fn cost(self: Self) -> Int` given `fn cost(self: P) -> 1` | refused: exact types and signatures | accepted: a witness meets a requirement as a function value fits its type (§6.4) |
 | `shape Priced { price: Float }` | — | a named struct constraint |
 | `p: Priced` | — | error suggesting a type parameter, and `any(Priced)` as read-only |
 | `p: { x: Int }`, `type P = { … }`, `keyof({})` | the struct type / the struct type / `Never` | unchanged: a type site makes braces a struct type |
@@ -677,7 +680,7 @@ trait `Shape` becomes `Figure`.
 - **§8.2.** The intro ("and optionally fields"), the front-matter, the `Never` bullet ("A required
   field is read off a value") and Fields: field requirements become getter requirements, met by a
   getter or a field read with `.`; `x: T` accepted as one. "Functions with the required signatures"
-  becomes: parameters as written, results by inclusion; `is` → the bare form in
+  becomes: a witness fits the requirement's function type as a function value does (§6.4); `is` → the bare form in
   associated-type bounds and examples.
 - **§8.3.** `any` of a struct type or a shape is `any` of the trait it converts to (§8.5); Variance
   ("its required fields"), Calls ("a field a trait requires is read the same way") and Object
@@ -722,8 +725,9 @@ fixes:
   named shape resolves like a trait, by declaration. The storage machinery (keys, mapped types,
   field loops, writes, rests) stays as it is. Trait records lose fields: a getter requirement is a
   function requirement whose witness lookup also takes a `.`-read field, as a trait field's does
-  today; every witness's result is compared by inclusion, the per-instantiation code converting it
-  where the representation differs (§8.3). A struct type or a shape given as a trait converts
+  today; a witness is compared as a function value fitting the requirement's type (§6.4), the
+  per-instantiation code converting its arguments and result where the representation differs
+  (§8.3). A struct type or a shape given as a trait converts
   once, at resolution, to a trait record of getter requirements (Rule 1), keyed by its normal form;
   `any` over it reuses the trait-object scheme.
 - **One conditions record and one check.** `ConstraintSet`, `AssociatedBounds`, `ParameterBounds`,
@@ -860,7 +864,9 @@ of reviews and three cold reviews.
 28. **A struct type's shape is its fields visible where the conversion is written,** annotations
     playing no part (Rule 1).
 29. **Conditions get one home in the spec,** §8.5, and shapes §8.6.
-30. **Every trait requirement's result is met by inclusion,** parameters as written (Rule 1).
+30. **A witness meets a requirement as a function value fits its type** (§6.4; amended 2026-12-04):
+    parameters contravariant, result covariant, a future's value followed, nested positions by
+    composed variance; §8.3's closest witness among several (Rule 1).
 31. **A written type argument outside a `within` bound is refused** even where §5.2 converts its
     values (`f<Pixel>`); an inferred one settles on the bound (Rule 3).
 32. **Braces and indented blocks are one construct, and each site assigns their kind** (amending
