@@ -47,7 +47,7 @@ import type {
   ConditionPart,
   ConditionStage,
   Shape,
-} from '../../../../types/type/conditions.ts';
+} from '../../../../types/type/conditions/conditions.ts';
 import { parameterType, type Type } from '../../../../types/type/index.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
 

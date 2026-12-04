@@ -23,9 +23,9 @@
  *   asking (resolution/conformance/), where a type whose codec is being decided counts as having
  *   it, as Sendable counts a recursive type: a type holding itself crosses, and what was found
  *   while that held is dropped when the type fails, so no answer depends on which was asked first.
- * - What has no codec says why, in words a diagnostic finishes ("it needs …"): an enum with a field
- *   named as the tag; a function; a handle. A type with nothing more to say lacks the codec itself,
- *   as conformance says.
+ * - What has no codec says why, as a lack (types/type/conditions/shortfalls.ts `TraitLack`): an
+ *   enum with a field named as the tag; a function; a handle. A type with nothing more to say lacks
+ *   the codec itself, as conformance says.
  * - What the json module's field annotations mean is decided here: a field's key after its
  *   `@JsonName`, an `@JsonBigInt` field's own codecs, and what an `@JsonSkip` field reads back as,
  *   which annotations.ts also asks to tell where the annotation may stand.
@@ -75,7 +75,7 @@ import { typeText } from '../../types/text/type-text.ts';
 import { wellKnownConstraint } from '../../types/traits/constraints/index.ts';
 import { budgetReadingOf, mustHold } from '../../types/type/answers.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
-import type { TraitLack } from '../../types/type/conditions.ts';
+import type { JsonFormless, TraitLack } from '../../types/type/conditions/shortfalls.ts';
 import { declaresDefault } from '../../types/type/fields/field-defaults.ts';
 import type {
   FieldMember,
@@ -110,7 +110,7 @@ type FormOrNone = DerivedForm | { readonly kind: 'none'; readonly reason: TraitL
 const formless = (): FormOrNone => ({ kind: 'none', reason: undefined });
 
 /** A type with no JSON form, as no type of its kind `of` has one. */
-function noForm(of: Extract<TraitLack, { kind: 'noJsonForm' }>['of']): FormOrNone {
+function noForm(of: JsonFormless): FormOrNone {
   return { kind: 'none', reason: { kind: 'noJsonForm', of } };
 }
 

@@ -18,13 +18,13 @@
 
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
+import type { Failure } from '../../../contexts/goals.ts';
 import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import { isEmpty } from '../../../types/algebra/questions.ts';
 import { type Substitution, substitute } from '../../../types/parts/substitution.ts';
 import { constraintSubstitution } from '../../../types/traits/constraints/index.ts';
 import { mustHold } from '../../../types/type/answers.ts';
 import { lacks, type Meeting } from '../witnesses/meetings.ts';
-import type { Failure } from '../witnesses/witness-outcomes.ts';
 
 /**
  * The witness of `required`, a function `meeting`'s trait requires of `Never` and no function is

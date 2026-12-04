@@ -30,7 +30,7 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { guaranteedBy } from '../../../types/conditions/reading/guarantees.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
-import type { Condition } from '../../../types/type/conditions.ts';
+import type { Condition } from '../../../types/type/conditions/conditions.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
 import { typeChildren } from '../../../types/type/type-children.ts';
 import type { TypeMatchQueries } from '../../../types/written/matches/type-match.ts';

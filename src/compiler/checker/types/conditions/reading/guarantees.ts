@@ -1,11 +1,11 @@
 /**
- * What a condition guarantees of its subject (types/type/conditions.ts), read without building one:
- * the questions every reader asks, below the algebra, so what reads a declared bound there asks the
- * same answers its constructor (../condition/index.ts) folds.
+ * What a condition guarantees of its subject (types/type/conditions/conditions.ts), read without
+ * building one: the questions every reader asks, below the algebra, so what reads a declared bound
+ * there asks the same answers its constructor (../condition/index.ts) folds.
  */
 
 import { sameConstraint, sameNormalForm } from '../../identity/identity.ts';
-import type { Condition, Conjunction, Shape } from '../../type/conditions.ts';
+import type { Condition, Conjunction, Shape } from '../../type/conditions/conditions.ts';
 import type { Type } from '../../type/index.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 

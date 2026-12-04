@@ -12,13 +12,13 @@ import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import { checkProgram } from '../../../check.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import type { Shortfall } from '../../../types/type/conditions.ts';
+import type { Shortfall } from '../../../types/type/conditions/shortfalls.ts';
 import { formNodeLibrary } from '../conformance.test-kit.ts';
 import { SearchGoals } from './witness-outcomes.ts';
 
 /** What a goal lacks, as the tests below need only some lack: a value no goal mistakes for none. */
-const unsendable: Shortfall = { kind: 'unsendable' };
-const uninert: Shortfall = { kind: 'uninert' };
+const someLack: Shortfall = { kind: 'unsendable' };
+const otherLack: Shortfall = { kind: 'uninert' };
 
 /** A model `depth` levels deep: each level wraps the one below in a `Group`, beside a field. */
 function nestedModel(depth: number): string {
@@ -84,9 +84,9 @@ function searched(goals: readonly Goal[], order: readonly number[]): readonly bo
     search.lack(`${index}`, () => {
       const goal = goals[index];
       if (goal === undefined || goal.unmet) {
-        return unsendable;
+        return someLack;
       }
-      return goal.asks.some((asked) => lacks(asked) !== undefined) ? uninert : undefined;
+      return goal.asks.some((asked) => lacks(asked) !== undefined) ? otherLack : undefined;
     });
   const met = goals.map(() => false);
   for (const index of order) {
@@ -157,7 +157,7 @@ describe('a witness search', () => {
     const search = new SearchGoals();
     const step = vi.fn(() => {
       search.reachedBound();
-      return unsendable;
+      return someLack;
     });
     search.lack('deep', step);
     search.lack('deep', step);

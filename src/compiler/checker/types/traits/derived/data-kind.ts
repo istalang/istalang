@@ -22,7 +22,7 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { guaranteedBy, unionStoodFor } from '../../conditions/reading/guarantees.ts';
 import { sameNormalForm } from '../../identity/identity.ts';
 import { isSimpleMark } from '../../marks/marks.ts';
-import type { TraitLack } from '../../type/conditions.ts';
+import type { TraitLack } from '../../type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../../type/index.ts';
 import { membersOf } from '../../type/index.ts';
 import { aboveBottom, simpleMark } from '../../type/mark-orders.ts';

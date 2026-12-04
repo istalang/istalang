@@ -10,17 +10,17 @@ import { describe, expect, it } from 'vitest';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { parameterTypesOf, reported } from '../../check.test-kit.ts';
+import { isFailure } from '../../contexts/goals.ts';
 import { searchSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { unionOf } from '../../types/algebra/index.ts';
 import { conditionOf, eitherOf, shapeOf } from '../../types/conditions/condition/index.ts';
-import type { Condition } from '../../types/type/conditions.ts';
+import type { Condition } from '../../types/type/conditions/conditions.ts';
 import type { Type } from '../../types/type/index.ts';
 import { intType, noneType } from '../../types/type/primitives.ts';
 import { ProgramChecker } from '../../wiring/program/program-checker.ts';
 import { argumentWitnesses } from './parameter-bounds.ts';
 import { rootGoalsAt } from './witnesses/root-goals.ts';
-import { isFailure } from './witnesses/witness-outcomes.ts';
 
 const { notConforming, notMemberArgument } = checkerDiagnostics;
 

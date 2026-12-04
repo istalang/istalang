@@ -10,7 +10,7 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { searchSite } from '../../../contexts/use-site.ts';
 import { conditionOfConjunction } from '../../conditions/condition/index.ts';
 import type { Implying } from '../../conditions/implication.ts';
-import type { Condition } from '../../type/conditions.ts';
+import type { Condition } from '../../type/conditions/conditions.ts';
 import type { Type } from '../../type/index.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 

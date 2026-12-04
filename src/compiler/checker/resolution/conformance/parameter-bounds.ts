@@ -27,6 +27,7 @@ import {
 } from '../../../syntax/declarations/binders.ts';
 import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import { type Failure, isFailure } from '../../contexts/goals.ts';
 import { meetingEveryBoundAt, searchSite } from '../../contexts/use-site.ts';
 import type { Witness } from '../../surface/calls/resolved-call.ts';
 import { substituteCondition } from '../../types/conditions/condition/index.ts';
@@ -42,12 +43,12 @@ import { constraintOn, type Substitution } from '../../types/parts/substitution.
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { conditionText } from '../../types/text/condition-text.ts';
 import { requirementType } from '../../types/traits/constraints/index.ts';
-import type { Condition } from '../../types/type/conditions.ts';
+import type { Condition } from '../../types/type/conditions/conditions.ts';
 import { membersOf, type OpenKey, type TraitBound, type Type } from '../../types/type/index.ts';
 import { meets } from '../meets/index.ts';
 import { reportUnmetCondition } from './shortfalls/index.ts';
 import { type ArgumentGoals, rootGoalsAt } from './witnesses/root-goals.ts';
-import { type Failure, isFailure } from './witnesses/witness-outcomes.ts';
+import { endlessIn } from './witnesses/witness-outcomes.ts';
 
 /** What bounds a type parameter (§8.1), read with the arguments given its other parameters. */
 export interface ParameterBounds {
@@ -104,7 +105,7 @@ export function argumentWitnesses(
   switch (shortfall.kind) {
     case 'notOneMember':
       reportNotOneMember(site, parameter, argument, shortfall.union);
-      return goals.unmet();
+      return 'failed';
     case 'unmetTrait': {
       // The goals' search, asked as the judge asked it, reports it by the trait's message.
       const constraint = constraintOn(shortfall.bound, argument, site.checker.typeRules);
@@ -112,9 +113,13 @@ export function argumentWitnesses(
       return isFailure(found) ? found : unreachable('A trait the judge found unmet is met.');
     }
     default: {
+      const endless = endlessIn(shortfall);
+      if (endless !== undefined) {
+        return goals.endless(endless);
+      }
       const asked = (hidden: (bound: TraitBound) => boolean) => conditionText(condition, hidden);
-      reportUnmetCondition(site, { argument, shortfall, asked }, goals.asking);
-      return goals.unmet();
+      reportUnmetCondition(site, { argument, shortfall, asked });
+      return 'failed';
     }
   }
 }

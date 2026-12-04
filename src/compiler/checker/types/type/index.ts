@@ -75,7 +75,7 @@ import type {
   MatchType,
   RecursiveType,
 } from './computed-types.ts';
-import type { Condition } from './conditions.ts';
+import type { Condition } from './conditions/conditions.ts';
 import { inFieldOrder } from './fields/field-order.ts';
 
 /** What every type carries beside its kind: the alias it was written through, if any. */

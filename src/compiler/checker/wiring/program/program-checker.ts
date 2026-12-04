@@ -83,7 +83,7 @@ import { resolveAnyType } from '../../types/traits/constraints/any-types.ts';
 import { boundKindsOf } from '../../types/traits/derived/data-kind.ts';
 import { programSendability } from '../../types/traits/derived/sendability-entries.ts';
 import { traitRecordsOf } from '../../types/traits/trait-record.ts';
-import type { Condition } from '../../types/type/conditions.ts';
+import type { Condition } from '../../types/type/conditions/conditions.ts';
 import type { NominalType, Type } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { cellTypeOf } from '../../types/type/well-known.ts';

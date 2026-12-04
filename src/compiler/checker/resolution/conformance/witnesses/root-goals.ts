@@ -25,12 +25,14 @@ import type { EntryTable } from '../../../../../foundation/structures/memo/entri
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import type { RootGoals, TraitGoal } from '../../../contexts/goals.ts';
+import { type Failure, isFailure } from '../../../contexts/goals.ts';
 import { searchSite, silent, type UseSite } from '../../../contexts/use-site.ts';
 import type { Witness } from '../../../surface/calls/resolved-call.ts';
+import type { EndlessSearch } from '../../../types/type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { meets } from '../../meets/index.ts';
 import type { Asking } from '../../meets/matching.ts';
-import { askingWith, type Failure, goalKey, isFailure, startSearch } from './witness-outcomes.ts';
+import { askingWith, endlessAt, goalKey, startSearch } from './witness-outcomes.ts';
 
 /** How a trait goal is searched from its root at a site (../conformance.ts `rootSearch`). */
 export type RootSearch = (site: UseSite, goal: TraitGoal) => readonly Witness[] | Failure;
@@ -66,8 +68,8 @@ export interface ArgumentGoals {
   readonly witnesses: (type: Type, constraint: TraitBound) => readonly Witness[] | Failure;
   /** How the goals' search judges a condition, reporting nothing (`meets`). */
   readonly asking: Asking;
-  /** What a bound with no witness, a member union or struct constraint, fails as when unmet. */
-  readonly unmet: () => Failure;
+  /** What a condition judged endless fails as, reported where its search is the root. */
+  readonly endless: (found: EndlessSearch) => Failure;
 }
 
 /** A call's instantiation's goals, asked at `site` of its program's root goals. */
@@ -78,7 +80,7 @@ export function rootGoalsAt(site: UseSite): ArgumentGoals {
     witnesses: (type, constraint) =>
       rootGoals.witnesses(site, { type, constraint, onValues: false }) ?? 'failed',
     asking: { checker: site.checker, ...rootGoals.asking(site) },
-    unmet: () => 'failed',
+    endless: ({ type, bound }) => endlessAt(site, startSearch(), type, bound),
   };
 }
 

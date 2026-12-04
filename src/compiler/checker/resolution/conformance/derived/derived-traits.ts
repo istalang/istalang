@@ -28,7 +28,7 @@ import {
 } from '../../../surface/declared/json-form.ts';
 import { lackedKind } from '../../../types/traits/derived/data-kind.ts';
 import { letsCapture, sendabilityOfValues } from '../../../types/traits/derived/sendability.ts';
-import type { TraitLack } from '../../../types/type/conditions.ts';
+import type { TraitLack } from '../../../types/type/conditions/shortfalls.ts';
 import { inertSend, sendableSend } from '../../../types/type/functions/function-qualifiers.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { isWellKnownTrait } from '../../../types/type/well-known.ts';
@@ -38,8 +38,7 @@ import type { Asking } from '../../meets/matching.ts';
 export interface Derivation {
   /**
    * What `type` lacks to meet `constraint`, a constraint of the trait, at `site`, whatever
-   * functions are declared for it, in words a diagnostic finishes ("it needs …"); undefined when
-   * nothing.
+   * functions are declared for it; undefined when nothing.
    */
   readonly lacking: (site: UseSite, type: Type, constraint: TraitBound) => TraitLack | undefined;
   /**

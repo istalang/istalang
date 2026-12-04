@@ -49,7 +49,7 @@ import type { JsonCodecs } from '../surface/declared/json-form.ts';
 import type { Fit, Fitting } from '../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../types/fitting/producer.ts';
 import type { Substitution } from '../types/parts/substitution.ts';
-import type { Condition } from '../types/type/conditions.ts';
+import type { Condition } from '../types/type/conditions/conditions.ts';
 import type { FieldMember, NominalDeclaration, Type } from '../types/type/index.ts';
 import type { TraitRecord } from '../types/type/trait-record.ts';
 import type { TypeMatchQueries } from '../types/written/matches/type-match.ts';

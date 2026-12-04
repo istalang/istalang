@@ -11,7 +11,8 @@ import {
   type WellKnownDeclaration,
   wellKnown,
 } from '../../../../foundation/language/well-known/index.ts';
-import type { Shortfall } from '../../types/type/conditions.ts';
+import type { Failure } from '../../contexts/goals.ts';
+import type { Shortfall } from '../../types/type/conditions/shortfalls.ts';
 import type {
   DifferenceType,
   FieldMember,
@@ -125,7 +126,7 @@ export type DerivedCodec =
  * outlives the type failing.
  */
 export interface CodecSearch {
-  readonly trait: (type: Type, constraint: TraitBound) => readonly Witness[] | undefined;
+  readonly trait: (type: Type, constraint: TraitBound) => readonly Witness[] | Failure;
   readonly enter: (
     type: Type,
     goal: TraitBound,

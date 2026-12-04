@@ -13,7 +13,7 @@ import { conditionChanged, shapeConditionsMapped } from '../../conditions/condit
 import { guaranteedBy } from '../../conditions/reading/guarantees.ts';
 import { sameNormalForm } from '../../identity/identity.ts';
 import { isSimpleMark } from '../../marks/marks.ts';
-import type { Condition, Conjunction } from '../../type/conditions.ts';
+import type { Condition, Conjunction } from '../../type/conditions/conditions.ts';
 import type { TraitBound, Type } from '../../type/index.ts';
 import { aboveBottom, simpleMark } from '../../type/mark-orders.ts';
 import { marksAllowedBy } from '../trait-implication.ts';

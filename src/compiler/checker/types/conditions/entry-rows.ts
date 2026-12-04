@@ -5,7 +5,7 @@
  * (resolution/meets/).
  */
 
-import type { Condition, Shape } from '../type/conditions.ts';
+import type { Condition, Shape } from '../type/conditions/conditions.ts';
 
 /** A row's fields: by name, and every one for `[_]`. */
 export interface Row<Evidence> {

@@ -1,78 +1,17 @@
 /**
- * The condition record (proposal 22, Rule 2): what a subject must meet, in normal form, the one
- * representation every bound resolves to. Representation only: building one, and every invariant
- * of its normal form, is ../conditions/condition/index.ts's, the one constructor.
+ * What a subject lacks to meet a condition or a trait, as one union of values: judging builds them
+ * and never words them, so a probe that fails costs no text, and its asker words the one it reports
+ * (../../text/condition-text.ts). Representation only, beside the condition record (conditions.ts).
  */
 
-import type { OpenKey, TraitBound, Type } from './index.ts';
-
-/** A condition on one subject, in normal form. Built only by `conditionOf` and its siblings. */
-export interface Condition {
-  /** Met when any alternative is (`or`). None: no type meets it. */
-  readonly alternatives: readonly Conjunction[];
-  /** Types the checker finds (`_`, `infer V`), each with its own condition. */
-  readonly variables: readonly ConditionVariable[];
-  /** Identity: two conditions with one key mean one thing. */
-  readonly key: string;
-}
-
-/** `and` of relations on the subject. An empty one is met by every type. */
-export interface Conjunction {
-  /** `in U`: exactly one member of `U`. */
-  readonly memberOf?: Type | undefined;
-  /** Inclusion in a type. */
-  readonly within?: Type | undefined;
-  /** Identity with a type. */
-  readonly exactly?: Type | undefined;
-  /** Traits to meet, once each, in the order written. */
-  readonly traits: readonly TraitBound[];
-  /** The fields a struct must store, several shapes met into one. */
-  readonly shape?: Shape | undefined;
-}
-
-/**
- * A type the checker finds, with what it must meet: an `infer V` keyed by its binder, since the
- * case's type names it by that key; `_` and a nested position by an inference variable.
- */
-export interface ConditionVariable {
-  readonly variable: OpenKey;
-  /** `infer V`'s name; undefined for `_` and a nested condition. */
-  readonly name: string | undefined;
-  readonly condition: Condition;
-}
-
-/** What a struct's fields must meet: an entry per field named, in name order, and the others'. */
-export interface Shape {
-  readonly entries: readonly ShapeEntry[];
-  /** What every field no entry names must meet (`[_]`); undefined where nothing is asked. */
-  readonly others: Condition | undefined;
-  readonly key: string;
-}
-
-/** A field a shape names, and what its type must meet. */
-export interface ShapeEntry {
-  readonly field: string;
-  readonly condition: Condition;
-}
-
-/** One relation of a conjunction, as `conditionOf` takes it. */
-export type ConditionPart =
-  | { readonly kind: 'memberOf' | 'within' | 'exactly'; readonly type: Type }
-  | { readonly kind: 'trait'; readonly bound: TraitBound }
-  | { readonly kind: 'shape'; readonly shape: Shape }
-  | { readonly kind: 'condition'; readonly condition: Condition };
-
-/**
- * How far a binder's condition is resolved: its bounds (`in`, `within`, `exactly` and traits),
- * resolved before its shapes, so a set question asked while a shape resolves reads them; or whole.
- */
-export type ConditionStage = 'bounds' | 'whole';
+import type { TraitBound, Type } from '../index.ts';
+import type { Condition } from './conditions.ts';
 
 /**
  * What a subject lacks to meet a condition (resolution/meets/) or a trait (resolution/conformance/):
  * a value its asker words (types/text/condition-text.ts `shortfallText`) of the subject it judged,
  * as the message it finishes needs. A shape known of a type lacks the same of another
- * (../conditions/implication.ts `shapeGap`), so one value says both; a search keeps one kind of
+ * (../../conditions/implication.ts `shapeGap`), so one value says both; a search keeps one kind of
  * answer for what a goal lacks, a trait's or a shape's.
  */
 export type Shortfall = ConditionShortfall | TraitLack;
@@ -98,7 +37,21 @@ type ConditionShortfall =
       readonly field: string;
       readonly type: Type;
       readonly lacks: Shortfall;
-    };
+    }
+  | EndlessSearch;
+
+/** The kinds of type that have no JSON form (rules/boundary/json-forms.ts). */
+export type JsonFormless = 'function' | 'any' | 'union' | 'handle' | 'host';
+
+/**
+ * Unknown: the search judging `type` meeting `bound` reached its depth bound, which is reported as
+ * such, never worded as a lack (resolution/conformance/witnesses/witness-outcomes.ts).
+ */
+export interface EndlessSearch {
+  readonly kind: 'endless';
+  readonly type: Type;
+  readonly bound: TraitBound;
+}
 
 /**
  * What a type lacks to meet a trait (§8.2), whatever its condition's parts: a required function or
@@ -124,19 +77,15 @@ export type TraitLack =
   | { readonly kind: 'uninert' }
   /** A `DataKind<wanted>` its value kinds `held` aren't among. */
   | { readonly kind: 'kindNotAmong'; readonly wanted: Type; readonly held: readonly Type[] }
-  /** No associated type `name`; `union`: a union never has one, each member having its own. */
-  | { readonly kind: 'noAssociated'; readonly name: string; readonly union: boolean }
-  /**
-   * Its associated type `name`, `type`, lacks `lacks` to meet the requirement's `condition`;
-   * `defaultKind`: what it lacks is the kind bound nobody wrote.
-   */
+  /** No associated type `name`, which a union never has, each member having its own. */
+  | { readonly kind: 'noAssociated'; readonly name: string }
+  /** Its associated type `name`, `type`, lacks `lacks` to meet the requirement's `condition`. */
   | {
       readonly kind: 'associated';
       readonly name: string;
       readonly type: Type;
       readonly condition: Condition;
       readonly lacks: Shortfall;
-      readonly defaultKind: boolean;
     }
   /** A union whose member `member` doesn't meet `bound`, which it meets through its members. */
   | { readonly kind: 'memberUnmet'; readonly member: Type; readonly bound: TraitBound }
@@ -150,6 +99,6 @@ export type TraitLack =
   /** A part `part` a derived codec reads doesn't meet `bound`. */
   | { readonly kind: 'partUnmet'; readonly part: string; readonly bound: TraitBound }
   /** No JSON form, as a type of kind `of` never has one. */
-  | { readonly kind: 'noJsonForm'; readonly of: 'function' | 'any' | 'union' | 'handle' | 'host' }
+  | { readonly kind: 'noJsonForm'; readonly of: JsonFormless }
   /** A variant's field `field` takes the JSON key `tag`, which names the variant. */
   | { readonly kind: 'tagTaken'; readonly tag: string; readonly field: string };

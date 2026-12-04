@@ -34,7 +34,7 @@ import type {
   Conjunction,
   Shape,
   ShapeEntry,
-} from '../../type/conditions.ts';
+} from '../../type/conditions/conditions.ts';
 import { inFieldOrder } from '../../type/fields/field-order.ts';
 import type { Type } from '../../type/index.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
