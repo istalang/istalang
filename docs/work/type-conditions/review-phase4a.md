@@ -156,3 +156,33 @@ cohesion move, and `architecture.md` follows it.
 ### ARCHITECTURE DOC
 
 Accurate (the new `conditions/` path is updated).
+
+## Re-review: `4992e0ab4`
+
+REVIEW: phase 4a, endless fix (diff `fa379a953..4992e0ab4`)
+VERDICT: approve
+
+This is a second witness, not an instruction: validate each item yourself and decide.
+
+- **Q197: addressed.** `lacks()` now takes the `Search` and is the one place in conformance that
+  decides "endless or lack". The three guards that disagreed are gone, and `metBy`'s `'none'`
+  conversion is gone with them, because every `unmet` reports for itself. I checked that no `unmet`
+  hands back a bare `'endless'`: `default-witness.ts` returns `'failed'`, and `undeclaredWitness`
+  goes through `lacks`, `calledThrough` or `neverWitness`. `calledThrough` reports through
+  `endlessAt` the same way.
+- **`throughMembers`' silent root failure: fixed.** It is now reported once, and
+  `endless-searches.test.ts` pins both carried paths (union member, codec part). It is a behaviour
+  fix in a `fix(...)` commit, kept apart from the structural ones (B.5). Good.
+- **`EndlessSearch` now sits at `Shortfall`'s top**, and `endlessIn` is an exhaustive `Handlers`
+  table (`nestedIn`), so a new nesting variant can't be missed silently.
+
+What remains is accepted as is, and I filed nothing:
+- The condition path decides once more in `argumentWitnesses`, the only caller of
+  `reportUnmetCondition`. That is one decision per telling path.
+- `shortfallText`'s `endless` arm stays `unreachable`. That is the price of one answer type in
+  `SearchGoals`; both tellers filter before wording.
+
+Tracker: Q197 isn't in `tracker.md` (my uncommitted row was dropped). Since it is fixed, nothing is
+needed.
+
+ARCHITECTURE DOC: accurate.
