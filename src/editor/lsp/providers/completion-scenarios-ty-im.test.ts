@@ -137,7 +137,7 @@ const scenarios: readonly Scenario[] = [
     title: 'Trait object',
     src: ['fn g(a: any ‸', 'fn g(a: Array<any ‸'],
     where: 'top',
-    expect: { has: ['Shape'], lacks: ['Pair', 'plus', 'let'] },
+    expect: { has: ['Shape', 'Pair'], lacks: ['plus', 'let'] },
   },
   {
     id: 'TY-14',

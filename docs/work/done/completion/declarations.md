@@ -369,9 +369,9 @@ fn g(a: any ‸
 fn g(a: Array<any ‸
 ```
 - **Where / trigger:** top level; invoked, or typing on
-- **Offer:** Traits (`Shape`).
-- **Not:** Non-trait types, values.
-- **Basis:** spec §3.10 (`any Notifier`).
+- **Offer:** Traits, shapes and struct types (`Shape`, `Pair`).
+- **Not:** Values.
+- **Basis:** spec §3.10 (`any Notifier`); proposal 22, Rule 1 (`any` takes a shape or a struct type).
 
 ### TY-14 · Explicit type arguments at a call · P2 · ✅ pass
 
