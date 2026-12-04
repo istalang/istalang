@@ -2,14 +2,11 @@
  * Types and conditions (spec §4.1, §5.1, §8.1; proposal 22). Braces print `struct` only where
  * their site doesn't already make them what they are (`bracesSiteOf`): never where a type stands,
  * since there `struct` before `{` changes nothing (§5.2) and the indented field block under a field
- * is sugar for the same type; where a condition stands, before a struct type; and after the old
- * `is`, before a struct constraint, bare when it has no entries (`struct` and `struct {}` are the
- * same). A condition prints its alternatives joined by `or`, its parts by `and`, but the old
- * `in U is A & B`, its `is` once before its first bound; an entry's condition follows its `:`, but
- * the old `name is C`. A
- * mapped entry prints its key as any type binder does, `[F in keyof(S)]: T` (§5.2). A type `match`'s cases stand on lines of their own, as a `match`
- * expression's do; a case's type follows its colon on the same line while it fits, indented below
- * otherwise (§4.6).
+ * is sugar for the same type; where a condition stands, before a struct type. A condition prints
+ * its alternatives joined by `or`, its parts by `and`; an entry's condition follows its `:`. A
+ * mapped entry prints its key as any type binder does, `[F in keyof(S)]: T` (§5.2). A type
+ * `match`'s cases stand on lines of their own, as a `match` expression's do; a case's type follows
+ * its colon on the same line while it fits, indented below otherwise (§4.6).
  *
  * `any` and `keyof` print call-like, the canonical form (§4.2): a bare `keyof S` as `keyof(S)`, a
  * bare `any` as its grouping (`Printer.facts.anyGroupings`) tells, `any X & T` as `any(X) & T`, put in
@@ -67,18 +64,12 @@ export const typePrinters: Printers<TypeKind> = {
   AnyType: (printer, node) => anyDoc(printer, node),
   Fields: (printer, node) => {
     const entries = fieldList(printer, node, node.entries);
-    const site = bracesSiteOf(printer.tree, node);
-    if (!node.isStruct || site === 'type') {
-      return entries;
-    }
-    return site === 'legacy' && entries === '{}' ? 'struct' : ['struct ', entries];
+    return node.isStruct && bracesSiteOf(printer.tree, node) === 'condition'
+      ? ['struct ', entries]
+      : entries;
   },
   FieldEntry: (printer, node) =>
-    annotated(printer, node, [
-      printer.print(node.field),
-      node.condition.alternatives[0]?.[0]?.relation === 'is' ? ' ' : ': ',
-      printer.print(node.condition),
-    ]),
+    annotated(printer, node, [printer.print(node.field), ': ', printer.print(node.condition)]),
   Condition: (printer, node) => conditionDoc(printer, node),
   ConditionPart: (printer, node) =>
     node.relation === undefined
@@ -157,7 +148,6 @@ function tighterThanMeet(printer: Printer, node: TypeNode): builders.Doc {
 
 /** The word each relation is written with. */
 const relationWords: Record<ConditionRelation, string> = {
-  is: 'is',
   extends: 'extends',
   within: 'within',
   in: 'in',
@@ -172,22 +162,10 @@ function conditionDoc(printer: Printer, node: ConditionNode): builders.Doc {
   );
 }
 
-/**
- * An alternative's parts: joined by `and`, but the old spelling's, `in U is A & B`, an `is` part
- * after another joined to it by `&` and after `in` by a space alone.
- */
+/** An alternative's parts, joined by `and`. */
 function alternativeDoc(printer: Printer, parts: readonly ConditionPartNode[]): builders.Doc {
-  return parts.map((part, index) => {
-    const before = parts[index - 1];
-    if (before === undefined) {
-      return printer.print(part);
-    }
-    if (part.relation === 'is' && before.relation === 'is') {
-      return [' ', printer.withComments(part, ['& ', printer.print(part.operand)])];
-    }
-    return [
-      part.relation === 'is' && before.relation === 'in' ? ' ' : ' and ',
-      printer.print(part),
-    ];
-  });
+  return join(
+    ' and ',
+    parts.map((part) => printer.print(part)),
+  );
 }

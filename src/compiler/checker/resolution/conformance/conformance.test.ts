@@ -212,7 +212,7 @@ describe('Sendable', () => {
   });
 
   it.each([
-    ['a type parameter constrained Sendable', '<T is Sendable>', false],
+    ['a type parameter constrained Sendable', '<T: Sendable>', false],
     ['an unconstrained type parameter', '<T>', true],
   ])('holds for %s only', (_, parameters, isUnmet) => {
     const text = `${declarations}\nfn wrap${parameters}(value: T) -> Envelope<T>: Envelope{value}`;
@@ -303,7 +303,7 @@ describe('coinductive struct-constraint and union-member conformance', () => {
     '  Group{fields: CategoryModel{name: new Field<String>{}, children: new List<Group<CategoryModel>>{make: fn(): categoryModel()}}}',
   ].join('\n');
 
-  it('checks and runs recursive CategoryModel through List<Group<CategoryModel>> and struct { [_] is FormNode }', async () => {
+  it('checks and runs recursive CategoryModel through List<Group<CategoryModel>> and { [_]: FormNode }', async () => {
     const source = [
       formBuilderBase,
       "import * as runtime from '/std/runtime'\nlive async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String:",

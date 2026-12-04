@@ -262,17 +262,12 @@ export const parserDiagnostics = defineDiagnostics('parser', {
   structConstraintAfterAny: {
     code: 2036,
     message: () =>
-      "'any' takes traits; a struct constraint states a struct's fields, so it stands only after 'is' (§8.1).",
+      "'any' takes traits and shapes; 'struct { … }' is a struct type: write its braces alone for a shape (§8.3).",
   },
   operatorOperands: {
     code: 2056,
     message: (suggestion: string) =>
       `A type operator written call-like takes exactly one operand: write '${suggestion}' (§4.2).`,
-  },
-  unionAfterIs: {
-    code: 2058,
-    message: () =>
-      "A constraint is a trait or a struct constraint, several joined by '&': a union of them is none (§8.1).",
   },
   unionInsideAny: {
     code: 2057,
@@ -283,11 +278,6 @@ export const parserDiagnostics = defineDiagnostics('parser', {
     code: 2310,
     message: () =>
       "A type parameter is either covariant ('gives') or contravariant ('takes'); write one at most (§8.1).",
-  },
-  memberParameterAlone: {
-    code: 2027,
-    message: () =>
-      "A member parameter ('S in Status') or associated type ('type Mode in Persistence') stands for one member of its union, so it takes no constraint (§8.1, §8.2).",
   },
   externStructField: {
     code: 2060,
@@ -349,6 +339,16 @@ export const parserDiagnostics = defineDiagnostics('parser', {
     code: 2141,
     message: () =>
       "A trailing 'fn' declares at least one parameter; a lambda taking none is written in braces, 'g { … }' (§6.5).",
+  },
+  removedIsCondition: {
+    code: 2400,
+    message: () =>
+      "'is' writes a condition no more (proposal 22): write 'T: C', 'S in U and C', 'infer V extends C', or a field's 'name: C' (§8.1).",
+  },
+  removedBareStruct: {
+    code: 2401,
+    message: () =>
+      "'struct' alone stands for every struct no more (proposal 22): write '{}', the shape every struct meets (§8.1).",
   },
   conditionEndsInLambda: {
     code: 2142,

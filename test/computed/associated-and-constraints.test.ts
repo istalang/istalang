@@ -1,10 +1,10 @@
 /**
  * Associated types and struct constraints (docs/proposals/4-computed-types.md §1, §2):
- * struct/enum/trait associated types (`type Name = Type`, `type Name is Constraint`), bare
+ * struct/enum/trait associated types (`type Name = Type`, `type Name: Constraint`), bare
  * cross-references among associated types and fields, reading `Type.Name` and `Self.Name`, static
  * calls through `Type.Name` and `T.Name`, opaque `T.Name` on constrained type parameters, object
  * safety (`Self.Name` counts as `Self`), non-inference through `Type.Name`, contextual `type: X`,
- * all forms of struct constraints (`struct`, `struct { [_] is X }`, named entries, open matching,
+ * all forms of struct constraints (`{}`, `{ [_]: X }`, named entries, open matching,
  * nested constraints), reading/writing constrained fields, and invalid cases.
  */
 

@@ -31,7 +31,7 @@ export interface AssociatedType extends NodeOf<'AssociatedType'>, Annotatable {
 }
 
 /**
- * `type Key is Stringable & Encodable` in a trait (§8.2): a type meeting the trait declares an
+ * `type Key: Stringable & Encodable` in a trait (§8.2): a type meeting the trait declares an
  * associated type of that name, meeting its binder's condition. `type Mode in Persistence` bounds
  * it to one member of a union instead, as a member parameter is (§8.1).
  */

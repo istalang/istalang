@@ -10,13 +10,11 @@
  *   it and the checker reads them part by part. A binder writes its condition after `:`, or starts it
  *   with a keyword; an entry after its field's `:`. `extends`, `within` and `exactly` are keywords
  *   only where a part starts, so a name may still be spelled so.
- * - The old spellings stay beside it until the migration removes them: `is A & B`, one `is` part per
- *   operand, and `in U is C`, reported as before; braces after `is` list a struct constraint's
- *   entries, `struct` alone being every struct.
- * - `is` binds loosest (§4.2), so its operands are a meet's parts, each kept as written, so the
- *   formatter prints it back: a parenthesized one, `(A & B)`, is a type, which the checker refuses
- *   where a trait must stand. A union of them, `T is A | B`, is reported once, as is one inside
- *   `any(…)`, which reads its traits here too, suggesting a union of `any`s.
+ * - The removed `is` (`T is C`, `S in U is C`, `infer V is C`, an entry's `name is C`) is reported
+ *   where a part starts or joins one, and what follows read as a bare part, so one mistake costs one
+ *   diagnostic and the tree holds what the new spelling would.
+ * - `any(…)` reads its traits here too (`parseJoined`): a meet's parts, each kept as written, so the
+ *   formatter prints them back; a union of them is reported once, suggesting a union of `any`s.
  * - A mapped or a loop key takes `in U` alone (Rule 2: no condition beyond its `in`).
  * - A variance word is a keyword only before a parameter's name or `...`, so a parameter may still
  *   be named `gives`. Where one may stand is the checker's to judge; two are reported here, as they
@@ -33,7 +31,6 @@ import {
   varianceMarkers,
 } from '../../../../syntax/tokens/words/type-words.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
-import { spanAcross } from '../../../../syntax/tree/positions.ts';
 import type {
   ConditionNode,
   ConditionPartNode,
@@ -71,35 +68,38 @@ export function parseCondition(
   return { kind: 'Condition', span: parser.spanFrom(from), alternatives };
 }
 
-/** Parts joined by `and`; the old `in U is C` joins its `is` with none, reported as before. */
+/** Parts joined by `and`, or by the removed `is`, reported (`eatRemovedIs`). */
 function parseConjunction(parser: Parser, bareOperand: BareOperand): ConditionPartNode[] {
-  const parts = parsePart(parser, bareOperand);
-  for (;;) {
-    if (eatContinuing(parser, 'and') !== undefined) {
-      parts.push(...parsePart(parser, bareOperand));
-    } else if (parser.cursor.at('is') && continues(parser) && parts.at(-1)?.relation === 'in') {
-      const besides = parser.cursor.token.span.start;
-      parts.push(...parseBounds(parser));
-      parser.report(parserDiagnostics.memberParameterAlone(parser.textSpanFrom(besides)));
-    } else {
-      return parts;
-    }
+  const parts = [parsePart(parser, bareOperand)];
+  while (
+    eatContinuing(parser, 'and') !== undefined ||
+    (continues(parser) && eatRemovedIs(parser))
+  ) {
+    parts.push(parsePart(parser, bareOperand));
   }
+  return parts;
 }
 
-/** One part, or the old `is A & B`, one part per operand. */
-function parsePart(parser: Parser, bareOperand: BareOperand): ConditionPartNode[] {
-  if (parser.cursor.at('is')) {
-    return parseBounds(parser);
-  }
+/** One part: a relation's word and its operand, or a bare operand, after a removed `is`. */
+function parsePart(parser: Parser, bareOperand: BareOperand): ConditionPartNode {
+  eatRemovedIs(parser);
   const relation = relationAt(parser);
   if (relation === undefined) {
     const operand = bareOperand(parser);
-    return [{ kind: 'ConditionPart', span: operand.span, relation: undefined, operand }];
+    return { kind: 'ConditionPart', span: operand.span, relation: undefined, operand };
   }
   const { start } = parser.cursor.advance().span;
   const operand = parser.type();
-  return [{ kind: 'ConditionPart', span: parser.spanFrom(start), relation, operand }];
+  return { kind: 'ConditionPart', span: parser.spanFrom(start), relation, operand };
+}
+
+/** Whether the removed `is` stands here, eaten and reported. */
+function eatRemovedIs(parser: Parser): boolean {
+  const word = parser.cursor.eat('is');
+  if (word !== undefined) {
+    parser.report(parserDiagnostics.removedIsCondition(word.span));
+  }
+  return word !== undefined;
 }
 
 /** The keyword part's relation starting here; undefined where none does. */
@@ -115,7 +115,7 @@ export function atRelationWord(parser: Parser): boolean {
   return relationAt(parser) !== undefined;
 }
 
-/** Whether a keyword part, or the old `is`, starts here. */
+/** Whether a keyword part, or the removed `is`, starts here. */
 function atKeywordPart(parser: Parser): boolean {
   return parser.cursor.at('is') || relationAt(parser) !== undefined;
 }
@@ -126,16 +126,6 @@ function parseMemberPart(parser: Parser): ConditionPartNode {
   const operand = parser.type();
   const start = word === undefined ? parser.startOf(operand) : word.span.start;
   return { kind: 'ConditionPart', span: parser.spanFrom(start), relation: 'in', operand };
-}
-
-/** The old `is A & B`, one `is` part per operand. */
-function parseBounds(parser: Parser): ConditionPartNode[] {
-  const word = parser.cursor.advance();
-  const operands = parseJoined(parser, (span) => parserDiagnostics.unionAfterIs(span));
-  return operands.map((operand, index): ConditionPartNode => {
-    const span = index === 0 ? spanAcross(parser.anchor(word.span), operand.span) : operand.span;
-    return { kind: 'ConditionPart', span, relation: 'is', operand };
-  });
 }
 
 /**
@@ -158,26 +148,13 @@ export function parseJoined(parser: Parser, unionOf: UnionReport): TypeNode[] {
   return [parser.placeholder()];
 }
 
-/** Operands `&` joins, each as written. */
+/** Operands `&` joins, each as written, below the meet's level. */
 function parseMeet(parser: Parser): TypeNode[] {
-  const operands = [parseBoundOperand(parser)];
+  const operands = [parser.type('difference')];
   while (eatContinuing(parser, '&') !== undefined) {
-    operands.push(parseBoundOperand(parser));
+    operands.push(parser.type('difference'));
   }
   return operands;
-}
-
-/**
- * One operand after `is`: a struct constraint at `struct`, `struct` alone being every struct, else a
- * type below the meet's level.
- */
-function parseBoundOperand(parser: Parser): TypeNode {
-  const { cursor } = parser;
-  if (cursor.at('struct') && cursor.kindAt(1) !== '{') {
-    const { span } = cursor.advance();
-    return { kind: 'Fields', span: parser.anchor(span), isStruct: true, entries: [] };
-  }
-  return parser.type('difference');
 }
 
 /**

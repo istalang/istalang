@@ -8,11 +8,11 @@ import type { TraitBound, Type } from '../index.ts';
 import type { Condition } from './conditions.ts';
 
 /**
- * What a subject lacks to meet a condition (resolution/meets/) or a trait (resolution/conformance/):
- * a value its asker words (types/text/condition-text.ts `shortfallText`) of the subject it judged,
- * as the message it finishes needs. A shape known of a type lacks the same of another
- * (../../conditions/implication.ts `shapeGap`), so one value says both; a search keeps one kind of
- * answer for what a goal lacks, a trait's or a shape's.
+ * What a subject lacks to meet a condition (resolution/meets/) or a trait
+ * (resolution/conformance/): a value its asker words (resolution/conformance/shortfalls/wording.ts
+ * `shortfallText`) of the subject it judged, as the message it finishes needs. A shape known of a
+ * type lacks the same of another (../../conditions/implication.ts `shapeGap`), so one value says
+ * both; a search keeps one kind of answer for what a goal lacks, a trait's or a shape's.
  */
 export type Shortfall = ConditionShortfall | TraitLack | EndlessSearch;
 

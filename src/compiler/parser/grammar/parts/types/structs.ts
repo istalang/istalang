@@ -110,7 +110,8 @@ function parseMappedField(parser: Parser): MappedField {
 
 /**
  * One entry in braces, whatever they stand for: `name: C`, `name:` over an indented block of
- * fields, `[_]: C`, the old `name is C` and `[_] is C`, or a mapped entry at its `[`. Which entries
+ * fields, `[_]: C`, the removed `name is C`, reported (grammar/parts/types/conditions.ts), or a
+ * mapped entry at its `[`. Which entries
  * a struct type takes is the checker's to judge, by what its site makes the braces. A default is
  * read, then reported.
  */
@@ -192,18 +193,16 @@ export const variantFieldRules: ItemRules<DeclaredField> = {
 };
 
 /**
- * Braces at `struct` or `{`, the fields separated by `,` or line breaks; after the old `is`,
- * `struct` alone (`bareStruct`) is every struct, its braces left out.
+ * Braces at `struct` or `{`, the fields separated by `,` or line breaks. The removed `struct` alone,
+ * once every struct, is reported and read as the `{}` it is now spelled.
  */
-export function parseBraces(
-  parser: Parser,
-  { bareStruct }: { readonly bareStruct: boolean },
-): FieldsNode | Missing {
+export function parseBraces(parser: Parser): FieldsNode | Missing {
   const { start } = parser.cursor.token.span;
   const isStruct = parser.cursor.at('struct');
-  if (isStruct && bareStruct && parser.cursor.kindAt(1) !== '{') {
-    parser.cursor.advance();
-    return { kind: 'Fields', span: parser.spanFrom(start), isStruct, entries: [] };
+  if (isStruct && parser.cursor.kindAt(1) !== '{') {
+    const word = parser.cursor.advance();
+    parser.report(parserDiagnostics.removedBareStruct(word.span));
+    return { kind: 'Fields', span: parser.spanFrom(start), isStruct: false, entries: [] };
   }
   return afterStructKeyword(parser, () => {
     const { value } = parseItemEntries(parser, '{', fieldRules);

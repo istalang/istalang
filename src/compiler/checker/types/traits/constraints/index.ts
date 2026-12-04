@@ -86,7 +86,7 @@ export function resolveAnyConstraints(
  * body's resolution (types/written/resolve-type.ts) gives its own.
  */
 export interface ConstraintSite {
-  readonly keyword: 'is' | 'extends' | 'any';
+  readonly keyword: 'extends' | 'any';
   readonly selfOf: (trait: Trait) => Type;
   readonly argumentType?: (argument: TypeNode) => Type;
 }

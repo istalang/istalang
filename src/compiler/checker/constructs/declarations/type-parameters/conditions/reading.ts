@@ -7,12 +7,10 @@
  *   shape (struct-shapes.ts), its `&` joining and its `|` giving either, another type reported.
  * - A bare part where a condition stands reads by what it names (`operandKindOf`): a trait or a
  *   shape as `extends`, a type as `within`, a join part by part but one of types alone as the one
- *   type it writes. Elsewhere (a case's top, the old struct constraint's entries) it is the type
- *   itself, `exactly`, or a shape where braces are one, until the migration flips them.
- * - The old `is` is a trait, or a struct constraint where braces are one (`fieldsKindOf`).
+ *   type it writes. Elsewhere, a struct type's entry, it is the type itself, `exactly`.
  * - Each alternative finds the variables its site says it writes, and binds only those (Q186).
  * - `in` and `exactly` take no `or`, and a condition no type with values meets is reported, once,
- *   where it is resolved whole, but in an old spelling, which keeps its meaning.
+ *   where it is resolved whole.
  * - In a shape's entry each trait's `Self` is its own, as `any` takes it, since each field is its
  *   own type; one `[_]` entry at most, and no mapped one, the others reported here.
  */
@@ -104,28 +102,10 @@ export function resolveCondition(reading: Reading, node: ConditionNode | undefin
     ),
     rules,
   );
-  if (
-    reading.stage === 'whole' &&
-    reading.reportsEmpty &&
-    !isWrittenOld(reading, node) &&
-    isUninhabited(condition, rules)
-  ) {
+  if (reading.stage === 'whole' && reading.reportsEmpty && isUninhabited(condition, rules)) {
     checker.report(module, checkerDiagnostics.uninhabitedCondition(node.span));
   }
   return condition;
-}
-
-/**
- * Whether `node` is written in an old spelling, an `is` or a case's bare top, which keeps what it
- * meant, with no emptiness report, until the old spellings are removed.
- */
-function isWrittenOld(reading: Reading, node: ConditionNode): boolean {
-  const tree = reading.checker.inputs.treeOf(reading.module);
-  return partsOf(node).some(
-    (part) =>
-      part.relation === 'is' ||
-      (part.relation === undefined && bareSiteOf(tree, part) === 'legacy'),
-  );
 }
 
 /** Reports `in` and `exactly` beside `or`, each standing for one type (Rule 2). */
@@ -149,37 +129,13 @@ function resolvePart(reading: Reading, part: ConditionPartNode): readonly Condit
       return takesType(reading, part.relation, part.operand)
         ? [{ kind: part.relation, type: resolve(part.operand) }]
         : [];
-    case 'is':
-      return isBound(reading, part.operand);
     case 'extends':
       return [{ kind: 'condition', condition: extendsCondition(reading, part.operand, false) }];
     default:
       return bareSiteOf(reading.checker.inputs.treeOf(reading.module), part) === 'condition'
         ? [{ kind: 'condition', condition: bareCondition(reading, part.operand) }]
-        : exactBare(reading, part.operand);
+        : [{ kind: 'exactly', type: resolve(part.operand) }];
   }
-}
-
-/**
- * The old `is` operand: a trait, or a struct constraint where braces are one (`fieldsKindOf`).
- * Removed with the old spellings.
- */
-function isBound(reading: Reading, operand: TypeNode): readonly ConditionPart[] {
-  const shape = shapeWritten(reading, operand);
-  if (shape !== undefined) {
-    return reading.stage === 'whole'
-      ? [{ kind: 'shape', shape: resolveShape(reading, shape) }]
-      : [];
-  }
-  return traitBound(reading, operand, 'is');
-}
-
-/** A bare part where no condition stands: a type exactly, or a shape where braces are one. */
-function exactBare(reading: Reading, operand: TypeNode): readonly ConditionPart[] {
-  const shape = shapeWritten(reading, operand);
-  return shape === undefined
-    ? [{ kind: 'exactly', type: reading.resolve(operand) }]
-    : [{ kind: 'shape', shape: resolveShape(reading, shape) }];
 }
 
 /**
@@ -250,7 +206,7 @@ function extendsCondition(reading: Reading, node: TypeNode, inUnion: boolean): C
 function extendsPart(reading: Reading, node: TypeNode, inUnion: boolean): readonly ConditionPart[] {
   switch (kindOf(reading, node)) {
     case 'trait':
-      return traitBound(reading, node, 'extends');
+      return traitBound(reading, node);
     case 'shape':
       return reading.stage === 'whole' ? [{ kind: 'shape', shape: shapeNamed(reading, node) }] : [];
     case 'type':
@@ -305,14 +261,10 @@ function kindOf(reading: Reading, node: TypeNode): OperandKind | undefined {
   return operandKindOf(checker.bindings, checker.inputs.treeOf(module), module, node);
 }
 
-function traitBound(
-  reading: Reading,
-  operand: TypeNode,
-  keyword: 'is' | 'extends',
-): readonly ConditionPart[] {
+function traitBound(reading: Reading, operand: TypeNode): readonly ConditionPart[] {
   const { checker, module, resolve } = reading;
   const bound = resolveConstraint(checker, module, operand, {
-    keyword,
+    keyword: 'extends',
     selfOf: reading.selfOf,
     argumentType: resolve,
   });

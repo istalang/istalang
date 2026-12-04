@@ -18,7 +18,6 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { ResolvedCall, Witness } from '../../../surface/calls/resolved-call.ts';
 import type { RequiredField } from '../../../surface/fields/checked-field.ts';
 import { isWithin } from '../../../types/conditions/implication.ts';
-import { shortfallText } from '../../../types/text/condition-text.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { fieldOf } from '../../../types/traits/fields/field-reads.ts';
 import {
@@ -32,6 +31,7 @@ import { isPrimitive } from '../../../types/type/primitives.ts';
 import { traitNameOf, traitOriginOf } from '../../../types/type/traits/trait.ts';
 import type { GetterRequirement } from '../../../types/type/traits/trait-record.ts';
 import { shortfallWording } from '../shortfalls/index.ts';
+import { shortfallText } from '../shortfalls/wording.ts';
 import {
   endlessAt,
   endlessIn,

@@ -248,7 +248,7 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
   /**
    * `binder`'s condition less its shapes and the kinds they imply: its union and traits, all a set
    * question or a member union reads. Resolved apart, so a shape reading its own subject's union
-   * or traits (`T is struct { next: T? }`) is no cycle, as one reading its fields is.
+   * or traits (`T: { next: T? }`) is no cycle, as one reading its fields is.
    */
   readonly boundsConditionOf: (binder: TypeBinder) => Condition;
   /**

@@ -342,7 +342,7 @@ function parseAnyTrait(parser: Parser): TypeNode {
   return traitOnly(
     parser,
     parser.cursor.at('struct')
-      ? parseBraces(parser, { bareStruct: true })
+      ? parseBraces(parser)
       : withUnitPostfixes(parser, parseNamedType(parser)),
   );
 }
@@ -378,7 +378,7 @@ function unitPostfixAt(parser: Parser): LeveledParselet<TypeLevel, TypeNode> | u
 
 /** `{ a: A, b: B }`, or the same after `struct`. */
 function parseStructType(parser: Parser): TypeNode {
-  return parseBraces(parser, { bareStruct: false });
+  return parseBraces(parser);
 }
 
 function parseReferenceType(parser: Parser): ReferenceType {
