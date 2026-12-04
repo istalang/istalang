@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-21
+last_updated: 2026-12-05
 tags: [language, spec]
 ---
 
@@ -33,7 +33,7 @@ fn current(s: SettingsForm) -> { [F in keyof(SettingsForm)]: SettingsForm[F].Dat
     struct{for field, node in ...s: [field]: node.value}
 ```
 
-- **Its type** is the one expected, as a `struct{…}` literal's (§5.2), which must have exactly the named fields and `x`'s, or the one it names. A generic body builds one whose fields aren't all known yet, such as a mapped struct type over `x`'s keys. With neither, it is the anonymous struct of the named fields and each of `x`'s, typed as `expr` is there, which needs `x`'s fields known: not a type parameter with a struct constraint, or a type computed from one.
+- **Its type** is the one expected, as a `struct{…}` literal's (§5.2), which must have exactly the named fields and `x`'s, or the one it names. A generic body builds one whose fields aren't all known yet, such as a mapped struct type over `x`'s keys. With neither, it is the anonymous struct of the named fields and each of `x`'s, typed as `expr` is there, which needs `x`'s fields known: not a type parameter with a shape condition, or a type computed from one.
 - **Checking** follows the field loop's, each `expr` against its field's type. A field both named and given by the comprehension is given twice, a compile error.
 - **Evaluation** runs the named fields as written, then the comprehension in name order.
-- **Over a type's keys,** `struct{for K in keyof(S): [K]: expr}` builds a struct from its type alone, typed as expected: `fn Group.make<S is struct { [_] is Node }>(seed: Int) -> Group<S>: Group{fields: struct{for K in keyof(S): [K]: S[K].make(seed)}}` builds any model whose every field is a `Node`.
+- **Over a type's keys,** `struct{for K in keyof(S): [K]: expr}` builds a struct from its type alone, typed as expected: `fn Group.make<S: { [_]: Node }>(seed: Int) -> Group<S>: Group{fields: struct{for K in keyof(S): [K]: S[K].make(seed)}}` builds any model whose every field is a `Node`.

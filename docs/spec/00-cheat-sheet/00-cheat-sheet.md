@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-12-03
+last_updated: 2026-12-05
 tags: [language, spec]
 ---
 
@@ -60,6 +60,7 @@ type Data<S: {}> = { [F in keyof(S)]: S[F]? }       # mapped struct type, a fiel
 type Keys = keyof(Req)                                    # "id" | "value"; Req["id"] is Int; r[k] reads one
 type DataOf<D> = match D:                                # type match: its first case matching D
     case Field<infer T>: T
+    case { id: infer K }: K                                # a struct with an id: its type
     case _: D
 
 enum Result<T, E = Error>:
@@ -102,7 +103,11 @@ trait Addable<T = Self>:
     fn op_add(left: T, right: T) -> T
 fn sum<T: Addable & Monoid>(xs: Array<T>) -> T: ...
 fn label<S in Status>(s: S) -> String: ...            # S stands for one member of Status
-fn title<S: { title: String, [_]: Stringable }>(s: S): ...  # struct constraint
+fn title<S: { title: String, [_]: Stringable }>(s: S): ...  # a shape: a struct storing these fields
+shape Priced { price: Float }                          # a named shape (§8.6)
+fn pick<T: Status>(a: T, b: T) -> T: ...              # within: a member of Status, or a union of them
+fn norm<P extends Point>(p: P) -> Float: ...           # Point's fields: Point3 meets it too
+trait Named { fn get name(self: Self) -> String }      # a getter requirement: a getter or a field
 fn notifyAll(notifiers: Array<any(Notifier)>): ...     # values of any type meeting the trait
 ```
 

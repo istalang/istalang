@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-24
+last_updated: 2026-12-05
 tags: [language, spec]
 ---
 
@@ -16,7 +16,7 @@ tags: [language, spec]
 | --- | --- | --- |
 | `Sendable` | nothing: a marker, derived for user structs (§7.4) | what a spawned function captures (§17.1); whatever crosses to the host, through `Encodable` and `Decodable` |
 | `Inert` | nothing: a marker, derived (§7.4), met by a type whose values reach no disposable; `Sendable`, `Encodable` and `Decodable` imply it | what an inert function captures (§6.4), such as a callback a library keeps in a handle |
-| `DataKind<K in Mark>` | nothing: derived, met by a type whose kind (§9.1) is among `K`'s marks, `"simple"` where its values hold no kind; `Sendable` implies `DataKind<"simple">`, and `DataKind<K1>` implies `DataKind<K2>` when `K1`'s marks are `K2`'s | an associated type's bound, which gives it its kind, `"simple"` where none is written (§9.2) |
+| `DataKind<K: Mark>` | nothing: derived, met by a type whose kind (§9.1) is among `K`'s marks, `"simple"` where its values hold no kind; `K` is one type, so `DataKind<"live" \| "simple">` is a kind among them; `Sendable` implies `DataKind<"simple">`, and `DataKind<K1>` implies `DataKind<K2>` when `K1` is within `K2`, the trait being covariant in `K`, which no requirement names (§8.3) | an associated type's bound, which gives it its kind, `"simple"` where none is written (§9.2) |
 | `Disposable` | `dispose`, synchronous; only shared structs (§5.4) and extern types (§16) | values the runtime disposes when their last holder ends (§16) |
 | `Iterable<T, C = Self>` | `iterate`, returning a cursor, `fn() -> Step<T>` | `for x in c`, comprehensions and spreads |
 | `Indexable<K, V, C = Self>` | `op_index(self, key) -> V` | `x[k]` |

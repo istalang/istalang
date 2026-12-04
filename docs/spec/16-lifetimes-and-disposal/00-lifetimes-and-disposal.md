@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-12-03
+last_updated: 2026-12-05
 tags: [language, spec]
 ---
 
@@ -38,7 +38,7 @@ Some holds are implicit:
 - a union with a must-use member (§4.2)
 - any value holding one of these, at any depth: a struct or tuple with a future in it, an `Array` of futures, a `Result?`
 
-A bare expression of a must-use type is an error (5025). Consume it with `await`, `match` or `?`, return it, or store it. `_ = e` evaluates and discards the value. It can acknowledge an ignored failure, as in `_ = audit.record(event)` for a `Result` containing only ordinary data. Discarding a value whose static type contains a disposable is an error, including a disposable variant payload, an optional future, or a type parameter constrained by `Disposable`. A named field required by a struct constraint counts as stored, including when the field is itself constrained by `Disposable`. Each wildcard in a declaration or assignment destructuring follows the same rule, including `..._` for the remaining fields. A parameter, loop or testing pattern can ignore a part already owned by its caller, iterable or subject.
+A bare expression of a must-use type is an error (5025). Consume it with `await`, `match` or `?`, return it, or store it. `_ = e` evaluates and discards the value. It can acknowledge an ignored failure, as in `_ = audit.record(event)` for a `Result` containing only ordinary data. Discarding a value whose static type contains a disposable is an error, including a disposable variant payload, an optional future, or a type parameter with the condition `Disposable`. A field a shape names counts as stored (§8.6), including when its entry is `Disposable`. Each wildcard in a declaration or assignment destructuring follows the same rule, including `..._` for the remaining fields. A parameter, loop or testing pattern can ignore a part already owned by its caller, iterable or subject.
 
 The check uses what the type guarantees. A plain closure may capture a future, an unconstrained type parameter may stand for one, and a `Holder` stores values behind closures. Discarding such an opaque value releases its actual holdings at runtime. A last reference discarded this way can cancel a future.
 
@@ -69,7 +69,7 @@ In every case, each `disposed()` future watching the value resolves afterwards.
 
 **Resolvers.** A resolver is one-shot: a second `resolve` panics, and `tryResolve` gives whether it took the value, for races. One its holder lets go of unresolved panics the wait it was to resume, naming who dropped it. One whose future is disposed first is cancelled: its `onCancel` callbacks run once, at once in live code and when the disposing segment commits in a persistent instance, so a disposal a crash discards cancels nothing.
 
-**Weak references.** `WeakRef<T is Disposable>` refers to a value without holding it. Its `deref()` returns `T?`, which is `none` once the last holder has released the value. Its `disposed()` returns a `Future<Unit, "ista">` that resolves at that moment, already resolved if it has passed, and waiting on it holds nothing. `WeakRef(x)` gives the one weak reference to `x`, so two weak references are `==` exactly when they refer to the same value, also after it is disposed. Weak references aren't sendable.
+**Weak references.** `WeakRef<T: Disposable>` refers to a value without holding it. Its `deref()` returns `T?`, which is `none` once the last holder has released the value. Its `disposed()` returns a `Future<Unit, "ista">` that resolves at that moment, already resolved if it has passed, and waiting on it holds nothing. `WeakRef(x)` gives the one weak reference to `x`, so two weak references are `==` exactly when they refer to the same value, also after it is disposed. Weak references aren't sendable.
 
 **Disposing early.** To dispose something you hold before its block ends, `drop` it. A value is disposed only when its last holder releases it, so a disposed value is never observable. To stop something that other code may also need to reach, keep the only holder in a `Shared` and share that. Setting its value to `none` releases the holder, and everyone else then sees `none` rather than a disposed value:
 
@@ -95,7 +95,7 @@ ista async fn worker(jobs: Inbox<Job>):
 - **Disposal wins over a decided wait.** A call disposed after what it waits on was decided, but before it resumed, still stops: the handler runs, and the rest of the work doesn't.
 - **Cleanup can't wait.** The handler is sync (§12), so it can't `await`, and its value reaches nobody.
 - **Calls nothing can dispose.** An instance's root call, such as a started function, and a call that has already returned are never disposed, so their handlers never see `Cancelled`. The call a spawned instance awaits for its outcome (§17.1) is disposed only when the instance is terminated, so its cleanup runs then; when it returns, the instance finishes and disposes its outcome if that is disposable, as it does one its root returns.
-- **Generic work.** A `try` whose work's outer shape a type parameter decides fits no row (§12). Generic code cleans up with `onExit` and a flag instead:
+- **Generic work.** A `try` whose work's outer form a type parameter decides fits no row (§12). Generic code cleans up with `onExit` and a flag instead:
 
 ```ista
 ista async fn guarded<T>(work: ista async fn() -> T, release: ista fn()) -> T:

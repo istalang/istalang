@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-28
-last_updated: 2026-11-28
+last_updated: 2026-12-05
 tags: [language, spec]
 ---
 
@@ -14,7 +14,7 @@ Every program has exactly one `live async fn main()`, taking nothing. A package 
 
 **spawn.** `spawn` is a prelude function, `ista fn spawn<R>(f: sendable ista async fn() -> R) -> Instance<R>`, that starts `f` as a new, independent workflow instance with its own snapshot, then continues immediately. Given a trailing lambda (§6.5), `spawn purchase(req)` or `spawn { … }`, it copies what the lambda captures into the new instance, which makes the call `purchase(req)`; a plain function fits too (§6.4), so `purchase` may be async or not, and `spawn(f)` starts a function value `f` itself. The new instance awaits the future `f` gives and ends with its value, its outcome, `R`, which the host can see. Its `Instance<R>` may be left unused, and holding it doesn't hold the new instance, which stays independent. It doesn't wait, so an `ista fn` may spawn too; `spawn` being ista, live and unmarked code can't (§9.1). What `f` captures is copied into the new instance, so it must be sendable (§7.4). The new instance runs until it finishes by itself, on the version it started with. Concurrency inside an instance needs no `spawn`: an async call that isn't awaited right away already runs alongside its caller.
 
-- **What can be spawned.** Any lambda capturing only sendable values: a call of a top-level function, async or not, a method or static function, an instance of a generic one, an extern, a function a constraint requires, or a value of a sendable function type, whose captures are copied with the lambda's. A captured value that isn't sendable is a compile error.
+- **What can be spawned.** Any lambda capturing only sendable values: a call of a top-level function, async or not, a method or static function, an instance of a generic one, an extern, a function a condition requires, or a value of a sendable function type, whose captures are copied with the lambda's. A captured value that isn't sendable is a compile error.
 - **Effects commit with the segment.** The new instance exists once the segment that spawned it commits; a segment that is discarded spawned nothing. Each spawned instance is named after its parent and a count of the parent's spawns, `<parent>/<n>`, and is written before the parent's commit, so a segment that re-runs finds it already there and doesn't spawn it twice.
 - **Options are inherited.** An instance spawned by one that runs with `crashEveryAwait` (§18) runs with it too.
 - **Waiting for an instance.** `inst.result()` resolves with the instance's first end: `Ok` of its outcome when it finishes, or `Err(Error{message, code: "panic", trace})` with its panic when it panics, or was terminated after one. The outcome is copied out of the instance's last commit, so `T` must be sendable. A retry after the panic changes nothing for a wait already resolved. `Instance<T>` is sendable and compares by identity, so it may be passed to another instance; it isn't `Encodable`, so it never crosses to the host.

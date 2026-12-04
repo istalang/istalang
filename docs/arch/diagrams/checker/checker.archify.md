@@ -43,7 +43,7 @@ The checker's folders are layers too. Each layer imports only the layers listed 
 | 1 | `diagnostics/` | The checker's diagnostic catalog |
 | 2 | `types/` | The `Type` model, identity by key, fit, substitution, unions, written types resolved |
 | 3 | `types/inference/` | Type arguments matched from what a call or literal gives |
-| 4 | `types/traits/` | Constraints, `any` types, object safety, struct constraints, `Sendable` |
+| 4 | `types/traits/` | Constraints, `any` types, object safety, shapes, `Sendable` |
 | 5 | `resolution/` | Candidates and ADL, choice, conformance and witnesses, a chosen call applied, implicit calls |
 | 6 | `resolution/calls/` | A call in a body: arguments checked, places it changes, operators |
 | 7 | `rules/flow/` | Forward data flow: one table of how each construct runs |
