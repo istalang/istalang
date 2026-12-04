@@ -64,7 +64,7 @@ function isBoundTo(lookup: QualifierLookup, type: Type, members: readonly string
 
 /** What knowing a qualifier parameter asks of the checker, which keeps each answer. */
 export interface QualifierLookup {
-  readonly typeRules: Pick<TypeRules, 'qualifierOf' | 'knownBoundsOf'>;
+  readonly typeRules: Pick<TypeRules, 'qualifierOf' | 'openBoundOf'>;
 }
 
 /** Whether `parameter`, if any, stands for a mark (`isMarkParameter`). */
