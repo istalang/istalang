@@ -17,7 +17,7 @@ ownership: `contract.md` (fixed). Scope and acceptance: `phases.md`. Reviews: `p
 **Base.** `type-conditions`, rebased on main after exit-outcomes merged (47a7fc531), is the
 integration branch. The research line numbers predate that merge, so each phase re-reads the code.
 
-**Process.** `1 → 2a → 2b → 3a → 3b → 3c → 5a → 5b → 5c → 6 → 7`, with `2c` beside 3a and 3b, and `4a → 4b → 4c → 4d` beside 5 and 6 once 3c has merged (4a: lacks as shortfalls; 4b structural: one identity reader for a trait; 4c: getters and results by inclusion; 4d: converted traits). 3c is the model-wide cleanup from `review-model.md`. 5a adds the grammar and model beside the old spellings; 5b migrates, flips and removes them; 5c adds grouping, the hints and `Self` in a shape.
+**Process.** `1 → 2a → 2b → 3a → 3b → 3c → 5a → 5b → 5c → 6 → 7`, with `2c` beside 3a and 3b, and `4a → 4b → 4c → 4d → 4e` beside 5 and 6 once 3c has merged (4a: lacks as shortfalls; 4b structural: one identity reader for a trait; 4c: getters and results by inclusion; 4d: converted traits; 4e: witnesses fit as function values, P22 decision 30). 3c is the model-wide cleanup from `review-model.md`. 5a adds the grammar and model beside the old spellings; 5b migrates, flips and removes them; 5c adds grouping, the hints and `Self` in a shape.
 Phase 2 is split by size (2026-12-03): 2a is the model, the resolver, `knownOf`/`upperBoundOf` and every
 reader moved onto `Condition`; 2b is `meets` with structured shortfalls, `implies`, the normal form, the
 properties and the architecture section; 2c is `TraitRecord` with getters and `Witness = call | field`
