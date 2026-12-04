@@ -194,14 +194,14 @@ describe('a member with no function of its own', () => {
     expect(codesOf(...overlapping)).toEqual([5141]);
   });
 
-  it('meets nothing through it where the requirement takes Self past the receiver', () => {
+  it('meets it where the requirement takes Self past the receiver, fitted contravariantly', () => {
     const same = [
       'trait Same { fn same(self: Self, other: Self) -> Bool }',
       'fn same(self: Int?, other: Int?) -> Bool: true',
       'fn bounded<T: Same>(x: T) -> Bool: x.same(x)',
       'fn called() -> Bool: bounded(none)',
     ];
-    expect(codesOf(...same)).toEqual([5101]);
+    expect(codesOf(...same)).toEqual([]);
   });
 
   // `none` instantiates no `T` of `T?`, so a union naming a type parameter covers no member, and
