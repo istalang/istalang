@@ -16,8 +16,9 @@
 
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { GoalAsking } from '../../contexts/goals.ts';
+import { variablesOf } from '../../types/conditions/condition/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
-import type { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
+import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
 import { isKnown } from '../../types/parts/knowing.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import {
@@ -30,6 +31,7 @@ import {
   type YesAnswer,
   yesAnswer,
 } from '../../types/type/answers.ts';
+import type { Condition } from '../../types/type/conditions/conditions.ts';
 import type { Shortfall } from '../../types/type/conditions/shortfalls.ts';
 import type { OpenKey, Type } from '../../types/type/index.ts';
 
@@ -128,4 +130,33 @@ export function bindVariable(matching: Matching, variable: OpenKey, type: Type):
 /** How a question meets traits and enters goals, in its checker (the banner). */
 export interface Asking extends GoalAsking {
   readonly checker: CheckerContext;
+}
+
+/** A question of `condition` asked through `asking`, nothing bound yet. */
+export function matchingOf(condition: Condition, asking: Asking): Matching {
+  return {
+    asking,
+    variables: new Set(allVariablesOf(condition)),
+    bound: new Map(),
+    unfolding: new UnfoldingPairs(),
+  };
+}
+
+/**
+ * Every variable `condition` finds, its alternatives', its shapes' entries' and each variable's own
+ * condition's: one question binds them all.
+ */
+function allVariablesOf(condition: Condition): readonly OpenKey[] {
+  return variablesOf(condition)
+    .flatMap(({ variable, condition: own }) => [variable, ...allVariablesOf(own)])
+    .concat(
+      condition.alternatives.flatMap(({ shape }) =>
+        shape === undefined
+          ? []
+          : [
+              ...shape.entries.map((entry) => entry.condition),
+              ...(shape.others ? [shape.others] : []),
+            ].flatMap(allVariablesOf),
+      ),
+    );
 }
