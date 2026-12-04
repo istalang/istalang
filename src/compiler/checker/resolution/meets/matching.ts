@@ -9,12 +9,17 @@
  *   an alternative leaves no state behind.
  * - A part's answer carries what the subject lacks when it doesn't hold (`Judged`), so the one
  *   judgment serves a case's yes or no and a bound's message alike.
+ * - What the model can't judge alone, a trait's witnesses and the goals active on a search's stack,
+ *   is the asker's (`Asking`: resolution/conformance/conformance.ts `silentAsking`, or the root
+ *   goals' own), so the judge sits beneath conformance without a cycle.
  */
 
-import { sameNormalForm } from '../../../identity/identity.ts';
-import type { UnfoldingPairs } from '../../../identity/unfolding-pairs.ts';
-import { isKnown } from '../../../parts/knowing.ts';
-import { openKeysIn } from '../../../parts/type-parts.ts';
+import type { CheckerContext } from '../../contexts/context.ts';
+import type { GoalAsking } from '../../contexts/goals.ts';
+import { sameNormalForm } from '../../types/identity/identity.ts';
+import type { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
+import { isKnown } from '../../types/parts/knowing.ts';
+import { openKeysIn } from '../../types/parts/type-parts.ts';
 import {
   type Answer,
   mustHold,
@@ -24,10 +29,9 @@ import {
   pendingAnswer,
   type YesAnswer,
   yesAnswer,
-} from '../../../type/answers.ts';
-import type { Shortfall } from '../../../type/conditions.ts';
-import type { OpenKey, Type } from '../../../type/index.ts';
-import type { Asking } from './asking.ts';
+} from '../../types/type/answers.ts';
+import type { Shortfall } from '../../types/type/conditions.ts';
+import type { OpenKey, Type } from '../../types/type/index.ts';
 
 /** A question's variables, and what they have bound so far. */
 export interface Matching {
@@ -103,4 +107,9 @@ export function bindVariable(matching: Matching, variable: OpenKey, type: Type):
     return yesAnswer;
   }
   return isKnown(bound) && isKnown(type) ? noAnswer : pendingAnswer;
+}
+
+/** How a question meets traits and enters goals, in its checker (the banner). */
+export interface Asking extends GoalAsking {
+  readonly checker: CheckerContext;
 }

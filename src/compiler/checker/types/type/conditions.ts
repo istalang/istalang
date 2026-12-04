@@ -69,8 +69,10 @@ export type ConditionPart =
 export type ConditionStage = 'bounds' | 'whole';
 
 /**
- * What a subject lacks to meet a condition (types/traits/conditions/meets/): a value its
- * asker words (types/text/condition-text.ts `shortfallText`), as the message it finishes needs.
+ * What a subject lacks to meet a condition (resolution/meets/): a value its
+ * asker words (types/text/condition-text.ts `shortfallText`) of the subject it judged, as the
+ * message it finishes needs. A shape known of a type lacks the same of another
+ * (../conditions/implication.ts `shapeGap`), so one value says both.
  */
 export type Shortfall =
   | { readonly kind: 'notOneMember'; readonly union: Type }
@@ -79,23 +81,13 @@ export type Shortfall =
   /** It meets no alternative of an `or`: what it lacks for each. */
   | { readonly kind: 'noAlternative'; readonly each: readonly Shortfall[] }
   | { readonly kind: 'unmetTrait'; readonly bound: TraitBound }
-  | { readonly kind: 'noStruct'; readonly subject: Type }
+  | { readonly kind: 'noStruct' }
   /** No field `field`; `inEveryPart`: none every part of a meet fixes. */
-  | {
-      readonly kind: 'noField';
-      readonly subject: Type;
-      readonly field: string;
-      readonly inEveryPart: boolean;
-    }
+  | { readonly kind: 'noField'; readonly field: string; readonly inEveryPart: boolean }
   /** The fields no entry names aren't known to meet `asked`. */
-  | { readonly kind: 'othersUnknown'; readonly subject: Type; readonly asked: Condition }
-  /** `owner`'s field `field`, known only by its own entry, isn't known to meet `asked`. */
-  | {
-      readonly kind: 'entryUnknown';
-      readonly owner: Type;
-      readonly field: string;
-      readonly asked: Condition;
-    }
+  | { readonly kind: 'othersUnknown'; readonly asked: Condition }
+  /** The field `field`, known only by its own entry, isn't known to meet `asked`. */
+  | { readonly kind: 'entryUnknown'; readonly field: string; readonly asked: Condition }
   /** The field `field`, of type `type`, lacks `lacks` to meet its entry. */
   | {
       readonly kind: 'entry';

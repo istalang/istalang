@@ -38,11 +38,18 @@ export function shapeText(shape: Shape, hidden: HiddenTraits): string {
 
 /** What follows a field's name in a shape: `: T` for an exact type, ` is …` for the rest. */
 function entryText(condition: Condition, hidden: HiddenTraits): string {
+  const exactly = exactOnly(condition);
+  return exactly === undefined
+    ? ` is ${conditionText(condition, hidden)}`
+    : `: ${typeText(exactly)}`;
+}
+
+/** The type `condition` asks its subject to be exactly, when it asks nothing more. */
+function exactOnly(condition: Condition): Type | undefined {
   const [only, ...others] = condition.alternatives;
-  const exact = others.length === 0 ? only : undefined;
-  return exact?.exactly !== undefined && exact.traits.length === 0 && exact.shape === undefined
-    ? `: ${typeText(exact.exactly)}`
-    : ` is ${conditionText(condition, hidden)}`;
+  return others.length === 0 && only?.traits.length === 0 && only.shape === undefined
+    ? only.exactly
+    : undefined;
 }
 
 function conjunctionText(conjunction: Conjunction, hidden: HiddenTraits): string {
@@ -62,33 +69,37 @@ export interface ShortfallWording {
   readonly rules: TypeRules;
 }
 
-/** `shortfall` as the clause a diagnostic finishes. */
-export function shortfallText(shortfall: Shortfall, wording: ShortfallWording): string {
-  return handlerOf(shortfallTexts, shortfall)(wording, shortfall);
+/** `shortfall`, what `subject` lacks, as the clause a diagnostic finishes. */
+export function shortfallText(
+  shortfall: Shortfall,
+  wording: ShortfallWording,
+  subject: Type,
+): string {
+  return handlerOf(shortfallTexts, shortfall)(wording, shortfall, subject);
 }
 
-/** Each kind of shortfall's clause. */
-const shortfallTexts: Handlers<ShortfallWording, Shortfall, [], string> = {
+/** Each kind of shortfall's clause, said of the subject judged. */
+const shortfallTexts: Handlers<ShortfallWording, Shortfall, [subject: Type], string> = {
   notOneMember: (_, { union }) => `isn't one member of ${typeText(union)}`,
   notExactly: (_, { exactly }) => `isn't ${typeText(exactly)}`,
   notWithin: (_, { within }) => `isn't within ${typeText(within)}`,
   unmetTrait: (_, { bound }) => `doesn't meet ${bound.trait.name.text}`,
-  noAlternative: (wording, { each }) =>
+  noAlternative: (wording, { each }, subject) =>
     each.length === 0
       ? 'a condition no type meets'
-      : each.map((lacking) => shortfallText(lacking, wording)).join(', nor '),
-  noStruct: (_, { subject }) => `${typeText(subject)} is no struct type`,
-  noField: (_, { subject, field, inEveryPart }) =>
+      : each.map((lacking) => shortfallText(lacking, wording, subject)).join(', nor '),
+  noStruct: (_, _shortfall, subject) => `${typeText(subject)} is no struct type`,
+  noField: (_, { field, inEveryPart }, subject) =>
     `${typeText(subject)} has no field '${field}'${inEveryPart ? ' every part names' : ''}`,
-  othersUnknown: (wording, { subject, asked }) =>
+  othersUnknown: (wording, { asked }, subject) =>
     `${typeText(subject)}'s other fields aren't known to be ${askedText(asked, wording)}`,
-  entryUnknown: (wording, { owner, field, asked }) => {
-    const type = keyedFieldType(wording.rules, owner, literalType(field));
+  entryUnknown: (wording, { field, asked }, subject) => {
+    const type = keyedFieldType(wording.rules, subject, literalType(field));
     return `${fieldText(field, type)} isn't known to be ${askedText(asked, wording)}`;
   },
   // What a field's own type isn't, or, after `in`, what a struct it holds lacks.
   entry: (wording, { field, type, lacks }) => {
-    const clause = shortfallText(lacks, wording);
+    const clause = shortfallText(lacks, wording, type);
     return saidOfSubject.has(lacks.kind)
       ? `${fieldText(field, type)} ${clause}`
       : `in ${fieldText(field, type)}, ${clause}`;
@@ -109,7 +120,6 @@ function fieldText(field: string, type: Type): string {
 
 /** What an entry's condition asks, as a message says it: its exact type, else what was written. */
 function askedText(condition: Condition, { hidden }: ShortfallWording): string {
-  const [only, ...others] = condition.alternatives;
-  const exactly = others.length === 0 ? only?.exactly : undefined;
+  const exactly = exactOnly(condition);
   return exactly === undefined ? conditionText(condition, hidden) : typeText(exactly);
 }

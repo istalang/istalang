@@ -8,10 +8,10 @@ import type { UseSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { shortfallText } from '../../../types/text/condition-text.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import type { Asking } from '../../../types/traits/conditions/meets/asking.ts';
 import { isSimpleKindBound } from '../../../types/traits/derived/data-kind.ts';
 import type { Shortfall } from '../../../types/type/conditions.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
+import type { Asking } from '../../meets/matching.ts';
 
 /** A condition an argument doesn't meet: what it lacks, and how the condition is worded. */
 export interface UnmetCondition {
@@ -34,7 +34,7 @@ export function reportUnmetCondition(
   }
   const { checker } = site;
   const hidden = (bound: TraitBound) => isSimpleKindBound(checker, bound);
-  const lacking = shortfallText(shortfall, { hidden, rules: checker.typeRules });
+  const lacking = shortfallText(shortfall, { hidden, rules: checker.typeRules }, argument);
   site.report((at) =>
     checkerDiagnostics.unmetCondition(at, lacking, typeText(argument), asked(hidden)),
   );

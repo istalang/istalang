@@ -25,9 +25,9 @@ import type { ResolvedCall, Witness } from '../../../surface/calls/resolved-call
 import { shapeKeyedBy } from '../../../types/conditions/condition/keys.ts';
 import type { TypeKeys } from '../../../types/identity/type-keys.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import type { Asking } from '../../../types/traits/conditions/meets/asking.ts';
 import type { Shape, Shortfall } from '../../../types/type/conditions.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
+import type { Asking } from '../../meets/matching.ts';
 
 /** How deeply witness searches nest before one counts as endless. */
 export const maximumDepth = 16;
@@ -315,7 +315,7 @@ export function askingWith(
       if (outcome === 'endless') {
         search.endless ??= { type, constraint };
       }
-      return !isFailure(outcome);
+      return isFailure(outcome) ? undefined : outcome;
     },
     enter: (type: Type, constraint: TraitBound, step: () => string | undefined) =>
       search.goals.traitLack(goalKey(keys, type, constraint), step),

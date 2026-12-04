@@ -2,7 +2,7 @@
  * Relating two types as they unfold (§4.6), one of them recursive: a recursive type is what it
  * unfolds to, on either side, and a pair met again while it is related holds, as two unfoldings
  * alike so far stay alike, so relating them ends. One home for the rule, which meeting a type
- * `match` case's condition (types/traits/conditions/meets/relations.ts) and inferring type
+ * `match` case's condition (resolution/meets/relations.ts) and inferring type
  * arguments (types/inference/infer.ts) both read recursive types by.
  */
 

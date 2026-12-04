@@ -8,7 +8,7 @@
  *   once each by key, in key order.
  * - One representation per meaning: `unconstrained` is one empty conjunction, an unmeetable
  *   condition none; no condition is ever undefined.
- * - Built only here (`conditionOf`, `eitherOf`, `substituteCondition`, `withVariables`), so every invariant holds
+ * - Built only here (`conditionOf`, `eitherOf`, `conditionChanged` and what builds on them), so every invariant holds
  *   wherever a condition comes from: resolved, substituted, or read off what a type is known to
  *   meet. A part that is itself a condition is distributed, so `and` of conditions is `conditionOf`
  *   too.
@@ -26,7 +26,7 @@
 import { meetOf } from '../../algebra/index.ts';
 import { sameConstraint, sameNormalForm } from '../../identity/identity.ts';
 import { typeKeys } from '../../identity/type-keys.ts';
-import { type Substitution, substitute, substituteConstraint } from '../../parts/substitution.ts';
+import { type Substitution, substitute } from '../../parts/substitution.ts';
 import type {
   Condition,
   ConditionPart,
@@ -96,17 +96,26 @@ export function conditionTypesMapped(
   rules: TypeRules,
 ): Condition {
   const type = (each: Type | undefined) => (each === undefined ? undefined : map(each));
-  const substituted = rebuilt(condition, rules, (conjunction) => ({
-    memberOf: type(conjunction.memberOf),
-    within: type(conjunction.within),
-    exactly: type(conjunction.exactly),
-    traits: conjunction.traits.map((bound) => ({
-      trait: bound.trait,
-      arguments: bound.arguments.map(map),
-    })),
-    shape:
-      conjunction.shape === undefined ? undefined : shapeTypesMapped(conjunction.shape, map, rules),
-  }));
+  const substituted = conditionChanged(
+    condition,
+    (conjunction) => ({
+      memberOf: type(conjunction.memberOf),
+      within: type(conjunction.within),
+      exactly: type(conjunction.exactly),
+      traits: conjunction.traits.map((bound) => ({
+        trait: bound.trait,
+        arguments: bound.arguments.map(map),
+      })),
+      shape:
+        conjunction.shape &&
+        shapeConditionsMapped(
+          conjunction.shape,
+          (entry) => conditionTypesMapped(entry, map, rules),
+          rules,
+        ),
+    }),
+    rules,
+  );
   return finished(
     substituted.alternatives,
     condition.variables.map((each) => ({
@@ -164,41 +173,28 @@ export function shapeOf(
   };
 }
 
-/**
- * `condition` met by `self`: its own traits' `Self` replaced by it, as an entry's traits are written
- * over their trait's own `Self` (each field being its own type); its shape's entries keep theirs.
- */
-export function onSubject(condition: Condition, self: Type, rules: TypeRules): Condition {
-  return rebuilt(condition, rules, (conjunction) => ({
-    ...conjunction,
-    traits: conjunction.traits.map((trait) =>
-      substituteConstraint(trait, new Map([[trait.trait, self]]), rules),
-    ),
-  }));
-}
-
-/** `condition` ranging over `union` in place of the union it asks one member of. */
-export function ranging(condition: Condition, union: Type, rules: TypeRules): Condition {
-  return rebuilt(condition, rules, (conjunction) => ({ ...conjunction, memberOf: union }));
-}
-
-/** `condition` with each alternative changed by `change`, normalized again. */
-function rebuilt(
+/** `condition` with each alternative changed by `change`, its variables kept, normalized again. */
+export function conditionChanged(
   condition: Condition,
-  rules: TypeRules,
   change: (conjunction: Conjunction) => Conjunction,
+  rules: TypeRules,
 ): Condition {
   return finished(
     condition.alternatives.flatMap(
-      (conjunction) => conditionOf(conjunctionParts(change(conjunction)), rules).alternatives,
+      (conjunction) => conditionOfConjunction(change(conjunction), rules).alternatives,
     ),
     condition.variables,
     rules,
   );
 }
 
+/** `conjunction`, which may break the normal form, as a condition in it. */
+export function conditionOfConjunction(conjunction: Conjunction, rules: TypeRules): Condition {
+  return conditionOf(conjunctionParts(conjunction), rules);
+}
+
 /** The parts `conjunction` joins, as `conditionOf` takes them. */
-export function conjunctionParts(conjunction: Conjunction): readonly ConditionPart[] {
+function conjunctionParts(conjunction: Conjunction): readonly ConditionPart[] {
   return [
     ...typeParts('memberOf', conjunction.memberOf),
     ...typeParts('within', conjunction.within),
@@ -327,13 +323,15 @@ function bothShapes(first: Shape, second: Shape, rules: TypeRules): Shape {
   return shapeOf(entries, others, rules);
 }
 
-function shapeTypesMapped(shape: Shape, map: (type: Type) => Type, rules: TypeRules): Shape {
+/** `shape` with `change` applied to each entry's condition and its others', normalized again. */
+export function shapeConditionsMapped(
+  shape: Shape,
+  change: (condition: Condition) => Condition,
+  rules: TypeRules,
+): Shape {
   return shapeOf(
-    shape.entries.map((entry) => ({
-      field: entry.field,
-      condition: conditionTypesMapped(entry.condition, map, rules),
-    })),
-    shape.others === undefined ? undefined : conditionTypesMapped(shape.others, map, rules),
+    shape.entries.map(({ field, condition }) => ({ field, condition: change(condition) })),
+    shape.others && change(shape.others),
     rules,
   );
 }
@@ -388,7 +386,7 @@ function withKey(
     variables,
     // Keyed once asked: most conditions are read, never compared.
     get key() {
-      key ??= conditionKey(normal, variables, typeKeys.typeKey, true);
+      key ??= conditionKey({ alternatives: normal, variables }, typeKeys.typeKey, true);
       return key;
     },
   };

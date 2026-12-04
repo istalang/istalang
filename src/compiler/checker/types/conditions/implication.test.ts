@@ -12,7 +12,8 @@
  * - the constructor's output is its own normal form: rebuilding a condition from its parts gives it
  *   back;
  * - substitution builds through the constructor: substituting a type parameter in a condition gives
- *   the condition built from its parts substituted.
+ *   the condition built from its parts substituted;
+ * - `exactly` has one meaning: on types holding no variable, the judge's relation is identity.
  *
  * The pool pairs exact types with traits and shapes, `P` meeting `Named` and both shapes, so the
  * checker's implication judges by witnesses and fields where the constructor's can't.
@@ -24,19 +25,20 @@ import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { parameterTypesOf } from '../../check.test-kit.ts';
 import { searchSite } from '../../contexts/use-site.ts';
 import { silentAsking } from '../../resolution/conformance/conformance.ts';
+import { meets } from '../../resolution/meets/index.ts';
 import { ProgramChecker } from '../../wiring/program/program-checker.ts';
 import { unionOf } from '../algebra/index.ts';
+import { sameNormalForm } from '../identity/identity.ts';
 import { type Substitution, substitute, substituteConstraint } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
+import { rootImplying } from '../traits/conditions/implying.ts';
 import { knownOf } from '../traits/conditions/known.ts';
-import { rootImplying } from '../traits/conditions/meets/implying.ts';
-import { meets } from '../traits/conditions/meets/index.ts';
 import type { Condition, ConditionPart } from '../type/conditions.ts';
 import type { OpenKey, TraitBound, Type } from '../type/index.ts';
 import { floatType, intType, noneType, stringType } from '../type/primitives.ts';
 import {
   conditionOf,
-  conjunctionParts,
+  conditionOfConjunction,
   eitherOf,
   shapeOf,
   substituteCondition,
@@ -175,6 +177,19 @@ describe('the condition model', () => {
     );
   });
 
+  it('relates exactly as identity does, on types holding no variable', () => {
+    const known$ = fc.oneof(
+      subject$,
+      fc.constantFrom(intOrString, unionOf([point, noneType], rules)),
+    );
+    fc.assert(
+      fc.property(known$, known$, (pattern, subject) => {
+        const asked = conditionOf([{ kind: 'exactly', type: pattern }], rules);
+        expect(meets(subject, asked, asking).kind === 'yes').toBe(sameNormalForm(pattern, subject));
+      }),
+    );
+  });
+
   it('has a type meeting a condition meet every condition it implies', () => {
     fc.assert(
       fc.property(subject$, condition$, condition$, (subject, given, needed) => {
@@ -189,7 +204,10 @@ describe('the condition model', () => {
   it('rebuilds a condition from its parts as itself', () => {
     fc.assert(
       fc.property(condition$, (condition) => {
-        const rebuilt = eitherOfParts(condition.alternatives.map(conjunctionParts));
+        const rebuilt = eitherOf(
+          condition.alternatives.map((each) => conditionOfConjunction(each, rules)),
+          rules,
+        );
         expect(rebuilt.key).toBe(condition.key);
       }),
     );

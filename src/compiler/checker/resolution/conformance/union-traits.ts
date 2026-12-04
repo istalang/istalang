@@ -25,6 +25,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { MembersRequirement } from '../../surface/calls/call-requirements.ts';
+import type { Witness } from '../../surface/calls/resolved-call.ts';
 import { anyOf } from '../../types/algebra/index.ts';
 import { equivalent } from '../../types/algebra/questions.ts';
 import { constraintOn, substitute, traitAsAny } from '../../types/parts/substitution.ts';
@@ -70,7 +71,7 @@ export function traitMetBy(through: AnyType, type: Type, rules: TypeRules): Trai
 export function membersShortfall(
   checker: CheckerContext,
   { union, through, declaration }: MembersMeeting,
-  memberMeets: (member: Type, constraint: TraitBound) => boolean,
+  memberMeets: (member: Type, constraint: TraitBound) => readonly Witness[] | undefined,
 ): string | undefined {
   const [written] = through.constraints;
   if (written === undefined) {
@@ -83,7 +84,7 @@ export function membersShortfall(
     return `'${name}' declared for it, as ${trait} can't be met through its members: ${unsafety}`;
   }
   const unmet = union.members.find(
-    (member) => !memberMeets(member, traitMetBy(through, member, checker.typeRules)),
+    (member) => memberMeets(member, traitMetBy(through, member, checker.typeRules)) === undefined,
   );
   return unmet === undefined ? undefined : `its member ${typeText(unmet)} to satisfy ${trait} too`;
 }

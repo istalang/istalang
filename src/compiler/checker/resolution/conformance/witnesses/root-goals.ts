@@ -27,9 +27,9 @@ import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import type { RootGoals, TraitGoal } from '../../../contexts/goals.ts';
 import { searchSite, silent, type UseSite } from '../../../contexts/use-site.ts';
 import type { Witness } from '../../../surface/calls/resolved-call.ts';
-import type { Asking } from '../../../types/traits/conditions/meets/asking.ts';
-import { meets } from '../../../types/traits/conditions/meets/index.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
+import { meets } from '../../meets/index.ts';
+import type { Asking } from '../../meets/matching.ts';
 import { askingWith, type Failure, goalKey, isFailure, startSearch } from './witness-outcomes.ts';
 
 /** How a trait goal is searched from its root at a site (../conformance.ts `rootSearch`). */
@@ -39,13 +39,12 @@ export type RootSearch = (site: UseSite, goal: TraitGoal) => readonly Witness[] 
 export function programRootGoals(checker: CheckerContext, search: RootSearch): RootGoals {
   const { typeKeys } = checker;
   const key = (type: Type) => typeKeys.spelledKey(type);
-  const traits = new KeptGoals<TraitGoal, readonly Witness[] | Failure>(checker, {
-    name: 'root trait goals',
+  const traits = new KeptGoals(
+    checker,
     search,
-    meetsNothing: 'failed',
-    keyOf: ({ type, constraint, onValues }: TraitGoal) =>
+    ({ type, constraint, onValues }) =>
       `${onValues ? 'values ' : ''}${goalKey(typeKeys, type, constraint, key)}`,
-  });
+  );
   const asking = (site: UseSite): Asking =>
     askingWith(site, startSearch(), (type, constraint) =>
       traits.found(silent(site), { type, constraint, onValues: false }),
@@ -86,8 +85,8 @@ export function rootGoalsAt(site: UseSite): ArgumentGoals {
 type Report = (at: AnchoredSpan) => Diagnostic<AnchoredSpan>;
 
 /** What a root search found, with the reports it made at its site, to make at each asker's. */
-interface Searched<Found> {
-  readonly found: Found;
+interface Searched {
+  readonly found: readonly Witness[] | Failure;
   readonly reports: readonly Report[];
 }
 
@@ -95,45 +94,39 @@ interface Searched<Found> {
 type Beyond = Pick<UseSite, 'toHost' | 'meetingEveryBound'>;
 
 /** A goal as its entry is asked for: the goal, and what its search depends on beyond it. */
-interface Asked<Goal> {
-  readonly goal: Goal;
+interface Asked {
+  readonly goal: TraitGoal;
   readonly beyond: Beyond;
 }
 
-/** How one kind of goal is kept: its table's name, how it is searched, and its key. */
-interface KindOfGoal<Goal, Found> {
-  readonly name: string;
-  readonly search: (site: UseSite, goal: Goal) => Found;
-  /** What a goal reached again while it is searched finds: nothing more. */
-  readonly meetsNothing: Found;
-  readonly keyOf: (goal: Goal) => string;
-}
-
-/** One kind of root goal, each searched once in its entry (the banner). */
-class KeptGoals<Goal, Found> {
+/** The root trait goals, each searched once in its entry (the banner). */
+class KeptGoals {
   readonly #checker: CheckerContext;
-  readonly #kind: KindOfGoal<Goal, Found>;
-  readonly #goals: EntryTable<CheckerNote, string, Searched<Found>, Asked<Goal>>;
+  readonly #search: RootSearch;
+  readonly #keyOf: (goal: TraitGoal) => string;
+  readonly #goals: EntryTable<CheckerNote, string, Searched, Asked>;
 
-  constructor(checker: CheckerContext, kind: KindOfGoal<Goal, Found>) {
+  constructor(checker: CheckerContext, search: RootSearch, keyOf: (goal: TraitGoal) => string) {
     this.#checker = checker;
-    this.#kind = kind;
+    this.#search = search;
+    this.#keyOf = keyOf;
     this.#goals = checker.entries.table({
-      name: kind.name,
+      name: 'root trait goals',
       compute: (_key, asked) => this.#searched(asked),
-      cyclic: { standIn: () => ({ found: kind.meetsNothing, reports: [] }) },
+      // Reached again while its own search runs, a goal meets nothing more (the banner).
+      cyclic: { standIn: () => ({ found: 'failed', reports: [] }) },
     });
   }
 
   /** What `goal` finds, its reports made at `site`. */
-  found(site: UseSite, goal: Goal): Found {
+  found(site: UseSite, goal: TraitGoal): readonly Witness[] | Failure {
     const { toHost, meetingEveryBound } = site;
     const asked = { goal, beyond: { toHost, meetingEveryBound } };
     const { identityOf } = this.#checker.typeKeys;
     const meetingAny = (meetingEveryBound ?? [])
       .map((each) => `${identityOf(each)} meets any `)
       .join('');
-    const key = `${toHost ? 'host ' : ''}${meetingAny}${this.#kind.keyOf(goal)}`;
+    const key = `${toHost ? 'host ' : ''}${meetingAny}${this.#keyOf(goal)}`;
     const searched = this.#goals.get(key, asked);
     for (const report of searched.reports) {
       site.report(report);
@@ -142,7 +135,7 @@ class KeptGoals<Goal, Found> {
   }
 
   /** `asked` searched through a site that records what it reports. */
-  #searched({ goal, beyond }: Asked<Goal>): Searched<Found> {
+  #searched({ goal, beyond }: Asked): Searched {
     const reports: Report[] = [];
     const site: UseSite = {
       ...searchSite(this.#checker),
@@ -151,7 +144,7 @@ class KeptGoals<Goal, Found> {
         reports.push(report);
       },
     };
-    return { found: this.#kind.search(site, goal), reports };
+    return { found: this.#search(site, goal), reports };
   }
 }
 

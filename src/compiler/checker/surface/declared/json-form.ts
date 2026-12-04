@@ -21,7 +21,7 @@ import type {
   TupleType,
   Type,
 } from '../../types/type/index.ts';
-import type { FunctionCall, ResolvedCall } from '../calls/resolved-call.ts';
+import type { FunctionCall, ResolvedCall, Witness } from '../calls/resolved-call.ts';
 
 /** Which way a value crosses as JSON (§17.4): written to it, or read from it. */
 export type JsonDirection = 'write' | 'read';
@@ -124,7 +124,7 @@ export type DerivedCodec =
  * outlives the type failing.
  */
 export interface CodecSearch {
-  readonly trait: (type: Type, constraint: TraitBound) => boolean;
+  readonly trait: (type: Type, constraint: TraitBound) => readonly Witness[] | undefined;
   readonly enter: (
     type: Type,
     goal: TraitBound,

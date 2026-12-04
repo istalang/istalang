@@ -30,13 +30,13 @@ export interface RootGoals {
 }
 
 /**
- * How a search asks what the condition model can't judge alone (types/traits/conditions/meets/):
+ * How a search asks what the condition model can't judge alone (resolution/meets/):
  * whether a type meets a trait, which goals are active on its stack, and whether it ran into its
  * depth bound.
  */
 export interface GoalAsking {
-  /** Whether `type` meets the trait `constraint` names. */
-  readonly trait: (type: Type, constraint: TraitBound) => boolean;
+  /** The witnesses of `type` meeting the trait `constraint` names; undefined where it doesn't. */
+  readonly trait: (type: Type, constraint: TraitBound) => readonly Witness[] | undefined;
   /**
    * Runs `step`, what `type` lacks to meet `constraint` through its parts, with that goal marked
    * active; nothing lacking when it is reached again while still active.
