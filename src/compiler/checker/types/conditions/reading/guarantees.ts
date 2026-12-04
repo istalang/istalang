@@ -62,6 +62,14 @@ export function entryOf(shape: Shape, field: string): Condition | undefined {
 }
 
 /**
+ * The type whose values are every subject meeting `conjunction`: the type it must be, else the type
+ * it is within (Rule 3), so what holds of that type's values holds of the subject; else undefined.
+ */
+export function holdingTypeOf({ exactly, within }: Conjunction): Type | undefined {
+  return exactly ?? within;
+}
+
+/**
  * Whether `shape`'s other fields are of the error type, a mistake reported (`[_]: Undeclared`, or a
  * bound needing itself): it then establishes every field, each the error type, which says nothing
  * more.
@@ -70,8 +78,7 @@ export function isMistaken(shape: Shape): boolean {
   if (shape.others === undefined) {
     return false;
   }
-  const { exactly, within } = guaranteedBy(shape.others);
-  return (exactly ?? within)?.kind === 'error';
+  return holdingTypeOf(guaranteedBy(shape.others))?.kind === 'error';
 }
 
 /**

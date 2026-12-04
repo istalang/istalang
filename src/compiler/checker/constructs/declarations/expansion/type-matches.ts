@@ -28,7 +28,7 @@ import type { AliasDeclaration } from '../../../../syntax/declarations/type-decl
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { variablesOf } from '../../../types/conditions/condition/index.ts';
-import { guaranteedBy } from '../../../types/conditions/reading/guarantees.ts';
+import { guaranteedBy, holdingTypeOf } from '../../../types/conditions/reading/guarantees.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import type { Condition } from '../../../types/type/conditions/conditions.ts';
@@ -148,8 +148,7 @@ interface ArgumentPart {
 
 function caseReading(own: ReadonlySet<OpenKey>, subject: Type, pattern: Condition): CaseReading {
   // `within` binds its variables by form as `exactly` does (resolution/meets/relations.ts).
-  const { exactly, within } = guaranteedBy(pattern);
-  const written = exactly ?? within;
+  const written = holdingTypeOf(guaranteedBy(pattern));
   const rebuilt = written === undefined ? [] : matchedParts(written, subject);
   const ownIn = (type: Type) =>
     openKeysIn(type).filter((each): each is TypeBinder => own.has(each));

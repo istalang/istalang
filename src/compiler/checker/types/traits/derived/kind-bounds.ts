@@ -9,7 +9,7 @@ import { wellKnown } from '../../../../../foundation/language/well-known/index.t
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { unionOf } from '../../algebra/index.ts';
 import { conditionChanged, shapeConditionsMapped } from '../../conditions/condition/index.ts';
-import { guaranteedBy } from '../../conditions/reading/guarantees.ts';
+import { guaranteedBy, holdingTypeOf } from '../../conditions/reading/guarantees.ts';
 import { sameNormalForm } from '../../identity/identity.ts';
 import { isSimpleMark } from '../../marks/marks.ts';
 import type { Condition, Conjunction } from '../../type/conditions/conditions.ts';
@@ -29,9 +29,10 @@ import { marksAllowedBy } from '../trait-implication.ts';
  */
 export function marksMeeting(
   checker: CheckerContext,
-  { exactly, within, traits, shape }: Conjunction,
+  conjunction: Conjunction,
 ): readonly Type[] | undefined {
-  const typed = exactly ?? within;
+  const { traits, shape } = conjunction;
+  const typed = holdingTypeOf(conjunction);
   if (typed !== undefined) {
     return orSimple(checker.valueKindsOf(typed));
   }
@@ -93,8 +94,7 @@ function kindBoundOf(
   conjunction: Conjunction,
 ): TraitBound | undefined {
   if (
-    conjunction.exactly !== undefined ||
-    conjunction.within !== undefined ||
+    holdingTypeOf(conjunction) !== undefined ||
     conjunction.memberOf !== undefined ||
     marksAllowedBy(checker, conjunction.traits) !== undefined
   ) {

@@ -17,7 +17,7 @@ import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { concerning, type DiagnosticSubject, subjectOf } from '../../contexts/diagnostic-about.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { guaranteedBy } from '../../types/conditions/reading/guarantees.ts';
+import { guaranteedBy, holdingTypeOf } from '../../types/conditions/reading/guarantees.ts';
 import {
   foldValue,
   type HeldReader,
@@ -166,12 +166,12 @@ export function heldType(
     // A literal row key establishes a stored field, and a value within a type is a value of it.
     // Other keys and trait getters promise no storage.
     boundedParts: (part) => {
-      const { within } = guaranteedBy(rules.knownBoundsOf(part));
+      const holding = holdingTypeOf(guaranteedBy(rules.knownBoundsOf(part)));
       return [
         ...membersOf(knownKeys(rules.keysOf(part, [])) ?? neverType).flatMap((key) =>
           key.kind === 'literal' ? (rules.fieldType(part, key) ?? []) : [],
         ),
-        ...(within === undefined ? [] : [within]),
+        ...(holding === undefined ? [] : [holding]),
       ];
     },
   };
