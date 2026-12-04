@@ -290,10 +290,6 @@ const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], voi
 };
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
 
-/**
- * A trait's required function takes no defaults (§8.2): a call through it binds against its own
- * parameters, and the default each witness would give may differ.
- */
 /** A getter requirement's two spellings are one requirement, so a trait writes each name once. */
 function refuseGettersRequiredTwice(
   checker: CheckerContext,
@@ -311,6 +307,10 @@ function refuseGettersRequiredTwice(
   }
 }
 
+/**
+ * A trait's required function takes no defaults (§8.2): a call through it binds against its own
+ * parameters, and the default each witness would give may differ.
+ */
 function refuseRequiredDefaults(
   checker: CheckerContext,
   module: ModuleId,

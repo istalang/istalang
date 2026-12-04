@@ -21,7 +21,6 @@ import { packTemplates } from './packs.ts';
 import { patternTemplates } from './patterns.ts';
 import { structKeyTemplates } from './struct-keys.ts';
 import { traitObjectTemplates } from './trait-objects.ts';
-import { traitTemplates } from './traits.ts';
 import { typeMatchTemplates } from './type-matches.ts';
 import { valueTemplates } from './values.ts';
 import { varianceTemplates } from './variance.ts';
@@ -171,7 +170,6 @@ export const checkerDiagnostics = defineDiagnostics('checker', {
   ...traitObjectTemplates,
   ...typeMatchTemplates,
   ...conditionTemplates,
-  ...traitTemplates,
   ...structKeyTemplates,
   ...varianceTemplates,
   ...valueTemplates,
