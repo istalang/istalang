@@ -69,12 +69,16 @@ export type ConditionPart =
 export type ConditionStage = 'bounds' | 'whole';
 
 /**
- * What a subject lacks to meet a condition (resolution/meets/): a value its
- * asker words (types/text/condition-text.ts `shortfallText`) of the subject it judged, as the
- * message it finishes needs. A shape known of a type lacks the same of another
- * (../conditions/implication.ts `shapeGap`), so one value says both.
+ * What a subject lacks to meet a condition (resolution/meets/) or a trait (resolution/conformance/):
+ * a value its asker words (types/text/condition-text.ts `shortfallText`) of the subject it judged,
+ * as the message it finishes needs. A shape known of a type lacks the same of another
+ * (../conditions/implication.ts `shapeGap`), so one value says both; a search keeps one kind of
+ * answer for what a goal lacks, a trait's or a shape's.
  */
-export type Shortfall =
+export type Shortfall = ConditionShortfall | TraitLack;
+
+/** What a subject lacks to meet a condition's relations and shapes. */
+type ConditionShortfall =
   | { readonly kind: 'notOneMember'; readonly union: Type }
   | { readonly kind: 'notExactly'; readonly exactly: Type }
   | { readonly kind: 'notWithin'; readonly within: Type }
@@ -95,3 +99,57 @@ export type Shortfall =
       readonly type: Type;
       readonly lacks: Shortfall;
     };
+
+/**
+ * What a type lacks to meet a trait (§8.2), whatever its condition's parts: a required function or
+ * field, a derived trait's property, an associated type, or a part it is met through.
+ */
+export type TraitLack =
+  /** No function `name` as `bound`'s trait declares it. */
+  | { readonly kind: 'noFunction'; readonly name: string; readonly bound: TraitBound }
+  /** More than one function `name` meets the requirement. */
+  | { readonly kind: 'manyFunctions'; readonly name: string; readonly bound: TraitBound }
+  /** The function `name` declared gives `given`, where the requirement gives `wanted`. */
+  | {
+      readonly kind: 'wrongResult';
+      readonly name: string;
+      readonly wanted: Type;
+      readonly given: Type;
+    }
+  /** No field or getter `name` of type `type`. */
+  | { readonly kind: 'noGetter'; readonly name: string; readonly type: Type }
+  /** `Never` runs with no value, so a function `name` must be declared for it. */
+  | { readonly kind: 'neverRunsIt'; readonly name: string }
+  | { readonly kind: 'unsendable' }
+  | { readonly kind: 'uninert' }
+  /** A `DataKind<wanted>` its value kinds `held` aren't among. */
+  | { readonly kind: 'kindNotAmong'; readonly wanted: Type; readonly held: readonly Type[] }
+  /** No associated type `name`; `union`: a union never has one, each member having its own. */
+  | { readonly kind: 'noAssociated'; readonly name: string; readonly union: boolean }
+  /**
+   * Its associated type `name`, `type`, lacks `lacks` to meet the requirement's `condition`;
+   * `defaultKind`: what it lacks is the kind bound nobody wrote.
+   */
+  | {
+      readonly kind: 'associated';
+      readonly name: string;
+      readonly type: Type;
+      readonly condition: Condition;
+      readonly lacks: Shortfall;
+      readonly defaultKind: boolean;
+    }
+  /** A union whose member `member` doesn't meet `bound`, which it meets through its members. */
+  | { readonly kind: 'memberUnmet'; readonly member: Type; readonly bound: TraitBound }
+  /** `bound` can't be met through a union's members (`unsafety`), so `name` must be declared. */
+  | {
+      readonly kind: 'notThroughMembers';
+      readonly name: string;
+      readonly bound: TraitBound;
+      readonly unsafety: string;
+    }
+  /** A part `part` a derived codec reads doesn't meet `bound`. */
+  | { readonly kind: 'partUnmet'; readonly part: string; readonly bound: TraitBound }
+  /** No JSON form, as a type of kind `of` never has one. */
+  | { readonly kind: 'noJsonForm'; readonly of: 'function' | 'any' | 'union' | 'handle' | 'host' }
+  /** A variant's field `field` takes the JSON key `tag`, which names the variant. */
+  | { readonly kind: 'tagTaken'; readonly tag: string; readonly field: string };

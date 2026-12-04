@@ -12,8 +12,13 @@ import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import { checkProgram } from '../../../check.ts';
 import { typeText } from '../../../types/text/type-text.ts';
+import type { Shortfall } from '../../../types/type/conditions.ts';
 import { formNodeLibrary } from '../conformance.test-kit.ts';
 import { SearchGoals } from './witness-outcomes.ts';
+
+/** What a goal lacks, as the tests below need only some lack: a value no goal mistakes for none. */
+const unsendable: Shortfall = { kind: 'unsendable' };
+const uninert: Shortfall = { kind: 'uninert' };
 
 /** A model `depth` levels deep: each level wraps the one below in a `Group`, beside a field. */
 function nestedModel(depth: number): string {
@@ -75,13 +80,13 @@ function greatestFixedPoint(goals: readonly Goal[]): readonly boolean[] {
 /** Asks `goals` in `order` of one search, each by what it lacks, as goals met through parts are. */
 function searched(goals: readonly Goal[], order: readonly number[]): readonly boolean[] {
   const search = new SearchGoals();
-  const lacks = (index: number): string | undefined =>
-    search.traitLack(`${index}`, () => {
+  const lacks = (index: number): Shortfall | undefined =>
+    search.lack(`${index}`, () => {
       const goal = goals[index];
       if (goal === undefined || goal.unmet) {
-        return 'unmet';
+        return unsendable;
       }
-      return goal.asks.some((asked) => lacks(asked) !== undefined) ? 'asks one unmet' : undefined;
+      return goal.asks.some((asked) => lacks(asked) !== undefined) ? uninert : undefined;
     });
   const met = goals.map(() => false);
   for (const index of order) {
@@ -152,10 +157,10 @@ describe('a witness search', () => {
     const search = new SearchGoals();
     const step = vi.fn(() => {
       search.reachedBound();
-      return 'endless';
+      return unsendable;
     });
-    search.traitLack('deep', step);
-    search.traitLack('deep', step);
+    search.lack('deep', step);
+    search.lack('deep', step);
     expect(step).toHaveBeenCalledTimes(2);
   });
 });

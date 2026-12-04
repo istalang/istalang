@@ -139,7 +139,7 @@ function fieldsJudged(question: ShapeQuestion, fields: KnownFields): Judged {
     return entriesJudged(question, fields);
   }
   // Binding nothing, every entry is decided: a "not yet" lacks what it says.
-  const lacking = question.matching.asking.enterShape(fields.owner, question.shape, () => {
+  const lacking = question.matching.asking.enter(fields.owner, question.shape, () => {
     const judged = entriesJudged(question, fields);
     return judged.kind === 'yes' ? undefined : judged.shortfall;
   });

@@ -1,6 +1,7 @@
 /** Derived codec eligibility follows the parts its codec actually reads or writes (§17.4). */
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { CodecSearch, DerivedForm, JsonField } from '../../surface/declared/json-form.ts';
+import type { TraitLack } from '../../types/type/conditions.ts';
 import { isHandleDeclaration } from '../../types/type/handle-declarations.ts';
 import type { TraitBound, Type } from '../../types/type/index.ts';
 
@@ -10,16 +11,16 @@ interface Part {
   readonly type: Type;
 }
 
-/** The first part of `form` that doesn't meet `constraint` within `search`, said as it lacks. */
+/** What `form` lacks: its first part that doesn't meet `constraint` within `search`. */
 export function partMissing(
   form: DerivedForm,
   constraint: TraitBound,
   search: CodecSearch,
-): string | undefined {
+): TraitLack | undefined {
   const failing = partsOf(form).find(({ type }) => search.trait(type, constraint) === undefined);
   return failing === undefined
     ? undefined
-    : `its ${failing.name} to be ${constraint.trait.name.text}`;
+    : { kind: 'partUnmet', part: failing.name, bound: constraint };
 }
 
 /**

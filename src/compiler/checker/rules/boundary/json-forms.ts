@@ -75,6 +75,7 @@ import { typeText } from '../../types/text/type-text.ts';
 import { wellKnownConstraint } from '../../types/traits/constraints/index.ts';
 import { budgetReadingOf, mustHold } from '../../types/type/answers.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
+import type { TraitLack } from '../../types/type/conditions.ts';
 import { declaresDefault } from '../../types/type/fields/field-defaults.ts';
 import type {
   FieldMember,
@@ -86,15 +87,6 @@ import type {
 } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/literals.ts';
 import { partMissing } from './codec-parts.ts';
-
-/**
- * Why a handle has no codec, a std one such as a slot or a shared struct alike: its values have an
- * identity of their own (§7.2, §5.4).
- */
-const handleHasNoForm = 'a JSON form, which no handle has: it stays in its instance';
-
-/** Why a union other than an optional or a union of literals has no codec (§17.4). */
-const unionHasNoForm = 'a JSON form, which a union has only as an optional or as literals';
 
 /** The two questions the unit asks of field annotations. */
 interface FieldAnnotations {
@@ -110,12 +102,17 @@ interface JsonFormSeams {
 
 /**
  * A type's form, or nothing to derive its codecs from, which no derived codec is written from:
- * `reason` finishes "it needs …" when there is more to say than the codec itself.
+ * `reason` is what it lacks, when there is more to say than the codec itself.
  */
-type FormOrNone = DerivedForm | { readonly kind: 'none'; readonly reason: string | undefined };
+type FormOrNone = DerivedForm | { readonly kind: 'none'; readonly reason: TraitLack | undefined };
 
 /** A type with no JSON form of its own, nor a reason to give for it. */
 const formless = (): FormOrNone => ({ kind: 'none', reason: undefined });
+
+/** A type with no JSON form, as no type of its kind `of` has one. */
+function noForm(of: Extract<TraitLack, { kind: 'noJsonForm' }>['of']): FormOrNone {
+  return { kind: 'none', reason: { kind: 'noJsonForm', of } };
+}
 
 export class JsonForms implements JsonCodecs {
   readonly #seams: JsonFormSeams;
@@ -203,14 +200,15 @@ export class JsonForms implements JsonCodecs {
     anonymous: (_, type) => this.#record(type, type.fields),
     recursive: (_, type) => this.#form(unfolded(type)),
     nominal: (_, type) => this.#nominal(type),
-    function: () => ({ kind: 'none', reason: 'a JSON form, which no function has' }),
-    any: () => ({ kind: 'none', reason: "a JSON form, which no 'any' type has" }),
+    function: () => noForm('function'),
+    any: () => noForm('any'),
     literal: (_, type) => ({
       kind: 'literals',
       type,
       groups: [{ base: baseOf(type), literals: [type] }],
     }),
-    union: (_, type) => literalsForm(type) ?? { kind: 'none', reason: unionHasNoForm },
+    // Only an optional or a union of literals has a codec (§17.4).
+    union: (_, type) => literalsForm(type) ?? noForm('union'),
     // A value of a meet has both types: it takes the form of the side that has one.
     meet: (_, type) => {
       const forms = type.parts.map((part) => this.#form(part));
@@ -266,12 +264,9 @@ export class JsonForms implements JsonCodecs {
     if (isHost && crosses) {
       return { kind: 'host', type };
     }
-    return {
-      kind: 'none',
-      reason: isHost
-        ? 'a JSON form, which a host handle has only when a `dispose` makes it a resource'
-        : handleHasNoForm,
-    };
+    // A handle's values, a std one's such as a slot's or a shared struct's alike, have an
+    // identity of their own (§7.2, §5.4).
+    return noForm(isHost ? 'host' : 'handle');
   }
 
   /** Whether a codec either way is declared for `type`. */
@@ -302,7 +297,7 @@ export class JsonForms implements JsonCodecs {
       ? { kind: 'enum', type, variants }
       : {
           kind: 'none',
-          reason: `no field named '${variantTagKey}' in JSON, which names the variant, as '${colliding.name}' has`,
+          reason: { kind: 'tagTaken', tag: variantTagKey, field: colliding.name },
         };
   }
 

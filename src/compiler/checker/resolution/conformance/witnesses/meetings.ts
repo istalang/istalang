@@ -17,13 +17,16 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { ResolvedCall, Witness } from '../../../surface/calls/resolved-call.ts';
 import type { RequiredField } from '../../../surface/fields/checked-field.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
+import { shortfallText } from '../../../types/text/condition-text.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { requiredFunctions } from '../../../types/traits/constraints/index.ts';
 import { fieldOf } from '../../../types/traits/fields/field-reads.ts';
 import { getterResultFor, witnessedRequirements } from '../../../types/traits/trait-record.ts';
+import type { Shortfall } from '../../../types/type/conditions.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { isPrimitive } from '../../../types/type/primitives.ts';
 import type { GetterRequirement } from '../../../types/type/trait-record.ts';
+import { shortfallWording } from '../shortfalls/index.ts';
 import {
   endlessAt,
   type Failure,
@@ -54,11 +57,12 @@ export function requiredOf(meeting: Meeting, declaration: FunctionDeclaration) {
 }
 
 /** Reports that the type lacks `missing` to meet the constraint. */
-export function lacks({ site, type, constraint }: Meeting, missing: string): Failure {
+export function lacks({ site, type, constraint }: Meeting, missing: Shortfall): Failure {
   const trait = constraint.trait.name.text;
   const subject = subjectOf(constraint.trait, constraint.arguments, type);
+  const needs = shortfallText(missing, shortfallWording(site.checker), type);
   site.report((at) =>
-    concerning(checkerDiagnostics.notConforming(at, typeText(type), trait, missing), { subject }),
+    concerning(checkerDiagnostics.notConforming(at, typeText(type), trait, needs), { subject }),
   );
   return 'failed';
 }
@@ -110,7 +114,7 @@ export function getterRequirementWitness(
     return { kind: 'field', field: name };
   }
   const result = getterResultFor(checker, constraint, getter, type);
-  const lacking = () => lacks(meeting, `a field '${name}: ${typeText(result)}'`);
+  const lacking = () => lacks(meeting, { kind: 'noGetter', name, type: result });
   const held = fieldOf(checker, type, name, constraint);
   if (held !== undefined) {
     return sameNormalForm(held.member.type, result) ? { kind: 'field', field: name } : lacking();
@@ -138,11 +142,14 @@ export function metBy(
       return met === 'endless' ? endlessAt(site, search, type, constraint) : met;
     }
     case 'ambiguous':
-      return lacks(meeting, `a single '${name}' as ${constraint.trait.name.text} declares it`);
-    case 'wrongResult': {
-      const [wanted, given] = [typeText(witness.required), typeText(witness.given)];
-      return lacks(meeting, `'${name}' giving ${wanted}, where the one declared gives ${given}`);
-    }
+      return lacks(meeting, { kind: 'manyFunctions', name, bound: constraint });
+    case 'wrongResult':
+      return lacks(meeting, {
+        kind: 'wrongResult',
+        name,
+        wanted: witness.required,
+        given: witness.given,
+      });
     case 'endless':
       return endlessAt(site, search, type, constraint);
     case 'failed':

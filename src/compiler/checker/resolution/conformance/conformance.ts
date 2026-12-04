@@ -320,8 +320,10 @@ function undeclaredWitness(
         ? calledThrough(meeting, computedRequirement(constraint, type, required), search)
         : derived.call;
     }
-    const required = `'${declaration.name.text}' as ${constraint.trait.name.text} declares it`;
-    return lacks(meeting, derived?.missing ?? required);
+    return lacks(
+      meeting,
+      derived?.missing ?? { kind: 'noFunction', name: declaration.name.text, bound: constraint },
+    );
   };
 }
 

@@ -28,6 +28,7 @@ import {
 } from '../../../surface/declared/json-form.ts';
 import { lackedKind } from '../../../types/traits/derived/data-kind.ts';
 import { letsCapture, sendabilityOfValues } from '../../../types/traits/derived/sendability.ts';
+import type { TraitLack } from '../../../types/type/conditions.ts';
 import { inertSend, sendableSend } from '../../../types/type/functions/function-qualifiers.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { isWellKnownTrait } from '../../../types/type/well-known.ts';
@@ -40,7 +41,7 @@ export interface Derivation {
    * functions are declared for it, in words a diagnostic finishes ("it needs …"); undefined when
    * nothing.
    */
-  readonly lacking: (site: UseSite, type: Type, constraint: TraitBound) => string | undefined;
+  readonly lacking: (site: UseSite, type: Type, constraint: TraitBound) => TraitLack | undefined;
   /**
    * The witness of the trait's function derived for `type`, which declares none, or what `type`
    * lacks to have one, its parts judged by `meets` within the search asking; absent for a trait
@@ -50,17 +51,13 @@ export interface Derivation {
 }
 
 /** What `type` lacks to be sendable; undefined when it is. */
-function unsendable(site: UseSite, type: Type): string | undefined {
-  return letsCapture(sendabilityAt(site, type), sendableSend)
-    ? undefined
-    : 'every value inside it to be sendable';
+function unsendable(site: UseSite, type: Type): TraitLack | undefined {
+  return letsCapture(sendabilityAt(site, type), sendableSend) ? undefined : { kind: 'unsendable' };
 }
 
 /** What `type` lacks to be inert; undefined when it is. */
-function uninert(site: UseSite, type: Type): string | undefined {
-  return letsCapture(sendabilityAt(site, type), inertSend)
-    ? undefined
-    : 'every value inside it to reach no disposable';
+function uninert(site: UseSite, type: Type): TraitLack | undefined {
+  return letsCapture(sendabilityAt(site, type), inertSend) ? undefined : { kind: 'uninert' };
 }
 
 /**
