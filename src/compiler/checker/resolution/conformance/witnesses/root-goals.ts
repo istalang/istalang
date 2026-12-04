@@ -1,9 +1,9 @@
 /**
- * Goals asked at the root of a witness search (../conformance.ts), kept program-wide: a type meetsTraitAt
- * a trait, or a struct constraint, the same wherever it is asked (§8.2), so one search answers
+ * Goals asked at the root of a witness search (../conformance.ts), kept program-wide: a type meets
+ * a trait the same wherever it is asked (§8.2), so one search answers
  * every site asking: calls instantiated with the same type arguments (`rootGoalsAt`), lowering's
  * trait objects, conversions, noted constraint checks, the host boundary and codecs ask one goal at
- * many sites. Whether a type meetsTraitAt a trait at a site, and its witnesses, are asked here (`meetsTraitAt`,
+ * many sites. Whether a type meets a trait at a site, and its witnesses, are asked here (`meetsTraitAt`,
  * `witnessesFor`, `callWitnessesFor`).
  *
  * - A goal is an entry (structures/entries), so what its search read is logged once and every
@@ -15,8 +15,8 @@
  *   its values need it.
  * - A search reports only at its root site, so it searches through a site recording its reports,
  *   and each site asking makes them again at its own span: a silent one makes none.
- * - A goal reached again while its own entry runs meetsTraitAt nothing more (its stand-in), as a search
- *   for the instantiations a type meetsTraitAt does: the one way a question is answered, never a second
+ * - A goal reached again while its own entry runs meets nothing more (its stand-in), as a search
+ *   for the instantiations a type meets does: the one way a question is answered, never a second
  *   search outside its entry.
  */
 
@@ -24,7 +24,7 @@ import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnosti
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
-import type { RootGoals, StructGoal, TraitGoal } from '../../../contexts/goals.ts';
+import type { RootGoals, TraitGoal } from '../../../contexts/goals.ts';
 import { searchSite, type UseSite } from '../../../contexts/use-site.ts';
 import type { Witness } from '../../../surface/calls/resolved-call.ts';
 import type { Asking } from '../../../types/traits/conditions/meets/asking.ts';
@@ -42,15 +42,9 @@ export function programRootGoals(checker: CheckerContext, searches: RootGoals): 
     keyOf: ({ type, constraint, onValues }: TraitGoal) =>
       `${onValues ? 'values ' : ''}${goalKey(typeKeys, type, constraint, key)}`,
   });
-  const structs = new KeptGoals(checker, {
-    name: 'root struct goals',
-    search: searches.structMet,
-    meetsNothing: false,
-    keyOf: ({ type, shape }: StructGoal) => goalKey(typeKeys, type, shape, key),
-  });
   return {
     witnesses: (site, goal) => traits.found(site, goal),
-    structMet: (site, goal) => structs.found(site, goal),
+    meets: searches.meets,
     asking: searches.asking,
   };
 }
@@ -150,7 +144,7 @@ class KeptGoals<Goal, Found> {
   }
 }
 
-/** Whether `type` meetsTraitAt `constraint` at the use site, reporting there when it doesn't. */
+/** Whether `type` meets `constraint` at the use site, reporting there when it doesn't. */
 export function meetsTraitAt(site: UseSite, type: Type, constraint: TraitBound): boolean {
   return witnessesFor(site, type, constraint) !== undefined;
 }

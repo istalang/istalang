@@ -1,7 +1,7 @@
 /**
  * What a value of a meet or a difference holds (proposal 21, Rule 6; phases.md's kind-table row): a
  * value of `A & B` has both types, so the guarantees of either side, and a value of `A - P` has
- * `A`'s. Each fold over a type's kinds is asked of meetsTraitAt whose sides differ in what they guarantee,
+ * `A`'s. Each fold over a type's kinds is asked of meets whose sides differ in what they guarantee,
  * in both orders of their parts, and the walk over what a value holds, which must-use, lifetimes
  * and the data kind read, reaches either side and what it holds (B141). A difference crosses as
  * JSON as its left side does.

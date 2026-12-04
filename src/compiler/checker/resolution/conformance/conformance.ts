@@ -66,6 +66,7 @@ import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { type Substitution, substitute, traitAsAny } from '../../types/parts/substitution.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';
 import type { Asking } from '../../types/traits/conditions/meets/asking.ts';
+import { meets } from '../../types/traits/conditions/meets/index.ts';
 import { constraintSubstitution, type Requirement } from '../../types/traits/constraints/index.ts';
 import { outerLayoutOf } from '../../types/type/computed-types.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -81,7 +82,6 @@ import { argumentWitnesses, parameterBounds } from './parameter-bounds.ts';
 import { admitting } from './settling/admits.ts';
 import { kindsSettledAt } from './settling/kind-settling.ts';
 import { associatedShortfall } from './shortfalls/associated-types.ts';
-import { shapeMetAt } from './shortfalls/index.ts';
 import { type MembersMeeting, membersRequirementFor, membersShortfall } from './union-traits.ts';
 import {
   chooseFieldGetter,
@@ -214,7 +214,7 @@ export const rootSearches: RootGoals = {
     const witnesses = search.goals.witnesses(meetingKey(meeting), () => conform(meeting, search));
     return isFailure(witnesses) ? undefined : witnesses;
   },
-  structMet: (site, { type, shape }) => shapeMetAt(site, type, shape, silentAsking(site)),
+  meets: (site, subject, condition) => meets(subject, condition, silentAsking(site)).kind === 'yes',
   asking: (site) => silentAsking(site),
 };
 

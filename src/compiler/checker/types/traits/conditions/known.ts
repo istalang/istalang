@@ -33,7 +33,7 @@ import {
   substituteCondition,
   unconstrained,
 } from '../../conditions/condition/index.ts';
-import { surelyImplies } from '../../conditions/implication.ts';
+import { implies } from '../../conditions/implication.ts';
 import { entryOf, guaranteedBy, isMistaken } from '../../conditions/reading/guarantees.ts';
 import { sameConstraint, sameNormalForm } from '../../identity/identity.ts';
 import { constraintOn } from '../../parts/substitution.ts';
@@ -48,6 +48,7 @@ import { withKindBounds } from '../derived/kind-bounds.ts';
 import { mappedFields } from '../fields/mapped-fields.ts';
 import { keyMembers, keyName } from '../fields/struct-keys.ts';
 import { requirementsOf } from '../trait-record.ts';
+import { implyingThrough } from './meets/implying.ts';
 
 /** What `type` meets by what it is, each trait's `Self` the type itself (the banner). */
 export function knownOf(checker: CheckerContext, type: Type): Condition {
@@ -216,9 +217,8 @@ function exactlyError(checker: CheckerContext): Condition {
 /**
  * What every one of several fields' conditions asks, as one condition: the exact type every one of
  * them gives, when they all give the same one, so a key naming any of them reads and writes that
- * type (§5.2 Key types); else the traits any of them asks that every one of them meets
- * (`conditionMeetsTrait`), an exact type by its own witnesses, so a call through the key finds a
- * witness for each field.
+ * type (§5.2 Key types); else the traits any of them asks that every one of them implies, an exact
+ * type by its own witnesses, so a call through the key finds a witness for each field.
  */
 function commonCondition(checker: CheckerContext, each: readonly Condition[]): Condition {
   const rules = checker.typeRules;
@@ -230,40 +230,22 @@ function commonCondition(checker: CheckerContext, each: readonly Condition[]): C
   ) {
     return conditionOf([{ kind: 'exactly', type: shared }], rules);
   }
+  const site = searchSite(checker);
+  const implying = implyingThrough(rules, (subject, condition) =>
+    checker.rootGoals.meets(site, subject, condition),
+  );
   const asked = each.flatMap((condition) => guaranteedBy(condition).traits);
   const traits = asked.filter(
     (trait, index) =>
       asked.findIndex((other) => sameConstraint(other, trait)) === index &&
-      each.every((condition) => conditionMeetsTrait(checker, condition, trait)),
+      each.every((condition) =>
+        implies(condition, conditionOf([{ kind: 'trait', bound: trait }], rules), implying),
+      ),
   );
   return conditionOf(
     traits.map((bound) => ({ kind: 'trait', bound })),
     rules,
   );
-}
-
-/**
- * Whether a field meeting `given`, its entry's condition, meets `trait`: as its exact type meets
- * it, `Self` that type, since a call through the key runs its own witness; else as the traits it
- * asks imply it (`surelyImplies`).
- */
-function conditionMeetsTrait(
-  checker: CheckerContext,
-  given: Condition,
-  trait: TraitBound,
-  meets: (type: Type, constraint: TraitBound) => boolean = rootMeets(checker),
-): boolean {
-  const { exactly, traits } = guaranteedBy(given);
-  return exactly === undefined
-    ? surelyImplies(traits, trait, checker.typeRules)
-    : meets(exactly, constraintOn(trait, exactly, checker.typeRules));
-}
-
-/** Whether a type meets a trait, as the program's root goals say. */
-function rootMeets(checker: CheckerContext): (type: Type, constraint: TraitBound) => boolean {
-  const site = searchSite(checker);
-  return (type, constraint) =>
-    checker.rootGoals.witnesses(site, { type, constraint, onValues: false }) !== undefined;
 }
 
 /**
