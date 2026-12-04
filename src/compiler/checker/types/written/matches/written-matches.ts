@@ -19,10 +19,10 @@ import type {
 } from '../../../../syntax/declarations/type-declarations.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
-import { writtenPattern, writtenShape } from '../../../../syntax/types/conditions.ts';
 import type { InferType, NamedType } from '../../../../syntax/types/index.ts';
 import { matchPlaceOf } from '../../../../syntax/types/type-matches.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { guaranteedBy } from '../../conditions/reading/guarantees.ts';
 import { aliasedAs } from '../../type/alias-uses.ts';
 import { ownAssociatedType } from '../../type/computed-types.ts';
 import {
@@ -33,7 +33,7 @@ import {
 } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
 import { reportWritten, type Written } from '../written.ts';
-import { matchUse, structCaseOf } from './type-match.ts';
+import { caseHolding, matchUse } from './type-match.ts';
 
 /**
  * The unreduced use `node` writes of a type `match` alias inside a type `match`, given the
@@ -95,21 +95,15 @@ export function asWrittenInMatch(
   if (declaration === undefined) {
     return type;
   }
-  const found = structCaseOf(treeOf(written), node);
+  const found = caseHolding(treeOf(written), node);
   const form =
     found === undefined ? undefined : written.checker.typeMatches.typeMatchOf(found.alias);
   const pattern = form?.cases.find((each) => each.node === found?.node)?.pattern;
-  if (form?.subjectParameter !== declaration || pattern?.kind !== 'struct' || found === undefined) {
-    return type;
-  }
-  const casePattern = found.node.pattern;
-  const shape =
-    casePattern.kind === 'WildcardPattern'
-      ? undefined
-      : writtenShape(treeOf(written), writtenPattern(casePattern));
-  return shape === undefined
-    ? type
-    : { ...type, meeting: { pattern: shape, constraint: pattern.constraint } };
+  return form?.subjectParameter === declaration &&
+    pattern !== undefined &&
+    guaranteedBy(pattern).shape !== undefined
+    ? { ...type, meeting: pattern }
+    : type;
 }
 
 /**

@@ -8,7 +8,7 @@
  *   once each by key, in key order.
  * - One representation per meaning: `unconstrained` is one empty conjunction, an unmeetable
  *   condition none; no condition is ever undefined.
- * - Built only here (`conditionOf`, `eitherOf`, `substituteCondition`), so every invariant holds
+ * - Built only here (`conditionOf`, `eitherOf`, `substituteCondition`, `withVariables`), so every invariant holds
  *   wherever a condition comes from: resolved, substituted, or read off what a type is known to
  *   meet. A part that is itself a condition is distributed, so `and` of conditions is `conditionOf`
  *   too.
@@ -81,29 +81,51 @@ export function substituteCondition(
   substitution: Substitution,
   rules: TypeRules,
 ): Condition {
-  if (substitution.size === 0) {
-    return condition;
-  }
-  const type = (each: Type | undefined) =>
-    each === undefined ? undefined : substitute(each, substitution, rules);
+  return substitution.size === 0
+    ? condition
+    : conditionTypesMapped(condition, (type) => substitute(type, substitution, rules), rules);
+}
+
+/**
+ * `condition` with `map` applied to every type it holds, its traits' arguments and its variables'
+ * conditions included, normalized again: substitution, and an instantiation rebuilding each type.
+ */
+export function conditionTypesMapped(
+  condition: Condition,
+  map: (type: Type) => Type,
+  rules: TypeRules,
+): Condition {
+  const type = (each: Type | undefined) => (each === undefined ? undefined : map(each));
   const substituted = rebuilt(condition, rules, (conjunction) => ({
     memberOf: type(conjunction.memberOf),
     within: type(conjunction.within),
     exactly: type(conjunction.exactly),
-    traits: conjunction.traits.map((bound) => substituteConstraint(bound, substitution, rules)),
+    traits: conjunction.traits.map((bound) => ({
+      trait: bound.trait,
+      arguments: bound.arguments.map(map),
+    })),
     shape:
-      conjunction.shape === undefined
-        ? undefined
-        : substituteShape(conjunction.shape, substitution, rules),
+      conjunction.shape === undefined ? undefined : shapeTypesMapped(conjunction.shape, map, rules),
   }));
   return finished(
     substituted.alternatives,
     condition.variables.map((each) => ({
       ...each,
-      condition: substituteCondition(each.condition, substitution, rules),
+      condition: conditionTypesMapped(each.condition, map, rules),
     })),
     rules,
   );
+}
+
+/** `condition` finding `variables` too (`infer V`): a type match case's pattern. */
+export function withVariables(
+  condition: Condition,
+  variables: readonly ConditionVariable[],
+  rules: TypeRules,
+): Condition {
+  return variables.length === 0
+    ? condition
+    : finished(condition.alternatives, [...condition.variables, ...variables], rules);
 }
 
 /** A shape of `entries` and `others`, in normal form: one entry per field, in name order. */
@@ -305,13 +327,13 @@ function bothShapes(first: Shape, second: Shape, rules: TypeRules): Shape {
   return shapeOf(entries, others, rules);
 }
 
-function substituteShape(shape: Shape, substitution: Substitution, rules: TypeRules): Shape {
+function shapeTypesMapped(shape: Shape, map: (type: Type) => Type, rules: TypeRules): Shape {
   return shapeOf(
     shape.entries.map((entry) => ({
       field: entry.field,
-      condition: substituteCondition(entry.condition, substitution, rules),
+      condition: conditionTypesMapped(entry.condition, map, rules),
     })),
-    shape.others === undefined ? undefined : substituteCondition(shape.others, substitution, rules),
+    shape.others === undefined ? undefined : conditionTypesMapped(shape.others, map, rules),
     rules,
   );
 }

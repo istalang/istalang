@@ -75,8 +75,8 @@ import type {
   MatchType,
   RecursiveType,
 } from './computed-types.ts';
+import type { Condition } from './conditions.ts';
 import { inFieldOrder } from './fields/field-order.ts';
-import type { StructConstraintModel } from './fields/struct-constraint-model.ts';
 
 /** What every type carries beside its kind: the alias it was written through, if any. */
 export interface WrittenThrough {
@@ -323,15 +323,15 @@ export type OpenKey = ParameterKey | Variable;
  * carry the keys it ranges over (`memberOf`), substituted with them, never read again from where it
  * is written. Its key holds them (identity/type-keys.ts): what is known of one field of several
  * keys isn't what is known of one of fewer, and results kept by a type's key must tell them apart.
- * A type `match`'s subject, written in the type of a `case struct …:`, stands for a member meeting
- * that constraint (§4.6), which it carries (`meeting`) and its key holds alike. Every use of the
+ * A type `match`'s subject, written in the type of a case asking a shape, stands for a member
+ * meeting that case's condition (§4.6), which it carries (`meeting`) and its key holds alike. Every use of the
  * alias substitutes the subject, so a substitution never keeps one.
  */
 export interface TypeParameterType extends WrittenThrough {
   readonly kind: 'parameter';
   readonly declaration: ParameterKey;
   readonly memberOf?: Type | undefined;
-  readonly meeting?: StructCaseConstraint | undefined;
+  readonly meeting?: Condition | undefined;
 }
 
 /**
@@ -412,12 +412,6 @@ export function keyParameter(declaration: ParameterKey, keys: Type): TypeParamet
 /** The type a type parameter (or a trait's `Self`) stands for inside its declaration. */
 export function parameterType(declaration: ParameterKey): TypeParameterType {
   return { kind: 'parameter', declaration };
-}
-
-/** The struct constraint of the case a type `match`'s subject is written in (§4.6). */
-interface StructCaseConstraint {
-  readonly pattern: FieldsNode;
-  readonly constraint: StructConstraintModel;
 }
 
 /**

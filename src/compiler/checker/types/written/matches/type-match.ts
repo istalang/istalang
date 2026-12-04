@@ -19,7 +19,6 @@ import type {
 } from '../../../../syntax/declarations/type-declarations.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../../syntax/tree/index.ts';
 import { parentOf } from '../../../../syntax/tree/traversal.ts';
-import { writtenPattern, writtenShape } from '../../../../syntax/types/conditions.ts';
 import type { TypeCase } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import {
@@ -30,7 +29,7 @@ import {
 } from '../../parts/substitution.ts';
 import type { DeclaredAliasUse } from '../../type/alias-uses.ts';
 import type { MatchType } from '../../type/computed-types.ts';
-import type { StructConstraintModel } from '../../type/fields/struct-constraint-model.ts';
+import type { Condition } from '../../type/conditions.ts';
 import type { NominalEntity, NominalType, Type } from '../../type/index.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 
@@ -49,18 +48,14 @@ export interface TypeMatchForm {
   readonly cases: readonly CaseForm[];
 }
 
-/** A case: what it matches, and the `infer` variables its pattern binds, each meeting its condition. */
+/**
+ * A case: the condition its subject must meet, finding the `infer` variables its pattern writes
+ * (`Condition.variables`), each meeting its own (§4.6).
+ */
 export interface CaseForm {
   readonly node: TypeCase;
-  readonly pattern: CasePatternForm;
-  readonly variables: readonly TypeBinder[];
+  readonly pattern: Condition;
 }
-
-/** What a case matches: any type (`_`), a type's form, or a struct meeting a struct constraint. */
-export type CasePatternForm =
-  | { readonly kind: 'any' }
-  | { readonly kind: 'type'; readonly type: Type }
-  | { readonly kind: 'struct'; readonly constraint: StructConstraintModel };
 
 /**
  * What a checker answers of the type `match`es its aliases have
@@ -138,10 +133,10 @@ export function aliasInstance(
 }
 
 /**
- * The case of a type `match` whose type `node` stands in, when its pattern is a struct constraint,
- * with its type `match` and the alias it is the body of (§4.6); else undefined.
+ * The case of a type `match` whose type `node` stands in, with the alias its type `match` is the
+ * body of (§4.6); else undefined.
  */
-export function structCaseOf(
+export function caseHolding(
   tree: SyntaxTree,
   node: SyntaxNode,
 ): { readonly node: TypeCase; readonly alias: AliasDeclaration } | undefined {
@@ -149,12 +144,7 @@ export function structCaseOf(
   for (let parent = parentOf(tree, node); parent !== undefined; parent = parentOf(tree, parent)) {
     if (parent.kind === 'TypeCase') {
       const alias = parentOf(tree, parentOf(tree, parent) ?? parent);
-      const { pattern } = parent;
-      const isStructCase =
-        child === parent.type &&
-        pattern.kind !== 'WildcardPattern' &&
-        writtenShape(tree, writtenPattern(pattern)) !== undefined;
-      return isStructCase &&
+      return child === parent.type &&
         (alias?.kind === 'TypeAliasDeclaration' || alias?.kind === 'AssociatedType')
         ? { node: parent, alias }
         : undefined;

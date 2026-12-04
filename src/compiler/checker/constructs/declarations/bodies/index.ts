@@ -25,13 +25,13 @@ import type {
   AliasDeclaration,
 } from '../../../../syntax/declarations/type-declarations.ts';
 import { parentOf } from '../../../../syntax/tree/traversal.ts';
-import { writtenPattern, writtenShape } from '../../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type { TypeCase, TypeMatch } from '../../../../syntax/types/type-matches.ts';
-import { inferTypesIn } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
+import { withKindBounds } from '../../../types/traits/derived/kind-bounds.ts';
 import type { MatchType } from '../../../types/type/computed-types.ts';
+import type { Condition } from '../../../types/type/conditions.ts';
 import {
   isNominalEntity,
   parameterType,
@@ -41,16 +41,15 @@ import {
 import { errorType } from '../../../types/type/primitives.ts';
 import {
   type CaseForm,
-  type CasePatternForm,
   matchUse,
   type TypeMatchForm,
   type TypeMatchQueries,
 } from '../../../types/written/matches/type-match.ts';
 import { TypeMatchExpansion } from '../expansion/type-matches.ts';
+import { resolveCaseCondition } from '../type-parameters/conditions/resolve.ts';
 import { type BodyHolder, type BodyOwner, moduleOfBody, reportCycle } from './body-owners.ts';
 import { BodyRecursions } from './body-recursion.ts';
 import { RecursiveBodies } from './recursive-bodies.ts';
-import { resolveStructConstraint } from './struct-constraints.ts';
 
 export class Bodies implements TypeMatchQueries {
   readonly #checker: CheckerContext;
@@ -164,26 +163,22 @@ export class Bodies implements TypeMatchQueries {
       subjectDeclaration === undefined
         ? undefined
         : typeParametersOf(parameters).find((each) => each === subjectDeclaration);
-    const cases = body.cases.flatMap((node): CaseForm[] => {
-      if (node.kind !== 'TypeCase') {
-        return [];
-      }
-      const variables = inferTypesIn(node.pattern).map(({ parameter }) => parameter);
-      return [{ node, pattern: this.#patternOf(module, node), variables }];
-    });
+    const cases = body.cases.flatMap((node): CaseForm[] =>
+      node.kind === 'TypeCase' ? [{ node, pattern: this.#patternOf(module, node) }] : [],
+    );
     return { parameters, subject, subjectParameter, cases };
   }
 
-  #patternOf(module: ModuleId, { pattern }: TypeCase): CasePatternForm {
-    if (pattern.kind === 'WildcardPattern') {
-      return { kind: 'any' };
-    }
+  /**
+   * What the case `node` matches, with the kinds its shape's entries imply, as any shape not a
+   * binder's (`withKindBounds`).
+   */
+  #patternOf(module: ModuleId, node: TypeCase): Condition {
     const checker = this.#checker;
-    const operand = writtenPattern(pattern);
-    const shape = writtenShape(checker.inputs.treeOf(module), operand);
-    return shape === undefined
-      ? { kind: 'type', type: checker.resolveType(module, operand) }
-      : { kind: 'struct', constraint: resolveStructConstraint(checker, module, shape) };
+    return withKindBounds(checker, resolveCaseCondition(checker, module, node), {
+      subject: 'none',
+      kinds: 'implied',
+    });
   }
 
   useOf(alias: AliasDeclaration, typeArguments: readonly Type[]): MatchType {

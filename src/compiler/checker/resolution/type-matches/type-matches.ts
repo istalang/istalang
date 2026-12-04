@@ -5,7 +5,7 @@
  *   standing for it inside the case, and the cases' types join into a union; `Never`, no member,
  *   gives `Never`. A tuple is no union, so `match (D,):` matches a union whole.
  * - A use whose arguments hold types not known yet reduces only when its first case that could
- *   match matches whatever they become (type-match-patterns.ts): a subject that may itself become
+ *   match matches whatever they become (meets/): a subject that may itself become
  *   a union, a type parameter or a type computed from one, decides nothing, since it would
  *   distribute, and `Never`, no member, would give `Never` whatever the cases. Otherwise the use
  *   stays unreduced, opaque, and an instantiation reduces it.
@@ -52,25 +52,24 @@ import type { FieldsNode } from '../../../syntax/types/conditions.ts';
 import { unparenthesizedType } from '../../../syntax/types/readings.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { recursiveOf } from '../../types/algebra/recursion/index.ts';
-import { guaranteedBy } from '../../types/conditions/reading/guarantees.ts';
+import { conditionTypesMapped } from '../../types/conditions/condition/index.ts';
+import { admitsUnion } from '../../types/conditions/reading/guarantees.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
+import { unaliased } from '../../types/parts/spellings.ts';
 import { type Substitution, substitute, substitutionFor } from '../../types/parts/substitution.ts';
 import { errorIn, mapChildren } from '../../types/parts/type-parts.ts';
 import { selfHoldingField } from '../../types/properties/finiteness.ts';
 import type { RecursiveLabel } from '../../types/type/alias-uses.ts';
-import { budgetAnswer, mustHold, type NotYet, pendingAnswer } from '../../types/type/answers.ts';
+import { budgetAnswer, type NotYet, pendingAnswer } from '../../types/type/answers.ts';
 import { type MatchType, unfoldRecursive } from '../../types/type/computed-types.ts';
+import type { Condition } from '../../types/type/conditions.ts';
 import { nominalType, standingTypeParameterOf, type Type } from '../../types/type/index.ts';
+import { baseOf } from '../../types/type/literals.ts';
 import { errorType, isPrimitive, neverType } from '../../types/type/primitives.ts';
 import { writtenUnion } from '../../types/written/keys/literal-key.ts';
-import type {
-  CaseForm,
-  CasePatternForm,
-  TypeMatchForm,
-} from '../../types/written/matches/type-match.ts';
-import { substituteStructConstraint } from './struct-constraint.ts';
-import { matchCase } from './type-match-patterns.ts';
+import type { CaseForm, TypeMatchForm } from '../../types/written/matches/type-match.ts';
+import { type Met, meets } from './meets/index.ts';
 
 /** A use of a type `match` alias, by its declaration and arguments. */
 interface MatchUse {
@@ -285,16 +284,10 @@ export class TypeMatchReductions {
     }
     const substitution = substitutionFor(form.parameters, typeArguments);
     const subject = instantiated(checker, form.subject, substitution);
-    const picked = form.cases.find((each) =>
-      mustHold(
-        matchCase(
-          checker,
-          instantiatedCasePattern(checker, each, substitution),
-          each.variables,
-          subject,
-        ).outcome,
-        'fails',
-      ),
+    const picked = form.cases.find(
+      (each) =>
+        caseMet(checker, subject, instantiatedCasePattern(checker, each, substitution)).kind ===
+        'yes',
     );
     const written = picked === undefined ? undefined : unparenthesizedType(picked.node.type);
     return subject.kind !== 'union' && written?.kind === 'Fields' ? written : undefined;
@@ -349,19 +342,14 @@ export class TypeMatchReductions {
       inCase.set(form.subjectParameter, member);
     }
     for (const each of form.cases) {
-      const { outcome, bound } = matchCase(
-        checker,
-        instantiatedCasePattern(checker, each, substitution),
-        each.variables,
-        member,
-      );
+      const met = caseMet(checker, member, instantiatedCasePattern(checker, each, substitution));
       // Kept open: a not yet is returned, for the use to stay unreduced until it is decided.
-      if (outcome.kind === 'notYet') {
-        return outcome;
+      if (met.kind === 'notYet') {
+        return met;
       }
-      if (mustHold(outcome, 'fails')) {
+      if (met.kind === 'yes') {
         const caseType = checker.typeMatches.caseTypeOf(declaration, each.node);
-        const type = instantiated(checker, caseType, new Map([...inCase, ...bound]));
+        const type = instantiated(checker, caseType, new Map([...inCase, ...met.bound]));
         return { kind: 'reduced', type };
       }
     }
@@ -409,27 +397,47 @@ function holdingItself({ declaration, typeArguments }: MatchUse, field: string):
   return { kind: 'error', unreduced: { use, cause: 'holdsItself', field } };
 }
 
-/** A case's pattern with its declaration's parameters given their arguments. */
+/**
+ * Whether `subject`, matched whole, meets a case's `pattern` (§4.6): a literal or a difference by
+ * the type it refines too (its base, its left side), once it doesn't itself. Inside another type it
+ * is a part of a different type: `Box<"a">` is no `Box<String>`.
+ */
+function caseMet(checker: CheckerContext, subject: Type, pattern: Condition): Met {
+  const met = meets(checker, subject, pattern);
+  const refined = refinedOf(unaliased(subject));
+  // Kept open: a yes or a not yet is returned as it is, only a no is asked of the refined type.
+  return met.kind !== 'no' || refined === undefined ? met : meets(checker, refined, pattern);
+}
+
+/**
+ * The type `type` refines, matched whole: a literal's base, a difference's left side; none for any
+ * other type, a meet's value being a value of every part, not of one it refines.
+ */
+function refinedOf(type: Type): Type | undefined {
+  switch (type.kind) {
+    case 'literal':
+      return baseOf(type);
+    case 'difference':
+      return type.of;
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * A case's pattern with its declaration's parameters given their arguments, each type in it
+ * rebuilt as `instantiated` does.
+ */
 function instantiatedCasePattern(
   checker: CheckerContext,
   { pattern }: CaseForm,
   substitution: Substitution,
-): CasePatternForm {
-  switch (pattern.kind) {
-    case 'any':
-      return pattern;
-    case 'struct':
-      return {
-        kind: 'struct',
-        constraint: substituteStructConstraint(pattern.constraint, substitution, checker.typeRules),
-      };
-    case 'type':
-      return { kind: 'type', type: instantiated(checker, pattern.type, substitution) };
-    default: {
-      const unhandled: never = pattern;
-      return unhandled;
-    }
-  }
+): Condition {
+  return conditionTypesMapped(
+    pattern,
+    (type) => instantiated(checker, type, substitution),
+    checker.typeRules,
+  );
 }
 
 /**
@@ -446,8 +454,8 @@ function instantiated(checker: CheckerContext, type: Type, substitution: Substit
 
 /**
  * Whether `type`, not known yet, may become a union, which would distribute (§4.6): any type
- * parameter or computed type may, but one member of a union (`K in U`, a mapped key), and a type
- * a struct constraint makes a struct.
+ * parameter or computed type may, but one member of a union (`K in U`, a mapped key), a pack, and a
+ * type its condition makes one member or a struct (`admitsUnion`).
  */
 function mayBecomeUnion(checker: CheckerContext, type: Type): boolean {
   if (type.kind === 'mapped') {
@@ -460,8 +468,7 @@ function mayBecomeUnion(checker: CheckerContext, type: Type): boolean {
   if (type.memberOf !== undefined || declaration === undefined) {
     return type.memberOf === undefined;
   }
-  const { memberOf, shape } = guaranteedBy(checker.conditionOf(declaration));
-  return !declaration.isPack && memberOf === undefined && shape === undefined;
+  return !declaration.isPack && admitsUnion(checker.conditionOf(declaration));
 }
 
 /**

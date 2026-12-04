@@ -308,6 +308,9 @@
       "src/compiler/checker/types/conditions/implication.ts",
       // A condition's keys, by meaning and as spelled: the one home of a condition's identity.
       "src/compiler/checker/types/conditions/condition/keys.ts",
+      // What a condition guarantees, read without building one: the one home of its readers,
+      // below the algebra, whatever folder asks.
+      "src/compiler/checker/types/conditions/reading/guarantees.ts",
       // One rule (§8.1): what a call's type variable stands for, one per parameter and site,
       // decided once for inference and placeholders alike.
       "src/compiler/checker/types/inference/variables.ts",

@@ -30,7 +30,6 @@ import {
   conditionOf,
   onSubject,
   ranging,
-  shapeOf,
   substituteCondition,
   unconstrained,
 } from '../../conditions/condition/index.ts';
@@ -40,10 +39,6 @@ import { sameConstraint, sameNormalForm } from '../../identity/identity.ts';
 import { constraintOn } from '../../parts/substitution.ts';
 import { isOpaque } from '../../type/computed-types.ts';
 import type { Condition, ConditionStage, Shape } from '../../type/conditions.ts';
-import type {
-  EntryRule,
-  StructConstraintModel,
-} from '../../type/fields/struct-constraint-model.ts';
 import type { TraitBound, Type, TypeParameterType, VariableType } from '../../type/index.ts';
 import { parameterType, standingTypeParameterOf } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
@@ -134,7 +129,7 @@ function parameterCondition(knowing: Knowing, type: TypeParameterType | Variable
     : conditionOf(
         [
           { kind: 'condition', condition: ranged },
-          { kind: 'condition', condition: meetingCondition(checker, meeting.constraint) },
+          { kind: 'condition', condition: meeting },
         ],
         checker.typeRules,
       );
@@ -147,44 +142,6 @@ export function declaredCondition(
   stage: ConditionStage,
 ): Condition {
   return stage === 'whole' ? checker.conditionOf(binder) : checker.boundsConditionOf(binder);
-}
-
-/** The shape a struct case's subject meets, as a condition. */
-function meetingCondition(checker: CheckerContext, model: StructConstraintModel): Condition {
-  return conditionOf(
-    [{ kind: 'shape', shape: shapeOfStructModel(checker, model) }],
-    checker.typeRules,
-  );
-}
-
-/**
- * A type match's struct pattern as the shape it asks, with the kinds its entries imply
- * (`withKindBounds`). Type match still resolves a case's struct pattern to a
- * `StructConstraintModel`; phase 3 of type conditions resolves it to a `Shape`, and this goes.
- */
-export function shapeOfStructModel(checker: CheckerContext, model: StructConstraintModel): Shape {
-  const rules = checker.typeRules;
-  const ofRule = (rule: EntryRule): Condition =>
-    rule.kind === 'type'
-      ? conditionOf([{ kind: 'exactly', type: rule.type }], rules)
-      : conditionOf(
-          [
-            ...rule.traits.map((bound) => ({ kind: 'trait' as const, bound })),
-            ...rule.structs.map((struct) => ({
-              kind: 'shape' as const,
-              shape: plainShape(struct),
-            })),
-          ],
-          rules,
-        );
-  const plainShape = (struct: StructConstraintModel): Shape =>
-    shapeOf(
-      struct.named.map(({ name, rule }) => ({ field: name, condition: ofRule(rule) })),
-      struct.others === undefined ? undefined : ofRule(struct.others),
-      rules,
-    );
-  const shape = plainShape(model);
-  return shapeAsked(kindedShape(checker, shape)) ?? shape;
 }
 
 const knownByKind: Handlers<Knowing, Guaranteed, [self: Type], Condition> = {
