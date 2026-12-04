@@ -85,7 +85,7 @@ export function namesType(entity: Entity): entity is TypeEntity | PrimitiveEntit
   return entity.kind === 'type' || entity.kind === 'primitive' || entity.kind === 'self';
 }
 
-/** Whether `entity` is a trait, as a name after `is` or `any` must be (§8.1, §8.3). */
+/** Whether `entity` is a trait, as a name after `extends` or `any` must be (§8.1, §8.3). */
 export function namesTrait(
   entity: Entity | undefined,
 ): entity is TypeEntity & { readonly declaration: TraitDeclaration } {

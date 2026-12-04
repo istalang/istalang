@@ -1,6 +1,6 @@
 /**
- * `any(…)` (§8.3): the traits its one operand joins by `&`, read as a condition's bounds after `is`
- * are (grammar/parts/types/conditions.ts). `any` takes traits alone, so shape braces there are read
+ * `any(…)` (§8.3): the traits its one operand joins by `&`, each as written
+ * (grammar/parts/types/conditions.ts). `any` takes traits alone, so shape braces there are read
  * whole, so recovery goes on past them, then reported (`traitOnly`).
  */
 
@@ -11,7 +11,7 @@ import type { Parser } from '../../../parser.ts';
 import { parseJoined, type UnionReport } from './conditions.ts';
 import { parseOperands } from './operands.ts';
 
-/** The traits `any(…)` holds, joined by `&` as after `is`: `A & B` in `any(A & B)`. */
+/** The traits `any(…)` holds, joined by `&`: `A & B` in `any(A & B)`. */
 function parseTraitsOfAny(parser: Parser): TypeNode[] {
   const unionOf: UnionReport = (span, members) =>
     parserDiagnostics.unionInsideAny(span, members.map((member) => `any(${member})`).join(' | '));

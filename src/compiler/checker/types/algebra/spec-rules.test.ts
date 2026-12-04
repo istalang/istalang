@@ -82,7 +82,7 @@ describe("Rule 1: each form's values", () => {
     expect(empty('K')).toBe('no');
   });
 
-  it('reads T & any(C), for a T is C, as T', () => {
+  it('reads T & any(C), for a T: C, as T', () => {
     expect(met('U', 'any(Show)')).toBe('U');
   });
 });

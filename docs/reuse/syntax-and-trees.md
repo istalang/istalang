@@ -119,3 +119,9 @@ tags: [reuse, syntax, ast, scanner, parser, operators]
 1. Add its kind to the sugar kinds (`SugarKind`, `src/compiler/checker/surface/body/sugars.ts`): the flow's expression table is over `CoreExpression`, so its handler there no longer compiles, and goes.
 2. Give it an entry in the desugaring table (`src/compiler/checker/constructs/desugaring/index.ts`), a `Desugar`, and a module of its own beside it, holding everything of it: `core` builds the core tree from the node and what checking knows there, reusing the written operands and building the rest with `synthesized` and `bound`, each new node taking the span of the code it stands for; a mistake no core rule catches is refused there; `wording` rewords, by code, the core diagnostics it can cause.
 3. Map its checker handler to `context.sugars.check` (`expressionHandlers`); the binder and the formatter keep handling the written node.
+
+### Migrate a spelling across every source
+
+1. Write a pass in `scripts/rewrite/passes/<name>/` (`Pass`, `scripts/rewrite/pass.ts`): from a parsed source, its tokens and tree, to the edits each rule groups. List it once in `scripts/rewrite/passes.ts`.
+2. Run `npm run rewrite -- <name> --check`, then without `--check`. The engine rewrites every `.ista` module, every fenced example of the documents the spec tests read, and every Istalang literal in the TypeScript tests (`scripts/rewrite/repository.ts`). It throws if a pass would rewrite its own output again. Literals built from pieces, such as `[...].join('\n')` or interpolations, are left for a person.
+3. Once the old grammar is gone, delete the pass: it reads what no longer parses.

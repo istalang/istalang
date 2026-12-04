@@ -9,7 +9,7 @@
  * - For a field a trait requires, on an `any` type or a type known only per instantiation: its
  *   value's own type, which holds the field, is known only when the program runs (§6.4).
  * - Through a meet's parts, unless every part names the field: an instance may narrow what a part
- *   leaving it open holds, so `y.a = 2` on `T & U`, `T is struct { a: Int }`, would store `2`
+ *   leaving it open holds, so `y.a = 2` on `T & U`, `T: { a: exactly Int }`, would store `2`
  *   where `U = { a: 1 }` holds a `1`, and `y.1 = none` on `(Int, Int?) & T` an item `T` holds.
  *
  * - For a variant's field, read where tests proved the value holds the variant (proposal 19,

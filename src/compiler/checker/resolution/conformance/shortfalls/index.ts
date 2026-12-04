@@ -7,11 +7,11 @@
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { UseSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { type ShortfallWording, shortfallText } from '../../../types/text/condition-text.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { isSimpleKindBound } from '../../../types/traits/derived/data-kind.ts';
 import type { Shortfall } from '../../../types/type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
+import { type ShortfallWording, shortfallText } from './wording.ts';
 
 /** A condition an argument doesn't meet: what it lacks, and how the condition is worded. */
 export interface UnmetCondition {

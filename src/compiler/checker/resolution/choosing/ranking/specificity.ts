@@ -72,7 +72,7 @@ function isMoreSpecificAsDeclared(ranking: Ranking, first: Ranked, second: Ranke
  * Whether `wide` takes the call `given` with each argument of the type of the parameter it fills
  * in `narrow`, as declared, `narrow`'s type parameters held as written: judged as any call is
  * (`takenBy`), and as one of several taking it (`unsettledMisfit`, `meetsBounds`), so
- * `f<U>(a: U)` takes `f<T is Stringable>(a: T)`'s `T`, and not the reverse.
+ * `f<U>(a: U)` takes `f<T: Stringable>(a: T)`'s `T`, and not the reverse.
  */
 function takesAsDeclared(
   { checker, given, meetsBounds }: Ranking,
