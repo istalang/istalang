@@ -149,3 +149,16 @@ const mentions = new WeakMap<VariableBounds, readonly OpenKey[]>();
 export function freshLiteralsIn({ lower }: VariableBounds): readonly LiteralType[] {
   return lower.flatMap(({ fresh, type }) => (fresh && type.kind === 'literal' ? [type] : []));
 }
+
+/** Whether `bounds` hold any bound at all. */
+export function hasBounds({ equal, lower, upper }: VariableBounds): boolean {
+  return equal !== undefined || lower.length > 0 || upper.length > 0;
+}
+
+/** What bounds nothing. */
+export const noBounds: VariableBounds = { equal: undefined, lower: [], upper: [] };
+
+/** An equality as the lower bound it is to a variable above the one it holds for. */
+export function asLower(equal: Bound): LowerBound {
+  return { ...equal, fresh: false, isAnonymousStruct: false };
+}

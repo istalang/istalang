@@ -39,12 +39,14 @@ import { openKeysIn } from '../../../parts/type-parts.ts';
 import type { OpenKey, Type } from '../../../type/index.ts';
 import type { QualifierOrder } from '../../../type/mark-orders.ts';
 import {
+  asLower,
   type Bound,
   type BoundRole,
   type BoundUse,
   isAdvice,
   isAnonymousStruct,
   type LowerBound,
+  noBounds,
   type Related,
   requirementsOf,
   type VariableBounds,
@@ -85,8 +87,6 @@ export interface BoundRules {
     relating: BoundRole,
   ) => boolean;
 }
-
-const noBounds: VariableBounds = { equal: undefined, lower: [], upper: [] };
 
 /** How deep relating bounds that mention parameters goes before it leaves them to settling. */
 const maximumDepth = 16;
@@ -417,11 +417,6 @@ export class BoundStore {
  */
 function joining(lower: readonly LowerBound[]): readonly LowerBound[] {
   return lower.filter(({ isApart }) => isApart !== true);
-}
-
-/** An equality as the lower bound it is to a variable above the one it holds for. */
-function asLower(equal: Bound): LowerBound {
-  return { ...equal, fresh: false, isAnonymousStruct: false };
 }
 
 /**

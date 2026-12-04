@@ -48,7 +48,7 @@ import { openKeysIn } from '../parts/type-parts.ts';
 import type { LiteralType, LiteralValue, OpenKey, Type } from '../type/index.ts';
 import type { InferenceSite, Matching, MatchKind, Written } from './matching.ts';
 import { numericLeaves } from './numeric-preferences.ts';
-import { hasBounds, type Settling, type SettlingOf, settlesFreely } from './settling/settle.ts';
+import { type Settling, type SettlingOf, settlesFreely } from './settling/settle.ts';
 import { ConstraintSystem } from './system/index.ts';
 import { usesOf } from './system/uses.ts';
 import {
@@ -61,6 +61,7 @@ import {
   waitsOn,
 } from './system-reading.ts';
 import type { BoundUse } from './variable-bounds.ts';
+import { hasBounds } from './variable-bounds.ts';
 import { CallVariables, variableSiteOf } from './variables.ts';
 
 /** One equality contributing evidence to the current candidate's argument checks. */

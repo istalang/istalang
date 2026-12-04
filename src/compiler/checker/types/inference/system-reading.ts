@@ -15,10 +15,11 @@ import type { OpenKey, Type } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
 import { anonymousStructExpected, takesAnonymousStruct } from './anonymous-struct-expectations.ts';
 import { aggregateGuides, constructionVariable } from './settling/aggregate-agreement.ts';
-import { hasBounds, type SettlingView } from './settling/settle.ts';
+import type { SettlingView } from './settling/settle.ts';
 import {
   type Bound,
   type BoundUse,
+  hasBounds,
   isAdvice,
   isRelated,
   type LowerBound,
