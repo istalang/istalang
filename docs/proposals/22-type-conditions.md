@@ -899,4 +899,7 @@ of reviews and three cold reviews.
     amending §11.3): `if k == "a": k` gives `"a"` for `k: "a" | "b"`, and `x.kind == "circle"`
     narrows `x: Circle | Rect` to `Circle`, as TypeScript's `===` does (Rule 3).
 38. **A shared struct's field every member names reads with `->` on a union,** as decision 35's
-    `.` does (2026-12-04): `x->id` on `x: SharedA | SharedB` both holding `id` (Rule 3).
+    `.` does (2026-12-04): `x->id` on `x: SharedA | SharedB` both holding `id` (Rule 3). A literal
+    test through `->` narrows nothing, since another holder may write the field between the test
+    and the next read; a local copy narrows. `->` reads through a bound as `.` does:
+    `s->id` under `S: SharedAcc` or `S: SharedAcc | SharedDev`.
