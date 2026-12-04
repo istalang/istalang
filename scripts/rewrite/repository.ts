@@ -4,8 +4,9 @@
  *
  * - `.ista` modules under `src/`, `test/` and `examples/`; a generated `*.gen.ista` is its
  *   generator's output, rewritten by running the generator again.
- * - The fenced examples of the documents the spec-example tests read.
- * - The literals of the TypeScript tests and test kits under `src/` and `test/`.
+ * - The fenced examples of the documents the spec-example tests read, and FormBuilder's guides.
+ * - The literals of the TypeScript tests and test kits under `src/` and `test/`, and of the cyclic
+ *   programs `test/` shares.
  */
 
 import { globSync, readFileSync } from 'node:fs';
@@ -34,12 +35,22 @@ const sourceKinds = {
       ),
     embed: embedIsta,
   },
-  markdown: { filesIn: () => documentPaths, embed: embedMarkdown },
+  markdown: {
+    filesIn: (root) => [...documentPaths, ...globSync('examples/FormBuilder/*.md', { cwd: root })],
+    embed: embedMarkdown,
+  },
   typescript: {
     filesIn: (root) =>
-      globSync(['{src,test}/**/*.{test,test-kit,bench}.ts', 'scripts/profile/inputs.ts'], {
-        cwd: root,
-      }),
+      globSync(
+        [
+          '{src,test}/**/*.{test,test-kit,bench}.ts',
+          'scripts/profile/inputs.ts',
+          'test/cyclic-programs/*.ts',
+        ],
+        {
+          cwd: root,
+        },
+      ),
     embed: embedTypeScript,
   },
 } satisfies Record<string, SourceKind>;

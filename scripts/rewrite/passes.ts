@@ -3,6 +3,7 @@
  */
 
 import type { Pass } from './pass.ts';
+import { conditions, conditionsExact } from './passes/conditions/index.ts';
 import { contexts } from './passes/contexts/index.ts';
 import { hostFutures } from './passes/host-futures/index.ts';
 import { importPaths } from './passes/import-paths/index.ts';
@@ -15,6 +16,8 @@ export const passes = {
   contexts,
   'host-futures': hostFutures,
   'import-paths': importPaths,
+  'conditions-exact': conditionsExact,
+  conditions,
 } satisfies Record<string, Pass>;
 
 export type PassName = keyof typeof passes;
