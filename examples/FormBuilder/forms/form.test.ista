@@ -53,7 +53,7 @@ fn open(m: Model, graph: Graph, children: Array<inert fn(Place) -> View>) -> For
     }.build(at)
   )
 
-fn input<T is Inert>(key: String, field: Field<T>) -> FieldView<T>:
+fn input<T: Inert>(key: String, field: Field<T>) -> FieldView<T>:
   FieldView{
     key
     field

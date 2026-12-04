@@ -22,7 +22,7 @@ fn shown(x: Int?) -> String:
     case None: "none"
     case Int as n: String(n)
 
-fn counted<C is Iterable<Int?>>(collection: C) -> Int:
+fn counted<C: Iterable<Int?>>(collection: C) -> Int:
   let count = 0
   for _ in collection: count += 1
   count

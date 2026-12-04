@@ -12,7 +12,7 @@ const { endlessConformance } = checkerDiagnostics;
 /** `Bad` met by a blanket function requiring `Bad`: every search for it is endless. */
 const endlessBad = [
   'trait Bad { fn act(self: Self) -> Int }',
-  'fn act<T is Bad>(self: T) -> Int: self.act()',
+  'fn act<T: Bad>(self: T) -> Int: self.act()',
   'struct Box<T> { value: T }',
 ];
 
@@ -22,8 +22,8 @@ describe('an endless search carried up', () => {
       ...endlessBad,
       'trait Show { fn show(self: Self) -> String }',
       'fn show(self: String) -> String: self',
-      'fn show<T is Bad>(self: Box<T>) -> String: "b"',
-      'fn shows<T is Show>(of: T) -> Int: 1',
+      'fn show<T: Bad>(self: Box<T>) -> String: "b"',
+      'fn shows<T: Show>(of: T) -> Int: 1',
       'fn main(u: Box<Int> | String) -> Int: shows(u)',
     ].join('\n');
     expect(reported(source).codes).toEqual([endlessConformance.code]);
@@ -33,9 +33,9 @@ describe('an endless search carried up', () => {
     const source = [
       "import Encodable, Json from '/std/json'",
       ...endlessBad,
-      'fn toJson<T is Bad>(self: Box<T>) -> Json: 1',
+      'fn toJson<T: Bad>(self: Box<T>) -> Json: 1',
       'struct Wrap { b: Box<Int> }',
-      'fn writes<T is Encodable>(of: T? = none) -> Int: 1',
+      'fn writes<T: Encodable>(of: T? = none) -> Int: 1',
       'fn main() -> Int: writes<Wrap>()',
     ].join('\n');
     expect(reported(source).codes).toEqual([endlessConformance.code]);

@@ -39,8 +39,8 @@ trait Conv<T>:
   fn conv(self: Self) -> T
 type L = None | (Int, L)
 type M = None | (Int?, M)
-fn generic<T, U is Show, ...A>(t: T, u: U, h: fn(Int, ...A) -> Int, k: fn(Int, ...A) -> Int?): ()
-fn shaped<S is struct { x: Int }>(s: S): ()
+fn generic<T, U: Show, ...A>(t: T, u: U, h: fn(Int, ...A) -> Int, k: fn(Int, ...A) -> Int?): ()
+fn shaped<S: { x: Int }>(s: S): ()
 fn member<K in Mark>(k: K): ()
 `;
 

@@ -6,8 +6,8 @@ const limit: Int = 50_000
 
 extern approvalLimit: Int
 extern fn chargeCard(id: String, amount: Int) -> Result<String>
-extern sendable struct Queue<T is Sendable>
-extern live async fn receive<T is Sendable>(self: Queue<T>) -> T
+extern sendable struct Queue<T: Sendable>
+extern live async fn receive<T: Sendable>(self: Queue<T>) -> T
 
 struct Note { text: String }
 
@@ -34,7 +34,7 @@ fn op_add(left: Money, right: Money) -> Money:
 
 fn read(self: Note) -> String: self.text
 
-fn sum<T is Zero & Addable>(xs: Array<T>) -> T:
+fn sum<T: Zero & Addable>(xs: Array<T>) -> T:
   let acc = T.zero()
   for x in xs: acc = acc + x
   acc

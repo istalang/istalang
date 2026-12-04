@@ -15,9 +15,9 @@ const declarations = [
   'struct Word { text: String }',
   'fn show(self: Word) -> String: self.text',
   'fn size(self: Word) -> Int: self.text.length()',
-  'struct Field<T is Shown> { value: T }',
-  'struct Shows<T is Shown> { inner: T }',
-  'struct Both<T is Shown & Sized> { inner: T }',
+  'struct Field<T: Shown> { value: T }',
+  'struct Shows<T: Shown> { inner: T }',
+  'struct Both<T: Shown & Sized> { inner: T }',
 ];
 
 describe('an infer variable', () => {
@@ -26,9 +26,9 @@ describe('an infer variable', () => {
       ...declarations,
       'type ShownOf<D> = match D:',
       '  case Field<infer T>: Shows<T>',
-      '  case struct { id: Field<infer K> }: Shows<K>',
+      '  case { id: Field<infer K> }: Shows<K>',
       'type BothOf<D> = match D:',
-      '  case Field<infer T is Sized>: Both<T>',
+      '  case Field<infer T extends Sized>: Both<T>',
     ];
     expect(codesOf(...lines)).toEqual([]);
     const body = [

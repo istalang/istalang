@@ -77,7 +77,7 @@ function literalOf(fields: readonly GeneratedField[]): string {
 
 /** What checking a call of `needs` on the literal of `fields` reports. */
 function reportedFor(constraint: string, fields: readonly GeneratedField[]): readonly number[] {
-  return codesOf(`fn needs<S is ${constraint}>(s: S): ()`, `fn use(): needs(${literalOf(fields)})`);
+  return codesOf(`fn needs<S: ${constraint}>(s: S): ()`, `fn use(): needs(${literalOf(fields)})`);
 }
 
 const notMet = [checkerDiagnostics.unmetCondition.code];
@@ -87,9 +87,9 @@ describe('meeting a struct constraint (§2)', () => {
     fc.assert(
       fc.property(generatedFieldsArbitrary, (fields) => {
         const allInts = fields.every((field) => field.type === 'Int');
-        expect(reportedFor('struct { [_]: Int }', fields)).toEqual(allInts ? [] : notMet);
-        expect(reportedFor('struct { [_] is Stringable }', fields)).toEqual([]);
-        expect(reportedFor('struct', fields)).toEqual([]);
+        expect(reportedFor('{ [_]: Int }', fields)).toEqual(allInts ? [] : notMet);
+        expect(reportedFor('{ [_]: Stringable }', fields)).toEqual([]);
+        expect(reportedFor('{}', fields)).toEqual([]);
       }),
       { numRuns: 30 },
     );
@@ -99,12 +99,10 @@ describe('meeting a struct constraint (§2)', () => {
     fc.assert(
       fc.property(generatedFieldsArbitrary, (fields) => {
         const zeta = fields.find((field) => field.name === 'zeta');
-        expect(reportedFor('struct { zeta: Int }', fields)).toEqual(
-          zeta === undefined ? notMet : [],
-        );
+        expect(reportedFor('{ zeta: Int }', fields)).toEqual(zeta === undefined ? notMet : []);
         const othersInts = fields.every((field) => field.name === 'alpha' || field.type === 'Int');
         const alpha = fields.some((field) => field.name === 'alpha');
-        expect(reportedFor('struct { alpha: String, [_]: Int }', fields)).toEqual(
+        expect(reportedFor('{ alpha: String, [_]: Int }', fields)).toEqual(
           alpha && othersInts ? [] : notMet,
         );
       }),
@@ -114,9 +112,9 @@ describe('meeting a struct constraint (§2)', () => {
 
   it('is met by a constrained type parameter whose own constraint states as much', async () => {
     const declarations = [
-      'fn inner<S is struct { title: String, [_]: Int }>(s: S) -> String: s.title',
-      'fn outer<S is struct { title: String, count: Int, [_]: Int }>(s: S) -> String: inner(s)',
-      'fn wider<S is struct { title: String }>(s: S) -> String: inner(s)',
+      'fn inner<S: { title: String, [_]: Int }>(s: S) -> String: s.title',
+      'fn outer<S: { title: String, count: Int, [_]: Int }>(s: S) -> String: inner(s)',
+      'fn wider<S: { title: String }>(s: S) -> String: inner(s)',
     ];
     expect(codesOf(...declarations.slice(0, 2))).toEqual([]);
     expect(codesOf(declarations[0] ?? '', declarations[2] ?? '')).toEqual(notMet);

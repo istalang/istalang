@@ -197,7 +197,7 @@ describe('a type `match` case in the new spellings reduces as the old ones do (R
       'const a: M<Point3> = 0',
     ],
     ['within refuses what is not inside', '  case within Int: 1', 'const a: M<String> = 1'],
-    ['exactly refuses a literal for its base', '  case exactly String: 1', 'const a: M<"a"> = 0'],
+    ['exactly refuses a literal for its base', '  case exactly String: 1', 'const a: M<"a"> = 1'],
   ])('%s', (_, cases, use) => {
     expect(reduces(cases, `  ${use}`)).toEqual([typeMismatch.code]);
   });
@@ -229,18 +229,6 @@ describe('a pack and a case subject (Rules 2, 3)', () => {
 });
 
 describe('rows later phases build', () => {
-  // Phase 5b, which removes §4.6's exception. P22 Rule 7 / Rule 8: `exactly` tests the checker's type identity, "after aliases", and "a" is
-  // not `String`. The old bare form keeps §4.6's refines exception (a literal meets its base's
-  // case), which the new keyword must not inherit.
-  it.fails('tests `exactly String` by identity, which the literal "a" is not', () => {
-    expect(
-      codesOf(
-        'type M<T> = match T:\n  case exactly String: 1\n  case _: 0',
-        'fn main() -> Int:\n  const a: M<"a"> = 0\n  0',
-      ),
-    ).toEqual([]);
-  });
-
   // Phase 5b. P22 Rule 2: "parentheses group".
   it.fails('groups conditions in parentheses', () => {
     expect(

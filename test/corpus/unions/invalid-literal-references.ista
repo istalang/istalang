@@ -5,7 +5,7 @@
 
 trait Clearable { fn clear(self: &Self) }
 fn clear(self: &String): self = ""
-fn cleared<T is Clearable>(x: &T): x.clear()
+fn cleared<T: Clearable>(x: &T): x.clear()
 
 fn calls():
   let s: "draft" = "draft"

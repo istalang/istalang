@@ -159,7 +159,7 @@ const scenarios: readonly Scenario[] = [
     id: 'OR-03b',
     place: 'type',
     title: "A trait's kind",
-    src: ['fn g<T is ‸'],
+    src: ['fn g<T: ‸'],
     where: 'top',
     expect: { kind: [['Shape', 'Interface']] },
   },

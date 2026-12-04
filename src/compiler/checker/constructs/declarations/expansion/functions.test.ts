@@ -87,8 +87,8 @@ describe('endless instantiation', () => {
     const main = [
       "import Json from '/std/json'\nimport * as runtime from '/std/runtime'",
       'struct Box<T> { value: T }',
-      'fn leaf<T is Sendable>(x: T) -> Box<T>: Box{value: x}',
-      'ista fn toJson<T is Sendable>(self: Box<T>) -> Json:',
+      'fn leaf<T: Sendable>(x: T) -> Box<T>: Box{value: x}',
+      'ista fn toJson<T: Sendable>(self: Box<T>) -> Json:',
       '  _ = spawn leaf(self)',
       '  none',
       'live async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): { _ = spawn leaf(1); 0 }',

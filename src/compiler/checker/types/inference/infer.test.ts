@@ -161,7 +161,7 @@ describe('a parameter only never gives', () => {
   ])('%s', (_case, statement) => {
     const main = [
       'fn wrapped<T>(f: fn() -> T) -> Array<T>: [f()]',
-      'fn shown<T is Stringable>(f: fn() -> T) -> T: f()',
+      'fn shown<T: Stringable>(f: fn() -> T) -> T: f()',
       'fn fail() -> Never: panic("x")',
       "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
       '  const failing = fail',

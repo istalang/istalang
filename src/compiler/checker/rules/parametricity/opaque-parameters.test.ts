@@ -46,7 +46,7 @@ describe('a type parameter used only opaquely', () => {
 describe('a type parameter whose type tells', () => {
   it.each([
     ['inside a union', 'fn f<T>(x: T) -> T?: x'],
-    ['constrained', 'fn f<T is Stringable>(x: T) -> String: x.toString()'],
+    ['constrained', 'fn f<T: Stringable>(x: T) -> String: x.toString()'],
     ['tested', 'fn f<T>(x: Int | T) -> Bool: x is Int'],
     [
       'inside a declared type a union lays out',

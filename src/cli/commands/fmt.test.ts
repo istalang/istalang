@@ -88,7 +88,7 @@ describe('ista fmt', () => {
       ['fn f<T>(v: any X & T?): ()', 'fn f<T>(v: (any(X) & T)?): ()'],
       ['fn f<T>(v: any X & T - Int): ()', 'fn f<T>(v: (any(X) & T) - Int): ()'],
       ['fn f<T>(v: Array<any X & Y & T>): ()', 'fn f<T>(v: Array<any(X & Y) & T>): ()'],
-      ['fn f<S is struct>(s: keyof S[Int]?): ()', 'fn f<S is struct>(s: keyof(S[Int]?)): ()'],
+      ['fn f<S: {}>(s: keyof S[Int]?): ()', 'fn f<S: {}>(s: keyof(S[Int]?)): ()'],
     ])('rewrites %s as %s', async (written, respelled) => {
       const root = project({ 'a.ista': `${traits}${written}\n` });
       expect((await ista(root, 'fmt')).code).toBe(0);

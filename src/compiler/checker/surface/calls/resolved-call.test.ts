@@ -64,10 +64,10 @@ const witnessing = [
   '  n: Int',
   'fn name(self: Tag) -> Int: self.n',
   'trait Loop:',
-  '  fn step<U is Named>(self: Self, u: U) -> Int',
-  'fn run<T is Loop>(t: T) -> Int: 1',
-  'fn forwards<S is Loop>(s: S) -> Int: run(s)',
-  'fn steps<S is Loop>(s: S) -> Int: s.step(Tag{n: 1})',
+  '  fn step<U: Named>(self: Self, u: U) -> Int',
+  'fn run<T: Loop>(t: T) -> Int: 1',
+  'fn forwards<S: Loop>(s: S) -> Int: run(s)',
+  'fn steps<S: Loop>(s: S) -> Int: s.step(Tag{n: 1})',
 ].join('\n');
 
 /** The one call the body of `checker`'s function `name` makes. */

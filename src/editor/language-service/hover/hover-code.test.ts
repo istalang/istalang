@@ -51,7 +51,7 @@ describe('hover code', () => {
       '    self.size() * 2',
       '',
     ];
-    expect(hover(...trait, 'fn f<T is Si‸zed>(t: T) -> Int: t.size()')?.code).toEqual([
+    expect(hover(...trait, 'fn f<T: Si‸zed>(t: T) -> Int: t.size()')?.code).toEqual([
       ['trait Sized:', '  fn size(self: Self) -> Int', '  fn doubled(self: Self) -> Int'].join(
         '\n',
       ),

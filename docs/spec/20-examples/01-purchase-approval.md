@@ -46,19 +46,19 @@ struct ChargeResult:
 
 # a queue type the host provides, and a message sent into one revertibly, which the host
 # retracts when it is disposed, unless it was received
-extern sendable struct Queue<T is Sendable>
+extern sendable struct Queue<T: Sendable>
 extern shared struct Sent
 extern fn dispose(self: Sent)
-extern fn send<T is Encodable>(self: Queue<T>, msg: T)
-extern fn _sendRevertible<T is Encodable>(self: Queue<T>, msg: T) -> Sent
-extern live async fn receive<T is Decodable>(self: Queue<T>) -> T
+extern fn send<T: Encodable>(self: Queue<T>, msg: T)
+extern fn _sendRevertible<T: Encodable>(self: Queue<T>, msg: T) -> Sent
+extern live async fn receive<T: Decodable>(self: Queue<T>) -> T
 
-ista fn sendRevertible<T is Encodable>(self: Queue<T>, msg: T) -> Revertible<T>:
+ista fn sendRevertible<T: Encodable>(self: Queue<T>, msg: T) -> Revertible<T>:
     Revertible.holding(_sendRevertible(self, msg))
 
 # the next message of a host's queue: the host's receive, live, as a job after the commit (§14),
 # the program's own read a test mocks (§18)
-ista async fn next<T is Encodable & Decodable>(queue: Queue<T>) -> T:
+ista async fn next<T: Encodable & Decodable>(queue: Queue<T>) -> T:
     await runtime.delegate queue.receive()
 
 extern purchaseRequests: Queue<PurchaseRequest>

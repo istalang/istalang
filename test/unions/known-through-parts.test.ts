@@ -18,7 +18,7 @@ describe("a value of a parameter's difference, as the parameter's constraints kn
   it('reads a field its struct constraint names after `case none` (merge review must-fix 1)', async () => {
     const declarations = [
       ...titled,
-      'fn titleOf<T is struct { title: String }>(x: T?) -> String:',
+      'fn titleOf<T: { title: String }>(x: T?) -> String:',
       '  match x:',
       '    case none: "none"',
       '    case v: v.title',
@@ -34,7 +34,7 @@ describe("a value of a parameter's difference, as the parameter's constraints kn
       ...titled,
       'trait Shouts:',
       '  fn shout(self: Self) -> String',
-      'fn titleOf<T is Titled & Shouts>(x: T?) -> String:',
+      'fn titleOf<T: Titled & Shouts>(x: T?) -> String:',
       '  match x:',
       '    case none: "none"',
       '    case v: v.title + v.shout()',
@@ -46,7 +46,7 @@ describe("a value of a parameter's difference, as the parameter's constraints kn
   it('offers the fields its constraints name as completions', () => {
     expect(
       completionNamesAt(
-        'fn titleOf<T is struct { title: String }>(x: T?) -> String:',
+        'fn titleOf<T: { title: String }>(x: T?) -> String:',
         '  match x:',
         '    case none: "none"',
         '    case v: v.‸',
@@ -65,7 +65,7 @@ describe("a value of a meet, as each part's constraints know it", () => {
   ];
   const titleOf = (read: readonly string[]) => [
     ...marked,
-    'fn titleOf<T is struct { title: String }>(x: T) -> String:',
+    'fn titleOf<T: { title: String }>(x: T) -> String:',
     '  match x:',
     '    case any(Marked) as m:',
     ...read.map((line) => `      ${line}`),

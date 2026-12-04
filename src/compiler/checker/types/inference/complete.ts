@@ -5,9 +5,9 @@
  */
 
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
-import { writtenBounds } from '../../../syntax/types/conditions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { type Substitution, substitute } from '../parts/substitution.ts';
+import type { Condition } from '../type/conditions/conditions.ts';
 import type { OpenKey, Type } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
 import { defaultArgument } from '../written/type-arguments.ts';
@@ -75,23 +75,34 @@ export function completeInference(
     ),
     substitution: settled,
   };
-  return settledWhereConstrained(completion, parameters, settling.chosenNow);
+  return settledWhereConstrained(checker, completion, parameters, settling.chosenNow);
+}
+
+/** Whether a subject meeting `condition` is asked for witnesses: a trait, or a shape's fields. */
+function asksWitnesses(condition: Condition): boolean {
+  return condition.alternatives.some(
+    ({ traits, shape }) => traits.length > 0 || shape !== undefined,
+  );
 }
 
 /**
- * `completion` with the type arguments of `parameters` a constraint chooses witnesses for now
- * through `settled` (proposal 21, Rule 2), as a body's use site settles what its locals' uses still
- * decide; the rest as they are.
+ * `completion` with the type arguments of `parameters` whose conditions choose witnesses now
+ * (`asksWitnesses`) settled through `settled` (proposal 21, Rule 2), as a body's use site settles
+ * what its locals' uses still decide; the rest as they are.
  */
 function settledWhereConstrained(
+  checker: CheckerContext,
   completion: Extract<Completion, { kind: 'complete' }>,
   parameters: readonly TypeBinder[],
   settled: ((type: Type) => Type) | undefined,
 ): Extract<Completion, { kind: 'complete' }> {
+  if (settled === undefined) {
+    return completion;
+  }
   const constrained = new Set<OpenKey>(
-    parameters.filter(({ condition }) => writtenBounds(condition).length > 0),
+    parameters.filter((parameter) => asksWitnesses(checker.conditionOf(parameter))),
   );
-  if (settled === undefined || constrained.size === 0) {
+  if (constrained.size === 0) {
     return completion;
   }
   const chosen = (key: OpenKey | undefined, type: Type) =>

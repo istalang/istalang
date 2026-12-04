@@ -45,7 +45,7 @@ describe('a declaration’s variance (§8.1)', () => {
     ['struct Node<T> { value: T, children: Array<Node<T>> }', 'Node', ['covariant']],
     ['struct Loop<T> { f: fn(Loop<T>) -> Unit }', 'Loop', ['invariant']],
     [
-      'trait Tagged<S> { fn tag(self: Self) -> S }\ntrait Keyed<S> { type Key is Tagged<S> }',
+      'trait Tagged<S> { fn tag(self: Self) -> S }\ntrait Keyed<S> { type Key: Tagged<S> }',
       'Keyed',
       ['invariant'],
     ],
@@ -99,7 +99,7 @@ describe('a declaration’s variance (§8.1)', () => {
       ['invariant'],
     ],
     [
-      'trait HasMode { type Mode in Persistence }\nstruct Ran<W is HasMode> { run: Fn<(), Int, W.Mode> }',
+      'trait HasMode { type Mode in Persistence }\nstruct Ran<W: HasMode> { run: Fn<(), Int, W.Mode> }',
       'Ran',
       ['invariant'],
     ],

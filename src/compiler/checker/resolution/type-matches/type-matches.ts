@@ -57,7 +57,6 @@ import { conditionTypesMapped } from '../../types/conditions/condition/index.ts'
 import { admitsUnion } from '../../types/conditions/reading/guarantees.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
-import { unaliased } from '../../types/parts/spellings.ts';
 import { type Substitution, substitute, substitutionFor } from '../../types/parts/substitution.ts';
 import { errorIn, mapChildren } from '../../types/parts/type-parts.ts';
 import { selfHoldingField } from '../../types/properties/finiteness.ts';
@@ -66,7 +65,6 @@ import { budgetAnswer, type NotYet, pendingAnswer } from '../../types/type/answe
 import { type MatchType, unfoldRecursive } from '../../types/type/computed-types.ts';
 import type { Condition } from '../../types/type/conditions/conditions.ts';
 import { nominalType, standingTypeParameterOf, type Type } from '../../types/type/index.ts';
-import { baseOf } from '../../types/type/literals.ts';
 import { errorType, isPrimitive, neverType } from '../../types/type/primitives.ts';
 import { writtenUnion } from '../../types/written/keys/literal-key.ts';
 import type { CaseForm, TypeMatchForm } from '../../types/written/matches/type-match.ts';
@@ -399,32 +397,9 @@ function holdingItself({ declaration, typeArguments }: MatchUse, field: string):
   return { kind: 'error', unreduced: { use, cause: 'holdsItself', field } };
 }
 
-/**
- * Whether `subject`, matched whole, meets a case's `pattern` (§4.6): a literal or a difference by
- * the type it refines too (its base, its left side), once it doesn't itself. Inside another type it
- * is a part of a different type: `Box<"a">` is no `Box<String>`.
- */
+/** Whether `subject`, matched whole, meets a case's `pattern` (proposal 22, Rule 7). */
 function caseMet(checker: CheckerContext, subject: Type, pattern: Condition): Met {
-  const asking = silentAsking(searchSite(checker));
-  const met = meets(subject, pattern, asking);
-  const refined = refinedOf(unaliased(subject));
-  // Kept open: a yes or a not yet is returned as it is, only a no is asked of the refined type.
-  return met.kind !== 'no' || refined === undefined ? met : meets(refined, pattern, asking);
-}
-
-/**
- * The type `type` refines, matched whole: a literal's base, a difference's left side; none for any
- * other type, a meet's value being a value of every part, not of one it refines.
- */
-function refinedOf(type: Type): Type | undefined {
-  switch (type.kind) {
-    case 'literal':
-      return baseOf(type);
-    case 'difference':
-      return type.of;
-    default:
-      return undefined;
-  }
+  return meets(subject, pattern, silentAsking(searchSite(checker)));
 }
 
 /**

@@ -15,12 +15,12 @@ fn fmt<...P>(self: Generic, ...args: P) -> P: args
 
 fn log<...P>(self: Generic, ...args: P) -> P: args
 
-fn named<F is Formatter>(f: F) -> (String, String):
+fn named<F: Formatter>(f: F) -> (String, String):
   f.fmt(second: "B", first: "A")
 
-fn empty<L is Logger>(l: L) -> (Int, Array<String>): l.log(2)
+fn empty<L: Logger>(l: L) -> (Int, Array<String>): l.log(2)
 
-fn collected<L is Logger>(l: L) -> (Int, Array<String>):
+fn collected<L: Logger>(l: L) -> (Int, Array<String>):
   const more = ["d"]
   l.log(1, "c", ...more)
 

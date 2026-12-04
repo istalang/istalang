@@ -30,7 +30,7 @@ enum Verdict:
 enum Box<A, B>:
   Val(x: A)
 
-enum Gate<T is Sendable>:
+enum Gate<T: Sendable>:
   Open
 
 shared struct Lock:

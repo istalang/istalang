@@ -83,11 +83,11 @@ describe('every list in §4 separates its items with ","', () => {
       ),
     ],
     [
-      'struct constraint entries: struct { title: String, [_] is Stringable }',
+      'shape entries: { title: String, [_]: Stringable }',
       'module' as const,
-      'fn f<S is struct { title: String, [_] is Stringable }>(s: S): ()',
+      'fn f<S: { title: String, [_]: Stringable }>(s: S): ()',
       moduleOf(
-        `(FunctionDeclaration _ f [${typeBinder('S', condition(part('is', `(Fields isStruct [${fieldEntry('title', string)} (FieldEntry (OtherFields) ${condition(part('is', named('Stringable')))})])`)))}] [(Parameter s _ ${named('S')} _)] _ (Block [(ExpressionStatement (Tuple []))]))`,
+        `(FunctionDeclaration _ f [${typeBinder('S', condition(part('_', `(Fields [${fieldEntry('title', string)} (FieldEntry (OtherFields) ${condition(part('_', named('Stringable')))})])`)))}] [(Parameter s _ ${named('S')} _)] _ (Block [(ExpressionStatement (Tuple []))]))`,
       ),
     ],
     [
@@ -187,7 +187,7 @@ describe('";" between list items and "," between statements are errors (§4, not
     [
       'struct constraint entries',
       'module' as const,
-      'fn f<S is struct { title: String; [_] is Sendable }>(s: S): ()',
+      'fn f<S: { title: String; [_]: Sendable }>(s: S): ()',
     ],
     ['mapped struct type entries', 'type' as const, '{ id: String; [F in keyof(S)]: S[F] }'],
     ['array literal', 'expression' as const, '[1; 2]'],

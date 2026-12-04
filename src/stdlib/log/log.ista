@@ -13,23 +13,23 @@ extern fn write(level: Level, message: String, fields: json.Json)
 fn debug(message: String):
   write(Level.Debug, message, _noFields())
 
-fn debug<F is Encodable>(message: String, fields: F):
+fn debug<F: Encodable>(message: String, fields: F):
   write(Level.Debug, message, json.encode(fields))
 
 fn info(message: String): write(Level.Info, message, _noFields())
 
-fn info<F is Encodable>(message: String, fields: F):
+fn info<F: Encodable>(message: String, fields: F):
   write(Level.Info, message, json.encode(fields))
 
 fn warn(message: String): write(Level.Warn, message, _noFields())
 
-fn warn<F is Encodable>(message: String, fields: F):
+fn warn<F: Encodable>(message: String, fields: F):
   write(Level.Warn, message, json.encode(fields))
 
 fn error(message: String):
   write(Level.Error, message, _noFields())
 
-fn error<F is Encodable>(message: String, fields: F):
+fn error<F: Encodable>(message: String, fields: F):
   write(Level.Error, message, json.encode(fields))
 
 # A record without fields has an empty object, so a host reads every record's fields one way.

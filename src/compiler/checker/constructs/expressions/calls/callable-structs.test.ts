@@ -95,10 +95,10 @@ fn apply<T>(self: T, x: Int) -> Int: x`;
 
 it('calls a generic value proved to be a struct by its bound', async () => {
   const main = `struct Box { n: Int }
-fn op_call<T is struct { n: Int }>(value: T) -> Int: value.n
-fn use<T is struct { n: Int }>(x: T) -> Int: x()
-fn op_call<T is struct>(value: T, n: Int) -> Int: n
-fn remainder<T is struct { n: Int }>(x: T) -> Int:
+fn op_call<T: { n: Int }>(value: T) -> Int: value.n
+fn use<T: { n: Int }>(x: T) -> Int: x()
+fn op_call<T: {}>(value: T, n: Int) -> Int: n
+fn remainder<T: { n: Int }>(x: T) -> Int:
   const struct{n, ...rest} = x
   rest(n)
 live async fn main() -> Bool: use(Box{5}) == 5 and remainder(Box{7}) == 7`;

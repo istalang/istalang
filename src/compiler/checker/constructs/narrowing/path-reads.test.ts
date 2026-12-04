@@ -41,7 +41,7 @@ describe('a part narrows where a test on it holds', () => {
     const declarations = [
       'struct A:\n  v: Int?',
       'struct B:\n  w: String\n  v: Int?',
-      'fn g<S is struct { v: Int? }>(s: S) -> Int:\n  if s.v != none: s.v + 1 else: 0',
+      'fn g<S: { v: Int? }>(s: S) -> Int:\n  if s.v != none: s.v + 1 else: 0',
     ].join('\n');
     expect(
       await gives('`${g(A{v: 1})} ${g(B{w: "w", v: 2})} ${g(B{w: "w", v: none})}`', declarations),
@@ -121,7 +121,7 @@ describe('a part narrows nothing where it may change between the test and the us
     ],
     [
       'a trait’s required field, which a getter may meet',
-      'trait HasV:\n  v: Int?\nfn f<S is HasV>(s: S) -> Int:\n  if s.v != none: s.v + 1 else: 0',
+      'trait HasV:\n  v: Int?\nfn f<S: HasV>(s: S) -> Int:\n  if s.v != none: s.v + 1 else: 0',
     ],
     ['a reference parameter', 'fn f(b: &Box) -> Int:\n  if b.v != none: b.v + 1 else: 0'],
     ['an index', 'fn f(xs: Array<Int?>) -> Int:\n  if xs[0] != none: xs[0] + 1 else: 0'],
@@ -151,7 +151,7 @@ describe('a part narrows nothing where it may change between the test and the us
       'struct Stored:\n  v: Int?',
       'struct Calc:\n  seed: Int',
       'fn get v(self: Calc) -> Int?:\n  none',
-      'fn useV<S is HasV>(s: S) -> Int:\n  if s.v != none: (s.v ?? 0) + 1 else: 0',
+      'fn useV<S: HasV>(s: S) -> Int:\n  if s.v != none: (s.v ?? 0) + 1 else: 0',
     ].join('\n');
     expect(await gives('`${useV(Stored{v: 1})} ${useV(Calc{seed: 1})}`', declarations)).toBe('2 0');
   });

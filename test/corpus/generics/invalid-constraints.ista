@@ -9,9 +9,9 @@ trait Monoid:
   fn Self.zero() -> Self
   fn op_add(left: Self, right: Self) -> Self
 
-struct Envelope<T is Sendable> { value: T }
+struct Envelope<T: Sendable> { value: T }
 
-fn sum2<T is Monoid>(a: T, b: T) -> T: T.zero() + a + b
+fn sum2<T: Monoid>(a: T, b: T) -> T: T.zero() + a + b
 
 ista fn open(envelope: Envelope<Slot<Int>>) -> Int: 1
 

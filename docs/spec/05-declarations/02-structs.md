@@ -75,14 +75,14 @@ A `struct{…}` literal takes its type from context: the expected type where the
 
 ```ista
 struct Settings { retries: Int, region: String }
-struct Entry<S is struct, K in keyof(S)> { key: K, value: S[K] }
-type AnyEntry<S is struct> = { [K in keyof(S)]: Entry<S, K> }[keyof(S)]
+struct Entry<S: {}, K in keyof(S)> { key: K, value: S[K] }
+type AnyEntry<S: {}> = { [K in keyof(S)]: Entry<S, K> }[keyof(S)]
 # AnyEntry<Settings> is Entry<Settings, "retries"> | Entry<Settings, "region">
 
 trait Applies<S>:
     fn apply(self: Self, target: &S)
 
-fn apply<S is struct, K in keyof(S)>(self: Entry<S, K>, target: &S):
+fn apply<S: {}, K in keyof(S)>(self: Entry<S, K>, target: &S):
     target[self.key] = self.value           # one key per instantiation
 
 fn moved() -> Settings:

@@ -158,7 +158,7 @@ describe('requirement calls whose witnesses only an instantiation names', () => 
       ...bad,
       'struct Envelope:',
       '  f: Node',
-      'fn actField<S is struct { f is Bad }>(s: S, other: Node):',
+      'fn actField<S: { f: Bad }>(s: S, other: Node):',
       '  s.f.tie(other)',
       'ista fn subject():',
       '  const n = new Node{lease: new Lease{n: 1}}',
@@ -171,10 +171,10 @@ describe('requirement calls whose witnesses only an instantiation names', () => 
     const source = program(
       ...bad,
       'trait HasData:',
-      '  type Data is Bad',
+      '  type Data: Bad',
       'struct Source:',
       '  type Data = Node',
-      'fn actAssoc<T is HasData>(x: T.Data, other: Node):',
+      'fn actAssoc<T: HasData>(x: T.Data, other: Node):',
       '  x.tie(other)',
       'ista fn subject():',
       '  const n = new Node{lease: new Lease{n: 1}}',
@@ -186,7 +186,7 @@ describe('requirement calls whose witnesses only an instantiation names', () => 
   it('finds a call on a union holding a type parameter, its known member at once', () => {
     const source = program(
       ...bad,
-      'fn actUnion<T is Bad>(x: Node | T, other: Node):',
+      'fn actUnion<T: Bad>(x: Node | T, other: Node):',
       '  x.tie(other)',
       'ista fn subject():',
       '  const n = new Node{lease: new Lease{n: 1}}',
@@ -198,7 +198,7 @@ describe('requirement calls whose witnesses only an instantiation names', () => 
   it('finds a generic call whose type argument is a union meeting the trait member by member', () => {
     const source = program(
       ...bad,
-      'fn act<T is Bad>(x: T, other: Node):',
+      'fn act<T: Bad>(x: T, other: Node):',
       '  x.tie(other)',
       'ista fn subject():',
       '  const n = new Node{lease: new Lease{n: 1}}',
@@ -211,7 +211,7 @@ describe('requirement calls whose witnesses only an instantiation names', () => 
   it('finds a generic value put into an any where the call makes it a union', () => {
     const source = program(
       ...bad,
-      'fn erase<T is Bad>(x: T) -> any(Bad):',
+      'fn erase<T: Bad>(x: T) -> any(Bad):',
       '  x',
       'ista fn subject():',
       '  const n = new Node{lease: new Lease{n: 1}}',
@@ -279,7 +279,7 @@ describe("a getter meeting a trait's field (§8.2), read where nobody names it",
     'fn get stored<T>(self: Pair<T>) -> Int:',
     '  self.box->value = self.item',
     '  1',
-    'fn readStored<P is Stores>(p: P) -> Int: p.stored',
+    'fn readStored<P: Stores>(p: P) -> Int: p.stored',
     'ista fn subject():',
     '  const b = new Box<Node>{lease: new Lease{n: 1}}',
     '  const p = Pair{box: b, item: new Node{box: b}}',

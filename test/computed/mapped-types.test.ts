@@ -19,14 +19,14 @@ const schemaDecls = [
   '  value: T?',
   '  type Data = T',
   'fn validate<T>(self: Field<T>, data: T) -> Array<String>: []',
-  'struct Repeat<Row is FormNode>:',
+  'struct Repeat<Row: FormNode>:',
   '  row: Row',
   '  type Data = Array<Row.Data>',
-  'fn validate<R is FormNode>(self: Repeat<R>, data: Array<R.Data>) -> Array<String>: []',
-  'struct Group<S is struct { [_] is FormNode }>:',
+  'fn validate<R: FormNode>(self: Repeat<R>, data: Array<R.Data>) -> Array<String>: []',
+  'struct Group<S: { [_]: FormNode }>:',
   '  fields: S',
   '  type Data = { [F in keyof(S)]: S[F].Data }',
-  'fn validate<S is struct { [_] is FormNode }>(self: Group<S>, data: Group<S>.Data) -> Array<String>: []',
+  'fn validate<S: { [_]: FormNode }>(self: Group<S>, data: Group<S>.Data) -> Array<String>: []',
   'struct OrderForm:',
   '  country: Field<String>',
   '  items: Repeat<Group<{ sku: Field<String>, qty: Field<Int> }>>',
@@ -59,7 +59,7 @@ describe('mapped struct types (§3)', () => {
       'struct WithTitle { title: String, count: Field<Int>, active: Field<Bool> }',
       // `title` in WithTitle is a plain String (not a FormNode), but naming `title: String` in the
       // braces skips `title` in `[F in keyof(S)]: S[F].Data`!
-      'type MappedWithTitle<S is struct { title: String, [_] is FormNode }> = {',
+      'type MappedWithTitle<S: { title: String, [_]: FormNode }> = {',
       '  id: Int,',
       '  [F in keyof(S)]: S[F].Data,',
       '  title: String',
@@ -77,7 +77,7 @@ describe('mapped struct types (§3)', () => {
   it('provides `K` as the field’s literal type and `S[F]` as the field’s type inside `T`', () => {
     const decls = [
       'struct Settings { retries: Int, region: String }',
-      'type Tagged<S is struct> = { [F in keyof(S)]: (F, S[F]) }',
+      'type Tagged<S: {}> = { [F in keyof(S)]: (F, S[F]) }',
     ];
     expect(
       compareWrittenTypes(
@@ -125,20 +125,20 @@ describe('mapped struct types (§3)', () => {
     expect(
       codesOf(
         ...schemaDecls,
-        'type Bad7<S is struct { title: String, [_] is FormNode }> = { [F in keyof(S)]: S[F].Data }',
+        'type Bad7<S: { title: String, [_]: FormNode }> = { [F in keyof(S)]: S[F].Data }',
       ).length,
     ).toBeGreaterThan(0);
   });
 
   it('keeps the keys a mapped entry ranges over through substitution, so a generic mapped type checks writes by key', () => {
     const copy = [
-      'type Copy<S is struct> = { [F in keyof(S)]: S[F] }',
-      'type Labels<S is struct> = { [F in keyof(S)]: Entry<S, F> }',
-      'struct Entry<S is struct, K in keyof(S)> { key: K }',
+      'type Copy<S: {}> = { [F in keyof(S)]: S[F] }',
+      'type Labels<S: {}> = { [F in keyof(S)]: Entry<S, F> }',
+      'struct Entry<S: {}, K in keyof(S)> { key: K }',
     ];
     const generic = (body: string, type = 'Copy<T>') => [
       ...copy,
-      `fn g<T is struct { a: Int, [_]: String }>(x: ${type}, k: keyof(T)) -> ${type}:`,
+      `fn g<T: { a: exactly Int, [_]: exactly String }>(x: ${type}, k: keyof(T)) -> ${type}:`,
       '  let y = x',
       `  ${body}`,
       '  y',

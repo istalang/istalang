@@ -171,8 +171,8 @@ describe('a getter is never stored', () => {
       person,
       'trait HasFull:',
       '  full: String',
-      'fn named<S is struct { full: String }>(s: S) -> String: s.full',
-      'fn titled<T is HasFull>(t: T) -> String: t.full',
+      'fn named<S: { full: String }>(s: S) -> String: s.full',
+      'fn titled<T: HasFull>(t: T) -> String: t.full',
     ].join('\n');
     expect(reportedIn(declarations, `_ = named(${ada})\n_ = titled(${ada})`).codes).toEqual([
       checkerDiagnostics.unmetCondition.code,
@@ -240,7 +240,7 @@ describe('a getter whose constraints a receiver fails', () => {
     const declarations = [
       'struct Box<T>:\n  item: T',
       'struct Plain:\n  n: Int',
-      'fn get label<T is Stringable>(self: Box<T>) -> String: self.item.toString()',
+      'fn get label<T: Stringable>(self: Box<T>) -> String: self.item.toString()',
     ].join('\n\n');
     const box = 'Box{item: Plain{n: 1}}';
     const read = reportedIn(declarations, `_ = ${box}.label`).codes;
@@ -251,7 +251,7 @@ describe('a getter whose constraints a receiver fails', () => {
   it("is no member of the receiver's type, beside its field or method of the name", async () => {
     const declarations = [
       'trait Named:\n  fn named(self: Self) -> String',
-      'fn get label<T is Named>(self: T) -> String: self.named()',
+      'fn get label<T: Named>(self: T) -> String: self.named()',
       'struct Plain:\n  label: String',
       'struct Other:\n  n: Int',
       'fn label(self: Other) -> String: "other"',
@@ -263,7 +263,7 @@ describe('a getter whose constraints a receiver fails', () => {
   it('leaves a read explained otherwise to its own report: behind a handle, inside an optional, a method', () => {
     const declarations = [
       'trait Named:\n  fn named(self: Self) -> String',
-      'fn get label<T is Named>(self: T) -> String: self.named()',
+      'fn get label<T: Named>(self: T) -> String: self.named()',
       'struct Plain:\n  label: String',
       'shared struct Lease:\n  label: String',
       'struct Other:\n  n: Int',

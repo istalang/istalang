@@ -328,7 +328,7 @@ describe('an annotation the parser rejected', () => {
     ['in a block', 'fn f():\n  @Nope\n'],
     ['among match cases', 'fn f(n: Int) -> Int:\n  match n:\n    @Nope\n    case _: 1\n'],
     ['among an indented value entries', 'const xs: Array<Int> =\n  @Nope\n  - 1\n'],
-    ['among a struct constraint entries', 'fn f<S is struct { @Nope a: Int }>(s: S): ()\n'],
+    ['among a struct constraint entries', 'fn f<S: { @Nope a: Int }>(s: S): ()\n'],
     ['among type match cases', 'type Out<T> = match T:\n  @Nope\n  case _: Int\n'],
     ['as a type case body', 'type Out<T> = match T:\n  case Int:\n    @Nope\n  case _: Int\n'],
     ['in an extern struct body', 'extern struct Handle:\n  @Nope\n'],

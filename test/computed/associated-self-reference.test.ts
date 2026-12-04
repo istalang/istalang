@@ -24,10 +24,10 @@ function model(body: readonly string[]): readonly string[] {
     'struct Field<T>:',
     '  value: T?',
     '  type Data = T',
-    'struct List<R is Node>:',
+    'struct List<R: Node>:',
     '  rows: Array<R>',
     '  type Data = Array<R.Data>',
-    'struct Group<S is struct { [_] is Node }>:',
+    'struct Group<S: { [_]: Node }>:',
     '  fields: S',
     ...body,
     'struct Category:',
@@ -39,10 +39,7 @@ function model(body: readonly string[]): readonly string[] {
 const mappedModel = model(['  type Data = { [F in keyof(S)]: S[F].Data }']);
 
 /** A generic function giving a group's `Data`, so a call infers the instantiation reaching it. */
-const dataOf = [
-  'fn dataOf<S is struct { [_] is Node }>(g: Group<S>) -> Group<S>.Data:',
-  '  panic("never")',
-];
+const dataOf = ['fn dataOf<S: { [_]: Node }>(g: Group<S>) -> Group<S>.Data:', '  panic("never")'];
 
 /** The codes checking `lines` reports, and their messages. */
 function reportedMessages(...lines: readonly string[]) {

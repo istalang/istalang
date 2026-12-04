@@ -17,13 +17,13 @@ fn area(self: Square, scale: Int, offset: Int, extra: Int = 0) -> Int:
 fn count(self: Square, ...parts: Array<Int>) -> Int:
   parts.length()
 
-fn measure<T is Shape>(shape: T) -> Int:
+fn measure<T: Shape>(shape: T) -> Int:
   shape.area(offset: 1, scale: 10)
 
-fn measureLater<T is Shape>(shape: T) -> Int:
+fn measureLater<T: Shape>(shape: T) -> Int:
   shape.area(10, offset: 5)
 
-fn counted<T is Shape>(shape: T) -> Int: shape.count(1, ...[2, 3])
+fn counted<T: Shape>(shape: T) -> Int: shape.count(1, ...[2, 3])
 
 live async fn main() -> Array<Int>:
   await runtime.run(runtime.id()) _main()

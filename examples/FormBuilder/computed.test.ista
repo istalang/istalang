@@ -29,7 +29,7 @@ fn computedSuite() -> Array<Test>: [
 ]
 
 # A computed of `graph` counting its evaluations in `runs`.
-fn counted<T is Inert>(graph: Graph, runs: Shared<Int>, eval: inert fn() -> T) -> Computed<T>:
+fn counted<T: Inert>(graph: Graph, runs: Shared<Int>, eval: inert fn() -> T) -> Computed<T>:
   graph.computed(fn(): { runs->value += 1; eval() })
 
 fn onceAView():

@@ -93,9 +93,9 @@ describe('every bracketed list kind separated by line breaks (§6)', () => {
       'module' as const,
       lines(
         'struct R<',
-        '  A is struct {',
+        '  A: {',
         '    title: String',
-        '    [_] is Sendable',
+        '    [_]: Sendable',
         '  }',
         '  B = Int',
         '> {',
@@ -119,7 +119,7 @@ describe('every bracketed list kind separated by line breaks (§6)', () => {
         '}',
       ),
       lines(
-        'struct R<A is struct { title: String, [_] is Sendable }, B = Int> { id: A, value: B = 1, type Out = A }',
+        'struct R<A: { title: String, [_]: Sendable }, B = Int> { id: A, value: B = 1, type Out = A }',
         'enum Color { Red, RGB(r: Int, g: Int) }',
         'trait Shape { fn area(self: Self, scale: Float = 1.0) -> Float, type Unit }',
       ),

@@ -176,7 +176,7 @@ it.each([
   const declarations = `struct Box { _n: Int, tag: Int }
 struct Row:
   type Key = keyof(Box)
-struct RowOf<S is struct>:
+struct RowOf<S: {}>:
   type Key = keyof(S)
 type Nested = keyof(Box) | Array<Nested>
 type Selected<T> = match T:
@@ -186,7 +186,7 @@ struct SelectedRow<T>:
   type Key = match T:
     case Int: keyof(Box)
     case _: String
-type KeysWithNamedConstraint<S is struct { _n: Int }> = keyof(S)
+type KeysWithNamedConstraint<S: { _n: Int }> = keyof(S)
 type MaybeKey<T> = T | Int`;
   expect(
     reported(
@@ -300,7 +300,7 @@ it.each([
   const foreign = 'struct Box { _n: Int = 1, tag: Int = 2 }';
   const source = `import Box from '/pkg/lib'
 type Maybe<T> = T | Int
-fn pick<S is struct, K in keyof(S)>(b: S, k: ${parameter}) -> Int: 0
+fn pick<S: {}, K in keyof(S)>(b: S, k: ${parameter}) -> Int: 0
 fn f() -> Int: pick(Box{}, ${argument})`;
   expect(reported(source, { lib: foreign }).codes).toEqual([5031]);
 });
@@ -326,7 +326,7 @@ fn f(x: keyof(A) | Int, y: keyof(B)): ()`);
 
 it('keeps a member bound when its owner and its literal are substituted in separate steps', () => {
   const { checker, module, first } = checkedMain(`struct Box { name: Int }
-fn f<S is struct, K in keyof(S)>(k: K?, b: Box): ()`);
+fn f<S: {}, K in keyof(S)>(k: K?, b: Box): ()`);
   const declaration = first('FunctionDeclaration');
   if (declaration === undefined) {
     throw new Error('Missing function.');

@@ -24,7 +24,7 @@ describe('a witness of a kind', () => {
       codesOf(
         ...socket,
         'trait Acts { fn act(self: Self) }',
-        'fn via<T is Acts>(x: T): x.act()',
+        'fn via<T: Acts>(x: T): x.act()',
         'live fn main(s: Socket): via(s)',
       ),
     ).toEqual([]);
@@ -32,7 +32,7 @@ describe('a witness of a kind', () => {
       codesOf(
         ...socket,
         'trait IstaActs { ista fn act(self: Self) }',
-        'ista fn via<T is IstaActs>(x: T): x.act()',
+        'ista fn via<T: IstaActs>(x: T): x.act()',
         'live fn main(s: Socket): via(s)',
       ),
     ).toContain(unmet);
@@ -44,7 +44,7 @@ describe('a witness of a kind', () => {
         "import Inbox from '/std/inbox'",
         'ista fn act(self: Inbox<Int>): ()',
         'trait LiveActs { live fn act(self: Self) }',
-        'live fn via<T is LiveActs>(x: T): x.act()',
+        'live fn via<T: LiveActs>(x: T): x.act()',
         'ista fn main(i: Inbox<Int>): via(i)',
       ),
     ).toContain(unmet);
@@ -56,7 +56,7 @@ describe('a witness of a kind', () => {
         'struct R { n: Int }',
         'trait Runner { fn run(self: Self) -> Int }',
         witness,
-        'fn via<T is Runner>(x: T) -> Int: x.run()',
+        'fn via<T: Runner>(x: T) -> Int: x.run()',
         'ista fn main() -> Int: via(R{n: 1})',
       );
     expect(runner('K fn run<K in Persistence = "live">(self: R) -> Int: 1')).toContain(unmet);
@@ -72,12 +72,12 @@ describe('a witness of a kind', () => {
         'struct Plain { n: Int }',
         'fn Plain.default() -> Plain: Plain{n: 0}',
         'struct Phantom<T> { tag: Int }',
-        'fn Phantom.default<T is Default>() -> Phantom<T>:',
+        'fn Phantom.default<T: Default>() -> Phantom<T>:',
         '  _ = T.default()',
         '  Phantom<T>{tag: 0}',
-        'trait HasItem { type Item is Default }',
+        'trait HasItem { type Item: Default }',
         `struct Impl { n: Int = 0, type Item = Phantom<${argument}> }`,
-        'fn trigger<X is HasItem>() -> Int:',
+        'fn trigger<X: HasItem>() -> Int:',
         '  _ = X.Item.default()',
         '  0',
         'ista fn main() -> Int: trigger<Impl>()',

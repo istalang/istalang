@@ -339,7 +339,7 @@ describe('comparison and membership resolution', () => {
   const unmetConstraint = [
     'struct P { x: Int }',
     'struct Wrap<T> { inner: T }',
-    'fn op_compare<T is Comparable>(a: Wrap<T>, b: Wrap<T>) -> Int: op_compare(a.inner, b.inner)',
+    'fn op_compare<T: Comparable>(a: Wrap<T>, b: Wrap<T>) -> Int: op_compare(a.inner, b.inner)',
     'struct Envelope { item: Wrap<P> }',
     'fn f(w: Wrap<P>, h: Envelope) -> Bool:',
   ];

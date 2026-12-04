@@ -16,7 +16,7 @@ fn op_bitXor(left: Flags, right: Flags) -> Flags:
 
 fn op_bitNot(value: Flags) -> Flags: Flags{~value.bits}
 
-fn either<T is Bitwise>(left: T, right: T) -> T: left | right
+fn either<T: Bitwise>(left: T, right: T) -> T: left | right
 
 live async fn main() -> (Int, Int, Bool):
   await runtime.run(runtime.id()) _main()

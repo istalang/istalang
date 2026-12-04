@@ -24,34 +24,34 @@ shared struct _Dependency:
   refresh: inert fn() -> Bool # evaluates, keeps an unequal result, and says whether it kept one
 
 # A value only the driver sets, between views.
-struct Source<T is Inert> { _dep: _Dependency, _cell: Shared<T> }
+struct Source<T: Inert> { _dep: _Dependency, _cell: Shared<T> }
 
 # A computed's cell once it evaluated, so that a `none` result is a value like any other.
 struct _Evaluated<T> { value: T }
 
 # A value derived by its evaluation from what that evaluation read.
-struct Computed<T is Inert>:
+struct Computed<T: Inert>:
   _dep: _Dependency
   _cell: Shared<_Evaluated<T>?>
 
 # What an outermost read shares with every read beneath it.
 struct _View { graph: Graph, tick: Int, reader: _Dependency? }
 
-fn source<T is Inert>(self: Graph, value: T) -> Source<T>:
+fn source<T: Inert>(self: Graph, value: T) -> Source<T>:
   Source{
     _dep: new _Dependency{graph: self, refresh: _unchanged}
     _cell: new Shared<T>{value}
   }
 
-fn computed<T is Inert>(self: Graph, eval: inert fn() -> T) -> Computed<T>:
+fn computed<T: Inert>(self: Graph, eval: inert fn() -> T) -> Computed<T>:
   self._computed(eval, none)
 
 # A computed whose own read in its first evaluation gets `initial`, as a later one gets the value
 # before: a fold's seed.
-fn computed<T is Inert>(self: Graph, eval: inert fn() -> T, initial: T) -> Computed<T>:
+fn computed<T: Inert>(self: Graph, eval: inert fn() -> T, initial: T) -> Computed<T>:
   self._computed(eval, _Evaluated{value: initial})
 
-fn _computed<T is Inert>(self: Graph, eval: inert fn() -> T, before: _Evaluated<T>?) -> Computed<T>:
+fn _computed<T: Inert>(self: Graph, eval: inert fn() -> T, before: _Evaluated<T>?) -> Computed<T>:
   const cell = new Shared<_Evaluated<T>?>{value: before}
   fn refresh() -> Bool:
     const next = _Evaluated{value: eval()}
@@ -65,16 +65,16 @@ fn _computed<T is Inert>(self: Graph, eval: inert fn() -> T, before: _Evaluated<
   }
 
 # Sets the source between views; only a different value counts as a change.
-fn set<T is Inert>(self: Source<T>, value: T):
+fn set<T: Inert>(self: Source<T>, value: T):
   if self._cell->value != value:
     self._cell->value = value
     self._dep->changed = self._dep->graph._tick()
 
-fn read<T is Inert>(self: Source<T>) -> T:
+fn read<T: Inert>(self: Source<T>) -> T:
   _track(self._dep)
   self._cell->value
 
-fn read<T is Inert>(self: Computed<T>) -> T:
+fn read<T: Inert>(self: Computed<T>) -> T:
   _track(self._dep)
   match self._cell->value:
     case None:

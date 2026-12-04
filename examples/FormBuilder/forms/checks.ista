@@ -64,7 +64,7 @@ fn format(f: Format) -> Check<String>:
       }
   }
 
-fn min<T is Comparable & Inert>(n: inert fn() -> T) -> Check<T>:
+fn min<T: Comparable & Inert>(n: inert fn() -> T) -> Check<T>:
   fn v: {
     match v:
       case None: none
@@ -72,7 +72,7 @@ fn min<T is Comparable & Inert>(n: inert fn() -> T) -> Check<T>:
         if val < n(): "Too small" else: none
   }
 
-fn max<T is Comparable & Inert>(n: inert fn() -> T) -> Check<T>:
+fn max<T: Comparable & Inert>(n: inert fn() -> T) -> Check<T>:
   fn v: {
     match v:
       case None: none
@@ -139,7 +139,7 @@ fn t(
     }
 
 # Formats an optional or concrete value for message templates (${…}), where Seen values are T?.
-fn text<T is Stringable>(v: T?) -> String:
+fn text<T: Stringable>(v: T?) -> String:
   match v:
     case None: ""
     case x: String(x)

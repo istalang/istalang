@@ -10,7 +10,7 @@ import assert, assertEq, expectPanic, group, Suite, Test, test from '/std/testin
 # 2026-10-25T12:00:00.000Z
 const noon = Time{value: 1_792_929_600_000}
 
-fn parsed<T is Parsable>(text: String) -> T:
+fn parsed<T: Parsable>(text: String) -> T:
   match T.parse(text):
     case Ok(value): value
     case Err(error): panic(error.message)

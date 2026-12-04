@@ -67,7 +67,11 @@ export function entryOf(shape: Shape, field: string): Condition | undefined {
  * more.
  */
 export function isMistaken(shape: Shape): boolean {
-  return shape.others !== undefined && guaranteedBy(shape.others).exactly?.kind === 'error';
+  if (shape.others === undefined) {
+    return false;
+  }
+  const { exactly, within } = guaranteedBy(shape.others);
+  return (exactly ?? within)?.kind === 'error';
 }
 
 /**

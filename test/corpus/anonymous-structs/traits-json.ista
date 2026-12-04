@@ -19,7 +19,7 @@ trait Area { fn area(self: Self) -> Int }
 
 fn area(self: Point) -> Int: self.x * self.y
 
-fn show<T is Area>(v: T) -> Int: v.area()
+fn show<T: Area>(v: T) -> Int: v.area()
 
 fn second(p: Pair<Int, String>) -> String: p.second
 

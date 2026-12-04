@@ -1,7 +1,7 @@
 /**
  * Type `match` (§3.17, docs/proposals/4-computed-types.md §4): in aliases and associated types,
  * tuple subjects, `infer` (repeated and constrained), exact matching with the literal-to-base
- * exception, `case struct` vs `case { … }`, union distribution and `Never`, generic reduction vs
+ * exception, `case { … }` vs `case exactly { … }`, union distribution and `Never`, generic reduction vs
  * opaqueness, finite recursive type `match` (`DataOf<Tree>`), and endless reductions
  * (`W<T> -> W<Array<T>>`), judged by the expansion graph (pre-P4 debt #1).
  */
@@ -19,14 +19,14 @@ const schemaDecls = [
   '  value: T?',
   '  type Data = T',
   'fn validate<T>(self: Field<T>, data: T) -> Array<String>: []',
-  'struct Repeat<Row is FormNode>:',
+  'struct Repeat<Row: FormNode>:',
   '  row: Row',
   '  type Data = Array<Row.Data>',
-  'fn validate<R is FormNode>(self: Repeat<R>, data: Array<R.Data>) -> Array<String>: []',
-  'struct Group<S is struct { [_] is FormNode }>:',
+  'fn validate<R: FormNode>(self: Repeat<R>, data: Array<R.Data>) -> Array<String>: []',
+  'struct Group<S: { [_]: FormNode }>:',
   '  fields: S',
   '  type Data = { [F in keyof(S)]: S[F].Data }',
-  'fn validate<S is struct { [_] is FormNode }>(self: Group<S>, data: Group<S>.Data) -> Array<String>: []',
+  'fn validate<S: { [_]: FormNode }>(self: Group<S>, data: Group<S>.Data) -> Array<String>: []',
   'struct OrderForm:',
   '  country: Field<String>',
   '  items: Repeat<Group<{ sku: Field<String>, qty: Field<Int> }>>',
@@ -39,7 +39,7 @@ describe('type `match` (§4 and pre-P4 debt #1)', () => {
     '  case Field<infer T>: T',
     '  case Repeat<infer R>: Array<DataOf<R>>',
     '  case Group<infer S>: DataOf<S>',
-    '  case struct: { [F in keyof(D)]: DataOf<D[F]> }',
+    '  case {}: { [F in keyof(D)]: DataOf<D[F]> }',
   ];
 
   it('computes `DataOf<OrderForm>` identically to `Group<OrderForm>.Data`, and works in associated types too', () => {
@@ -59,7 +59,7 @@ describe('type `match` (§4 and pre-P4 debt #1)', () => {
     expect(compareWrittenTypes('Wrapper<String>.Out', 'String', decls)).toEqual(sameComputedType);
   });
 
-  it('matches tuple subjects `match (A, B):`, repeated `infer T`, and constrained `infer T is C`', () => {
+  it('matches tuple subjects `match (A, B):`, repeated `infer T`, and constrained `infer T extends C`', () => {
     const decls = [
       'struct Pair<A, B> { first: A, second: B }',
       'struct Box<T> { value: T }',
@@ -67,7 +67,7 @@ describe('type `match` (§4 and pre-P4 debt #1)', () => {
       '  case Pair<infer T, T>: Array<T>',
       '  case Pair<infer A, infer B>: (A, B)',
       'type SendablePayload<B> = match B:',
-      '  case Box<infer T is Sendable>: T',
+      '  case Box<infer T extends Sendable>: T',
       '  case _: None',
       'type ZipPair<A, B> = match (A, B):',
       '  case (Field<infer X>, Field<infer Y>): (X, Y)',
@@ -91,15 +91,15 @@ describe('type `match` (§4 and pre-P4 debt #1)', () => {
     ).toEqual(sameComputedType);
   });
 
-  it('matches `case struct { … }:` openly (extracting `infer`), while `case { … }:` matches the exact shape only', () => {
+  it('matches `case { … }:` openly (extracting `infer`), while `case exactly { … }:` matches the exact shape only', () => {
     const decls = [
       'struct NominalId { id: Int, extra: String }',
       'type IdOf<T> = match T:',
-      '  case struct { id: infer K }: K',
+      '  case { id: infer K }: K',
       '  case _: None',
       'type ExactShape<T> = match T:',
-      '  case { id: Int }: "exact"',
-      '  case struct { id: Int }: "open-struct"',
+      '  case exactly { id: Int }: "exact"',
+      '  case { id: Int }: "open-struct"',
       '  case _: "other"',
     ];
     expect(compareWrittenTypes('IdOf<NominalId>', 'Int', decls)).toEqual(sameComputedType);
@@ -186,7 +186,7 @@ describe('type `match` (§4 and pre-P4 debt #1)', () => {
       'type TreeOf<D> = match D:',
       '  case Field<infer T>: T',
       '  case Many<infer R>: Array<TreeOf<R>>',
-      '  case struct: { [F in keyof(D)]: TreeOf<D[F]> }',
+      '  case {}: { [F in keyof(D)]: TreeOf<D[F]> }',
       'struct Tree:',
       '  label: Field<String>',
       '  children: Many<Tree>',

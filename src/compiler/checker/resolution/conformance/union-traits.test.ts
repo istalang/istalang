@@ -22,7 +22,7 @@ const named = [
   'struct Fax { line: Int }',
   'fn name(self: Email) -> String: self.to',
   'fn name(self: Sms) -> String: self.number',
-  'fn needNamed<T is Named>(value: T) -> String: value.name()',
+  'fn needNamed<T: Named>(value: T) -> String: value.name()',
 ];
 
 /** The codes reported for `lines` after `named`. */
@@ -65,7 +65,7 @@ describe('a union meeting a trait through its members', () => {
   it("can't meet a trait that can't follow any, nor one whose codecs JSON derives", () => {
     expect(
       messagesAfterNamed(
-        'fn zero<T is Default>() -> T: T.default()',
+        'fn zero<T: Default>() -> T: T.default()',
         'fn f() -> Int | String: zero<Int | String>()',
       ),
     ).toEqual([

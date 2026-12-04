@@ -127,7 +127,7 @@ describe('proposal 8 behaviour table: kinds', () => {
         socket,
         'trait Runner { fn run(self: Self) -> Int }',
         `${witness} run(self: ${type}) -> Int: 1`,
-        'fn via<T is Runner>(x: T) -> Int: x.run()',
+        'fn via<T: Runner>(x: T) -> Int: x.run()',
       );
     expect(codesOf(lines(runner('Int', 'ista fn'), 'ista fn main() -> Int: via(1)'))).not.toEqual(
       [],

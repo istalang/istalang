@@ -8,9 +8,9 @@ import { reported } from '../../../check.test-kit.ts';
 import { checkProgram } from '../../../check.ts';
 
 it('calls a user module’s original function with the written labels, target defaults and concrete witnesses', async () => {
-  const library = `fn _join<T is Stringable>(first: T, second: T = first) -> String:
+  const library = `fn _join<T: Stringable>(first: T, second: T = first) -> String:
   first.toString() + second.toString()
-@AliasFor{"_join"} fn pair<U is Stringable>(left: U, right: U) -> String`;
+@AliasFor{"_join"} fn pair<U: Stringable>(left: U, right: U) -> String`;
   const main = `import pair from '/pkg/library'
 live async fn main() -> Bool:
   const f: fn(Int) -> String = pair

@@ -147,8 +147,10 @@ interface ArgumentPart {
 }
 
 function caseReading(own: ReadonlySet<OpenKey>, subject: Type, pattern: Condition): CaseReading {
-  const { exactly } = guaranteedBy(pattern);
-  const rebuilt = exactly === undefined ? [] : matchedParts(exactly, subject);
+  // `within` binds its variables by form as `exactly` does (resolution/meets/relations.ts).
+  const { exactly, within } = guaranteedBy(pattern);
+  const written = exactly ?? within;
+  const rebuilt = written === undefined ? [] : matchedParts(written, subject);
   const ownIn = (type: Type) =>
     openKeysIn(type).filter((each): each is TypeBinder => own.has(each));
   const sources = new Map<OpenKey, readonly TypeBinder[]>(

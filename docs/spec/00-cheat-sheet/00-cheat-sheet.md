@@ -56,7 +56,7 @@ struct Pair<A, B>:
 struct Req { id: Int, value: String }
 struct Retry { times: Int = 3, backoff = times * 2 }   # defaults, each seeing the fields before it
 struct Field<T> { value: T?, type Data = T }            # associated type: Field<Int>.Data is Int
-type Data<S is struct> = { [F in keyof(S)]: S[F]? }       # mapped struct type, a field per key
+type Data<S: {}> = { [F in keyof(S)]: S[F]? }       # mapped struct type, a field per key
 type Keys = keyof(Req)                                    # "id" | "value"; Req["id"] is Int; r[k] reads one
 type DataOf<D> = match D:                                # type match: its first case matching D
     case Field<infer T>: T
@@ -100,9 +100,9 @@ g(&value)    Float(3)    a[1..3]    m["a"] = 2         # reference, conversion, 
 
 trait Addable<T = Self>:
     fn op_add(left: T, right: T) -> T
-fn sum<T is Addable & Monoid>(xs: Array<T>) -> T: ...
+fn sum<T: Addable & Monoid>(xs: Array<T>) -> T: ...
 fn label<S in Status>(s: S) -> String: ...            # S stands for one member of Status
-fn title<S is struct { title: String, [_] is Stringable }>(s: S): ...  # struct constraint
+fn title<S: { title: String, [_]: Stringable }>(s: S): ...  # struct constraint
 fn notifyAll(notifiers: Array<any(Notifier)>): ...     # values of any type meeting the trait
 ```
 

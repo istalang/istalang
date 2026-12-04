@@ -92,7 +92,7 @@ function sourceOf(program: readonly Generated[]): string {
     'ista fn dispose(self: IstaResource): ()',
     'ista fn IstaResource.default() -> IstaResource: new IstaResource{n: 1}',
     'fn unitPair() -> (Int, None): (1, none)',
-    'fn createAndDrop<T is Default>() -> Int: { const x = T.default(); 0 }',
+    'fn createAndDrop<T: Default>() -> Int: { const x = T.default(); 0 }',
     ...program.flatMap(({ mark, handles, calls }, index) => [
       `${head[mark]} f${index}():`,
       ...handles.map((value) => `  { ${written[value].trim()}; () }`),
@@ -161,7 +161,7 @@ describe('the data rule over generated programs', () => {
           'shared struct LiveResource { n: Int }',
           'live fn dispose(self: LiveResource): ()',
           'live fn LiveResource.default() -> LiveResource: new LiveResource{n: 42}',
-          'fn createAndDrop<T is Default>() -> Int: { const x = T.default(); 0 }',
+          'fn createAndDrop<T: Default>() -> Int: { const x = T.default(); 0 }',
           "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: createAndDrop<LiveResource>()",
         ),
       ).codes,

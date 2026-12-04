@@ -25,31 +25,31 @@ const entries: readonly (readonly [string, Kinds])[] = [
   ['DataKind<"simple">', 'simple'],
   ['Sendable', 'simple'],
   ['Tag', 'simple'],
-  ['DataKind<"live"> & struct { j is DataKind<"live"> }', 'live'],
-  ['DataKind<"live"> & struct { j: Socket }', 'live'],
+  ['DataKind<"live"> & { j: DataKind<"live"> }', 'live'],
+  ['DataKind<"live"> & { j: Socket }', 'live'],
   // A simple field beside a live one leaves the struct live, as a concrete struct holding both is.
-  ['DataKind<"live"> & struct { j: Socket, n: Int }', 'live'],
-  ['DataKind<"live" | "simple"> & struct { j is DataKind<"live" | "simple"> }', 'live or simple'],
+  ['DataKind<"live"> & { j: Socket, n: Int }', 'live'],
+  ['DataKind<"live" | "simple"> & { j: DataKind<"live" | "simple"> }', 'live or simple'],
   // A struct with no field but those the constraint names meets the entry with simple data.
-  ['DataKind<"live" | "simple"> & struct { [_] is DataKind<"live"> }', 'live or simple'],
+  ['DataKind<"live" | "simple"> & { [_]: DataKind<"live"> }', 'live or simple'],
   // An open struct constraint narrows no kind a written DataKind says: its unnamed fields may
   // hold any.
-  ['DataKind<"live"> & struct { n: Int }', 'live'],
-  ['DataKind<"live" | "simple"> & struct { n: Int }', 'live or simple'],
+  ['DataKind<"live"> & { n: Int }', 'live'],
+  ['DataKind<"live" | "simple"> & { n: Int }', 'live or simple'],
   // A struct constraint implies the kinds its fields' entries say, as a written DataKind would.
-  ['struct { j is DataKind<"live"> }', 'live'],
-  ['struct { j: Socket }', 'live'],
-  ['struct { j: Socket, n: Int }', 'live'],
-  ['struct { j is DataKind<"live" | "simple"> }', 'live or simple'],
-  ['struct { [_] is DataKind<"live"> }', 'live or simple'],
-  ['struct { j is Tag }', 'simple'],
+  ['{ j: DataKind<"live"> }', 'live'],
+  ['{ j: Socket }', 'live'],
+  ['{ j: Socket, n: Int }', 'live'],
+  ['{ j: DataKind<"live" | "simple"> }', 'live or simple'],
+  ['{ [_]: DataKind<"live"> }', 'live or simple'],
+  ['{ j: Tag }', 'simple'],
 ];
 
 /** The declarations every source here holds: a live host type, and a trait saying no kind. */
 const declarations = [socket, 'trait Tag {}'];
 
-/** `S is struct { k is <entry> }`. */
-const bounded = (entry: string) => `S is struct { k is ${entry} }`;
+/** `S: { k: <entry> }`. */
+const bounded = (entry: string) => `S: { k: ${entry} }`;
 
 /** Whether unmarked code holding `s.k` is refused for holding live data. */
 function heldAsLive(entry: string): boolean {
@@ -66,7 +66,7 @@ function heldAsLive(entry: string): boolean {
 function meets(entry: string, marks: string): boolean {
   const source = [
     ...declarations,
-    `fn needs<T is DataKind<${marks}>>(t: T) -> Int: 1`,
+    `fn needs<T: DataKind<${marks}>>(t: T) -> Int: 1`,
     `live fn f<${bounded(entry)}>(s: S) -> Int: needs(s.k)`,
   ];
   return codesOf(...source).length === 0;
@@ -104,11 +104,11 @@ describe('a struct constraint entry where nothing written implies a kind', () =>
 
   it('is simple, refusing a field holding live data', () => {
     expect(callingWith('Tag', 'Socket')).toEqual([codes.unmetCondition.code]);
-    expect(callingWith('struct { j is Tag }', 'Inner')).toEqual([codes.unmetCondition.code]);
+    expect(callingWith('{ j: Tag }', 'Inner')).toEqual([codes.unmetCondition.code]);
   });
 
   it('takes the kind its own struct constraint implies, met by a field holding it', () => {
-    expect(callingWith('struct { j: Socket }', 'Inner')).toEqual([codes.unmarkedHolds.code]);
+    expect(callingWith('{ j: Socket }', 'Inner')).toEqual([codes.unmarkedHolds.code]);
   });
 
   it('is met by a field of simple data, and widened by a written DataKind', () => {
@@ -136,7 +136,7 @@ describe('a struct constraint leaving fields unnamed', () => {
 
   // The kinds the constraint implies bound every field, so `Y` fails it (5134): accepting it
   // would let unmarked `f` hold a live value (§9.1).
-  it.each(['struct { n: Int }', 'struct', 'struct { n is Tag }'])(
+  it.each(['{ n: Int }', '{}', '{ n: Tag }'])(
     'holds them to the kinds it implies: %s refuses a struct holding live data in one',
     (entry) => {
       expect(callingWith(entry)).toEqual([codes.unmetCondition.code]);

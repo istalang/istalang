@@ -148,7 +148,7 @@ describe('a struct comprehension', () => {
   it('builds a mapped struct type over a constrained type parameter, generically', async () => {
     const declarations = [
       ...formDeclarations,
-      'fn current<S is struct { [_]: Field<Int> }>(s: S) -> { [F in keyof(S)]: S[F].Data? }:',
+      'fn current<S: { [_]: exactly Field<Int> }>(s: S) -> { [F in keyof(S)]: S[F].Data? }:',
       '  struct{for field, node in ...s: [field]: node.value}',
     ];
     const lines = [
@@ -162,16 +162,16 @@ describe('a struct comprehension', () => {
     const lines = [
       'struct Defaults { retries: Int, region: String }',
       'struct Other { a: Int }',
-      'fn noExpected<S is struct>(s: S):',
+      'fn noExpected<S: {}>(s: S):',
       '  const out = struct{for k, v in ...s: [k]: v}',
       '  _ = out',
       'fn twice(d: Defaults) -> Defaults:',
       '  Defaults{retries: 1, for k, v in ...d: [k]: v}',
       'fn unknown(o: Other) -> Defaults:',
       '  Defaults{for k, v in ...o: [k]: v}',
-      'fn other<S is struct>(s: S) -> { [F in keyof(S)]: S[F] }:',
+      'fn other<S: {}>(s: S) -> { [F in keyof(S)]: S[F] }:',
       '  struct{extra: 1, for k, v in ...s: [k]: v}',
-      'fn fewer<S is struct { title: String }>(s: S) -> { [F in keyof(S)]: S[F] }:',
+      'fn fewer<S: { title: String }>(s: S) -> { [F in keyof(S)]: S[F] }:',
       '  struct{for k, v in ...s: [k]: v, title: s.title}',
     ];
     expect(codesOf(...lines).toSorted()).toEqual([2032, 5013, 5013, 5014, 5014, 5015, 5015, 5167]);
@@ -199,14 +199,14 @@ describe('the commute law of a struct comprehension', () => {
         const byHand = fields.map((field) => `${field.name}: s.${field.name}`).join(', ');
         const declarations = [
           `struct Generated { ${declared} }`,
-          'fn generic<S is struct>(s: S) -> { [F in keyof(S)]: S[F] }:',
+          'fn generic<S: {}>(s: S) -> { [F in keyof(S)]: S[F] }:',
           '  struct{for k, v in ...s: [k]: v}',
           'fn concrete(s: Generated) -> Generated:',
           '  Generated{for k, v in ...s: [k]: v}',
           'fn shaped(s: Generated):',
           '  struct{for k, v in ...s: [k]: v}',
           `fn byHand(s: Generated) -> Generated: Generated{${byHand}}`,
-          'fn keys<S is struct { [_] is Stringable }>(s: S) -> String:',
+          'fn keys<S: { [_]: Stringable }>(s: S) -> String:',
           '  [for k, v in ...s: `${k}=${v}`].join(",")',
         ];
         const lines = [

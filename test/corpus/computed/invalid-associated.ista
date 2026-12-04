@@ -2,7 +2,7 @@
 # error: 4005 at 23:31
 # error: 5150 at 29:27
 # error: 5132 at 31:25
-# error: 5133 at 33:38
+# error: 5133 at 33:29
 # error: 5134 at 36:3
 # error: 5100 at 37:7
 # Invalid associated types and struct constraints (§5.2, §8.1): an associated type referring to
@@ -22,7 +22,7 @@ struct SelfAssoc { type Loop = Loop }
 
 enum VariantClash { Red, type Red = Int }
 
-fn needStruct<S is struct { [_] is FormNode }>(s: S): ()
+fn needStruct<S: { [_]: FormNode }>(s: S): ()
 
 fn inferAssoc<T>(x: Field<T>.Data) -> T: x
 
@@ -30,7 +30,7 @@ fn badObjectSafety(x: any(FormNode)): ()
 
 fn noSuch(x: Field<Int>.Missing): ()
 
-fn twoOthers<S is struct { [_]: Int, [_]: Int }>(s: S): ()
+fn twoOthers<S: { [_]: Int, [_]: Int }>(s: S): ()
 
 fn badUses():
   needStruct(123)

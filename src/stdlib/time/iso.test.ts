@@ -11,7 +11,7 @@ import { mainGives } from '../prelude/prelude.test-kit.ts';
 import { durationText, readDuration, readTime, timeText } from './iso-oracle.test-kit.ts';
 
 const declarations = `import Time, Duration from '/std/time'
-fn read<T is Parsable & Stringable>(text: String) -> String:
+fn read<T: Parsable & Stringable>(text: String) -> String:
   match T.parse(text):
     case Ok(value): "ok " + String(value)
     case Err(error): error.code + ": " + error.message`;

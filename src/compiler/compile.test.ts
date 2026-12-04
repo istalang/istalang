@@ -69,7 +69,7 @@ describe('the corpus', () => {
 
 describe('diagnostics, whatever order modules are asked in', () => {
   const lib = [
-    'struct Sealed<X is Sendable> { value: X }',
+    'struct Sealed<X: Sendable> { value: X }',
     'struct Box<T, U = Sealed<Slot<Int>>> { first: T }',
   ].join('\n');
   const main = "import Box from '/pkg/lib'\nfn first(box: Box<Int>) -> Int: box.first";

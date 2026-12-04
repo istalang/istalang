@@ -25,11 +25,11 @@ type Contact = Email | Sms
 fn over(x: Int) -> Int: x
 fn over(x: String) -> Int: x.length()
 
-fn needDefault<T is Default>() -> T: T.default()
-fn needComparable<T is Comparable>(a: T, b: T) -> Int:
+fn needDefault<T: Default>() -> T: T.default()
+fn needComparable<T: Comparable>(a: T, b: T) -> Int:
   op_compare(a, b)
 
-fn needSendable<T is Sendable>(x: T): ()
+fn needSendable<T: Sendable>(x: T): ()
 fn makeMustUse(x: Result<Int> | Int) -> Result<Int> | Int: x
 fn describeStatus<S in Status>(s: S) -> String: s
 

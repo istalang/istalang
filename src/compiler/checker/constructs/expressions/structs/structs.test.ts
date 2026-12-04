@@ -30,8 +30,7 @@ describe('a struct{…} expected as a union', () => {
 });
 
 describe('a literal of a struct with no field', () => {
-  const marker =
-    'struct Pair { a: Int, b: Int }\nstruct Marker<S is struct, K in keyof(S)> {}\nfn f():';
+  const marker = 'struct Pair { a: Int, b: Int }\nstruct Marker<S: {}, K in keyof(S)> {}\nfn f():';
   it.each([
     ['without type arguments, its type is unknown', 'Marker{}'],
     ['with them, it is the struct they give', 'Marker<Pair, "a">{}'],
@@ -43,7 +42,7 @@ describe('a literal of a struct with no field', () => {
 
 describe('a struct comprehension expected as a struct whose fields are not all known', () => {
   const comprehending = (subject: string) =>
-    `fn g<S is struct { a: Int }>(n: ${subject}) -> S: struct{for k, v in ...n: [k]: v}\n`;
+    `fn g<S: { a: Int }>(n: ${subject}) -> S: struct{for k, v in ...n: [k]: v}\n`;
   it.each([
     ['over a value with no fields, reported once by its loop', 'Int', [5166]],
     ['over a struct whose keys are not the expected ones', '{ b: Int }', [5168]],

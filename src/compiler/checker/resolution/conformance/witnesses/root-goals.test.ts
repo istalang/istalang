@@ -29,7 +29,7 @@ function asking(prelude: readonly string[], asker: Asker, sites: number, given: 
 const shows = [
   'trait Shows { fn show(self: Self) -> String }',
   'struct Box<T> { value: T }',
-  'fn show<W is Shows>(self: Box<W>) -> String: self.value.show()',
+  'fn show<W: Shows>(self: Box<W>) -> String: self.value.show()',
   'fn show(self: Int) -> String: "i"',
 ];
 
@@ -40,7 +40,7 @@ const showsAskers: Record<string, Asker> = {
     site: (index, shown) => `ista fn f${index}(b: Box<${shown}>): take(b)`,
   },
   'calls instantiate a function with it': {
-    declared: () => 'fn shown<V is Shows>(v: V) -> String: v.show()',
+    declared: () => 'fn shown<V: Shows>(v: V) -> String: v.show()',
     site: (index, shown) => `fn f${index}(b: Box<${shown}>): shown(b)`,
   },
 };
@@ -58,11 +58,11 @@ const points = ['struct P { x: Int, y: Int }'];
 /** Sites asking whether `P` meets `struct { given: Int }`: writing a type, or a call. */
 const structAskers: Record<string, Asker> = {
   'sites ask it': {
-    declared: (needed) => `struct Envelope<S is struct { ${needed}: Int }> { s: S }`,
+    declared: (needed) => `struct Envelope<S: { ${needed}: Int }> { s: S }`,
     site: (index) => `fn f${index}(h: Envelope<P>): ()`,
   },
   'calls instantiate a function with it': {
-    declared: (needed) => `fn need<S is struct { ${needed}: Int }>(s: S): ()`,
+    declared: (needed) => `fn need<S: { ${needed}: Int }>(s: S): ()`,
     site: (index) => `fn f${index}(p: P): need(p)`,
   },
 };
@@ -147,7 +147,7 @@ describe('a revision after an edit changing whether a root goal is met', () => {
       name: 'a struct goal whose field the edit renames',
       main: [
         "import P from '/pkg/lib'",
-        'struct Envelope<S is struct { x: Int }> { s: S }',
+        'struct Envelope<S: { x: Int }> { s: S }',
         'fn f(h: Envelope<P>): ()',
         'fn g(h: Envelope<P>): ()',
       ].join('\n'),
@@ -159,7 +159,7 @@ describe('a revision after an edit changing whether a root goal is met', () => {
       name: 'a goal a dependency replayed while the goal is taken over asks again',
       main: [
         "import MyTrait, A from '/pkg/traits'",
-        'struct Envelope<T is MyTrait> { item: T }',
+        'struct Envelope<T: MyTrait> { item: T }',
         'fn f(h: Envelope<A>): ()',
       ].join('\n'),
       before: 'type Ret = Int\n',

@@ -19,7 +19,7 @@
 # to overload clashes (§6.3).
 struct Boxed<...A> { value: A }
 
-fn constrained<...A is Sendable>(...args: A): ()
+fn constrained<...A: Sendable>(...args: A): ()
 
 fn defaulted<...A = (Int,)>(...args: A): ()
 

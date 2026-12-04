@@ -124,7 +124,7 @@ describe('@OnUnmet', () => {
     const source = [
       '@OnUnmet{message: "{Self} can\'t be shown", note: "give {Self} a show"}',
       'trait Shows { fn show(self: Self) -> String }',
-      'fn display<S is Shows>(x: S) -> String: x.show()',
+      'fn display<S: Shows>(x: S) -> String: x.show()',
       'fn f() -> String: display(5)',
     ].join('\n');
     expect(worded(source)).toEqual([
@@ -144,7 +144,7 @@ describe('@OnUnmet', () => {
     const source = [
       '@OnUnmet{message: "{Self} / {T}", note: "n {T}"}',
       'trait Shows<T> { fn show(self: Self, t: T) -> String }',
-      'fn d<S is Shows<Int>>(x: S) -> String: "a"',
+      'fn d<S: Shows<Int>>(x: S) -> String: "a"',
       'fn f() -> String: d(5)',
     ].join('\n');
     const [found, ...others] = worded(source);
@@ -157,7 +157,7 @@ describe('@OnUnmet', () => {
     const source = [
       '@OnUnmet{message: "{Self} lacks it"}',
       'trait Shows { fn show(self: Self) -> String }',
-      'fn d<S is Shows>(x: S) -> String: x.show()',
+      'fn d<S: Shows>(x: S) -> String: x.show()',
       'fn d(x: Bool, y: Int) -> String: ""',
       'fn f() -> String: d(5)',
     ].join('\n');

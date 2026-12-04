@@ -53,7 +53,7 @@ const program = stdProgramOf({
     '  fn size(self: Self) -> Int',
     'struct P { x: Int, y: Int }',
     'fn name(self: P) -> String: "p"',
-    'fn traits<A is Named, B is Sized>(a: A, b: B): ()',
+    'fn traits<A: Named, B: Sized>(a: A, b: B): ()',
     'fn subjects(p: P): ()',
   ].join('\n'),
 });

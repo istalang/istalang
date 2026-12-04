@@ -103,8 +103,8 @@ describe('type declarations', () => {
       `(StructDeclaration Response [] [${declaredField('id', string)} ${declaredField('data', `(Fields [${fieldEntry('value', int)} ${fieldEntry('result', string)}])`)}] [])`,
     ],
     [
-      'struct Node<T is Sendable & Comparable = Int> { value: T }',
-      `(StructDeclaration Node [(TypeBinder _ T ${condition(part('is', named('Sendable')), part('is', named('Comparable')))} ${int})] [${declaredField('value', named('T'))}] [])`,
+      'struct Node<T: Sendable & Comparable = Int> { value: T }',
+      `(StructDeclaration Node [(TypeBinder _ T ${condition(part('_', `(MeetType [${named('Sendable')} ${named('Comparable')}])`))} ${int})] [${declaredField('value', named('T'))}] [])`,
     ],
     [
       lines('enum Decision:', '    Approved(by: String)', '    Expired'),
@@ -211,8 +211,8 @@ describe('externs and functions', () => {
       `(ExternConstantDeclaration approvalDeadline ${named('Duration')})`,
     ],
     [
-      'extern sendable struct Queue<T is Sendable>',
-      `(ExternStructDeclaration sendable Queue [${typeBinder('T', condition(part('is', named('Sendable'))))}] [] [])`,
+      'extern sendable struct Queue<T: Sendable>',
+      `(ExternStructDeclaration sendable Queue [${typeBinder('T', condition(part('_', named('Sendable'))))}] [] [])`,
     ],
     [
       'extern shared struct Slot<T>',
@@ -286,12 +286,9 @@ describe('member type parameters (§8.1)', () => {
     expect(dumpClean('module', text)).toContain(parameters);
   });
 
-  it.each([
-    ['fn f<S in Status is Stringable>(): 1', 'is Stringable'],
-    ['fn f<S in Status is A & B = C>(): 1', 'is A & B'],
-  ])('reports a constraint beside the membership in %j once', (text, spanText) => {
-    expect(reported('module', text)).toEqual(
-      reportedOnce(parserDiagnostics.memberParameterAlone.code, spanText),
+  it('reads a bound after the membership, joined by `and`', () => {
+    expect(dumpClean('module', 'fn f<S in Status and Stringable>(): 1')).toContain(
+      typeBinder('S', condition(part('in', named('Status')), part('_', named('Stringable')))),
     );
   });
 });
@@ -303,9 +300,14 @@ describe('member-bounded associated types (§8.2)', () => {
     );
   });
 
-  it('reports a constraint beside the membership once', () => {
-    expect(reported('module', 'trait Waits:\n  type Mode in Persistence is Stringable')).toEqual(
-      reportedOnce(parserDiagnostics.memberParameterAlone.code, 'is Stringable'),
+  it('reads a bound after the membership, joined by `and`', () => {
+    expect(
+      dumpClean('module', 'trait Waits:\n  type Mode in Persistence and Stringable'),
+    ).toContain(
+      typeBinder(
+        'Mode',
+        condition(part('in', named('Persistence')), part('_', named('Stringable'))),
+      ),
     );
   });
 });

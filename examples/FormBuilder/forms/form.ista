@@ -17,7 +17,7 @@ import FormEvent, Node from './tree'
 import Place, View from './views'
 
 # A form, built: its model, its view, and whether it was submitted.
-struct Form<M is struct { [_] is FormNode }>:
+struct Form<M: { [_]: FormNode }>:
   model: Group<M>
   view: View
   submitted: Source<Bool>
@@ -25,7 +25,7 @@ struct Form<M is struct { [_] is FormNode }>:
 # Errors by node key.
 type Problems = Map<String, Array<String>>
 
-fn Form.open<M is struct { [_] is FormNode }>(
+fn Form.open<M: { [_]: FormNode }>(
   graph: Graph
   model: Group<M>
   view: fn(Place) -> View
@@ -38,13 +38,13 @@ fn Form.open<M is struct { [_] is FormNode }>(
   Form{model, view: view(at), submitted}
 
 # Applies a frontend's event, between views. An event to a key not shown changes nothing.
-fn apply<M is struct { [_] is FormNode }>(self: Form<M>, event: FormEvent):
+fn apply<M: { [_]: FormNode }>(self: Form<M>, event: FormEvent):
   match event:
     case Submit: self.submitted.set(true)
     case other: _ = self.view.route(other)
 
 # The form's data when it is valid; else its errors by node key.
-fn result<M is struct { [_] is FormNode }>(self: Form<M>) -> Result<Group<M>.Data, Problems>:
+fn result<M: { [_]: FormNode }>(self: Form<M>) -> Result<Group<M>.Data, Problems>:
   const drawn = self.view.drawn.read()
   if not drawn.valid: return Err(problems(drawn.nodes))
   match self.model.read():
@@ -67,7 +67,7 @@ extern live fn show(tree: Node)
 # The browser's: serves the form from the frontend's events, showing its tree after each, until a
 # valid submit, whose whole value it gives its host to submit: what the backend validates, local
 # values included, which the data leaves out.
-live async fn serve<M is struct { [_] is FormNode }>(self: Form<M>) -> Group<M>.Seen:
+live async fn serve<M: { [_]: FormNode }>(self: Form<M>) -> Group<M>.Seen:
   while true: {
     if self.submitted.read():
       match self.result():
@@ -79,7 +79,7 @@ live async fn serve<M is struct { [_] is FormNode }>(self: Form<M>) -> Group<M>.
   panic("unreachable")
 
 # What the backend does: validates a whole value, as submitted, in one view.
-fn validate<M is struct { [_] is FormNode }>(
+fn validate<M: { [_]: FormNode }>(
   self: Form<M>
   value: Group<M>.Seen
 ) -> Result<Group<M>.Data, Problems>:

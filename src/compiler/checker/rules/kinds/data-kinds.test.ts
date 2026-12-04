@@ -80,14 +80,12 @@ describe('what a body handles', () => {
       ...liveResource,
       'trait Action { fn Self.act() -> Int }',
       'live fn LiveResource.act() -> Int: 1',
-      'trait HasActor { type Actor is Action & DataKind<"live" | "simple"> }',
+      'trait HasActor { type Actor: Action & DataKind<"live" | "simple"> }',
     ];
-    expect(codesOf(...source, 'fn trigger<X is HasActor>() -> Int: X.Actor.act()')).toEqual([
+    expect(codesOf(...source, 'fn trigger<X: HasActor>() -> Int: X.Actor.act()')).toEqual([
       codes.unmarkedHolds.code,
     ]);
-    expect(codesOf(...source, 'live fn trigger<X is HasActor>() -> Int: X.Actor.act()')).toEqual(
-      [],
-    );
+    expect(codesOf(...source, 'live fn trigger<X: HasActor>() -> Int: X.Actor.act()')).toEqual([]);
   });
 
   it("judges a local function's body and a top-level constant's lambda by the data rule", () => {
@@ -239,10 +237,10 @@ describe('the data rule beside layouts, passes and instantiations', () => {
       codesOf(
         ...liveResource,
         'struct Phantom<T> { tag: Int }',
-        'fn Phantom.default<T is Default>() -> Phantom<T>:',
+        'fn Phantom.default<T: Default>() -> Phantom<T>:',
         '  const x = T.default()',
         '  Phantom<T>{tag: 0}',
-        'fn createAndDrop<P is Default>() -> P: P.default()',
+        'fn createAndDrop<P: Default>() -> P: P.default()',
         "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: createAndDrop<Phantom<LiveResource>>().tag",
       ),
     ).not.toEqual([]);
@@ -319,7 +317,7 @@ describe('the data rule beside layouts, passes and instantiations', () => {
         'trait Tag { fn tag(self: Self) -> Int }',
         'live fn tag(self: A) -> Int: 1',
         'shared struct Box<T> { value: T }',
-        'fn dispose<T is Tag>(self: Box<T>): ()',
+        'fn dispose<T: Tag>(self: Box<T>): ()',
         'struct A { s: Socket, b: Box<A>? }',
         'fn bad(a: A): ()',
         'ista fn worse(a: A): ()',
@@ -343,7 +341,7 @@ describe('the data rule beside layouts, passes and instantiations', () => {
     expect(
       codesOf(
         ...liveResource,
-        'fn createAndDrop<T is Default>() -> Int:',
+        'fn createAndDrop<T: Default>() -> Int:',
         '  const x = T.default()',
         '  0',
         'fn runSimple(f: fn() -> Int) -> Int: f()',
@@ -363,7 +361,7 @@ describe('the data rule beside layouts, passes and instantiations', () => {
     expect(
       codesOf(
         ...liveResource,
-        'fn createAndDrop<T is Default>() -> Int:',
+        'fn createAndDrop<T: Default>() -> Int:',
         '  const x = T.default()',
         '  0',
         'live fn makeSimple() -> fn() -> Int: createAndDrop<LiveResource>',

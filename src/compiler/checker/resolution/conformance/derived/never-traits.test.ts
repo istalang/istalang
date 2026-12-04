@@ -41,7 +41,7 @@ function givenNever(trait: string, generic: string): string {
 describe('Never meets a trait', () => {
   it('whose requirements take a receiver, so code generic over it checks and runs', async () => {
     const source = [
-      'fn show<T is Stringable>(xs: Array<T>) -> String:',
+      'fn show<T: Stringable>(xs: Array<T>) -> String:',
       '  let out = ""',
       '  for x in xs: out = out + x.toString()',
       '  out',
@@ -57,7 +57,7 @@ describe('Never meets a trait', () => {
     for (const bound of ['Marked', 'Sendable', 'Inert', 'DataKind<"live">', 'json.Encodable']) {
       const source = givenNever(
         `import * as json from '/std/json'\ntrait Marked`,
-        `fn use<T is ${bound}>(xs: Array<T>) -> Int: xs.length()`,
+        `fn use<T: ${bound}>(xs: Array<T>) -> Int: xs.length()`,
       );
       expect(codesOf(source), bound).toEqual([]);
     }
@@ -65,9 +65,9 @@ describe('Never meets a trait', () => {
 
   it('whose associated types are Never, which meets their bounds', async () => {
     const source = givenNever(
-      'trait Keyed { type Key is Stringable, fn key(self: Self) -> Self.Key }',
+      'trait Keyed { type Key: Stringable, fn key(self: Self) -> Self.Key }',
       [
-        'fn use<T is Keyed>(xs: Array<T>) -> Int:',
+        'fn use<T: Keyed>(xs: Array<T>) -> Int:',
         '  const keys: Array<T.Key> = [for x in xs: x.key()]',
         '  keys.length()',
       ].join('\n'),
@@ -80,7 +80,7 @@ describe('Never meets a trait', () => {
     const source = givenNever(
       '',
       [
-        'fn use<T is Addable>(xs: Array<T>) -> Int:',
+        'fn use<T: Addable>(xs: Array<T>) -> Int:',
         '  for x in xs: _ = x + x',
         '  xs.length()',
       ].join('\n'),
@@ -90,24 +90,24 @@ describe('Never meets a trait', () => {
   });
 
   it('whose requirement taking none of its values a function declared for another type meets', () => {
-    const source = givenNever('', 'fn use<T is Addable<Int>>(xs: Array<T>) -> Int: xs.length()');
+    const source = givenNever('', 'fn use<T: Addable<Int>>(xs: Array<T>) -> Int: xs.length()');
     expect(codesOf(source)).toEqual([]);
   });
 
   it('called through a variant it fills, converted into an any, and by std code', async () => {
     const source = [
       'trait Shape { fn area(self: Self) -> Int }',
-      'fn describe<E is Stringable>(r: Result<Int, E>) -> String:',
+      'fn describe<E: Stringable>(r: Result<Int, E>) -> String:',
       '  match r:',
       '    case Ok(v): v.toString()',
       '    case Err(e): e.toString()',
-      'fn shapes<T is Shape>(xs: Array<T>) -> Array<any(Shape)>: [for x in xs: x]',
+      'fn shapes<T: Shape>(xs: Array<T>) -> Array<any(Shape)>: [for x in xs: x]',
       'live async fn main() -> (String, Int, Int, String):',
       '  const ok: Result<Int, Never> = Ok(1)',
       '  let xs: Array<Never> = []',
       '  xs.sort()',
       '  (describe(ok), shapes(xs).length(), xs.length(), show<Never>([]))',
-      'fn show<T is Stringable & Comparable>(xs: Array<T>) -> String:',
+      'fn show<T: Stringable & Comparable>(xs: Array<T>) -> String:',
       '  let out = ""',
       '  for x in xs: out = out + x.toString()',
       '  out',
@@ -119,11 +119,9 @@ describe('Never meets a trait', () => {
   it('requiring a field, which no value of it is there to read', async () => {
     const source = givenNever(
       'trait Named { name: String }',
-      [
-        'fn use<T is Named>(xs: Array<T>) -> Int:',
-        '  for x in xs: _ = x.name',
-        '  xs.length()',
-      ].join('\n'),
+      ['fn use<T: Named>(xs: Array<T>) -> Int:', '  for x in xs: _ = x.name', '  xs.length()'].join(
+        '\n',
+      ),
     );
     expect(codesOf(source)).toEqual([]);
     expect(await runSource(source)).toBe(0);
@@ -135,7 +133,7 @@ describe("Never doesn't meet a trait", () => {
     for (const bound of ['Default', 'json.Decodable', 'Monoid']) {
       const source = givenNever(
         `import * as json from '/std/json'\ntrait Monoid { fn Self.zero() -> Self, fn combine(self: Self, other: Self) -> Self }`,
-        `fn use<T is ${bound}>(xs: Array<T>) -> Int: xs.length()`,
+        `fn use<T: ${bound}>(xs: Array<T>) -> Int: xs.length()`,
       );
       expect(codesOf(source), bound).toEqual([notConforming.code]);
     }
@@ -143,8 +141,8 @@ describe("Never doesn't meet a trait", () => {
 
   it("whose associated type's bound Never doesn't meet, as Default", () => {
     const source = givenNever(
-      'trait Keyed { type Key is Default, fn key(self: Self) -> Self.Key }',
-      'fn use<T is Keyed>(xs: Array<T>) -> Int: xs.length()',
+      'trait Keyed { type Key: Default, fn key(self: Self) -> Self.Key }',
+      'fn use<T: Keyed>(xs: Array<T>) -> Int: xs.length()',
     );
     expect(codesOf(source)).toEqual([notConforming.code]);
   });
@@ -152,7 +150,7 @@ describe("Never doesn't meet a trait", () => {
   it('requiring a member-bounded associated type, since Never gives no member', () => {
     const source = givenNever(
       'trait Moded { type Mode in Persistence, fn run(self: Self) -> Int }',
-      'fn use<T is Moded>(xs: Array<T>) -> Int: xs.length()',
+      'fn use<T: Moded>(xs: Array<T>) -> Int: xs.length()',
     );
     expect(codesOf(source)).toEqual([notConforming.code]);
   });
@@ -186,7 +184,7 @@ describe('a requirement runs without a value', () => {
         });
         const source = givenNever(
           `struct Box<T> { v: T }\ntrait Shaped { ${functions.join(', ')} }`,
-          'fn use<T is Shaped>(xs: Array<T>) -> Int: xs.length()',
+          'fn use<T: Shaped>(xs: Array<T>) -> Int: xs.length()',
         );
         const met = shapes.every((parameters) => parameters.some(([, empty]) => empty));
         expect(codesOf(source)).toEqual(met ? [] : [notConforming.code]);

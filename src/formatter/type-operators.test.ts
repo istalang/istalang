@@ -20,7 +20,7 @@ describe('meets, differences and call-like forms', () => {
       'type D = (any(X & Y) & T)?',
       'type E = keyof((A, B)) - "a"',
       'type F = Int - -1',
-      'fn f<T is (A & (B & C))>(x: T): x',
+      'fn f<T: (A & (B & C))>(x: T): x',
       'fn g(x: any((A & (B | C)))): x',
       'fn h(x: X) -> Bool:',
       '  match x:',

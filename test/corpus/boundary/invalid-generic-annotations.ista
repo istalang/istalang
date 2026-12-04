@@ -14,7 +14,7 @@ import Encodable from '/std/json'
 import Holds, Keeps from '/std/lifetimes'
 
 struct Tag<T>
-struct CheckedTag<T is Encodable>
+struct CheckedTag<T: Encodable>
 
 @Tag<T>
 struct Box<T> { size: Int @Tag<Int>, item: T @Tag<T> }

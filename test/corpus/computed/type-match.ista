@@ -9,8 +9,8 @@ struct Pair<A, B> { first: A, second: B }
 
 type Describe<T> = match T:
   case Pair<infer X, X>: X
-  case Box<infer V is Sendable>: V
-  case struct { tag: infer K }: K
+  case Box<infer V extends Sendable>: V
+  case { tag: infer K }: K
   case Bool: "bool"
   case _: Never
 

@@ -21,7 +21,7 @@
 
 import type { TypeBinder } from '../declarations/binders.ts';
 import type { Annotatable } from '../items.ts';
-import type { SyntaxTree } from '../tree/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../tree/index.ts';
 import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
 import { parentOf } from '../tree/traversal.ts';
 import type { TypeNode } from './index.ts';
@@ -84,33 +84,43 @@ export function fieldsKindOf(tree: SyntaxTree, node: FieldsNode): FieldsKind {
 }
 
 /**
- * What the nearest site of `node` assigns it. A shape declaration's body, an `extends` operand and a
- * bare part after a binder, an `infer` or a shape's entry are conditions; an `is` operand and a type
- * `match` case's pattern read as before the migration; braces anywhere else, a type argument
- * included until conditions stand there, are types.
+ * What the nearest site of `node` assigns it (decision 32). A shape declaration's body, an
+ * `extends` operand and a bare part after a binder, an `infer`, a case or a shape's entry are
+ * conditions; an `is` operand reads as before the migration; a `within`, `exactly` or `in` operand,
+ * and braces anywhere else, are types. A site's kind reaches braces nested in its operand, type
+ * arguments included, since a type argument is no site.
  */
 export function bracesSiteOf(tree: SyntaxTree, node: FieldsNode): BracesSite {
-  const holder = parentOf(tree, node);
-  if (holder?.kind === 'ShapeDeclaration') {
-    return 'condition';
+  let held: SyntaxNode = node;
+  for (let holder = parentOf(tree, held); holder !== undefined; holder = parentOf(tree, held)) {
+    if (holder.kind === 'ShapeDeclaration') {
+      return 'condition';
+    }
+    if (holder.kind === 'ConditionPart' && holder.operand === held) {
+      return partSiteOf(tree, holder);
+    }
+    if (!passingKinds.has(holder.kind)) {
+      return 'type';
+    }
+    held = holder;
   }
-  const operand = joinHolding(tree, node);
-  const part = parentOf(tree, operand);
-  if (part?.kind !== 'ConditionPart' || part.operand !== operand) {
-    return 'type';
-  }
-  return partSiteOf(tree, part);
+  return 'type';
 }
 
-/** The outermost `&`, `|` or parentheses holding `node` as a part, or `node` itself. */
-function joinHolding(tree: SyntaxTree, node: TypeNode): TypeNode {
-  const holder = parentOf(tree, node);
-  return holder?.kind === 'MeetType' ||
-    holder?.kind === 'UnionType' ||
-    holder?.kind === 'ParenthesizedType'
-    ? joinHolding(tree, holder)
-    : node;
-}
+/** Type nodes a site's kind passes through to the braces they hold. */
+const passingKinds = new Set<SyntaxNode['kind']>([
+  'MeetType',
+  'UnionType',
+  'ParenthesizedType',
+  'NamedType',
+  'OptionalType',
+  'TupleType',
+  'FunctionType',
+  'ReferenceType',
+  'DifferenceType',
+  'IndexedType',
+  'KeyofType',
+]);
 
 /** What `part`'s relation and site assign braces standing in its operand. */
 function partSiteOf(tree: SyntaxTree, holder: ConditionPartNode): BracesSite {
@@ -127,18 +137,17 @@ function partSiteOf(tree: SyntaxTree, holder: ConditionPartNode): BracesSite {
 }
 
 /**
- * What a bare part's site makes of it: a condition after a binder, an `infer` variable or a new
- * shape's entry, read by what its operand names; the old reading, a case's top, exact; a type
- * anywhere else, an entry's of a struct type or of the old struct constraint.
+ * What a bare part's site makes of it: a condition after a binder, an `infer` variable, a case or a
+ * new shape's entry, read by what its operand names; a type anywhere else, an entry's of a struct
+ * type or of the old struct constraint.
  */
 export function bareSiteOf(tree: SyntaxTree, part: ConditionPartNode): BracesSite {
   const condition = parentOf(tree, part);
   const site = condition === undefined ? undefined : parentOf(tree, condition);
   switch (site?.kind) {
     case 'TypeBinder':
-      return 'condition';
     case 'TypeCase':
-      return 'legacy';
+      return 'condition';
     case 'FieldEntry': {
       const braces = parentOf(tree, site);
       return braces?.kind === 'Fields' &&

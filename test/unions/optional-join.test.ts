@@ -222,7 +222,7 @@ describe('optional join in collections, spreads, and field comprehensions (§3.3
       'struct OneField { a: Int }',
       'struct TwoFields { a: Int, b: Int }',
       'struct NoneFirst { a: None, b: Int }',
-      'fn keysOrNone<S is struct>(s: S, c: Bool):',
+      'fn keysOrNone<S: {}>(s: S, c: Bool):',
       '  [for k, v in ...s: if c: k else: none]',
     ];
     expect(

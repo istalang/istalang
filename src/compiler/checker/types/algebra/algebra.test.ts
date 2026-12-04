@@ -91,7 +91,7 @@ describe("each form's values (Rule 1)", () => {
   });
 
   it("puts a struct parameter's keys below String", () => {
-    const program = stdProgramOf({ 'main.ista': 'fn keyed<S is struct>(key: keyof S): ()\n' });
+    const program = stdProgramOf({ 'main.ista': 'fn keyed<S: {}>(key: keyof S): ()\n' });
     const checker = checkProgram(program);
     const [keyed] = program.modules.get(idOf('main.ista'))?.tree.root.items ?? [];
     const [key] = keyed?.kind === 'FunctionDeclaration' ? checker.parametersOf(keyed) : [];
@@ -99,8 +99,7 @@ describe("each form's values (Rule 1)", () => {
   });
 
   it("puts a struct parameter's field below the type its entry gives (B139)", () => {
-    const text =
-      'fn read<S is struct { meta: String, tag: Int }, K in "meta" | "tag">(meta: S[K]): ()\n';
+    const text = 'fn read<S: { meta: String, tag: Int }, K in "meta" | "tag">(meta: S[K]): ()\n';
     const program = stdProgramOf({ 'main.ista': text });
     const checker = checkProgram(program);
     const [read] = program.modules.get(idOf('main.ista'))?.tree.root.items ?? [];

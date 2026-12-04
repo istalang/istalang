@@ -11,7 +11,7 @@ struct Retry:
   backoff = times * 2
   limit: Int = backoff + times
 
-struct Box<T is Default> { items: T = T.default(), size: Int }
+struct Box<T: Default> { items: T = T.default(), size: Int }
 
 enum Shape { Circle(r: Float = 1.5), Square(side: Int) }
 

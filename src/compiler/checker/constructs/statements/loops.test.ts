@@ -44,7 +44,7 @@ describe('iterate', () => {
   const unmetConstraint = [
     'struct P { x: Int }',
     'struct Wrap<T> { inner: T }',
-    'fn iterate<T is Comparable>(self: Wrap<T>) -> fn() -> Step<Int>:',
+    'fn iterate<T: Comparable>(self: Wrap<T>) -> fn() -> Step<Int>:',
     '  fn next() -> Step<Int>: Done',
     '  next',
     'fn subject(w: Wrap<P>):',

@@ -18,7 +18,7 @@ const labelled = [
   'struct B { type Meta = String }',
   'fn label(self: A) -> String: "a"',
   'fn label(self: B) -> String: "b"',
-  'fn metaOf<T is Labelled>(x: T, meta: T.Meta) -> String: x.label()',
+  'fn metaOf<T: Labelled>(x: T, meta: T.Meta) -> String: x.label()',
 ];
 
 describe('a union or an `any` type has no associated type', () => {
@@ -57,13 +57,13 @@ describe('`T.Data` is one type', () => {
     'trait Size:',
     '  fn size(self: Self) -> Int',
     'trait HasShown:',
-    '  type Data is Show',
+    '  type Data: Show',
     'trait HasSized:',
-    '  type Data is Size',
+    '  type Data: Size',
     'struct Both { type Data = Int }',
     'fn show(self: Int) -> String: `#${self}`',
     'fn size(self: Int) -> Int: self * 2',
-    'fn both<T is HasShown & HasSized>(d: T.Data) -> String: `${d.show()}/${d.size()}`',
+    'fn both<T: HasShown & HasSized>(d: T.Data) -> String: `${d.show()}/${d.size()}`',
   ];
 
   it('meets the bound of every trait requiring it', async () => {

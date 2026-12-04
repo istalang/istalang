@@ -28,11 +28,7 @@ describe('a difference matched and taken apart (Rule 6)', () => {
     ].join('\n');
     expect(await mainGives('Int', 'both(3)', pair)).toBe(11);
     expect(
-      codesOf(
-        'fn xOf<S is struct { x: Int }>(s: S - None) -> Int:',
-        '  const struct{x} = s',
-        '  x',
-      ),
+      codesOf('fn xOf<S: { x: Int }>(s: S - None) -> Int:', '  const struct{x} = s', '  x'),
     ).toEqual([]);
   });
 

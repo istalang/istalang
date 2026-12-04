@@ -60,13 +60,13 @@ fn _halfUp(size: Float) -> Float:
 fn sqrt(self: Int) -> Float: Float(self).sqrt()
 extern fn sqrt(self: Float) -> Float
 
-fn min<T is Comparable>(self: T, other: T) -> T:
+fn min<T: Comparable>(self: T, other: T) -> T:
   if other < self: other else: self
 
-fn max<T is Comparable>(self: T, other: T) -> T:
+fn max<T: Comparable>(self: T, other: T) -> T:
   if other > self: other else: self
 
-fn clamp<T is Comparable>(self: T, low: T, high: T) -> T:
+fn clamp<T: Comparable>(self: T, low: T, high: T) -> T:
   if low > high:
     panic("clamp's low bound is above its high bound.")
   if self < low: low elif self > high: high else: self

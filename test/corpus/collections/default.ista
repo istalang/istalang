@@ -4,7 +4,7 @@
 
 import * as runtime from '/std/runtime'
 
-fn empty<T is Default>() -> T: T.default()
+fn empty<T: Default>() -> T: T.default()
 
 live async fn main() -> Int:
   await runtime.run(runtime.id()) _main()

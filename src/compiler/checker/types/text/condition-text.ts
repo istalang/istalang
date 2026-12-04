@@ -1,7 +1,9 @@
 /**
- * A condition (types/type/conditions/conditions.ts) as a message writes it: its alternatives joined
- * by `or`, each conjunction's parts by `&`, a shape as `struct { … }` with each entry's condition
- * after its field, `: T` for an exact type and ` is …` for the rest.
+ * A condition (types/type/conditions/conditions.ts) as a message writes it, in the spellings a
+ * source writes (proposal 22): its alternatives joined by `or`, each conjunction's relations by
+ * `and`, its traits and shape as one bare meet, a shape as braces with each entry's condition after
+ * its field and a colon. A conjunction asking only `within U` is bare `U`, as a site reads a bare
+ * type, unless `U` is braces, which a condition reads as a shape.
  *
  * A trait the caller hides (`hidden`) is left out: a bound the toolchain adds, such as the default
  * `DataKind<"simple">`, means what writing nothing means, so a message says only what was written.
@@ -30,41 +32,43 @@ export function conditionText(condition: Condition, hidden: HiddenTraits): strin
     .join(' or ');
 }
 
-/** A shape as a message writes it: `struct` alone where it names no field. */
+/** A shape as a message writes it: `{}` where it names no field. */
 export function shapeText(shape: Shape, hidden: HiddenTraits): string {
   const entries = [
-    ...shape.entries.map(({ field, condition }) => `${field}${entryText(condition, hidden)}`),
-    ...(shape.others === undefined ? [] : [`[_]${entryText(shape.others, hidden)}`]),
+    ...shape.entries.map(({ field, condition }) => `${field}: ${conditionText(condition, hidden)}`),
+    ...(shape.others === undefined ? [] : [`[_]: ${conditionText(shape.others, hidden)}`]),
   ];
-  return entries.length === 0 ? 'struct' : `struct { ${entries.join(', ')} }`;
-}
-
-/** What follows a field's name in a shape: `: T` for an exact type, ` is …` for the rest. */
-function entryText(condition: Condition, hidden: HiddenTraits): string {
-  const exactly = exactOnly(condition);
-  return exactly === undefined
-    ? ` is ${conditionText(condition, hidden)}`
-    : `: ${typeText(exactly)}`;
-}
-
-/** The type `condition` asks its subject to be exactly, when it asks nothing more. */
-function exactOnly(condition: Condition): Type | undefined {
-  const [only, ...others] = condition.alternatives;
-  return others.length === 0 && only?.traits.length === 0 && only.shape === undefined
-    ? only.exactly
-    : undefined;
+  return entries.length === 0 ? '{}' : `{ ${entries.join(', ')} }`;
 }
 
 function conjunctionText(conjunction: Conjunction, hidden: HiddenTraits): string {
   const { memberOf, within, exactly, traits, shape } = conjunction;
-  return [
-    ...(memberOf === undefined ? [] : [`in ${typeText(memberOf)}`]),
-    ...(within === undefined ? [] : [`within ${typeText(within)}`]),
-    ...(exactly === undefined ? [] : [`exactly ${typeText(exactly)}`]),
+  const bare = [
     ...traits.filter((trait) => !hidden(trait)).map(constraintText),
     ...(shape === undefined ? [] : [shapeText(shape, hidden)]),
-  ].join(' & ');
+  ];
+  const relations = [
+    ...(memberOf === undefined ? [] : [`in ${typeText(memberOf)}`]),
+    ...(within === undefined ? [] : [withinText(within, memberOf, exactly, bare)]),
+    ...(exactly === undefined ? [] : [`exactly ${typeText(exactly)}`]),
+  ];
+  return [...relations, ...(bare.length === 0 ? [] : [bare.join(' & ')])].join(' and ');
 }
+
+/** `within U`, bare where it is all a conjunction asks and `U` reads as a type where it stands. */
+function withinText(
+  within: Type,
+  memberOf: Type | undefined,
+  exactly: Type | undefined,
+  bare: readonly string[],
+): string {
+  const text = typeText(within);
+  const alone = memberOf === undefined && exactly === undefined && bare.length === 0;
+  return alone && !writtenAsBraces.has(within.kind) ? text : `within ${text}`;
+}
+
+/** The types a message writes as braces. */
+const writtenAsBraces: ReadonlySet<Type['kind']> = new Set(['anonymous', 'mapped']);
 
 /** How a shortfall's message reads conditions: which traits it hides, and the field types. */
 export interface ShortfallWording {
@@ -166,8 +170,7 @@ function fieldText(field: string, type: Type): string {
   return `field '${field}: ${typeText(type)}'`;
 }
 
-/** What an entry's condition asks, as a message says it: its exact type, else what was written. */
+/** What an entry's condition asks, as a message says it. */
 function askedText(condition: Condition, { hidden }: ShortfallWording): string {
-  const exactly = exactOnly(condition);
-  return exactly === undefined ? conditionText(condition, hidden) : typeText(exactly);
+  return conditionText(condition, hidden);
 }

@@ -14,7 +14,7 @@ describe('lists on one line vs broken across lines (§4, §6)', () => {
   it('prints short field, constraint and mapped struct types on one line with ", "', () => {
     const text = lines(
       'type Item = { sku: String, qty: Int }',
-      'type Mapped<S is struct { title: String, [_] is Sendable }> = { id: String, [F in keyof(S)]: S[F] }',
+      'type Mapped<S: { title: String, [_]: Sendable }> = { id: String, [F in keyof(S)]: S[F] }',
       'fn run(msg: String): { log(msg); save(msg) }',
     );
     expect(formatText(text)).toBe(text);
@@ -77,8 +77,8 @@ describe('lists on one line vs broken across lines (§4, §6)', () => {
   it('breaks long parameter lists, type arguments, tuple types, and patterns without commas', () => {
     const input = lines(
       'fn processOrder<',
-      '  FirstTypeParameter is Sendable & Encodable,',
-      '  SecondTypeParameter is Sendable & Decodable,',
+      '  FirstTypeParameter: Sendable & Encodable,',
+      '  SecondTypeParameter: Sendable & Decodable,',
       '>(',
       '  firstParameter: FirstTypeParameter,',
       '  secondParameter: SecondTypeParameter,',

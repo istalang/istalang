@@ -155,7 +155,7 @@ describe("a generic body's fit at an instance that reshapes its types (plan phas
   it("runs a struct parameter's field put where its entries' union is expected, laid out per instance (B139)", async () => {
     const declarations = [
       'struct R { a: Int, b: String }',
-      'fn get<S is struct { a: Int, b: String }, K in "a" | "b">(x: S[K]) -> Int | String: x',
+      'fn get<S: { a: Int, b: String }, K in "a" | "b">(x: S[K]) -> Int | String: x',
       'fn text(v: Int | String) -> String:',
       '  match v:',
       '    case Int as n: n.toString()',
@@ -217,7 +217,7 @@ describe("a generic body's fit at an instance that reshapes its types (plan phas
   it("runs a struct parameter's keys and an associated type, each laid out per instance", async () => {
     const declarations = [
       'struct P { x: Int, yy: Int }',
-      'fn names<S is struct>(s: S) -> String:',
+      'fn names<S: {}>(s: S) -> String:',
       '  let out = ""',
       '  for K in keyof(S):',
       '    const k: String = K',
@@ -227,7 +227,7 @@ describe("a generic body's fit at an instance that reshapes its types (plan phas
       '  type Data',
       'struct Opt:',
       '  type Data = Int?',
-      'fn kept<T is Node>(d: T.Data) -> T.Data?: d',
+      'fn kept<T: Node>(d: T.Data) -> T.Data?: d',
       'fn read(v: Int?) -> String: (v ?? -1).toString()',
     ];
     const body = 'names(P{x: 1, yy: 2}) + read(kept<Opt>(5)) + read(kept<Opt>(none))';
@@ -237,8 +237,8 @@ describe("a generic body's fit at an instance that reshapes its types (plan phas
   it('runs a mapped type and a type match put into a union an instance reshapes, each laid out per instance', async () => {
     const declarations = [
       'struct P { x: Int }',
-      'type Copy<S is struct> = { [K in keyof(S)]: S[K] }',
-      'fn merged<S is struct>(m: Copy<S>) -> Copy<S> | { x: Int? }: m',
+      'type Copy<S: {}> = { [K in keyof(S)]: S[K] }',
+      'fn merged<S: {}>(m: Copy<S>) -> Copy<S> | { x: Int? }: m',
       'type Opt<T> = match T:',
       '  case Int: Int?',
       '  case _: String',
@@ -269,7 +269,7 @@ describe("a generic body's fit at an instance that reshapes its types (plan phas
   it("puts a struct parameter's keys into an any type their bound meets, converted per instance", async () => {
     const declarations = [
       'struct R { a: Int, bb: Int }',
-      'fn shown<S is struct>(k: keyof(S)) -> any(Stringable): k',
+      'fn shown<S: {}>(k: keyof(S)) -> any(Stringable): k',
     ];
     expect(await mainGives('String', 'shown<R>("bb").toString()', declarations.join('\n'))).toBe(
       'bb',

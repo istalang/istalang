@@ -147,7 +147,7 @@ describe('a condition decided by types', () => {
 
   it("is decided false over the others' key for a name the constraint lists", async () => {
     const declarations = [
-      'fn sizes<S is struct { title: String, [_]: Int }>(s: S) -> Int:',
+      'fn sizes<S: { title: String, [_]: Int }>(s: S) -> Int:',
       '  let total = 0',
       '  for k, v in ...s:',
       '    if k != "title":',
@@ -188,7 +188,7 @@ describe('the commute law for decided conditions', () => {
         const value = `Gen{${fields.map((f) => `${f.name}: ${f.value}`).join(', ')}}`;
         const declarations = [
           `struct Gen { ${constraint} }`,
-          `fn generic<S is struct { ${constraint} }>(s: S) -> String:`,
+          `fn generic<S: { ${constraint} }>(s: S) -> String:`,
           '  let out = "-"',
           '  for k, v in ...s:',
           `    if k == "${name}": out = ${code('v')}`,

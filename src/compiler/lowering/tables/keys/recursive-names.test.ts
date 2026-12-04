@@ -57,11 +57,11 @@ function seenTree(alias: string): string {
 struct Field<T>:
   v: T? = none
   type Seen = T?
-struct Many<R is Node>:
+struct Many<R: Node>:
   make: fn(R.Seen?) -> String
   type Seen = Array<R.Seen>
-fn first<R is Node>(self: Many<R>) -> String: (self.make)(none)
-struct Group<S is struct { [_] is Node }>:
+fn first<R: Node>(self: Many<R>) -> String: (self.make)(none)
+struct Group<S: { [_]: Node }>:
   fields: S
   type Seen = match S:
     case _: { [F in keyof(S)]: S[F].Seen }
@@ -115,7 +115,7 @@ describe('a union holding a recursive type no alias names', () => {
   case Field<infer T>: T?
   case Many<infer R>: Array<DataOf<R>>
   case Group<infer S>: DataOf<S>
-  case struct: { [F in keyof(D)]: DataOf<D[F]> }`;
+  case {}: { [F in keyof(D)]: DataOf<D[F]> }`;
     fc.assert(
       fc.property(aliasName, (alias) => {
         const declarations = `${seenTree(alias)}\n${dataOf}`;
@@ -160,13 +160,13 @@ fn viaWritten(w: Written) -> String:
  */
 const shiftedCycle = `trait Node:
   type Seen
-struct Many<R is Node>:
+struct Many<R: Node>:
   rows: Array<R> = []
   type Seen = Array<R.Seen>
-struct Wrap<R is Node>:
+struct Wrap<R: Node>:
   v: R? = none
   type Seen = { b: Array<R.Seen> }
-struct Group<S is struct { [_] is Node }>:
+struct Group<S: { [_]: Node }>:
   fields: S
   type Seen = match S:
     case _: { [F in keyof(S)]: S[F].Seen }

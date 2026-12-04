@@ -11,13 +11,13 @@ import { reported } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 
 it('invokes closures from distinct generic defaults and persists annotation closures', async () => {
-  const main = `enum Action<T is Addable> { Run(cb: fn(T) -> T = fn(x): x + x) }
-struct Box<T is Addable> { action: Action<T> = Run() }
+  const main = `enum Action<T: Addable> { Run(cb: fn(T) -> T = fn(x): x + x) }
+struct Box<T: Addable> { action: Action<T> = Run() }
 struct Tag { action: Action<Int> }
 const number: Action<Int> = Run()
 const fraction: Box<Float> = Box{}
 const alias: Action<Int> = Run(fn(x): x * 2)
-fn apply<T is Addable>(action: Action<T>, input: T) -> T:
+fn apply<T: Addable>(action: Action<T>, input: T) -> T:
   match action:
     case Run(f): f(input)
 @Tag{action: Run(fn(x): x + 1)}

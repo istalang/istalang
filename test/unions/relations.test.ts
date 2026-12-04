@@ -24,7 +24,7 @@ describe('a union merges members below another (Rule 4)', () => {
   });
 
   it("merges a struct's keys not known yet into String (B129)", () => {
-    expect(codesOf('fn f<S is struct {}>(k: String | keyof(S)) -> String: k')).toEqual([]);
+    expect(codesOf('fn f<S: {}>(k: String | keyof(S)) -> String: k')).toEqual([]);
   });
 });
 
@@ -184,7 +184,7 @@ describe('a mapped type', () => {
   it('is one type whatever the order of its named fields (B127)', () => {
     expect(
       codesOf(
-        'fn f<S is struct {}>(x: { b: Int, a: Int, [K in keyof(S)]: S[K] }) -> { a: Int, b: Int, [K in keyof(S)]: S[K] }: x',
+        'fn f<S: {}>(x: { b: Int, a: Int, [K in keyof(S)]: S[K] }) -> { a: Int, b: Int, [K in keyof(S)]: S[K] }: x',
       ),
     ).toEqual([]);
   });
@@ -248,7 +248,7 @@ describe('the relations rows, run', () => {
     const declarations = [
       'struct P { x: Int, yy: Int }',
       'fn take(s: String) -> String: s',
-      'fn names<S is struct>(s: S) -> String:',
+      'fn names<S: {}>(s: S) -> String:',
       '  let out = ""',
       '  for K in keyof(S):',
       '    const u: String | keyof(S) = K',

@@ -22,7 +22,7 @@ fn next(self: Counter) -> Int: self.n
 ista async fn later(self: Counter) -> Int: self.n + 1
 fn put(self: OptionalSink, x: Int?) -> Int: (x ?? 100) + self.k
 
-fn fromBound<T is Source<Int>>(source: T) -> any(Source<Int?>):
+fn fromBound<T: Source<Int>>(source: T) -> any(Source<Int?>):
   source
 
 live async fn main(): await runtime.run(runtime.id()) _main()

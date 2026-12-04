@@ -181,7 +181,7 @@ describe('the commute law for ruled-out cases', () => {
   it('agrees: a generic loop instantiated, the loop over the struct, and by hand, on keys', async () => {
     await fc.assert(
       fc.asyncProperty(fieldsAndTarget, async ([fields, name]) => {
-        const constraint = `S is struct { ${fieldList(fields)} }`;
+        const constraint = `S: { ${fieldList(fields)} }`;
         const declarations = [
           structOf(fields),
           ...loopOver(`generic<${constraint}>`, 'S', { name, keyOnly: true }),

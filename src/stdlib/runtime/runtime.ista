@@ -47,7 +47,7 @@ ista async fn commit():
 # Runs `f` as an instance of its own and waits for its end (§17.1): `f`'s result, or its panic as an
 # `Err`. The panic also terminates that instance at once, disposing what it holds, so no operator
 # has to.
-ista fn isolate<T is Sendable>(f: sendable ista async fn() -> T) -> Future<Result<T>, "ista">:
+ista fn isolate<T: Sendable>(f: sendable ista async fn() -> T) -> Future<Result<T>, "ista">:
   _isolated(f).result()
 
 # Spawns `f` as an instance a panic terminates at once.
@@ -104,7 +104,7 @@ live fn onAwait<R>(self: Call<R>, done: Resolver<Result<R>, "live">):
 # Runs `f` in the context named `key`, made if new (§17.3). Every call starts a new invocation, which
 # releasing the `Call` doesn't cancel, and what crosses into the context and back is sendable. A
 # key holds no `/`, which only spawned instances' names do, so no key names one of them.
-live fn call<R is Sendable>(
+live fn call<R: Sendable>(
   self: Runtime
   key: String
   f: sendable ista async fn() -> R
@@ -113,7 +113,7 @@ live fn call<R is Sendable>(
     panic("A context's key '" + key + "' holds a '/', which only spawned instances' names do (§17.1).")
   Call<R>{result: _call(self->_host, key, f)}
 
-live async fn _call<R is Sendable>(
+live async fn _call<R: Sendable>(
   runtime: _Runtime
   key: String
   f: sendable ista async fn() -> R
@@ -122,7 +122,7 @@ live async fn _call<R is Sendable>(
 
 # How the call ended, as the run tells it: what it gave alone, or none with its context's panic's
 # message and trace.
-extern live fn _called<R is Sendable>(
+extern live fn _called<R: Sendable>(
   runtime: _Runtime
   key: String
   f: sendable ista async fn() -> R
@@ -130,14 +130,14 @@ extern live fn _called<R is Sendable>(
 
 # A call into the context named `key` that the loop serving its jobs makes: as `_call`, but the
 # context's panic, which ends it, is still the host's to hear, as though no call waited (§17.3).
-live async fn _jobCall<R is Sendable>(
+live async fn _jobCall<R: Sendable>(
   runtime: _Runtime
   key: String
   f: sendable ista async fn() -> R
 ) -> Result<R>:
   resultOfEnding(await _jobCalled(runtime, key, f))
 
-extern live fn _jobCalled<R is Sendable>(
+extern live fn _jobCalled<R: Sendable>(
   runtime: _Runtime
   key: String
   f: sendable ista async fn() -> R
@@ -145,7 +145,7 @@ extern live fn _jobCalled<R is Sendable>(
 
 # Runs `f` in the context named `key` of a runtime over the host's store, and gives what it gave;
 # its panic panics here, as it did there (§17.3).
-live async fn run<R is Sendable>(key: String, f: sendable ista async fn() -> R) -> R:
+live async fn run<R: Sendable>(key: String, f: sendable ista async fn() -> R) -> R:
   const rt = await Runtime.open(hostStore())
   match await rt.call(key, f):
     case Ok(value): value
@@ -156,7 +156,7 @@ extern fn _raise(error: Error) -> Never
 
 # Runs `job` as live code after the commit (§14), and again under the same key until its result
 # commits; a segment discarded runs it never, nor does one letting go of its future (§16).
-ista fn delegate<R is Encodable & Decodable>(
+ista fn delegate<R: Encodable & Decodable>(
   job: sendable live async fn() -> R
 ) -> Future<R, "ista">:
   const jobs = _jobs
@@ -172,7 +172,7 @@ ista fn delegate<R is Encodable & Decodable>(
 # Job `number`'s result, once it commits: its wait is the waypoint `job`, where an operator, or a
 # test that serves no job, sees the instance wait on one (§18). Its release withdraws the job, which
 # leaves nothing to withdraw once its result has committed.
-ista async fn _decoded<R is Decodable>(number: Int, result: Slot<Json>) -> R:
+ista async fn _decoded<R: Decodable>(number: Int, result: Slot<Json>) -> R:
   const cleanup = onExit _release(number)
   @Waypoint{"job"}
   const answer = await result.take()

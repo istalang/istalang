@@ -34,7 +34,7 @@ describe('a union with its own function', () => {
 
   it('converts so in a generic body and at its instance alike', async () => {
     const generic =
-      'fn g<A is Describe>(x: A) -> String:\n  const d: any(Describe) = x\n  d.describe()';
+      'fn g<A: Describe>(x: A) -> String:\n  const d: any(Describe) = x\n  d.describe()';
     const declarations = [...optionalDescribes, generic].join('\n');
     expect(await mainGives('String', 'g<Int?>(5) + g<Int>(5)', declarations)).toBe('intint');
   });
@@ -112,7 +112,7 @@ describe('a member with no function of its own', () => {
   });
 
   it('meets a bound through it', async () => {
-    const bounded = 'fn bounded<T is Describe>(x: T) -> String: x.describe()';
+    const bounded = 'fn bounded<T: Describe>(x: T) -> String: x.describe()';
     const declarations = [...onlyOptional, bounded].join('\n');
     expect(await mainGives('String', 'bounded(none) + bounded(5)', declarations)).toBe(
       'maybemaybe',
@@ -120,7 +120,7 @@ describe('a member with no function of its own', () => {
   });
 
   it('is a member of an any part of a meet', async () => {
-    const meet = 'fn h<A is Describe, B is Describe>(x: A & B) -> String: x.describe()';
+    const meet = 'fn h<A: Describe, B: Describe>(x: A & B) -> String: x.describe()';
     const declarations = [...optionalDescribes, meet].join('\n');
     expect(await mainGives('String', 'h<any(Describe), Int?>(none)', declarations)).toBe('maybe');
   });
@@ -159,8 +159,8 @@ describe('a member with no function of its own', () => {
     const keyed = [
       trait,
       'fn describe(self: String | Int) -> String: "union"',
-      'fn bounded<T is Describe>(x: T) -> String: x.describe()',
-      'fn keyed<S is struct { a: Int }>(k: keyof S) -> String: bounded(k)',
+      'fn bounded<T: Describe>(x: T) -> String: x.describe()',
+      'fn keyed<S: { a: Int }>(k: keyof S) -> String: bounded(k)',
     ].join('\n');
     expect(await mainGives('String', 'keyed<struct { a: Int }>("a")', keyed)).toBe('union');
   });
@@ -198,7 +198,7 @@ describe('a member with no function of its own', () => {
     const same = [
       'trait Same { fn same(self: Self, other: Self) -> Bool }',
       'fn same(self: Int?, other: Int?) -> Bool: true',
-      'fn bounded<T is Same>(x: T) -> Bool: x.same(x)',
+      'fn bounded<T: Same>(x: T) -> Bool: x.same(x)',
       'fn called() -> Bool: bounded(none)',
     ];
     expect(codesOf(...same)).toEqual([5101]);
