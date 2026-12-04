@@ -327,15 +327,19 @@ it, it wins. Still to come:
   trait/shape/type rule, `declaresCondition` the one condition predicate; `declaredShapeOf`; variables
   per conjunction; errors 5830–5839 (parser 2035 became 5837). `test/case-reductions.sweep.test.ts`
   holds every type match to its reduction on base 705718063: re-record only on purpose.
-- **5b deletes 5a's interim:** relation `'is'`; `BracesSite` `'legacy'` and its branches in
-  `fieldsKindOf`/`bareSiteOf`; `isBound`, `exactBare`, `isWrittenOld` (reading.ts); `parseBounds`,
-  `parseBoundOperand` and the `in U is C` arm; `parseBraces({ bareStruct })`; the formatter's `'is'`
-  arms; `caseMet`'s §4.6 `refinedOf` retry.
-- **5b:** `Self` in a shape declaration (`shape List { next: Self? }`), substituted with the subject
-  by `meets`; braces in a type argument inside a condition read as a shape (decision 32).
+- **5b as built:** every source in the new spellings, braces by site, the old spellings gone (2400
+  `is` in a condition, 2401 bare `struct`, each recovering into the new tree). A `within` pattern binds
+  its `infer` variables by form (`relatesWithin`), until phase 6 binds through inclusion;
+  `holdingTypeOf` is the one home for "a value within U is a U" (disposal, kinds, must-use,
+  `isMistaken`, expansion). Inference settling reads resolved conditions. The rewrite passes are
+  deleted; the migration is reproducible from e2905000d (`docs/reuse/syntax-and-trees.md`).
+- **5c:** parenthesized grouping, the hints, `Self` in a shape declaration (substituted with the subject
+  by `meets`).
 - **5b also:** parenthesized grouping of `and`/`or` (Rule 2: a grouping node, distributed to normal form
   by the resolver); the hints of phases.md §5 (`T: Point` → `p: Point`; a write under `x: Int` →
   `exactly`).
+- **Phase 6:** braces in a type argument inside a condition read as a shape by the resolver too (syntax
+  already does; `fn f<T: Box<{ x: within Int }>>` gives a wrong 5837 until then).
 - **Phase 6:** `_` in an entry or struct type of a condition, a condition on a struct type's field inside
   a condition (`T: struct { y: exactly Int? }`), and conditions at nested binder positions
   (`T: Box<Named>`, `T: Box<{ x: Int }>`, `Box<within Int?>`), as inference `Variable`s; a union
