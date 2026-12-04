@@ -43,6 +43,7 @@ import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnosti
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import { concerning } from '../../../contexts/diagnostic-about.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { isEmpty } from '../../algebra/questions.ts';
 import { unionStoodFor } from '../../conditions/reading/guarantees.ts';
 import { hasMember, sameConstraint, sameNormalForm } from '../../identity/identity.ts';
 import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
@@ -221,8 +222,18 @@ function matched(found: Type, expected: Type, rules: Matching): Fit | undefined 
     ownConversion(value, place, rules) ??
     undecidedFit(value, place, rules) ??
     leftSideFit(value, place, rules) ??
-    memberParameterFit(value, place, rules)
+    memberParameterFit(value, place, rules) ??
+    uninhabitedFit(value, rules)
   );
+}
+
+/**
+ * How a value of a type no value has fits anywhere, as `Never`'s does: it never exists, so nothing
+ * converts it. Inclusion holds of it into every type (proposal 22, Rule 1), and a witness giving it
+ * meets any result.
+ */
+function uninhabitedFit(found: Type, rules: Matching): Fit | undefined {
+  return mustHold(isEmpty(found, rules), 'fails') ? exactFit : undefined;
 }
 
 /**

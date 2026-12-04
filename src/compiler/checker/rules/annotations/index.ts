@@ -144,6 +144,7 @@ export class Annotations implements AnnotationChecks {
    */
   ofField(field: FieldMember): readonly CheckedAnnotation[] {
     const { declared } = field;
+    // A getter requirement written as a getter is annotated as a function, and checked as one.
     return declared === undefined ||
       declared.node.kind === 'FunctionDeclaration' ||
       (declared.kind === 'structural' && declared.node.kind === 'DeclaredField')

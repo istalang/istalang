@@ -30,7 +30,10 @@ import { isMain } from '../../../syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Declaration } from '../../../syntax/declarations/index.ts';
 import type { DeclaredStruct } from '../../../syntax/declarations/structs.ts';
-import type { AliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
+import type {
+  AliasDeclaration,
+  TraitDeclaration,
+} from '../../../syntax/declarations/type-declarations.ts';
 import { parameterSite } from '../../../syntax/expressions/closures/parameters.ts';
 import type { Annotatable } from '../../../syntax/items.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
@@ -48,6 +51,7 @@ import { checkKeeps } from '../../rules/lifetimes/type-facts/externs.ts';
 import { checkSuite } from '../../rules/testing.ts';
 import { declarationPlace, functionPlace } from '../../surface/declared/checked-annotation.ts';
 import { memberUnionOf } from '../../types/conditions/reading/guarantees.ts';
+import { requirementsOf } from '../../types/traits/trait-record.ts';
 import { outcomeOf } from '../../types/type/functions/futures.ts';
 import { checkWrittenKeys } from '../../types/written/keys/key-types.ts';
 import { checkFunctionHeader } from './functions/function-aliases.ts';
@@ -229,6 +233,7 @@ const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], voi
         checker.conditionOf(member.binder);
       }
     }
+    refuseGettersRequiredTwice(checker, module, node);
   },
   ShapeDeclaration: (checker, node, module) => {
     checker.annotations.of(module, node, declarationPlace(node));
@@ -289,6 +294,23 @@ const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], voi
  * A trait's required function takes no defaults (§8.2): a call through it binds against its own
  * parameters, and the default each witness would give may differ.
  */
+/** A getter requirement's two spellings are one requirement, so a trait writes each name once. */
+function refuseGettersRequiredTwice(
+  checker: CheckerContext,
+  module: ModuleId,
+  trait: TraitDeclaration,
+): void {
+  const getters = requirementsOf(checker.traitRecordOf(trait), 'getter');
+  for (const [name, written] of Map.groupBy(getters, (getter) => getter.name)) {
+    // Two fields of one name are the binder's to report, as any name declared twice in a scope.
+    if (written.some(({ declaration }) => declaration.kind === 'FunctionDeclaration')) {
+      for (const { declaration } of written.slice(1)) {
+        checker.report(module, checkerDiagnostics.getterRequiredTwice(declaration.name.span, name));
+      }
+    }
+  }
+}
+
 function refuseRequiredDefaults(
   checker: CheckerContext,
   module: ModuleId,

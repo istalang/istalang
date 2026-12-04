@@ -33,11 +33,10 @@ import type { Type } from '../../checker/types/type/index.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
-import { resultOfCall } from '../calls/closed-calls.ts';
 import { emitCall, emitFunctionCall } from '../calls/emit-call.ts';
+import { emitFunctionCallInto } from '../calls/fitted-calls.ts';
 import { packElementsOf } from '../calls/packs.ts';
 import { nestedSpanOf } from '../functions/bodies.ts';
-import { fittedIn } from '../functions/fits/index.ts';
 import { constantValue } from '../tables/constants.ts';
 import { ownEntryOf } from '../tables/instances/own-entries.ts';
 import { equal, negated, ordered } from '../values/operators.ts';
@@ -329,18 +328,14 @@ function called(writer: FlowWriter, operation: Of<'call'>): void {
       ? caseResolverOf(writer, { future: awaitedIn(given, span), closed }, span)
       : undefined;
   const arguments_ = done === undefined ? passed.arguments : [...passed.arguments, done];
+  const toEmit = { span, call: closed, arguments: arguments_ };
   const result = writer.typeOf(into);
-  // A requirement's witness may give less than it requires (proposal 22, Rule 1): converted.
-  const gives = call.kind === 'requirement' ? resultOfCall(context, closed) : result;
-  const returned = emitFunctionCall(
-    context,
-    { span, call: closed, arguments: arguments_ },
-    context.tables.types.reference(gives),
-  );
+  // A call's value has the type the checker gave it, a literal perhaps, laid out as what the callee
+  // gives; a requirement's witness may give a type only within it (proposal 22, Rule 1), converted.
   const dst =
-    gives === result
-      ? returned
-      : fittedIn(context, { register: returned, type: gives }, result, span);
+    call.kind === 'requirement'
+      ? emitFunctionCallInto(context, toEmit, result)
+      : emitFunctionCall(context, toEmit, result);
   passed.leave();
   writer.define(into, dst, span, operation);
   if (done !== undefined) {

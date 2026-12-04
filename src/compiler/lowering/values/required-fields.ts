@@ -16,8 +16,8 @@ import { structFieldOf } from '../../checker/surface/fields/checked-field.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import { isPrimitive } from '../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
-import { closeCall, resultOfCall } from '../calls/closed-calls.ts';
-import { emitFunctionCall } from '../calls/emit-call.ts';
+import { closeCall } from '../calls/closed-calls.ts';
+import { emitFunctionCallInto } from '../calls/fitted-calls.ts';
 import type { CodeContext, TypedValue } from '../context.ts';
 import { fittedIn } from '../functions/fits/index.ts';
 
@@ -40,33 +40,30 @@ export function readMetField(
   { witness }: MetField,
   span: AnchoredSpan,
 ): Register {
-  const held = readRequiredField(context, read, witness, span);
-  return fittedIn(context, held, read.result, span);
-}
-
-/** The field `name` read on `value` as `witness` says its type meets it, typed as it is held. */
-function readRequiredField(
-  context: CodeContext,
-  { value, name }: FieldReadOf,
-  witness: MetField['witness'],
-  span: AnchoredSpan,
-): TypedValue {
-  const { checker } = context;
-  const { register, type } = value;
   const met = witness();
   if (met.kind === 'call') {
-    const call = closeCall(met.call, undefined, checker);
-    const gives = resultOfCall(context, call);
-    const reference = context.tables.types.reference(gives);
-    return {
-      register: emitFunctionCall(context, { span, call, arguments: [register] }, reference),
-      type: gives,
-    };
+    const call = closeCall(met.call, undefined, context.checker);
+    return emitFunctionCallInto(
+      context,
+      { span, call, arguments: [read.value.register] },
+      read.result,
+    );
   }
+  return fittedIn(context, storedField(context, read, met.field, span), read.result, span);
+}
+
+/** The field `field` stored in `value`, typed as it is held. */
+function storedField(
+  context: CodeContext,
+  { value, name }: FieldReadOf,
+  field: string,
+  span: AnchoredSpan,
+): TypedValue {
+  const { register, type } = value;
   if (isPrimitive(type, 'Never')) {
     return value;
   }
-  const stored = structFieldOf(checker, type, met.field);
+  const stored = structFieldOf(context.checker, type, field);
   if (stored?.read.kind !== 'position') {
     return unreachable(`A type meeting a trait by its field '${name}' stores none of the name.`);
   }
