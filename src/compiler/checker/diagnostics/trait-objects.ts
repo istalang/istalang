@@ -1,6 +1,7 @@
 /**
- * The checker's diagnostics of trait objects, codes 5150–5159 (§8.2): `any` types, the traits they
- * take, and values converted into them or matched out of them. A part of the checker's one catalog
+ * The checker's diagnostics of trait objects, codes 5150–5159 and 5813–5815 (§8.2): `any` types,
+ * the traits they take, a shape converting to none (proposal 22, Rule 1), and values converted into
+ * them or matched out of them. A part of the checker's one catalog
  * (index.ts).
  */
 
@@ -9,6 +10,21 @@ export const traitObjectTemplates = {
     code: 5150,
     message: (trait: string, reason: string) =>
       `'any' can't take ${trait}: its value's own type is known only when it runs, but ${reason}.`,
+  },
+  entryNotConverted: {
+    code: 5813,
+    message: (field: string) =>
+      `'any' takes a shape as the traits of its fields' getters, but the entry '${field}' gives no one type: write it 'within', 'in' or 'exactly' a type, not 'extends' or a trait (proposal 22, Rule 1).`,
+  },
+  othersNotConverted: {
+    code: 5814,
+    message: () =>
+      "'any' takes a shape as the traits of its fields' getters, and '[_]' names no field to read (proposal 22, Rule 1).",
+  },
+  noFieldConverted: {
+    code: 5815,
+    message: () =>
+      "'any' takes a shape as the traits of its fields' getters, and this one has no field to read (proposal 22, Rule 1).",
   },
   repeatedTrait: {
     code: 5151,

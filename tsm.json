@@ -516,6 +516,9 @@
       "src/compiler/checker/diagnostics=17"
     ],
     "max-exports-for": [
+      // A trait by identity: the union of declared and converted traits, a converted one's parts and
+      // its one constructor, and the readers every rule asks instead of reading a trait as syntax.
+      "src/compiler/checker/types/type/traits/trait.ts=11",
       // The call model lowering reads, and its witnesses: the `Witness` union beside the readers of
       // it every walker over calls shares (the call at a position, every call, closing, equality).
       "src/compiler/checker/surface/calls/resolved-call.ts=13",

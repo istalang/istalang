@@ -10,14 +10,15 @@ import type { Condition, Shape } from '../../../../types/type/conditions/conditi
 import type { TraitBound, Type } from '../../../../types/type/index.ts';
 import { convertedTrait } from '../../../../types/type/traits/trait.ts';
 
-/** Why a shape converts to no trait: its `[_]`, an entry giving no one type, or no field at all. */
-export type ShapeRefusal =
+/** The traits a shape converts to, or why it converts to none: its `[_]`, an entry giving no one type, or no field at all. */
+export type ShapeConversion =
+  | { readonly kind: 'converted'; readonly constraints: readonly TraitBound[] }
   | { readonly kind: 'others' }
   | { readonly kind: 'entry'; readonly field: string }
   | { readonly kind: 'empty' };
 
 /** The constraints `shape` converts to, one per entry, or why it converts to none. */
-export function shapeTraits(shape: Shape): readonly TraitBound[] | ShapeRefusal {
+export function shapeTraits(shape: Shape): ShapeConversion {
   if (shape.others !== undefined) {
     return { kind: 'others' };
   }
@@ -32,7 +33,7 @@ export function shapeTraits(shape: Shape): readonly TraitBound[] | ShapeRefusal 
     }
     constraints.push({ trait: convertedTrait(field), arguments: [given] });
   }
-  return constraints;
+  return { kind: 'converted', constraints };
 }
 
 /**
