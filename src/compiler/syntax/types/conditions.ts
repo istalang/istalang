@@ -180,20 +180,6 @@ export function partsOf(condition: ConditionNode | undefined): readonly Conditio
   );
 }
 
-/**
- * The parts of `condition` an `or` divides: those some of its distributed alternatives lack. A part
- * every alternative keeps, `in Status` in `in Status and (Named or Tagged)`, is not one.
- */
-export function dividedPartsOf(condition: ConditionNode): readonly ConditionPartNode[] {
-  const [only, ...others] = condition.alternatives;
-  if (only === undefined || others.length > 0) {
-    return partsOf(condition);
-  }
-  return only.flatMap((term) =>
-    term.kind === 'ConditionGroup' ? dividedPartsOf(term.condition) : [],
-  );
-}
-
 /** The operand of `condition` when it is one bare part, as a field's or a case's type is. */
 export function bareOperandOf(condition: ConditionNode): TypeNode | undefined {
   const [[only, ...others] = [], ...alternatives] = condition.alternatives;
