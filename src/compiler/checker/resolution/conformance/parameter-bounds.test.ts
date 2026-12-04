@@ -7,8 +7,20 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { reported } from '../../check.test-kit.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
+import { parameterTypesOf, reported } from '../../check.test-kit.ts';
+import { searchSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { unionOf } from '../../types/algebra/index.ts';
+import { conditionOf, eitherOf, shapeOf } from '../../types/conditions/condition/index.ts';
+import type { Condition } from '../../types/type/conditions.ts';
+import type { Type } from '../../types/type/index.ts';
+import { intType, noneType } from '../../types/type/primitives.ts';
+import { ProgramChecker } from '../../wiring/program/program-checker.ts';
+import { argumentWitnesses } from './parameter-bounds.ts';
+import { rootGoalsAt } from './witnesses/root-goals.ts';
+import { isFailure } from './witnesses/witness-outcomes.ts';
 
 const { notConforming, notMemberArgument } = checkerDiagnostics;
 
@@ -114,5 +126,69 @@ describe("a trait bound's other arguments", () => {
     ]) {
       expect(codesOf(shown, 'struct Bar { n: Int }', use), use).toEqual([notConforming.code]);
     }
+  });
+});
+
+describe("a type argument's condition, judged through the record", () => {
+  const program = stdProgramOf({
+    'main.ista': [
+      'fn generic<T>(t: T): ()',
+      'fn subjects(a: Int, b: String, c: None, d: struct { x: Int }, e: struct { x: Int? }): ()',
+    ].join('\n'),
+  });
+  const checker = new ProgramChecker(program);
+  const rules = checker.typeRules;
+  const [parameterT] = parameterTypesOf(checker, program, 'generic');
+  const [int, string, none, xInt, xOptional] = parameterTypesOf(checker, program, 'subjects');
+  const optionalInt = unionOf([intType, noneType], rules);
+
+  /** How many unmet conditions `argument` meeting `condition` reports, and whether it fails. */
+  function judged(argument: Type | undefined, condition: Condition) {
+    const reports: unknown[] = [];
+    const site = { ...searchSite(checker), report: (report: unknown) => reports.push(report) };
+    const parameter =
+      parameterT?.kind === 'parameter' && parameterT.declaration.kind === 'TypeBinder'
+        ? parameterT.declaration
+        : unreachable('generic declares a type parameter.');
+    const found = argumentWitnesses(
+      argument ?? unreachable('subjects declares every argument.'),
+      { parameter, condition },
+      rootGoalsAt(site),
+    );
+    return { failed: isFailure(found), reports: reports.length };
+  }
+
+  const met = { failed: false, reports: 0 };
+  const unmet = { failed: true, reports: 1 };
+
+  it('asks exactly in an entry, which a field within it fails', () => {
+    const entry = conditionOf([{ kind: 'exactly', type: optionalInt }], rules);
+    const exactX = conditionOf(
+      [{ kind: 'shape', shape: shapeOf([{ field: 'x', condition: entry }], undefined, rules) }],
+      rules,
+    );
+    expect(judged(xOptional, exactX)).toEqual(met);
+    expect(judged(xInt, exactX)).toEqual(unmet);
+  });
+
+  it('asks within', () => {
+    const withinOptional = conditionOf([{ kind: 'within', type: optionalInt }], rules);
+    expect(judged(int, withinOptional)).toEqual(met);
+    expect(judged(none, withinOptional)).toEqual(met);
+    expect(judged(string, withinOptional)).toEqual(unmet);
+  });
+
+  it('is met by either alternative of or, and failing both, reported once', () => {
+    const withinInt = conditionOf([{ kind: 'within', type: intType }], rules);
+    const entry = conditionOf([{ kind: 'within', type: intType }], rules);
+    const hasX = conditionOf(
+      [{ kind: 'shape', shape: shapeOf([{ field: 'x', condition: entry }], undefined, rules) }],
+      rules,
+    );
+    const either = eitherOf([withinInt, hasX], rules);
+    expect(judged(int, either)).toEqual(met);
+    expect(judged(xInt, either)).toEqual(met);
+    expect(judged(string, either)).toEqual(unmet);
+    expect(judged(xOptional, either)).toEqual(unmet);
   });
 });
