@@ -98,12 +98,15 @@ function surelyImplies(
 /**
  * Whether every value of `type` is a value of `within` as it is laid out: their meet is `type`, or
  * an open `type`'s bound is within (§8.1). Unlike the algebra's `isBelow`, equivalent types laid
- * out apart are not within each other, as a requirement naming a type exactly needs.
+ * out apart are not within each other, as a requirement naming a type exactly needs. The error
+ * type, a mistake already reported, is within and holds everything, as in `isBelow`.
  */
 export function isWithin(type: Type | undefined, within: Type, rules: TypeRules): boolean {
   return (
     type !== undefined &&
-    (sameNormalForm(meetOf(type, within, rules), type) ||
+    (type.kind === 'error' ||
+      within.kind === 'error' ||
+      sameNormalForm(meetOf(type, within, rules), type) ||
       isWithin(openTypeBoundOf(type, rules), within, rules))
   );
 }

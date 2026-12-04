@@ -8,6 +8,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { binderDiagnostics } from '../../../../../binder/diagnostics.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { codesOf } from './conditions.test-kit.ts';
 
@@ -39,6 +40,16 @@ describe('a keyword takes its kind of operand (Rule 3)', () => {
     ['fn f<P, T extends P>(t: T) -> Int: 0', notExtendable.code],
   ])('refuses %s', (line, code) => {
     expect(codesOf(line)).toEqual([code]);
+  });
+
+  it.each([
+    ['extends Missing', binderDiagnostics.undeclared.code],
+    ['within Named', conditionAsType.code],
+    ['within Missing', binderDiagnostics.undeclared.code],
+  ])('reports `%s` where it is written, and nothing more at a call', (condition, code) => {
+    expect(codesOf(`fn f<T: ${condition}>(t: T) -> Int: 0`, 'fn g() -> Int: f("x")')).toEqual([
+      code,
+    ]);
   });
 
   it('refuses a trait after `exactly`, which a binder takes no more than a type', () => {
