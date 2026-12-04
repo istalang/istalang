@@ -37,7 +37,7 @@ shared struct Revertible<T> { retract: ista fn() -> Unit }
 # A holder whose retraction lets go of `resource`, which disposes it: how a queue the host provides
 # hands out a revertible send, a disposable host type its host retracts (§17.2). It makes a
 # `Revertible`, whose release runs ista code, so it is ista.
-ista fn Revertible.holding<T, R is Disposable>(resource: R) -> Revertible<T>:
+ista fn Revertible.holding<T, R: Disposable>(resource: R) -> Revertible<T>:
   const held = new Shared<R?>{value: resource}
   fn retract(): held->value = none
   new Revertible<T>{retract}

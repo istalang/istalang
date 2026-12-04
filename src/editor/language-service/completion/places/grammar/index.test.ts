@@ -310,7 +310,7 @@ it("completion offers types, not traits, in a bound's type arguments", () => {
   const offers = completionNamesAt(
     'trait Shape:',
     '  fn area(self: Self) -> Float',
-    'fn g<T is Array<‸',
+    'fn g<T: Array<‸',
   );
   expect(offers).toEqual(expect.arrayContaining(['Int', 'Array']));
   expect(offers).not.toContain('Shape');

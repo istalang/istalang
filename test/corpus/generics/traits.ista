@@ -10,7 +10,7 @@ struct Money { cents: Int }
 
 struct Pair<A, B> { first: A, second: B }
 
-struct Envelope<T is Sendable> { value: T }
+struct Envelope<T: Sendable> { value: T }
 
 trait Monoid:
   fn Self.zero() -> Self
@@ -31,15 +31,15 @@ fn op_add(left: Money, right: Money) -> Money:
 fn pairWith<U>(self: Money, other: U) -> Pair<Money, U>:
   Pair{first: self, second: other}
 
-fn sum3<T is Monoid>(a: T, b: T, c: T) -> T:
+fn sum3<T: Monoid>(a: T, b: T, c: T) -> T:
   let total = T.zero()
   total = total + a
   total = total + b
   total + c
 
-fn priceOf<T is Priced>(item: T) -> Int: item.cents
+fn priceOf<T: Priced>(item: T) -> Int: item.cents
 
-fn tagged<T is Pairable>(item: T) -> Pair<T, String>:
+fn tagged<T: Pairable>(item: T) -> Pair<T, String>:
   pairWith(item, "cents")
 
 live async fn main() -> String:

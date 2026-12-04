@@ -32,7 +32,7 @@ struct JsonBigInt
 # writes included, so a value written before, unchanged, gives the JSON it gave then, and a host
 # gets the same object for it again (docs/arch/boundary.md). Codecs are pure (§17.4), so running one
 # again would give equal JSON anyway.
-fn encode<T is Encodable>(value: T) -> Json:
+fn encode<T: Encodable>(value: T) -> Json:
   const written = _written(value)
   if written.length() == 1: written[0]
   else: _remember(value, value.toJson())
@@ -44,22 +44,22 @@ extern fn _written<T>(value: T) -> Array<Json>
 # Keeps `json` as what `value` was written as, a `T`; `json` itself.
 extern fn _remember<T>(value: T, json: Json) -> Json
 
-fn decode<T is Decodable>(json: Json) -> Result<T>:
+fn decode<T: Decodable>(json: Json) -> Result<T>:
   T.fromJson(json, "$")
 
-fn stringify<T is Encodable>(value: T) -> String:
+fn stringify<T: Encodable>(value: T) -> String:
   _write(encode(value))
 
-fn parse<T is Decodable>(text: String) -> Result<T>:
+fn parse<T: Decodable>(text: String) -> Result<T>:
   const read, problem = _read(text)
   if read.length() == 1: T.fromJson(read[0], "$")
   else: Err(_error(problem))
 
 # The codecs of a type that crosses as the text its toString writes, read back through its parse,
 # such as `Time` and `Duration`: a type declares its own as one call to each.
-fn encodeText<T is Stringable>(value: T) -> Json: value.toString()
+fn encodeText<T: Stringable>(value: T) -> Json: value.toString()
 
-fn decodeText<T is Parsable>(json: Json, path: String) -> Result<T>:
+fn decodeText<T: Parsable>(json: Json, path: String) -> Result<T>:
   match json:
     case String as value: _parsed(T.parse(value), path)
     case _: _mismatch(json, path, "a string")
@@ -113,16 +113,16 @@ fn toJson(self: Json) -> Json: self
 # A function giving `Never` gives no value, so its outcome is never written, yet it has a codec.
 fn toJson(self: Never) -> Json: self
 
-fn toJson<T is Encodable>(self: Array<T>) -> Json:
+fn toJson<T: Encodable>(self: Array<T>) -> Json:
   const items: Array<Json> = [for each in self: encode(each)]
   items
 
-fn toJson<T is Encodable>(self: T?) -> Json:
+fn toJson<T: Encodable>(self: T?) -> Json:
   match self:
     case None: none
     case value: encode(value)
 
-fn toJson<K is Stringable, V is Encodable>(self: Map<K, V>) -> Json:
+fn toJson<K: Stringable, V: Encodable>(self: Map<K, V>) -> Json:
   let fields: Map<String, Json> = [:]
   for key, each in self: fields[key.toString()] = encode(each)
   fields
@@ -161,7 +161,7 @@ fn Unit.fromJson(json: Json, path: String) -> Result<Unit>:
 fn Json.fromJson(json: Json, path: String) -> Result<Json>:
   Ok(json)
 
-fn Array.fromJson<T is Decodable>(json: Json, path: String) -> Result<Array<T>>:
+fn Array.fromJson<T: Decodable>(json: Json, path: String) -> Result<Array<T>>:
   match json:
     case Array<Json> as items:
       let decoded: Array<T> = []
@@ -170,12 +170,12 @@ fn Array.fromJson<T is Decodable>(json: Json, path: String) -> Result<Array<T>>:
       Ok(decoded)
     case _: _mismatch(json, path, "an array")
 
-fn Optional.fromJson<T is Decodable>(json: Json, path: String) -> Result<T?>:
+fn Optional.fromJson<T: Decodable>(json: Json, path: String) -> Result<T?>:
   match json:
     case None: Ok(none)
     case _: Ok(T.fromJson(json, path)?)
 
-fn Map.fromJson<K is Parsable, V is Decodable>(json: Json, path: String) -> Result<Map<K, V>>:
+fn Map.fromJson<K: Parsable, V: Decodable>(json: Json, path: String) -> Result<Map<K, V>>:
   match json:
     case Map<String, Json> as fields:
       let decoded: Map<K, V> = [:]

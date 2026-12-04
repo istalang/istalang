@@ -188,7 +188,7 @@ export const cyclicPrograms: readonly CyclicCase[] = [
       'trait SelfLinker:',
       '  fn linkSelf(self: Self)',
       'fn linkSelf(self: Pair): self.ch->parent = self.p',
-      'fn runSelfLink<T is SelfLinker>(x: T): x.linkSelf()',
+      'fn runSelfLink<T: SelfLinker>(x: T): x.linkSelf()',
     ],
   },
   {
@@ -198,7 +198,7 @@ export const cyclicPrograms: readonly CyclicCase[] = [
       'trait Stasher:',
       '  ista fn stash(self: Self)',
       'ista fn stash(self: GlobNode): globalBox->value = self',
-      'ista fn runStash<T is Stasher>(x: T): x.stash()',
+      'ista fn runStash<T: Stasher>(x: T): x.stash()',
     ],
   },
   {
@@ -208,7 +208,7 @@ export const cyclicPrograms: readonly CyclicCase[] = [
       'trait Identity:',
       '  ista fn same(self: Self, n: Node) -> Node',
       'ista fn same(self: Impl, n: Node) -> Node: n',
-      'fn boxAny<T is Identity>(x: T) -> any(Identity): x',
+      'fn boxAny<T: Identity>(x: T) -> any(Identity): x',
     ],
   },
   {

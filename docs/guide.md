@@ -186,7 +186,7 @@ trait Monoid:
     fn Self.zero() -> Self
     fn op_add(left: Self, right: Self) -> Self
 
-fn sum<T is Monoid>(xs: Array<T>) -> T:
+fn sum<T: Monoid>(xs: Array<T>) -> T:
     let total = T.zero()
     for x in xs: total = total + x
     total
@@ -215,11 +215,11 @@ struct Field<T>:
 
 fn check<T>(self: Field<T>, data: T) -> Bool: true
 
-struct Group<S is struct { [_] is FormNode }>:
+struct Group<S: { [_]: FormNode }>:
     fields: S
     type Data = { [F in keyof(S)]: S[F].Data }
 
-fn check<S is struct { [_] is FormNode }>(self: Group<S>, data: Group<S>.Data) -> Bool:
+fn check<S: { [_]: FormNode }>(self: Group<S>, data: Group<S>.Data) -> Bool:
     for field, node in ...self.fields:
         if not node.check(data[field]): return false
     true

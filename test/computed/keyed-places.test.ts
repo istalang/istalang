@@ -15,7 +15,7 @@ describe('a write through a key of several names', () => {
   it('converts into the one field an instantiation leaves the key naming', async () => {
     const generic = [
       'struct Solo { a: Int? }',
-      'fn reset<S is struct { [_]: Int? }>(s: &S, k: keyof(S)):',
+      'fn reset<S: { [_]: exactly Int? }>(s: &S, k: keyof(S)):',
       '  s[k] = 0',
     ];
     expect(
@@ -89,7 +89,7 @@ describe('writes through a generic key commute with the substituted program', ()
           const written = fields[pick % fields.length] ?? 'delta';
           const declarations = [
             `struct Gen { ${fields.map((name) => `${name}: Int?`).join(', ')} }`,
-            'fn generic<S is struct { [_]: Int? }>(s: &S, k: keyof(S)):',
+            'fn generic<S: { [_]: exactly Int? }>(s: &S, k: keyof(S)):',
             '  s[k] = 3',
             'fn concrete(s: &Gen, k: keyof(Gen)):',
             '  s[k] = 3',

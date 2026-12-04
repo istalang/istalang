@@ -15,7 +15,8 @@
  * - Questions differ only in how a declared type, an unreduced type `match` and a function hold
  *   parts, so those are the view's: what a value keeps (`heldView`), what code handling it may come
  *   to hold (`handledView`, the data kind's), and what its layout reads (`laidOutView`). A search
- *   for known storage also visits the named fields that an opaque record's bounds guarantee.
+ *   for known storage also visits what an opaque type's bounds guarantee it holds: the named fields
+ *   of a record, and the type it is within.
  * - A type reached again on its own path is not walked into again (coinductive): it says only what
  *   the fold says of a type reached again, nothing more for most, the type itself for a fold
  *   looking for it (a struct holding itself, a handle a cell points back to). A fold may also see
@@ -42,7 +43,8 @@ import { guaranteedTypesOf } from '../type/value-guarantees.ts';
 
 /** Each view selects which type information establishes a held part for its question. */
 export interface ValueView {
-  readonly boundedFields?: (type: Type) => readonly Type[];
+  /** What an opaque type's bounds guarantee it holds; nothing unless given. */
+  readonly boundedParts?: (type: Type) => readonly Type[];
   readonly nominal: (type: NominalType) => readonly Type[];
   readonly match: (type: MatchType) => readonly Type[];
   readonly function: (type: FunctionType) => readonly Type[];
@@ -188,8 +190,8 @@ const partsByKind: Handlers<ValueView, Type, [], readonly Type[]> = {
 /** What a value of `type` holds one level down, as `view` reads it (the banner). */
 export function heldPartsOf(view: ValueView, type: Type): readonly Type[] {
   const parts = handlerOf(partsByKind, type)(view, type);
-  return view.boundedFields !== undefined && isOpaque(type)
-    ? [...parts, ...view.boundedFields(type)]
+  return view.boundedParts !== undefined && isOpaque(type)
+    ? [...parts, ...view.boundedParts(type)]
     : parts;
 }
 

@@ -33,7 +33,7 @@ extern struct Array<gives T>
 extern struct Map<K, gives V>
 # A weak reference holds nothing of its referent, which `deref` gives back.
 @Holds<()>
-extern shared struct WeakRef<T is Disposable>
+extern shared struct WeakRef<T: Disposable>
 
 # Data is simple, live or ista, and code is marked with the data it may handle (proposal 8): unmarked
 # code handles simple data, `live` code waits in memory and never commits, `ista` code commits at
@@ -560,12 +560,12 @@ extern struct Fn<Args, Result, Kind in Mark = "simple", Send in Sendability = "p
 # `result()` resolves with its first end: `Ok` of its outcome, or `Err` of its panic.
 @Holds<()>
 extern sendable struct Instance<T>
-ista async fn result<T is Sendable>(self: Instance<T>) -> Result<T>:
+ista async fn result<T: Sendable>(self: Instance<T>) -> Result<T>:
   resultOfEnding(await self._ended())
 
 # How an instance ended, as the run tells it: its outcome alone, finished, or none with its panic's
 # message and trace.
-extern ista fn _ended<T is Sendable>(self: Instance<T>) -> Future<(
+extern ista fn _ended<T: Sendable>(self: Instance<T>) -> Future<(
   Array<T>
   String
   String
@@ -720,14 +720,14 @@ ista fn _waiting<U>(weak: WeakRef<Future<U, "ista">>) -> Future<U, "ista">?:
   none
 
 # Weak references (§16): `WeakRef(x)` is the one weak reference to `x`, which holds nothing.
-extern fn WeakRef.from<T is Disposable>(value: T) -> WeakRef<T>
-fn deref<T is Disposable>(self: WeakRef<T>) -> T?:
+extern fn WeakRef.from<T: Disposable>(value: T) -> WeakRef<T>
+fn deref<T: Disposable>(self: WeakRef<T>) -> T?:
   if self._held(): self._referent() else: none
 
 # Whether something still holds a weak reference's referent, which `_referent` then gives.
-extern fn _held<T is Disposable>(self: WeakRef<T>) -> Bool
-extern fn _referent<T is Disposable>(self: WeakRef<T>) -> T
-extern ista fn disposed<T is Disposable>(self: WeakRef<T>) -> Future<Unit, "ista">
+extern fn _held<T: Disposable>(self: WeakRef<T>) -> Bool
+extern fn _referent<T: Disposable>(self: WeakRef<T>) -> T
+extern ista fn disposed<T: Disposable>(self: WeakRef<T>) -> Future<Unit, "ista">
 
 # An async call's handle: whose wait a `_Wait` is (§15.2).
 extern shared struct _Call
@@ -959,7 +959,7 @@ M fn reduce<T, A, M in Mark>(self: Array<T>, initial: A, f: Fn<(A, T), A, M>) ->
 
 # Sorting is a merge sort, so it is stable: of two items the order puts level, the earlier stays
 # first.
-fn sort<T is Comparable>(self: &Array<T>):
+fn sort<T: Comparable>(self: &Array<T>):
   self.sort(fn(left, right): op_compare(left, right))
 
 M fn sort<T, M in Mark>(self: &Array<T>, order: Fn<(T, T), Int, M>):

@@ -6,7 +6,7 @@
 
 import * as runtime from '/std/runtime'
 
-fn ordered<T is Comparable>(low: T, middle: T, high: T) -> Bool:
+fn ordered<T: Comparable>(low: T, middle: T, high: T) -> Bool:
   low <= middle < high
 
 live async fn main() -> (Bool, Bool, Bool, Bool, Bool, Bool, Bool, Bool, Int):

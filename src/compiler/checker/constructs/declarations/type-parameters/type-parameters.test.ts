@@ -20,7 +20,7 @@ function textOf(endings: { readonly unmet: string; readonly plain: string }): st
   return [
     'trait Priced { cents: Int }',
     'struct Plain { name: String }',
-    'struct Box<T is Priced> { item: T }',
+    'struct Box<T: Priced> { item: T }',
     'fn unmet() -> Int:',
     '  const box: Box<Plain>? = none',
     `  ${endings.unmet}`,

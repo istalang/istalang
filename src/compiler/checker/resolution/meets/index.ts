@@ -19,7 +19,6 @@
 import { isFailure } from '../../contexts/goals.ts';
 import type { Witness } from '../../surface/calls/resolved-call.ts';
 import { substituteCondition, variablesOf } from '../../types/conditions/condition/index.ts';
-import { isWithin } from '../../types/conditions/implication.ts';
 import { isOneMember } from '../../types/fitting/member-arguments.ts';
 import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
@@ -40,7 +39,7 @@ import type { Shortfall } from '../../types/type/conditions/shortfalls.ts';
 import type { OpenKey, TraitBound, Type } from '../../types/type/index.ts';
 import type { Asking } from './matching.ts';
 import { everyJudged, type Judged, judgedAs, type Matching, tried } from './matching.ts';
-import { relatesExactly } from './relations.ts';
+import { relatesExactly, relatesWithin } from './relations.ts';
 import { shapeJudged } from './shapes.ts';
 
 /**
@@ -153,7 +152,15 @@ function conjunctionJudged(
         ]),
     ...(within === undefined
       ? []
-      : [() => holds(isWithin(subject, within, rules), { kind: 'notWithin', within })]),
+      : [
+          () =>
+            decided(
+              judgedAs(relatesWithin(matching, within, subject, rules), () => ({
+                kind: 'notWithin',
+                within,
+              })),
+            ),
+        ]),
     ...(shape === undefined ? [] : [() => decided(shapeJudged(matching, shape, subject, entry))]),
   ]);
   if (relations.kind === 'no') {

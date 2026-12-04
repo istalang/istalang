@@ -6,7 +6,7 @@
 import * as runtime from '/std/runtime'
 
 trait Keyed:
-  type Key is Stringable & Default
+  type Key: Stringable & Default
   fn key(self: Self) -> Self.Key
 
 struct Cell<T> { value: T, type Data = T }
@@ -29,13 +29,13 @@ struct UserKey { id: Int, type Key = Tag }
 
 fn key(self: UserKey) -> Tag: Tag{text: `${self.id}`}
 
-fn defaultAndFormat<K is Keyed>(item: K) -> String:
+fn defaultAndFormat<K: Keyed>(item: K) -> String:
   const fallback: K.Key = K.Key.default()
   `${fallback}${item.key()}`
 
-fn countAnyStruct<S is struct>(s: S) -> Int: 1
-fn sumIntFields<S is struct { [_]: Int }>(s: S) -> Int: 2
-fn updateTitle<S is struct { title: String, [_]: Int }>(s: &S, next: String) -> String:
+fn countAnyStruct<S: {}>(s: S) -> Int: 1
+fn sumIntFields<S: { [_]: Int }>(s: S) -> Int: 2
+fn updateTitle<S: { title: exactly String, [_]: Int }>(s: &S, next: String) -> String:
   const old = s.title
   s.title = next
   old

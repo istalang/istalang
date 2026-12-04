@@ -29,8 +29,8 @@ const traits = [
 function passing(given: string, needed: string): readonly number[] {
   return codesOf(
     ...traits,
-    `fn needs<S is ${needed}>(s: S): ()`,
-    `fn gives<S is ${given}>(s: S): needs(s)`,
+    `fn needs<S: ${needed}>(s: S): ()`,
+    `fn gives<S: ${given}>(s: S): needs(s)`,
   );
 }
 
@@ -41,7 +41,7 @@ describe('a struct constraint implied by another', () => {
     const p = stdProgramOf({
       'main.ista': [
         'struct Duplicate { x: Int, x: String }',
-        'fn need<T is struct { [_]: Int }>(v: T): ()',
+        'fn need<T: { [_]: Int }>(v: T): ()',
         'fn use(value: Duplicate): need(value)',
       ].join('\n'),
     });
@@ -52,34 +52,31 @@ describe('a struct constraint implied by another', () => {
   });
 
   it.each([
-    ['struct { a is Show, [_] is Show & Size }', 'struct { [_] is Show }'],
-    ['struct { a: Int, [_] is Show }', 'struct { a is Show & Size, [_] is Show }'],
-    ['struct { a: Int } & struct { [_] is Show }', 'struct { a: Int, [_] is Show }'],
-    ['struct { [_] is struct { x: Int } }', 'struct { [_] is struct { x: Int } }'],
-    [
-      'struct { [_] is struct { x: Int, [_] is Show } }',
-      'struct { [_] is struct { [_] is Show } }',
-    ],
-    ['struct { a is struct { x: Int, y: Bool } }', 'struct { a is struct { y: Bool } }'],
-    ['struct { a: Int, b: String }', 'struct'],
+    ['{ a: Show, [_]: Show & Size }', '{ [_]: Show }'],
+    ['{ a: exactly Int, [_]: Show }', '{ a: Show & Size, [_]: Show }'],
+    ['{ a: Int } & { [_]: Show }', '{ a: Int, [_]: Show }'],
+    ['{ [_]: { x: Int } }', '{ [_]: { x: Int } }'],
+    ['{ [_]: { x: exactly Int, [_]: Show } }', '{ [_]: { [_]: Show } }'],
+    ['{ a: { x: Int, y: Bool } }', '{ a: { y: Bool } }'],
+    ['{ a: Int, b: String }', '{}'],
   ])('%s meets %s', (given, needed) => {
     expect(passing(given, needed)).toEqual([]);
   });
 
   it.each([
-    ['struct { a is Show }', 'struct { a is Size }'],
-    ['struct { a: Bool, [_] is Show }', 'struct { [_] is Show }'],
-    ['struct { a: Int }', 'struct { a: Int, b: Int }'],
-    ['struct { a: Int }', 'struct { [_] is Show }'],
-    ['struct { [_] is struct { x: Int } }', 'struct { [_] is struct { x: Int, [_] is Show } }'],
-    ['struct { a is struct { x: Int } }', 'struct { a is struct { x: String } }'],
+    ['{ a: Show }', '{ a: Size }'],
+    ['{ a: Bool, [_]: Show }', '{ [_]: Show }'],
+    ['{ a: Int }', '{ a: Int, b: Int }'],
+    ['{ a: Int }', '{ [_]: Show }'],
+    ['{ [_]: { x: Int } }', '{ [_]: { x: Int, [_]: Show } }'],
+    ['{ a: { x: Int } }', '{ a: { x: String } }'],
   ])('%s is refused where %s is expected', (given, needed) => {
     expect(passing(given, needed)).toEqual(refused);
   });
 });
 
 /** A field's rule as a struct constraint entry writes it, from a few traits and exact types. */
-const ruleArbitrary = fc.constantFrom(': Int', ': Bool', ' is Show', ' is Size', ' is Show & Size');
+const ruleArbitrary = fc.constantFrom(': Int', ': Bool', ': Show', ': Size', ': Show & Size');
 
 /** A struct constraint over fields `a` and `b`, each maybe named, with maybe a `[_]` entry. */
 const constraintArbitrary = fc
@@ -94,7 +91,7 @@ const constraintArbitrary = fc
       ...(b === undefined ? [] : [`b${b}`]),
       ...(others === undefined ? [] : [`[_]${others}`]),
     ];
-    return entries.length === 0 ? 'struct' : `struct { ${entries.join(', ')} }`;
+    return entries.length === 0 ? '{}' : `{ ${entries.join(', ')} }`;
   });
 
 /** A struct value over fields `a`, `b` and `c`, each of a few types. */
@@ -109,7 +106,7 @@ const valueArbitrary = fc.subarray(['a', 'b', 'c']).chain((names) =>
 function meets(constraint: string, value: string): boolean {
   const codes = codesOf(
     ...traits,
-    `fn takes<S is ${constraint}>(s: S): ()`,
+    `fn takes<S: ${constraint}>(s: S): ()`,
     `fn f(): takes(${value})`,
   );
   return codes.length === 0;
@@ -140,9 +137,9 @@ describe('a trait implied by another', () => {
     expect(
       codesOf(
         "import Encodable, Decodable from '/std/json'",
-        'fn needSendable<S is struct { a is Sendable }>(s: S): ()',
-        'fn fromEncodable<S is struct { a is Encodable }>(s: S): needSendable(s)',
-        'fn fromDecodable<S is struct { a is Decodable }>(s: S): needSendable(s)',
+        'fn needSendable<S: { a: Sendable }>(s: S): ()',
+        'fn fromEncodable<S: { a: Encodable }>(s: S): needSendable(s)',
+        'fn fromDecodable<S: { a: Decodable }>(s: S): needSendable(s)',
       ),
     ).toEqual([]);
     expect(
@@ -150,9 +147,9 @@ describe('a trait implied by another', () => {
         "import Encodable from '/std/json'",
         'struct Box<T> { v: T }',
         'type UnboxSendable<D> = match D:',
-        '  case Box<infer T is Sendable>: T',
+        '  case Box<infer T extends Sendable>: T',
         '  case _: Never',
-        'fn f<T is Encodable>(x: UnboxSendable<Box<T>>) -> T: x',
+        'fn f<T: Encodable>(x: UnboxSendable<Box<T>>) -> T: x',
       ),
     ).toEqual([]);
   });
@@ -161,8 +158,8 @@ describe('a trait implied by another', () => {
     const lines = [
       'trait Holds<T>:',
       '  fn held(self: Self) -> T',
-      'fn needs<S is struct { [_] is Holds<Int> }>(s: S): ()',
-      'fn gives<S is struct { [_] is Holds<String> }>(s: S): needs(s)',
+      'fn needs<S: { [_]: Holds<Int> }>(s: S): ()',
+      'fn gives<S: { [_]: Holds<String> }>(s: S): needs(s)',
     ];
     const { diagnostics } = diagnosedAt(
       stdProgramOf({ 'main.ista': lines.join('\n') }),
@@ -176,8 +173,8 @@ describe('a mapped struct type whose keys are not known yet', () => {
   it('states its named fields in name order, so the first one short is the first by name', () => {
     const lines = [
       ...traits,
-      'fn needs<S is struct { [_] is Show }>(s: S): ()',
-      'fn gives<S is struct { [_]: Int }>(s: { zeta: Bool, [F in "alpha" | keyof(S)]: Bool }): needs(s)',
+      'fn needs<S: { [_]: Show }>(s: S): ()',
+      'fn gives<S: { [_]: Int }>(s: { zeta: Bool, [F in "alpha" | keyof(S)]: Bool }): needs(s)',
     ];
     const { diagnostics } = diagnosedAt(
       stdProgramOf({ 'main.ista': lines.join('\n') }),

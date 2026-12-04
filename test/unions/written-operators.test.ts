@@ -174,7 +174,7 @@ describe('a difference (Rule 6)', () => {
 
   it('writes a field where its right side holds no tuple', () => {
     const type = 'T? - None';
-    const lines = [`fn f<T is struct { a: Int }>(x: ${type}) -> ${type}:`, '  let y = x'];
+    const lines = [`fn f<T: { a: exactly Int }>(x: ${type}) -> ${type}:`, '  let y = x'];
     expect(codesOf(...lines, '  y.a = 1', '  y')).toEqual([]);
   });
 
@@ -247,7 +247,7 @@ describe('a difference (Rule 6)', () => {
   it('calls a trait function on a union holding it as a member, as on its left side', async () => {
     const declarations = [
       'fn shown(u: (Int - 0) | String) -> String: u.toString()',
-      'fn bound<T is Stringable>(u: T) -> String: u.toString()',
+      'fn bound<T: Stringable>(u: T) -> String: u.toString()',
       'fn passed(u: (String - "") | Int) -> String: bound(u)',
       'fn written(u: (Int - 0) | Bool) -> String: `${u}`',
     ].join('\n');
@@ -367,7 +367,7 @@ describe('an extern taking a difference', () => {
     expect(keysOf('extern fn ns(s: String - "") -> Int', 'ns("a")')).toEqual([
       '/pkg/main.ns(String - "")',
     ]);
-    expect(keysOf('extern fn em<T is json.Encodable>(x: T - None) -> Int', 'em<Int?>(3)')).toEqual([
+    expect(keysOf('extern fn em<T: json.Encodable>(x: T - None) -> Int', 'em<Int?>(3)')).toEqual([
       '/pkg/main.em(T - None)',
     ]);
   });

@@ -234,7 +234,7 @@ describe('a checker made after an earlier one', () => {
         'type DataOf<D> = match D:',
         '  case Int: Int',
         '  case Array<infer R>: Array<DataOf<R>>',
-        '  case struct: { [F in keyof(D)]: DataOf<D[F]> }',
+        '  case {}: { [F in keyof(D)]: DataOf<D[F]> }',
         'fn first(x: DataOf<Tree>) -> DataOf<Tree>: x',
         'fn second(x: DataOf<Tree>) -> { next: { items: Int }, value: Int }: x',
         '',
@@ -253,7 +253,7 @@ describe('a checker made after an earlier one', () => {
       beside: {
         s: "import MyData from '/pkg/lib'\nstruct S:\n  x: Int\n  type Data = MyData\n",
         takes:
-          'import S from \'/pkg/s\'\ntrait HasData:\n  type Data\nfn take<T is HasData>(x: T) -> T.Data: panic("no")\nfn makeS() -> S: S{x: 1}\n',
+          'import S from \'/pkg/s\'\ntrait HasData:\n  type Data\nfn take<T: HasData>(x: T) -> T.Data: panic("no")\nfn makeS() -> S: S{x: 1}\n',
       },
     },
   ])('answers $name as a checker made afresh', ({ main, before, after, beside }) => {

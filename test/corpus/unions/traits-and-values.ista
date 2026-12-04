@@ -21,9 +21,9 @@ fn toString(self: Email) -> String: `Email(${self.to})`
 
 fn toString(self: Sms) -> String: `Sms(${self.number})`
 
-fn showGen<T is Stringable>(v: T) -> String: v.toString()
+fn showGen<T: Stringable>(v: T) -> String: v.toString()
 
-fn optDefault<T is Default>() -> T: T.default()
+fn optDefault<T: Default>() -> T: T.default()
 
 ista async fn worker(v: Int | String) -> String:
   match v:

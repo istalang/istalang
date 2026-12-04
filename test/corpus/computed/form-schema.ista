@@ -17,21 +17,21 @@ fn validate(self: Field<String>, data: String) -> Array<String>:
 fn validate(self: Field<Int>, data: Int) -> Array<String>:
   if data <= 0: ["non-positive"] else: []
 
-struct Repeat<Row is FormNode>:
+struct Repeat<Row: FormNode>:
   row: Row
   type Data = Array<Row.Data>
 
-fn validate<R is FormNode>(self: Repeat<R>, data: Array<R.Data>) -> Array<String>:
+fn validate<R: FormNode>(self: Repeat<R>, data: Array<R.Data>) -> Array<String>:
   let errors: Array<String> = []
   for item in data:
     errors = [...errors, ...self.row.validate(item)]
   errors
 
-struct Group<S is struct { [_] is FormNode }>:
+struct Group<S: { [_]: FormNode }>:
   fields: S
   type Data = { [F in keyof(S)]: S[F].Data }
 
-fn validate<S is struct { [_] is FormNode }>(self: Group<S>, data: Group<S>.Data) -> Array<String>:
+fn validate<S: { [_]: FormNode }>(self: Group<S>, data: Group<S>.Data) -> Array<String>:
   let errors: Array<String> = []
   for field, node in ...self.fields:
     errors = [...errors, ...node.validate(data[field])]
@@ -47,7 +47,7 @@ type DataOf<D> = match D:
   case Field<infer T>: T
   case Repeat<infer R>: Array<DataOf<R>>
   case Group<infer S>: DataOf<S>
-  case struct: { [F in keyof(D)]: DataOf<D[F]> }
+  case {}: { [F in keyof(D)]: DataOf<D[F]> }
 
 type MatchedOrder = DataOf<OrderForm>
 

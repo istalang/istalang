@@ -312,8 +312,8 @@ describe('a pattern selecting several members of a union', () => {
   });
 });
 
-describe('a type match stays exact, a type matched whole meeting what it refines (Rule 9)', () => {
-  it('matches a literal and a difference whole by their base, nothing inside another type', () => {
+describe('a type match meets by its relations, a type matched whole meeting what it refines (Rule 9)', () => {
+  it('matches a literal and a difference whole by their base, and inside another type by its variance', () => {
     const declarations = [
       'struct Box<T> { v: T }',
       'type Tag<T> = match T:',
@@ -326,7 +326,7 @@ describe('a type match stays exact, a type matched whole meeting what it refines
         ...declarations,
         'fn a(x: Tag<"a">) -> "str": x',
         'fn b(x: Tag<String - "">) -> "str": x',
-        'fn c(x: Tag<Box<Int - 0>>) -> "other": x',
+        'fn c(x: Tag<Box<Int - 0>>) -> "box": x',
       ),
     ).toEqual([]);
   });

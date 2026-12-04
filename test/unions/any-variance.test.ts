@@ -130,7 +130,7 @@ describe('design.md §9 acceptance anchors and exact `self` on witnesses (§8.2)
         'trait ShownSelf<C = Self> { fn shownSelf(self: C) -> String }',
         'fn shown(self: Array<Int?>) -> String: "opts"',
         'fn shownSelf(self: Array<Int?>) -> String: "opts"',
-        'fn takeShown<S is Shown>(s: S) -> String: s.shown()',
+        'fn takeShown<S: Shown>(s: S) -> String: s.shown()',
         'fn test(xs: Array<Int>):',
         '  _ = takeShown(xs)',
         '  const a: any(Shown) = xs',
@@ -314,12 +314,12 @@ describe('constrained and computed types meeting `any` through variance (§8.1, 
   it('converts associated types and keyed fields with trait bounds into `any` through variance', async () => {
     const decls = [
       ...baseTraits,
-      'trait HasSource { type Data is Source<Int> }',
+      'trait HasSource { type Data: Source<Int> }',
       'struct Boxed { v: Int }',
       'struct Wrapper { a: Boxed, type Data = Boxed }',
       'fn next(self: Boxed) -> Int: self.v',
-      'fn fromAssociated<T is HasSource>(d: T.Data) -> any(Source<Int?>): d',
-      'fn fromKeyed<S is struct { [_] is Source<Int> }, K in keyof(S)>(s: S, k: K) -> any(Source<Int?>): s[k]',
+      'fn fromAssociated<T: HasSource>(d: T.Data) -> any(Source<Int?>): d',
+      'fn fromKeyed<S: { [_]: Source<Int> }, K in keyof(S)>(s: S, k: K) -> any(Source<Int?>): s[k]',
     ];
     expect(
       await runMain(
@@ -339,9 +339,9 @@ describe('constrained and computed types meeting `any` through variance (§8.1, 
       ...baseTraits,
       'trait Tag {}',
       'struct Tagged { v: Int, size: Int }',
-      'fn next<T is Tag>(self: T) -> Int: 42',
-      'fn fromStructConstraint<S is struct { size: Int }>(s: S) -> any(Sized<Int?>): s',
-      'fn fromBlanket<S is Tag>(s: S) -> any(Source<Int?>): s',
+      'fn next<T: Tag>(self: T) -> Int: 42',
+      'fn fromStructConstraint<S: { size: Int }>(s: S) -> any(Sized<Int?>): s',
+      'fn fromBlanket<S: Tag>(s: S) -> any(Source<Int?>): s',
     ];
     expect(
       await runMain(

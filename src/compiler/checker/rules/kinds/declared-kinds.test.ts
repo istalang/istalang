@@ -40,7 +40,7 @@ describe('what a type declares it holds', () => {
     const nothing = 'fn nothing<T>() -> T?: none';
     const refused = [codes.defaultTypedFieldKind.code];
     expect(codesOf(nothing, 'struct Envelope<T> { item = nothing<T>() }')).toEqual(refused);
-    expect(codesOf('struct Made<T is Default> { item = T.default() }')).toEqual(refused);
+    expect(codesOf('struct Made<T: Default> { item = T.default() }')).toEqual(refused);
     expect(codesOf(nothing, 'enum Maybe<T> { Just(item = nothing<T>()), Nothing }')).toEqual(
       refused,
     );
@@ -55,8 +55,8 @@ describe('what a type declares it holds', () => {
     ).toEqual(refused);
     expect(
       codesOf(
-        'fn nothing<S is struct, K in keyof(S)>() -> S[K]?: none',
-        'struct Field<S is struct, K in keyof(S)> { item = nothing<S, K>() }',
+        'fn nothing<S: {}, K in keyof(S)>() -> S[K]?: none',
+        'struct Field<S: {}, K in keyof(S)> { item = nothing<S, K>() }',
       ),
     ).toEqual(refused);
     const hook = [
@@ -70,7 +70,7 @@ describe('what a type declares it holds', () => {
     expect(codesOf('struct Counted<T> { n = 0, take: fn(T) -> Unit }')).toEqual([]);
     expect(codesOf('struct Taker<T> { take = fn(x: T): () }')).toEqual([]);
     expect(
-      codesOf('struct Simple<T is Default & DataKind<"simple">> { item = T.default() }'),
+      codesOf('struct Simple<T: Default & DataKind<"simple">> { item = T.default() }'),
     ).toEqual([]);
   });
 
@@ -91,7 +91,7 @@ describe('what a type declares it holds', () => {
         socket,
         'trait Tag { fn tag(self: Self) -> Int }',
         'live fn tag(self: A) -> Int: 1',
-        'fn takeTag<T is Tag>() -> Int: 0',
+        'fn takeTag<T: Tag>() -> Int: 0',
         'struct A:',
         '  s: Socket',
         '  x = takeTag<A>()',

@@ -14,7 +14,7 @@ fn d(text: String) -> Decimal:
     case Ok(value): value
     case Err(error): panic(error.message)
 
-fn parsed<T is Parsable>(text: String) -> Result<T>: T.parse(text)
+fn parsed<T: Parsable>(text: String) -> Result<T>: T.parse(text)
 
 fn textOf(result: Result<Decimal>) -> String:
   match result:

@@ -22,7 +22,7 @@ type FileId = String # an upload's id; the bytes travel separately
 
 trait FormNode:
   type Data
-  type Seen is Inert
+  type Seen: Inert
   type Scope
   fn Self.make(graph: Graph, data: Self.Seen?) -> Self
   fn seen(self: Self) -> Self.Seen
@@ -44,7 +44,7 @@ enum Derivation<T>:
   Always(eval: inert fn() -> T?) # a computed value, read-only
 
 # One value. The model and every view writing it hold the same handles.
-struct Field<T is Inert>:
+struct Field<T: Inert>:
   entry: Source<Entry<T>>
   derivation: Shared<Derivation<T>>
   value: Computed<T?>
@@ -54,7 +54,7 @@ struct Field<T is Inert>:
 
 # A field holding `data`, as a row made from data does: given, as a loaded value is, so a default
 # doesn't replace it; a computed value reading the field itself starts from it.
-fn Field.make<T is Inert>(graph: Graph, data: T?) -> Field<T>:
+fn Field.make<T: Inert>(graph: Graph, data: T?) -> Field<T>:
   const entry = graph.source(
     Entry<T>{value: data, edited: data != none}
   )
@@ -77,23 +77,23 @@ fn Field.make<T is Inert>(graph: Graph, data: T?) -> Field<T>:
     )
   }
 
-fn seen<T is Inert>(self: Field<T>) -> T?: self.value.read()
-fn scope<T is Inert>(self: Field<T>) -> T?: self.seen()
-fn read<T is Inert>(self: Field<T>) -> Result<T>:
+fn seen<T: Inert>(self: Field<T>) -> T?: self.value.read()
+fn scope<T: Inert>(self: Field<T>) -> T?: self.seen()
+fn read<T: Inert>(self: Field<T>) -> Result<T>:
   match self.value.read():
     case None:
       Err(Error{message: "unanswered", code: "unanswered"})
     case v: Ok(v)
 
-fn load<T is Inert>(self: Field<T>, v: T?) -> Unit:
+fn load<T: Inert>(self: Field<T>, v: T?) -> Unit:
   self.entry.set(Entry{value: v, edited: v != none})
 
 # Binds where the value comes from; its view does, once, when built.
-fn derive<T is Inert>(self: Field<T>, derivation: Derivation<T>):
+fn derive<T: Inert>(self: Field<T>, derivation: Derivation<T>):
   self.derivation->value = derivation
 
 # What an event to a field writes, JSON-encoded.
-fn setJson<T is Inert & Decodable>(self: Field<T>, value: String):
+fn setJson<T: Inert & Decodable>(self: Field<T>, value: String):
   const before = self.entry.read()
   match json.parse<T>(value):
     case Ok(v):
@@ -109,7 +109,7 @@ fn setJson<T is Inert & Decodable>(self: Field<T>, value: String):
       )
 
 # Fields by name: an object in the data.
-struct Group<S is struct { [_] is FormNode }>:
+struct Group<S: { [_]: FormNode }>:
   fields: S
   type Data = match S:
     case _: { [F in keyof(S)]: S[F].Data }
@@ -117,31 +117,31 @@ struct Group<S is struct { [_] is FormNode }>:
     case _: { [F in keyof(S)]: S[F].Seen }
   type Scope = GroupScope<S>
 
-fn Group.make<S is struct { [_] is FormNode }>(graph: Graph, data: Group<S>.Seen?) -> Group<S>:
+fn Group.make<S: { [_]: FormNode }>(graph: Graph, data: Group<S>.Seen?) -> Group<S>:
   Group{
     fields: struct{
       for K in keyof(S): [K]: S[K].make(graph, data?.[K])
     }
   }
 
-fn seen<S is struct { [_] is FormNode }>(self: Group<S>) -> Group<S>.Seen:
+fn seen<S: { [_]: FormNode }>(self: Group<S>) -> Group<S>.Seen:
   struct{for f, node in ...self.fields: [f]: node.seen()}
 
-fn scope<S is struct { [_] is FormNode }>(self: Group<S>) -> GroupScope<S>:
+fn scope<S: { [_]: FormNode }>(self: Group<S>) -> GroupScope<S>:
   GroupScope{_m: self.fields}
 
-fn read<S is struct { [_] is FormNode }>(self: Group<S>) -> Result<Group<S>.Data>:
+fn read<S: { [_]: FormNode }>(self: Group<S>) -> Result<Group<S>.Data>:
   Ok(struct{for f, node in ...self.fields: [f]: node.read()?})
 
-fn load<S is struct { [_] is FormNode }>(self: Group<S>, v: Group<S>.Seen) -> Unit:
+fn load<S: { [_]: FormNode }>(self: Group<S>, v: Group<S>.Seen) -> Unit:
   for f, node in ...self.fields: node.load(v[f])
 
 # What an expression reads of a group: each node by its name, `data.company.size`, read through
 # the keyed `op_index` (§10.2), so each read is tracked alone. A scope is no value: nothing compares,
 # passes or encodes one, and no whole-value read is given until an expression needs one.
-struct GroupScope<S is struct { [_] is FormNode }> { _m: S }
+struct GroupScope<S: { [_]: FormNode }> { _m: S }
 
-fn op_index<S is struct { [_] is FormNode }, K in keyof(S)>(self: GroupScope<S>, key: K) -> S[K].Scope:
+fn op_index<S: { [_]: FormNode }, K in keyof(S)>(self: GroupScope<S>, key: K) -> S[K].Scope:
   self._m[key].scope()
 
 # A repeat. R is the row's node: a Group, a single Field (a multiselect's choice), or a mounted form.
@@ -149,7 +149,7 @@ fn op_index<S is struct { [_] is FormNode }, K in keyof(S)>(self: GroupScope<S>,
 # Every row is made through `_row`, which makes it from its type holding the row's data from the
 # start, and hands the row to its view at once: a row's defaults, computed values and hidden nodes
 # are bound before anything can read it, and nothing is set to fill it.
-struct List<R is FormNode & Inert>:
+struct List<R: FormNode & Inert>:
   graph: Graph # its rows are made on
   entered: Source<Rows<R>>
   derivation: Shared<RowsFrom<R.Seen>>
@@ -191,7 +191,7 @@ fn _keyOf<S>(from: RowsFrom<S>) -> (inert fn(S) -> String?)?:
     case RowsFrom.Always(key: key, ...): key
 
 # A row with `data`, handed to its view as it is made.
-fn _row<R is FormNode & Inert>(
+fn _row<R: FormNode & Inert>(
   graph: Graph
   binding: Shared<(inert fn(ListRow<R>) -> Unit)?>
   key: String
@@ -203,7 +203,7 @@ fn _row<R is FormNode & Inert>(
     case bind: bind(row)
   row
 
-fn List.make<R is FormNode & Inert>(graph: Graph, data: Array<R.Seen>?) -> List<R>:
+fn List.make<R: FormNode & Inert>(graph: Graph, data: Array<R.Seen>?) -> List<R>:
   const entered = graph.source(Rows<R>{})
   const derivation = new Shared<RowsFrom<R.Seen>>:
     value: RowsFrom.Default(fn(): data ?? [], none, follow: false)
@@ -251,21 +251,21 @@ fn List.make<R is FormNode & Inert>(graph: Graph, data: Array<R.Seen>?) -> List<
     })
   }
 
-fn seen<R is FormNode & Inert>(self: List<R>) -> Array<R.Seen>: [
+fn seen<R: FormNode & Inert>(self: List<R>) -> Array<R.Seen>: [
   for row in self.rows.read(): row.node.seen()
 ]
 
-fn scope<R is FormNode & Inert>(self: List<R>) -> Array<R.Seen>:
+fn scope<R: FormNode & Inert>(self: List<R>) -> Array<R.Seen>:
   self.seen()
 
-fn read<R is FormNode & Inert>(self: List<R>) -> Result<Array<R.Data>>:
+fn read<R: FormNode & Inert>(self: List<R>) -> Result<Array<R.Data>>:
   let out: Array<R.Data> = []
   for row in self.rows.read(): out.push(row.node.read()?)
   Ok(out)
 
 # Rows made from the value, as rows from data are, keyed alike, then loaded: a loaded value is the
 # user's, so a list in a row holds its part of it as entered rows, not as rows from data.
-fn load<R is FormNode & Inert>(self: List<R>, v: Array<R.Seen>) -> Unit:
+fn load<R: FormNode & Inert>(self: List<R>, v: Array<R.Seen>) -> Unit:
   const key = _keyOf(self.derivation->value)
   const rows = [
     for i in 0..v.length(): {
@@ -276,22 +276,22 @@ fn load<R is FormNode & Inert>(self: List<R>, v: Array<R.Seen>) -> Unit:
   ]
   self.entered.set(Rows{rows, count: rows.length(), edited: true})
 
-fn derive<R is FormNode & Inert>(self: List<R>, from: RowsFrom<R.Seen>):
+fn derive<R: FormNode & Inert>(self: List<R>, from: RowsFrom<R.Seen>):
   self.derivation->value = from
 
 # Binds what the list's view does with each row as it is made; the view does, once, when built.
-fn bind<R is FormNode & Inert>(self: List<R>, each: inert fn(ListRow<R>) -> Unit):
+fn bind<R: FormNode & Inert>(self: List<R>, each: inert fn(ListRow<R>) -> Unit):
   self.binding->value = each
 
 # The user's edits, between views: from the rows shown, whatever they came from.
-fn add<R is FormNode & Inert>(self: List<R>):
+fn add<R: FormNode & Inert>(self: List<R>):
   const count = self.entered.read().count + 1
   const row = _row(self.graph, self.binding, `r${count}`, none)
   self.entered.set(
     Rows{rows: [...self.rows.read(), row], count, edited: true}
   )
 
-fn remove<R is FormNode & Inert>(self: List<R>, key: String):
+fn remove<R: FormNode & Inert>(self: List<R>, key: String):
   self.entered.set(
     Rows{
       rows: self.rows.read().filter(fn r: r.key != key)
@@ -302,14 +302,14 @@ fn remove<R is FormNode & Inert>(self: List<R>, key: String):
 
 # A variant: every case's group node, and a tag naming the active case. The tag is a Field, so the
 # variant's picker, any other field, or a computed value can write it.
-struct Variant<C is struct { [_] is FormNode }>:
+struct Variant<C: { [_]: FormNode }>:
   tag: Field<keyof(C)> # a literal union of the case ids
   cases: C
   type Data = { tag: keyof(C), value: { [K in keyof(C)]: C[K].Data? } }
   type Seen = { tag: (keyof(C))?, value: { [K in keyof(C)]: C[K].Seen? } }
   type Scope = Variant<C>.Seen # read whole
 
-fn Variant.make<C is struct { [_] is FormNode }>(
+fn Variant.make<C: { [_]: FormNode }>(
   graph: Graph
   data: Variant<C>.Seen?
 ) -> Variant<C>:
@@ -320,7 +320,7 @@ fn Variant.make<C is struct { [_] is FormNode }>(
     }
   }
 
-fn seen<C is struct { [_] is FormNode }>(self: Variant<C>) -> Variant<C>.Seen:
+fn seen<C: { [_]: FormNode }>(self: Variant<C>) -> Variant<C>.Seen:
   const tag = self.tag.seen()
   const active: String? = tag
   struct{
@@ -331,10 +331,10 @@ fn seen<C is struct { [_] is FormNode }>(self: Variant<C>) -> Variant<C>.Seen:
     }
   }
 
-fn scope<C is struct { [_] is FormNode }>(self: Variant<C>) -> Variant<C>.Seen:
+fn scope<C: { [_]: FormNode }>(self: Variant<C>) -> Variant<C>.Seen:
   self.seen()
 
-fn read<C is struct { [_] is FormNode }>(self: Variant<C>) -> Result<Variant<C>.Data>:
+fn read<C: { [_]: FormNode }>(self: Variant<C>) -> Result<Variant<C>.Data>:
   const active = self.tag.read()?
   const activeStr: String = active
   Ok(
@@ -348,7 +348,7 @@ fn read<C is struct { [_] is FormNode }>(self: Variant<C>) -> Result<Variant<C>.
     }
   )
 
-fn load<C is struct { [_] is FormNode }>(self: Variant<C>, v: Variant<C>.Seen) -> Unit:
+fn load<C: { [_]: FormNode }>(self: Variant<C>, v: Variant<C>.Seen) -> Unit:
   self.tag.load(v.tag)
   for k, g in ...self.cases:
     match v.value[k]:
@@ -372,49 +372,49 @@ fn add(self: Shown, visible: Computed<Bool>):
   self.writers->value.push(visible)
 
 # A node `when` can hide: absent from Seen and Data while no view writing it is visible.
-struct Hidden<N is FormNode>:
+struct Hidden<N: FormNode>:
   node: N
   shown: Shown
   type Data = N.Data?
   type Seen = N.Seen?
   type Scope = N.Scope?
 
-fn Hidden.make<N is FormNode>(graph: Graph, data: N.Seen?) -> Hidden<N>:
+fn Hidden.make<N: FormNode>(graph: Graph, data: N.Seen?) -> Hidden<N>:
   Hidden{node: N.make(graph, data), shown: Shown.make(graph)}
 
-fn seen<N is FormNode>(self: Hidden<N>) -> N.Seen?:
+fn seen<N: FormNode>(self: Hidden<N>) -> N.Seen?:
   if self.shown.any.read(): self.node.seen() else: none
 
-fn scope<N is FormNode>(self: Hidden<N>) -> N.Scope?:
+fn scope<N: FormNode>(self: Hidden<N>) -> N.Scope?:
   if self.shown.any.read(): self.node.scope() else: none
 
-fn read<N is FormNode>(self: Hidden<N>) -> Result<N.Data?>:
+fn read<N: FormNode>(self: Hidden<N>) -> Result<N.Data?>:
   if self.shown.any.read(): Ok(self.node.read()?) else: Ok(none)
 
-fn load<N is FormNode>(self: Hidden<N>, v: N.Seen?) -> Unit:
+fn load<N: FormNode>(self: Hidden<N>, v: N.Seen?) -> Unit:
   match v:
     case None: ()
     case x: self.node.load(x)
 
 # A value kept out of the output (store "none"): expressions see it, validation checks it.
-struct Local<N is FormNode>:
+struct Local<N: FormNode>:
   node: N
   type Data = None
   type Seen = N.Seen
   type Scope = N.Scope
 
-fn Local.make<N is FormNode>(graph: Graph, data: N.Seen?) -> Local<N>:
+fn Local.make<N: FormNode>(graph: Graph, data: N.Seen?) -> Local<N>:
   Local{node: N.make(graph, data)}
 
-fn seen<N is FormNode>(self: Local<N>) -> N.Seen: self.node.seen()
-fn scope<N is FormNode>(self: Local<N>) -> N.Scope:
+fn seen<N: FormNode>(self: Local<N>) -> N.Seen: self.node.seen()
+fn scope<N: FormNode>(self: Local<N>) -> N.Scope:
   self.node.scope()
 
-fn read<N is FormNode>(self: Local<N>) -> Result<None>:
+fn read<N: FormNode>(self: Local<N>) -> Result<None>:
   self.node.read()?
   Ok(none)
 
-fn load<N is FormNode>(self: Local<N>, v: N.Seen) -> Unit:
+fn load<N: FormNode>(self: Local<N>, v: N.Seen) -> Unit:
   self.node.load(v)
 
 # A mounted dynamic form: its data, JSON its own runtime validates, opaque to this form. Seen holds

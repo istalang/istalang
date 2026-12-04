@@ -96,7 +96,7 @@ function entryOf(program: Program) {
 const writingGeneric = [
   "import * as json from '/std/json'",
   "import Encodable from '/std/json'",
-  'fn written<T is Encodable>(x: T?) -> String:',
+  'fn written<T: Encodable>(x: T?) -> String:',
   '  match x:',
   '    case None: "none"',
   '    case v: json.stringify(v)',

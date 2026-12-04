@@ -12,16 +12,16 @@ struct Field<T> { value: T?, type Scope = T? }
 
 fn scope<T>(self: Field<T>) -> T?: self.value
 
-struct Group<S is struct { [_] is Node }>:
+struct Group<S: { [_]: Node }>:
   fields: S
   type Scope = Reads<S>
 
-fn scope<S is struct { [_] is Node }>(self: Group<S>) -> Reads<S>:
+fn scope<S: { [_]: Node }>(self: Group<S>) -> Reads<S>:
   Reads{m: self.fields}
 
-struct Reads<S is struct { [_] is Node }> { m: S }
+struct Reads<S: { [_]: Node }> { m: S }
 
-fn op_index<S is struct { [_] is Node }, K in keyof(S)>(self: Reads<S>, key: K) -> S[K].Scope:
+fn op_index<S: { [_]: Node }, K in keyof(S)>(self: Reads<S>, key: K) -> S[K].Scope:
   self.m[key].scope()
 
 struct Company { size: Field<Int>, name: Field<String> }
@@ -36,7 +36,7 @@ fn op_index<K in Event>(self: Hooks, key: K) -> fn(String) -> String:
     case "greet": fn(who: String) -> String: `hi ${who}`
     case _: fn(who: String) -> String: `${who.length()}`
 
-fn sizeOf<S is struct { size: Field<Int>, [_] is Node }>(scope: Reads<S>) -> Int?:
+fn sizeOf<S: { size: exactly Field<Int>, [_]: Node }>(scope: Reads<S>) -> Int?:
   scope.size
 
 live async fn main() -> String:

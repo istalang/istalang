@@ -345,7 +345,7 @@ describe('hover', () => {
 
   it('shows the declaration an annotation names even where the parser rejected the annotation', () => {
     const tag = 'struct Tag { label: String }';
-    expect(hover(tag, 'fn f<S is struct { @Ta‸g{"a"} n: Int }>(s: S): ()')?.code).toEqual([tag]);
+    expect(hover(tag, 'fn f<S: { @Ta‸g{"a"} n: Int }>(s: S): ()')?.code).toEqual([tag]);
     expect(hover(tag, 'const xs: Array<Int> =', '  @Tag{la‸bel: "a"}', '  - 1')?.code).toEqual([
       '(field) label: String',
     ]);

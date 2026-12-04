@@ -95,7 +95,7 @@ fn collapsed<T>(x: T | Int) -> String:
     case Int as n: `matched:${n}`
     case _: "fallback"
 
-fn collapsedBox<T is Stringable>(x: Box<T> | Box<Int>) -> String:
+fn collapsedBox<T: Stringable>(x: Box<T> | Box<Int>) -> String:
   match x:
     case Box<T>{value}: `first:${value}`
     case Box<Int>{value}: `second:${value}`

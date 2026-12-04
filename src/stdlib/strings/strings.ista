@@ -176,14 +176,14 @@ fn iterate(self: String) -> fn() -> Step<String>:
 extern fn _characterAt(self: String, offset: Int) -> (String, Int)
 extern fn op_add(left: String, right: String) -> String
 extern fn op_compare(left: String, right: String) -> Int
-fn String.from<T is Stringable>(value: T) -> String:
+fn String.from<T: Stringable>(value: T) -> String:
   value.toString()
 
 # Adding any Stringable value to a string, on either side, appends the text its `toString` writes.
-fn op_add<T is Stringable>(left: String, right: T) -> String:
+fn op_add<T: Stringable>(left: String, right: T) -> String:
   left + right.toString()
 
-fn op_add<T is Stringable>(left: T, right: String) -> String:
+fn op_add<T: Stringable>(left: T, right: String) -> String:
   left.toString() + right
 
 fn toString(self: String) -> String: self

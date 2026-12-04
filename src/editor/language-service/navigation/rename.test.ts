@@ -116,9 +116,9 @@ describe('renaming', () => {
       main: [
         'struct Settings { retries: Int, region: String, zone: String }',
         'type Retries = Settings["retries"]',
-        'struct Entry<S is struct, K in keyof(S)> { key: K, value: S[K] }',
-        'type AnyEntry<S is struct> = { [K in keyof(S)]: Entry<S, K> }[keyof(S)]',
-        'fn pick<S is struct, K in keyof(S)>(s: S, k: K) -> S[K]: s[k]',
+        'struct Entry<S: {}, K in keyof(S)> { key: K, value: S[K] }',
+        'type AnyEntry<S: {}> = { [K in keyof(S)]: Entry<S, K> }[keyof(S)]',
+        'fn pick<S: {}, K in keyof(S)>(s: S, k: K) -> S[K]: s[k]',
         'fn read(s: Settings) -> String:',
         '  const which: keyof(Settings) = "region"',
         '  const label = "zone"',
@@ -144,7 +144,7 @@ describe('renaming', () => {
     const { program, named } = navigable({
       main: [
         'struct Settings { retries: Int, region: String }',
-        'struct Entry<S is struct, K in keyof(S)> { key: K, value: S[K] }',
+        'struct Entry<S: {}, K in keyof(S)> { key: K, value: S[K] }',
         'fn kinds(s: Settings) -> String:',
         '  const e: Entry<Settings, "region"> = Entry{key: "region", value: "eu"}',
         '  let out = e.value',
@@ -166,7 +166,7 @@ describe('renaming', () => {
     const { program, named } = navigable({
       main: [
         'struct Settings { retries: Int, region: String }',
-        'fn pick<S is struct, K in keyof(S)>(s: S, k: K) -> S[K]: s[k]',
+        'fn pick<S: {}, K in keyof(S)>(s: S, k: K) -> S[K]: s[k]',
         'fn either(x: Settings["retries" | "region"]) -> Settings["retries" | "region"]: x',
         'fn kinds(s: Settings) -> Int:',
         '  let n = 0',
@@ -189,9 +189,9 @@ describe('renaming', () => {
     const { program, named } = navigable({
       main: [
         'struct Settings { retries: Int, region: String }',
-        'struct Entry<S is struct, K in keyof(S)> { key: K, value: S[K] }',
-        'type Of<S is struct, K in keyof(S)> = Entry<S, K>',
-        'fn pick<S is struct, K in keyof(S)>(s: S, k: K) -> S[K]: s[k]',
+        'struct Entry<S: {}, K in keyof(S)> { key: K, value: S[K] }',
+        'type Of<S: {}, K in keyof(S)> = Entry<S, K>',
+        'fn pick<S: {}, K in keyof(S)>(s: S, k: K) -> S[K]: s[k]',
         'fn kinds(s: Settings, o: Of<Settings, "region">) -> String:',
         '  const e = Entry<Settings, "region">{key: "region", value: "eu"}',
         '  `${e.value}${pick<Settings, "region">(s, "region")}${o.value}`',
@@ -212,7 +212,7 @@ describe('renaming', () => {
     const { program, named } = navigable({
       main: [
         'struct Settings { retries: Int, region: String }',
-        'enum Slot<S is struct, K in keyof(S)> { Empty, Full(key: K) }',
+        'enum Slot<S: {}, K in keyof(S)> { Empty, Full(key: K) }',
         'fn slots() -> (Slot<Settings, "region">, Slot<Settings, "region">):',
         '  (Slot.Empty<Settings, "region">(), Slot.Full<Settings, "region">("region"))',
         '',
@@ -250,9 +250,9 @@ describe('renaming', () => {
         '  title: String',
         '  body: String',
         '  id: Int',
-        'fn show<S is struct { title: String, [_] is Stringable }>(s: S) -> String: s.title',
+        'fn show<S: { title: String, [_]: Stringable }>(s: S) -> String: s.title',
         'type IdOf<D> = match D:',
-        '  case struct { id: infer K }: K',
+        '  case { id: infer K }: K',
         '',
       ].join('\n'),
     });

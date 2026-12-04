@@ -162,7 +162,7 @@ ista async fn _main():
       reported(`
 trait HasMode:
   type Mode
-T.Mode fn f<T is HasMode>(x: T): ()
+T.Mode fn f<T: HasMode>(x: T): ()
 `),
     ).toEqual(reportedOnce(checkerDiagnostics.unknownMark.code, 'T.Mode'));
     expect(

@@ -79,7 +79,7 @@ describe('key types: `keyof(S)`, `S[K]`, `s[k]`, and `Entry` / `AnyEntry` (§8)'
       'ista async fn bumpAsync(target: &Int):',
       '  await runtime.commit()',
       '  target += 10',
-      'fn mutateKey<S is struct, K in keyof(S)>(s: &S, k: K, v: S[K]):',
+      'fn mutateKey<S: {}, K in keyof(S)>(s: &S, k: K, v: S[K]):',
       '  s[k] = v',
     ];
     expect(
@@ -146,10 +146,10 @@ describe('key types: `keyof(S)`, `S[K]`, `s[k]`, and `Entry` / `AnyEntry` (§8)'
     const declarations = [
       'trait Shown:',
       '  fn show(self: Self) -> String',
-      'fn member<T is struct { a: Int, [_]: Int }, K in keyof(T)>(t: &T, k: K) -> Int:',
+      'fn member<T: { a: exactly Int, [_]: exactly Int }, K in keyof(T)>(t: &T, k: K) -> Int:',
       '  t[k] += 1',
       '  t[k]',
-      'fn union<T is struct { a: Int, [_]: Int }>(t: T, k: keyof(T)) -> Int:',
+      'fn union<T: { a: exactly Int, [_]: exactly Int }>(t: T, k: keyof(T)) -> Int:',
       '  t[k]',
     ];
     expect(codesOf(...declarations)).toEqual([]);
@@ -165,7 +165,7 @@ describe('key types: `keyof(S)`, `S[K]`, `s[k]`, and `Entry` / `AnyEntry` (§8)'
     expect(
       codesOf(
         ...declarations,
-        'fn opaque<T is struct { a: Int, [_] is Shown }, K in keyof(T)>(t: T, k: K) -> Int:',
+        'fn opaque<T: { a: Int, [_]: Shown }, K in keyof(T)>(t: T, k: K) -> Int:',
         '  t[k]',
       ),
     ).toEqual([5001]);
@@ -175,8 +175,8 @@ describe('key types: `keyof(S)`, `S[K]`, `s[k]`, and `Entry` / `AnyEntry` (§8)'
     expect(
       codesOf(
         'struct Settings { retries: Int, region: String }',
-        'struct Entry<S is struct, K in keyof(S)> { key: K, value: S[K] }',
-        'type AnyEntry<S is struct> = { [K in keyof(S)]: Entry<S, K> }[keyof(S)]',
+        'struct Entry<S: {}, K in keyof(S)> { key: K, value: S[K] }',
+        'type AnyEntry<S: {}> = { [K in keyof(S)]: Entry<S, K> }[keyof(S)]',
         'fn f() -> Int:',
         '  const c: AnyEntry<Settings> = Entry{key: "region", value: 3}',
         '  1',
@@ -198,11 +198,11 @@ describe('key types: `keyof(S)`, `S[K]`, `s[k]`, and `Entry` / `AnyEntry` (§8)'
         ].join('\n  '),
         [
           ...keyDecls,
-          'struct Entry<S is struct, K in keyof(S)> { key: K, value: S[K] }',
-          'type AnyEntry<S is struct> = { [K in keyof(S)]: Entry<S, K> }[keyof(S)]',
+          'struct Entry<S: {}, K in keyof(S)> { key: K, value: S[K] }',
+          'type AnyEntry<S: {}> = { [K in keyof(S)]: Entry<S, K> }[keyof(S)]',
           'trait Applies<S>:',
           '  fn apply(self: Self, target: &S)',
-          'fn apply<S is struct, K in keyof(S)>(self: Entry<S, K>, target: &S):',
+          'fn apply<S: {}, K in keyof(S)>(self: Entry<S, K>, target: &S):',
           '  target[self.key] = self.value',
         ],
       ),

@@ -44,7 +44,7 @@ describe('the instantiation a type meets in an `any` type’s place (§8.3)', ()
     [
       'a type parameter’s declared constraint',
       [],
-      'fn f<T is Source<Int>>(source: T) -> any(Source<Int?>): source',
+      'fn f<T: Source<Int>>(source: T) -> any(Source<Int?>): source',
     ],
     [
       'another `any` type’s constraint',

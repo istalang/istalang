@@ -68,7 +68,7 @@ describe('a conversion into an `any` type while inferring', () => {
       'trait Tag:',
       '  fn tag(self: Self) -> Int',
       'struct Box<T> { x: T }',
-      'fn draw<T is Tag>(self: Box<T>, s: T) -> Int: 1',
+      'fn draw<T: Tag>(self: Box<T>, s: T) -> Int: 1',
       'fn tagged() -> Int: takes(Box{x: Scope{a: 1}}, Scope{a: 2})',
     ];
     expect(codesAfter(...conditional)).toEqual([checkerDiagnostics.notConforming.code]);
@@ -205,15 +205,15 @@ describe('an associated type in a parameter of a function type', () => {
       codesAfter(
         'trait Node:',
         '  type Seen',
-        'enum From<R is Node>:',
+        'enum From<R: Node>:',
         '  Fn(key: fn(R.Seen) -> String?)',
-        'struct Envelope<R is Node>:',
+        'struct Envelope<R: Node>:',
         '  key: fn(R.Seen) -> String?',
         'enum Gen<R>:',
         '  G(key: fn(R) -> String?)',
-        'fn b<Q is Node>(key: fn(Q.Seen) -> String?) -> From<Q>:',
+        'fn b<Q: Node>(key: fn(Q.Seen) -> String?) -> From<Q>:',
         '  From.Fn(key)',
-        'fn h<Q is Node>(key: fn(Q.Seen) -> String?) -> Envelope<Q>:',
+        'fn h<Q: Node>(key: fn(Q.Seen) -> String?) -> Envelope<Q>:',
         '  Envelope{key}',
         'fn g<Q>(key: fn(Q) -> String?) -> Gen<Q>:',
         '  Gen.G(key)',

@@ -145,9 +145,9 @@ const scenarios: readonly Scenario[] = [
     id: 'DH-04',
     place: 'type',
     title: 'Generic bound',
-    src: ['fn g<T is ‸', 'fn g<T is Shape & ‸'],
+    src: ['fn g<T: ‸', 'fn g<T: Shape & ‸'],
     where: 'top',
-    expect: { has: ['Shape'], lacks: ['Pair', 'Int', 'plus', 'let'] },
+    expect: { has: ['Shape', 'Pair', 'Int'], lacks: ['plus', 'let'] },
   },
   {
     id: 'DH-05',

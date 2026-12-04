@@ -37,7 +37,7 @@ fn build<T>() -> Building<(T,)>?: none
 struct Spun<U> { a: Spinning<(U,)>? }
 struct Spinning<T> { b = Spun<T>{a: none} }
 struct Held { s = keep(Spun<Int>{a: none}) }
-fn keep<S is Sendable>(x: S) -> S: x
+fn keep<S: Sendable>(x: S) -> S: x
 fn holding(s = keep(Spun<Int>{a: none})) -> Int: 1
 
 live async fn main() -> Int:

@@ -32,8 +32,7 @@ const itemsOf = (of: Type) => laidOutElementsOf(of, rules)?.map(keyOf);
 describe("a value's fields through its parts", () => {
   it("retains each open owner's exclusions when a meet contributes two key domains", () => {
     const program = stdProgramOf({
-      'main.ista':
-        'fn both<S is struct { x: Int }, T is struct { y: String }>(s: S, t: T, v: S & T): ()',
+      'main.ista': 'fn both<S: { x: Int }, T: { y: String }>(s: S, t: T, v: S & T): ()',
     });
     const checker = checkedApart(program);
     const [left, right, both] = parameterTypesOf(checker, program, 'both') as [Type, Type, Type];

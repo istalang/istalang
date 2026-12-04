@@ -13,7 +13,7 @@ describe("a dispose's own value", () => {
     const text = lines(
       "import Encodable from '/std/json'",
       'extern shared struct Handle',
-      'extern fn release<T is Encodable>(self: Handle, tag: T)',
+      'extern fn release<T: Encodable>(self: Handle, tag: T)',
       'fn dispose(self: Handle):',
       '  self.release<Int>(1)',
       '  self.release(2)',

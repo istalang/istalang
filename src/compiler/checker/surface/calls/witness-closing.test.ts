@@ -22,8 +22,8 @@ const declarations = [
   '  fn show(self: Self) -> String',
   'trait Counts:',
   '  fn count(self: Self) -> Int',
-  'fn shown<T is Shows>(x: T) -> String: x.show()',
-  'fn counted<U is Counts>(x: U) -> Int: x.count()',
+  'fn shown<T: Shows>(x: T) -> String: x.show()',
+  'fn counted<U: Counts>(x: U) -> Int: x.count()',
 ].join('\n');
 
 /** The one call the body of `checker`'s function `name` makes, a requirement's. */

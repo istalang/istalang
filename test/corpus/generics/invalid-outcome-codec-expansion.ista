@@ -9,7 +9,7 @@ import * as runtime from '/std/runtime'
 
 struct Box<T> { v: T }
 
-fn toJson<T is json.Encodable & Sendable>(self: Box<T>) -> Json:
+fn toJson<T: json.Encodable & Sendable>(self: Box<T>) -> Json:
   const found = peek<Box<(T,)>>(none)
   json.encode(found)
 

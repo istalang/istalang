@@ -27,9 +27,9 @@ extern slot: Slot<Int>
 
 extern fn open() -> Connection
 
-extern fn send<T is Encodable>(value: T)
+extern fn send<T: Encodable>(value: T)
 
-extern live async fn receive<T is Decodable>() -> T
+extern live async fn receive<T: Decodable>() -> T
 
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():

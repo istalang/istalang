@@ -31,7 +31,7 @@ const program = stdProgramOf({
     'trait Show:',
     '  fn show(self: Self) -> String',
     'fn show(self: Int) -> String: "int"',
-    'fn sides<A, Z is Sendable, B, Y is Disposable>(a: A, z: Z, b: B, y: Y): ()',
+    'fn sides<A, Z: Sendable, B, Y: Disposable>(a: A, z: Z, b: B, y: Y): ()',
     'shared struct Lease { n: Int }',
     'live fn dispose(self: Lease): ()',
     'live fn leased(lease: Lease): ()',

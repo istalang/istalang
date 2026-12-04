@@ -23,13 +23,13 @@ trait Monoid:
     fn Self.zero() -> Self
     fn op_add(left: Self, right: Self) -> Self
 
-fn sum<T is Monoid>(xs: Array<T>) -> T:
+fn sum<T: Monoid>(xs: Array<T>) -> T:
     let total = T.zero()
     for x in xs:
         total = total + x
     total
 
-fn maxSendable<T is Sendable & Comparable>(xs: Array<T>) -> T?:
+fn maxSendable<T: Sendable & Comparable>(xs: Array<T>) -> T?:
     ...
 ```
 

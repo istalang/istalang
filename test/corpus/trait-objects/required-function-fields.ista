@@ -8,7 +8,7 @@ trait Runs { run: fn(Int) -> Int }
 
 struct Adder { run: fn(Int) -> Int }
 
-fn apply<T is Runs>(value: T, n: Int) -> Int: value.run(n)
+fn apply<T: Runs>(value: T, n: Int) -> Int: value.run(n)
 
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():

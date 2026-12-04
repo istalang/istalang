@@ -15,9 +15,9 @@ const scope = [
   'struct Model:',
   '  city: String',
   '  size: Int',
-  'struct Reads<S is struct>:',
+  'struct Reads<S: {}>:',
   '  m: S',
-  'fn op_index<S is struct, K in keyof(S)>(self: Reads<S>, key: K) -> S[K]:',
+  'fn op_index<S: {}, K in keyof(S)>(self: Reads<S>, key: K) -> S[K]:',
   '  self.m[key]',
   '',
 ];

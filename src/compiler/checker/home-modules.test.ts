@@ -16,7 +16,7 @@ it('checks re-exported overloads together even without a local function or a cal
 it('makes literal receiver calls, witnessed methods and prelude callbacks available', () => {
   expect(
     reported(`trait Sized { fn length(self: Self) -> Int }
-fn sizeOf<T is Sized>(x: T) -> Int: x.length()
+fn sizeOf<T: Sized>(x: T) -> Int: x.length()
 fn run(xs: Array<String>) -> Bool:
   xs.map(length)[0] == 3 and " x ".trim() == "x" and sizeOf("x") == 1 and sqrt(4) == 2.0`),
   ).toEqual(reportedNothing);

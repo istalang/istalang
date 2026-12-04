@@ -36,10 +36,10 @@ struct Repeat<Row> { row: Row }
 type DataOf<D> = match D:
     case Field<infer T>: T
     case Repeat<infer R>: Array<DataOf<R>>
-    case struct: { [F in keyof(D)]: DataOf<D[F]> }
+    case {}: { [F in keyof(D)]: DataOf<D[F]> }
 
 type IdOf<T> = match T:
-    case struct { id: infer K }: K
+    case { id: infer K }: K
     case _: None
 ```
 

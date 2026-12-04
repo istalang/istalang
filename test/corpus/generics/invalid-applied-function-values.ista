@@ -23,7 +23,7 @@ fn listed<T>(value: T) -> Array<T>: [value]
 
 fn plain(value: Int) -> Int: value
 
-fn ordered<T is Comparable>(value: T) -> T: value
+fn ordered<T: Comparable>(value: T) -> T: value
 
 fn pick<T>(value: T) -> String: "one"
 

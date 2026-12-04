@@ -20,9 +20,9 @@ ista async fn fetch(self: Sms) -> Int:
   await time.delay(10ms)
   7
 
-fn wrap<X is Named>(x: X) -> any(Named): x
+fn wrap<X: Named>(x: X) -> any(Named): x
 
-fn twice<X is Named>(x: X) -> String: x.name() + "/" + x.name()
+fn twice<X: Named>(x: X) -> String: x.name() + "/" + x.name()
 
 fn widen(x: any(Named & Sendable)) -> any(Named): x
 

@@ -23,7 +23,7 @@ fn outcome() -> Outcome: Idle
 
 fn chain() -> Chain: Chain{value: 1, rest: none}
 
-fn keep<T is Disposable>(value: T) -> Int:
+fn keep<T: Disposable>(value: T) -> Int:
   value
   1
 

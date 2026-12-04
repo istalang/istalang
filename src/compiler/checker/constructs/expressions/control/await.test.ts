@@ -43,7 +43,7 @@ describe('an awaited value', () => {
 
   it("is refused through a type parameter's awaitable, whose Mode no kind is", () => {
     expect(
-      codesOf('ista async fn wait<A is Awaitable<Int>>(awaited: A) -> Int: await awaited'),
+      codesOf('ista async fn wait<A: Awaitable<Int>>(awaited: A) -> Int: await awaited'),
     ).toEqual([waitOfOtherKind.code]);
   });
 

@@ -5,7 +5,7 @@
  * type; and for both, the declared types the code names, to link to (type-links.ts). A type
  * written through a spelling, an alias, an associated type or a struct's keys, shows what it names
  * beside it (`writtenAndNamedText`); one known only by its bounds, an opaque type, shows them:
- * `T.Data is Encodable` (`shownText`).
+ * `T.Data extends Encodable` (`shownText`).
  *
  * A name is answered through the identifier query (checker denotation.ts), as going to its
  * definition is, so the two never disagree; a String literal naming a field as its key (§5.2),
@@ -184,7 +184,7 @@ function argumentHover(
 function shownText(checker: Checker, type: Type): string {
   const text = writtenAndNamedText(type);
   const bounds = checker.lookup.shownConstraintsOf(type);
-  return bounds.length === 0 ? text : `${text} is ${bounds.map(constraintText).join(' & ')}`;
+  return bounds.length === 0 ? text : `${text} extends ${bounds.map(constraintText).join(' & ')}`;
 }
 
 /**

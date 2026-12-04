@@ -89,7 +89,7 @@ describe('a choice made now on an open local (Rule 2)', () => {
       "a generic call requiring a trait of an element's type",
       inF(
         ['let xs = []', 'xs.push(1)', 'show(xs[0]).length()'],
-        'fn show<T is Stringable>(x: T) -> String: String(x)\n',
+        'fn show<T: Stringable>(x: T) -> String: String(x)\n',
       ),
     ],
     ['`??` on an element', inF(['let xs = []', 'xs.push(1)', 'xs.push(none)', 'xs[0] ?? 0'])],
@@ -217,7 +217,7 @@ describe("an open local's uses, as written", () => {
   });
 
   it("settle a constrained call's other type arguments by later uses", () => {
-    const tag = 'fn tag<T is Stringable, U>(x: T, ys: Array<U>) -> Int: 1\n';
+    const tag = 'fn tag<T: Stringable, U>(x: T, ys: Array<U>) -> Int: 1\n';
     const text = inF(['let xs = []', 'tag(1, xs)', 'xs.push("a")', 'xs.length()'], tag);
     expect(reported(text).codes).toEqual([]);
   });
@@ -316,7 +316,7 @@ describe("an open local's uses, as written", () => {
   ])('report a use the earlier ones refuse at it, naming the earlier: %s', (_case, body, uses) => {
     const prelude = [
       'fn strings(a: Array<String>) -> Int: 1',
-      'fn st<T is Stringable>(y: T) -> Int: 1',
+      'fn st<T: Stringable>(y: T) -> Int: 1',
       'fn ti(x: Int) -> Int: 1',
       'fn ts(x: String) -> Int: 1',
       '',

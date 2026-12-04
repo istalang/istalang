@@ -234,16 +234,16 @@ fn assert(condition: Bool, message: String):
   if not condition: panic(message)
 
 # Panics unless `actual` equals `expected`, showing both as JSON (§18).
-fn assertEq<T is Encodable>(actual: T, expected: T):
+fn assertEq<T: Encodable>(actual: T, expected: T):
   if actual != expected:
     panic("expected " + json.stringify(expected) + ", found " + json.stringify(actual))
 
 # Spawns `f` as an instance of its own, since a panic freezes the instance it happens in (§14), and
 # waits for its end: the message it panics with. Panics if `f` returns instead (§18).
-ista async fn expectPanic<R is Sendable>(f: sendable ista async fn() -> R) -> String:
+ista async fn expectPanic<R: Sendable>(f: sendable ista async fn() -> R) -> String:
   await _panicOf(spawn(f))
 
-ista async fn _panicOf<R is Sendable>(instance: Instance<R>) -> String:
+ista async fn _panicOf<R: Sendable>(instance: Instance<R>) -> String:
   match await instance.result():
     case Err(error): error.message
     case _:

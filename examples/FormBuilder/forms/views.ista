@@ -72,7 +72,7 @@ fn _derivation<T>(computed: (inert fn() -> T?)?, initial: (inert fn() -> T?)?) -
     case v: Derivation.Always(v)
 
 # Binds `derivation` into `field`, when the view says one.
-fn _bind<T is Inert>(field: Field<T>?, derivation: Derivation<T>?):
+fn _bind<T: Inert>(field: Field<T>?, derivation: Derivation<T>?):
   match (field, derivation):
     case (Field<T> as f, Derivation<T> as d): f.derive(d)
     case _: ()
@@ -106,7 +106,7 @@ enum Options<T>:
 enum Recompute { RowsEdited, AnyEdit }
 
 # A field, as shown. One FieldView per writer: two views may hold one Field.
-struct FieldView<T is Inert>:
+struct FieldView<T: Inert>:
   key: String # n2; n6@r1 in a row; address/n2 in a mount
   parent: (inert fn() -> ParentUi)? = none
   when: (inert fn() -> Bool)? = none
@@ -120,7 +120,7 @@ struct FieldView<T is Inert>:
   checks: Array<Check<T>> = []
   options: Options<T>? = none
 
-fn build<T is Inert & Encodable & Decodable>(self: FieldView<T>, at: Place) -> View:
+fn build<T: Inert & Encodable & Decodable>(self: FieldView<T>, at: Place) -> View:
   const here = at.within(self.when, self.hide)
   _bind(self.field, _derivation(self.value, self.default))
   # The text typed into a search widget, which its options read.
@@ -204,7 +204,7 @@ fn build<T is Inert & Encodable & Decodable>(self: FieldView<T>, at: Place) -> V
   View{drawn: here.graph.computed(draw), route}
 
 # A repeat: a list's rows, each with its own view.
-struct RepeatView<R is FormNode & Inert>:
+struct RepeatView<R: FormNode & Inert>:
   key: String
   parent: (inert fn() -> ParentUi)? = none
   when: (inert fn() -> Bool)? = none
@@ -223,7 +223,7 @@ struct RepeatView<R is FormNode & Inert>:
 # A row and the view built for it.
 struct _RowView<R> { row: ListRow<R>, view: View }
 
-fn build<R is FormNode & Inert>(self: RepeatView<R>, at: Place) -> View:
+fn build<R: FormNode & Inert>(self: RepeatView<R>, at: Place) -> View:
   const here = at.within(self.when, self.hide)
   match self.rows:
     case None: ()
@@ -297,7 +297,7 @@ fn build<R is FormNode & Inert>(self: RepeatView<R>, at: Place) -> View:
   View{drawn: here.graph.computed(draw), route}
 
 # A variant: a picker writing its tag, and the active case's view.
-struct VariantView<C is struct { [_] is FormNode & Inert }>:
+struct VariantView<C: { [_]: FormNode & Inert }>:
   key: String
   parent: (inert fn() -> ParentUi)? = none
   when: (inert fn() -> Bool)? = none
@@ -326,7 +326,7 @@ struct CaseView { label: Label, body: inert fn(Place) -> View }
 
 struct _CaseBuilt { id: String, label: Label, view: View }
 
-fn build<C is struct { [_] is FormNode & Inert }>(self: VariantView<C>, at: Place) -> View:
+fn build<C: { [_]: FormNode & Inert }>(self: VariantView<C>, at: Place) -> View:
   const here = at.within(self.when, self.hide)
   const key = self.key
   const parent = self.parent
@@ -400,7 +400,7 @@ fn build<C is struct { [_] is FormNode & Inert }>(self: VariantView<C>, at: Plac
   View{drawn: here.graph.computed(draw), route}
 
 # What a variant's picker writes, its case id JSON-encoded, into the tag.
-fn _pick<K is Inert>(tag: Field<K>, ids: Array<(String, K)>, value: String):
+fn _pick<K: Inert>(tag: Field<K>, ids: Array<(String, K)>, value: String):
   for (id, k) in ids:
     if value == `"${id}"` or value == id: {
       tag.entry.set(Entry{value: k, edited: true, touched: true})

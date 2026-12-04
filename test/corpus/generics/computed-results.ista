@@ -12,30 +12,30 @@ struct Field<T> { value: T?, type Scope = T? }
 
 fn scope<T>(self: Field<T>) -> T?: self.value
 
-struct Reads<S is struct { [_] is Node }> { m: S }
+struct Reads<S: { [_]: Node }> { m: S }
 
-fn op_index<S is struct { [_] is Node }, K in keyof(S)>(self: Reads<S>, key: K) -> S[K].Scope:
+fn op_index<S: { [_]: Node }, K in keyof(S)>(self: Reads<S>, key: K) -> S[K].Scope:
   self.m[key].scope()
 
-fn scopeOf<N is Node>(node: N) -> N.Scope: node.scope()
+fn scopeOf<N: Node>(node: N) -> N.Scope: node.scope()
 
-fn fieldOf<S is struct { [_] is Stringable }, K in keyof(S)>(record: S, key: K) -> S[K]:
+fn fieldOf<S: { [_]: Stringable }, K in keyof(S)>(record: S, key: K) -> S[K]:
   record[key]
 
-fn text<T is Stringable>(value: T?) -> String:
+fn text<T: Stringable>(value: T?) -> String:
   match value:
     case none: "-"
     case v: `${v}`
 
 trait Wrapper:
-  type Inner is Node
+  type Inner: Node
   fn inner(self: Self) -> Self.Inner
 
 struct Wrap { field: Field<String>, type Inner = Field<String> }
 
 fn inner(self: Wrap) -> Field<String>: self.field
 
-fn innerScope<S is struct { [_] is Wrapper }, K in keyof(S)>(self: S, key: K) -> S[K].Inner.Scope:
+fn innerScope<S: { [_]: Wrapper }, K in keyof(S)>(self: S, key: K) -> S[K].Inner.Scope:
   self[key].inner().scope()
 
 struct Place { city: String, zip: Int }

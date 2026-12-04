@@ -13,16 +13,16 @@ const ab = 'struct AB { a: Int, b: String }';
 
 describe("a difference's keys and fields, as its left side has them", () => {
   it('has the keys its struct constraint names (bug 1)', () => {
-    const keyed = 'fn f<T is struct { a: Int }>(x: T - None) -> keyof(T - None): "a"';
+    const keyed = 'fn f<T: { a: Int }>(x: T - None) -> keyof(T - None): "a"';
     expect(codesOf(keyed)).toEqual([]);
   });
 
   it('gives a named key the field type its constraint names (bug 1)', () => {
-    expect(codesOf('fn g<T is struct { a: Int }>(v: (T - None)["a"]) -> Int: v')).toEqual([]);
+    expect(codesOf('fn g<T: { a: Int }>(v: (T - None)["a"]) -> Int: v')).toEqual([]);
   });
 
   it("has its instance's other keys too (bug 1)", () => {
-    const keys = 'fn keys<T is struct { a: Int }>(k: keyof(T - None)) -> Int: 0';
+    const keys = 'fn keys<T: { a: Int }>(k: keyof(T - None)) -> Int: 0';
     expect(codesOf(ab, keys, 'fn main() -> Int: keys<AB>("b")')).toEqual([]);
   });
 
@@ -31,20 +31,20 @@ describe("a difference's keys and fields, as its left side has them", () => {
   });
 
   it('passes where its struct constraint is required (bug 7)', () => {
-    const need = 'fn need<S is struct { a: Int }>(s: S) -> Int: s.a';
-    expect(codesOf(need, 'fn f<T is struct { a: Int }>(x: T - None) -> Int: need(x)')).toEqual([]);
+    const need = 'fn need<S: { a: Int }>(s: S) -> Int: s.a';
+    expect(codesOf(need, 'fn f<T: { a: Int }>(x: T - None) -> Int: need(x)')).toEqual([]);
   });
 });
 
 describe("a meet's keys, as its parts have them", () => {
   it('has the keys of its shape part (bug 1)', () => {
-    const keyed = 'fn m<T is struct { a: Int }>(x: { a: Int } & T) -> keyof({ a: Int } & T): "a"';
+    const keyed = 'fn m<T: { a: Int }>(x: { a: Int } & T) -> keyof({ a: Int } & T): "a"';
     expect(codesOf(keyed)).toEqual([]);
   });
 
   it('reads and writes the field its mapped part lists', () => {
-    const copy = 'type Copy<S is struct> = { [F in keyof(S)]: S[F] }';
-    const f = 'fn f<T is struct { a: Int }, U>(x: Copy<T> & U) -> Int:';
+    const copy = 'type Copy<S: {}> = { [F in keyof(S)]: S[F] }';
+    const f = 'fn f<T: { a: Int }, U>(x: Copy<T> & U) -> Int:';
     expect(codesOf(copy, f, '  x.a')).toEqual([]);
     expect(codesOf(copy, f, '  let y = x', '  y.a = 2', '  0')).toContain(5153);
   });
@@ -66,25 +66,25 @@ describe('a meet inside a difference, read through both', () => {
   // `2`), and parts naming it may meet to a narrower type than the entry (`{ a: Int }` holding
   // `none`): the generic would write a value the instance doesn't hold.
   it.each([
-    ['T', '(T & { a: Int, b: Int }) - None', 'struct { a: Int }', '2'],
-    ['T', '{ a: Int? } & T', 'struct { a: Int? }', 'none'],
-    ['T is struct { a: Int? }', 'T & { a: Int }', 'struct { a: Int? }', 'none'],
-    ['T is struct { a: Int }', 'T & { a: 1 }', 'struct { a: Int }', '2'],
-    ['T is struct { a: Int }, U', 'T & U', 'struct { a: Int }', '2'],
+    ['T', '(T & { a: Int, b: Int }) - None', '{ a: exactly Int }', '2'],
+    ['T', '{ a: Int? } & T', '{ a: exactly Int? }', 'none'],
+    ['T: { a: exactly Int? }', 'T & { a: Int }', '{ a: exactly Int? }', 'none'],
+    ['T: { a: exactly Int }', 'T & { a: 1 }', '{ a: exactly Int }', '2'],
+    ['T: { a: exactly Int }, U', 'T & U', '{ a: exactly Int }', '2'],
   ])(
     'with <%s>, refuses %s where %s, whose field it writes, is required (5134)',
     (parameter, type, model, value) => {
-      const set = `fn set<S is ${model}>(s: S) -> S:\n  let y = s\n  y.a = ${value}\n  y`;
+      const set = `fn set<S: ${model}>(s: S) -> S:\n  let y = s\n  y.a = ${value}\n  y`;
       const f = `fn f<${parameter}>(x: ${type}) -> Int:\n  set(x)\n  0`;
       expect(codesOf(set, f)).toEqual([5134]);
     },
   );
 
-  const set = 'fn set<S is struct { a: Int }>(s: S) -> S:\n  let y = s\n  y.a = 2\n  y';
+  const set = 'fn set<S: { a: exactly Int }>(s: S) -> S:\n  let y = s\n  y.a = 2\n  y';
 
   it.each([
-    ['T is struct { a: Int }, U is struct { a: Int }', 'T & U'],
-    ['T is struct { a: Int }', 'T & { a: Int, b: Int }'],
+    ['T: { a: exactly Int }, U: { a: exactly Int }', 'T & U'],
+    ['T: { a: exactly Int }', 'T & { a: Int, b: Int }'],
   ])(
     'with <%s>, passes %s, whose every part has the field exactly as required',
     (parameter, type) => {
@@ -93,11 +93,11 @@ describe('a meet inside a difference, read through both', () => {
   );
 
   it.each([
-    ['T is struct { a is Stringable }', 'T & { a: Int }'],
-    ['T is struct { a is Stringable }, U is struct { a: Int }', 'T & U'],
-    ['T is struct { a is Stringable }, U is struct { a is Stringable }', 'T & U'],
+    ['T: { a: Stringable }', 'T & { a: Int }'],
+    ['T: { a: Stringable }, U: { a: exactly Int }', 'T & U'],
+    ['T: { a: Stringable }, U: { a: Stringable }', 'T & U'],
   ])("with <%s>, passes %s, whose field meets the entry's trait", (parameter, type) => {
-    const show = 'fn show<S is struct { a is Stringable }>(s: S) -> String: s.a.toString()';
+    const show = 'fn show<S: { a: Stringable }>(s: S) -> String: s.a.toString()';
     expect(codesOf(show, `fn f<${parameter}>(x: ${type}) -> String: show(x)`)).toEqual([]);
   });
 
@@ -105,15 +105,14 @@ describe('a meet inside a difference, read through both', () => {
     const declarations = [
       set,
       'struct P { a: Int, b: Int }',
-      'fn f<T is struct { a: Int }, U is struct { a: Int }>(x: T & U) -> Int: set(x).a',
+      'fn f<T: { a: exactly Int }, U: { a: exactly Int }>(x: T & U) -> Int: set(x).a',
     ].join('\n');
     expect(await mainGives('Int', 'f<P, P>(P { a: 1, b: 3 })', declarations)).toBe(2);
   });
 
   it('refuses where the constraint reaches the fields it leaves unnamed', () => {
-    const others = 'fn need<S is struct { a: Int, [_]: Int }>(s: S) -> Int: s.a';
-    const f =
-      'fn f<T is struct { a: Int, [_]: Int }, U is struct { a: Int, [_]: Int }>(x: T & U) -> Int: need(x)';
+    const others = 'fn need<S: { a: Int, [_]: Int }>(s: S) -> Int: s.a';
+    const f = 'fn f<T: { a: Int, [_]: Int }, U: { a: Int, [_]: Int }>(x: T & U) -> Int: need(x)';
     expect(codesOf(others, f)).toEqual([5134]);
   });
 });
@@ -134,8 +133,8 @@ describe('what completion offers through the parts (bug 2)', () => {
       '  fn show(self: Self) -> String',
       'fn show(self: Int) -> String: "i"',
     ];
-    const code = hoverCodeAt(...shows, 'fn f<T is Shows>(x: T & Int) -> Int: x‸');
-    expect(code).toEqual(['(variable) x: T & Int is Shows']);
+    const code = hoverCodeAt(...shows, 'fn f<T: Shows>(x: T & Int) -> Int: x‸');
+    expect(code).toEqual(['(variable) x: T & Int extends Shows']);
   });
 
   it('offers no field of a union, which reads none (§4.2)', () => {
@@ -173,13 +172,13 @@ describe('an optional read of a value whose layout an instance decides', () => {
 describe('a part read through a value, written', () => {
   it.each([
     ['an any value', 'trait Has:\n  a: Int', 'fn f(x: &any(Has)):\n  x.a = 1'],
-    ['a type parameter', 'trait Has:\n  a: Int', 'fn f<T is Has>(x: &T):\n  x.a = 1'],
+    ['a type parameter', 'trait Has:\n  a: Int', 'fn f<T: Has>(x: &T):\n  x.a = 1'],
   ])('refuses a field a trait requires, through %s (5152)', (_, trait, write) => {
     expect(codesOf(trait, write)).toEqual([5152]);
   });
 
   it('refuses one a trait requires through a difference over a type parameter (5152)', () => {
-    const write = 'fn f<T is Has>(x: T - None):\n  let y = x\n  y.a = 1';
+    const write = 'fn f<T: Has>(x: T - None):\n  let y = x\n  y.a = 1';
     expect(codesOf('trait Has:\n  a: Int', write)).toContain(5152);
   });
 });

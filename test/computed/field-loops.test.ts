@@ -22,10 +22,10 @@ const formDeclarations = [
   '  type Data = T',
   'fn validate<T>(self: Field<T>, data: T) -> Array<String>:',
   '  if self.value == none: ["missing"] else: []',
-  'struct Group<S is struct { [_] is FormNode }>:',
+  'struct Group<S: { [_]: FormNode }>:',
   '  fields: S',
   '  type Data = { [F in keyof(S)]: S[F].Data }',
-  'fn validate<S is struct { [_] is FormNode }>(self: Group<S>, data: Group<S>.Data) -> Array<String>:',
+  'fn validate<S: { [_]: FormNode }>(self: Group<S>, data: Group<S>.Data) -> Array<String>:',
   '  let errors: Array<String> = []',
   '  for field, node in ...self.fields:',
   '    errors = [...errors, ...node.validate(data[field]).map(fn e: `${field}: ${e}`)]',
@@ -71,7 +71,7 @@ describe('a field loop', () => {
   it('runs over a constrained type parameter: its named entries, then the others', async () => {
     const declarations = [
       ...formDeclarations,
-      'fn names<S is struct { title: String, [_] is FormNode }>(form: S) -> Array<String>:',
+      'fn names<S: { title: String, [_]: FormNode }>(form: S) -> Array<String>:',
       '  let out: Array<String> = []',
       '  for k, _ in ...form:',
       '    out.push(k)',
@@ -88,7 +88,7 @@ describe('a field loop', () => {
   it('matches its key by literal patterns in every pass, the others pass too', async () => {
     const declarations = [
       ...formDeclarations,
-      'fn tags<S is struct { title: String, [_] is FormNode }>(form: S) -> Array<String>:',
+      'fn tags<S: { title: String, [_]: FormNode }>(form: S) -> Array<String>:',
       '  let out: Array<String> = []',
       '  for k, _ in ...form:',
       '    match k:',
@@ -151,7 +151,7 @@ describe('a field loop', () => {
   it("has a single key: y[key] reads and writes the field it names in y's type", async () => {
     const declarations = [
       'struct Counts { b: Int, a: Int }',
-      'fn doubled<S is struct { [_]: Int }>(s: S) -> S:',
+      'fn doubled<S: { [_]: exactly Int }>(s: S) -> S:',
       '  let out = s',
       '  for k, v in ...s:',
       '    out[k] = v * 2',
@@ -193,7 +193,7 @@ describe('a field loop', () => {
   it('reports a mistake every pass makes alike once', () => {
     const lines = [
       'struct P { b: Int, a: String }',
-      'fn needs<T is Encodable>(t: T): ()',
+      'fn needs<T: Encodable>(t: T): ()',
       'fn f(p: P, made: fn() -> Int):',
       '  for _, _ in ...p:',
       '    const wrong: Int = "text"',
@@ -269,7 +269,7 @@ describe('the commute law of a field loop', () => {
           .map((name) => `  out = \`\${out}${name}=\${s.${name}};\``);
         const declarations = [
           `struct Generated { ${declared} }`,
-          'fn generic<S is struct { [_] is Stringable }>(s: S) -> String:',
+          'fn generic<S: { [_]: Stringable }>(s: S) -> String:',
           '  let out = ""',
           '  for k, v in ...s:',
           '    out = `${out}${k}=${v};`',

@@ -101,8 +101,8 @@ const impliedBase = [
   '  fn sub(self: Self, x: X) -> String',
   'struct A',
   'fn sub(self: A, x: Int) -> String: "sub"',
-  'fn base<T is Sub<Int>>(self: T) -> String: "base"',
-  'fn get label<T is Sub<Int>>(self: T) -> String: "label"',
+  'fn base<T: Sub<Int>>(self: T) -> String: "base"',
+  'fn get label<T: Sub<Int>>(self: T) -> String: "label"',
 ];
 
 describe('lowering a use through a constraint an instantiation drops from its `any` type (§8.3)', () => {

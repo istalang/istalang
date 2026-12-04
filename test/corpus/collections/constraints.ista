@@ -5,12 +5,12 @@
 
 import * as runtime from '/std/runtime'
 
-fn total<C is Iterable<Int>>(collection: C) -> Int:
+fn total<C: Iterable<Int>>(collection: C) -> Int:
   let sum = 0
   for x in collection: sum += x
   sum
 
-fn first<C is Indexable<Int, String>>(collection: C) -> String:
+fn first<C: Indexable<Int, String>>(collection: C) -> String:
   collection[0]
 
 live async fn main() -> String:

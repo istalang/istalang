@@ -57,8 +57,8 @@ describe('using a union: traits, overloads, clashes, equality, sendability, must
         ].join('\n  '),
         [
           ...commonDecls,
-          'fn showGen<T is Stringable>(v: T) -> String: v.toString()',
-          'fn optDefault<T is Default>() -> T: T.default()',
+          'fn showGen<T: Stringable>(v: T) -> String: v.toString()',
+          'fn optDefault<T: Default>() -> T: T.default()',
         ],
       ),
     ).toBe('mail(cfo):hi|sms(555):yo|42|Email(ops)|42|Email(ops)|-1');
@@ -100,8 +100,8 @@ describe('using a union: traits, overloads, clashes, equality, sendability, must
   it('refuses non-object-safe traits (static requirements, second Self) on a union without a declared union witness', () => {
     expect(
       codesOf(
-        'fn needDefault<T is Default>() -> T: T.default()',
-        'fn needComparable<T is Comparable>(a: T, b: T) -> Int: op_compare(a, b)',
+        'fn needDefault<T: Default>() -> T: T.default()',
+        'fn needComparable<T: Comparable>(a: T, b: T) -> Int: op_compare(a, b)',
         'fn bad(x: Int | String):',
         '  _ = needDefault<Int | String>()',
         '  _ = needComparable(x, x)',
@@ -168,7 +168,7 @@ describe('using a union: traits, overloads, clashes, equality, sendability, must
 
     expect(
       codesOf(
-        'fn needSendable<T is Sendable>(x: T): ()',
+        'fn needSendable<T: Sendable>(x: T): ()',
         'ista fn badSendable(x: Int | Slot<Int>): needSendable(x)',
       ),
     ).toEqual([checkerDiagnostics.notConforming.code]);

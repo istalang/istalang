@@ -122,8 +122,8 @@ describe('a literal matching a case naming its base type', () => {
     expect(spelledTypeOf('M<"a">', decls)).toBe('M<"a">');
   });
 
-  it('matches exactly inside another type, a part of a different type', () => {
-    expect(reduced('M<Box<"a">>')).toBe(reduced('"other"'));
+  it('matches inside another type by its variance, a part within the one written', () => {
+    expect(reduced('M<Box<"a">>')).toBe(reduced('"boxed"'));
     expect(reduced('M<Box<String>>')).toBe(reduced('"boxed"'));
   });
 });
@@ -149,7 +149,7 @@ describe('a `struct{…}` literal passed as a call argument', () => {
       'type TreeOf<D> = match D:',
       '  case Field<infer T>: T',
       '  case Many<infer R>: Array<TreeOf<R>>',
-      '  case struct: { [F in keyof(D)]: TreeOf<D[F]> }',
+      '  case {}: { [F in keyof(D)]: TreeOf<D[F]> }',
       'struct Tree { label: Field<String>, children: Many<Tree> }',
       'fn count(t: TreeOf<Tree>) -> Int:',
       '  let total = 1',
@@ -228,7 +228,7 @@ describe('a use no case matches, reached by an instantiation', () => {
         'fn show<T>(self: Wrap<T>) -> String:',
         '  const kept: DataOf<T>? = none',
         '  "wrap"',
-        'fn display<S is Shows>(x: S) -> String: x.show()',
+        'fn display<S: Shows>(x: S) -> String: x.show()',
         'fn passed() -> String: display(Wrap{inner: 1})',
         'struct Tag<D> { type Data = DataOf<D> }',
         'struct Tagged<D> { tag = Tag<D> }',

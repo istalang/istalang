@@ -167,7 +167,7 @@ describe('an instantiated body', () => {
       'trait Sized:',
       '  size: Int',
       'struct Box { label: String, size: Int }',
-      'fn sizeOf<T is Sized>(value: T) -> Int:',
+      'fn sizeOf<T: Sized>(value: T) -> Int:',
       '  value.size',
       'fn kinds(box: Box, sized: any(Sized)):',
       '  ()',

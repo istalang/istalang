@@ -31,7 +31,7 @@ const declarations = lines(
   'ista fn takeInertIsta(f: inert ista fn(Int) -> Int) -> Int: f(1)',
   'fn takeSendable(f: sendable fn(Int) -> Int) -> Int: f(1)',
   'fn keep(value: any(Inert)): ()',
-  'struct Env<T is Inert> { value: T }',
+  'struct Env<T: Inert> { value: T }',
 );
 
 /** `body`, lines of the body of `fn main` of `signature`, after the declarations. */

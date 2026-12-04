@@ -54,7 +54,7 @@ fn early(n: Int = { return 1; 2 }) -> Int:
 struct Plain:
   x: Int
 
-struct Defaulting<T is Default>:
+struct Defaulting<T: Default>:
   items: T = T.default()
   size: Int
 

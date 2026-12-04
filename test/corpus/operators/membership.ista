@@ -9,7 +9,7 @@ struct Evens { below: Int }
 fn includes(self: Evens, value: Int) -> Bool:
   value % 2 == 0 and 0 <= value < self.below
 
-fn holdsOne<C is Container<Int>>(container: C) -> Bool:
+fn holdsOne<C: Container<Int>>(container: C) -> Bool:
   1 in container
 
 live async fn main() -> (Bool, Bool, Bool, Bool, Bool, Bool, Bool, Bool):

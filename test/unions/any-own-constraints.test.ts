@@ -22,7 +22,7 @@ describe('a type meeting `any` through its own constraints of another trait (§8
     '  fn next(self: Self) -> T',
     'struct Counter { n: Int }',
     'fn next(self: Counter) -> Int: self.n',
-    'fn direct<T is MySource<Int>>(x: T) -> any(Source<Int?>): x',
+    'fn direct<T: MySource<Int>>(x: T) -> any(Source<Int?>): x',
     'fn directAny(x: any(MySource<Int>)) -> any(Source<Int?>): x',
   ];
 
@@ -44,7 +44,7 @@ describe('a type meeting `any` through its own constraints of another trait (§8
       'fn next(self: Boxed) -> Int: self.n',
       'fn next(self: Other) -> Int: self.m * 10',
       'struct Pair { a: Boxed, b: Other }',
-      'fn named<S is struct { a: Boxed, [_] is Source<Int> }, K in keyof(S)>(s: S, k: K) -> any(Source<Int>): s[k]',
+      'fn named<S: { a: Boxed, [_]: Source<Int> }, K in keyof(S)>(s: S, k: K) -> any(Source<Int>): s[k]',
     ];
     const body =
       'const p = Pair{a: Boxed{n: 3}, b: Other{m: 4}}\n  (named(p, "a").next(), named(p, "b").next())';
@@ -60,7 +60,7 @@ describe('a keyed field meeting a trait whose arguments mention `Self`', () => {
         '  fn rank(self: Self, other: T) -> Int',
         'struct Boxed { n: Int }',
         'fn rank(self: Boxed, other: Boxed) -> Int: 0',
-        'fn ranked<S is struct { a: Boxed, [_] is Orderable }, K in keyof(S)>(s: S, k: K) -> Int: s[k].rank(s[k])',
+        'fn ranked<S: { a: exactly Boxed, [_]: Orderable }, K in keyof(S)>(s: S, k: K) -> Int: s[k].rank(s[k])',
       ),
     ).toEqual([]);
   });

@@ -5,15 +5,16 @@
  * struct type is written `{…}`, as the formatter prints it, so `struct` before its brace is not
  * offered; `infer` is offered only in a type `match` case's pattern.
  *
- * A trait is no type of its own, so a trait is offered only where one is asked for: after `is` (`T
- * is ‸`, `type Key is ‸`, `[_] is ‸`) and after `any`. After `new`, only a shared struct is built
+ * A trait is no type of its own, so a trait is offered only where a condition stands: alone after
+ * `extends` and `any`, beside the types after a bare part a site reads as a condition (`T: ‸`,
+ * `type Key: ‸`, `[_]: ‸` in a shape, a case's pattern). After `new`, only a shared struct is built
  * (§5.4).
  */
 
 import { type Entity, namesType } from '../../../../compiler/binder/entities/index.ts';
 import { type TypeWord, typeWords } from '../../../../compiler/syntax/tokens/words/type-words.ts';
 import type { SyntaxNode } from '../../../../compiler/syntax/tree/index.ts';
-import { isBoundPart } from '../../../../compiler/syntax/types/conditions.ts';
+import { bareSiteOf, isBoundPart } from '../../../../compiler/syntax/types/conditions.ts';
 import { matchPlaceOf } from '../../../../compiler/syntax/types/type-matches.ts';
 import type { Candidate } from '../candidate.ts';
 import type { Cursor } from '../cursor.ts';
@@ -29,11 +30,16 @@ export function offerType(
   if (followsNew(cursor)) {
     return namesWhere(cursor, (entity) => isDeclared(entity, 'SharedStructDeclaration'));
   }
-  if (asksForTrait(parsed.chain)) {
+  const asked = askedAt(parsed);
+  if (asked === 'trait') {
     return namesWhere(cursor, (entity) => isDeclared(entity, 'TraitDeclaration'));
   }
+  const traits = asked === 'condition';
   return [
-    ...namesWhere(cursor, (entity) => namesType(entity) && !isDeclared(entity, 'TraitDeclaration')),
+    ...namesWhere(
+      cursor,
+      (entity) => namesType(entity) && (traits || !isDeclared(entity, 'TraitDeclaration')),
+    ),
     ...wordCandidates(offeredTypeWords(parsed)),
   ];
 }
@@ -58,17 +64,31 @@ function isDeclared(entity: Entity, kind: SyntaxNode['kind']): boolean {
 }
 
 /**
- * Whether the written type is a bound or follows `any`: its node's holder an `any`, or a condition's
- * part written after `is` or `extends`, whatever declares the condition.
+ * What the written type's holder asks for, through the meets it is a part of: a trait after `any`
+ * or as an `extends` operand, a type or a trait as a bare part's a site reads as a condition, else a
+ * type.
  */
-function asksForTrait(chain: readonly SyntaxNode[]): boolean {
-  const written = chain.at(-2);
-  const holder = written === undefined ? undefined : holderIn(chain, written);
-  if (written === undefined || holder === undefined) {
-    return false;
+function askedAt({ chain, tree }: ParsedPlace['parsed']): 'trait' | 'condition' | 'type' {
+  let written = chain.at(-2);
+  let holder = written === undefined ? undefined : holderIn(chain, written);
+  // A meet's part stands where the meet does: `T: Shape & ‸` asks what `T: ‸` asks.
+  while (written !== undefined && holder?.kind === 'MeetType') {
+    written = holder;
+    holder = holderIn(chain, holder);
   }
-  return (
-    holder.kind === 'AnyType' ||
-    (holder.kind === 'ConditionPart' && isBoundPart(holder) && holder.operand === written)
-  );
+  if (written === undefined || holder === undefined) {
+    return 'type';
+  }
+  if (holder.kind === 'AnyType') {
+    return 'trait';
+  }
+  if (holder.kind !== 'ConditionPart' || holder.operand !== written) {
+    return 'type';
+  }
+  if (isBoundPart(holder)) {
+    return 'trait';
+  }
+  return holder.relation === undefined && bareSiteOf(tree, holder) === 'condition'
+    ? 'condition'
+    : 'type';
 }

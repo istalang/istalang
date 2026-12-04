@@ -58,7 +58,7 @@ describe('a required field', () => {
         const text = [
           `trait Priced { ${required.name}: ${required.type[0]} }`,
           `struct Item { ${field} }`,
-          'fn priceOf<T is Priced>(item: T) -> Int: 1',
+          'fn priceOf<T: Priced>(item: T) -> Int: 1',
           'fn main() -> Int:',
           `  const item: ${type} = ${isNamed ? 'Item' : 'struct'}{${declared.name}: ${value}}`,
           '  priceOf(item)',
@@ -78,7 +78,7 @@ const monoid = [
   'trait Monoid:',
   '  fn Self.zero() -> Self',
   '  fn op_add(left: Self, right: Self) -> Self',
-  'fn sum<T is Monoid>(a: T, b: T) -> T:',
+  'fn sum<T: Monoid>(a: T, b: T) -> T:',
   '  T.zero() + a + b',
 ].join('\n');
 
@@ -109,7 +109,7 @@ describe('a required function', () => {
     ],
     [
       "is met by a type parameter's own constraint",
-      'fn Int.zero() -> Int: 0\nfn twice<U is Monoid>(a: U) -> U: sum(a, a)',
+      'fn Int.zero() -> Int: 0\nfn twice<U: Monoid>(a: U) -> U: sum(a, a)',
       'twice(1)',
       false,
     ],
@@ -125,7 +125,7 @@ describe('a required function', () => {
     ].join('\n');
     const main = [
       "import Named from '/pkg/lib'",
-      'fn named<T is Named>(value: T) -> String: value.name()',
+      'fn named<T: Named>(value: T) -> String: value.name()',
       'fn main() -> String: named(1)',
     ].join('\n');
     expect(unmet(main, { lib })).toBe(false);
@@ -180,7 +180,7 @@ describe('a required static function', () => {
       const main = [
         "import Money from '/pkg/money'\nimport Dec from '/pkg/dec'",
         placed('main'),
-        'fn convert<T is Convertible<Dec>>(value: Dec) -> T: T(value)',
+        'fn convert<T: Convertible<Dec>>(value: Dec) -> T: T(value)',
         'fn main() -> Int: { const money: Money = convert(Dec{units: 2}); money.cents }',
       ].join('\n');
       expect(unmet(main, { money: 'struct Money { cents: Int }', dec })).toBe(isUnmet);
@@ -190,7 +190,7 @@ describe('a required static function', () => {
 
 describe('Sendable', () => {
   const declarations = [
-    'struct Envelope<T is Sendable> { value: T }',
+    'struct Envelope<T: Sendable> { value: T }',
     'struct Money { cents: Int }',
     'struct Handler { run: fn() -> Int }',
     'struct Tree { children: Array<Tree> }',
@@ -233,7 +233,7 @@ describe('a derived trait', () => {
   it.each([
     [
       'Sendable, of a function',
-      'struct Sent<T is Sendable> { value: T }\nfn f(x: Sent<fn() -> Int>): ()',
+      'struct Sent<T: Sendable> { value: T }\nfn f(x: Sent<fn() -> Int>): ()',
       'every value inside it to be sendable',
     ],
     [
@@ -253,12 +253,12 @@ describe('a derived trait', () => {
     ],
     [
       'Encodable, of a type parameter',
-      'fn f<T is Sendable>(x: T) -> String: json.stringify(x)',
+      'fn f<T: Sendable>(x: T) -> String: json.stringify(x)',
       "'toJson' as Encodable declares it",
     ],
     [
       'Decodable, of a type parameter',
-      'fn f<T is Sendable>() -> Result<T>: json.parse("1")',
+      'fn f<T: Sendable>() -> Result<T>: json.parse("1")',
       "'fromJson' as Decodable declares it",
     ],
   ])('%s says what it needs', (_, text, needed) => {
@@ -272,7 +272,7 @@ describe('declared witness constraints and typed calls', () => {
       'import * as json from "/std/json"',
       'struct Point { x: Int, y: Int }',
       'struct Box<T> { value: T }',
-      'fn toJson<T is Stringable>(self: Box<T>) -> json.Json: json.encodeText(self.value)',
+      'fn toJson<T: Stringable>(self: Box<T>) -> json.Json: json.encodeText(self.value)',
       'fn main() -> String: json.stringify(Box{value: Point{x: 1, y: 2}})',
     ].join('\n');
     const diagnostics = stdProgramOf({ 'main.ista': text });
@@ -322,8 +322,8 @@ describe('coinductive struct-constraint and union-member conformance', () => {
       'trait Pretty { fn pretty(self: Self) -> String }',
       'fn pretty(self: String) -> String: self',
       'fn pretty(self: None) -> String: "none"',
-      'struct Group<S is struct { [_] is Pretty }> { fields: S }',
-      'fn pretty<S is struct { [_] is Pretty }>(self: Group<S>) -> String:',
+      'struct Group<S: { [_]: Pretty }> { fields: S }',
+      'fn pretty<S: { [_]: Pretty }>(self: Group<S>) -> String:',
       '  `{${[for k, v in ...self.fields: `${k}=${v.pretty()}`].join(",")}}`',
       'struct Node { label: String, next: Group<Node> | None }',
       'fn showUnion(u: Group<Node> | None) -> String: u.pretty()',
@@ -338,13 +338,13 @@ describe('coinductive struct-constraint and union-member conformance', () => {
 
   it('still refuses blanket, mutual-blanket and expanding witness cycles with 5114, and reports 5134 on a truly failing field', () => {
     const single =
-      'trait Bad { fn act(self: Self) -> Int }\nfn act<T is Bad>(self: T) -> Int: self.act()\nfn main() -> Int: 1.act()';
+      'trait Bad { fn act(self: Self) -> Int }\nfn act<T: Bad>(self: T) -> Int: self.act()\nfn main() -> Int: 1.act()';
     const mutual =
-      'trait A { fn a(self: Self) -> Int }\ntrait B { fn b(self: Self) -> Int }\nfn a<T is B>(self: T) -> Int: self.b()\nfn b<T is A>(self: T) -> Int: self.a()\nfn main() -> Int: 1.a()';
+      'trait A { fn a(self: Self) -> Int }\ntrait B { fn b(self: Self) -> Int }\nfn a<T: B>(self: T) -> Int: self.b()\nfn b<T: A>(self: T) -> Int: self.a()\nfn main() -> Int: 1.a()';
     const expanding =
-      'trait Bad<U> { fn act(self: Self, u: U) -> Int }\nstruct Box<T> { value: T }\nfn act<T, U is Bad<Box<U>>>(self: Box<T>, u: U) -> Int: u.act(Box{value: u})\nfn main() -> Int: Box{value: 1}.act(Box{value: 2})';
+      'trait Bad<U> { fn act(self: Self, u: U) -> Int }\nstruct Box<T> { value: T }\nfn act<T, U: Bad<Box<U>>>(self: Box<T>, u: U) -> Int: u.act(Box{value: u})\nfn main() -> Int: Box{value: 1}.act(Box{value: 2})';
     const endlessInStruct =
-      'trait Show { fn show(self: Self) -> String }\nstruct Badge { label: String }\nfn show<T is Show>(self: T) -> String: "?"\nstruct Group<S is struct { [_] is Show }> { fields: S }\nfn main(g: Group<{ badge: Badge }>) -> Int: 0';
+      'trait Show { fn show(self: Self) -> String }\nstruct Badge { label: String }\nfn show<T: Show>(self: T) -> String: "?"\nstruct Group<S: { [_]: Show }> { fields: S }\nfn main(g: Group<{ badge: Badge }>) -> Int: 0';
     expect(reported(single).codes).toEqual([endlessConformance.code]);
     expect(reported(mutual).codes).toEqual([endlessConformance.code]);
     expect(reported(expanding).codes).toEqual([endlessConformance.code]);
@@ -370,8 +370,8 @@ describe('two overloads bounded by the trait they witness', () => {
     const declarations = [
       'trait Bad { fn act(self: Self) -> Int }',
       'struct Box<T> { value: T }',
-      'fn act<T is Bad>(self: T) -> Int: 0',
-      'fn act<U is Bad>(self: Box<U>) -> Int: 1',
+      'fn act<T: Bad>(self: T) -> Int: 0',
+      'fn act<U: Bad>(self: Box<U>) -> Int: 1',
     ].join('\n');
     expect(reported(declarations).codes).toEqual([]);
   });
@@ -385,17 +385,17 @@ describe('a type a requirement names exactly', () => {
   it.each([
     [
       "a witness's result",
-      `trait Pairs { fn pair(self: Self) -> ${pairs} }\n${box}\nfn pair(self: Box) -> (Int | String, Bool): self.held\nfn via<T is Pairs>(t: T) -> ${pairs}: t.pair()`,
+      `trait Pairs { fn pair(self: Self) -> ${pairs} }\n${box}\nfn pair(self: Box) -> (Int | String, Bool): self.held\nfn via<T: Pairs>(t: T) -> ${pairs}: t.pair()`,
       notConforming.code,
     ],
     [
       'a stored field meeting a required one',
-      `trait Held { held: ${pairs} }\n${box}\nfn via<T is Held>(t: T) -> ${pairs}: t.held`,
+      `trait Held { held: ${pairs} }\n${box}\nfn via<T: Held>(t: T) -> ${pairs}: t.held`,
       notConforming.code,
     ],
     [
       "a struct constraint's field",
-      `${box}\nfn via<S is struct { held: ${pairs} }>(s: S) -> ${pairs}: s.held`,
+      `${box}\nfn via<S: { held: ${pairs} }>(s: S) -> ${pairs}: s.held`,
       unmetCondition.code,
     ],
   ])('is no equivalent one laid out apart: %s', (_, declarations, code) => {

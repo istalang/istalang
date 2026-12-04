@@ -21,7 +21,7 @@ describe('a witness among bounded overloads', () => {
       'trait Need { fn read(self: Self) -> (Int, String) }',
       'struct S {}',
       'fn read<T>(self: S) -> (T, Bool): panic("never")',
-      'fn take<T is Need>(v: T) -> Int: 0',
+      'fn take<T: Need>(v: T) -> Int: 0',
       'fn f(s: S) -> Int: take(s)',
     ].join('\n');
     const { diagnostics } = diagnosedAt(stdProgramOf({ main }), 'main');
@@ -35,9 +35,9 @@ describe('a witness among bounded overloads', () => {
 
   const named = [
     'trait Named { fn name(self: Self) -> String }',
-    'fn name<T is Stringable>(self: T) -> String: "bounded"',
+    'fn name<T: Stringable>(self: T) -> String: "bounded"',
     'fn name<U>(self: U) -> String: "any"',
-    'fn use<N is Named>(x: N) -> String: x.name()',
+    'fn use<N: Named>(x: N) -> String: x.name()',
   ];
   it.each([
     ['1.name()', 'a call'],
@@ -51,18 +51,18 @@ describe('a witness among bounded overloads', () => {
   // its bound counts as unmet there and the other candidate is the witness.
   const recursive = [
     'trait Rec { fn act(self: Self) -> Int }',
-    'fn act<T is Rec>(self: T) -> Int: 0',
-    'fn act<U is Stringable>(self: U) -> Int: 1',
-    'fn use<R is Rec>(x: R) -> Int: x.act()',
+    'fn act<T: Rec>(self: T) -> Int: 0',
+    'fn act<U: Stringable>(self: U) -> Int: 1',
+    'fn use<R: Rec>(x: R) -> Int: x.act()',
   ];
   const mutual = [
     'trait A { fn a(self: Self) -> Int }',
     'trait B { fn b(self: Self) -> Int }',
-    'fn a<T is B>(self: T) -> Int: 0',
+    'fn a<T: B>(self: T) -> Int: 0',
     'fn a(self: Int) -> Int: 1',
-    'fn b<T is A>(self: T) -> Int: 0',
+    'fn b<T: A>(self: T) -> Int: 0',
     'fn b(self: Int) -> Int: 1',
-    'fn use<R is A>(x: R) -> Int: x.a()',
+    'fn use<R: A>(x: R) -> Int: x.a()',
   ];
   it.each([
     ['use(1)', 'a recursive trait', recursive, []],

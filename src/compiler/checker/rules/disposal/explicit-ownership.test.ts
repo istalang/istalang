@@ -6,7 +6,7 @@ import { checkerDiagnostics as reports } from '../../diagnostics/index.ts';
 it.each([
   'ista fn f(x: Future<Int, "ista">): _ = x',
   'ista fn f(x: Result<Future<Int, "ista">, String>): _ = x',
-  'fn f<T is Disposable>(x: T): _ = x',
+  'fn f<T: Disposable>(x: T): _ = x',
   'ista fn f(x: Future<Int, "ista">): { const n, _ = (1, x); n }',
   'ista fn f(x: Future<Int, "ista">): { let n = 0; n, _ = (1, x); n }',
 ])('refuses a disposable at its discard in %s', (source) => {
@@ -17,7 +17,7 @@ it.each([
   'fn f(x: Result<Int, String>): _ = x',
   'fn f(x: Instance<Result<Int, String>>): _ = x',
   'fn f<T>(x: T): { _ = x; drop x }',
-  'fn f<T is Disposable>(x: T): drop x',
+  'fn f<T: Disposable>(x: T): drop x',
   'fn f(x: Holder<"simple">): drop x',
   'fn f(x: fn()): drop x',
   'ista fn f(xs: Array<Future<Int, "ista">>): for _ in xs: ()',
@@ -45,15 +45,15 @@ const lease =
   'shared struct Lease\nfn dispose(self: Lease): ()\nfn toString(self: Lease) -> String: "lease"';
 
 it.each([
-  'fn f<T is struct { lease: Lease }>(x: T): _ = x',
-  'fn f<T is struct { pair: (Bool, Lease?) }>(x: T): _ = x',
-  'fn f<T is struct { resource is Disposable }>(x: T): _ = x',
-  'fn f<T is struct { item is Stringable } & struct { [_] is Disposable }>(x: T): _ = x',
-  'fn f<T is struct { item is Stringable } & struct { [_]: Lease }>(x: T): _ = x',
-  'fn f<T is struct { nested is struct { lease: Lease } }>(x: T["nested"]): _ = x',
-  'trait HasRow { type Row is struct { inner is struct { lease is Disposable } } }\nfn f<T is HasRow>(x: T.Row): _ = x',
-  'type Copy<S is struct> = { [K in keyof(S)]: S[K] }\nfn f<T is struct { lease: Lease }>(x: Copy<T>): _ = x',
-  'fn f<T is struct { next: T?, resource: Lease }>(x: T): _ = x',
+  'fn f<T: { lease: Lease }>(x: T): _ = x',
+  'fn f<T: { pair: (Bool, Lease?) }>(x: T): _ = x',
+  'fn f<T: { resource: Disposable }>(x: T): _ = x',
+  'fn f<T: { item: Stringable } & { [_]: Disposable }>(x: T): _ = x',
+  'fn f<T: { item: Stringable } & { [_]: Lease }>(x: T): _ = x',
+  'fn f<T: { nested: { lease: Lease } }>(x: T["nested"]): _ = x',
+  'trait HasRow { type Row: { inner: { lease: Disposable } } }\nfn f<T: HasRow>(x: T.Row): _ = x',
+  'type Copy<S: {}> = { [K in keyof(S)]: S[K] }\nfn f<T: { lease: Lease }>(x: Copy<T>): _ = x',
+  'fn f<T: { next: T?, resource: Lease }>(x: T): _ = x',
 ])('requires an owner for a disposable stored in a guaranteed field in %s', (source) => {
   expect(reported(`${lease}\n${source}`)).toEqual({
     codes: [reports.unusedValue.code],
@@ -62,12 +62,12 @@ it.each([
 });
 
 it.each([
-  'trait HasLease { lease: Lease }\nfn f<T is HasLease>(x: T): _ = x',
-  'fn f<T is struct { count: Int }>(x: T): _ = x',
-  'fn f<T is struct { count: Int, [_]: Lease }>(x: T): _ = x',
-  'fn f<T is struct { [_]: Lease } & struct { count: Int }>(x: T): _ = x.count',
-  'fn f<T is struct { [_]: Lease }>(x: T): _ = x',
-  'fn f<T is struct { next: T? }>(x: T): _ = x',
+  'trait HasLease { lease: Lease }\nfn f<T: HasLease>(x: T): _ = x',
+  'fn f<T: { count: Int }>(x: T): _ = x',
+  'fn f<T: { count: Int, [_]: Lease }>(x: T): _ = x',
+  'fn f<T: { count: Int, [_]: Lease }>(x: T): _ = x.count',
+  'fn f<T: { [_]: Lease }>(x: T): _ = x',
+  'fn f<T: { next: T? }>(x: T): _ = x',
 ])('discards a value with no guaranteed disposable storage in %s', (source) => {
   expect(reported(`${lease}\n${source}`).codes).toEqual([]);
 });
@@ -91,9 +91,9 @@ it('checks bare and explicit discards after inferring the element type', () => {
 it('reads the type and traits a separate wildcard bound guarantees for a named field', () => {
   const source = [
     lease,
-    'fn give<T is struct { item is Stringable } & struct { [_]: Lease }>(x: T) -> Lease: x.item',
-    'fn keep<T is Disposable>(x: T): drop x',
-    'fn release<T is struct { item is Stringable } & struct { [_] is Disposable }>(x: T): keep(x.item)',
+    'fn give<T: { item: Stringable } & { [_]: Lease }>(x: T) -> Lease: x.item',
+    'fn keep<T: Disposable>(x: T): drop x',
+    'fn release<T: { item: Stringable } & { [_]: Disposable }>(x: T): keep(x.item)',
     'fn use(lease: Lease):',
     '  const item = give(struct{item: lease})',
     '  release(struct{item})',
@@ -102,6 +102,6 @@ it('reads the type and traits a separate wildcard bound guarantees for a named f
 });
 
 it('requires a bare stored Result to be handled while allowing an explicit discard', () => {
-  const source = 'fn f<T is struct { result: Result<Int> }>(x: T): { _ = x; x; () }';
+  const source = 'fn f<T: { result: Result<Int> }>(x: T): { _ = x; x; () }';
   expect(reported(source)).toEqual({ codes: [reports.unusedValue.code], spanTexts: ['x'] });
 });

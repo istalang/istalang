@@ -38,17 +38,17 @@ const selfReadingPositions = [
   {
     name: 'a trait bound',
     self: 'P',
-    declaration: (f: string) => `fn b<P is Tr<${f}>>(p: P) -> Int: 0`,
+    declaration: (f: string) => `fn b<P: Tr<${f}>>(p: P) -> Int: 0`,
   },
   {
     name: 'a struct bound',
     self: 'P',
-    declaration: (f: string) => `fn s<P is struct { a: Int, f: ${f} }>(p: P) -> Int: 0`,
+    declaration: (f: string) => `fn s<P: { a: Int, f: ${f} }>(p: P) -> Int: 0`,
   },
   {
     name: 'an associated bound',
     self: 'Self.P',
-    declaration: (f: string) => `trait A { type P is struct { a: Int, f: ${f} } }`,
+    declaration: (f: string) => `trait A { type P: { a: Int, f: ${f} } }`,
   },
   {
     name: 'a case pattern',
@@ -139,7 +139,7 @@ describe('checking is total', () => {
 
   it.each([
     'type A = B\ntype B = A\n',
-    'trait Show { fn show(self: Self) -> String }\nfn f<T is Show>(t: T, s: any(Show)) -> String: t.show()\n',
+    'trait Show { fn show(self: Self) -> String }\nfn f<T: Show>(t: T, s: any(Show)) -> String: t.show()\n',
   ])('reports alike in whatever order its types are asked: %#', (text) => {
     expect(reportedAskedBackwards(text)).toEqual(reported(text));
   });
@@ -152,101 +152,100 @@ describe('checking is total', () => {
     },
     {
       name: "an associated type's bound naming it through Self",
-      text: 'trait Link { type Child is Link & struct { next: Self.Child } }\n',
+      text: 'trait Link { type Child: Link & { next: Self.Child } }\n',
       codes: [],
     },
     {
       name: 'a struct constraint entry naming its associated type through Self',
-      text: 'trait Link { type Child is struct { inner is struct { next: Self.Child } } }\n',
+      text: 'trait Link { type Child: { inner: { next: Self.Child } } }\n',
       codes: [],
     },
     {
       name: "two associated types' bounds naming each other through Self",
-      text: 'trait Pair:\n  type X is struct { y: Self.Y }\n  type Y is struct { x: Self.X }\n',
+      text: 'trait Pair:\n  type X: { y: Self.Y }\n  type Y: { x: Self.X }\n',
       codes: [],
     },
     {
       // Here and below, one diagnostic per cycle: the read that needs the bound says nothing more.
       name: "an associated type's bound reading its own bound",
-      text: 'trait Link { type Child is Link & struct { next: Self.Child.Child } }\n',
+      text: 'trait Link { type Child: Link & { next: Self.Child.Child } }\n',
       codes: [5137],
     },
     {
       name: "a struct bound reading its own parameter's field",
-      text: 'fn g<S is struct { a: Int, b: S["a"] }>(s: S) -> Int: 0\n',
+      text: 'fn g<S: { a: Int, b: S["a"] }>(s: S) -> Int: 0\n',
       codes: [5137],
     },
     {
       name: "a struct bound reading its own parameter's keys",
-      text: 'fn g<T is struct { a: keyof(T) }>(t: T) -> Int: 0\n',
+      text: 'fn g<T: { a: keyof(T) }>(t: T) -> Int: 0\n',
       codes: [5137],
     },
     {
       // A bound written with a mistake reads alike: its fields are the error type.
       name: 'a field read through a struct bound whose other fields are a mistake',
-      text: 'fn g<S is struct { [_]: Undeclared }>(s: S) -> S["a"]: s.a\n',
+      text: 'fn g<S: { [_]: Undeclared }>(s: S) -> S["a"]: s.a\n',
       codes: [4000],
     },
     {
       name: 'a field read through two keys of a struct bound whose other fields are a mistake',
-      text: 'fn g<S is struct { [_]: Undeclared }>(s: S) -> S["a"]["b"]: s.a.b\n',
+      text: 'fn g<S: { [_]: Undeclared }>(s: S) -> S["a"]["b"]: s.a.b\n',
       codes: [4000],
     },
     {
       // Q163: what is read through a bound reported as a cycle says nothing more, keys included.
       name: "keys of an associated type whose bound is a cycle's mistake",
-      text: 'trait Link { type Child is Link & struct { next: Self.Child.Child } }\nfn f<L is Link>(l: L) -> L.Child["x"]: l\n',
+      text: 'trait Link { type Child: Link & { next: Self.Child.Child } }\nfn f<L: Link>(l: L) -> L.Child["x"]: l\n',
       codes: [5137],
     },
     {
       name: "keys of an associated type whose bound reads its own bound's keys",
-      text: 'trait T { type A is struct { x: Self.A.A } }\nfn f<L is T>(l: L) -> L.A["x"]: l\n',
+      text: 'trait T { type A: { x: Self.A.A } }\nfn f<L: T>(l: L) -> L.A["x"]: l\n',
       codes: [5137],
     },
     {
       name: "keyof an associated type whose bound is a cycle's mistake",
-      text: 'trait Link:\n  type Child is Link & struct { next: Self.Child.Child }\n  type K is struct { k: keyof(Self.Child) }\n',
+      text: 'trait Link:\n  type Child: Link & { next: Self.Child.Child }\n  type K: { k: keyof(Self.Child) }\n',
       codes: [5137],
     },
     {
       name: "a key given where keyof reads an associated type whose bound is a cycle's mistake",
-      text: 'trait Link { type Child is Link & struct { next: Self.Child.Child } }\nfn f<X is Link>(l: X) -> keyof(X.Child): "next"\n',
+      text: 'trait Link { type Child: Link & { next: Self.Child.Child } }\nfn f<X: Link>(l: X) -> keyof(X.Child): "next"\n',
       codes: [5137],
     },
     {
       name: "a key read where keyof reads an associated type whose bound is a cycle's mistake",
-      text: 'trait Link { type Child is Link & struct { next: Self.Child.Child } }\nfn f<X is Link>(k: keyof(X.Child)) -> Int: k\n',
+      text: 'trait Link { type Child: Link & { next: Self.Child.Child } }\nfn f<X: Link>(k: keyof(X.Child)) -> Int: k\n',
       codes: [5137],
     },
     {
       // Pre-existing (5001 at 5e90c7a2c): an index expression on a mistaken bound falls to the `[]` operator.
       name: 'an index expression on a value of a struct bound whose other fields are a mistake',
-      text: 'fn f<S is struct { [_]: Undeclared }>(s: S) -> Int: s["a"]\n',
+      text: 'fn f<S: { [_]: Undeclared }>(s: S) -> Int: s["a"]\n',
       codes: [4000],
     },
     {
       // Pre-existing (5001 at 5e90c7a2c): `l["a"]` is silent here, `l[1]` is not.
       name: "an index of a number through an associated type whose bound is a cycle's mistake",
-      text: 'trait Link { type Child is Link & struct { next: Self.Child.Child } }\nfn f<X is Link>(l: X.Child) -> Int: l[1]\n',
+      text: 'trait Link { type Child: Link & { next: Self.Child.Child } }\nfn f<X: Link>(l: X.Child) -> Int: l[1]\n',
       codes: [5137],
     },
-    ...[
-      'struct { [_]: Int } & struct { [_]: Undeclared }',
-      'struct { [_]: Undeclared } & struct { [_]: Int }',
-    ].map((bound) => ({
-      name: `a field read through a mistaken bound beside another, in either order: ${bound}`,
-      text: `fn g<S is ${bound}>(s: S) -> S["a"]: s.a\n`,
-      codes: [4000],
-    })),
+    ...['{ [_]: Int } & { [_]: Undeclared }', '{ [_]: Undeclared } & { [_]: Int }'].map(
+      (bound) => ({
+        name: `a field read through a mistaken bound beside another, in either order: ${bound}`,
+        text: `fn g<S: ${bound}>(s: S) -> S["a"]: s.a\n`,
+        codes: [4000],
+      }),
+    ),
     {
       // Control: silence is only for what a reported mistake explains.
       name: 'a key no field of an ordinary struct bound has',
-      text: 'fn g<S is struct { x: Int }>(s: S) -> S["nope"]: s.x\n',
+      text: 'fn g<S: { x: Int }>(s: S) -> S["nope"]: s.x\n',
       codes: [5161],
     },
     {
       name: 'an associated type no trait of an ordinary bound requires',
-      text: 'trait Show { fn show(self: Self) -> String }\nfn f<T is Show>(t: T) -> T.Missing: t\n',
+      text: 'trait Show { fn show(self: Self) -> String }\nfn f<T: Show>(t: T) -> T.Missing: t\n',
       codes: [5132],
     },
     {
@@ -257,17 +256,17 @@ describe('checking is total', () => {
     },
     {
       name: 'a struct bound cycle beside a wrong argument count',
-      text: 'fn g<S is struct { a: Int, b: Array<S["a"], Int> }>(s: S) -> Int: 0\n',
+      text: 'fn g<S: { a: Int, b: Array<S["a"], Int> }>(s: S) -> Int: 0\n',
       codes: [5020, 5137],
     },
     {
       name: 'a struct bound naming its own parameter whole',
-      text: 'fn g<T is struct { next: T? }>(t: T) -> Int: 0\n',
+      text: 'fn g<T: { next: T? }>(t: T) -> Int: 0\n',
       codes: [],
     },
     {
       name: "a trait bound needing its own parameter's bound",
-      text: 'trait Into<X> { fn into(self: Self) -> X }\nfn g<T is Into<any(Into<T>) | T>>(t: T) -> Int: 0\n',
+      text: 'trait Into<X> { fn into(self: Self) -> X }\nfn g<T: Into<any(Into<T>) | T>>(t: T) -> Int: 0\n',
       codes: [5137],
     },
   ])('checks a declaration reading itself: $name', ({ text, codes }) => {
@@ -294,11 +293,11 @@ describe('checking is total', () => {
   });
 
   it.each([
-    'struct Box<T> { value: T }\nstruct Tree { value: Box<Int> }\ntype TreeData<D> = match D:\n  case Box<infer T[: T\n  case struct: { [F in keyof(D)]: TreeData<D[F]> }\nfn sum(t: TreeData<Tree>) -> Int: 1\n',
+    'struct Box<T> { value: T }\nstruct Tree { value: Box<Int> }\ntype TreeData<D> = match D:\n  case Box<infer T[: T\n  case {}: { [F in keyof(D)]: TreeData<D[F]> }\nfn sum(t: TreeData<Tree>) -> Int: 1\n',
     // A comment cuts the line, so the rest of the function joins `S`'s own bound.
     readFileSync(corpusFile('computed/loops-comprehensions-rest.ista'), 'utf8').replace(
-      'fn collect<S is struct {',
-      'fn collect<S is struct { # c',
+      'fn collect<S: {',
+      'fn collect<S: { # c',
     ),
   ])('explains a broken declaration reading itself: %#', (text) => {
     expect(unexplainedErrorTypes(text)).toEqual([]);

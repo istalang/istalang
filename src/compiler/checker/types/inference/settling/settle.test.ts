@@ -30,8 +30,8 @@ const declarations = [
   "import Json from '/std/json'",
   'type Status = "draft" | "sent" | "failed"',
   'fn pick<T>(a: T, b: T) -> T: a',
-  'fn biggest<T is Comparable>(a: T, b: T) -> T: if a > b: a else: b',
-  'fn sorted<T is Comparable>(xs: Array<T>) -> Array<T>: xs',
+  'fn biggest<T: Comparable>(a: T, b: T) -> T: if a > b: a else: b',
+  'fn sorted<T: Comparable>(xs: Array<T>) -> Array<T>: xs',
   'fn pair<T>(a: T, b: T) -> Array<T>: [a, b]',
   'struct Box<T> { value: T }',
   'fn single<T>(value: T) -> Box<T>: Box{value}',
@@ -171,8 +171,8 @@ describe('postponed arguments and bounds propagation', () => {
 
   it('guides a postponed lambda body without forcing a rejected or constrained expected type', async () => {
     const helpers = [
-      'fn applyTo<T, U is Comparable>(x: T, f: fn(T) -> U) -> U: f(x)',
-      'fn mapSorted<T, U is Comparable>(xs: Array<T>, f: fn(T) -> U) -> Array<U>: [f(xs[0])]',
+      'fn applyTo<T, U: Comparable>(x: T, f: fn(T) -> U) -> U: f(x)',
+      'fn mapSorted<T, U: Comparable>(xs: Array<T>, f: fn(T) -> U) -> Array<U>: [f(xs[0])]',
     ].join('\n');
     expect(
       await mainGives(
@@ -300,7 +300,7 @@ describe('what takes a call’s value, choosing inside its result', () => {
     'struct Box<T> { value: T }',
     'trait Nullable:\n  fn isNone(self: Self) -> Bool',
     'fn isNone(self: Int?) -> Bool: self == none',
-    'fn makeBox<T is Nullable>(x: T) -> Box<T>: Box{value: x}',
+    'fn makeBox<T: Nullable>(x: T) -> Box<T>: Box{value: x}',
     'fn takeBox(b: Box<Int?>) -> Int: 0',
   ].join('\n');
   const mainOf = (...lines: readonly string[]) =>
@@ -368,9 +368,9 @@ describe('what takes a call’s value, choosing inside its result', () => {
       'trait Tag:\n  fn tag(self: Self) -> Int',
       'struct Inv<T>:\n  value: T\n  set: fn(T) -> Unit',
       'fn tag(self: Inv<Int>) -> Int: self.value',
-      'fn makeInv<T is Comparable>(x: T) -> Inv<T>: Inv{value: x, set: fn(_: T): ()}',
+      'fn makeInv<T: Comparable>(x: T) -> Inv<T>: Inv{value: x, set: fn(_: T): ()}',
       'shared struct Cell<T> { value: T }',
-      'fn makeCell<T is Comparable>(x: T) -> Cell<T>: new Cell{value: x}',
+      'fn makeCell<T: Comparable>(x: T) -> Cell<T>: new Cell{value: x}',
       'fn ok() -> Inv<Int?> | any(Tag): makeInv(1)',
       'fn f() -> Cell<Int?>: makeCell(1)',
     ].join('\n');

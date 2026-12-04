@@ -36,7 +36,7 @@ type Endless<T> = match T:
 
 struct Settings { retries: Int, region: String }
 
-fn needStruct<S is struct { [_] is FormNode }>(s: S): ()
+fn needStruct<S: { [_]: FormNode }>(s: S): ()
 fn inferAssoc<T>(x: Field<T>.Data) -> T: x
 fn inferMatch<D>(x: OnlyField<D>) -> Int: 0
 fn takeRef(r: &(Int | String)): ()
@@ -45,7 +45,7 @@ fn badObjectSafety(x: any(FormNode)): ()
 
 fn badEndless(x: Endless<Int>): ()
 
-fn badComprehension<S is struct { [_] is FormNode }>(s: S):
+fn badComprehension<S: { [_]: FormNode }>(s: S):
   const out = struct{for k, v in ...s: [k]: v}
   _ = out
 

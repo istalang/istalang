@@ -17,7 +17,7 @@ import { declaredPlacesAt, formatRoundTrip } from './computed.test-kit.ts';
 
 const computedSource = [
   'trait FormNode:',
-  '  type Data is Sendable',
+  '  type Data: Sendable',
   '  fn validate(self: Self, data: Self.Data) -> Array<String>',
   '',
   'struct Field<T>:',
@@ -25,11 +25,11 @@ const computedSource = [
   '  type Data = T',
   '',
   'type DataOf<D> = match D:',
-  '  case Field<infer T is Sendable>: T',
-  '  case struct { title: String, [_] is FormNode }: { [F in keyof(D)]: DataOf<D[F]> }',
+  '  case Field<infer T extends Sendable>: T',
+  '  case { title: String, [_]: FormNode }: { [F in keyof(D)]: DataOf<D[F]> }',
   '  case _: Never',
   '',
-  'fn copyAll<S is struct { title: String, [_]: Int }>(s: S) -> String:',
+  'fn copyAll<S: { title: String, [_]: Int }>(s: S) -> String:',
   '  const struct{title, ...rest} = s',
   '  const clone = struct{title, for k, v in ...rest: [k]: v}',
   '  for k, v in ...clone:',
@@ -94,11 +94,7 @@ describe('the language service', () => {
       hover('fn f(s: Settings):', '  const struct{retries, ...re‸st} = s', '  _ = (retries, rest)'),
     ).toEqual(['(variable) rest: struct { region: String }']);
     expect(
-      hover(
-        'fn f<S is struct { id: Int }>(s: S):',
-        '  const struct{id, ...re‸st} = s',
-        '  _ = (id, rest)',
-      ),
+      hover('fn f<S: { id: Int }>(s: S):', '  const struct{id, ...re‸st} = s', '  _ = (id, rest)'),
     ).toEqual(['(variable) rest: { [F in keyof(S) - "id"]: S[F] }']);
   });
 
@@ -107,23 +103,18 @@ describe('the language service', () => {
       'trait Shown:',
       '  fn shown(self: Self) -> String',
       'trait Holds:',
-      '  type Data is Shown & Encodable',
+      '  type Data: Shown & Encodable',
       'import Encodable from "/std/json"',
     ];
     expect(
-      hoverCodeAt(...traits, 'fn f<H is Holds>(d: H.Data):', '  const ‸a = d', '  _ = a'),
-    ).toEqual(['(variable) a: H.Data is Shown & Encodable']);
-    expect(hoverCodeAt(...traits, 'fn f<H is Holds>(h: H):', '  const ‸a = h', '  _ = a')).toEqual([
-      '(variable) a: H is Holds',
+      hoverCodeAt(...traits, 'fn f<H: Holds>(d: H.Data):', '  const ‸a = d', '  _ = a'),
+    ).toEqual(['(variable) a: H.Data extends Shown & Encodable']);
+    expect(hoverCodeAt(...traits, 'fn f<H: Holds>(h: H):', '  const ‸a = h', '  _ = a')).toEqual([
+      '(variable) a: H extends Holds',
     ]);
     expect(
-      hoverCodeAt(
-        ...traits,
-        'fn f<S is struct { [_] is Shown }>(s: S):',
-        '  for _, ‸v in ...s:',
-        '    _ = v',
-      ),
-    ).toEqual(['(variable) v: S[keyof(S)] is Shown']);
+      hoverCodeAt(...traits, 'fn f<S: { [_]: Shown }>(s: S):', '  for _, ‸v in ...s:', '    _ = v'),
+    ).toEqual(['(variable) v: S[keyof(S)] extends Shown']);
   });
 
   it('follows `.Data` to its declaration and offers associated types after `Type.`', () => {
@@ -142,7 +133,7 @@ describe('the language service', () => {
     ];
     expect(declaredPlacesAt(...traits)).toEqual(['main:39']);
     const both = ['trait Fa:', '  type Data', 'trait Gn:', '  type Data'];
-    expect(declaredPlacesAt(...both, 'fn f<R is Fa & Gn>(x: R.Da‸ta): ()')).toEqual([
+    expect(declaredPlacesAt(...both, 'fn f<R: Fa & Gn>(x: R.Da‸ta): ()')).toEqual([
       'main:17',
       'main:39',
     ]);
@@ -174,7 +165,7 @@ describe('the language service', () => {
       '  type Data',
       'struct Settings { retries: Int, region: String }',
     ];
-    expect(completionNamesAt(...decls, 'fn f<T is FormNode>(x: T.‸) -> Int: 0')).toEqual(['Data']);
+    expect(completionNamesAt(...decls, 'fn f<T: FormNode>(x: T.‸) -> Int: 0')).toEqual(['Data']);
     expect(
       completionNamesAt(...decls, 'fn f(s: Settings) -> Int:', '  _ = s[‸]', '  0').filter((name) =>
         name.startsWith('"'),

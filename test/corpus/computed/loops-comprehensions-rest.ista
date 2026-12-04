@@ -12,7 +12,7 @@ fn record(log: &Array<String>, step: String, v: Int) -> Int:
   log.push(step)
   v
 
-fn collect<S is struct { title: String, [_]: Int }>(
+fn collect<S: { title: String, [_]: Int }>(
   form: S
   data: { [F in keyof(S)]: S[F] }
 ) -> String:
@@ -21,7 +21,7 @@ fn collect<S is struct { title: String, [_]: Int }>(
   _ = data
   out.join(",")
 
-fn formatRest<S is struct { title: String, [_]: Int }>(s: S) -> String:
+fn formatRest<S: { title: String, [_]: Int }>(s: S) -> String:
   const struct{title, ...rest} = s
   const parts = [for k, v in ...rest: `${k}=${v}`]
   `${title}:${parts.join(",")}`

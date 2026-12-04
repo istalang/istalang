@@ -275,7 +275,7 @@ fn negativePower() -> Int: 2 ** -1
 
 fn negativeShift() -> Int: 1 << -1
 
-fn cubed<T is Powerable<Int>>(x: T) -> T: x ** 3
+fn cubed<T: Powerable<Int>>(x: T) -> T: x ** 3
 
 fn zeroDivided() -> Int:
   const divided: fn(Int, Int) -> Int = div

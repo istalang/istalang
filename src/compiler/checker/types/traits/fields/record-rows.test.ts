@@ -28,18 +28,18 @@ const extraNames = ['x', 'y', 'v', 'n', 'put', 'absent'];
 
 describe('an open mapped record', () => {
   it.each([
-    ['S[K]', 'Int', 'String', 'struct { x: Int, z: Bool, [_]: String }'],
+    ['S[K]', 'Int', 'String', '{ x: exactly Int, z: exactly Bool, [_]: exactly String }'],
     [
       '(K, S[K])',
       '("x", Int)',
       'M<S>[keyof(S) - ("x" | "z")]',
-      'struct { x: ("x", Int), z: Bool }',
+      '{ x: exactly ("x", Int), z: exactly Bool }',
     ],
   ])('projects named and remaining keys for %s', (value, named, remaining, constraint) => {
     const p = stdProgramOf({
       'main.ista': [
-        `type M<S is struct> = { z: Bool, [K in keyof(S)]: ${value} }`,
-        'fn probe<S is struct { x: Int, [_]: String }>(m: M<S>): ()',
+        `type M<S: {}> = { z: Bool, [K in keyof(S)]: ${value} }`,
+        'fn probe<S: { x: exactly Int, [_]: exactly String }>(m: M<S>): ()',
       ].join('\n'),
     });
     const checked = checkedApart(p);
@@ -106,7 +106,7 @@ describe('a concrete record row', () => {
 });
 
 describe('an open record row', () => {
-  const program = stdProgramOf({ 'main.ista': 'fn shaped<S is struct { x: Int }>(s: S): ()' });
+  const program = stdProgramOf({ 'main.ista': 'fn shaped<S: { x: Int }>(s: S): ()' });
   const open = checkedApart(program);
   const [s] = parameterTypesOf(open, program, 'shaped') as [Type];
   const withouts = [[], ['x'], ['y'], ['x', 'y'], ['z', 'x'], ['x', 'y', 'z']];
@@ -151,46 +151,46 @@ describe('a struct constraint a row does not meet', () => {
   const needs = [
     'trait Show:',
     '  fn show(self: Self) -> String',
-    'fn needOthers<T is struct { [_]: Int }>(t: T): ()',
-    'fn needX<T is struct { x: Int }>(t: T): ()',
-    'fn needY<T is struct { y: Int }>(t: T): ()',
+    'fn needOthers<T: { [_]: Int }>(t: T): ()',
+    'fn needX<T: { x: Int }>(t: T): ()',
+    'fn needY<T: { y: Int }>(t: T): ()',
   ];
 
   it.each([
     [
       'a concrete struct missing a named field',
       ['struct Z {}', 'fn f(z: Z): needX(z)'],
-      "Z has no field 'x', so Z doesn't meet struct { x: Int } (§8.1).",
+      "Z has no field 'x', so Z doesn't meet { x: Int } (§8.1).",
     ],
     [
       'a concrete struct whose other field is off',
       ['struct P { a: Int, b: String }', 'fn f(p: P): needOthers(p)'],
-      "Field 'b: String' isn't Int, so P doesn't meet struct { [_]: Int } (§8.1).",
+      "Field 'b: String' isn't within Int, so P doesn't meet { [_]: Int } (§8.1).",
     ],
     [
       'a parameter lacking a field',
-      ['fn f<S is struct { x: Int }>(s: S): needY(s)'],
-      "S has no field 'y', so S doesn't meet struct { y: Int } (§8.1).",
+      ['fn f<S: { x: Int }>(s: S): needY(s)'],
+      "S has no field 'y', so S doesn't meet { y: Int } (§8.1).",
     ],
     [
       'a parameter whose other fields are unconstrained',
-      ['fn f<S is struct { x: Int }>(s: S): needOthers(s)'],
-      "S's other fields aren't known to be Int, so S doesn't meet struct { [_]: Int } (§8.1).",
+      ['fn f<S: { x: Int }>(s: S): needOthers(s)'],
+      "S's other fields aren't known to be Int, so S doesn't meet { [_]: Int } (§8.1).",
     ],
     [
       'a meet where only one part names the field',
-      ['fn f<S is struct { x: Int }, T is struct { y: Int }>(s: S & T): needX(s)'],
-      "S & T has no field 'x' every part names, so S & T doesn't meet struct { x: Int } (§8.1).",
+      ['fn f<S: { x: Int }, T: { y: Int }>(s: S & T): needX(s)'],
+      "S & T has no field 'x' every part names, so S & T doesn't meet { x: Int } (§8.1).",
     ],
     [
       'a meet whose parts leave the other fields open',
-      ['fn f<S is struct { x: Int }, T is struct { y: Int }>(s: S & T): needOthers(s)'],
-      "S & T's other fields aren't known to be Int, so S & T doesn't meet struct { [_]: Int } (§8.1).",
+      ['fn f<S: { x: Int }, T: { y: Int }>(s: S & T): needOthers(s)'],
+      "S & T's other fields aren't known to be Int, so S & T doesn't meet { [_]: Int } (§8.1).",
     ],
     [
       'a type with no struct bound',
       ['fn f<S>(s: S): needX(s)'],
-      "S is no struct type, so S doesn't meet struct { x: Int } (§8.1).",
+      "S is no struct type, so S doesn't meet { x: Int } (§8.1).",
     ],
   ])('says it of %s', (_, lines, message) => {
     expect(shortfall(...needs, ...lines)).toBe(message);
@@ -200,8 +200,8 @@ describe('a struct constraint a row does not meet', () => {
     expect(
       shortfall(
         ...needs,
-        'fn a<S is struct { x: Int }>(s: S): needX(s)',
-        'fn b<S is struct { x: Int, [_]: Int }>(s: S): needOthers(s)',
+        'fn a<S: { x: Int }>(s: S): needX(s)',
+        'fn b<S: { x: Int, [_]: Int }>(s: S): needOthers(s)',
       ),
     ).toBeUndefined();
   });

@@ -88,14 +88,14 @@ describe('a rest over a type parameter with a struct constraint', () => {
   it('takes the named fields by name and loops, comprehends and keys over the rest', async () => {
     const declarations = [
       ...formDeclarations,
-      'fn fieldNames<S is struct { title: String, [_] is FormNode }>(form: S) -> Array<String>:',
+      'fn fieldNames<S: { title: String, [_]: FormNode }>(form: S) -> Array<String>:',
       '  const struct{title, ...rest} = form',
       '  [for field, _ in ...rest: `${title}.${field}`]',
-      'fn checked<S is struct { title: String, [_] is FormNode }>(form: S) -> Int:',
+      'fn checked<S: { title: String, [_]: FormNode }>(form: S) -> Int:',
       '  match form:',
       '    case struct{title == "", ...rest}: -1',
       '    case struct{...rest}: [for k, _ in ...rest: k].length()',
-      'fn viaKeys<S is struct { id: Int, [_]: Int }>(s: S) -> Int:',
+      'fn viaKeys<S: { id: exactly Int, [_]: exactly Int }>(s: S) -> Int:',
       '  const struct{id, ...rest} = s',
       '  let sum = id',
       '  for k, _ in ...rest:',
@@ -113,7 +113,7 @@ describe('a rest over a type parameter with a struct constraint', () => {
   });
 
   it('reaches no field its constraint doesn’t name, and gives no shape without an expected type', () => {
-    const constrained = 'fn f<S is struct { title: String }>(s: S) -> String:';
+    const constrained = 'fn f<S: { title: String }>(s: S) -> String:';
     expect(codesOf(constrained, '  const struct{title, other} = s', '  title')).toEqual([5013]);
     expect(
       codesOf(
@@ -126,7 +126,7 @@ describe('a rest over a type parameter with a struct constraint', () => {
   });
 
   it('guards on a field taken twice, as a known struct does', () => {
-    const constrained = 'fn f<S is struct { title: String }>(s: S) -> String:';
+    const constrained = 'fn f<S: { title: String }>(s: S) -> String:';
     const twice = (subject: string) =>
       codesOf(
         subject,
@@ -211,7 +211,7 @@ describe('the commute law for rests', () => {
         ];
         const declarations = [
           `struct Generated { ${declared(fields)} }`,
-          `fn generic<S is struct { ${named.name}: ${named.type}, [_] is Stringable }>(s: S) -> String:`,
+          `fn generic<S: { ${named.name}: ${named.type}, [_]: Stringable }>(s: S) -> String:`,
           ...body('s'),
           'fn concrete(g: Generated) -> String:',
           ...body('g'),

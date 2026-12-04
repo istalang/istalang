@@ -1,24 +1,33 @@
 /**
  * Whether a type's values are disposable (§16): one a `dispose` takes as `self`, which
  * rules/disposal/disposal.ts finds and `checker.disposalOf` keeps, or a type known by its
- * constraints whose traits require a `dispose`, as `Disposable` does (§8.4). It sits with the
- * traits derived from a type's form, beneath the rules, so sendability (sendability.ts) and the
- * rules that dispose read one answer.
+ * constraints whose traits require a `dispose`, as `Disposable` does (§8.4), or within a disposable
+ * type. It sits with the traits derived from a type's form, beneath the rules, so sendability
+ * (sendability.ts) and the rules that dispose read one answer.
  */
 
 import { disposeFunction } from '../../../../../foundation/language/well-known/implicit-calls.ts';
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
+import { guaranteedBy } from '../../conditions/reading/guarantees.ts';
 import type { Type } from '../../type/index.ts';
 import { askGuaranteed, type Guaranteed } from '../../type/value-guarantees.ts';
-import { knownTraitsOf } from '../conditions/known.ts';
+import { knownOf } from '../conditions/known.ts';
 import { requiredFunctionsOf } from '../trait-record.ts';
 
-/** Whether a type known by its constraints requires a `dispose`, as `Disposable` does. */
-const requiresDispose = (checker: CheckerContext, type: Type): boolean =>
-  knownTraitsOf(checker, type).some(({ trait }) =>
-    requiredFunctionsOf(checker, trait).some(({ name }) => name.text === disposeFunction),
+/**
+ * Whether a type known by its constraints is disposable: its traits require a `dispose`, as
+ * `Disposable` does, or it is within a disposable type, each value of it being one (proposal 22).
+ */
+const requiresDispose = (checker: CheckerContext, type: Type): boolean => {
+  const { traits, within } = guaranteedBy(knownOf(checker, type));
+  return (
+    traits.some(({ trait }) =>
+      requiredFunctionsOf(checker, trait).some(({ name }) => name.text === disposeFunction),
+    ) ||
+    (within !== undefined && isDisposable(checker, within))
   );
+};
 
 /** A type whose values are never disposable. */
 const neverDisposable = (): boolean => false;

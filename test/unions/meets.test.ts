@@ -34,7 +34,7 @@ describe('a meet (Rule 6)', () => {
   // §4.2: `any(Stringable) & T` is "a `T` meeting `Stringable`", so it meets a bound (B149).
   it('meets the trait of its any side where a generic bound asks for it', async () => {
     const declarations = [
-      'fn named<U is Stringable>(u: U) -> String: u.toString()',
+      'fn named<U: Stringable>(u: U) -> String: u.toString()',
       'fn passed<T>(x: any Stringable & T) -> String: named(x)',
     ].join('\n');
     expect(await mainGives('String', 'passed<Int>(5)', declarations)).toBe('5');
@@ -42,8 +42,8 @@ describe('a meet (Rule 6)', () => {
 
   it("of type parameters meets each part's traits, called and passed to a bound", async () => {
     const declarations = [
-      'fn named<U is Stringable>(u: U) -> String: u.toString()',
-      'fn both<A is Stringable, B is Stringable>(x: A & B) -> String: x.toString() + named(x)',
+      'fn named<U: Stringable>(u: U) -> String: u.toString()',
+      'fn both<A: Stringable, B: Stringable>(x: A & B) -> String: x.toString() + named(x)',
     ].join('\n');
     expect(await mainGives('String', 'both<Int, Int>(5)', declarations)).toBe('55');
   });
@@ -57,9 +57,9 @@ describe('a meet (Rule 6)', () => {
         'trait Describe { fn describe(self: Self) -> String }',
         'fn describe(self: Int) -> String: "int"',
         'fn describe(self: Int?) -> String: "maybe"',
-        `fn f<A is Describe, B is Describe>(x: ${meet}) -> String: x.describe()`,
-        'fn named<U is Describe>(u: U) -> String: u.describe()',
-        `fn g<A is Describe, B is Describe>(x: ${meet}) -> String: named(x)`,
+        `fn f<A: Describe, B: Describe>(x: ${meet}) -> String: x.describe()`,
+        'fn named<U: Describe>(u: U) -> String: u.describe()',
+        `fn g<A: Describe, B: Describe>(x: ${meet}) -> String: named(x)`,
       ].join('\n');
       const body = 'f<Int, Int?>(5) + f<Int?, Int>(5) + f<Int?, Int?>(none) + g<Int?, Int?>(5)';
       expect(await mainGives('String', body, declarations)).toBe('intintmaybemaybe');
@@ -74,8 +74,8 @@ describe('a meet (Rule 6)', () => {
       '  match v:',
       '    case Int: 1',
       '    case String: 2',
-      'fn takesString<T is Takes<String>>(x: T) -> Int: x.take("s")',
-      'fn takesInt<T is Takes<Int>>(x: T) -> Int: x.take(0)',
+      'fn takesString<T: Takes<String>>(x: T) -> Int: x.take("s")',
+      'fn takesInt<T: Takes<Int>>(x: T) -> Int: x.take(0)',
     ].join('\n');
     const body = [
       'const both: any(Takes<Int>) & any(Takes<String>) = Either{take: pick}',
@@ -150,18 +150,18 @@ describe('a meet (Rule 6)', () => {
   });
 
   it("writes a field a struct constraint names, the value's own type having it", () => {
-    const named = 'fn set<T is struct { a: Int? }>(x: { a: Int? } & T) -> { a: Int? } & T:';
+    const named = 'fn set<T: { a: exactly Int? }>(x: { a: Int? } & T) -> { a: Int? } & T:';
     expect(codesOf(named, '  let y = x', '  y.a = none', '  y')).toEqual([]);
   });
 
   // At `U = { a: 1 }`, the write would store `2` in a field typed `1`.
   it('refuses writing a field one part names where another leaves it to its instance', () => {
-    const f = 'fn f<T is struct { a: Int }, U>(x: T & U) -> T & U:';
+    const f = 'fn f<T: { a: Int }, U>(x: T & U) -> T & U:';
     expect(codesOf(f, '  let y = x', '  y.a = 2', '  y')).toContain(5153);
   });
 
   it('writes a field every part names', () => {
-    const f = 'fn f<T is struct { a: Int }, U is struct { a: Int }>(x: T & U) -> T & U:';
+    const f = 'fn f<T: { a: exactly Int }, U: { a: exactly Int }>(x: T & U) -> T & U:';
     expect(codesOf(f, '  let y = x', '  y.a = 2', '  y')).toEqual([]);
   });
 
@@ -175,7 +175,7 @@ describe('a meet (Rule 6)', () => {
       '  match v:',
       '    case Int: 1',
       '    case String: 2',
-      'fn takesString<T is Takes<String>>(x: T) -> Int: x.take("s")',
+      'fn takesString<T: Takes<String>>(x: T) -> Int: x.take("s")',
       'fn read<T>(x: any(Takes<String>) & T) -> Int: x.take("s")',
       'fn passed<T>(x: any(Takes<String>) & T) -> Int: takesString(x)',
     ].join('\n');
@@ -194,7 +194,7 @@ describe('a meet (Rule 6)', () => {
       '  match x:',
       '    case Int: 1',
       '    case String: 2',
-      'fn eats<U is Eats<String>>(u: U) -> Int: u.eat("s")',
+      'fn eats<U: Eats<String>>(u: U) -> Int: u.eat("s")',
       'fn given<T>(x: any(Gives<Int?>) & T) -> Int: x.give() ?? 0',
       'fn eaten<T>(x: any(Eats<String>) & T) -> Int: x.eat("s") * 10 + eats(x)',
     ].join('\n');

@@ -5,14 +5,14 @@
 import * as runtime from '/std/runtime'
 
 trait Shower:
-  fn show<U is Stringable>(self: Self, u: U) -> String
+  fn show<U: Stringable>(self: Self, u: U) -> String
 
 struct Box { label: String }
 
-fn show<U is Stringable>(self: Box, u: U) -> String:
+fn show<U: Stringable>(self: Box, u: U) -> String:
   self.label + String(u)
 
-fn viaParameter<T is Shower>(x: T) -> String: x.show(5)
+fn viaParameter<T: Shower>(x: T) -> String: x.show(5)
 
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():

@@ -18,14 +18,14 @@ const codes = checkerDiagnostics;
 function liveData(bound = ''): readonly string[] {
   return [
     ...liveResource,
-    `trait HasData { type Data is Default${bound} }`,
+    `trait HasData { type Data: Default${bound} }`,
     'struct Box { type Data = LiveResource }',
   ];
 }
 
 /** A function of `head`'s mark holding its type parameter's associated type. */
 function holdingData(head: string): readonly string[] {
-  return [`${head} useData<T is HasData>() -> Int:`, '  const x = T.Data.default()', '  0'];
+  return [`${head} useData<T: HasData>() -> Int:`, '  const x = T.Data.default()', '  0'];
 }
 
 describe('an associated type of a type not known yet', () => {
@@ -49,10 +49,10 @@ describe('an associated type of a type not known yet', () => {
     const linked = (bound: string) => [
       "import * as runtime from '/std/runtime'",
       ...liveResource,
-      `trait Linked { type Child is struct { next: Self.Child?, r: LiveResource }${bound} }`,
+      `trait Linked { type Child: { next: Self.Child?, r: LiveResource }${bound} }`,
       'struct Chain { next: Chain?, r: LiveResource }',
       'struct Owner { type Child = Chain }',
-      'fn hold<T is Linked>(of: T? = none) -> Int: 0',
+      'fn hold<T: Linked>(of: T? = none) -> Int: 0',
       'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
       'ista async fn _main() -> Int: hold<Owner>()',
     ];
@@ -77,9 +77,9 @@ describe('an associated type of a type not known yet', () => {
     const source = [
       socket,
       'struct Inner { j: Socket }',
-      'trait HasInner { type Data is struct { j: Socket } }',
+      'trait HasInner { type Data: { j: Socket } }',
       'struct Envelope { type Data = Inner }',
-      'fn need<T is HasInner>(of: T? = none) -> Int: 0',
+      'fn need<T: HasInner>(of: T? = none) -> Int: 0',
     ];
     expect(codesOf(...source, 'live fn main() -> Int: need<Envelope>()')).toEqual([]);
   });
@@ -90,9 +90,9 @@ describe('an associated type of a type not known yet', () => {
     const source = [
       socket,
       'struct Y { n: Int, sock: Socket }',
-      'trait HasY { type Data is struct { n: Int } }',
+      'trait HasY { type Data: { n: Int } }',
       'struct H { type Data = Y }',
-      'fn use<T is HasY>(d: T.Data) -> Int:',
+      'fn use<T: HasY>(d: T.Data) -> Int:',
       '  const x = d',
       '  0',
       'live fn main(y: Y) -> Int: use<H>(y)',
@@ -102,14 +102,14 @@ describe('an associated type of a type not known yet', () => {
 
   it('keeps the kind its written DataKind says beside an open struct constraint', () => {
     const source = [
-      'trait HasLive { type Data is DataKind<"live"> & struct { n: Int } }',
-      'fn use<T is HasLive>(d: T.Data) -> Int: 0',
+      'trait HasLive { type Data: DataKind<"live"> & { n: Int } }',
+      'fn use<T: HasLive>(d: T.Data) -> Int: 0',
     ];
     expect(codesOf(...source)).toEqual([codes.unmarkedHolds.code]);
   });
 
   it('is simple when bounded Sendable', () => {
-    const source = ['trait HasData { type Data is Default & Sendable }', ...holdingData('fn')];
+    const source = ['trait HasData { type Data: Default & Sendable }', ...holdingData('fn')];
     expect(codesOf(...source)).toEqual([]);
   });
 });
@@ -117,7 +117,7 @@ describe('an associated type of a type not known yet', () => {
 describe('a field a struct constraint names (B134)', () => {
   /** A function of `head`'s mark holding the field `k` of a struct whose entry is `entry`. */
   const holdingField = (head: string, entry: string) =>
-    `${head} useField<S is struct { k is ${entry} }>(s: S) -> Int:\n  const x = s.k\n  0`;
+    `${head} useField<S: { k: ${entry} }>(s: S) -> Int:\n  const x = s.k\n  0`;
 
   it("is of the kinds its entry allows, as an associated type is of its bounds'", () => {
     expect(codesOf(holdingField('fn', 'DataKind<"live">'))).toEqual([codes.unmarkedHolds.code]);
@@ -159,7 +159,7 @@ describe('a type match of types not known yet', () => {
 });
 
 describe('meeting DataKind', () => {
-  const needs = (marks: string) => `fn need<U is DataKind<${marks}>>(of: U? = none) -> Int: 0`;
+  const needs = (marks: string) => `fn need<U: DataKind<${marks}>>(of: U? = none) -> Int: 0`;
 
   it('is met by a type whose kind is among its marks, simple where it holds none', () => {
     expect(codesOf(...liveResource, needs('"simple"'), 'fn main() -> Int: need<Int>()')).toEqual(
@@ -178,7 +178,7 @@ describe('meeting DataKind', () => {
   });
 
   it("is met by a type parameter whose bounds' marks it holds, Sendable's being simple", () => {
-    const passing = (bound: string) => `fn pass<V is ${bound}>() -> Int: need<V>()`;
+    const passing = (bound: string) => `fn pass<V: ${bound}>() -> Int: need<V>()`;
     expect(codesOf(needs('"simple"'), passing('Sendable'))).toEqual([]);
     expect(codesOf(needs('"live" | "simple"'), passing('DataKind<"live">'))).toEqual([]);
     expect(codesOf(needs('"live"'), passing('DataKind<"live" | "simple">'))).not.toEqual([]);

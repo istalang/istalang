@@ -26,7 +26,7 @@ const sized = [
   'struct Stored:',
   '  size: Int',
   '',
-  'fn sizeOf<T is HasSize>(x: T) -> Int: x.size',
+  'fn sizeOf<T: HasSize>(x: T) -> Int: x.size',
   '',
   'fn anySize(x: any(HasSize)) -> Int: x.size',
 ].join('\n');
@@ -66,7 +66,7 @@ describe('a getter meets a field a trait requires (§8.2)', () => {
       'trait Source<T>:\n  value: T',
       'struct Box:\n  n: Int',
       'fn get value(self: Box) -> Int: self.n',
-      'fn exact<S is Source<Int>>(s: S) -> Int: s.value',
+      'fn exact<S: Source<Int>>(s: S) -> Int: s.value',
       'fn wide(s: any(Source<Int?>)) -> Int: s.value ?? 0',
     ].join('\n\n');
     const body = '[exact(Box{n: 1}), wide(Box{n: 2})]';
@@ -82,7 +82,7 @@ describe('a getter meets a field a trait requires (§8.2)', () => {
       'fn get size(self: Made) -> Int: self.n',
       'fn get weight(self: Made) -> Int: self.n * 2',
       'fn label(self: Made) -> String: "made"',
-      'fn read<T is Labelled>(x: T) -> String: `${x.label()} ${x.size} ${x.weight}`',
+      'fn read<T: Labelled>(x: T) -> String: `${x.label()} ${x.size} ${x.weight}`',
       'fn readAny(x: any(Labelled)) -> String: `${x.label()} ${x.size} ${x.weight}`',
     ].join('\n\n');
     const body =
@@ -134,7 +134,7 @@ describe('a getter meets a field a trait requires (§8.2)', () => {
   it('reads and writes a field a struct constraint names as stored, a trait requiring it too', async () => {
     const declarations = [
       sized,
-      'fn grown<T is HasSize & struct { size: Int }>(x: T) -> T:',
+      'fn grown<T: HasSize & { size: exactly Int }>(x: T) -> T:',
       '  let y = x',
       '  y.size += 1',
       '  y',
@@ -143,7 +143,7 @@ describe('a getter meets a field a trait requires (§8.2)', () => {
   });
 
   it('never meets a struct constraint, which stored fields alone meet', () => {
-    const declarations = 'fn stored<T is struct { size: Int }>(x: T) -> Int: x.size';
+    const declarations = 'fn stored<T: { size: Int }>(x: T) -> Int: x.size';
     expect(reportedBeside(declarations, '_ = stored(Box{items: []})').codes).toEqual([
       checkerDiagnostics.unmetCondition.code,
     ]);

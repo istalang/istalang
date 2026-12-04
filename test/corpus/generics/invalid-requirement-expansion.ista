@@ -1,4 +1,4 @@
-# error: 5111 at 17:50
+# error: 5111 at 17:48
 # A call to what a constraint requires counts towards endless instantiation as a call to a
 # function does (§8.1): the requirement's witness is chosen where the caller's type is known, and
 # its type parameters take the requirement's own. So a generic requirement given a type argument
@@ -14,7 +14,7 @@ fn step<V>(self: Stepper, v: V, n: Int) -> Int:
   if n == 0: return 0
   run(self, v, n - 1)
 
-fn run<T is Loop, X>(t: T, x: X, n: Int) -> Int: t.step((x,), n)
+fn run<T: Loop, X>(t: T, x: X, n: Int) -> Int: t.step((x,), n)
 
 live async fn main() -> Int:
   await runtime.run(runtime.id()) _main()

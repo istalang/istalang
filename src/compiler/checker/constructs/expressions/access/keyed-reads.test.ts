@@ -65,11 +65,11 @@ describe('a keyed read (§10.2)', () => {
       '  tag: String',
       '  step: fn() -> String',
       '  pick: fn() -> String',
-      'fn op_index<S is struct { [_] is Node }, K in keyof(S)>(self: S, key: K) -> Int: 1',
+      'fn op_index<S: { [_]: Node }, K in keyof(S)>(self: S, key: K) -> Int: 1',
       'fn op_index<S in "x" | "y", K in "k">(self: S, key: K) -> Int: 2',
-      'fn get name<S is struct { [_] is Node }>(self: S) -> String: "node"',
+      'fn get name<S: { [_]: Node }>(self: S) -> String: "node"',
       'fn get tag<S in "x" | "y">(self: S) -> String: self',
-      'fn step<S is struct { [_] is Node }>(self: S) -> String: "node"',
+      'fn step<S: { [_]: Node }>(self: S) -> String: "node"',
       'fn pick<S in "x" | "y">(self: S) -> String: self',
     ].join('\n');
     const body = [
@@ -93,14 +93,14 @@ describe('a keyed read (§10.2)', () => {
   it("misses list the keys, none for an empty struct's, after a getter whose constraints fail", () => {
     const declarations = [
       'struct Empty',
-      'struct Reads<S is struct>:',
+      'struct Reads<S: {}>:',
       '  m: S',
-      'fn op_index<S is struct, K in keyof(S)>(self: Reads<S>, key: K) -> S[K]: self.m[key]',
+      'fn op_index<S: {}, K in keyof(S)>(self: Reads<S>, key: K) -> S[K]: self.m[key]',
       'struct Held<T>:',
       '  v: T',
       'struct NoText:',
       '  n: Int',
-      'fn get shown<T is Stringable>(self: Held<T>) -> String: "x"',
+      'fn get shown<T: Stringable>(self: Held<T>) -> String: "x"',
       'fn op_index<T, K in "a">(self: Held<T>, key: K) -> Int: 1',
     ].join('\n');
     const body = [
@@ -122,9 +122,9 @@ describe('a keyed read (§10.2)', () => {
       '  greet: fn(String) -> String',
       '  map: fn(fn(String) -> Int) -> Int',
       '  run: fn(fn() -> String) -> String',
-      'struct Client<S is struct>:',
+      'struct Client<S: {}>:',
       '  ops: S',
-      'fn op_index<S is struct, K in keyof(S)>(self: Client<S>, key: K) -> S[K]:',
+      'fn op_index<S: {}, K in keyof(S)>(self: Client<S>, key: K) -> S[K]:',
       '  self.ops[key]',
       'fn word() -> String: "ok"',
     ].join('\n');

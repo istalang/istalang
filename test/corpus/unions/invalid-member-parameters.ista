@@ -1,16 +1,15 @@
-# error: 5130 at 22:48
-# error: 5001 at 24:34
-# error: 2027 at 26:28
-# error: 5419 at 30:14
-# error: 5419 at 33:13
-# error: 5020 at 38:10
-# error: 4002 at 41:20
-# error: 4002 at 43:23
-# error: 5135 at 43:31
-# error: 4002 at 45:18
-# error: 4002 at 47:22
-# error: 4002 at 49:16
-# error: 4002 at 51:18
+# error: 5130 at 21:48
+# error: 5001 at 23:34
+# error: 5419 at 29:14
+# error: 5419 at 32:13
+# error: 5020 at 37:10
+# error: 4002 at 40:20
+# error: 4002 at 42:23
+# error: 5135 at 42:31
+# error: 4002 at 44:18
+# error: 4002 at 46:22
+# error: 4002 at 48:16
+# error: 4002 at 50:18
 # Member parameters (§8.1) take one member of their union, whose union and default name only the
 # parameters before them, and type arguments in a pattern pick a member of a union only (§11.3).
 
@@ -23,7 +22,7 @@ fn several(status: Status) -> String: describe(status)
 
 fn outside() -> String: describe("archived")
 
-fn constrained<S in Status is Sendable>(s: S) -> String: s
+fn constrained<S in Status and Sendable>(s: S) -> String: s
 
 fn notUnion(b: Box<Int>) -> Int:
   match b:

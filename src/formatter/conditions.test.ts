@@ -36,9 +36,9 @@ describe('the new spellings', () => {
 
   it('keep the old spelling beside them', () => {
     const text = lines(
-      'fn a<T is Comparable & Hashable, S in Status>(t: T): t',
-      'fn b<S is struct { title: String, [_] is Stringable }>(s: S): s',
-      'fn c<S is struct>(s: S): s',
+      'fn a<T: Comparable & Hashable, S in Status>(t: T): t',
+      'fn b<S: { title: String, [_]: Stringable }>(s: S): s',
+      'fn c<S: {}>(s: S): s',
     );
     expect(formatText(text)).toBe(text);
   });

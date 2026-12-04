@@ -9,7 +9,7 @@ trait Show { fn show(value: Self) -> String }
 
 struct Badge { label: String }
 
-fn show<T is Show>(value: T) -> String: "?"
+fn show<T: Show>(value: T) -> String: "?"
 
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main(): const text = show(Badge{label: "a"})

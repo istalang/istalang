@@ -25,7 +25,7 @@ const assocDecls = [
   '  type Data',
   '  fn validate(self: Self, data: Self.Data) -> Array<String>',
   'trait Keyed:',
-  '  type Key is Stringable & Encodable',
+  '  type Key: Stringable & Encodable',
   '  fn key(self: Self) -> Self.Key',
   'struct Field<T>:',
   '  value: T?',
@@ -105,7 +105,7 @@ describe('associated types on structs, enums, and traits (§1)', () => {
     // (§8.2), so the bound is met by a type of this module.
     const decls = [
       'trait HasDefaultData:',
-      '  type Data is Default & Parsable',
+      '  type Data: Default & Parsable',
       'struct Count { n: Int }',
       'fn Count.default() -> Count: Count{n: 1}',
       'fn Count.parse(text: String) -> Result<Count>: Ok(Count{n: text.length()})',
@@ -113,9 +113,9 @@ describe('associated types on structs, enums, and traits (§1)', () => {
       '  type Data = Int',
       'struct CountHolder:',
       '  type Data = Count',
-      'fn makeDefault<H is HasDefaultData>() -> H.Data:',
+      'fn makeDefault<H: HasDefaultData>() -> H.Data:',
       '  H.Data.default()',
-      'fn parseFrom<H is HasDefaultData>(s: String) -> Result<H.Data>:',
+      'fn parseFrom<H: HasDefaultData>(s: String) -> Result<H.Data>:',
       '  H.Data.parse(s)',
     ];
     expect(
@@ -140,16 +140,16 @@ describe('associated types on structs, enums, and traits (§1)', () => {
       ...assocDecls,
       'struct User { id: Int, type Key = Int }',
       'fn key(self: User) -> Int: self.id',
-      'fn sameOpaque<A is Keyed>(x: A.Key) -> A.Key: x',
-      'fn formatKey<A is Keyed>(item: A) -> String: `${item.key()}`',
+      'fn sameOpaque<A: Keyed>(x: A.Key) -> A.Key: x',
+      'fn formatKey<A: Keyed>(item: A) -> String: `${item.key()}`',
     ];
     expect(await runMain('String', 'formatKey(User{id: 99})', decls)).toBe('99');
 
     expect(
-      codesOf(...assocDecls, 'fn mismatchOpaque<A is Keyed, B is Keyed>(x: A.Key) -> B.Key: x'),
+      codesOf(...assocDecls, 'fn mismatchOpaque<A: Keyed, B: Keyed>(x: A.Key) -> B.Key: x'),
     ).toEqual([checkerDiagnostics.typeMismatch.code]);
 
-    expect(codesOf(...assocDecls, 'fn concreteOpaque<A is Keyed>(x: A.Key) -> String: x')).toEqual([
+    expect(codesOf(...assocDecls, 'fn concreteOpaque<A: Keyed>(x: A.Key) -> String: x')).toEqual([
       checkerDiagnostics.typeMismatch.code,
     ]);
   });
@@ -157,7 +157,7 @@ describe('associated types on structs, enums, and traits (§1)', () => {
   it('substitutes `Self.Name` with the implementing type’s associated type when meeting trait requirements', async () => {
     const decls = [
       ...assocDecls,
-      'fn runNode<N is FormNode>(node: N, data: N.Data) -> Array<String>:',
+      'fn runNode<N: FormNode>(node: N, data: N.Data) -> Array<String>:',
       '  node.validate(data)',
     ];
     expect(
@@ -195,7 +195,7 @@ describe('associated types on structs, enums, and traits (§1)', () => {
     expect(
       codesOf(
         ...decls,
-        'fn needForm<T is FormNode>(x: T): ()',
+        'fn needForm<T: FormNode>(x: T): ()',
         'fn badUnion(u: Field<Int> | Field<String>): needForm(u)',
       ),
     ).toContain(checkerDiagnostics.notConforming.code);
@@ -252,7 +252,7 @@ describe('associated types on structs, enums, and traits (§1)', () => {
         'fn key(self: NoKey) -> Int: self.id',
         'struct BadKey { s: Slot<Int>, type Key = Slot<Int> }',
         'ista fn key(self: BadKey) -> Slot<Int>: self.s',
-        'fn useKey<T is Keyed>(x: T): ()',
+        'fn useKey<T: Keyed>(x: T): ()',
         'ista fn test(a: NoKey, b: BadKey):',
         '  useKey(a)',
         '  useKey(b)',
@@ -271,11 +271,11 @@ describe('struct constraints (§2)', () => {
     'shared struct SharedCounter { title: String }',
     'extern struct HostStruct',
     'enum Choice { One, Two }',
-    'fn anyStruct<S is struct>(s: S) -> Int: 1',
-    'fn allFormNodes<S is struct { [_] is FormNode }>(s: S) -> Int: 2',
-    'fn titleAndNodes<S is struct { title: String, [_] is FormNode }>(s: S) -> String: s.title',
-    'fn hasTitle<S is struct { title: String }>(s: S) -> String: s.title',
-    'fn allInts<S is struct { [_]: Int }>(s: S) -> Int: 5',
+    'fn anyStruct<S: {}>(s: S) -> Int: 1',
+    'fn allFormNodes<S: { [_]: FormNode }>(s: S) -> Int: 2',
+    'fn titleAndNodes<S: { title: String, [_]: FormNode }>(s: S) -> String: s.title',
+    'fn hasTitle<S: { title: String }>(s: S) -> String: s.title',
+    'fn allInts<S: { [_]: Int }>(s: S) -> Int: 5',
   ];
 
   it('accepts nominal structs and shapes meeting each row of §2’s table, including open extra fields', async () => {
@@ -298,7 +298,7 @@ describe('struct constraints (§2)', () => {
   it('supports reading and writing named fields on a constrained type parameter, nested struct constraints, and `&` inside and outside braces', async () => {
     const decls = [
       ...assocDecls,
-      'fn renameTitle<S is struct { title: String, meta is struct { tag: String }, [_] is FormNode & Sendable } & Sendable>(form: &S, next: String) -> String:',
+      'fn renameTitle<S: { title: exactly String, meta: { tag: String }, [_]: FormNode & Sendable } & Sendable>(form: &S, next: String) -> String:',
       '  const old = form.title + ":" + form.meta.tag',
       '  form.title = next',
       '  old',
@@ -353,7 +353,7 @@ describe('struct constraints (§2)', () => {
   });
 
   it('refuses accessing unstated fields on a constrained type parameter, struct constraints in type position or after `any`, and two `[_]` entries', () => {
-    expect(codesOf('fn readUnknown<S is struct { title: String }>(s: S) -> Int: s.other')).toEqual([
+    expect(codesOf('fn readUnknown<S: { title: String }>(s: S) -> Int: s.other')).toEqual([
       checkerDiagnostics.unknownField.code,
     ]);
 
@@ -362,14 +362,14 @@ describe('struct constraints (§2)', () => {
     expect(codesOf('fn badTypePos2(x: struct { [_]: Int }): ()').length).toBeGreaterThan(0);
     expect(codesOf('fn badAny(x: any struct { title: String }): ()').length).toBeGreaterThan(0);
     expect(
-      codesOf('fn badTwoWildcards<S is struct { [_]: Int, [_]: Int }>(s: S): ()').length,
+      codesOf('fn badTwoWildcards<S: { [_]: Int, [_]: Int }>(s: S): ()').length,
     ).toBeGreaterThan(0);
   });
 
   it('resolves aliases in `name: Type` entries of a struct constraint', async () => {
     const decls = [
       'type Label = String',
-      'fn readLabel<S is struct { name: Label }>(s: S) -> String: s.name',
+      'fn readLabel<S: { name: Label }>(s: S) -> String: s.name',
     ];
     expect(spelledTypeOf('Label', decls)).toBe('Label');
     expect(resolveWrittenTypes(['{ name: String }'], decls).diagnosticCodes).toEqual([]);

@@ -259,8 +259,8 @@ describe('Rule 8: a type argument alone never empties a type', () => {
   });
 });
 
-describe('Rule 9: a type match stays exact', () => {
-  it('meets a case with a difference matched whole as its left side, never one inside', () => {
+describe('Rule 9: a type match meets by its relations', () => {
+  it('meets a case with a difference matched whole as its left side, and one inside by variance', () => {
     const matching = stdProgramOf({
       'main.ista': [
         'struct Box<T> { v: T }',
@@ -288,8 +288,9 @@ describe('Rule 9: a type match stays exact', () => {
       typeText(typeRules.matchType(alias(name), [argument]));
     expect(reduced('Tag', differenceOf(stringType, literalType(''), typeRules))).toBe('"str"');
     expect(reduced('BoxTag', box)).toBe('"box"');
+    // `Box` gives its argument, so a `Box` of a type within `Int` is within `Box<Int>` (proposal 22).
     expect(box.kind === 'nominal' && reduced('BoxTag', nominalType(box.entity, [nonzero]))).toBe(
-      '"other"',
+      '"box"',
     );
   });
 
@@ -300,7 +301,7 @@ describe('Rule 9: a type match stays exact', () => {
         'trait Named:',
         '  fn name(self: Self) -> String',
         'type Pick<T> = match T:',
-        '  case Pair<infer B is Named, String>: "pick"',
+        '  case Pair<infer B extends Named, String>: "pick"',
         '  case _: "other"',
         'type Awaiting<T> = Pair<Int, T>',
       ].join('\n'),

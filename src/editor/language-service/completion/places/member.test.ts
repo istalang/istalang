@@ -221,7 +221,7 @@ describe('member completion offers only what resolves there', () => {
   it("offers a static function through a type indexed by a key, a field's own type", () => {
     const { program, module, offset } = programAt(
       'trait Node { fn Self.make(seed: Int) -> Self }',
-      'fn build<S is struct { [_] is Node }>() -> S:',
+      'fn build<S: { [_]: Node }>() -> S:',
       '  struct{for K in keyof(S): [K]: S[K].ma‸ke(1)}',
     );
     expect(completionsAt(program, module, offset).items.map(({ name }) => name)).toContain('make');
@@ -232,7 +232,7 @@ describe('member completion offers only what resolves there', () => {
       'trait Node { fn Self.make(seed: Int) -> Self }',
       'struct Tag { text: String }',
       'fn Tag.make(seed: Int) -> Tag: Tag{text: ""}',
-      'fn build<S is struct { id: Tag, [_] is Node }>() -> S:',
+      'fn build<S: { id: exactly Tag, [_]: Node }>() -> S:',
       '  struct{for K in keyof(S): [K]: S[K].ma‸ke(1)}',
     );
     expect(completionsAt(program, module, offset).items.map(({ name }) => name)).toContain('make');
@@ -284,12 +284,12 @@ describe('member completion offers only what resolves there', () => {
     ['an optional', 'fn f(x: String?) -> Int:', '  x.‸', '  1'],
     ['inside an optional', 'fn f(x: String?) -> Int:', '  x?.‸', '  1'],
     ['an array', 'fn f(x: Array<Int>) -> Int:', '  x.‸', '  1'],
-    ['a constrained type parameter', 'fn f<T is Stringable>(x: T) -> Int:', '  x.‸', '  1'],
+    ['a constrained type parameter', 'fn f<T: Stringable>(x: T) -> Int:', '  x.‸', '  1'],
     [
       "a requirement's own constrained type parameter",
       'trait Shower:',
-      '  fn show<U is Stringable>(self: Self, u: U) -> String',
-      'fn f<T is Shower>(x: T) -> String:',
+      '  fn show<U: Stringable>(self: Self, u: U) -> String',
+      'fn f<T: Shower>(x: T) -> String:',
       '  x.‸',
       '  ""',
     ],
@@ -325,8 +325,8 @@ describe('member completion offers only what resolves there', () => {
       '  fn wrap(self: Self) -> Int',
       'struct Plain:',
       '  value: Int',
-      'fn inner<S is struct { [_] is Wrapper }>(self: S) -> Int: 0',
-      'fn get tagged<S is struct { [_] is Wrapper }>(self: S) -> Int: 0',
+      'fn inner<S: { [_]: Wrapper }>(self: S) -> Int: 0',
+      'fn get tagged<S: { [_]: Wrapper }>(self: S) -> Int: 0',
       'fn picked<S in "a" | "b">(self: S) -> String: self',
       'fn f(p: Plain) -> Int:',
       '  p.‸',
