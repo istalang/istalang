@@ -304,6 +304,10 @@ it, it wins. Still to come:
   resolved record, since the record's requirements resolve types that need the bound (a cycle);
   `Self` is keyed by the identity, and requirements are read only through `traitRecordOf(trait)`; trait lacks become `Shortfall`s (Q184). A type parameter taken as meeting
   its bounds lists function witnesses only, since it is never instantiated.
+- **4a as built:** the record and `Shortfall` (with `TraitLack`, `EndlessSearch`) live in
+  `types/type/conditions/`; one lack answer for traits and shapes; `lacks` alone decides endless or lack.
+  The two requirement-kind switches stay apart (`requirementsMention` also counts the trait's own type
+  parameters' bounds). Open: Q195, Q196.
 - **Phase 5:** variables per alternative (Q181, Q186); `_` and nested positions get inference
   `Variable`s (an `infer V` stays keyed by its `TypeBinder`).
 - **Open:** Q193, `exactly` related by parts beside `sameNormalForm`.
