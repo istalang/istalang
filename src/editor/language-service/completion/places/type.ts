@@ -5,8 +5,9 @@
  * struct type is written `{…}`, as the formatter prints it, so `struct` before its brace is not
  * offered; `infer` is offered only in a type `match` case's pattern.
  *
- * A trait is no type of its own, so a trait is offered only where a condition stands: alone after
- * `extends` and `any`, beside the types after a bare part a site reads as a condition (`T: ‸`,
+ * A trait is no type of its own, so a trait is offered only where a condition stands, beside the
+ * types and shapes: after `extends` and `any`, which take a trait, a shape or a struct type
+ * (proposal 22, Rules 1 and 3), and after a bare part a site reads as a condition (`T: ‸`,
  * `type Key: ‸`, `[_]: ‸` in a shape, a case's pattern). After `new`, only a shared struct is built
  * (§5.4).
  */
@@ -30,11 +31,7 @@ export function offerType(
   if (followsNew(cursor)) {
     return namesWhere(cursor, (entity) => isDeclared(entity, 'SharedStructDeclaration'));
   }
-  const asked = askedAt(parsed);
-  if (asked === 'trait') {
-    return namesWhere(cursor, (entity) => isDeclared(entity, 'TraitDeclaration'));
-  }
-  const traits = asked === 'condition';
+  const traits = askedAt(parsed) === 'condition';
   return [
     ...namesWhere(
       cursor,
@@ -64,11 +61,11 @@ function isDeclared(entity: Entity, kind: SyntaxNode['kind']): boolean {
 }
 
 /**
- * What the written type's holder asks for, through the meets it is a part of: a trait after `any`
- * or as an `extends` operand, a type or a trait as a bare part's a site reads as a condition, else a
- * type.
+ * What the written type's holder asks for, through the meets it is a part of: a condition (a trait,
+ * a shape or a type) after `any`, as an `extends` operand, or as a bare part a site reads as a
+ * condition; else a type.
  */
-function askedAt({ chain, tree }: ParsedPlace['parsed']): 'trait' | 'condition' | 'type' {
+function askedAt({ chain, tree }: ParsedPlace['parsed']): 'condition' | 'type' {
   let written = chain.at(-2);
   let holder = written === undefined ? undefined : holderIn(chain, written);
   // A meet's part stands where the meet does: `T: Shape & ‸` asks what `T: ‸` asks.
@@ -80,15 +77,13 @@ function askedAt({ chain, tree }: ParsedPlace['parsed']): 'trait' | 'condition' 
     return 'type';
   }
   if (holder.kind === 'AnyType') {
-    return 'trait';
+    return 'condition';
   }
   if (holder.kind !== 'ConditionPart' || holder.operand !== written) {
     return 'type';
   }
-  if (isBoundPart(holder)) {
-    return 'trait';
-  }
-  return holder.relation === undefined && bareSiteOf(tree, holder) === 'condition'
+  return isBoundPart(holder) ||
+    (holder.relation === undefined && bareSiteOf(tree, holder) === 'condition')
     ? 'condition'
     : 'type';
 }
