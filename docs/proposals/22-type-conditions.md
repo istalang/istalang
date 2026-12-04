@@ -321,8 +321,8 @@ Each keyword asks one thing and takes a fixed kind of operand, known where it is
       if s.kind == "circle": 3.14 * s.r * s.r else: s.w * s.h
   ```
 
-  `keyof(S)` and `S[K]` read the fields every member names, as `s.kind` does; a field loop or a
-  spread needs a union member first.
+  `keyof(S)`, `S[K]` and a field loop read the fields every member names, as `s.kind` does, as on a
+  shape of those fields.
 - **`extends` opens a struct type's own fields, never its fields' types or type arguments.** An
   entry is a condition itself (Rule 5); a type argument written as a type is compared by inclusion and the argument's
   variance: `T: Box<struct { x: Int }>` asks for a `Box` of that struct type, and
