@@ -85,3 +85,23 @@ callers shrink to dispatch — which is also where the missing net-line reductio
 
 Accurate on the judge (`architecture.md:510`). Needs: `RootGoals` described as what it now is (Q189).
 `docs/reuse/types-and-fitting.md:112,120` and `calls-and-resolution.md:51` stale (must-fix 2, Q189).
+
+## Re-review: fixes 1697f4400..ecda24b85
+
+```
+VERDICT: approve with debt (Q191 open; Q182, Q184 and net lines with the lead)
+```
+
+- Must-fix 1: resolved. `argumentWitnesses` makes one `meets` call. `Met` carries the alternative that
+  held, the code dispatches on the shortfall's kind, and `askedOf` and the rebuilds are gone. Traits
+  are no longer searched twice: root asking goes through the kept trait goals, and a search's asking
+  shares its goal table (`meetingKey` ignores the site).
+- Must-fix 2: resolved. knip is clean, `surelyImplies` is private and the reuse docs are fixed.
+- Q189: resolved. Root `asking` reads the kept trait goals, and the banner and reuse docs are true.
+  Q190: resolved, with `rootImplying` the one checker implication.
+- Nit: the `unmetTrait` branch returns `traitWitnesses(argument, [bound], goals)`. If the goals ever
+  found that trait met, the caller would get a one-trait witness list as success and the alternative's
+  other traits would have none. It can't happen with today's shared keys, but nothing enforces it.
+  Return the failure, or `unreachable` on a success.
+- Nit: `meetsNothing: 'failed' as readonly Witness[] | Failure` in root-goals.ts widens through a
+  cast. A type argument on `KeptGoals` would say it without one.
