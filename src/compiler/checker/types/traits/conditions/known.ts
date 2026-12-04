@@ -28,6 +28,7 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import {
   conditionChanged,
   conditionOf,
+  shapeOnSubject,
   substituteCondition,
   unconstrained,
 } from '../../conditions/condition/index.ts';
@@ -356,8 +357,8 @@ function kindedShape(checker: CheckerContext, shape: Shape): Condition {
 }
 
 /**
- * `condition` met by `self`: its own traits' `Self` replaced by it, as an entry's traits are written
- * over their trait's own `Self` (each field being its own type); its shape's entries keep theirs.
+ * `condition` met by `self`: its own traits' and shape's `Self` replaced by it, as an entry's are
+ * written over their own `Self` (each field being its own type); its shape's entries keep theirs.
  */
 function onSubject(condition: Condition, self: Type, rules: TypeRules): Condition {
   return conditionChanged(
@@ -365,6 +366,7 @@ function onSubject(condition: Condition, self: Type, rules: TypeRules): Conditio
     (conjunction) => ({
       ...conjunction,
       traits: conjunction.traits.map((trait) => constraintOn(trait, self, rules)),
+      shape: conjunction.shape && shapeOnSubject(conjunction.shape, self, rules),
     }),
     rules,
   );

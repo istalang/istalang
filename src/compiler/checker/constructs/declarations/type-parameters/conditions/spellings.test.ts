@@ -15,8 +15,11 @@ import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { codesOf } from './conditions.test-kit.ts';
 
 const {
+  alternativeOfOneType,
+  boundToOneType,
   exactlyOnBinder,
   notExtendable,
+  openEntryGiven,
   packConstrained,
   severalOtherFields,
   shapeAsType,
@@ -80,9 +83,16 @@ describe('a shape declared in another module (Rule 1)', () => {
 });
 
 describe('a shape entry is a condition on its field, and a shape names one rest (Rule 5)', () => {
-  it('writes through `exactly`, never through a bare entry', () => {
+  // P22 Rule 5: "`s.x = 0` needs `x: exactly Int`, and the error under `x: Int` suggests it".
+  it('writes through `exactly`, and suggests it under a bare entry', () => {
     expect(codesOf('fn f<S: { x: exactly Int }>(s: &S): s.x = 0')).toEqual([]);
-    expect(codesOf('fn f<S: { x: Int }>(s: &S): s.x = 0')).toEqual([typeMismatch.code]);
+    expect(codesOf('fn f<S: { x: Int }>(s: &S): s.x = 0')).toEqual([openEntryGiven.code]);
+    expect(codesOf('fn f<S: { x: Int }>(s: &S): s.x += 1')).toEqual([openEntryGiven.code]);
+    expect(codesOf('fn f<S: { i: { n: Int } }>(s: &S): s.i.n = 0')).toEqual([openEntryGiven.code]);
+  });
+
+  it('suggests no `exactly` the value would not meet', () => {
+    expect(codesOf('fn f<S: { x: Int }>(s: &S): s.x = "a"')).toEqual([typeMismatch.code]);
   });
 
   it('takes every relation after its colon', () => {
@@ -228,17 +238,98 @@ describe('a pack and a case subject (Rules 2, 3)', () => {
   });
 });
 
-describe('rows later phases build', () => {
-  // Phase 5c. P22 Rule 2: "parentheses group".
-  it.fails('groups conditions in parentheses', () => {
+describe('parentheses group conditions (Rule 2)', () => {
+  // P22 Rule 2: "`and` binds tighter than `or` ... and parentheses group".
+  it('accepts a group `and` joins', () => {
     expect(
       codesOf('fn f<T: (extends Named or extends Point) and within Status>(t: T) -> Int: 0'),
     ).toEqual([]);
   });
 
-  // Phase 5c. P22 Rule 1: a shape "may name `Self`, the type meeting it (`next: Self?`)"; Rule 5: `shape List { next: Self? }`.
-  it.fails('lets a shape name `Self`', () => {
+  it('distributes `and` over a group’s `or`', () => {
+    const f = 'fn f<T: (within Int or within String) and within Int?>(t: T) -> Int: 0';
+    expect(codesOf(f, 'fn g() -> Int: f(1)')).toEqual([]);
+    expect(codesOf(f, 'fn g() -> Int: f("a")')).toEqual([unmetCondition.code]);
+  });
+
+  // P22 Rule 2: "`in` and `exactly` take no `or`", wherever the `or` is written.
+  it('refuses `in` beside a grouped `or`', () => {
+    expect(
+      codesOf('fn f<T: in Status and (extends Named or within String)>(t: T) -> Int: 0'),
+    ).toEqual([alternativeOfOneType.code]);
+  });
+
+  it.each(['(Int | None)?', '(Int, String)', '(Status)'])(
+    'reads parentheses around a type as the type’s: %s',
+    (type) => {
+      expect(codesOf(`fn f<T: ${type}>(t: T) -> Int: 0`)).toEqual([]);
+    },
+  );
+});
+
+// P22 Rule 3: "A `within` bound with no narrower type than its operand but `Never`, as `T: Point` for
+// a non-generic declared `Point`, gets a hint suggesting the plain parameter type `p: Point`, or
+// `T extends Point`".
+describe('a `within` bound only its own type meets (Rule 3)', () => {
+  it.each(['T: Point', 'T within Point', 'T: Pt'])('warns of %s', (parameter) => {
+    expect(codesOf(`fn f<${parameter}>(t: T) -> Int: 0`)).toEqual([boundToOneType.code]);
+  });
+
+  it.each([
+    'T extends Point',
+    'T: Point?',
+    'T: Box<Int>',
+    'T: Status',
+    'T: Point and Named',
+    'T: Lease',
+  ])('leaves %s', (parameter) => {
+    expect(codesOf(`fn f<${parameter}>(t: T) -> Int: 0`)).toEqual([]);
+  });
+});
+
+// P22 Rule 1: a shape "may name `Self`, the type meeting it (`next: Self?`)"; Rule 5: `shape List { next: Self? }`.
+describe('a shape names `Self`, the struct type meeting it (Rule 1)', () => {
+  const chain = ['shape Chain { next: Self? }', 'struct Stray { next: Link? }'];
+
+  it('accepts `Self` in a shape', () => {
     expect(codesOf('shape Chain { next: Self? }')).toEqual([]);
+  });
+
+  it('is met by a struct whose field is its own type, and no other', () => {
+    const f = 'fn f<T extends Chain>(t: T) -> Int: 0';
+    expect(codesOf(...chain, f, 'fn g() -> Int: f(Link{next: none})')).toEqual([]);
+    expect(codesOf(...chain, f, 'fn g() -> Int: f(Stray{next: none})')).toEqual([
+      unmetCondition.code,
+    ]);
+  });
+
+  it('stands for the type parameter meeting it', () => {
+    const exact = 'shape Exact { next: exactly Self? }';
+    expect(
+      codesOf(exact, 'fn f<T extends Exact>(t: &T) -> T?:\n  t.next = none\n  t.next'),
+    ).toEqual([]);
+    expect(codesOf(exact, 'fn f<T extends Exact>(t: T) -> Int: t.next')).toEqual([
+      typeMismatch.code,
+    ]);
+  });
+
+  it('is its field’s type in another shape’s entry', () => {
+    const f = 'fn f<T extends { link: extends Chain }>(t: T) -> Int: 0';
+    const holds = (field: string) => `fn g() -> Int: f(struct{link: ${field}{next: none}})`;
+    expect(codesOf(...chain, f, holds('Link'))).toEqual([]);
+    expect(codesOf(...chain, f, holds('Stray'))).toEqual([unmetCondition.code]);
+  });
+
+  it('is unknown outside a trait or a shape', () => {
+    expect(codesOf('struct Loose { next: Self? }')).not.toEqual([]);
+  });
+});
+
+describe('rows later phases build', () => {
+  // Phase 6 (Q205). P22 Rule 5: "`S: { next: S? }` is a list, `s.next` an `S?`; `shape List { next: Self? }` names it".
+  it.fails('reads a field through an entry naming its subject', () => {
+    expect(codesOf('fn h<S: { next: S? }>(s: S) -> S?: s.next')).toEqual([]);
+    expect(codesOf('shape List { next: Self? }', 'fn h<S: List>(s: S) -> S?: s.next')).toEqual([]);
   });
 
   // Phase 6. P22 Rule 3: "`Point3 | None` meets `None or extends Point`": a union is met member by member.

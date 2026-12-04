@@ -22,8 +22,8 @@ import type { AnyType } from '../compiler/syntax/types/any-types.ts';
 import {
   bracesSiteOf,
   type ConditionNode,
-  type ConditionPartNode,
   type ConditionRelation,
+  type ConditionTerm,
 } from '../compiler/syntax/types/conditions.ts';
 import type { TypeNode, TypePart } from '../compiler/syntax/types/index.ts';
 import { annotated, indentedBody } from './layout/bodies.ts';
@@ -71,6 +71,7 @@ export const typePrinters: Printers<TypeKind> = {
   FieldEntry: (printer, node) =>
     annotated(printer, node, [printer.print(node.field), ': ', printer.print(node.condition)]),
   Condition: (printer, node) => conditionDoc(printer, node),
+  ConditionGroup: (printer, node) => parenthesized(printer.print(node.condition)),
   ConditionPart: (printer, node) =>
     node.relation === undefined
       ? printer.print(node.operand)
@@ -162,10 +163,10 @@ function conditionDoc(printer: Printer, node: ConditionNode): builders.Doc {
   );
 }
 
-/** An alternative's parts, joined by `and`. */
-function alternativeDoc(printer: Printer, parts: readonly ConditionPartNode[]): builders.Doc {
+/** An alternative's terms, joined by `and`. */
+function alternativeDoc(printer: Printer, terms: readonly ConditionTerm[]): builders.Doc {
   return join(
     ' and ',
-    parts.map((part) => printer.print(part)),
+    terms.map((term) => printer.print(term)),
   );
 }

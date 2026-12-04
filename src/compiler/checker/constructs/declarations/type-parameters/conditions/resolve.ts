@@ -12,7 +12,9 @@
  *   type, reported here (`namesOneType`). A mapped entry's key ranges over its union
  *   less the names its braces give fields of their own.
  * - `exactly` on a type parameter or an associated type is reported: it would make the binder a
- *   second name for its type. An `infer` variable takes it, as a test.
+ *   second name for its type. An `infer` variable takes it, as a test. So is, as a warning, `within`
+ *   alone of a type nothing but `Never` is narrower than, a non-generic declared struct: it makes
+ *   the binder that type, and was likely meant as the type itself or as `extends`.
  */
 
 import type { ModuleId } from '../../../../../program/module-ids.ts';
@@ -25,9 +27,11 @@ import type { TypeNode } from '../../../../../syntax/types/index.ts';
 import { inferTypesIn, type TypeCase } from '../../../../../syntax/types/type-matches.ts';
 import type { CheckerContext } from '../../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
-import { unconstrained } from '../../../../types/conditions/condition/index.ts';
+import { conditionOf, unconstrained } from '../../../../types/conditions/condition/index.ts';
+import { emptyConjunction } from '../../../../types/conditions/reading/guarantees.ts';
 import { namesOneType } from '../../../../types/fitting/member-arguments.ts';
-import { withoutKeys } from '../../../../types/traits/fields/struct-keys.ts';
+import { typeText } from '../../../../types/text/type-text.ts';
+import { isStructType, withoutKeys } from '../../../../types/traits/fields/struct-keys.ts';
 import type {
   Condition,
   ConditionPart,
@@ -57,10 +61,7 @@ export function resolveBinderCondition(
   }
   const site = parentOf(checker.inputs.treeOf(module), binder);
   const written: Written = { checker, module, binder, site };
-  if (stage === 'whole') {
-    refuseExactly(written);
-  }
-  return resolveCondition(
+  const condition = resolveCondition(
     {
       checker,
       module,
@@ -73,13 +74,37 @@ export function resolveBinderCondition(
     },
     binder.condition,
   );
+  if (stage === 'whole' && site?.kind !== 'InferType') {
+    refuseExactly(written);
+    warnBoundToOneType(written, condition);
+  }
+  return condition;
 }
 
 /** Reports `exactly` on a type parameter or an associated type (the banner). */
-function refuseExactly({ checker, module, binder, site }: Written): void {
+function refuseExactly({ checker, module, binder }: Written): void {
   const exact = partsOf(binder.condition).find((part) => part.relation === 'exactly');
-  if (exact !== undefined && site?.kind !== 'InferType') {
+  if (exact !== undefined) {
     checker.report(module, checkerDiagnostics.exactlyOnBinder(exact.span, binder.name.text));
+  }
+}
+
+/** Warns of `condition`, `binder`'s, asking only `within` a type no other type is within (the banner). */
+function warnBoundToOneType({ checker, module, binder }: Written, condition: Condition): void {
+  const [{ within } = emptyConjunction] = condition.alternatives;
+  const only =
+    within !== undefined &&
+    isStructType(within) &&
+    within.kind === 'nominal' &&
+    within.arguments.length === 0 &&
+    condition.key === conditionOf([{ kind: 'within', type: within }], checker.typeRules).key;
+  if (only && binder.condition !== undefined) {
+    const diagnostic = checkerDiagnostics.boundToOneType(
+      binder.condition.span,
+      binder.name.text,
+      typeText(within),
+    );
+    checker.report(module, diagnostic);
   }
 }
 

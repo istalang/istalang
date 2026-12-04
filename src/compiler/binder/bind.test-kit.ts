@@ -95,7 +95,7 @@ export function declaringName(entity: Entity | undefined): Identifier | undefine
     case 'variant':
       return entity.variant.name;
     case 'self':
-      return entity.trait.name;
+      return entity.owner.name;
     case 'namespace':
       return entity.imported.alias;
     default:

@@ -78,7 +78,8 @@ function conditionAfterName(printer: Printer, condition: ConditionNode | undefin
     return '';
   }
   const [first] = condition.alternatives.flat();
-  return [first?.relation === undefined ? ': ' : ' ', printer.print(condition)];
+  const bare = first?.kind !== 'ConditionPart' || first.relation === undefined;
+  return [bare ? ': ' : ' ', printer.print(condition)];
 }
 
 /** `name<T, U>`: what every named declaration starts with. */

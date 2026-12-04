@@ -14,7 +14,7 @@
  * package (proposal 18).
  */
 
-import { selfType } from '../../../../foundation/language/well-known/index.ts';
+import { selfType, wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
@@ -287,15 +287,13 @@ function ownFutureValue(type: FunctionType): Type | undefined {
   if (
     result.kind !== 'nominal' ||
     result.entity.declaration.kind !== 'ExternStructDeclaration' ||
-    result.entity.declaration.name.text !== futureName
+    result.entity.declaration.name.text !== wellKnown.future.name
   ) {
     return undefined;
   }
   const [value, kind] = result.arguments;
   return kind !== undefined && sameNormalForm(kind, mark) ? value : undefined;
 }
-
-const futureName = 'Future';
 
 /** A parameter's type as written: `&T` for one passed by reference (§7.3). */
 export function slotText({ type, reference }: ParameterSlot): string {
@@ -402,7 +400,7 @@ function parameterizedText(name: string, typeArguments: readonly Type[]): string
 }
 
 /**
- * A type parameter's name: its own, `Self` for a trait's; a field loop's key for the fields a
+ * A type parameter's name: its own, `Self` for a trait's or a shape's; a field loop's key for the fields a
  * struct constraint leaves unnamed reads as the keys it ranges over (§11.2); a placeholder, which
  * settling replaces before any type is shown, as `_`.
  */
@@ -428,6 +426,7 @@ function keyedText(declaration: ParameterKey, within: Type | undefined, identity
   switch (declaration.kind) {
     case 'TraitDeclaration':
     case 'ConvertedTrait':
+    case 'ShapeDeclaration':
       return selfType;
     case 'ConvertedParameter':
       return convertedParameterNameOf(declaration);

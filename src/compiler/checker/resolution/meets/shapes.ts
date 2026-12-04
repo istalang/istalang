@@ -3,6 +3,7 @@
  * each entry is a condition on its field's type, met as any condition is, so an entry asking
  * `exactly` a type that mentions a variable binds it to the field's type (§4.6).
  *
+ * - A shape's entries naming its `Self` are judged with the subject for it (`shapeOnSubject`).
  * - Only a struct type meets a shape: a struct declaration, not a shared or extern one, or an
  *   anonymous struct. Each named entry needs its field meeting its condition; the others' entry
  *   holds for every field the shape doesn't name.
@@ -20,6 +21,7 @@
  *   over one waiting, whichever comes first.
  */
 
+import { shapeOnSubject } from '../../types/conditions/condition/index.ts';
 import { rowEntries } from '../../types/conditions/entry-rows.ts';
 import { shapeGap } from '../../types/conditions/implication.ts';
 import { typesNamedBy } from '../../types/conditions/reading/guarantees.ts';
@@ -63,18 +65,19 @@ interface KnownFields {
 /** Whether `subject` meets `shape`, each entry judged by `entry` (the banner). */
 export function shapeJudged(
   matching: Matching,
-  shape: Shape,
+  written: Shape,
   subject: Type,
   entry: EntryJudge,
 ): Judged {
   if (subject.kind === 'error') {
     return yesAnswer;
   }
+  const { checker } = matching.asking;
+  const shape = shapeOnSubject(written, subject, checker.typeRules);
   const question = { matching, shape, subject, entry, binds: bindsVariable(matching, shape) };
   if (question.binds && awaitsInstantiation(unfolded(unaliased(subject)))) {
     return { ...pendingAnswer, shortfall: noStruct };
   }
-  const { checker } = matching.asking;
   const layout = valueLayoutOf(subject);
   if (layout.kind === 'bounded') {
     return meetJudged(question, layout.meet);

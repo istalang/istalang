@@ -14,7 +14,7 @@
  *   fields before it the same way (§5.2), as a parameter of the function the fields read as
  *   (syntax/declarations/field-defaults.ts).
  * - A named lambda's name is visible only inside the lambda (§6.4).
- * - `Self` is defined in a trait's scope, and only there (§8.2).
+ * - `Self` is defined in a trait's scope and a shape's, and only there (§8.2, proposal 22 Rule 1).
  * - A generic declaration's annotations see its type parameters (§5.5), and nothing it declares
  *   after them: a function's are bound before its parameters are defined. A local function's see
  *   its own name, as its body does and a top-level function's do.
@@ -229,8 +229,11 @@ const declarationHandlers: Handlers<LocalBinder, Declaration, [Scope], void> = {
   },
   TypeAliasDeclaration: (binder, node, scope) =>
     bindAliasBody(binder, node.type, typeParameterScope(binder, node, scope)),
-  ShapeDeclaration: (binder, node, scope) =>
-    binder.walk.type(binder, node.fields, typeParameterScope(binder, node, scope)),
+  ShapeDeclaration: (binder, node, scope) => {
+    const inner = typeParameterScope(binder, node, scope);
+    inner.define(selfType, selfEntity(binder.module, node));
+    binder.walk.type(binder, node.fields, inner);
+  },
   EnumDeclaration: bindEnum,
   TraitDeclaration: bindTrait,
   ImportDeclaration: holdsNoNames,

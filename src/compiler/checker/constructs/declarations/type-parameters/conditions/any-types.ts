@@ -125,7 +125,7 @@ function convertedConstraints(
 function refusal(node: TypeNode, refused: Exclude<ShapeConversion, { kind: 'converted' }>) {
   switch (refused.kind) {
     case 'entry':
-      return checkerDiagnostics.entryNotConverted(node.span, refused.field);
+      return checkerDiagnostics.entryNotConverted(node.span, refused.field, refused.namesSelf);
     case 'others':
       return checkerDiagnostics.othersNotConverted(node.span);
     case 'empty':

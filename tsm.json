@@ -303,6 +303,9 @@
       // One rule of implication (proposal 22 Rule 3), asked by the constructor's normal form and by
       // the checker's judge alike.
       "src/compiler/checker/types/conditions/implication.ts",
+      // The one constructor of conditions (proposal 22 Rule 2): every site builds through it, the
+      // resolver's `or` included, so its normal form holds wherever a condition comes from.
+      "src/compiler/checker/types/conditions/condition/index.ts",
       // A condition's keys, by meaning and as spelled: the one home of a condition's identity.
       "src/compiler/checker/types/conditions/condition/keys.ts",
       // What a condition guarantees, read without building one: the one home of its readers,
@@ -522,14 +525,18 @@
       // The call model lowering reads, and its witnesses: the `Witness` union beside the readers of
       // it every walker over calls shares (the call at a position, every call, closing, equality).
       "src/compiler/checker/surface/calls/resolved-call.ts=13",
-      // Condition and fields nodes, their one parse's derived reading (`fieldsKindOf`), and the
-      // peeks a binder's own resolution and completion ask of its syntax (a part's site, `bareSiteOf`;
-      // whether a part is a bound, `isBoundPart`).
-      "src/compiler/syntax/types/conditions.ts=15",
+      // Condition and fields nodes, a group's among a condition's terms, their one parse's derived
+      // reading (`fieldsKindOf`), and the peeks a binder's own resolution and completion ask of its
+      // syntax (a part's site, `bareSiteOf`; whether a part is a bound, `isBoundPart`; whether it
+      // writes `or`, `writesAlternatives`).
+      "src/compiler/syntax/types/conditions.ts=17",
       // The one path home: its syntax, where a module lies, resolving through mounts, simplifying.
       "src/foundation/language/names/import-paths.ts=13",
       // The paths that name package copies: three brands, the one reader of each, and how copies chain.
       "src/foundation/language/names/package-paths.ts=14",
+      // The one constructor of conditions and shapes: every way one is built, joined, substituted or
+      // given its subject keeps the normal form in this file (its last steps, normal-condition.ts).
+      "src/compiler/checker/types/conditions/condition/index.ts=11",
       // The one walk over a type's parts, its rebuilding, and the questions asked by walking it.
       "src/compiler/checker/types/type/type-children.ts=11",
       // The cursor's regions, one shape per kind side by side: a new kind is one more constructor here.

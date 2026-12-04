@@ -13,8 +13,10 @@ export const traitObjectTemplates = {
   },
   entryNotConverted: {
     code: 5813,
-    message: (field: string) =>
-      `'any' takes a shape as the traits of its fields' getters, but the entry '${field}' gives no one type: write it 'within', 'in' or 'exactly' a type, not 'extends' or a trait (proposal 22, Rule 1).`,
+    message: (field: string, namesSelf: boolean) =>
+      namesSelf
+        ? `'any' takes a shape as the traits of its fields' getters, but the entry '${field}' names the shape's 'Self', the struct a value of the 'any' type hides: write the type it stands for instead (proposal 22, Rule 1).`
+        : `'any' takes a shape as the traits of its fields' getters, but the entry '${field}' gives no one type: write it 'within', 'in' or 'exactly' a type, not 'extends' or a trait (proposal 22, Rule 1).`,
   },
   othersNotConverted: {
     code: 5814,

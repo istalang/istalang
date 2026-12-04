@@ -81,4 +81,10 @@ describe('any over a struct type or a shape', () => {
   ])('refuses %s', (_, written, code) => {
     expect(codesOf(`fn f(p: ${written}) -> Int: 1`)).toEqual([code]);
   });
+  // P22 Rule 1: a shape entry built from `Self` makes `any(X)` naming it refused (object safety).
+  it('refuses a shape whose entry names its `Self`, and takes its other shapes', () => {
+    const chain = 'shape Chain { next: Self?, n: Int }';
+    expect(codesOf(chain, 'fn f(c: any(Chain)) -> Int: 1')).toEqual([entryNotConverted.code]);
+    expect(codesOf('shape Counted { n: Int }', 'fn f(c: any(Counted)) -> Int: c.n')).toEqual([]);
+  });
 });

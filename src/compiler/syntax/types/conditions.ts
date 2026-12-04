@@ -3,8 +3,9 @@
  * wherever it is written, and one node for braces or an indented block of fields, whatever they
  * stand for.
  *
- * - A condition is an `or` of `and`s of parts, each a relation and its operand; a part written with
- *   no relation is bare, and its site reads it.
+ * - A condition is an `or` of `and`s of terms, each a part (a relation and its operand) or a
+ *   parenthesized condition, kept as written so it prints back; the resolver distributes `and` over
+ *   a group's `or`. A part written with no relation is bare, and its site reads it.
  * - Braces keep only whether `struct` was written. Whether they are a struct type or a shape is
  *   their site's to say (proposal 22, decision 32), so it is derived (`fieldsKindOf`), never
  *   stored: one parse serves every site, and the rule deciding it has this one home. A site
@@ -28,9 +29,17 @@ import type { MappedField } from './structs.ts';
 /** How a part relates its subject to its operand; a bare part has none written. */
 export type ConditionRelation = 'extends' | 'within' | 'in' | 'exactly';
 
-/** `or` of `and`s of parts: what a subject must meet. */
+/** `or` of `and`s of terms: what a subject must meet. */
 export interface ConditionNode extends NodeOf<'Condition'> {
-  readonly alternatives: readonly (readonly ConditionPartNode[])[];
+  readonly alternatives: readonly (readonly ConditionTerm[])[];
+}
+
+/** What `and` joins: a part, or a parenthesized condition. */
+export type ConditionTerm = ConditionPartNode | ConditionGroup;
+
+/** `(A or B)` among an alternative's terms: a condition `and` joins whole (Rule 2). */
+export interface ConditionGroup extends NodeOf<'ConditionGroup'> {
+  readonly condition: ConditionNode;
 }
 
 /** One relation and its operand; `relation` is undefined where none is written. */
@@ -133,8 +142,7 @@ function partSiteOf(tree: SyntaxTree, holder: ConditionPartNode): BracesSite {
  * shape's entry, read by what its operand names; a type anywhere else, a struct type's entry's.
  */
 export function bareSiteOf(tree: SyntaxTree, part: ConditionPartNode): BracesSite {
-  const condition = parentOf(tree, part);
-  const site = condition === undefined ? undefined : parentOf(tree, condition);
+  const site = conditionSiteOf(tree, part);
   switch (site?.kind) {
     case 'TypeBinder':
     case 'TypeCase':
@@ -150,19 +158,47 @@ export function bareSiteOf(tree: SyntaxTree, part: ConditionPartNode): BracesSit
   }
 }
 
+/** The node holding the whole condition `part` stands in, past any groups around it. */
+function conditionSiteOf(tree: SyntaxTree, part: ConditionPartNode): SyntaxNode | undefined {
+  let holder = parentOf(tree, part);
+  while (holder?.kind === 'Condition' || holder?.kind === 'ConditionGroup') {
+    holder = parentOf(tree, holder);
+  }
+  return holder;
+}
+
 /**
- * Every part `condition` holds, in the order written, alternatives flattened; none for no
- * condition. For walks over every operand only: what a condition means reads its alternatives
+ * Every part `condition` holds, in the order written, alternatives and groups flattened; none for
+ * no condition. For walks over every operand only: what a condition means reads its alternatives
  * apart.
  */
 export function partsOf(condition: ConditionNode | undefined): readonly ConditionPartNode[] {
-  return condition?.alternatives.flat() ?? [];
+  return (
+    condition?.alternatives
+      .flat()
+      .flatMap((term) => (term.kind === 'ConditionGroup' ? partsOf(term.condition) : [term])) ?? []
+  );
+}
+
+/** Whether `condition` writes `or` anywhere, its groups included. */
+export function writesAlternatives(condition: ConditionNode): boolean {
+  return (
+    condition.alternatives.length > 1 ||
+    condition.alternatives
+      .flat()
+      .some((term) => term.kind === 'ConditionGroup' && writesAlternatives(term.condition))
+  );
 }
 
 /** The operand of `condition` when it is one bare part, as a field's or a case's type is. */
 export function bareOperandOf(condition: ConditionNode): TypeNode | undefined {
-  const [only, ...others] = partsOf(condition);
-  return only?.relation === undefined && others.length === 0 ? only?.operand : undefined;
+  const [[only, ...others] = [], ...alternatives] = condition.alternatives;
+  return only?.kind === 'ConditionPart' &&
+    only.relation === undefined &&
+    others.length === 0 &&
+    alternatives.length === 0
+    ? only.operand
+    : undefined;
 }
 
 /** The union `binder` ranges over, `in U`; undefined for a binder with none. */

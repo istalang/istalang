@@ -8,23 +8,31 @@
  * - A bare part where a condition stands reads by what it names (`operandKindOf`): a trait or a
  *   shape as `extends`, a type as `within`, a join part by part but one of types alone as the one
  *   type it writes. Elsewhere, a struct type's entry, it is the type itself, `exactly`.
+ * - A group's `or` distributes over the `and` holding it, as the constructor's normal form does.
  * - Each alternative finds the variables its site says it writes, and binds only those (Q186).
  * - `in` and `exactly` take no `or`, and a condition no type with values meets is reported, once,
  *   where it is resolved whole.
  * - In a shape's entry each trait's `Self` is its own, as `any` takes it, since each field is its
  *   own type; one `[_]` entry at most, and no mapped one, the others reported here.
+ * - A shape declaration's entries name its `Self` for the struct type meeting it (Rule 1): a named
+ *   shape takes its site's subject for it, as a trait does, and keeps it open where the site has
+ *   none, for `meets` to replace (`shapeOnSubject`).
  */
 
 import { unreachable } from '../../../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../../../program/module-ids.ts';
+import type { ShapeDeclaration } from '../../../../../syntax/declarations/type-declarations.ts';
 import { isMissingName } from '../../../../../syntax/tree/node.ts';
+import { nodesUnder, parentOf } from '../../../../../syntax/tree/traversal.ts';
 import {
   bareSiteOf,
   type ConditionNode,
   type ConditionPartNode,
+  type ConditionTerm,
   type FieldsNode,
   fieldsKindOf,
   partsOf,
+  writesAlternatives,
 } from '../../../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../../../syntax/types/index.ts';
 import { namedTypeText, unparenthesizedType } from '../../../../../syntax/types/readings.ts';
@@ -35,6 +43,7 @@ import {
   eitherOf,
   shapeConditionsMapped,
   shapeOf,
+  shapeOnSubject,
   substituteCondition,
   unconstrained,
 } from '../../../../types/conditions/condition/index.ts';
@@ -64,8 +73,8 @@ export interface Reading {
   readonly checker: CheckerContext;
   readonly module: ModuleId;
   readonly stage: ConditionStage;
-  /** What a trait's `Self` stands for in it. */
-  readonly selfOf: (trait: Trait) => Type;
+  /** What a trait's or a shape's `Self` stands for in it. */
+  readonly selfOf: (owner: Trait | ShapeDeclaration) => Type;
   readonly resolve: (node: TypeNode) => Type;
   /** The union an `in` part names, as its site reads it. */
   readonly memberUnion: (operand: TypeNode) => Type;
@@ -93,27 +102,45 @@ export function resolveCondition(reading: Reading, node: ConditionNode | undefin
   const { checker, module } = reading;
   const rules = checker.typeRules;
   refuseOneTypeAlternatives(reading, node);
-  const condition = eitherOf(
-    node.alternatives.map((parts) =>
-      conditionOf(
-        [...parts.flatMap((part) => resolvePart(reading, part)), ...reading.variablesOf(parts)],
-        rules,
-      ),
-    ),
-    rules,
-  );
+  const condition = alternativesOf(reading, node);
   if (reading.stage === 'whole' && reading.reportsEmpty && isUninhabited(condition, rules)) {
     checker.report(module, checkerDiagnostics.uninhabitedCondition(node.span));
   }
   return condition;
 }
 
-/** Reports `in` and `exactly` beside `or`, each standing for one type (Rule 2). */
+/** `node`'s alternatives, each its terms joined, a group's distributed by the constructor. */
+function alternativesOf(reading: Reading, node: ConditionNode): Condition {
+  const rules = reading.checker.typeRules;
+  return eitherOf(
+    node.alternatives.map((terms) =>
+      conditionOf(
+        [
+          ...terms.flatMap((term) => resolveTerm(reading, term)),
+          ...reading.variablesOf(terms.filter((term) => term.kind === 'ConditionPart')),
+        ],
+        rules,
+      ),
+    ),
+    rules,
+  );
+}
+
+function resolveTerm(reading: Reading, term: ConditionTerm): readonly ConditionPart[] {
+  return term.kind === 'ConditionGroup'
+    ? [{ kind: 'condition', condition: alternativesOf(reading, term.condition) }]
+    : resolvePart(reading, term);
+}
+
+/**
+ * Reports `in` and `exactly` in a condition writing `or` anywhere, each standing for one type
+ * (Rule 2): distributed, the `or` would hold them in alternatives.
+ */
 function refuseOneTypeAlternatives(reading: Reading, node: ConditionNode): void {
   const oneType = partsOf(node).find(
     (part) => part.relation === 'in' || part.relation === 'exactly',
   );
-  if (node.alternatives.length > 1 && oneType?.relation !== undefined) {
+  if (writesAlternatives(node) && oneType?.relation !== undefined) {
     const diagnostic = checkerDiagnostics.alternativeOfOneType(oneType.span, oneType.relation);
     reading.checker.report(reading.module, diagnostic);
   }
@@ -304,8 +331,8 @@ function joined(reading: Reading, conditions: readonly Condition[]): Condition {
 }
 
 /**
- * The shape `node` names, its declaration's with the type arguments `node` writes; the error
- * type's fields where they don't fit.
+ * The shape `node` names, its declaration's with the type arguments `node` writes and its `Self`
+ * the site's; the error type's fields where they don't fit.
  */
 function shapeNamed(reading: Reading, node: TypeNode): Shape {
   const { checker, module } = reading;
@@ -332,16 +359,21 @@ function shapeNamed(reading: Reading, node: TypeNode): Shape {
     },
   );
   const declared = checker.declaredShapeOf(declaration);
-  if (typeArguments === undefined) {
-    return declared;
-  }
   const rules = checker.typeRules;
-  const substitution = substitutionFor(declaration.typeParameters, typeArguments);
-  return shapeConditionsMapped(
-    declared,
-    (condition) => substituteCondition(condition, substitution, rules),
-    rules,
-  );
+  const applied =
+    typeArguments === undefined
+      ? declared
+      : shapeConditionsMapped(
+          declared,
+          (condition) =>
+            substituteCondition(
+              condition,
+              substitutionFor(declaration.typeParameters, typeArguments),
+              rules,
+            ),
+          rules,
+        );
+  return shapeOnSubject(applied, reading.selfOf(declaration), rules);
 }
 
 /** `node` as a shape where its site reads braces as one; undefined for anything else. */
@@ -370,5 +402,17 @@ export function resolveShape(reading: Reading, node: FieldsNode): Shape {
     named,
     other === undefined ? undefined : resolveEntryCondition(reading, other.condition),
     checker.typeRules,
+    selfNamedIn(reading, node),
   );
+}
+
+/** The shape declaration whose body `node` is, where an entry names its `Self`; else undefined. */
+function selfNamedIn({ checker, module }: Reading, node: FieldsNode): ShapeDeclaration | undefined {
+  const tree = checker.inputs.treeOf(module);
+  const declaration = parentOf(tree, node);
+  const namesSelf = nodesUnder(tree, node).some(
+    (each) =>
+      each.kind === 'Identifier' && checker.bindings.entityOf(module, each)?.kind === 'self',
+  );
+  return declaration?.kind === 'ShapeDeclaration' && namesSelf ? declaration : undefined;
 }
