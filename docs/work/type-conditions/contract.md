@@ -312,8 +312,15 @@ it, it wins. Still to come:
   `Variable`s (an `infer V` stays keyed by its `TypeBinder`).
 - **5b:** `Self` in a shape declaration (`shape List { next: Self? }`), substituted with the subject
   by `meets`; braces in a type argument inside a condition read as a shape (decision 32).
-- **Phase 6:** `_` in an entry or struct type of a condition, and conditions at nested binder positions
-  (`T: Box<Named>`, `T: Box<{ x: Int }>`), as inference `Variable`s.
+- **5b also:** parenthesized grouping of `and`/`or` (Rule 2: a grouping node, distributed to normal form
+  by the resolver); the hints of phases.md §5 (`T: Point` → `p: Point`; a write under `x: Int` →
+  `exactly`).
+- **Phase 6:** `_` in an entry or struct type of a condition, a condition on a struct type's field inside
+  a condition (`T: struct { y: exactly Int? }`), and conditions at nested binder positions
+  (`T: Box<Named>`, `T: Box<{ x: Int }>`, `Box<within Int?>`), as inference `Variable`s; a union
+  condition met member by member (Rule 3: `Point3 | None` meets `None or extends Point`).
+- **Pending the human:** an `infer V` named in two `or` alternatives (`case Box<infer V> or
+  Array<infer V>:`) is error 4005 until decided.
 - **Open:** Q193, `exactly` related by parts beside `sameNormalForm`.
 
 ## Rules every phase follows
