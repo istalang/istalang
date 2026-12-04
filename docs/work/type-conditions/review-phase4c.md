@@ -133,3 +133,16 @@ This is a second witness, not an instruction: validate each item yourself and de
 - B.5: `12474029f` is `refactor(…)` but carries two behaviour changes (5810 and `uninhabitedFit`). Split them if you rebase anyway; otherwise, mention them in the hand-off.
 
 ARCHITECTURE DOC: accurate. `docs/reuse/lowering-and-ir.md` lists `emitFunctionCallInto`.
+
+## Re-review 2: `b21c35419`
+
+REVIEW: phase 4c, fixes (diff `12474029f..b21c35419`)
+VERDICT: approve
+
+This is a second witness, not an instruction: validate each item yourself and decide.
+
+- **Item 1: fixed.** `refuseRequiredDefaults` has its TSDoc back, and `refuseGettersRequiredTwice` sits above it.
+- **Item 2: fixed.** `getterRequiredTwice` is beside `getterShape` in `values.ts`, `traits.ts` is gone, and the cap is back at 16.
+- The uninhabited-result program is pinned in `result-inclusion.test.ts`.
+
+Optional nit: 5810 opens a fourth code block in a values catalog for one diagnostic. A free code in 5200–5299, next to `getterShape` (5223), would keep the block list as it was.
