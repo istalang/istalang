@@ -94,8 +94,8 @@ const spelledGraphs = new WeakMap<RecursiveGraph, string>();
 export interface TypeKeys {
   /** A number for `object`'s identity, the same every time it is asked for. */
   readonly identityOf: (object: object) => number;
-  /** The key of `type`. Type parameters in `positions` are keyed by their position there. */
-  readonly typeKey: (type: Type, positions?: ReadonlyMap<ParameterKey, number>) => string;
+  /** The key of `type`. */
+  readonly typeKey: (type: Type) => string;
   /**
    * The key of an anonymous struct, `typeKey`'s, which starts with `{`, as no other type's does; or
    * `~[` where the anonymous struct holds a recursive type, as a recursive type's key does.
@@ -457,7 +457,7 @@ function aliasKeyOf(alias: AliasUse | undefined, key: (part: Type) => string): s
 /** The one numbering of identities every checker keys types by. */
 export const typeKeys: TypeKeys = {
   identityOf,
-  typeKey,
+  typeKey: ownKeyOf,
   anonymousStructKey: (type) => typeKey(type) as AnonymousStructKey,
   structureKey: (type, partKey) => structureKeyOf(type, numberedIdentities, partKey),
   keyWith,
