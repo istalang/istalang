@@ -17,6 +17,7 @@ import type {
 } from './structs.ts';
 import type {
   EnumDeclaration,
+  ShapeDeclaration,
   TraitDeclaration,
   TypeAliasDeclaration,
 } from './type-declarations.ts';
@@ -51,6 +52,7 @@ export type GenericDeclaration =
   | ExternStructDeclaration
   | EnumDeclaration
   | TraitDeclaration
+  | ShapeDeclaration
   | TypeAliasDeclaration;
 
 const genericKinds: ReadonlySet<string> = new Set<GenericDeclaration['kind']>([
@@ -60,6 +62,7 @@ const genericKinds: ReadonlySet<string> = new Set<GenericDeclaration['kind']>([
   'ExternStructDeclaration',
   'EnumDeclaration',
   'TraitDeclaration',
+  'ShapeDeclaration',
   'TypeAliasDeclaration',
 ]);
 

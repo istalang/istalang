@@ -77,6 +77,7 @@ function checkMarker(
 const whyNone = {
   FunctionDeclaration: 'each call infers a function’s type arguments, and nothing compares them',
   TraitDeclaration: 'a trait’s variance is derived where it is used through `any`',
+  ShapeDeclaration: 'a shape is a condition, met or not, and nothing compares its instances',
   TypeAliasDeclaration: 'an alias is the type it names, whose variance it has',
 } as const;
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.

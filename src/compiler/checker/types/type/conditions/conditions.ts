@@ -10,8 +10,6 @@ import type { OpenKey, TraitBound, Type } from '../index.ts';
 export interface Condition {
   /** Met when any alternative is (`or`). None: no type meets it. */
   readonly alternatives: readonly Conjunction[];
-  /** Types the checker finds (`_`, `infer V`), each with its own condition. */
-  readonly variables: readonly ConditionVariable[];
   /** Identity: two conditions with one key mean one thing. */
   readonly key: string;
 }
@@ -28,6 +26,11 @@ export interface Conjunction {
   readonly traits: readonly TraitBound[];
   /** The fields a struct must store, several shapes met into one. */
   readonly shape?: Shape | undefined;
+  /**
+   * Types the checker finds meeting this alternative (`_`, `infer V`), each with its own
+   * condition: an alternative binds only those it writes (tracker Q186).
+   */
+  readonly variables: readonly ConditionVariable[];
 }
 
 /**
@@ -60,6 +63,7 @@ export type ConditionPart =
   | { readonly kind: 'memberOf' | 'within' | 'exactly'; readonly type: Type }
   | { readonly kind: 'trait'; readonly bound: TraitBound }
   | { readonly kind: 'shape'; readonly shape: Shape }
+  | { readonly kind: 'variable'; readonly variable: ConditionVariable }
   | { readonly kind: 'condition'; readonly condition: Condition };
 
 /**

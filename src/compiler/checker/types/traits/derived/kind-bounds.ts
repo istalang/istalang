@@ -91,7 +91,7 @@ function kindBoundOf(
   }
   const implied = simpleOnly
     ? undefined
-    : marksMeeting(checker, { traits: [], shape: conjunction.shape });
+    : marksMeeting(checker, { traits: [], variables: [], shape: conjunction.shape });
   return { trait: dataKind, arguments: [unionOf(implied ?? [simpleMark], checker.typeRules)] };
 }
 

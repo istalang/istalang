@@ -27,6 +27,7 @@ import type {
 } from '../../../syntax/declarations/structs.ts';
 import type {
   EnumDeclaration,
+  ShapeDeclaration,
   TraitDeclaration,
   TraitMember,
   TypeAliasDeclaration,
@@ -35,6 +36,7 @@ import type {
 import { type HeadForm, headForms } from '../../../syntax/tokens/words/head-forms.ts';
 import type { Identifier, Invalid } from '../../../syntax/tree/node.ts';
 import { spanAcross } from '../../../syntax/tree/positions.ts';
+import type { FieldsNode } from '../../../syntax/types/conditions.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import type { Parser } from '../../parser.ts';
 import { attachAnnotations } from '../layout/annotations.ts';
@@ -44,7 +46,12 @@ import { type ItemRules, type Items, parseItemEntries } from '../layout/index.ts
 import { atPostfix } from '../layout/item-breaks.ts';
 import { headAhead, parseHead } from '../parts/heads.ts';
 import { type BinderSite, parseTypeBinder } from '../parts/types/conditions.ts';
-import { declaredFieldRules, parseField, variantFieldRules } from '../parts/types/structs.ts';
+import {
+  declaredFieldRules,
+  fieldRules,
+  parseField,
+  variantFieldRules,
+} from '../parts/types/structs.ts';
 import { parseFunction } from './functions.ts';
 import { parseAliasBody } from './type-matches.ts';
 import { parseTypeParameters } from './type-parameters.ts';
@@ -141,7 +148,8 @@ function parseAssociatedType(parser: Parser): AssociatedType {
 const requiredAssociatedType: BinderSite = {
   named: 'an associated type name',
   isParameter: false,
-  spelling: 'binder',
+  isKey: false,
+  takesColon: true,
 };
 
 /** `type Key`, `type Key is C & D` or `type Mode in Persistence`, at `type`, in a trait. */
@@ -199,6 +207,24 @@ export function parseTrait(parser: Parser): TraitDeclaration {
   return { kind: 'TraitDeclaration', span, name, typeParameters, members, ...documentedBy(doc) };
 }
 
+/**
+ * `shape Name<T> { field: C }`, or its fields in an indented block, at `shape`, which is a keyword
+ * only here (proposal 22, Rule 1).
+ */
+export function parseShape(parser: Parser): ShapeDeclaration {
+  const { start, name, typeParameters } = parseTypeHead(parser);
+  const fieldsStart = parser.cursor.token.span.start;
+  const { value: entries, doc } = parseMembers(parser, fieldRules, start);
+  const fields: FieldsNode = {
+    kind: 'Fields',
+    span: parser.spanFrom(fieldsStart),
+    isStruct: false,
+    entries,
+  };
+  const span = parser.spanFrom(start);
+  return { kind: 'ShapeDeclaration', span, name, typeParameters, fields, ...documentedBy(doc) };
+}
+
 /** `type Name<T> = Type` or `= match …`, starting at `type`, which is a keyword only here (§2.2). */
 export function parseTypeAlias(parser: Parser): TypeAliasDeclaration {
   const { start, name, typeParameters } = parseTypeHead(parser);
@@ -223,7 +249,14 @@ function parseTypeName(parser: Parser) {
  * An indented block or one-line braces of members, or none, and the declaration's docstring: first
  * in the block, or on the line below a declaration without one (§2.3).
  */
-function parseMembers<Item extends DeclaredField | Variant | AssociatedType | TraitMember>(
+function parseMembers<
+  Item extends
+    | DeclaredField
+    | Variant
+    | AssociatedType
+    | TraitMember
+    | FieldsNode['entries'][number],
+>(
   parser: Parser,
   rules: ItemRules<Item>,
   headerStart: number,

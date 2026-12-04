@@ -32,6 +32,7 @@ export type AnnotationPlace =
   | { readonly kind: 'struct'; readonly isExtern: boolean }
   | { readonly kind: 'enum' }
   | { readonly kind: 'trait' }
+  | { readonly kind: 'shape' }
   | { readonly kind: 'alias' }
   | { readonly kind: 'statement'; readonly waits: boolean }
   /** Anything else, named as a diagnostic says it: `an enum variant`, `a struct declaration`. */
@@ -65,6 +66,8 @@ export function declarationPlace(
       return { kind: 'enum' };
     case 'TraitDeclaration':
       return { kind: 'trait' };
+    case 'ShapeDeclaration':
+      return { kind: 'shape' };
     case 'TypeAliasDeclaration':
       return { kind: 'alias' };
     default: {

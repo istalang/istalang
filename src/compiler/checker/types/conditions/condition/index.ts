@@ -43,15 +43,13 @@ import { emptyConjunction } from '../reading/guarantees.ts';
 import { conditionKey, conjunctionKey, shapeKey } from './keys.ts';
 
 /** Met by every type: nothing asked. */
-export const unconstrained: Condition = withKey([emptyConjunction], []);
+export const unconstrained: Condition = withKey([emptyConjunction]);
 
 /** `parts` joined by `and`, in normal form. */
 export function conditionOf(parts: readonly ConditionPart[], rules: TypeRules): Condition {
   let alternatives: readonly (Conjunction | undefined)[] = [emptyConjunction];
-  const variables: ConditionVariable[] = [];
   for (const part of parts) {
     if (part.kind === 'condition') {
-      variables.push(...part.condition.variables);
       alternatives = alternatives.flatMap((left) =>
         part.condition.alternatives.map((right) => joined(left, right, rules)),
       );
@@ -61,7 +59,6 @@ export function conditionOf(parts: readonly ConditionPart[], rules: TypeRules): 
   }
   return finished(
     alternatives.filter((each) => each !== undefined),
-    variables,
     rules,
   );
 }
@@ -70,9 +67,17 @@ export function conditionOf(parts: readonly ConditionPart[], rules: TypeRules): 
 export function eitherOf(conditions: readonly Condition[], rules: TypeRules): Condition {
   return finished(
     conditions.flatMap((each) => each.alternatives),
-    conditions.flatMap((each) => each.variables),
     rules,
   );
+}
+
+/** Every variable `condition`'s alternatives find, each once. */
+export function variablesOf(condition: Condition): readonly ConditionVariable[] {
+  const byVariable = new Map<ConditionVariable['variable'], ConditionVariable>();
+  for (const each of condition.alternatives.flatMap((conjunction) => conjunction.variables)) {
+    byVariable.set(each.variable, each);
+  }
+  return [...byVariable.values()];
 }
 
 /** `condition` with `substitution` applied to every type it holds, normalized again. */
@@ -96,7 +101,7 @@ export function conditionTypesMapped(
   rules: TypeRules,
 ): Condition {
   const type = (each: Type | undefined) => (each === undefined ? undefined : map(each));
-  const substituted = conditionChanged(
+  return conditionChanged(
     condition,
     (conjunction) => ({
       memberOf: type(conjunction.memberOf),
@@ -113,28 +118,13 @@ export function conditionTypesMapped(
           (entry) => conditionTypesMapped(entry, map, rules),
           rules,
         ),
+      variables: conjunction.variables.map((each) => ({
+        ...each,
+        condition: conditionTypesMapped(each.condition, map, rules),
+      })),
     }),
     rules,
   );
-  return finished(
-    substituted.alternatives,
-    condition.variables.map((each) => ({
-      ...each,
-      condition: conditionTypesMapped(each.condition, map, rules),
-    })),
-    rules,
-  );
-}
-
-/** `condition` finding `variables` too (`infer V`): a type match case's pattern. */
-export function withVariables(
-  condition: Condition,
-  variables: readonly ConditionVariable[],
-  rules: TypeRules,
-): Condition {
-  return variables.length === 0
-    ? condition
-    : finished(condition.alternatives, [...condition.variables, ...variables], rules);
 }
 
 /** A shape of `entries` and `others`, in normal form: one entry per field, in name order. */
@@ -183,7 +173,6 @@ export function conditionChanged(
     condition.alternatives.flatMap(
       (conjunction) => conditionOfConjunction(change(conjunction), rules).alternatives,
     ),
-    condition.variables,
     rules,
   );
 }
@@ -203,6 +192,7 @@ function conjunctionParts(conjunction: Conjunction): readonly ConditionPart[] {
     ...(conjunction.shape === undefined
       ? []
       : [{ kind: 'shape' as const, shape: conjunction.shape }]),
+    ...conjunction.variables.map((variable) => ({ kind: 'variable' as const, variable })),
   ];
 }
 
@@ -216,15 +206,17 @@ function typeParts(
 function conjunctionOf(part: Exclude<ConditionPart, { kind: 'condition' }>): Conjunction {
   switch (part.kind) {
     case 'memberOf':
-      return { traits: [], memberOf: part.type };
+      return { ...emptyConjunction, memberOf: part.type };
     case 'within':
-      return { traits: [], within: part.type };
+      return { ...emptyConjunction, within: part.type };
     case 'exactly':
-      return { traits: [], exactly: part.type };
+      return { ...emptyConjunction, exactly: part.type };
     case 'trait':
-      return { traits: [part.bound] };
+      return { ...emptyConjunction, traits: [part.bound] };
+    case 'variable':
+      return { ...emptyConjunction, variables: [part.variable] };
     default:
-      return { traits: [], shape: part.shape };
+      return { ...emptyConjunction, shape: part.shape };
   }
 }
 
@@ -256,6 +248,12 @@ function joined(
         left.shape === undefined || right.shape === undefined
           ? (left.shape ?? right.shape)
           : bothShapes(left.shape, right.shape, rules),
+      variables: [
+        ...left.variables,
+        ...right.variables.filter(
+          (variable) => !left.variables.some((each) => each.variable === variable.variable),
+        ),
+      ],
     },
     rules,
   );
@@ -340,13 +338,9 @@ export function shapeConditionsMapped(
  * A condition of `alternatives`, each kept once by key, in key order, with its key; one another
  * implies from the record alone adds no type beside it and goes: `A & B or A` is `A`.
  */
-function finished(
-  alternatives: readonly Conjunction[],
-  variables: readonly ConditionVariable[],
-  rules: TypeRules,
-): Condition {
+function finished(alternatives: readonly Conjunction[], rules: TypeRules): Condition {
   if (alternatives.length === 1 && alternatives[0] !== undefined) {
-    return withKey([alternatives[0]], variables);
+    return withKey([alternatives[0]]);
   }
   const byKey = new Map<string, Conjunction>();
   for (const alternative of alternatives) {
@@ -356,7 +350,10 @@ function finished(
     }
   }
   const implying = recordImplying(rules);
+  // An alternative finding variables binds them, which one absorbing it wouldn't: it stays.
   const implies = (first: Conjunction, second: Conjunction) =>
+    first.variables.length === 0 &&
+    second.variables.length === 0 &&
     conjunctionImplies(first, second, implying);
   // Of two alternatives implying each other, the one first by key stays: one key per meaning holds
   // but for traits one implies of another, as a supertrait (tracker Q182).
@@ -370,23 +367,16 @@ function finished(
   const kept = [...byKey]
     .filter((entry) => !absorbed(entry))
     .toSorted(([first], [second]) => (first < second ? -1 : 1));
-  return withKey(
-    kept.map(([, alternative]) => alternative),
-    variables,
-  );
+  return withKey(kept.map(([, alternative]) => alternative));
 }
 
-function withKey(
-  normal: readonly Conjunction[],
-  variables: readonly ConditionVariable[],
-): Condition {
+function withKey(normal: readonly Conjunction[]): Condition {
   let key: string | undefined;
   return {
     alternatives: normal,
-    variables,
     // Keyed once asked: most conditions are read, never compared.
     get key() {
-      key ??= conditionKey({ alternatives: normal, variables }, typeKeys.typeKey, true);
+      key ??= conditionKey({ alternatives: normal }, typeKeys.typeKey, true);
       return key;
     },
   };

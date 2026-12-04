@@ -13,6 +13,7 @@ import type { DeclaredStruct, ExternStructDeclaration } from './structs.ts';
 import type {
   AliasBody,
   EnumDeclaration,
+  ShapeDeclaration,
   TraitDeclaration,
   TypeAliasDeclaration,
   Variant,
@@ -46,6 +47,7 @@ type NameDeclaring =
   | ExternStructDeclaration
   | EnumDeclaration
   | TraitDeclaration
+  | ShapeDeclaration
   | TypeAliasDeclaration
   | TypeBinder
   | FunctionDeclaration

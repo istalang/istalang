@@ -4,6 +4,7 @@
 
 import type { Annotatable } from '../items.ts';
 import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
+import type { FieldsNode } from '../types/conditions.ts';
 import type { TypeNode } from '../types/index.ts';
 import type { FieldDeclaration } from '../types/structs.ts';
 import type { TypeMatch } from '../types/type-matches.ts';
@@ -35,6 +36,16 @@ export interface TraitDeclaration extends NodeOf<'TraitDeclaration'>, Annotatabl
   readonly members: readonly (TraitMember | Invalid)[];
 }
 
+/**
+ * `shape Priced { price: Float }` (proposal 22, Rule 1): the stored fields a struct must hold, a
+ * condition and never a type. Its fields are braces its site makes a shape.
+ */
+export interface ShapeDeclaration extends NodeOf<'ShapeDeclaration'>, Annotatable, Documented {
+  readonly name: Identifier;
+  readonly typeParameters: TypeParameters;
+  readonly fields: FieldsNode;
+}
+
 export interface TypeAliasDeclaration extends NodeOf<'TypeAliasDeclaration'>, Annotatable {
   readonly name: Identifier;
   readonly typeParameters: TypeParameters;
@@ -49,3 +60,10 @@ export type AliasBody = TypeNode | TypeMatch;
  * §5.2).
  */
 export type AliasDeclaration = TypeAliasDeclaration | AssociatedType;
+
+/** Whether `node` declares a condition, a trait or a shape, which no value has (proposal 22, Rule 1). */
+export function declaresCondition(node: {
+  readonly kind: string;
+}): node is TraitDeclaration | ShapeDeclaration {
+  return node.kind === 'TraitDeclaration' || node.kind === 'ShapeDeclaration';
+}

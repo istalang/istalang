@@ -27,15 +27,11 @@ export function sameConditionSpelled(first: Condition, second: Condition): boole
 }
 
 export function conditionKey(
-  { alternatives, variables }: Pick<Condition, 'alternatives' | 'variables'>,
+  { alternatives }: Pick<Condition, 'alternatives'>,
   key: TypeKey,
   sortTraits: boolean,
 ): string {
-  const ofVariables = variables.map(
-    (each) =>
-      `$${typeKeys.identityOf(each.variable)}:${conditionKey(each.condition, key, sortTraits)}`,
-  );
-  return `(${alternatives.map((each) => conjunctionKey(each, key, sortTraits)).join('|')})${ofVariables.join('')}`;
+  return `(${alternatives.map((each) => conjunctionKey(each, key, sortTraits)).join('|')})`;
 }
 
 export function conjunctionKey(
@@ -53,6 +49,10 @@ export function conjunctionKey(
     relation('exactly', conjunction.exactly),
     `[${(sortTraits ? traits.toSorted() : traits).join('&')}]`,
     shape === undefined ? '' : shapeKey(shape.entries, shape.others, key, sortTraits),
+    ...conjunction.variables.map(
+      (each) =>
+        `$${typeKeys.identityOf(each.variable)}:${conditionKey(each.condition, key, sortTraits)}`,
+    ),
   ].join('');
 }
 

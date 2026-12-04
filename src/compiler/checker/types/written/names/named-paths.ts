@@ -18,7 +18,7 @@ import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';
 
 /** A named type's path split: its name and what that denotes, and the associated types past it. */
-interface NamedPath {
+export interface NamedPath {
   /** The last part the binder resolved; undefined when the path names nothing (the banner). */
   readonly name: Identifier | undefined;
   readonly entity: Entity | undefined;

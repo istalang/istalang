@@ -36,7 +36,10 @@ function declaredBy(declaration: Declaration): readonly Declared[] {
     });
   }
   const parts = [
-    ...('fields' in declaration ? declaration.fields : []),
+    // A shape's entries are conditions, not declared fields.
+    ...(declaration.kind !== 'ShapeDeclaration' && 'fields' in declaration
+      ? declaration.fields
+      : []),
     ...('variants' in declaration ? declaration.variants : []),
     ...('members' in declaration ? declaration.members : []),
   ];

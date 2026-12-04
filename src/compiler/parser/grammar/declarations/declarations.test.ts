@@ -104,7 +104,7 @@ describe('type declarations', () => {
     ],
     [
       'struct Node<T is Sendable & Comparable = Int> { value: T }',
-      `(StructDeclaration Node [(TypeBinder _ T ${condition(part('extends', named('Sendable')), part('extends', named('Comparable')))} ${int})] [${declaredField('value', named('T'))}] [])`,
+      `(StructDeclaration Node [(TypeBinder _ T ${condition(part('is', named('Sendable')), part('is', named('Comparable')))} ${int})] [${declaredField('value', named('T'))}] [])`,
     ],
     [
       lines('enum Decision:', '    Approved(by: String)', '    Expired'),
@@ -212,7 +212,7 @@ describe('externs and functions', () => {
     ],
     [
       'extern sendable struct Queue<T is Sendable>',
-      `(ExternStructDeclaration sendable Queue [${typeBinder('T', condition(part('extends', named('Sendable'))))}] [] [])`,
+      `(ExternStructDeclaration sendable Queue [${typeBinder('T', condition(part('is', named('Sendable'))))}] [] [])`,
     ],
     [
       'extern shared struct Slot<T>',
@@ -371,5 +371,26 @@ describe('context constants (proposal 9)', () => {
     expect(reported('module', 'fn f():\n  ista const count = 0')).toEqual(
       reportedOnce(parserDiagnostics.declarationInBlock.code, 'ista const count = 0'),
     );
+  });
+});
+
+describe('conditions in the new spellings (proposal 22)', () => {
+  const point = named('Point');
+
+  it.each([
+    [
+      'shape Priced<T> { price: T, [_]: within Int }',
+      `(ShapeDeclaration Priced [${typeBinder('T')}] (Fields [${fieldEntry('price', named('T'))} (FieldEntry (OtherFields) ${condition(part('within', int))})]))`,
+    ],
+    [
+      'fn f<T: Point, U extends Point and Named>(t: T): t',
+      `(FunctionDeclaration _ f [${typeBinder('T', condition(part('_', point)))} ${typeBinder('U', condition(part('extends', point), part('_', named('Named'))))}] [(Parameter t _ ${named('T')} _)] _ (Block [(ExpressionStatement t)]))`,
+    ],
+    [
+      'fn f<T: None or extends Point>(t: T): t',
+      `(FunctionDeclaration _ f [${typeBinder('T', `(Condition [[${part('_', named('None'))}] [${part('extends', point)}]])`)}] [(Parameter t _ ${named('T')} _)] _ (Block [(ExpressionStatement t)]))`,
+    ],
+  ])('parses %s', (text, tree) => {
+    expect(dumpOf(parseAs('module', text))).toBe(moduleOf(tree));
   });
 });

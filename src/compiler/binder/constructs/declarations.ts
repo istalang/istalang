@@ -33,6 +33,7 @@ import type { Declaration } from '../../syntax/declarations/index.ts';
 import type { DeclaredStruct, ExternStructDeclaration } from '../../syntax/declarations/structs.ts';
 import type {
   EnumDeclaration,
+  ShapeDeclaration,
   TraitDeclaration,
   TypeAliasDeclaration,
   Variant,
@@ -228,6 +229,8 @@ const declarationHandlers: Handlers<LocalBinder, Declaration, [Scope], void> = {
   },
   TypeAliasDeclaration: (binder, node, scope) =>
     bindAliasBody(binder, node.type, typeParameterScope(binder, node, scope)),
+  ShapeDeclaration: (binder, node, scope) =>
+    binder.walk.type(binder, node.fields, typeParameterScope(binder, node, scope)),
   EnumDeclaration: bindEnum,
   TraitDeclaration: bindTrait,
   ImportDeclaration: holdsNoNames,
@@ -291,7 +294,12 @@ function bindTrait(binder: LocalBinder, node: TraitDeclaration, scope: Scope): v
  */
 function typeParameterScope(
   binder: LocalBinder,
-  node: DeclaredStruct | ExternStructDeclaration | TypeAliasDeclaration | EnumDeclaration,
+  node:
+    | DeclaredStruct
+    | ExternStructDeclaration
+    | TypeAliasDeclaration
+    | ShapeDeclaration
+    | EnumDeclaration,
   scope: Scope,
 ): Scope {
   const inner = Scope.nested(scope);

@@ -130,6 +130,7 @@ const symbolsOfDeclaration: SymbolsOf = {
   ContextConstantDeclaration: (declaration) => symbol(declaration.name, 'constant', declaration),
   EnumDeclaration: (declaration) =>
     symbol(declaration.name, 'enum', declaration, variantSymbols(declaration.variants)),
+  ShapeDeclaration: (declaration) => symbol(declaration.name, 'struct', declaration),
   TraitDeclaration: (declaration) =>
     symbol(
       declaration.name,

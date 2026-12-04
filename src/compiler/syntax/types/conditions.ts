@@ -4,11 +4,14 @@
  * stand for.
  *
  * - A condition is an `or` of `and`s of parts, each a relation and its operand; a part written with
- *   no relation is bare, and its site reads it. Today's spellings: a binder's `in U` is an `in`
- *   part, its `is A & B` an `extends` part each, and a field's or a case's type one bare part.
+ *   no relation is bare, and its site reads it. The old `is A & B` is an `is` part each, kept as its
+ *   own relation until the migration removes it, since braces after it list a struct constraint
+ *   whose bare entries are exact, unlike a shape's.
  * - Braces keep only whether `struct` was written. Whether they are a struct type or a shape is
- *   their site's to say, so it is derived (`fieldsKindOf`), never stored: one parse serves every
- *   site, and the rule deciding it has this one home. Its parent lookups are memoized by the tree.
+ *   their site's to say (proposal 22, decision 32), so it is derived (`fieldsKindOf`), never stored:
+ *   one parse serves every site, and the rule deciding it has this one home. A site assigns its
+ *   kind, nested braces inherit it, and `struct` switches to a struct type. Its parent lookups are
+ *   a few steps in the tree's memoized parent map.
  * - The peeks (`writtenMemberOf`, `writtenBounds`) serve only the readers a resolved condition
  *   can't: a field loop's key, resolved anew in each pass (constructs/loops/, `keyOwnerOfValue`,
  *   `memberParameterValue`); the form a declaration writes, whether `in` or `is`, which variance,
@@ -25,7 +28,7 @@ import type { TypeNode } from './index.ts';
 import type { MappedField } from './structs.ts';
 
 /** How a part relates its subject to its operand; a bare part has none written. */
-export type ConditionRelation = 'extends' | 'within' | 'in' | 'exactly';
+export type ConditionRelation = 'extends' | 'within' | 'in' | 'exactly' | 'is';
 
 /** `or` of `and`s of parts: what a subject must meet. */
 export interface ConditionNode extends NodeOf<'Condition'> {
@@ -65,21 +68,88 @@ type EntryField = Identifier | OtherFields;
 type FieldsKind = 'structType' | 'shape';
 
 /**
- * Whether `node` is a struct type or a shape in `tree`, by its site: `struct` braces are a shape as
- * an `extends` part's operand (after `is`) and as a type `match` case's pattern; braces anywhere
- * else are a struct type.
+ * What the site of braces assigns them: a struct type where a type stands, a shape where a
+ * condition does, or the old struct constraint's reading (`legacy`): `struct` braces a shape whose
+ * bare entries are exact, and other braces a struct type.
  */
+export type BracesSite = 'type' | 'condition' | 'legacy';
+
+/** Whether `node` is a struct type or a shape in `tree`, by its site (`bracesSiteOf`). */
 export function fieldsKindOf(tree: SyntaxTree, node: FieldsNode): FieldsKind {
-  const part = parentOf(tree, node);
-  if (!node.isStruct || part?.kind !== 'ConditionPart' || part.operand !== node) {
-    return 'structType';
+  const site = bracesSiteOf(tree, node);
+  if (site === 'legacy') {
+    return node.isStruct ? 'shape' : 'structType';
   }
-  if (part.relation === 'extends') {
-    return 'shape';
+  return site === 'condition' && !node.isStruct ? 'shape' : 'structType';
+}
+
+/**
+ * What the nearest site of `node` assigns it. A shape declaration's body, an `extends` operand and a
+ * bare part after a binder, an `infer` or a shape's entry are conditions; an `is` operand and a type
+ * `match` case's pattern read as before the migration; braces anywhere else, a type argument
+ * included until conditions stand there, are types.
+ */
+export function bracesSiteOf(tree: SyntaxTree, node: FieldsNode): BracesSite {
+  const holder = parentOf(tree, node);
+  if (holder?.kind === 'ShapeDeclaration') {
+    return 'condition';
   }
+  const operand = joinHolding(tree, node);
+  const part = parentOf(tree, operand);
+  if (part?.kind !== 'ConditionPart' || part.operand !== operand) {
+    return 'type';
+  }
+  return partSiteOf(tree, part);
+}
+
+/** The outermost `&`, `|` or parentheses holding `node` as a part, or `node` itself. */
+function joinHolding(tree: SyntaxTree, node: TypeNode): TypeNode {
+  const holder = parentOf(tree, node);
+  return holder?.kind === 'MeetType' ||
+    holder?.kind === 'UnionType' ||
+    holder?.kind === 'ParenthesizedType'
+    ? joinHolding(tree, holder)
+    : node;
+}
+
+/** What `part`'s relation and site assign braces standing in its operand. */
+function partSiteOf(tree: SyntaxTree, holder: ConditionPartNode): BracesSite {
+  switch (holder.relation) {
+    case 'is':
+      return 'legacy';
+    case 'extends':
+      return 'condition';
+    case undefined:
+      return bareSiteOf(tree, holder);
+    default:
+      return 'type';
+  }
+}
+
+/**
+ * What a bare part's site makes of it: a condition after a binder, an `infer` variable or a new
+ * shape's entry, read by what its operand names; the old reading, a case's top, exact; a type
+ * anywhere else, an entry's of a struct type or of the old struct constraint.
+ */
+export function bareSiteOf(tree: SyntaxTree, part: ConditionPartNode): BracesSite {
   const condition = parentOf(tree, part);
   const site = condition === undefined ? undefined : parentOf(tree, condition);
-  return site?.kind === 'TypeCase' && site.pattern === condition ? 'shape' : 'structType';
+  switch (site?.kind) {
+    case 'TypeBinder':
+      return 'condition';
+    case 'TypeCase':
+      return 'legacy';
+    case 'FieldEntry': {
+      const braces = parentOf(tree, site);
+      return braces?.kind === 'Fields' &&
+        fieldsKindOf(tree, braces) === 'shape' &&
+        bracesSiteOf(tree, braces) !== 'legacy'
+        ? 'condition'
+        : 'type';
+    }
+    default:
+      return 'type';
+  }
 }
 
 /**
@@ -101,7 +171,12 @@ export function writtenMemberOf(binder: TypeBinder): TypeNode | undefined {
   return partsOf(binder.condition).find((part) => part.relation === 'in')?.operand;
 }
 
-/** What `condition` writes after `is`, each operand as written; none for no `is`. */
+/** What `condition` writes after `is` or `extends`, each operand as written; none for neither. */
 export function writtenBounds(condition: ConditionNode | undefined): readonly TypeNode[] {
-  return partsOf(condition).flatMap((part) => (part.relation === 'extends' ? [part.operand] : []));
+  return partsOf(condition).flatMap((part) => (isBoundPart(part) ? [part.operand] : []));
+}
+
+/** Whether `part` is written after `is` or `extends`: its operand a bound, a trait or a shape. */
+export function isBoundPart(part: ConditionPartNode): boolean {
+  return part.relation === 'is' || part.relation === 'extends';
 }

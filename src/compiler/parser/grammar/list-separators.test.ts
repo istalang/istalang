@@ -87,7 +87,7 @@ describe('every list in §4 separates its items with ","', () => {
       'module' as const,
       'fn f<S is struct { title: String, [_] is Stringable }>(s: S): ()',
       moduleOf(
-        `(FunctionDeclaration _ f [${typeBinder('S', condition(part('extends', `(Fields isStruct [${fieldEntry('title', string)} (FieldEntry (OtherFields) ${condition(part('extends', named('Stringable')))})])`)))}] [(Parameter s _ ${named('S')} _)] _ (Block [(ExpressionStatement (Tuple []))]))`,
+        `(FunctionDeclaration _ f [${typeBinder('S', condition(part('is', `(Fields isStruct [${fieldEntry('title', string)} (FieldEntry (OtherFields) ${condition(part('is', named('Stringable')))})])`)))}] [(Parameter s _ ${named('S')} _)] _ (Block [(ExpressionStatement (Tuple []))]))`,
       ),
     ],
     [

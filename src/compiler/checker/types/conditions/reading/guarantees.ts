@@ -38,6 +38,7 @@ export function guaranteedBy(condition: Condition): Conjunction {
     traits: first.traits.filter((trait) =>
       others.every((each) => each.traits.some((other) => sameConstraint(other, trait))),
     ),
+    variables: [],
   };
 }
 
@@ -91,8 +92,8 @@ export function typesNamedBy(condition: Condition): readonly Type[] {
       ...[each.memberOf, each.within, each.exactly].filter((type) => type !== undefined),
       ...each.traits.flatMap((trait) => trait.arguments),
       ...(each.shape === undefined ? [] : typesNamedByShape(each.shape)),
+      ...each.variables.flatMap((variable) => typesNamedBy(variable.condition)),
     ]),
-    ...condition.variables.flatMap((each) => typesNamedBy(each.condition)),
   ];
 }
 
@@ -117,4 +118,4 @@ export function upperBoundOf(condition: Condition): Type | undefined {
   );
 }
 
-export const emptyConjunction: Conjunction = { traits: [] };
+export const emptyConjunction: Conjunction = { traits: [], variables: [] };

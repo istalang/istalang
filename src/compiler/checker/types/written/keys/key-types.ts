@@ -27,7 +27,7 @@ import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { FieldsNode } from '../../../../syntax/types/conditions.ts';
 import { writtenMemberOf } from '../../../../syntax/types/conditions.ts';
 import type { IndexedType, TypeNode } from '../../../../syntax/types/index.ts';
-import type { MappedField } from '../../../../syntax/types/structs.ts';
+import { type MappedField, structTypeFieldOf } from '../../../../syntax/types/structs.ts';
 import type { CheckedModule, CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { KeySource } from '../../../surface/fields/checked-keys.ts';
@@ -96,6 +96,9 @@ export function structWritten(
   for (const each of node.entries) {
     for (const annotation of each.annotations ?? []) {
       reportWritten(written, checkerDiagnostics.anonymousStructFieldAnnotation(annotation.span));
+    }
+    if (each.kind === 'FieldEntry' && structTypeFieldOf(each) === undefined) {
+      reportWritten(written, checkerDiagnostics.conditionEntryInStructType(each.span));
     }
   }
   const named = structTypeMembers(module, node, resolve);

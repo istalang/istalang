@@ -38,6 +38,7 @@ import type {
 } from './structs.ts';
 import type {
   EnumDeclaration,
+  ShapeDeclaration,
   TraitDeclaration,
   TypeAliasDeclaration,
   Variant,
@@ -88,6 +89,7 @@ export type Declaration =
   | ExternConstantDeclaration
   | EnumDeclaration
   | TraitDeclaration
+  | ShapeDeclaration
   | TypeAliasDeclaration
   | FunctionDeclaration
   | ConstantDeclaration

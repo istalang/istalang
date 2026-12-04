@@ -199,6 +199,7 @@ it("offers a module's item words once each, only those a printed head starts wit
     'struct',
     'enum',
     'trait',
+    'shape',
     'type',
     'extern',
     'shared',

@@ -104,6 +104,7 @@ const layoutStarts: LayoutStarts = {
   StructDeclaration: named,
   SharedStructDeclaration: named,
   ExternStructDeclaration: named,
+  ShapeDeclaration: named,
   EnumDeclaration: named,
   Variant: named,
   TraitDeclaration: named,

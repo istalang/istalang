@@ -15,7 +15,8 @@ import { type BinderSite, parseTypeBinder } from '../parts/types/conditions.ts';
 const typeParameter: BinderSite = {
   named: 'a type parameter',
   isParameter: true,
-  spelling: 'binder',
+  isKey: false,
+  takesColon: true,
 };
 
 /** `<…>` after a declaration's name, or none. */

@@ -17,6 +17,7 @@ import type { EntryTable } from '../../../../../foundation/structures/memo/entri
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
+import type { ShapeDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import { parentOf } from '../../../../syntax/tree/traversal.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type {
@@ -35,15 +36,19 @@ import {
 } from '../../../resolution/conformance/parameter-bounds.ts';
 import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
 import { conditionOf, shapeOf, unconstrained } from '../../../types/conditions/condition/index.ts';
-import { sameConditionSpelled } from '../../../types/conditions/condition/keys.ts';
+import { sameConditionSpelled, shapeKeyedBy } from '../../../types/conditions/condition/keys.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
 import { type KindBounding, withKindBounds } from '../../../types/traits/derived/kind-bounds.ts';
-import type { Condition, ConditionStage } from '../../../types/type/conditions/conditions.ts';
+import type {
+  Condition,
+  ConditionStage,
+  Shape,
+} from '../../../types/type/conditions/conditions.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import type { TypeRules } from '../../../types/type/type-rules.ts';
 import { impliedCondition } from './conditions/implied.ts';
-import { resolveBinderCondition } from './conditions/resolve.ts';
+import { resolveBinderCondition, resolveDeclaredShape } from './conditions/resolve.ts';
 import { failureDiagnostic, ReductionRequirements } from './reduction-requirements.ts';
 
 export class TypeParameters {
@@ -58,6 +63,8 @@ export class TypeParameters {
    * `next: Self.Child` does: a kind derived only through itself is `"simple"`, as where none is.
    */
   readonly #conditions: EntryTable<CheckerNote, TypeBinder, Condition>;
+  /** Each shape declaration's, by `resolveDeclaredShape`. */
+  readonly #shapes: EntryTable<CheckerNote, ShapeDeclaration, Shape>;
   /** Each check by `checkKey`, run with the note that asked for it. */
   readonly #checks: EntryTable<CheckerNote, string, void, ConstraintNote>;
   readonly #requirements: ReductionRequirements;
@@ -92,6 +99,23 @@ export class TypeParameters {
       equal: sameConditionSpelled,
       cyclic: { standIn: (binder) => this.#kinded(binder, this.#written.get(binder), 'simple') },
     });
+    this.#shapes = checker.entries.table({
+      name: 'declared shapes',
+      compute: (declaration: ShapeDeclaration) =>
+        resolveDeclaredShape(checker, checker.moduleOf(declaration), declaration),
+      equal: (first, second) =>
+        shapeKeyedBy(first, typeKeys.spelledKey) === shapeKeyedBy(second, typeKeys.spelledKey),
+      cyclic: {
+        standIn: () => shapeOf([], undefined, checker.typeRules),
+        reportMember: (declaration) => {
+          const { name } = declaration;
+          checker.report(
+            checker.moduleOf(declaration),
+            checkerDiagnostics.shapeCycle(name.span, name.text),
+          );
+        },
+      },
+    });
     this.#checks = checker.entries.table({
       name: 'constraint checks',
       compute: (_key, { module, check }) => this.#check(module, check),
@@ -106,6 +130,10 @@ export class TypeParameters {
 
   boundsConditionOf(binder: TypeBinder): Condition {
     return this.#bounds.get(binder);
+  }
+
+  declaredShapeOf(declaration: ShapeDeclaration): Shape {
+    return this.#shapes.get(declaration);
   }
 
   constrainLater(module: ModuleId, check: ConstraintCheck): void {
