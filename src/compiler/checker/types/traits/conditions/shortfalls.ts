@@ -2,7 +2,7 @@
  * What a type lacks to meet a condition (§8.1, proposal 22 Rule 2), as a `Shortfall` its asker
  * words (types/text/condition-text.ts `shortfallText`), and implication as the checker judges it
  * (`implyingAt`). Each judgment is pure; whether a type meets a trait and which goals are active on
- * the search stack is the caller's to say (`Meets`, resolution/conformance/conformance.ts), so these
+ * the search stack is the caller's to say (`Asking`, resolution/conformance/conformance.ts), so these
  * rules sit beneath conformance without a cycle.
  *
  * - One judge of a condition (`conditionShortfall`) serves every subject that is no type argument:
@@ -39,7 +39,7 @@ import { knownShapeOf } from './known.ts';
  * (resolution/conformance/conformance.ts), with the goals active on the search stack (`enter`) and
  * whether a search reached the depth bound (`reportEndless`).
  */
-export interface Meets {
+export interface Asking {
   (type: Type, constraint: TraitBound): boolean;
   /**
    * Runs `step`, what `type` lacks to meet `constraint` through its parts, with that goal marked
@@ -71,11 +71,11 @@ export function conditionShortfall(
   checker: CheckerContext,
   subject: Type,
   condition: Condition,
-  meets: Meets,
+  asking: Asking,
 ): Shortfall | undefined {
   const each: Shortfall[] = [];
   for (const alternative of condition.alternatives) {
-    const lacking = conjunctionShortfall(checker, subject, alternative, meets);
+    const lacking = conjunctionShortfall(checker, subject, alternative, asking);
     if (lacking === undefined) {
       return undefined;
     }
@@ -93,7 +93,7 @@ function conjunctionShortfall(
   checker: CheckerContext,
   subject: Type,
   { memberOf, exactly, within, traits, shape }: Conjunction,
-  meets: Meets,
+  asking: Asking,
 ): Shortfall | undefined {
   if (memberOf !== undefined && !isOneMember(memberOf, subject, checker.fitting)) {
     return { kind: 'notOneMember', union: memberOf };
@@ -105,11 +105,11 @@ function conjunctionShortfall(
   if (within !== undefined && !isWithin(subject, within, rules)) {
     return { kind: 'notWithin', within };
   }
-  const unmet = traits.find((trait) => !meets(subject, constraintOn(trait, subject, rules)));
+  const unmet = traits.find((trait) => !asking(subject, constraintOn(trait, subject, rules)));
   if (unmet !== undefined) {
     return { kind: 'unmetTrait', bound: unmet };
   }
-  return shape && structShortfall(checker, subject, shape, meets);
+  return shape && structShortfall(checker, subject, shape, asking);
 }
 
 /**
@@ -124,7 +124,7 @@ export function structShortfall(
   checker: CheckerContext,
   type: Type,
   shape: Shape,
-  meets: Meets,
+  asking: Asking,
 ): Shortfall | undefined {
   if (type.kind === 'error') {
     return undefined;
@@ -135,7 +135,7 @@ export function structShortfall(
     value: Type,
     condition: Condition,
   ): Shortfall | undefined => {
-    const lacks = conditionShortfall(checker, value, condition, meets);
+    const lacks = conditionShortfall(checker, value, condition, asking);
     return lacks === undefined ? undefined : { kind: 'entry', field, type: value, lacks };
   };
   const known = (
@@ -144,7 +144,7 @@ export function structShortfall(
     inEveryPart: boolean,
     entries?: () => readonly FieldMember[],
   ) =>
-    meets.enterShape(owner, shape, () =>
+    asking.enterShape(owner, shape, () =>
       checkEntries(shape, {
         field,
         entries: entries && (() => entries().map((member) => [member.name, member.type] as const)),
@@ -176,7 +176,7 @@ export function structShortfall(
     if (given === undefined) {
       return noStruct;
     }
-    const gap = shapeGap(given, shape, implyingAt(checker, meets));
+    const gap = shapeGap(given, shape, implyingAt(checker, asking));
     return gap && opaqueShortfall(type, target, gap);
   }
   const row = recordRowOfPart(checker, target);
@@ -200,12 +200,12 @@ function opaqueShortfall(subject: Type, owner: Type, gap: ShapeGap): Shortfall {
  * it is asked as it meets a condition (`conditionShortfall`), its traits by their witnesses as
  * `meets` says.
  */
-export function implyingAt(checker: CheckerContext, meets: Meets): Implying {
+export function implyingAt(checker: CheckerContext, asking: Asking): Implying {
   const rules = checker.typeRules;
   return {
     rules,
     exactMeets: (exactly, needed) =>
-      conditionShortfall(checker, exactly, conditionOf(conjunctionParts(needed), rules), meets) ===
+      conditionShortfall(checker, exactly, conditionOf(conjunctionParts(needed), rules), asking) ===
       undefined,
   };
 }

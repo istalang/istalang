@@ -11,16 +11,14 @@
  *   no error, or undecided while the subject isn't known.
  */
 
-import type { CheckerContext } from '../../../contexts/context.ts';
-import { searchSite } from '../../../contexts/use-site.ts';
+import type { CheckerContext } from '../../../../contexts/context.ts';
 import {
   conditionOf,
   conjunctionParts,
   substituteCondition,
-} from '../../../types/conditions/condition/index.ts';
-import { UnfoldingPairs } from '../../../types/identity/unfolding-pairs.ts';
-import { awaitsInstantiation } from '../../../types/parts/knowing.ts';
-import { conditionShortfall } from '../../../types/traits/conditions/shortfalls.ts';
+} from '../../../conditions/condition/index.ts';
+import { UnfoldingPairs } from '../../../identity/unfolding-pairs.ts';
+import { awaitsInstantiation } from '../../../parts/knowing.ts';
 import {
   type Answer,
   everyAsked,
@@ -31,10 +29,10 @@ import {
   pendingAnswer,
   type YesAnswer,
   yesAnswer,
-} from '../../../types/type/answers.ts';
-import type { Condition, ConditionVariable, Conjunction } from '../../../types/type/conditions.ts';
-import type { OpenKey, Type } from '../../../types/type/index.ts';
-import { silentMeets } from '../../conformance/conformance.ts';
+} from '../../../type/answers.ts';
+import type { Condition, ConditionVariable, Conjunction } from '../../../type/conditions.ts';
+import type { OpenKey, Type } from '../../../type/index.ts';
+import { type Asking, conditionShortfall } from '../shortfalls.ts';
 import { type Matching, tried } from './matching.ts';
 import { relatesExactly } from './relations.ts';
 import { meetsShape } from './shapes.ts';
@@ -43,12 +41,17 @@ import { meetsShape } from './shapes.ts';
 export type Met = (YesAnswer & { readonly bound: ReadonlyMap<OpenKey, Type> }) | NoAnswer | NotYet;
 
 /** Whether `subject` meets `condition`, reporting nothing, with its variables bound (the banner). */
-export function meets(checker: CheckerContext, subject: Type, condition: Condition): Met {
+export function meets(
+  checker: CheckerContext,
+  subject: Type,
+  condition: Condition,
+  asking: Asking,
+): Met {
   const matching: Matching = {
     checker,
     variables: new Set(condition.variables.map(({ variable }) => variable)),
     bound: new Map(),
-    meets: silentMeets(searchSite(checker)),
+    asking,
     unfolding: new UnfoldingPairs(),
   };
   const { answer } = firstHolding(condition.alternatives, (alternative) =>
@@ -89,7 +92,7 @@ function meetsOwnCondition(matching: Matching, { variable, condition }: Conditio
 
 /** Whether `subject` meets `condition`, which binds nothing: undecided while it isn't known. */
 function judged(matching: Matching, subject: Type, condition: Condition): Answer {
-  if (conditionShortfall(matching.checker, subject, condition, matching.meets) === undefined) {
+  if (conditionShortfall(matching.checker, subject, condition, matching.asking) === undefined) {
     return yesAnswer;
   }
   return awaitsInstantiation(subject) ? pendingAnswer : noAnswer;

@@ -25,7 +25,7 @@ import type { ResolvedCall, Witness } from '../../../surface/calls/resolved-call
 import { shapeKeyedBy } from '../../../types/conditions/condition/keys.ts';
 import type { TypeKeys } from '../../../types/identity/type-keys.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import type { Meets } from '../../../types/traits/conditions/shortfalls.ts';
+import type { Asking } from '../../../types/traits/conditions/shortfalls.ts';
 import type { Shape, Shortfall } from '../../../types/type/conditions.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 
@@ -298,14 +298,14 @@ export function endlessAt(
 }
 
 /**
- * Builds the `Meets` helper for `site` and `search` from `check`, which runs a deeper trait search
+ * Builds the `Asking` helper for `site` and `search` from `check`, which runs a deeper trait search
  * and returns its outcome.
  */
-export function meetsWith(
+export function askingWith(
   site: UseSite,
   search: Search,
   check: (type: Type, constraint: TraitBound) => readonly Witness[] | Failure,
-): Meets {
+): Asking {
   const { typeKeys: keys } = site.checker;
   const judge = (type: Type, constraint: TraitBound): boolean => {
     const outcome = check(type, constraint);

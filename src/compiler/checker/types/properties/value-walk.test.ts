@@ -12,7 +12,7 @@ import { checkedApart, parameterTypesOf, reported } from '../../check.test-kit.t
 import type { Checker } from '../../check.ts';
 import { searchSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { meets } from '../../resolution/conformance/witnesses/root-goals.ts';
+import { meetsTraitAt } from '../../resolution/conformance/witnesses/root-goals.ts';
 import { jsonTraits } from '../../surface/declared/json-form.ts';
 import type { ProgramChecker } from '../../wiring/program/program-checker.ts';
 import { typeText } from '../text/type-text.ts';
@@ -54,7 +54,7 @@ const properties: Readonly<Record<string, (checker: ProgramChecker, type: Type) 
     Object.entries(jsonTraits).map(([direction, trait]) => [
       direction,
       (checker: ProgramChecker, type: Type) =>
-        String(meets(searchSite(checker), type, wellKnownConstraint(checker, trait))),
+        String(meetsTraitAt(searchSite(checker), type, wellKnownConstraint(checker, trait))),
     ]),
   ),
 };

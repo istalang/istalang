@@ -18,7 +18,7 @@ import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { hostSite, useSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { meets } from '../../resolution/conformance/witnesses/root-goals.ts';
+import { meetsTraitAt } from '../../resolution/conformance/witnesses/root-goals.ts';
 import { isHostExtern } from '../../surface/declared/host-externs.ts';
 import { type JsonDirection, jsonTraits } from '../../surface/declared/json-form.ts';
 import { typeText } from '../../types/text/type-text.ts';
@@ -68,5 +68,5 @@ export function crossesToHost(
   direction: JsonDirection,
 ): boolean {
   const site = hostSite(useSite(checker, module, at.span));
-  return meets(site, type, wellKnownConstraint(checker, jsonTraits[direction]));
+  return meetsTraitAt(site, type, wellKnownConstraint(checker, jsonTraits[direction]));
 }

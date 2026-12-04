@@ -23,7 +23,7 @@
  * - Struct-constraint field checks (shortfalls/index.ts), union-member checks (`throughMembers`)
  *   and a derived codec's parts are coinductive on the active search stack for concrete types: a
  *   `(struct, struct constraint)`, `(union, constraint)` or `(type, codec trait)` goal already
- *   active counts as met (`silentMeets`). A search judges each goal once (witness-outcomes.ts
+ *   active counts as met (`silentAsking`). A search judges each goal once (witness-outcomes.ts
  *   `SearchGoals`), finding a failure again where its site reports.
  * - A witness's candidates are chosen as a call chooses them, their bounds judged by the search
  *   (`candidateBoundGoals`): a level deeper, as their instantiation asks them, and a trait goal
@@ -65,7 +65,7 @@ import type { Settling } from '../../types/inference/settling/settle.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { type Substitution, substitute, traitAsAny } from '../../types/parts/substitution.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';
-import type { Meets } from '../../types/traits/conditions/shortfalls.ts';
+import type { Asking } from '../../types/traits/conditions/shortfalls.ts';
 import { constraintSubstitution, type Requirement } from '../../types/traits/constraints/index.ts';
 import { outerLayoutOf } from '../../types/type/computed-types.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -81,7 +81,7 @@ import { boundWitnesses, parameterBounds } from './parameter-bounds.ts';
 import { admitting } from './settling/admits.ts';
 import { kindsSettledAt } from './settling/kind-settling.ts';
 import { associatedShortfall } from './shortfalls/associated-types.ts';
-import { meetsShape } from './shortfalls/index.ts';
+import { shapeMetAt } from './shortfalls/index.ts';
 import { type MembersMeeting, membersRequirementFor, membersShortfall } from './union-traits.ts';
 import {
   chooseFieldGetter,
@@ -101,13 +101,13 @@ import {
 } from './witnesses/meetings.ts';
 import { type ArgumentGoals, rootGoalsAt } from './witnesses/root-goals.ts';
 import {
+  askingWith,
   boundReached,
   deeper,
   endlessAt,
   type Failure,
   isFailure,
   maximumDepth,
-  meetsWith,
   type Search,
   startSearch,
   type WitnessOutcome,
@@ -161,7 +161,7 @@ function searchGoalsAt(site: UseSite, search: Search): ArgumentGoals {
       const meeting = { site, type, constraint };
       return search.goals.witnessesReported(meetingKey(meeting), () => conform(meeting, search));
     },
-    structMet: (type, shape) => meetsShape(site, type, shape, silentMeets(site, search)),
+    structMet: (type, shape) => shapeMetAt(site, type, shape, silentAsking(site, search)),
     unmet: () => (search.endless === undefined ? 'failed' : 'endless'),
   };
 }
@@ -202,7 +202,7 @@ export function settlingAt(
   search: Search = startSearch(),
 ): Settling {
   const { typeParameters } = signature;
-  const admits = admitting(site.checker, silentMeets(site, search));
+  const admits = admitting(site.checker, silentAsking(site, search));
   return kindsSettledAt(site, signature, settlingOf(site.checker, typeParameters, admits));
 }
 
@@ -214,7 +214,7 @@ export const rootSearches: RootGoals = {
     const witnesses = search.goals.witnesses(meetingKey(meeting), () => conform(meeting, search));
     return isFailure(witnesses) ? undefined : witnesses;
   },
-  structMet: (site, { type, shape }) => meetsShape(site, type, shape, silentMeets(site)),
+  structMet: (site, { type, shape }) => shapeMetAt(site, type, shape, silentAsking(site)),
 };
 
 /**
@@ -247,7 +247,7 @@ export function conform(
     derivation?.lacking(site, type, constraint) ??
     (meeting.onValues === true
       ? undefined
-      : associatedShortfall(checker, type, constraint, silentMeets(site, search)));
+      : associatedShortfall(checker, type, constraint, silentAsking(site, search)));
   if (missing !== undefined) {
     return search.endless === undefined
       ? lacks(meeting, missing)
@@ -264,11 +264,11 @@ export function conform(
 }
 
 /**
- * How a search judges traits and active goals (`Meets`, shortfalls/index.ts) without reporting
+ * How a search judges traits and active goals (`Asking`, shortfalls/index.ts) without reporting
  * unmet ones.
  */
-export function silentMeets(site: UseSite, search: Search = startSearch()): Meets {
-  return meetsWithin(site, search, deeper(search));
+export function silentAsking(site: UseSite, search: Search = startSearch()): Asking {
+  return askingWithin(site, search, deeper(search));
 }
 
 /** How a witness's candidates' bounds are judged within `search`, reporting nothing (the banner). */
@@ -281,14 +281,14 @@ function candidateBoundGoals(site: UseSite, search: Search): ArgumentGoals {
       const find = () => conform(meeting, deeper(search));
       return search.goals.witnessesUnlessRunning(meetingKey(meeting), find);
     },
-    structMet: (type, shape) => meetsShape(quiet, type, shape, silentMeets(site, search)),
+    structMet: (type, shape) => shapeMetAt(quiet, type, shape, silentAsking(site, search)),
     unmet: () => 'failed',
   };
 }
 
-/** `silentMeets`, each trait searched in `within`, `search` or a level deeper. */
-function meetsWithin(site: UseSite, search: Search, within: Search): Meets {
-  return meetsWith(site, search, (type, constraint) => {
+/** `silentAsking`, each trait searched in `within`, `search` or a level deeper. */
+function askingWithin(site: UseSite, search: Search, within: Search): Asking {
+  return askingWith(site, search, (type, constraint) => {
     const meeting = { site: silent(site), type, constraint };
     return search.goals.witnesses(meetingKey(meeting), () => conform(meeting, within));
   });
@@ -316,7 +316,7 @@ function undeclaredWitness(
     }
     // A derived codec's parts are judged within the search at its own depth: each is smaller than
     // the type or reached again, where the codec, decided coinductively, ends the search.
-    const derived = derivation?.derive?.(site, type, meetsWithin(site, search, search));
+    const derived = derivation?.derive?.(site, type, askingWithin(site, search, search));
     if (derived?.kind === 'derived') {
       // An instantiation may reduce the type to one meeting the trait otherwise (`T - None` at
       // `T = Int`), so the witness is chosen then.
@@ -339,7 +339,7 @@ function throughMembers(
   search: Search,
 ): ResolvedCall | Failure {
   const { site, constraint } = meeting;
-  const memberMeets = silentMeets(site, search);
+  const memberMeets = silentAsking(site, search);
   const shortfall = memberMeets.enter(members.union, constraint, () =>
     membersShortfall(site.checker, members, memberMeets),
   );

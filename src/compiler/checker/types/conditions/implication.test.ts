@@ -23,7 +23,7 @@ import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { parameterTypesOf } from '../../check.test-kit.ts';
 import { searchSite } from '../../contexts/use-site.ts';
-import { silentMeets } from '../../resolution/conformance/conformance.ts';
+import { silentAsking } from '../../resolution/conformance/conformance.ts';
 import { ProgramChecker } from '../../wiring/program/program-checker.ts';
 import { unionOf } from '../algebra/index.ts';
 import { type Substitution, substitute, substituteConstraint } from '../parts/substitution.ts';
@@ -56,7 +56,7 @@ const program = stdProgramOf({
 });
 const checker = new ProgramChecker(program);
 const rules = checker.typeRules;
-const meets = silentMeets(searchSite(checker));
+const meets = silentAsking(searchSite(checker));
 const implying = implyingAt(checker, meets);
 const byRecord = recordImplying(rules);
 

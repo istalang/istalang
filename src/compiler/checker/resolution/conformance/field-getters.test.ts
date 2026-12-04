@@ -108,7 +108,7 @@ describe('a getter meets a field a trait requires (§8.2)', () => {
   it('never meets a struct constraint, which stored fields alone meet', () => {
     const declarations = 'fn stored<T is struct { size: Int }>(x: T) -> Int: x.size';
     expect(reportedBeside(declarations, '_ = stored(Box{items: []})').codes).toEqual([
-      checkerDiagnostics.unmetStructConstraint.code,
+      checkerDiagnostics.unmetCondition.code,
     ]);
     expect(reportedBeside(declarations, '_ = stored(Stored{size: 1})').codes).toEqual([]);
   });

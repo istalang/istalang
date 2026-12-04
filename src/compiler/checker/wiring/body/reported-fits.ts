@@ -13,7 +13,7 @@ import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { bodySite, type UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { explainedCaptures } from '../../resolution/applying/captured-sends.ts';
-import { meets } from '../../resolution/conformance/witnesses/root-goals.ts';
+import { meetsTraitAt } from '../../resolution/conformance/witnesses/root-goals.ts';
 import type { RecordedFit, ValueSite } from '../../surface/body/checked-fit.ts';
 import { isValueExpression } from '../../surface/body/checked-fit.ts';
 import { matchConversion, misfitOf, producedAgainst } from '../../types/fitting/fit/index.ts';
@@ -95,7 +95,7 @@ function reportUnmet(site: UseSite, found: Type, target: AnyType): boolean {
         );
         return true;
       default:
-        return found.kind !== 'any' && !meets(site, found, own);
+        return found.kind !== 'any' && !meetsTraitAt(site, found, own);
     }
   });
 }

@@ -26,7 +26,7 @@ import {
   type JsonDirection,
   jsonTraits,
 } from '../../../surface/declared/json-form.ts';
-import type { Meets } from '../../../types/traits/conditions/shortfalls.ts';
+import type { Asking } from '../../../types/traits/conditions/shortfalls.ts';
 import { lackedKind } from '../../../types/traits/derived/data-kind.ts';
 import { letsCapture, sendabilityOfValues } from '../../../types/traits/derived/sendability.ts';
 import { inertSend, sendableSend } from '../../../types/type/functions/function-qualifiers.ts';
@@ -46,7 +46,7 @@ export interface Derivation {
    * lacks to have one, its parts judged by `meets` within the search asking; absent for a trait
    * requiring no function.
    */
-  readonly derive?: (site: UseSite, type: Type, meets: Meets) => DerivedCodec;
+  readonly derive?: (site: UseSite, type: Type, asking: Asking) => DerivedCodec;
 }
 
 /** What `type` lacks to be sendable; undefined when it is. */
@@ -78,7 +78,7 @@ function sendabilityAt(site: UseSite, type: Type): ValueSendability {
 function codecDerivation(direction: JsonDirection): Derivation {
   return {
     lacking: (site, type) => (site.toHost ? undefined : unsendable(site, type)),
-    derive: (site, type, meets) => site.checker.json.derivedOf(type, direction, meets),
+    derive: (site, type, asking) => site.checker.json.derivedOf(type, direction, asking),
   };
 }
 

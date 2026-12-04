@@ -175,7 +175,7 @@ describe('a getter is never stored', () => {
       'fn titled<T is HasFull>(t: T) -> String: t.full',
     ].join('\n');
     expect(reportedIn(declarations, `_ = named(${ada})\n_ = titled(${ada})`).codes).toEqual([
-      checkerDiagnostics.unmetStructConstraint.code,
+      checkerDiagnostics.unmetCondition.code,
     ]);
   });
 

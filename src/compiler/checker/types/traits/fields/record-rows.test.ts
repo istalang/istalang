@@ -143,7 +143,7 @@ describe('an open record row', () => {
 function shortfall(...lines: readonly string[]): string | undefined {
   const program = stdProgramOf({ 'main.ista': [...lines, 'fn main() -> Int: 0'].join('\n') });
   return diagnosedAt(program, 'main.ista').diagnostics.find(
-    (each) => each.code === checkerDiagnostics.unmetStructConstraint.code,
+    (each) => each.code === checkerDiagnostics.unmetCondition.code,
   )?.message;
 }
 
