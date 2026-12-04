@@ -24,7 +24,7 @@
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import { memberUnionOf, upperBoundOf } from '../../conditions/reading/guarantees.ts';
+import { typeBoundOf, upperBoundOf } from '../../conditions/reading/guarantees.ts';
 import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { typeKeys } from '../../identity/type-keys.ts';
 import {
@@ -190,10 +190,7 @@ class EmptinessQuestion implements Question {
       );
     const bounds = pos.filter(isOpen).map((atom) => this.#boundOf(atom, traitsDecide));
     const answer = bounds.some((bound) => bound !== undefined)
-      ? this.#decided(
-          [...concretePos, ...bounds.filter((bound) => bound !== undefined)],
-          concreteNeg,
-        )
+      ? this.#decided([...concretePos, ...bounds.filter((bound) => bound !== undefined)], neg)
       : this.#concreteEmpty(concretePos, concreteNeg);
     const unknown = [...pos, ...neg].some((atom) => atom.kind === 'variable');
     // Kept open: a no over a variable not found yet waits for it.
@@ -224,7 +221,7 @@ class EmptinessQuestion implements Question {
     const { rules } = this;
     if (atom.kind === 'parameter') {
       const known = rules.knownBoundsOf(atom);
-      return traits ? upperBoundOf(known) : memberUnionOf(known);
+      return traits ? upperBoundOf(known) : typeBoundOf(known);
     }
     return isComputed(atom) ? rules.boundOf(atom) : undefined;
   }

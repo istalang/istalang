@@ -237,13 +237,14 @@ function uninhabitedFit(found: Type, rules: Matching): Fit | undefined {
 }
 
 /**
- * How a value whose layout an instantiation decides fits (`layoutDecided`): where its type is
- * below `expected`, as each instantiation's two types fit (`undecided`). `T - None` is an `Int`
- * at `T = Int?`, going into `T` as its member, and `T & any(Stringable)` an `Int` at `T = Int`,
- * converted into `any(Stringable)`.
+ * How a value whose layout an instantiation decides fits (`layoutDecided`), or a type parameter's
+ * where its own type doesn't take it: where its type is below `expected`, as each instantiation's
+ * two types fit (`undecided`). `T - None` is an `Int` at `T = Int?`, going into `T` as its member,
+ * `T & any(Stringable)` an `Int` at `T = Int`, converted into `any(Stringable)`, and a `T` within
+ * `Int?` an `Int` going into `Int?` as its member, or the very `Int?` (Rule 3).
  */
 function undecidedFit(found: Type, expected: Type, rules: Matching): Fit | undefined {
-  return !layoutDecided(found) && isValueOf(found, expected, rules)
+  return (!layoutDecided(found) || found.kind === 'parameter') && isValueOf(found, expected, rules)
     ? { conversion: { kind: 'undecided' } }
     : undefined;
 }
