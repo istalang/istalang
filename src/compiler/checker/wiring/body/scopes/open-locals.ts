@@ -15,7 +15,9 @@
  * - What is checked against a type holding them waits for them to settle (`whenSettled`), and a
  *   place one is read into outside any scope bounds it as an argument would (`bound`).
  * - A choice made now (Rule 2) settles what it reads first (`settleNow`): a member of a value whose
- *   type one is, or the overload an argument of one chooses, by the uses so far, as settling would;
+ *   type one is, or the overload an argument of one chooses, by the uses so far, as settling would,
+ *   a `let` of an entry's opaque type as the entry's bound, since a choice reads it so only where
+ *   a loop's later assignment may widen it (decision 27);
  *   one nothing decides yet is the error 5300 asks the type to be written for, at its literal. What
  *   it settles stays settled, the choice found or not, fixed at the choice's node, so a later use
  *   disagreeing is reported naming the choice (decisions.md).
@@ -74,6 +76,8 @@ export class OpenLocals {
   readonly #settlings = new Map<OpenKey, Settling>();
   /** What flows out of the body, where a variable no use bounds is left undecided. */
   readonly #escaping: Type[] = [];
+  /** What a choice made now reads a variable as before its uses decide it, where it was told. */
+  readonly #readByChoices = new Map<OpenKey, Type>();
   /** What waits for the variables to settle. */
   readonly #waiting: ((solved: (type: Type) => Type) => void)[] = [];
 
@@ -103,11 +107,17 @@ export class OpenLocals {
     return openKeysIn(type).some((key) => this.#settlings.has(key));
   }
 
-  /** Holds `variables` of `inference` open, a literal's whose declaration left them to its uses. */
-  open(inference: Inference, variables: readonly OpenKey[]): void {
+  /**
+   * Holds `variables` of `inference` open, a literal's whose declaration left them to its uses;
+   * a choice made now reading one before they decide it reads it as `readByChoices`, if given.
+   */
+  open(inference: Inference, variables: readonly OpenKey[], readByChoices?: Type): void {
     inference.handBackTo(this.#root, new Set(variables));
     for (const variable of variables) {
       this.#settlings.set(variable, settlesFreely);
+      if (readByChoices !== undefined) {
+        this.#readByChoices.set(variable, readByChoices);
+      }
     }
   }
 
@@ -142,6 +152,13 @@ export class OpenLocals {
    * as the error type from here on.
    */
   settleNow(type: Type, site: NodeOf<string>): Type {
+    for (const variable of openKeysIn(type)) {
+      const read = this.#readByChoices.get(variable);
+      if (read !== undefined) {
+        this.#readByChoices.delete(variable);
+        this.#root.match(openKeyType(variable), read, site);
+      }
+    }
     this.#root.fixIn(type, (variable) => this.#settlings.get(variable) ?? settlesFreely, site);
     for (const variable of openKeysIn(this.#root.fixedIn(type))) {
       if (this.#settlings.has(variable)) {
