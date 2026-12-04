@@ -29,7 +29,6 @@ import type { Witness } from '../../surface/calls/resolved-call.ts';
 import { anyOf } from '../../types/algebra/index.ts';
 import { equivalent } from '../../types/algebra/questions.ts';
 import { constraintOn, substitute, traitAsAny } from '../../types/parts/substitution.ts';
-import { typeText } from '../../types/text/type-text.ts';
 import {
   constraintSubstitution,
   type Requirement,
@@ -37,6 +36,7 @@ import {
 } from '../../types/traits/constraints/index.ts';
 import { objectUnsafety } from '../../types/traits/object-safety.ts';
 import { mustHold } from '../../types/type/answers.ts';
+import type { TraitLack } from '../../types/type/conditions.ts';
 import type { AnyType, ParameterKey, TraitBound, Type, UnionType } from '../../types/type/index.ts';
 import { parameterType } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
@@ -65,28 +65,26 @@ export function traitMetBy(through: AnyType, type: Type, rules: TypeRules): Trai
 
 /**
  * Why `union` can't meet `through`'s trait through its members, needing `declaration` declared
- * for it whole instead, in words a diagnostic finishes ("it needs …"): the trait can't follow `any`
- * (§8.3), or a member doesn't meet it, as `memberMeets` says; undefined when it can.
+ * for it whole instead: the trait can't follow `any` (§8.3), or a member doesn't meet it, as
+ * `memberMeets` says; undefined when it can.
  */
 export function membersShortfall(
   checker: CheckerContext,
   { union, through, declaration }: MembersMeeting,
   memberMeets: (member: Type, constraint: TraitBound) => readonly Witness[] | undefined,
-): string | undefined {
+): TraitLack | undefined {
   const [written] = through.constraints;
   if (written === undefined) {
     return unreachable('A trait called through members is one constraint.');
   }
-  const trait = written.trait.name.text;
   const unsafety = objectUnsafety(checker, written);
   if (unsafety !== undefined) {
-    const name = declaration.name.text;
-    return `'${name}' declared for it, as ${trait} can't be met through its members: ${unsafety}`;
+    return { kind: 'notThroughMembers', name: declaration.name.text, bound: written, unsafety };
   }
   const unmet = union.members.find(
     (member) => memberMeets(member, traitMetBy(through, member, checker.typeRules)) === undefined,
   );
-  return unmet === undefined ? undefined : `its member ${typeText(unmet)} to satisfy ${trait} too`;
+  return unmet === undefined ? undefined : { kind: 'memberUnmet', member: unmet, bound: written };
 }
 
 /**

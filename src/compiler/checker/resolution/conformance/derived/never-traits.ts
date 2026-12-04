@@ -39,7 +39,7 @@ export function neverWitness(
   const { site, type, constraint } = meeting;
   const substitution = constraintSubstitution(constraint, type);
   return runsWithoutValue(site.checker, required, substitution)
-    ? lacks(meeting, `'${required.name.text}' declared for it, as it runs with no value`)
+    ? lacks(meeting, { kind: 'neverRunsIt', name: required.name.text })
     : throughMembers();
 }
 

@@ -38,18 +38,12 @@ export interface GoalAsking {
   /** The witnesses of `type` meeting the trait `constraint` names; undefined where it doesn't. */
   readonly trait: (type: Type, constraint: TraitBound) => readonly Witness[] | undefined;
   /**
-   * Runs `step`, what `type` lacks to meet `constraint` through its parts, with that goal marked
-   * active; nothing lacking when it is reached again while still active.
+   * Runs `step`, what `type` lacks to meet `goal`, a trait or a shape, through its parts, with that
+   * goal marked active; nothing lacking when it is reached again while still active.
    */
   readonly enter: (
     type: Type,
-    constraint: TraitBound,
-    step: () => string | undefined,
-  ) => string | undefined;
-  /** `enter` for what `type` lacks to meet `shape`. */
-  readonly enterShape: (
-    type: Type,
-    shape: Shape,
+    goal: TraitBound | Shape,
     step: () => Shortfall | undefined,
   ) => Shortfall | undefined;
   /** Whether a trait search reached the depth bound (5114), reporting it at the root use site when so. */

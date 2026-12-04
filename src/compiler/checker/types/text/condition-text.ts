@@ -83,7 +83,7 @@ const shortfallTexts: Handlers<ShortfallWording, Shortfall, [subject: Type], str
   notOneMember: (_, { union }) => `isn't one member of ${typeText(union)}`,
   notExactly: (_, { exactly }) => `isn't ${typeText(exactly)}`,
   notWithin: (_, { within }) => `isn't within ${typeText(within)}`,
-  unmetTrait: (_, { bound }) => `doesn't meet ${bound.trait.name.text}`,
+  unmetTrait: (_, { bound }) => `doesn't meet ${traitName(bound)}`,
   noAlternative: (wording, { each }, subject) =>
     each.length === 0
       ? 'a condition no type meets'
@@ -104,7 +104,54 @@ const shortfallTexts: Handlers<ShortfallWording, Shortfall, [subject: Type], str
       ? `${fieldText(field, type)} ${clause}`
       : `in ${fieldText(field, type)}, ${clause}`;
   },
+  // A trait's lacks finish "it needs …".
+  noFunction: (_, { name, bound }) => `'${name}' as ${traitName(bound)} declares it`,
+  manyFunctions: (_, { name, bound }) => `a single '${name}' as ${traitName(bound)} declares it`,
+  wrongResult: (_, { name, wanted, given }) =>
+    `'${name}' giving ${typeText(wanted)}, where the one declared gives ${typeText(given)}`,
+  noGetter: (_, { name, type }) => `a field '${name}: ${typeText(type)}'`,
+  neverRunsIt: (_, { name }) => `'${name}' declared for it, as it runs with no value`,
+  unsendable: () => 'every value inside it to be sendable',
+  uninert: () => 'every value inside it to reach no disposable',
+  kindNotAmong: (_, { wanted, held }) =>
+    `a kind among ${typeText(wanted)}, not ${held.map(typeText).join(' | ')}`,
+  noAssociated: (_, { name, union }) =>
+    union
+      ? `an associated type '${name}', which a union never has, each member having its own`
+      : `an associated type '${name}'`,
+  associated: (_, { name, type, condition, lacks, defaultKind }) => {
+    const owned = `its associated type '${name}' (${typeText(type)}) to be`;
+    if (lacks.kind === 'notOneMember') {
+      return `${owned} one member of ${typeText(lacks.union)}`;
+    }
+    const needed = `${owned} ${conditionText(condition, () => false)}`;
+    // The kind bound is most often one nobody wrote (§8.2), so the way to widen it is named.
+    return defaultKind
+      ? `${needed}; an associated type holds only simple data unless its bound allows more, as 'DataKind<"live" | "simple">' does`
+      : needed;
+  },
+  memberUnmet: (_, { member, bound }) =>
+    `its member ${typeText(member)} to satisfy ${traitName(bound)} too`,
+  notThroughMembers: (_, { name, bound, unsafety }) =>
+    `'${name}' declared for it, as ${traitName(bound)} can't be met through its members: ${unsafety}`,
+  partUnmet: (_, { part, bound }) => `its ${part} to be ${traitName(bound)}`,
+  noJsonForm: (_, { of }) => `a JSON form, ${noJsonFormBecause[of]}`,
+  tagTaken: (_, { tag, field }) =>
+    `no field named '${tag}' in JSON, which names the variant, as '${field}' has`,
 };
+
+/** Why a type of each kind has no JSON form, after "a JSON form, ". */
+const noJsonFormBecause = {
+  function: 'which no function has',
+  any: "which no 'any' type has",
+  union: 'which a union has only as an optional or as literals',
+  handle: 'which no handle has: it stays in its instance',
+  host: 'which a host handle has only when a `dispose` makes it a resource',
+} as const;
+
+function traitName(bound: TraitBound): string {
+  return bound.trait.name.text;
+}
 
 /** The shortfalls whose clause is said of their subject, unnamed, rather than naming a struct. */
 const saidOfSubject: ReadonlySet<Shortfall['kind']> = new Set([

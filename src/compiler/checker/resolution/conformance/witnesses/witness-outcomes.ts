@@ -91,13 +91,12 @@ export function boundReached(search: Search): WitnessOutcome {
 }
 
 /**
- * What a goal found: a trait's witnesses, what a type lacks for a trait it meets through its parts
- * (a union's members, a derived codec's fields), or what it lacks for a shape.
+ * What a goal found: a trait's witnesses, or what a type lacks for a goal met through its parts (a
+ * trait through a union's members or a derived codec's fields, a shape through its fields).
  */
 type Answer =
   | { readonly kind: 'witnesses'; readonly witnesses: readonly Witness[] | Failure }
-  | { readonly kind: 'traitLack'; readonly lack: string | undefined }
-  | { readonly kind: 'shapeLack'; readonly lack: Shortfall | undefined };
+  | { readonly kind: 'lack'; readonly lack: Shortfall | undefined };
 
 /** An answer a search keeps, with the index of the running goal whose hypothesis it rests on. */
 interface Kept {
@@ -152,30 +151,21 @@ export class SearchGoals {
       : this.witnesses(key, find);
   }
 
-  /** What a type lacks for the trait goal `key` it meets through its parts; none while it runs. */
-  traitLack(key: string, step: () => string | undefined): string | undefined {
-    const answer = this.#lacking(key, () => ({ kind: 'traitLack', lack: step() }));
-    if (answer?.kind === 'shapeLack' || answer?.kind === 'witnesses') {
-      return unreachable(`${key} is no trait met through its parts.`);
-    }
-    return answer?.lack;
-  }
-
-  /** What a type lacks for the shape goal `key`; none while it runs. */
-  shapeLack(key: string, step: () => Shortfall | undefined): Shortfall | undefined {
-    const answer = this.#lacking(key, () => ({ kind: 'shapeLack', lack: step() }));
-    if (answer?.kind === 'traitLack' || answer?.kind === 'witnesses') {
-      return unreachable(`${key} is no shape.`);
-    }
-    return answer?.lack;
-  }
-
-  /** The answer of the goal `key` a type may lack, `run`'s; none while it runs (coinductive). */
-  #lacking(key: string, run: () => Answer): Answer | undefined {
+  /**
+   * What a type lacks for the goal `key` it meets through its parts, `step`'s; none while it runs
+   * (coinductive).
+   */
+  lack(key: string, step: () => Shortfall | undefined): Shortfall | undefined {
     const lacking = `lacks ${key}`;
-    return this.#assumedWhileRunning(lacking, 'met')
-      ? undefined
-      : this.#solve(lacking, () => true, run);
+    if (this.#assumedWhileRunning(lacking, 'met')) {
+      return undefined;
+    }
+    const answer = this.#solve(
+      lacking,
+      () => true,
+      () => ({ kind: 'lack', lack: step() }),
+    );
+    return answer.kind === 'lack' ? answer.lack : unreachable(`${key} is no goal a type lacks.`);
   }
 
   /** Marks every goal running as having reached the depth bound. */
@@ -317,10 +307,8 @@ export function askingWith(
       }
       return isFailure(outcome) ? undefined : outcome;
     },
-    enter: (type: Type, constraint: TraitBound, step: () => string | undefined) =>
-      search.goals.traitLack(goalKey(keys, type, constraint), step),
-    enterShape: (type: Type, shape: Shape, step: () => Shortfall | undefined) =>
-      search.goals.shapeLack(goalKey(keys, type, shape), step),
+    enter: (type: Type, goal: TraitBound | Shape, step: () => Shortfall | undefined) =>
+      search.goals.lack(goalKey(keys, type, goal), step),
     reportEndless: () => {
       if (search.endless === undefined) {
         return false;

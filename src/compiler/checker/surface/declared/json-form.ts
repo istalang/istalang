@@ -11,6 +11,7 @@ import {
   type WellKnownDeclaration,
   wellKnown,
 } from '../../../../foundation/language/well-known/index.ts';
+import type { Shortfall } from '../../types/type/conditions.ts';
 import type {
   DifferenceType,
   FieldMember,
@@ -115,7 +116,7 @@ export interface JsonFormQueries {
  */
 export type DerivedCodec =
   | { readonly kind: 'derived'; readonly call: FunctionCall }
-  | { readonly kind: 'lacking'; readonly missing: string | undefined };
+  | { readonly kind: 'lacking'; readonly missing: Shortfall | undefined };
 
 /**
  * How the search meeting a codec trait judges a derived codec (resolution/conformance/): whether a
@@ -128,8 +129,8 @@ export interface CodecSearch {
   readonly enter: (
     type: Type,
     goal: TraitBound,
-    step: () => string | undefined,
-  ) => string | undefined;
+    step: () => Shortfall | undefined,
+  ) => Shortfall | undefined;
 }
 
 /** What meeting `Encodable` and `Decodable` asks, beside what later phases do. */

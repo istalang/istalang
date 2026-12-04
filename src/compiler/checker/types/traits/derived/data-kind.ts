@@ -22,7 +22,7 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { guaranteedBy, unionStoodFor } from '../../conditions/reading/guarantees.ts';
 import { sameNormalForm } from '../../identity/identity.ts';
 import { isSimpleMark } from '../../marks/marks.ts';
-import { typeText } from '../../text/type-text.ts';
+import type { TraitLack } from '../../type/conditions.ts';
 import type { TraitBound, Type } from '../../type/index.ts';
 import { membersOf } from '../../type/index.ts';
 import { aboveBottom, simpleMark } from '../../type/mark-orders.ts';
@@ -78,15 +78,12 @@ export function isSimpleKindBound(checker: CheckerContext, constraint: TraitBoun
   );
 }
 
-/**
- * What `type` lacks to meet `constraint`, a `DataKind<K>`, in words a diagnostic finishes ("it
- * needs …"); undefined when nothing.
- */
+/** What `type` lacks to meet `constraint`, a `DataKind<K>`; undefined when nothing. */
 export function lackedKind(
   checker: CheckerContext,
   type: Type,
   constraint: TraitBound,
-): string | undefined {
+): TraitLack | undefined {
   const [wanted] = constraint.arguments;
   if (wanted === undefined) {
     return undefined;
@@ -96,5 +93,5 @@ export function lackedKind(
   const marks = boundMarksOf(checker, type) ?? (held.length === 0 ? [simpleMark] : held);
   return marks.every((mark) => allowed.some((each) => sameNormalForm(each, mark)))
     ? undefined
-    : `a kind among ${typeText(wanted)}, not ${marks.map(typeText).join(' | ')}`;
+    : { kind: 'kindNotAmong', wanted, held: marks };
 }
