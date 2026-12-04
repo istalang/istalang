@@ -5,9 +5,10 @@
  *   tried, so no member is the union. An error, suggesting `match (T,)`, whose `case (exactly U,):`
  *   matches the union whole.
  * - A case every type meeting it meets an earlier case is unreachable, a warning, as §11.4 warns of
- *   a value `match`'s. Only cases naming no type parameter and binding no variable are compared:
- *   one naming a parameter may collapse into an earlier one in one instantiation alone, which
- *   §11.4 doesn't warn of, and what a variable binds, implication doesn't read.
+ *   a value `match`'s; met by each member of a union subject, as the subject distributes. Only
+ *   cases naming no type parameter and binding no variable are compared: one naming a parameter
+ *   may collapse into an earlier one in one instantiation alone, which §11.4 doesn't warn of, and
+ *   what a variable binds, implication doesn't read.
  */
 
 import type { ModuleId } from '../../../../../program/module-ids.ts';
@@ -15,8 +16,8 @@ import type { AliasDeclaration } from '../../../../../syntax/declarations/type-d
 import type { CheckerContext } from '../../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import {
+  conditionOfConjunction,
   eitherOf,
-  unconstrained,
   variablesOf,
 } from '../../../../types/conditions/condition/index.ts';
 import { implies } from '../../../../types/conditions/implication.ts';
@@ -26,7 +27,7 @@ import { typeText } from '../../../../types/text/type-text.ts';
 import { rootImplying } from '../../../../types/traits/conditions/implying.ts';
 import type { Condition } from '../../../../types/type/conditions/conditions.ts';
 import { membersOf } from '../../../../types/type/index.ts';
-import type { CaseForm } from '../../../../types/written/matches/type-match.ts';
+import type { TypeRules } from '../../../../types/type/type-rules.ts';
 
 /** Reports what `alias`'s type `match` cases are told of as a whole (the banner). */
 export function checkTypeCases(
@@ -43,16 +44,38 @@ export function checkTypeCases(
     }
   }
   const implying = rootImplying(checker);
-  const compared = cases.filter((form) => isComparable(form));
+  const compared = cases.filter(({ pattern }) => isComparable(pattern));
   for (const [index, form] of compared.entries()) {
     const earlier = compared.slice(0, index).map(({ pattern }) => pattern);
     if (
       earlier.length > 0 &&
-      implies(form.pattern, eitherOf(earlier, checker.typeRules), implying)
+      implies(
+        memberwise(form.pattern, checker.typeRules),
+        eitherOf(earlier, checker.typeRules),
+        implying,
+      )
     ) {
       checker.report(module, checkerDiagnostics.unreachableTypeCase(form.node.pattern.span));
     }
   }
+}
+
+/**
+ * `pattern` as the subject's members meet it, a union subject distributing: a `within` union split
+ * into an alternative per member, since no member is itself a union, so `case Int | String` after
+ * `case Int` and `case String` is unreachable.
+ */
+function memberwise(pattern: Condition, rules: TypeRules): Condition {
+  const split = pattern.alternatives.flatMap((alternative) => {
+    const members = alternative.within === undefined ? [] : membersOf(alternative.within);
+    return members.length > 1
+      ? members.map((within) => ({ ...alternative, within }))
+      : [alternative];
+  });
+  return eitherOf(
+    split.map((alternative) => conditionOfConjunction(alternative, rules)),
+    rules,
+  );
 }
 
 /** The union some alternative of `pattern` asks its subject to be exactly; undefined for none. */
@@ -63,15 +86,12 @@ function exactUnionOf(pattern: Condition) {
 }
 
 /**
- * Whether `form`'s pattern names no type parameter and binds no variable (the banner), and is no
- * mistake: one reported reads as no condition, `_`'s alone, and covers nothing (§11.4).
+ * Whether `pattern` names no type parameter and binds no variable (the banner), and is no mistake:
+ * a part reported reads as within the error type, and covers nothing (§11.4).
  */
-function isComparable({ node, pattern }: CaseForm): boolean {
-  const mistaken = node.pattern.kind !== 'WildcardPattern' && pattern.key === unconstrained.key;
-  const types = typesNamedBy(pattern);
+function isComparable(pattern: Condition): boolean {
   return (
-    !mistaken &&
     variablesOf(pattern).length === 0 &&
-    types.every((type) => openKeysIn(type).length === 0 && !mentionsError(type))
+    typesNamedBy(pattern).every((type) => openKeysIn(type).length === 0 && !mentionsError(type))
   );
 }
