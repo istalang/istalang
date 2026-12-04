@@ -220,6 +220,19 @@ describe('`or` at a nested position of a pattern (Rule 7, decision 33)', () => {
     expect(reduction(cases, 'Box<Int>')).toEqual(['true']);
   });
 
+  it('binds from the first alternative written that matches, as an or-pattern does (Q208)', () => {
+    expect(reduction(['case Box<infer V or Box<infer V>>: V'], 'Box<Box<Int>>')).toEqual([]);
+    expect(reduction(['case Box<Box<infer V> or infer V>: V'], 'Box<Box<Int>>')).toEqual(['1']);
+    const binding = (alternatives: string) =>
+      codesOf(
+        declarations,
+        `type P<C> = match C:\n  case Box<${alternatives}>: V\n  case _: Bool`,
+        'const a: P<Box<Box<Int>>> = Box{v: 1}',
+      );
+    expect(binding('infer V or Box<infer V>')).toEqual([]);
+    expect(binding('Box<infer V> or infer V')).not.toEqual([]);
+  });
+
   it('refuses an `infer` name standing in one alternative only', () => {
     expect(
       codesOf(declarations, 'type P<C> = match C:\n  case Box<infer V or Int>: V\n  case _: Bool'),

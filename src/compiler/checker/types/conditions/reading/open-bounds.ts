@@ -4,13 +4,14 @@
  * type, never its declaration, so an instantiation's or a variable's own bounds are the ones read.
  * Every open kind is read alike (`isOpaque`), from one source per case it may be, so a field's
  * entry is read as a parameter's bounds are, and a value of any of them is a value of its bound
- * (Rules 3 and 5).
+ * (Rules 3 and 5); a difference over one is read as narrowing it (`T - None` under `T: Point?`).
  */
 
 import { isOpaque } from '../../type/computed-types.ts';
 import type { Condition } from '../../type/conditions/conditions.ts';
 import type { Type } from '../../type/index.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
+import { narrowsOpen } from '../../type/value-guarantees.ts';
 import { memberUnionOf, typeBoundOf, upperBoundOf } from './guarantees.ts';
 
 /** The rules the open bounds read. */
@@ -45,5 +46,5 @@ function openBound(
   rules: BoundRules,
   read: (known: Condition) => Type | undefined,
 ): Type | undefined {
-  return isOpaque(type) ? rules.openBoundOf(type, read) : undefined;
+  return isOpaque(type) || narrowsOpen(type) ? rules.openBoundOf(type, read) : undefined;
 }

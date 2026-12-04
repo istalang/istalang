@@ -77,7 +77,8 @@ How each spelling lands, so no site has a reader of its own:
 
 Invariants the constructor enforces, all of them, here only:
 - **Disjunctive normal form.** `and` distributes over `or`; alternatives deduplicated by key and
-  sorted; an alternative another implies it is dropped.
+  kept in the order written, which an `or` case binds by (decision 33), the key sorting them; an
+  alternative another implies it is dropped.
 - **One representation per meaning.** `unconstrained` and `unmeetable` are the two exported
   constants (`alternatives` of one empty conjunction, and of none); no `undefined` condition
   anywhere. A nested position with no variable stays inside the `Type`; a variable exists only
@@ -162,7 +163,8 @@ export function shortfallText(shortfall: Shortfall): string;
 
 `knownOf` is one `Handlers` table by type kind (parameter and variable: the declared condition,
 joined with `meeting`; `S["x"]`: the entry's condition; `K.Key`: the requirement's; `any`: its
-traits; a meet: the `and` of its parts'). Field reads, keys and narrowing read the `Shape` in it.
+traits; a meet: the `and` of its parts'; a difference narrowing an open type, which the walk asks
+whole: its left side's, the alternatives it takes out dropped). Field reads, keys and narrowing read the `Shape` in it.
 `TypeParameterType.meeting` becomes `meeting?: Condition`, keyed by `condition.key` instead of a
 syntax node (`type-keys.ts:284`).
 

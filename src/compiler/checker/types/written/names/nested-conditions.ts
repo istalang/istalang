@@ -73,7 +73,7 @@ function writesCondition(written: WrittenIn, node: TypeNode): boolean {
   return namesCondition(written, node);
 }
 
-/** Whether some part of `node`, through `&` and `|`, names a trait or a shape. */
+/** Whether some part of `node`, through `&`, `|` and `?`, names a trait or a shape. */
 export function namesCondition(written: WrittenIn, node: TypeNode): boolean {
   const inner = unparenthesizedType(node);
   switch (inner.kind) {
@@ -81,6 +81,8 @@ export function namesCondition(written: WrittenIn, node: TypeNode): boolean {
       return inner.parts.some((part) => namesCondition(written, part));
     case 'UnionType':
       return inner.members.some((member) => namesCondition(written, member));
+    case 'OptionalType':
+      return namesCondition(written, inner.inner);
     default: {
       const kind = operandKindOf(written.bindings, written.tree, written.module, inner);
       return kind === 'trait' || kind === 'shape';

@@ -20,13 +20,14 @@ import {
 } from '../../../surface/fields/checked-field.ts';
 import { meetOfAll } from '../../algebra/index.ts';
 import { laidOutElementsOf } from '../../algebra/layout.ts';
+import { openTypeBoundOf } from '../../conditions/reading/open-bounds.ts';
 import { sameConstraint } from '../../identity/identity.ts';
 import { isOpaque, outerLayoutOf } from '../../type/computed-types.ts';
 import type { FieldMember, TraitBound, Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
 import { isPrimitive } from '../../type/primitives.ts';
 import { traitModuleOf } from '../../type/traits/trait.ts';
-import { askLaidOut, type LaidOutPart } from '../../type/value-guarantees.ts';
+import { askLaidOut, type LaidOutPart, narrowsOpen } from '../../type/value-guarantees.ts';
 import { knownShapeOf, knownTraitsOf } from '../conditions/known.ts';
 import { getterNamed, getterResultFor, requirementsOf } from '../trait-record.ts';
 import { storedFieldOf } from './field-types.ts';
@@ -41,13 +42,13 @@ import { storedFieldOf } from './field-types.ts';
  */
 export function fieldOf(
   checker: CheckerContext,
-  given: Type,
+  type: Type,
   name: string,
   through?: TraitBound,
 ): FoundField | undefined {
-  const type = outerLayoutOf(given);
-  if (type.kind === 'nominal' || type.kind === 'anonymous') {
-    return structFieldOf(checker, type, name);
+  const laidOut = outerLayoutOf(type);
+  if (laidOut.kind === 'nominal' || laidOut.kind === 'anonymous') {
+    return structFieldOf(checker, laidOut, name);
   }
   const stored =
     storedFieldOf(checker, type, name) === undefined
@@ -58,6 +59,10 @@ export function fieldOf(
       member: { ...declaredFieldAtKey(checker, type, name), name, type: stored },
       read: namedFieldRead(checker, type, name),
     };
+  }
+  const bounding = boundFieldOf(checker, type, name);
+  if (bounding !== undefined) {
+    return bounding;
   }
   const requiring = knownTraitsOf(checker, type).flatMap((each) => {
     const getter = getterNamed(checker.traitRecordOf(each.trait), name);
@@ -98,10 +103,21 @@ export function fieldOf(
 }
 
 /**
+ * The field `name` of the struct type an open `type` is within, a value of it being one of that
+ * type's (proposal 22 Rule 3): `t.x` under `T: Point`; read by name, as each instantiation lays it out.
+ */
+function boundFieldOf(checker: CheckerContext, type: Type, name: string): FoundField | undefined {
+  const bound = openTypeBoundOf(type, checker.typeRules);
+  const found = bound === undefined ? undefined : structFieldOf(checker, bound, name);
+  return found && { member: found.member, read: namedFieldRead(checker, type, name) };
+}
+
+/**
  * How a read of the field `name` reaches it on a value of `type`, which has it, on the type the
- * value is laid out as (a difference as its left side, proposal 21 Rule 6): by name on a type known
- * only per instantiation or a meet over one, and on `Never`, which an instantiation may reduce a
- * meet to where no value reaches the read; by position on a struct.
+ * value is laid out as (a difference as its left side, proposal 21 Rule 6, but one narrowing an open
+ * type, proposal 22 Rule 3): by name on a type known only per instantiation or a meet over one, and
+ * on `Never`, which an instantiation may reduce a meet to where no value reaches the read; by
+ * position on a struct.
  */
 export function namedFieldRead(
   checker: Pick<Checker, 'fieldNamed'>,
@@ -110,7 +126,8 @@ export function namedFieldRead(
 ): FieldRead {
   const laidOut = outerLayoutOf(type);
   if (isOpaque(laidOut) || laidOut.kind === 'meet' || isPrimitive(laidOut, 'Never')) {
-    return { kind: 'named', on: laidOut, name };
+    // A difference narrowing an open type stays whole, as an instantiation reduces it.
+    return { kind: 'named', on: narrowsOpen(type) ? type : laidOut, name };
   }
   const found = structFieldOf(checker, laidOut, name);
   if (found === undefined) {

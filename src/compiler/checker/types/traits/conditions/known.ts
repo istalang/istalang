@@ -50,6 +50,7 @@ import { mappedFields } from '../fields/mapped-fields.ts';
 import { keyMembers, keyName } from '../fields/struct-keys.ts';
 import { requirementsOf } from '../trait-record.ts';
 import { rootImplying } from './implying.ts';
+import { conditionNarrowed } from './narrowed-conditions.ts';
 
 /** What `type` meets by what it is, each trait's `Self` the type itself (the banner). */
 export function knownOf(checker: CheckerContext, type: Type): Condition {
@@ -156,6 +157,8 @@ export function declaredCondition(
 }
 
 const knownByKind: Handlers<Knowing, Guaranteed, [self: Type], Condition> = {
+  difference: (knowing, type) =>
+    conditionNarrowed(knowing.checker, known(knowing, type.of), type.minus),
   any: ({ checker }, type, self) =>
     conditionOf(
       type.constraints.map((constraint) => ({

@@ -55,6 +55,7 @@ import {
   probed,
   tried,
 } from './matching.ts';
+import { heldApart } from './members.ts';
 import { relatesExactly } from './relations.ts';
 import { shapeJudged } from './shapes.ts';
 
@@ -106,8 +107,7 @@ function memberwiseJudged(
  * A union subject meeting a condition member by member (Rule 3): each member meets one of its
  * alternatives, each binding apart (`T: Cell<_>` takes `Cell<Int> | Cell<String>`), what they bind
  * to named variables joined as bounds (./inclusion.ts `bindJoined`) and held to their own
- * conditions; one asking of the subject whole (`in U`, `exactly`) is met by none, and one holding a
- * shape by one member at most, so narrowing to it leaves a struct type. Held, it has the witnesses
+ * conditions, which alternative each meets searched (./members.ts). Held, it has the witnesses
  * of the traits every alternative asks, met through the members (§8.2); undefined where it isn't
  * held so.
  */
@@ -120,7 +120,12 @@ function byMembers(
   const members = unaliased(subject);
   const apart =
     members.kind === 'union'
-      ? heldApart(matching, members.members, condition, standing)
+      ? heldApart(
+          matching,
+          members.members,
+          condition.alternatives,
+          (apartMatching, each, member) => alternativeJudged(apartMatching, each, member, standing),
+        )
       : undefined;
   if (apart === undefined) {
     return undefined;
@@ -134,53 +139,6 @@ function byMembers(
     return own.kind === 'yes' ? traitsJudged(matching, alternative.traits, subject, false) : own;
   });
   return joined.kind === 'yes' ? { ...joined, alternative } : undefined;
-}
-
-/**
- * What each of `members` binds meeting `condition` apart, and the named variables they bind
- * (`byMembers`): undefined where one doesn't, meets an alternative asking of the subject whole, or
- * two meet one alternative holding a shape.
- */
-function heldApart(
-  matching: Matching,
-  members: readonly Type[],
-  condition: Condition,
-  standing: Standing,
-):
-  | { bindings: readonly ReadonlyMap<OpenKey, Type>[]; variables: readonly ConditionVariable[] }
-  | undefined {
-  const bindings: ReadonlyMap<OpenKey, Type>[] = [];
-  const alternatives: Conjunction[] = [];
-  for (const member of members) {
-    const apart: Matching = { ...matching, bound: new Map(matching.bound) };
-    const held = conditionJudged(apart, member, condition, standing);
-    if (held.kind !== 'yes' || asksWhole(held.alternative)) {
-      return undefined;
-    }
-    alternatives.push(held.alternative);
-    bindings.push(new Map([...apart.bound].filter(([variable]) => isNamed(variable))));
-  }
-  const shaped = alternatives.filter(({ shape }) => shape !== undefined);
-  if (new Set(shaped).size !== shaped.length) {
-    return undefined;
-  }
-  const variables = alternatives
-    .flatMap((alternative) => alternative.variables)
-    .filter(({ variable }) => isNamed(variable));
-  return { bindings, variables: [...new Set(variables)] };
-}
-
-/**
- * Whether a case reads what `variable` binds: an anonymous one, a condition at a nested position,
- * binds apart in each member, as nothing reads it.
- */
-function isNamed(variable: OpenKey): boolean {
-  return variable.kind !== 'NestedCondition';
-}
-
-/** Whether `alternative` asks of its subject whole, `in U` or `exactly`, which no member answers. */
-function asksWhole({ memberOf, exactly }: Conjunction): boolean {
-  return memberOf !== undefined || exactly !== undefined;
 }
 
 /** `answer`, lacking `shortfall` when it doesn't hold. */
@@ -213,16 +171,7 @@ function conditionJudged(
   const each: (Shortfall | undefined)[] = [];
   let open: NotYet | undefined;
   for (const alternative of condition.alternatives) {
-    const judged = tried(matching, (): Witnessed | Exclude<Judged, YesAnswer> => {
-      const held = conjunctionJudged(matching, alternative, subject, standing);
-      if (held.kind === 'no') {
-        return held;
-      }
-      const own = ownConditionsJudged(matching, alternative.variables);
-      // The first no wins, as `everyJudged` gives it: a variable known to miss its bound fails
-      // the alternative, though a part of the subject awaits.
-      return own.kind === 'yes' || (held.kind === 'notYet' && own.kind === 'notYet') ? held : own;
-    });
+    const judged = alternativeJudged(matching, alternative, subject, standing);
     if (judged.kind === 'yes') {
       return { ...judged, alternative };
     }
@@ -240,6 +189,28 @@ function conditionJudged(
   }
   // A variable bound to nothing leaves what the subject lacks unknown.
   return known.length === each.length ? { ...open, shortfall } : open;
+}
+
+/**
+ * Whether `subject` meets `alternative` and each variable its own condition, what a failed try bound
+ * undone.
+ */
+function alternativeJudged(
+  matching: Matching,
+  alternative: Conjunction,
+  subject: Type,
+  standing: Standing,
+): Witnessed | Exclude<Judged, YesAnswer> {
+  return tried(matching, (): Witnessed | Exclude<Judged, YesAnswer> => {
+    const held = conjunctionJudged(matching, alternative, subject, standing);
+    if (held.kind === 'no') {
+      return held;
+    }
+    const own = ownConditionsJudged(matching, alternative.variables);
+    // The first no wins, as `everyJudged` gives it: a variable known to miss its bound fails the
+    // alternative, though a part of the subject awaits.
+    return own.kind === 'yes' || (held.kind === 'notYet' && own.kind === 'notYet') ? held : own;
+  });
 }
 
 /** Whether `subject` meets `conjunction`, in the order the banner gives, and its witnesses. */

@@ -58,7 +58,7 @@ import type {
   Shape,
 } from '../../../../types/type/conditions/conditions.ts';
 import { parameterType, type Type } from '../../../../types/type/index.ts';
-import { errorType } from '../../../../types/type/primitives.ts';
+import { errorType, noneType } from '../../../../types/type/primitives.ts';
 import type { Trait } from '../../../../types/type/traits/trait.ts';
 import { namedPathOf } from '../../../../types/written/names/named-paths.ts';
 import { namesCondition, writtenInOf } from '../../../../types/written/names/nested-conditions.ts';
@@ -195,8 +195,8 @@ function resolvePart(reading: Reading, part: ConditionPartNode): readonly Condit
 
 /**
  * A bare operand where a condition stands, read by what it names (Rule 3): a trait or a shape as
- * `extends` reads it, a type as `within`, `_` as no condition (the unnamed type, Rule 2). `&` and
- * `|` read part by part, but a join of types alone is one type, the subject within it.
+ * `extends` reads it, a type as `within`, `_` as no condition (the unnamed type, Rule 2). `&`, `|`
+ * and `?` read part by part, but a join of types alone is one type, the subject within it.
  */
 export function bareCondition(reading: Reading, node: TypeNode): Condition {
   const rules = reading.checker.typeRules;
@@ -216,6 +216,15 @@ export function bareCondition(reading: Reading, node: TypeNode): Condition {
     case 'UnionType':
       return eitherOf(
         inner.members.map((member) => bareCondition(reading, member)),
+        rules,
+      );
+    case 'OptionalType':
+      // `X?` is `X | None`, each member read by its kind (Rule 5): `{ id: Int }?` a shape or `None`.
+      return eitherOf(
+        [
+          bareCondition(reading, inner.inner),
+          conditionOf([{ kind: 'within', type: noneType }], rules),
+        ],
         rules,
       );
     default:

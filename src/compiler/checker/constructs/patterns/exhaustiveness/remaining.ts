@@ -18,7 +18,7 @@
  */
 
 import type { Variants } from '../../../contexts/narrowing-facts.ts';
-import { differenceOf, isTestable, unionOf } from '../../../types/algebra/index.ts';
+import { differenceOf, isTestable, takenOutOf, unionOf } from '../../../types/algebra/index.ts';
 import { isBelow } from '../../../types/algebra/questions.ts';
 import { mustHold } from '../../../types/type/answers.ts';
 import { membersOf, type Type } from '../../../types/type/index.ts';
@@ -69,7 +69,8 @@ export function remainingOf(
   if (mustHold(isBelow(left, taken, rules), 'fails')) {
     return neverType;
   }
-  return differenceOf(left, unionOf(membersOf(taken).filter(isTestable), rules), rules);
+  const out = membersOf(takenOutOf(left, taken, rules)).filter(isTestable);
+  return differenceOf(left, unionOf(out, rules), rules);
 }
 
 /**

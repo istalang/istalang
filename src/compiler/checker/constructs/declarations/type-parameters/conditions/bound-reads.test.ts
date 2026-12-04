@@ -2,9 +2,10 @@
  * A body reads a value through its declared bounds (proposal 22 Rules 3–5, Q205): a value of a
  * parameter `within` a type is a value of that type, another parameter included, and a field read
  * through an entry is a value of the entry's bound, so `upcast`'s `t` is a `U` and `get`'s
- * `s.value` a `V`. Each instantiation decides how the value goes there, so the program runs alike
- * for an exact type and for one converted into its bound. A `let` of an entry's opaque type is
- * decided by its uses (decision 27).
+ * `s.value` a `V`. A union condition narrows by the tests a body writes (decision 25). Each
+ * instantiation decides how the value goes there, so the program runs alike for an exact type and
+ * for one converted into its bound. A `let` of an entry's opaque type is decided by its uses
+ * (decision 27).
  */
 
 import { describe, expect, it } from 'vitest';
@@ -12,7 +13,7 @@ import { mainGives } from '../../../../../../stdlib/prelude/prelude.test-kit.ts'
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { codesOf } from './conditions.test-kit.ts';
 
-const { localUses } = checkerDiagnostics;
+const { localUses, unknownField } = checkerDiagnostics;
 
 /** Reads through a parameter's bound, each checked alone and run below. */
 const parameterReads = [
@@ -28,6 +29,17 @@ const entryReads = [
   'fn get<V, S: { value: V }>(s: S) -> V: s.value',
   'fn following<U, T: { next: U? }>(t: T) -> U?: t.next',
   'fn getOpt<S: { value: Int? }>(s: S) -> Int?: s.value',
+];
+
+/** Reads narrowed by a test, or through a struct type a value is within, checked alone and run below. */
+const narrowedReads = [
+  'fn orZero<T: Int?>(t: T) -> Int:\n  if t is none: 0 else: t',
+  'fn metaId<S: { meta: { id: Int }? }>(s: S) -> Int?: s.meta?.id',
+  'fn metaOr<S: { meta: { id: Int }? }>(s: S) -> Int:\n  if s.meta is none: 0 else: s.meta.id',
+  'fn pointX<T: Point?>(t: T) -> Int?: t?.x',
+  'fn shapeId<T: { id: Int }?>(t: T) -> Int?: t?.id',
+  'fn headOf<V, S: { value: Array<V> }>(s: S) -> V: s.value[0]',
+  'fn head<T>(a: Array<T>) -> T: a[0]\nfn headOfAll<A: Array<Int>>(a: A) -> Int: head(a)',
 ];
 
 describe('a value of a parameter', () => {
@@ -83,6 +95,21 @@ describe('a field read through an entry', () => {
   });
 });
 
+describe('a value of a union condition (decision 25)', () => {
+  it.each(narrowedReads)('reads what a test or its bound leaves it: %s', (declaration) => {
+    expect(codesOf(declaration)).toEqual([]);
+  });
+
+  it('reads no field an alternative lacks, nor one of a member a test left out', () => {
+    expect(codesOf('fn f<S: { a: Int } | { b: Int }>(s: S) -> Int: s.a')).toEqual([
+      unknownField.code,
+    ]);
+    expect(codesOf('fn f<S: { meta: { id: Int }? }>(s: S) -> Int: s.meta.id')).toEqual([
+      unknownField.code,
+    ]);
+  });
+});
+
 describe('a `let` of an entry’s opaque type (decision 27)', () => {
   it.each([
     [
@@ -131,8 +158,13 @@ describe('a program reading values through bounds', () => {
     'struct Item { value: Int }',
     'struct Opt { value: Int? }',
     'struct Chain { next: Chain?, n: Int }',
+    'struct Point { x: Int, y: Int }',
+    'struct Meta { id: Int }',
+    'struct Doc { meta: Meta? }',
+    'struct Ints { value: Array<Int> }',
     ...parameterReads,
     ...entryReads,
+    ...narrowedReads,
   ].join('\n');
 
   it.each([
@@ -148,6 +180,14 @@ describe('a program reading values through bounds', () => {
     [
       '`${getOpt(Item{value: 3})} ${getOpt(Opt{value: none})} ${getOpt(Opt{value: 9})}`',
       '3 none 9',
+    ],
+    [
+      '`${orZero(5)} ${orZero(none)} ${metaId(Doc{meta: Meta{id: 3}})} ${metaOr(Doc{meta: none})} ${metaOr(Doc{meta: Meta{id: 4}})}`',
+      '5 0 3 0 4',
+    ],
+    [
+      '`${shapeId(Meta{id: 2})} ${shapeId(none)} ${pointX(none)} ${pointX(Point{x: 6, y: 0})} ${headOf<Int, Ints>(Ints{value: [7]})} ${headOfAll([8])}`',
+      '2 none none 6 7 8',
     ],
   ])('runs alike for a type exact and one converted into its bound: %s', async (body, printed) => {
     expect(await mainGives('String', body, declarations)).toEqual(printed);

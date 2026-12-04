@@ -40,6 +40,7 @@ const disposability: Handlers<CheckerContext, Guaranteed, [], boolean> = {
   variable: requiresDispose,
   associated: requiresDispose,
   field: requiresDispose,
+  difference: requiresDispose,
   any: requiresDispose,
   primitive: neverDisposable,
   literal: neverDisposable,
