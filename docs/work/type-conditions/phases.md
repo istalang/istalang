@@ -127,7 +127,28 @@ Acceptance:
   included) (Q187).
 - Net lines over phases 2 and 3 together go down.
 
-## 4. Traits (behaviour; after 2c and 3b, beside 5 and 6)
+## 3c. Answers carry what callers need (structural, after 3b)
+
+Scope, from `review-model.md`:
+- **Lossless answers:** `Met` carries the witnesses per bound (`contract.md` §2) and the trait ask
+  returns them, so `traitWitnesses` and `argumentWitnesses`' re-asks go; a trait's lack is a
+  `Shortfall` (Q184), merging `enter`/`enterShape`; `shapeGap` answers a `Shortfall` (`ShapeGap` goes);
+  `shapes.ts`' `waiting` channel goes (Q191).
+- **One of each:** one `exactly` (Q193), one exact-type reader for the four peeks, one condition
+  rebuild for kind bounds (Q192), no `Conjunction`↔`Condition` round-trips (Q194), `KeptGoals` without a
+  type parameter, no `shapeAsked`.
+- **The review's correctness items:** the `unmetTrait` success path, and `notYet` as a no for a type
+  argument stated where `met.kind` is dispatched. Its two questions (`ConditionStage`'s four carriers,
+  `standsForOneMember`'s two reads) are answered by deleting what isn't needed.
+- **Cohesion:** `inspectsSubject` and `shortfallOf` live with their only users.
+
+Acceptance:
+- Every test passes unchanged; `npm run cohesion` and knip clean.
+- `tsm refs` finds none of `traitWitnesses`, `ShapeGap`, `shapeAsked`, `enterShape`; Q184 and
+  Q191–Q194 closed.
+- Net non-test `src` lines go down from 3b's head.
+
+## 4. Traits (behaviour; after 3c, beside 5 and 6)
 
 Scope: P22 Rule 1's trait half and `contract.md` §6's phase-4 units.
 - **`TraitBound.trait` becomes a `TraitRecord`**, `Self` keyed by the record (`contract.md` §7); this
