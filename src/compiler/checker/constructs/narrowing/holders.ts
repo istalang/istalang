@@ -18,12 +18,12 @@ import type { Facts, Known, ValuePath } from '../../contexts/narrowing-facts.ts'
 import type { AlgebraRules } from '../../types/algebra/algebra-rules.ts';
 import { anyOf, differenceOf } from '../../types/algebra/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
+import { closedOf } from '../../types/properties/closed-types.ts';
 import type { Type } from '../../types/type/index.ts';
 import { literalType } from '../../types/type/literals.ts';
 import { isPrimitive } from '../../types/type/primitives.ts';
 import { convertedTrait } from '../../types/type/traits/trait.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
-import { closedOf } from './closed-types.ts';
 import { assume, knownOf } from './facts.ts';
 import { declaredAt } from './paths.ts';
 
