@@ -165,7 +165,8 @@ describe('a route an instantiation makes dead', () => {
     ['of `Never`', 'fn first(x: (Int, Int) & T) -> Int: x.0'],
     ['a tuple with a part of none', 'fn first(p: ((Int, Int) & T, Int)) -> Int: p.0.0'],
     ['a struct with a field of none', 'fn first(b: Box<(Int, Int) & T>) -> Int: b.v.0'],
-  ])('writes no body of a function an instantiation leaves a parameter %s', async (_, local) => {
+    ['taken apart by a pattern', 'fn first(((x, y), b): ((Int, Int) & T, Int)) -> Int: x'],
+  ])('runs no part of a function past a parameter an instantiation leaves %s', async (_, local) => {
     const wrap = `struct Box<V> { v: V }\nfn wrap<T>(t: T) -> Int:\n  ${local}\n  0`;
     expect(await gives('`${wrap<String>("s")}`', wrap)).toBe('0');
   });

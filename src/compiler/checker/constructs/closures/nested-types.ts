@@ -143,6 +143,5 @@ export function recordedNested(
     context.variables.declare(name, recorded);
   }
   context.functions.record(node, { type: recorded, result: produces, parameters, captures });
-  context.decisions.enteredWith(node, parameters);
   return recorded;
 }

@@ -10,7 +10,6 @@ import type { Assignment, Block, Break, Continue } from '../../../syntax/stateme
 import type { Loop } from '../../../syntax/statements/loops.ts';
 import type { Identifier, NodeOf } from '../../../syntax/tree/node.ts';
 import type { LabelResolution } from '../../surface/body/checked-body.ts';
-import type { NestedFunction } from '../../surface/body/checked-function.ts';
 import type {
   CollectionForm,
   Iteration,
@@ -72,14 +71,6 @@ export interface DecisionRecord {
    * each side does where it holds (`and`), or fails learning what each does where it fails (`or`).
    */
   readonly testJoined: (node: Expression, sides: readonly Expression[], all: boolean) => void;
-  /**
-   * Records that `run`, a function's body block or a nested function, runs only with a value for
-   * each of `parameters` (surface/body/decisions.ts).
-   */
-  readonly enteredWith: (
-    run: Block | NestedFunction,
-    parameters: readonly { readonly type: Type }[],
-  ) => void;
 }
 
 /** Calls the language makes where none is written (resolution/applying/implicit.ts). */

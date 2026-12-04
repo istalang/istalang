@@ -35,8 +35,6 @@ import type { CheckedBody, FlowChecker } from '../../../surface/body/checked-bod
 import type { NestedFunction } from '../../../surface/body/checked-function.ts';
 import { isSugar } from '../../../surface/body/sugars.ts';
 import type { FlowFunction, ValueId } from '../../../surface/flow/flow-ir.ts';
-import { isEmpty } from '../../../types/algebra/questions.ts';
-import { mustHold } from '../../../types/type/answers.ts';
 import { FlowBuilder } from './builder/flow-builder.ts';
 import type { Constructs, FlowInputs } from './builder/flow-inputs.ts';
 import { closeChain, openChain, stepTarget } from './expressions/chains.ts';
@@ -90,9 +88,6 @@ export function flowsOf(
             unreachable(`No body was checked from the ${root.kind} at ${root.span.from}.`);
           const builder = new FlowBuilder(inputs(checker), root, constructs);
           bindParameters(builder, parameters);
-          if (root.kind === 'Block') {
-            enteredWithValues(builder, root);
-          }
           const value =
             root.kind === 'Block' ? builder.functionBlock(root) : builder.expression(root);
           return builder.finished(value);
@@ -121,7 +116,6 @@ function nestedFlow(inputs: FlowInputs, node: NestedFunction): FlowFunction {
     builder.ownName(node.name, checked?.type);
   }
   bindParameters(builder, checked?.parameters ?? []);
-  enteredWithValues(builder, node);
   if (node.kind === 'Lambda') {
     const { body } = node;
     return builder.finished(
@@ -133,43 +127,15 @@ function nestedFlow(inputs: FlowInputs, node: NestedFunction): FlowFunction {
 }
 
 /**
- * Stops where `run`, a function's body block or a nested function, runs on no path: a parameter
- * holds no value, as an instantiation may make one (surface/body/decisions.ts), so no argument
- * for it is ever there and nothing of the body is lowered.
- */
-function enteredWithValues(builder: FlowBuilder, run: Block | NestedFunction): void {
-  if (builder.body.decisionOf(run)?.value === false) {
-    builder.end({ kind: 'stop' });
-  }
-}
-
-/**
- * `node`'s value as computed, a temporary of its own node. One an instantiation makes of a type
- * holding no value (Rule 1's emptiness), as a call giving `(Int, Int) & T` with `T = String`, is
- * never there (§4.1), so the route stops past it and nothing reads a part of it: what `stopsAt`
- * records as checked, decided for the instantiation.
+ * `node`'s value as computed, a temporary of its own node; the route stops past one of no value
+ * (`stopPastNoValue`).
  */
 function computed(builder: FlowBuilder, node: Expression): ValueId {
   const chain = openChain(builder, node);
   const stops = builder.body.stopsAt(node);
   const value = stops === undefined ? handled(builder, node) : stopped(builder, node, stops);
-  if (holdsNoValue(builder, value)) {
-    builder.end({ kind: 'stop' });
-  }
+  builder.stopPastNoValue(value);
   return closeChain(builder, node, chain, value);
-}
-
-/**
- * Whether `value`, in a body read for an instantiation, is of a type holding no value. As checked,
- * checking decided it already (`stopsAt`), and asking would read types checking is still settling.
- */
-function holdsNoValue(builder: FlowBuilder, value: ValueId): boolean {
-  const { type } = builder.valueOf(value);
-  return (
-    builder.body.substitution.size > 0 &&
-    type !== undefined &&
-    mustHold(isEmpty(type, builder.inputs.checker.typeRules), 'fails')
-  );
 }
 
 /** `node`'s value as its construct's handler computes it, sugar through the core it stands for. */

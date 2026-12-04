@@ -12,8 +12,7 @@ import {
   type TestRoutes,
 } from '../../../surface/body/decisions.ts';
 import type { AlgebraRules } from '../../../types/algebra/algebra-rules.ts';
-import { isEmpty } from '../../../types/algebra/questions.ts';
-import { mustHold } from '../../../types/type/answers.ts';
+import { holdsNoValue } from '../../../types/algebra/questions.ts';
 import type { Type } from '../../../types/type/index.ts';
 
 /** `decision` as an instantiation reads it, its types made `concrete`. */
@@ -40,5 +39,5 @@ function decidedByTypes(
  * tuple with a part of none doesn't, while an `Array<Never>`, holding the empty array, does.
  */
 function runsWith(types: readonly Type[], rules: AlgebraRules): boolean {
-  return !types.some((type) => mustHold(isEmpty(type, rules), 'fails'));
+  return !types.some((type) => holdsNoValue(type, rules));
 }

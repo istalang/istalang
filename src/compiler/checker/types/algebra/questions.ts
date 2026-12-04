@@ -16,7 +16,14 @@
 import type { TableOptions } from '../../../../foundation/structures/memo/entries/entry.ts';
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import { typeKeys } from '../identity/type-keys.ts';
-import { type Answer, everyAnswer, noAnswer, pendingAnswer, yesAnswer } from '../type/answers.ts';
+import {
+  type Answer,
+  everyAnswer,
+  mustHold,
+  noAnswer,
+  pendingAnswer,
+  yesAnswer,
+} from '../type/answers.ts';
 import type { FormVariance } from '../type/form-variance.ts';
 import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
@@ -66,6 +73,11 @@ export function emptyTogether(
 /** Whether `type` holds no value, for every instantiation of its type parameters (Rule 1). */
 export function isEmpty(type: Type, rules: AlgebraRules): Answer {
   return emptyTogether([type], [], rules);
+}
+
+/** Whether `type` surely holds no value (`isEmpty`), as `Never` or a tuple with a part of none. */
+export function holdsNoValue(type: Type, rules: AlgebraRules): boolean {
+  return mustHold(isEmpty(type, rules), 'fails');
 }
 
 /**
