@@ -1,9 +1,9 @@
 /**
- * The checker's diagnostics of written conditions, codes 5830–5869 (§8.1, proposal 22): an operand
- * of the wrong kind for its relation, a condition no inhabited type meets, `in` and `exactly` beside
- * `or`, a shape where a type stands, entries braces of the other kind can't hold, a value given to a
- * field an entry leaves open, and a type parameter only one type meets. A part of the checker's one
- * catalog (index.ts).
+ * The checker's diagnostics of written conditions, codes 5830–5869 and 5890–5899 (§8.1, proposal
+ * 22): an operand of the wrong kind for its relation, a condition no inhabited type meets, `in` and
+ * `exactly` beside `or`, a shape where a type stands, entries braces of the other kind can't hold, a
+ * value given to a field an entry leaves open, a type parameter only one type meets, and `within`
+ * and `in` mistaken for each other (Rule 6). A part of the checker's one catalog (index.ts).
  */
 
 export const conditionTemplates = {
@@ -73,5 +73,15 @@ export const conditionTemplates = {
     severity: 'warning',
     message: (name: string, type: string) =>
       `No type but ${type} itself, and Never, is within ${type}, so '${name}' stands for it: take a value of it, as 'p: ${type}', or write '${name} extends ${type}' for any struct storing its fields (§8.1).`,
+  },
+  withinAsValue: {
+    code: 5890,
+    message: (name: string, union: string) =>
+      `'${name}' is some type within ${union}, a union of its members or one, so it names no one value: '${name} in ${union}' stands for one member, which a body reads as its value (§8.1).`,
+  },
+  unionForMember: {
+    code: 5891,
+    message: (name: string, union: string, found: string) =>
+      `'${name}' stands for one member of ${union}, and ${found} is several: '${name}: ${union}' takes a union of its members (§8.1).`,
   },
 } as const;

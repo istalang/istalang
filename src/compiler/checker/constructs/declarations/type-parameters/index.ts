@@ -31,7 +31,6 @@ import { useSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
   argumentWitnesses,
-  givenMembers,
   parameterBounds,
 } from '../../../resolution/conformance/parameter-bounds.ts';
 import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
@@ -225,15 +224,16 @@ export class TypeParameters {
       }
       return;
     }
-    const { declaration, parameter, typeArguments } = check;
+    const { parameter, typeArguments } = check;
     const argument = typeArguments.get(parameter);
     if (argument === undefined) {
       return;
     }
-    const bounds = parameterBounds(this.#checker, parameter, typeArguments);
-    for (const given of givenMembers(this.#checker, declaration, parameter, argument)) {
-      argumentWitnesses(given, bounds, rootGoalsAt(site));
-    }
+    argumentWitnesses(
+      argument,
+      parameterBounds(this.#checker, parameter, typeArguments),
+      rootGoalsAt(site),
+    );
   }
 }
 

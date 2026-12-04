@@ -20,9 +20,14 @@ import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { checkCallKind } from '../../../resolution/applying/call-kinds.ts';
-import { unionStoodFor } from '../../../types/conditions/reading/guarantees.ts';
+import {
+  guaranteedBy,
+  holdingTypeOf,
+  unionStoodFor,
+} from '../../../types/conditions/reading/guarantees.ts';
 import type { Admits } from '../../../types/fitting/expected.ts';
 import { expectedNominal } from '../../../types/fitting/expected.ts';
+import { typeText } from '../../../types/text/type-text.ts';
 import { isNominalEntity, membersOf, parameterType, type Type } from '../../../types/type/index.ts';
 import { isLiteralLike } from '../../../types/type/literals.ts';
 import { markType } from '../../../types/type/mark-orders.ts';
@@ -121,7 +126,7 @@ export function entityValueType(
           : (memberParameterValue(context, entity) ??
             bareStructValue(context, node, entity, expected));
       if (value === undefined) {
-        context.report(checkerDiagnostics.notValue(node.span, node.text));
+        context.report(notValueDiagnostic(context, node, entity));
       }
       return value ?? errorType;
     }
@@ -212,6 +217,20 @@ function memberParameterValue(context: BodyContext, entity: Entity): Type | unde
   }
   const union = type.kind === 'literal' ? type : unionStoodFor(type, context.checker.fitting);
   return union !== undefined && membersOf(union).every(isLiteralLike) ? type : undefined;
+}
+
+/**
+ * Why `node`, naming `entity`, is no value: a type parameter within a union of literals reads as
+ * one written `in` would (Rule 6), and is told so; anything else is no value.
+ */
+function notValueDiagnostic(context: BodyContext, node: Identifier, entity: Entity | undefined) {
+  const union =
+    entity !== undefined && namesTypeParameter(entity)
+      ? holdingTypeOf(guaranteedBy(context.checker.conditionOf(entity.declaration)))
+      : undefined;
+  return union !== undefined && membersOf(union).every(isLiteralLike)
+    ? checkerDiagnostics.withinAsValue(node.span, node.text, typeText(union))
+    : checkerDiagnostics.notValue(node.span, node.text);
 }
 
 /**

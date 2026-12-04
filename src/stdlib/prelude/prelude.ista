@@ -1066,7 +1066,7 @@ trait Sendable
 
 trait Inert
 
-trait DataKind<K in Mark>
+trait DataKind<K: Mark>
 
 trait Disposable { fn dispose(self: Self) }
 

@@ -23,7 +23,9 @@ const {
   shapeAsType,
   shapeCycle,
   uninhabitedCondition,
+  unionForMember,
   unmetCondition,
+  withinAsValue,
 } = checkerDiagnostics;
 
 describe('a keyword takes its kind of operand (Rule 3)', () => {
@@ -248,5 +250,18 @@ describe("a case's alternatives find their own variables (Q186)", () => {
         '  a + b',
       ),
     ).toEqual([]);
+  });
+});
+
+describe('`within` and `in` mistaken for each other (Rule 6)', () => {
+  it('refuses a union given for `in`, suggesting `within`', () => {
+    expect(codesOf('struct E<K in Status> { k: K }', 'fn f(e: E<Status>) -> Int: 0')).toEqual([
+      unionForMember.code,
+    ]);
+  });
+
+  it('refuses a `within` parameter read as a value, suggesting `in`', () => {
+    expect(codesOf('fn d<S: Status>() -> String: S')).toEqual([withinAsValue.code]);
+    expect(codesOf('fn d<S in Status>() -> String: S')).toEqual([]);
   });
 });
