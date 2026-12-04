@@ -29,7 +29,8 @@ import { unionOf } from '../algebra/index.ts';
 import { type Substitution, substitute, substituteConstraint } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import { knownOf } from '../traits/conditions/known.ts';
-import { implyingAt, meets } from '../traits/conditions/meets/index.ts';
+import { rootImplying } from '../traits/conditions/meets/implying.ts';
+import { meets } from '../traits/conditions/meets/index.ts';
 import type { Condition, ConditionPart } from '../type/conditions.ts';
 import type { OpenKey, TraitBound, Type } from '../type/index.ts';
 import { floatType, intType, noneType, stringType } from '../type/primitives.ts';
@@ -57,7 +58,7 @@ const program = stdProgramOf({
 const checker = new ProgramChecker(program);
 const rules = checker.typeRules;
 const asking = silentAsking(searchSite(checker));
-const implying = implyingAt(asking);
+const implying = rootImplying(checker);
 const byRecord = recordImplying(rules);
 
 const parameters = parameterTypesOf(checker, program, 'traits');

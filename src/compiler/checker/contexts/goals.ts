@@ -14,16 +14,18 @@ export interface TraitGoal {
 }
 
 /**
- * Goals asked at the root of a witness search (resolution/conformance/conformance.ts), each
- * searched once per program, since meeting is the same wherever it is asked (§8.2;
- * resolution/conformance/witnesses/root-goals.ts).
+ * Goals asked at the root of a witness search (resolution/conformance/conformance.ts): a trait goal
+ * is searched once per program, since meeting is the same wherever it is asked (§8.2;
+ * resolution/conformance/witnesses/root-goals.ts). A condition is judged afresh per ask by `meets`,
+ * its traits through those kept goals; through `meets` and `asking`, a layer beneath conformance
+ * reaches that judge.
  */
 export interface RootGoals {
   /** The witness of every function `goal`'s trait requires; undefined after reporting why not. */
   readonly witnesses: (site: UseSite, goal: TraitGoal) => readonly Witness[] | undefined;
   /** Whether `subject` meets `condition`, judged at `site` as a probe does, reporting nothing. */
   readonly meets: (site: UseSite, subject: Type, condition: Condition) => boolean;
-  /** A search of its own at `site`, asking traits and goals as a probe does, reporting nothing. */
+  /** How `meets` asks at `site`: traits as the kept goals, active goals in a search of its own. */
   readonly asking: (site: UseSite) => GoalAsking;
 }
 

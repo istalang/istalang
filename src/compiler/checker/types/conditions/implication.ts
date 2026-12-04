@@ -79,7 +79,7 @@ function partsImplied(known: Conjunction, asked: Conjunction, implying: Implying
 }
 
 /** Whether a type meeting every one of `given` surely meets `trait`. */
-export function surelyImplies(
+function surelyImplies(
   given: readonly TraitBound[],
   trait: TraitBound,
   rules: Pick<TypeRules, 'traitImplies'>,

@@ -30,7 +30,7 @@
  *   the search is running counts as unmet there (witness-outcomes.ts), since a candidate needing
  *   it would be a witness cycle that never ends.
  * - A goal asked at the root, a trait's or a struct constraint's, is searched once per program
- *   (`rootSearches`, kept by root-goals.ts), each site asking making its reports again; its search
+ *   (`rootSearch`, kept by root-goals.ts), each site asking making its reports again; its search
  *   runs it as a goal of its own, which its candidates' bounds see. A call's instantiation asks
  *   its type arguments' goals there too (`rootGoalsAt`), so every call made with the same
  *   arguments shares one search; a witness's asks them within the search it is nested in
@@ -54,7 +54,6 @@
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { RootGoals } from '../../contexts/goals.ts';
 import { meetingEveryBoundAt, silent, type UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { ResolvedCall, Witness, Witnesses } from '../../surface/calls/resolved-call.ts';
@@ -66,7 +65,6 @@ import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { type Substitution, substitute, traitAsAny } from '../../types/parts/substitution.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';
 import type { Asking } from '../../types/traits/conditions/meets/asking.ts';
-import { meets } from '../../types/traits/conditions/meets/index.ts';
 import { constraintSubstitution, type Requirement } from '../../types/traits/constraints/index.ts';
 import { outerLayoutOf } from '../../types/type/computed-types.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -99,7 +97,7 @@ import {
   requiredOf,
   requirementWitnesses,
 } from './witnesses/meetings.ts';
-import { type ArgumentGoals, rootGoalsAt } from './witnesses/root-goals.ts';
+import { type ArgumentGoals, type RootSearch, rootGoalsAt } from './witnesses/root-goals.ts';
 import {
   askingWith,
   boundReached,
@@ -206,16 +204,11 @@ export function settlingAt(
   return kindsSettledAt(site, signature, settlingOf(site.checker, typeParameters, admits));
 }
 
-/** How a goal is searched from its root at a site, which root-goals.ts keeps the answer of. */
-export const rootSearches: RootGoals = {
-  witnesses: (site, goal) => {
-    const meeting = { site, ...goal };
-    const search = startSearch();
-    const witnesses = search.goals.witnesses(meetingKey(meeting), () => conform(meeting, search));
-    return isFailure(witnesses) ? undefined : witnesses;
-  },
-  meets: (site, subject, condition) => meets(subject, condition, silentAsking(site)).kind === 'yes',
-  asking: (site) => silentAsking(site),
+/** How a trait goal is searched from its root at a site, which root-goals.ts keeps the answer of. */
+export const rootSearch: RootSearch = (site, goal) => {
+  const meeting = { site, ...goal };
+  const search = startSearch();
+  return search.goals.witnesses(meetingKey(meeting), () => conform(meeting, search));
 };
 
 /**

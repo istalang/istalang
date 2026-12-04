@@ -60,7 +60,7 @@ export function everyJudged(asks: readonly (() => Judged)[]): Judged {
     if (judged.kind === 'no') {
       return judged;
     }
-    if (judged.kind === 'notYet' && open?.kind !== 'notYet') {
+    if (judged.kind === 'notYet' && open === undefined) {
       open = judged;
     }
   }

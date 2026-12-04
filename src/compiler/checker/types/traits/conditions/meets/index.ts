@@ -18,7 +18,7 @@
 
 import { unreachable } from '../../../../../../foundation/structures/unreachable.ts';
 import { substituteCondition } from '../../../conditions/condition/index.ts';
-import { type Implying, isWithin } from '../../../conditions/implication.ts';
+import { isWithin } from '../../../conditions/implication.ts';
 import { isOneMember } from '../../../fitting/member-arguments.ts';
 import { UnfoldingPairs } from '../../../identity/unfolding-pairs.ts';
 import { awaitsInstantiation } from '../../../parts/knowing.ts';
@@ -38,18 +38,20 @@ import type {
 } from '../../../type/conditions.ts';
 import type { OpenKey, Type } from '../../../type/index.ts';
 import type { Asking } from './asking.ts';
-import { implyingThrough } from './implying.ts';
 import { everyJudged, type Judged, judgedAs, type Matching, tried } from './matching.ts';
 import { relatesExactly } from './relations.ts';
 import { shapeJudged } from './shapes.ts';
 
 /**
- * Whether a subject meets a condition: when it does, what each of its variables is; else what it
- * lacks, which a "not yet" knows only when no variable is left unbound.
+ * Whether a subject meets a condition: when it does, the alternative it meets and what each of its
+ * variables is; else what it lacks, which a "not yet" knows only when no variable is left unbound.
  */
 export type Met =
-  | (YesAnswer & { readonly bound: ReadonlyMap<OpenKey, Type> })
+  | (Held & { readonly bound: ReadonlyMap<OpenKey, Type> })
   | Exclude<Judged, YesAnswer>;
+
+/** A condition held, by the first of its alternatives that holds. */
+type Held = YesAnswer & { readonly alternative: Conjunction };
 
 /** Where a condition stands: on the subject asked, or on a field of it as a shape's entry. */
 type Standing = 'asked' | 'entry';
@@ -81,21 +83,13 @@ export function shortfallOf(
   return met.shortfall ?? unreachable('A condition naming no variable knows what it lacks.');
 }
 
-/** Implication as `asking` judges it (types/conditions/implication.ts). */
-export function implyingAt(asking: Asking): Implying {
-  return implyingThrough(
-    asking.checker.typeRules,
-    (subject, condition) => meets(subject, condition, asking).kind === 'yes',
-  );
-}
-
 /** Whether `subject`, standing as `standing` says, meets one of `condition`'s alternatives. */
 function conditionJudged(
   matching: Matching,
   subject: Type,
   condition: Condition,
   standing: Standing,
-): Judged {
+): Held | Exclude<Judged, YesAnswer> {
   const each: (Shortfall | undefined)[] = [];
   let open: NotYet | undefined;
   for (const alternative of condition.alternatives) {
@@ -108,7 +102,7 @@ function conditionJudged(
       ]),
     );
     if (judged.kind === 'yes') {
-      return judged;
+      return { ...judged, alternative };
     }
     each.push(judged.shortfall);
     if (judged.kind === 'notYet') {

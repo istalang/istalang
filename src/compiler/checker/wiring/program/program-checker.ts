@@ -66,7 +66,7 @@ import type { CheckerDiagnostic } from '../../contexts/diagnostic-about.ts';
 import type { RootGoals } from '../../contexts/goals.ts';
 import { withSynthesizedNames } from '../../contexts/synthesized.ts';
 import { Lookup } from '../../lookup/lookup.ts';
-import { rootSearches } from '../../resolution/conformance/conformance.ts';
+import { rootSearch } from '../../resolution/conformance/conformance.ts';
 import { traitObjectsOf } from '../../resolution/conformance/trait-objects.ts';
 import { programRootGoals } from '../../resolution/conformance/witnesses/root-goals.ts';
 import { Annotations } from '../../rules/annotations/index.ts';
@@ -233,7 +233,7 @@ export class ProgramChecker implements CheckerContext {
     });
     this.json = new JsonForms({ checker: this, annotations: this.annotations });
     this.traitObjects = traitObjectsOf(this);
-    this.rootGoals = programRootGoals(this, rootSearches);
+    this.rootGoals = programRootGoals(this, rootSearch);
     this.lookup = new Lookup(this);
     ({ mockedFunctions: this.mockedFunctions, opaqueParametersOf: this.opaqueParametersOf } =
       programParametricity(this));
