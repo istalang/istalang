@@ -216,6 +216,8 @@ Acceptance:
 ## 6. Semantics (behaviour; after 5)
 
 Scope:
+- **Nested positions and `_`** in a condition (`T: Box<Named>`, `T: Box<{ x: Int }>`, `x: _`) as
+  inference variables (`contract.md` §7).
 - **Rule 4:** `within` bounds join inference through relate, the own-bound discount and the `let`
   decided by use (decision 27).
 - **What a body knows:** union narrowing, including the literal field (decision 25), through `knownOf`.
