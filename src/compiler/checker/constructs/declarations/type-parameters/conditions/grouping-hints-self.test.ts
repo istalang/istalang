@@ -51,13 +51,14 @@ describe('a group stands wherever a condition does (Rule 2)', () => {
     expect(flat).toEqual([unmetCondition.code]);
   });
 
-  it('refuses `in` beside a group holding an `or`, though `and` binds it', () => {
+  // P22 decision 34: an `or` every distributed alternative of which keeps the `in` is valid.
+  it('takes `in` beside a group holding an `or`, every alternative keeping it', () => {
     expect(
       codesOf('fn f<S in Status and (extends Named or extends Point)>(s: S) -> Int: 0'),
-    ).toEqual([alternativeOfOneType.code]);
-    expect(
-      codesOf('fn f<S in Status and (extends Named and extends Point)>(s: S) -> Int: 0'),
     ).toEqual([]);
+    expect(
+      codesOf('fn f<S: (in Status and Named) or extends Point>(s: S) -> Int: 0'),
+    ).toEqual([alternativeOfOneType.code]);
   });
 
   it('leaves a type-level `|`, `&` and `?` to the types, never to a group', () => {

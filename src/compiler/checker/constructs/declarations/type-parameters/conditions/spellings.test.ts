@@ -252,10 +252,10 @@ describe('parentheses group conditions (Rule 2)', () => {
     expect(codesOf(f, 'fn g() -> Int: f("a")')).toEqual([unmetCondition.code]);
   });
 
-  // P22 Rule 2: "`in` and `exactly` take no `or`", wherever the `or` is written.
-  it('refuses `in` beside a grouped `or`', () => {
+  // P22 Rule 2: an alternative without its `in` is an error, wherever the `or` is written.
+  it('refuses `in` inside a grouped `or`', () => {
     expect(
-      codesOf('fn f<T: in Status and (extends Named or within String)>(t: T) -> Int: 0'),
+      codesOf('fn f<T: extends Named and (in Status or within String)>(t: T) -> Int: 0'),
     ).toEqual([alternativeOfOneType.code]);
   });
 

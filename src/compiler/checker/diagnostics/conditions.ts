@@ -31,7 +31,7 @@ export const conditionTemplates = {
   alternativeOfOneType: {
     code: 5833,
     message: (relation: string) =>
-      `'${relation}' stands for one type, so it takes no 'or', which a union would meet member by member: write the union after one '${relation}', as 'in A | B' (§8.1).`,
+      `'${relation}' stands for one type, so an 'or' takes it whole, every alternative keeping it, as in '${relation} U and (A or B)'; a union would meet alternatives member by member: write the union after one '${relation}', as 'in A | B' (§8.1).`,
   },
   uninhabitedCondition: {
     code: 5834,

@@ -10,7 +10,7 @@
  *   type it writes. Elsewhere, a struct type's entry, it is the type itself, `exactly`.
  * - A group's `or` distributes over the `and` holding it, as the constructor's normal form does.
  * - Each alternative finds the variables its site says it writes, and binds only those (Q186).
- * - `in` and `exactly` take no `or`, and a condition no type with values meets is reported, once,
+ * - `in` and `exactly` take no `or` dividing them (decision 34), and a condition no type with values meets is reported, once,
  *   where it is resolved whole.
  * - In a shape's entry each trait's `Self` is its own, as `any` takes it, since each field is its
  *   own type; one `[_]` entry at most, and no mapped one, the others reported here.
@@ -31,8 +31,7 @@ import {
   type ConditionTerm,
   type FieldsNode,
   fieldsKindOf,
-  partsOf,
-  writesAlternatives,
+  dividedPartsOf,
 } from '../../../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../../../syntax/types/index.ts';
 import { namedTypeText, unparenthesizedType } from '../../../../../syntax/types/readings.ts';
@@ -133,14 +132,14 @@ function resolveTerm(reading: Reading, term: ConditionTerm): readonly ConditionP
 }
 
 /**
- * Reports `in` and `exactly` in a condition writing `or` anywhere, each standing for one type
- * (Rule 2): distributed, the `or` would hold them in alternatives.
+ * Reports `in` and `exactly` where an `or` divides them, each standing for one type (Rule 2):
+ * distributed, some alternative would lack it, and the union condition admit several types.
  */
 function refuseOneTypeAlternatives(reading: Reading, node: ConditionNode): void {
-  const oneType = partsOf(node).find(
+  const oneType = dividedPartsOf(node).find(
     (part) => part.relation === 'in' || part.relation === 'exactly',
   );
-  if (writesAlternatives(node) && oneType?.relation !== undefined) {
+  if (oneType?.relation !== undefined) {
     const diagnostic = checkerDiagnostics.alternativeOfOneType(oneType.span, oneType.relation);
     reading.checker.report(reading.module, diagnostic);
   }

@@ -180,13 +180,17 @@ export function partsOf(condition: ConditionNode | undefined): readonly Conditio
   );
 }
 
-/** Whether `condition` writes `or` anywhere, its groups included. */
-export function writesAlternatives(condition: ConditionNode): boolean {
-  return (
-    condition.alternatives.length > 1 ||
-    condition.alternatives
-      .flat()
-      .some((term) => term.kind === 'ConditionGroup' && writesAlternatives(term.condition))
+/**
+ * The parts of `condition` an `or` divides: those some of its distributed alternatives lack. A part
+ * every alternative keeps, `in Status` in `in Status and (Named or Tagged)`, is not one.
+ */
+export function dividedPartsOf(condition: ConditionNode): readonly ConditionPartNode[] {
+  const [only, ...others] = condition.alternatives;
+  if (only === undefined || others.length > 0) {
+    return partsOf(condition);
+  }
+  return only.flatMap((term) =>
+    term.kind === 'ConditionGroup' ? dividedPartsOf(term.condition) : [],
   );
 }
 
