@@ -316,6 +316,15 @@ it, it wins. Still to come:
   parameters' bounds). Open: Q195, Q196.
 - **Phase 5:** variables per alternative (Q181, Q186); `_` and nested positions get inference
   `Variable`s (an `infer V` stays keyed by its `TypeBinder`).
+- **5a as built:** the new grammar at every site beside the old; braces by site (`bracesSiteOf`,
+  `bareSiteOf`), entries parsed once (`parseEntryCondition`); `operandKindOf`/`namedOperandOf` the one
+  trait/shape/type rule, `declaresCondition` the one condition predicate; `declaredShapeOf`; variables
+  per conjunction; errors 5830–5839 (parser 2035 became 5837). `test/case-reductions.sweep.test.ts`
+  holds every type match to its reduction on base 705718063: re-record only on purpose.
+- **5b deletes 5a's interim:** relation `'is'`; `BracesSite` `'legacy'` and its branches in
+  `fieldsKindOf`/`bareSiteOf`; `isBound`, `exactBare`, `isWrittenOld` (reading.ts); `parseBounds`,
+  `parseBoundOperand` and the `in U is C` arm; `parseBraces({ bareStruct })`; the formatter's `'is'`
+  arms; `caseMet`'s §4.6 `refinedOf` retry.
 - **5b:** `Self` in a shape declaration (`shape List { next: Self? }`), substituted with the subject
   by `meets`; braces in a type argument inside a condition read as a shape (decision 32).
 - **5b also:** parenthesized grouping of `and`/`or` (Rule 2: a grouping node, distributed to normal form
