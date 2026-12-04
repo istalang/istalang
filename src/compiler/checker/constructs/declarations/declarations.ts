@@ -56,6 +56,7 @@ import { checkFunctionHeader } from './functions/function-aliases.ts';
 import { checkGetter } from './functions/members/getters.ts';
 import { checkMemberName } from './functions/members/member-names.ts';
 import { checkFiniteBody, checkFiniteFields } from './layout/struct-rules.ts';
+import { checkTypeCases } from './type-parameters/conditions/case-checks.ts';
 import { checkDefault } from './type-parameters/defaults.ts';
 import { checkStatedTypeParameters } from './type-parameters/stated-type-parameters.ts';
 import { checkVarianceMarkers } from './variance-markers.ts';
@@ -176,7 +177,7 @@ function checkAssociatedTypes(
 ): void {
   for (const associated of node.associatedTypes) {
     annotatedNowhere('an associated type')(checker, associated, module);
-    checkAlias(checker, associated);
+    checkAlias(checker, associated, module);
   }
 }
 
@@ -184,7 +185,7 @@ function checkAssociatedTypes(
  * Resolves what an alias or associated type stands for, which reports one referring to itself;
  * a type `match`'s subject, patterns and case types, and whether its reductions end (§4.6).
  */
-function checkAlias(checker: CheckerContext, alias: AliasDeclaration): void {
+function checkAlias(checker: CheckerContext, alias: AliasDeclaration, module: ModuleId): void {
   checker.aliasedType(alias);
   if (alias.kind === 'TypeAliasDeclaration') {
     checkFiniteBody(checker, alias);
@@ -193,6 +194,7 @@ function checkAlias(checker: CheckerContext, alias: AliasDeclaration): void {
   for (const { node } of typeMatches.typeMatchOf(alias)?.cases ?? []) {
     typeMatches.caseTypeOf(alias, node);
   }
+  checkTypeCases(checker, module, alias);
   typeMatches.isEndless(alias);
 }
 
@@ -236,7 +238,7 @@ const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], voi
   TypeAliasDeclaration: (checker, node, module) => {
     checker.annotations.of(module, node, declarationPlace(node));
     checkTypeParameters(checker, node);
-    checkAlias(checker, node);
+    checkAlias(checker, node, module);
   },
   StructDeclaration: (checker, node, module) => {
     checkStruct(checker, node, module);
