@@ -310,6 +310,12 @@ describe('`within` and `in` mistaken for each other (Rule 6)', () => {
     expect(codesOf('fn d<S: Int?>(s: S) -> Int:', ...cases)).not.toContain(withinMatched.code);
   });
 
+  // B245: exhaustiveness doesn't read a `within` subject through its bound for type cases.
+  it.fails('takes type cases covering the bound as exhaustive', () => {
+    const cases = ['  match s:', '    case Int: 1', '    case None: 0'];
+    expect(codesOf('fn d<S: Int?>(s: S) -> Int:', ...cases)).toEqual([]);
+  });
+
   it('leaves a `within` parameter’s literal `match` ending with `case _`, or missing a member, as it was', () => {
     const head = ['fn d<S: Status>(s: S) -> Int:', '  match s:', '    case "draft": 1'];
     expect(codesOf(...head, '    case _: 2')).toEqual([]);
