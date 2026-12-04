@@ -246,7 +246,7 @@ export function boundKeyOf(
   spelledTrait: (trait: Trait) => string | number,
   key: (part: Type) => string,
 ): string {
-  return `${spelledTrait(trait)}<${typeArguments.map(key).join(',')}>`;
+  return `${spelledTrait(trait)}<${typeArguments.map((each) => key(each)).join(',')}>`;
 }
 
 /**
