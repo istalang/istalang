@@ -7,6 +7,7 @@
  */
 
 import type { CheckerContext } from '../../../contexts/context.ts';
+import { type Failure, isFailure } from '../../../contexts/goals.ts';
 import type { Witness } from '../../../surface/calls/resolved-call.ts';
 import { guaranteedBy } from '../../../types/conditions/reading/guarantees.ts';
 import { isOneMember } from '../../../types/fitting/member-arguments.ts';
@@ -18,7 +19,7 @@ import type { TraitBound, Type } from '../../../types/type/index.ts';
 /** What a type parameter admits, `meets` saying whether a type meets a constraint. */
 export function admitting(
   checker: Pick<CheckerContext, 'conditionOf' | 'fitting' | 'typeRules'>,
-  meets: (type: Type, constraint: TraitBound) => readonly Witness[] | undefined,
+  meets: (type: Type, constraint: TraitBound) => readonly Witness[] | Failure,
 ): Admits {
   return (parameter, type) => {
     const { memberOf: union, traits } = guaranteedBy(checker.conditionOf(parameter));
@@ -29,7 +30,7 @@ export function admitting(
         const mapped = substituteConstraint(constraint, own, checker.typeRules);
         return (
           mapped.arguments.some((argument) => openKeysIn(argument).length > 0) ||
-          meets(type, mapped) !== undefined
+          !isFailure(meets(type, mapped))
         );
       })
     );

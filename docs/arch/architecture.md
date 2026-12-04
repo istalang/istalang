@@ -502,7 +502,7 @@ A synchronous call’s lifetime summary can distinguish a producer from its resu
 
 ## Conditions (proposal 22)
 
-Every bound resolves to one record, `Condition` (types/type/conditions.ts): an `or` of conjunctions of `in`, `within`, `exactly`, traits and a shape, whose entries are conditions again. The questions about it have one home each:
+Every bound resolves to one record, `Condition` (types/type/conditions/conditions.ts): an `or` of conjunctions of `in`, `within`, `exactly`, traits and a shape, whose entries are conditions again. The questions about it have one home each:
 
 - **Built** only by its constructor (`conditionOf`, `eitherOf`, `substituteCondition`; types/conditions/condition/), which enforces the whole normal form: `and` distributes over `or`; several `within` or shapes meet into one; a relation another implies goes (`exactly Int & within Int?` is `exactly Int`), and an exact type outside its closed relations meets nothing; an alternative another implies from the record alone goes (`A & B or A` is `A`). Two conditions implying each other have one key (a property, implication.test.ts).
 - **Resolved** from syntax once (constructs/declarations/type-parameters/conditions/), in two stages: a binder's bounds, which a set question asked while its shape resolves reads, then its shape (`ConditionStage`). A type `match` case's pattern is a condition too, whose variables are its `infer`s (`resolveCaseCondition`). Nothing reads a condition's syntax after resolution but the few `written*` peeks syntax/types/conditions.ts names; body recursion reads a case's before it (`inspectsSubject`).

@@ -19,28 +19,20 @@
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import { type Failure, isFailure } from '../../../contexts/goals.ts';
 import type { UseSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { ResolvedCall, Witness } from '../../../surface/calls/resolved-call.ts';
 import { shapeKeyedBy } from '../../../types/conditions/condition/keys.ts';
 import type { TypeKeys } from '../../../types/identity/type-keys.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import type { Shape, Shortfall } from '../../../types/type/conditions.ts';
+import type { Shape } from '../../../types/type/conditions/conditions.ts';
+import type { EndlessSearch, Shortfall } from '../../../types/type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import type { Asking } from '../../meets/matching.ts';
 
 /** How deeply witness searches nest before one counts as endless. */
 export const maximumDepth = 16;
-
-/**
- * Why a search failed, after reporting it at its use site: `endless` when a witness search reached
- * the depth bound, which every level up reports as such, and `failed` for any other cause.
- */
-export type Failure = 'failed' | 'endless';
-
-export function isFailure<Found>(outcome: Found | Failure): outcome is Failure {
-  return outcome === 'failed' || outcome === 'endless';
-}
 
 /**
  * What searching for a single required function's witness found: the call, nothing declared
@@ -64,14 +56,10 @@ export type ConformanceOutcome =
   | { readonly kind: 'undeclared' }
   | { readonly kind: 'failed' };
 
-/**
- * The state threaded down one conformance search: how deep it is, the goals it judges, and the
- * first trait search that hit `maximumDepth`.
- */
+/** The state threaded down one conformance search: how deep it is, and the goals it judges. */
 export interface Search {
   readonly depth: number;
   readonly goals: SearchGoals;
-  endless?: { readonly type: Type; readonly constraint: TraitBound } | undefined;
 }
 
 /** A fresh search at the root of a conformance check. */
@@ -273,6 +261,24 @@ function witnessesIn(answer: Answer): readonly Witness[] | Failure {
   return answer.kind === 'witnesses' ? answer.witnesses : unreachable('A goal found no witnesses.');
 }
 
+/**
+ * The search `shortfall` ran into its depth bound in, wherever it nests; undefined when it was
+ * judged in full.
+ */
+export function endlessIn(shortfall: Shortfall): EndlessSearch | undefined {
+  switch (shortfall.kind) {
+    case 'endless':
+      return shortfall;
+    case 'noAlternative':
+      return shortfall.each.map(endlessIn).find((each) => each !== undefined);
+    case 'entry':
+    case 'associated':
+      return endlessIn(shortfall.lacks);
+    default:
+      return undefined;
+  }
+}
+
 /** Reports an endless conformance search at `site` when `search` is at the root. */
 export function endlessAt(
   site: UseSite,
@@ -300,22 +306,9 @@ export function askingWith(
   const keys = checker.typeKeys;
   return {
     checker,
-    trait: (type, constraint) => {
-      const outcome = check(type, constraint);
-      if (outcome === 'endless') {
-        search.endless ??= { type, constraint };
-      }
-      return isFailure(outcome) ? undefined : outcome;
-    },
+    trait: check,
     enter: (type: Type, goal: TraitBound | Shape, step: () => Shortfall | undefined) =>
       search.goals.lack(goalKey(keys, type, goal), step),
-    reportEndless: () => {
-      if (search.endless === undefined) {
-        return false;
-      }
-      endlessAt(site, search, search.endless.type, search.endless.constraint);
-      return true;
-    },
   };
 }
 

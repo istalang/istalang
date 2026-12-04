@@ -64,7 +64,7 @@ import { selfHoldingField } from '../../types/properties/finiteness.ts';
 import type { RecursiveLabel } from '../../types/type/alias-uses.ts';
 import { budgetAnswer, type NotYet, pendingAnswer } from '../../types/type/answers.ts';
 import { type MatchType, unfoldRecursive } from '../../types/type/computed-types.ts';
-import type { Condition } from '../../types/type/conditions.ts';
+import type { Condition } from '../../types/type/conditions/conditions.ts';
 import { nominalType, standingTypeParameterOf, type Type } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/literals.ts';
 import { errorType, isPrimitive, neverType } from '../../types/type/primitives.ts';

@@ -1,7 +1,7 @@
 /**
- * A condition (types/type/conditions.ts) as a message writes it: its alternatives joined by `or`,
- * each conjunction's parts by `&`, a shape as `struct { … }` with each entry's condition after its
- * field, `: T` for an exact type and ` is …` for the rest.
+ * A condition (types/type/conditions/conditions.ts) as a message writes it: its alternatives joined
+ * by `or`, each conjunction's parts by `&`, a shape as `struct { … }` with each entry's condition
+ * after its field, `: T` for an exact type and ` is …` for the rest.
  *
  * A trait the caller hides (`hidden`) is left out: a bound the toolchain adds, such as the default
  * `DataKind<"simple">`, means what writing nothing means, so a message says only what was written.
@@ -11,7 +11,9 @@
  */
 
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
-import type { Condition, Conjunction, Shape, Shortfall } from '../type/conditions.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import type { Condition, Conjunction, Shape } from '../type/conditions/conditions.ts';
+import type { JsonFormless, Shortfall } from '../type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../type/index.ts';
 import { literalType } from '../type/literals.ts';
 import { keyedFieldType, type TypeRules } from '../type/type-rules.ts';
@@ -104,6 +106,7 @@ const shortfallTexts: Handlers<ShortfallWording, Shortfall, [subject: Type], str
       ? `${fieldText(field, type)} ${clause}`
       : `in ${fieldText(field, type)}, ${clause}`;
   },
+  endless: () => unreachable('An endless search is reported as such, never worded as a lack.'),
   // A trait's lacks finish "it needs …".
   noFunction: (_, { name, bound }) => `'${name}' as ${traitName(bound)} declares it`,
   manyFunctions: (_, { name, bound }) => `a single '${name}' as ${traitName(bound)} declares it`,
@@ -115,18 +118,18 @@ const shortfallTexts: Handlers<ShortfallWording, Shortfall, [subject: Type], str
   uninert: () => 'every value inside it to reach no disposable',
   kindNotAmong: (_, { wanted, held }) =>
     `a kind among ${typeText(wanted)}, not ${held.map(typeText).join(' | ')}`,
-  noAssociated: (_, { name, union }) =>
-    union
+  noAssociated: (_, { name }, subject) =>
+    subject.kind === 'union'
       ? `an associated type '${name}', which a union never has, each member having its own`
       : `an associated type '${name}'`,
-  associated: (_, { name, type, condition, lacks, defaultKind }) => {
+  associated: ({ hidden }, { name, type, condition, lacks }) => {
     const owned = `its associated type '${name}' (${typeText(type)}) to be`;
     if (lacks.kind === 'notOneMember') {
       return `${owned} one member of ${typeText(lacks.union)}`;
     }
     const needed = `${owned} ${conditionText(condition, () => false)}`;
     // The kind bound is most often one nobody wrote (§8.2), so the way to widen it is named.
-    return defaultKind
+    return lacks.kind === 'unmetTrait' && hidden(lacks.bound)
       ? `${needed}; an associated type holds only simple data unless its bound allows more, as 'DataKind<"live" | "simple">' does`
       : needed;
   },
@@ -147,7 +150,7 @@ const noJsonFormBecause = {
   union: 'which a union has only as an optional or as literals',
   handle: 'which no handle has: it stays in its instance',
   host: 'which a host handle has only when a `dispose` makes it a resource',
-} as const;
+} as const satisfies Record<JsonFormless, string>;
 
 function traitName(bound: TraitBound): string {
   return bound.trait.name.text;

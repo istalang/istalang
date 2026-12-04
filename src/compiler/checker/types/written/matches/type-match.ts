@@ -29,7 +29,7 @@ import {
 } from '../../parts/substitution.ts';
 import type { DeclaredAliasUse } from '../../type/alias-uses.ts';
 import type { MatchType } from '../../type/computed-types.ts';
-import type { Condition } from '../../type/conditions.ts';
+import type { Condition } from '../../type/conditions/conditions.ts';
 import type { NominalEntity, NominalType, Type } from '../../type/index.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 

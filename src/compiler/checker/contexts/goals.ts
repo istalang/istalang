@@ -1,7 +1,8 @@
 /** Conformance’s root goals: what the program’s checker asks a type to meet. */
 
 import type { Witness } from '../surface/calls/resolved-call.ts';
-import type { Condition, Shape, Shortfall } from '../types/type/conditions.ts';
+import type { Condition, Shape } from '../types/type/conditions/conditions.ts';
+import type { Shortfall } from '../types/type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../types/type/index.ts';
 import type { UseSite } from './use-site.ts';
 
@@ -30,13 +31,13 @@ export interface RootGoals {
 }
 
 /**
- * How a search asks what the condition model can't judge alone (resolution/meets/):
- * whether a type meets a trait, which goals are active on its stack, and whether it ran into its
- * depth bound.
+ * How a search asks what the condition model can't judge alone (resolution/meets/): whether a
+ * type meets a trait, failing as `endless` where the search ran into its depth bound, and which
+ * goals are active on its stack.
  */
 export interface GoalAsking {
-  /** The witnesses of `type` meeting the trait `constraint` names; undefined where it doesn't. */
-  readonly trait: (type: Type, constraint: TraitBound) => readonly Witness[] | undefined;
+  /** The witnesses of `type` meeting the trait `constraint` names, or why it doesn't. */
+  readonly trait: (type: Type, constraint: TraitBound) => readonly Witness[] | Failure;
   /**
    * Runs `step`, what `type` lacks to meet `goal`, a trait or a shape, through its parts, with that
    * goal marked active; nothing lacking when it is reached again while still active.
@@ -46,6 +47,15 @@ export interface GoalAsking {
     goal: TraitBound | Shape,
     step: () => Shortfall | undefined,
   ) => Shortfall | undefined;
-  /** Whether a trait search reached the depth bound (5114), reporting it at the root use site when so. */
-  readonly reportEndless: () => boolean;
+}
+
+/**
+ * Why a search failed, after reporting it at its use site: `endless` when a witness search reached
+ * the depth bound, which every level up reports as such, and `failed` for any other cause.
+ */
+export type Failure = 'failed' | 'endless';
+
+/** Whether `outcome` is a failure rather than what was found. */
+export function isFailure<Found>(outcome: Found | Failure): outcome is Failure {
+  return outcome === 'failed' || outcome === 'endless';
 }

@@ -12,6 +12,7 @@
 
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import { concerning, subjectOf } from '../../../contexts/diagnostic-about.ts';
+import { type Failure, isFailure } from '../../../contexts/goals.ts';
 import type { UseSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { ResolvedCall, Witness } from '../../../surface/calls/resolved-call.ts';
@@ -22,19 +23,12 @@ import { typeText } from '../../../types/text/type-text.ts';
 import { requiredFunctions } from '../../../types/traits/constraints/index.ts';
 import { fieldOf } from '../../../types/traits/fields/field-reads.ts';
 import { getterResultFor, witnessedRequirements } from '../../../types/traits/trait-record.ts';
-import type { Shortfall } from '../../../types/type/conditions.ts';
+import type { Shortfall } from '../../../types/type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { isPrimitive } from '../../../types/type/primitives.ts';
 import type { GetterRequirement } from '../../../types/type/trait-record.ts';
 import { shortfallWording } from '../shortfalls/index.ts';
-import {
-  endlessAt,
-  type Failure,
-  goalKey,
-  isFailure,
-  type Search,
-  type WitnessOutcome,
-} from './witness-outcomes.ts';
+import { endlessAt, goalKey, type Search, type WitnessOutcome } from './witness-outcomes.ts';
 
 /**
  * A constraint being met by a type at a use site, `onValues` when only calls on its values need it.

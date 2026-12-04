@@ -54,6 +54,7 @@
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import { type Failure, isFailure } from '../../contexts/goals.ts';
 import { meetingEveryBoundAt, silent, type UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { ResolvedCall, Witness, Witnesses } from '../../surface/calls/resolved-call.ts';
@@ -103,8 +104,7 @@ import {
   boundReached,
   deeper,
   endlessAt,
-  type Failure,
-  isFailure,
+  endlessIn,
   maximumDepth,
   type Search,
   startSearch,
@@ -160,7 +160,7 @@ function searchGoalsAt(site: UseSite, search: Search): ArgumentGoals {
       return search.goals.witnessesReported(meetingKey(meeting), () => conform(meeting, search));
     },
     asking: silentAsking(site, search),
-    unmet: () => (search.endless === undefined ? 'failed' : 'endless'),
+    endless: ({ type, bound }) => endlessAt(site, search, type, bound),
   };
 }
 
@@ -243,7 +243,7 @@ export function conform(
       ? undefined
       : associatedShortfall(checker, type, constraint, silentAsking(site, search)));
   if (missing !== undefined) {
-    return search.endless === undefined
+    return endlessIn(missing) === undefined
       ? lacks(meeting, missing)
       : endlessAt(site, search, type, constraint);
   }
@@ -277,7 +277,7 @@ function candidateBoundGoals(site: UseSite, search: Search): ArgumentGoals {
     site: quiet,
     witnesses,
     asking: askingWith(site, search, witnesses),
-    unmet: () => 'failed',
+    endless: ({ type, bound }) => endlessAt(site, search, type, bound),
   };
 }
 
@@ -341,7 +341,7 @@ function throughMembers(
     membersShortfall(site.checker, members, memberMeets.trait),
   );
   if (shortfall !== undefined) {
-    return search.endless === undefined ? lacks(meeting, shortfall) : 'endless';
+    return endlessIn(shortfall) === undefined ? lacks(meeting, shortfall) : 'endless';
   }
   const requirement = membersRequirementFor(site.checker, meeting, members.declaration);
   return calledThrough(meeting, requirement, search);

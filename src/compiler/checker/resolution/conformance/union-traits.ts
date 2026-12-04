@@ -24,6 +24,7 @@ import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import type { Failure } from '../../contexts/goals.ts';
 import type { MembersRequirement } from '../../surface/calls/call-requirements.ts';
 import type { Witness } from '../../surface/calls/resolved-call.ts';
 import { anyOf } from '../../types/algebra/index.ts';
@@ -36,7 +37,7 @@ import {
 } from '../../types/traits/constraints/index.ts';
 import { objectUnsafety } from '../../types/traits/object-safety.ts';
 import { mustHold } from '../../types/type/answers.ts';
-import type { TraitLack } from '../../types/type/conditions.ts';
+import type { Shortfall } from '../../types/type/conditions/shortfalls.ts';
 import type { AnyType, ParameterKey, TraitBound, Type, UnionType } from '../../types/type/index.ts';
 import { parameterType } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
@@ -71,8 +72,8 @@ export function traitMetBy(through: AnyType, type: Type, rules: TypeRules): Trai
 export function membersShortfall(
   checker: CheckerContext,
   { union, through, declaration }: MembersMeeting,
-  memberMeets: (member: Type, constraint: TraitBound) => readonly Witness[] | undefined,
-): TraitLack | undefined {
+  memberMeets: (member: Type, constraint: TraitBound) => readonly Witness[] | Failure,
+): Shortfall | undefined {
   const [written] = through.constraints;
   if (written === undefined) {
     return unreachable('A trait called through members is one constraint.');
@@ -81,10 +82,17 @@ export function membersShortfall(
   if (unsafety !== undefined) {
     return { kind: 'notThroughMembers', name: declaration.name.text, bound: written, unsafety };
   }
-  const unmet = union.members.find(
-    (member) => memberMeets(member, traitMetBy(through, member, checker.typeRules)) === undefined,
-  );
-  return unmet === undefined ? undefined : { kind: 'memberUnmet', member: unmet, bound: written };
+  for (const member of union.members) {
+    const bound = traitMetBy(through, member, checker.typeRules);
+    const met = memberMeets(member, bound);
+    if (met === 'endless') {
+      return { kind: 'endless', type: member, bound };
+    }
+    if (met === 'failed') {
+      return { kind: 'memberUnmet', member, bound: written };
+    }
+  }
+  return undefined;
 }
 
 /**

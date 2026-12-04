@@ -16,6 +16,7 @@
  *   goals.
  */
 
+import { isFailure } from '../../contexts/goals.ts';
 import type { Witness } from '../../surface/calls/resolved-call.ts';
 import { substituteCondition } from '../../types/conditions/condition/index.ts';
 import { isWithin } from '../../types/conditions/implication.ts';
@@ -34,8 +35,8 @@ import type {
   Condition,
   ConditionVariable,
   Conjunction,
-  Shortfall,
-} from '../../types/type/conditions.ts';
+} from '../../types/type/conditions/conditions.ts';
+import type { Shortfall } from '../../types/type/conditions/shortfalls.ts';
 import type { OpenKey, TraitBound, Type } from '../../types/type/index.ts';
 import type { Asking } from './matching.ts';
 import { everyJudged, type Judged, judgedAs, type Matching, tried } from './matching.ts';
@@ -176,8 +177,11 @@ function traitsJudged(
   const witnesses: (readonly Witness[])[] = [];
   for (const bound of traits) {
     const found = matching.asking.trait(subject, constraintOn(bound, subject, rules));
-    if (found === undefined) {
-      const shortfall: Shortfall = { kind: 'unmetTrait', bound };
+    if (isFailure(found)) {
+      const shortfall: Shortfall =
+        found === 'endless'
+          ? { kind: 'endless', type: subject, bound }
+          : { kind: 'unmetTrait', bound };
       return open ? { ...pendingAnswer, shortfall } : { ...noAnswer, shortfall };
     }
     witnesses.push(found);

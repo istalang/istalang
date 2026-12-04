@@ -30,7 +30,7 @@ import {
   type YesAnswer,
   yesAnswer,
 } from '../../types/type/answers.ts';
-import type { Shortfall } from '../../types/type/conditions.ts';
+import type { Shortfall } from '../../types/type/conditions/shortfalls.ts';
 import type { OpenKey, Type } from '../../types/type/index.ts';
 
 /** A question's variables, and what they have bound so far. */

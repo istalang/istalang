@@ -10,9 +10,8 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { type ShortfallWording, shortfallText } from '../../../types/text/condition-text.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { isSimpleKindBound } from '../../../types/traits/derived/data-kind.ts';
-import type { Shortfall } from '../../../types/type/conditions.ts';
+import type { Shortfall } from '../../../types/type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
-import type { Asking } from '../../meets/matching.ts';
 
 /** A condition an argument doesn't meet: what it lacks, and how the condition is worded. */
 export interface UnmetCondition {
@@ -21,18 +20,11 @@ export interface UnmetCondition {
   readonly asked: (hidden: (bound: TraitBound) => boolean) => string;
 }
 
-/**
- * Reports at `site` that `argument` lacks `shortfall` to meet what `asked` words, unless the search
- * judging it reached its depth bound, which is reported instead.
- */
+/** Reports at `site` that `argument` lacks `shortfall` to meet what `asked` words. */
 export function reportUnmetCondition(
   site: UseSite,
   { argument, shortfall, asked }: UnmetCondition,
-  asking: Asking,
 ): void {
-  if (asking.reportEndless()) {
-    return;
-  }
   const wording = shortfallWording(site.checker);
   const lacking = shortfallText(shortfall, wording, argument);
   site.report((at) =>

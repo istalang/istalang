@@ -5,7 +5,12 @@
  */
 
 import { typeKeys } from '../../identity/type-keys.ts';
-import type { Condition, Conjunction, Shape, ShapeEntry } from '../../type/conditions.ts';
+import type {
+  Condition,
+  Conjunction,
+  Shape,
+  ShapeEntry,
+} from '../../type/conditions/conditions.ts';
 import type { Type } from '../../type/index.ts';
 
 /** How a type is keyed in a key: by meaning, or as spelled. */

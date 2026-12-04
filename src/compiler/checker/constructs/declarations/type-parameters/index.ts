@@ -38,7 +38,7 @@ import { conditionOf, shapeOf, unconstrained } from '../../../types/conditions/c
 import { sameConditionSpelled } from '../../../types/conditions/condition/keys.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
 import { type KindBounding, withKindBounds } from '../../../types/traits/derived/kind-bounds.ts';
-import type { Condition, ConditionStage } from '../../../types/type/conditions.ts';
+import type { Condition, ConditionStage } from '../../../types/type/conditions/conditions.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import type { TypeRules } from '../../../types/type/type-rules.ts';

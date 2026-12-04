@@ -33,7 +33,7 @@ import { type Substitution, substitute, substituteConstraint } from '../parts/su
 import { openKeysIn } from '../parts/type-parts.ts';
 import { rootImplying } from '../traits/conditions/implying.ts';
 import { knownOf } from '../traits/conditions/known.ts';
-import type { Condition, ConditionPart } from '../type/conditions.ts';
+import type { Condition, ConditionPart } from '../type/conditions/conditions.ts';
 import type { OpenKey, TraitBound, Type } from '../type/index.ts';
 import { floatType, intType, noneType, stringType } from '../type/primitives.ts';
 import {

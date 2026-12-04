@@ -36,7 +36,7 @@ import { entryOf, guaranteedBy, isMistaken } from '../../conditions/reading/guar
 import { sameConstraint, sameNormalForm } from '../../identity/identity.ts';
 import { constraintOn, substituteConstraint } from '../../parts/substitution.ts';
 import { isOpaque } from '../../type/computed-types.ts';
-import type { Condition, ConditionStage, Shape } from '../../type/conditions.ts';
+import type { Condition, ConditionStage, Shape } from '../../type/conditions/conditions.ts';
 import type { TraitBound, Type, TypeParameterType, VariableType } from '../../type/index.ts';
 import { parameterType, standingTypeParameterOf } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';

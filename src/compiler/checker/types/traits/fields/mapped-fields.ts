@@ -11,7 +11,7 @@ import { memberUnionOf } from '../../conditions/reading/guarantees.ts';
 import { noSubstitution, type Substitution, substitute } from '../../parts/substitution.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
 import { isOpaque, type MappedParts, type MappedType } from '../../type/computed-types.ts';
-import type { Condition, Shape } from '../../type/conditions.ts';
+import type { Condition, Shape } from '../../type/conditions/conditions.ts';
 import {
   anonymousStructType,
   type FieldMember,
