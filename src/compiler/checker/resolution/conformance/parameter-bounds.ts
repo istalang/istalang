@@ -97,8 +97,14 @@ export function argumentWitnesses(
     case 'notOneMember':
       reportNotOneMember(site, parameter, argument, shortfall.union);
       return goals.unmet();
-    case 'unmetTrait':
-      return traitWitnesses(argument, [shortfall.bound], goals);
+    case 'unmetTrait': {
+      // The goals' own search reports it, by the trait's message. Met there, the judge saw a goal
+      // still running as unmet; a lone trait lack is one alternative's, whose traits it then meets.
+      const found = goals.witnesses(argument, shortfall.bound);
+      return isFailure(found)
+        ? found
+        : traitWitnesses(argument, guaranteedBy(condition).traits, goals);
+    }
     default: {
       const asked = (hidden: (bound: TraitBound) => boolean) => conditionText(condition, hidden);
       reportUnmetCondition(site, { argument, shortfall, asked }, goals.asking);

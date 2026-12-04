@@ -39,10 +39,10 @@ export type RootSearch = (site: UseSite, goal: TraitGoal) => readonly Witness[] 
 export function programRootGoals(checker: CheckerContext, search: RootSearch): RootGoals {
   const { typeKeys } = checker;
   const key = (type: Type) => typeKeys.spelledKey(type);
-  const traits = new KeptGoals(checker, {
+  const traits = new KeptGoals<TraitGoal, readonly Witness[] | Failure>(checker, {
     name: 'root trait goals',
     search,
-    meetsNothing: 'failed' as readonly Witness[] | Failure,
+    meetsNothing: 'failed',
     keyOf: ({ type, constraint, onValues }: TraitGoal) =>
       `${onValues ? 'values ' : ''}${goalKey(typeKeys, type, constraint, key)}`,
   });
