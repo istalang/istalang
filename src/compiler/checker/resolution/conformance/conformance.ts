@@ -64,15 +64,15 @@ import type { Settling } from '../../types/inference/settling/settle.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { type Substitution, substitute, traitAsAny } from '../../types/parts/substitution.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';
-import type { Asking } from '../../types/traits/conditions/meets/asking.ts';
 import { constraintSubstitution, type Requirement } from '../../types/traits/constraints/index.ts';
 import { outerLayoutOf } from '../../types/type/computed-types.ts';
-import type { Type } from '../../types/type/index.ts';
+import type { TraitBound, Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive } from '../../types/type/primitives.ts';
 import { callMade } from '../choosing/calls-made.ts';
 import { requirementCandidate } from '../choosing/candidates.ts';
 import { type Application, type Choice, type Signature, signatureOf } from '../choosing/choice.ts';
 import type { ChosenInstantiation } from '../chosen-instantiation.ts';
+import type { Asking } from '../meets/matching.ts';
 import { type Derivation, derivationOf } from './derived/derived-traits.ts';
 import { neverWitness } from './derived/never-traits.ts';
 import { computedRequirement, constraintRequirements } from './known-requirements.ts';
@@ -268,14 +268,15 @@ export function silentAsking(site: UseSite, search: Search = startSearch()): Ask
 /** How a witness's candidates' bounds are judged within `search`, reporting nothing (the banner). */
 function candidateBoundGoals(site: UseSite, search: Search): ArgumentGoals {
   const quiet = silent(site);
+  const witnesses = (type: Type, constraint: TraitBound) => {
+    const meeting = { site: quiet, type, constraint };
+    const find = () => conform(meeting, deeper(search));
+    return search.goals.witnessesUnlessRunning(meetingKey(meeting), find);
+  };
   return {
     site: quiet,
-    witnesses: (type, constraint) => {
-      const meeting = { site: quiet, type, constraint };
-      const find = () => conform(meeting, deeper(search));
-      return search.goals.witnessesUnlessRunning(meetingKey(meeting), find);
-    },
-    asking: silentAsking(site, search),
+    witnesses,
+    asking: askingWith(site, search, witnesses),
     unmet: () => 'failed',
   };
 }

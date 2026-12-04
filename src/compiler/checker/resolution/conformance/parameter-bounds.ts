@@ -38,13 +38,13 @@ import {
 import { reportNotOneMember } from '../../types/fitting/member-arguments.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
-import type { Substitution } from '../../types/parts/substitution.ts';
+import { constraintOn, type Substitution } from '../../types/parts/substitution.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { conditionText } from '../../types/text/condition-text.ts';
-import { meets } from '../../types/traits/conditions/meets/index.ts';
 import { requirementType } from '../../types/traits/constraints/index.ts';
 import type { Condition } from '../../types/type/conditions.ts';
 import { membersOf, type OpenKey, type TraitBound, type Type } from '../../types/type/index.ts';
+import { meets } from '../meets/index.ts';
 import { reportUnmetCondition } from './shortfalls/index.ts';
 import { type ArgumentGoals, rootGoalsAt } from './witnesses/root-goals.ts';
 import { type Failure, isFailure } from './witnesses/witness-outcomes.ts';
@@ -74,9 +74,9 @@ function boundParameters(condition: Condition): readonly OpenKey[] {
 
 /**
  * The witnesses `argument`, given for the parameter `bounds` bound, has for each trait of the
- * alternative it meets, asked of `goals`; else the failure it fails as, reported at their site: a
- * member union it lacks by its own message, a trait by the goals' search, any other part by its
- * words. Judged by `meets` once, its traits found through the goals, so each is searched once.
+ * alternative it meets, judged by `meets` through `goals`; else the failure it fails as, reported
+ * at their site: a member union it lacks by its own message, a trait by the goals' search, any
+ * other part by its words. A `notYet` is a no: a type argument must be known to meet its bound.
  */
 export function argumentWitnesses(
   argument: Type,
@@ -86,11 +86,19 @@ export function argumentWitnesses(
   const { site } = goals;
   if (meetingEveryBoundAt(site, argument) !== undefined) {
     // Taken as meeting every bound, it has the witnesses its traits' requirements give.
-    return traitWitnesses(argument, guaranteedBy(condition).traits, goals);
+    const witnesses: (readonly Witness[])[] = [];
+    for (const trait of guaranteedBy(condition).traits) {
+      const found = goals.witnesses(argument, trait);
+      if (isFailure(found)) {
+        return found;
+      }
+      witnesses.push(found);
+    }
+    return witnesses;
   }
   const met = meets(argument, condition, goals.asking);
   if (met.kind === 'yes') {
-    return traitWitnesses(argument, met.alternative.traits, goals);
+    return met.witnesses;
   }
   const shortfall = met.shortfall ?? unreachable('A bound names no variable.');
   switch (shortfall.kind) {
@@ -98,12 +106,10 @@ export function argumentWitnesses(
       reportNotOneMember(site, parameter, argument, shortfall.union);
       return goals.unmet();
     case 'unmetTrait': {
-      // The goals' own search reports it, by the trait's message. Met there, the judge saw a goal
-      // still running as unmet; a lone trait lack is one alternative's, whose traits it then meets.
-      const found = goals.witnesses(argument, shortfall.bound);
-      return isFailure(found)
-        ? found
-        : traitWitnesses(argument, guaranteedBy(condition).traits, goals);
+      // The goals' search, asked as the judge asked it, reports it by the trait's message.
+      const constraint = constraintOn(shortfall.bound, argument, site.checker.typeRules);
+      const found = goals.witnesses(argument, constraint);
+      return isFailure(found) ? found : unreachable('A trait the judge found unmet is met.');
     }
     default: {
       const asked = (hidden: (bound: TraitBound) => boolean) => conditionText(condition, hidden);
@@ -111,23 +117,6 @@ export function argumentWitnesses(
       return goals.unmet();
     }
   }
-}
-
-/** The witnesses of each of `traits` on `argument`, asked of `goals`, until one fails. */
-function traitWitnesses(
-  argument: Type,
-  traits: readonly TraitBound[],
-  goals: ArgumentGoals,
-): readonly (readonly Witness[])[] | Failure {
-  const witnesses: (readonly Witness[])[] = [];
-  for (const trait of traits) {
-    const found = goals.witnesses(argument, trait);
-    if (isFailure(found)) {
-      return found;
-    }
-    witnesses.push(found);
-  }
-  return witnesses;
 }
 
 /**

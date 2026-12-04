@@ -90,9 +90,6 @@
       // What the algebra answers, and how a caller deciding now reads a "not yet".
       "src/compiler/checker/types/type/answers.ts",
       "src/compiler/checker/types/text/type-text.ts",
-      // A condition, and what a subject lacks to meet one, as messages word them: the one wording
-      // every condition's message reads, beside how a type reads.
-      "src/compiler/checker/types/text/condition-text.ts",
       // Node, token and entity vocabularies every phase reads; the program's loading seam.
       // Assignment operators, derived from the one table.
       "src/compiler/syntax/expressions/operators/assignments.ts",

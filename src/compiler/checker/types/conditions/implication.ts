@@ -5,7 +5,7 @@
  *
  * - the constructor (condition/index.ts) asks it with `recordImplying`, to drop an alternative
  *   another implies, so `A & B or A` is `A`;
- * - the checker asks it with its witness search (types/traits/conditions/meets/), where an
+ * - the checker asks it with its witness search (resolution/meets/), where an
  *   exact type meets a trait by its own witnesses.
  *
  * Traits imply one another by the one rule every layer asks (`TypeRules.traitImplies`).
@@ -18,10 +18,10 @@ import { meetOf } from '../algebra/index.ts';
 import { hasMember, sameNormalForm } from '../identity/identity.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import { mustHold } from '../type/answers.ts';
-import type { Condition, Conjunction, Shape } from '../type/conditions.ts';
+import type { Condition, Conjunction, Shape, Shortfall } from '../type/conditions.ts';
 import { membersOf, type TraitBound, type Type } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
-import { checkEntries } from './entry-rows.ts';
+import { rowEntries } from './entry-rows.ts';
 import { entryOf, isMistaken } from './reading/guarantees.ts';
 
 /** What implication asks beyond the record: its asker's judgment. */
@@ -137,35 +137,28 @@ export function exactRelations(
     : undefined;
 }
 
-/** What a shape known of a type lacks of another: a field it doesn't name, or an entry not implied. */
-export type ShapeGap =
-  | { readonly kind: 'missing'; readonly field: string }
-  | { readonly kind: 'unknown'; readonly field: string; readonly asked: Condition }
-  | { readonly kind: 'others'; readonly asked: Condition };
-
 /**
  * What a type known to store `given` lacks to meet `needed`: a field `needed` names that `given`
  * doesn't, or a field whose entry in `given` doesn't imply its entry in `needed`.
  */
-export function shapeGap(given: Shape, needed: Shape, implying: Implying): ShapeGap | undefined {
+export function shapeGap(given: Shape, needed: Shape, implying: Implying): Shortfall | undefined {
   const field = (name: string) =>
     entryOf(given, name) ?? (isMistaken(given) ? given.others : undefined);
-  const lacking = checkEntries<Condition, ShapeGap>(needed, {
+  const row = {
     field,
     entries: () => given.entries.map(({ field: name, condition }) => [name, condition] as const),
-    check: (name, condition, asked) => {
-      if (condition === undefined) {
-        return { kind: 'missing', field: name };
-      }
-      return implies(condition, asked, implying)
-        ? undefined
-        : { kind: 'unknown', field: name, asked };
-    },
-  });
+  };
+  for (const { name, evidence, condition: asked } of rowEntries(needed, row)) {
+    if (evidence === undefined) {
+      return { kind: 'noField', field: name, inEveryPart: false };
+    }
+    if (!implies(evidence, asked, implying)) {
+      return { kind: 'entryUnknown', field: name, asked };
+    }
+  }
   const { others } = needed;
-  return lacking === undefined &&
-    others !== undefined &&
+  return others !== undefined &&
     !(given.others !== undefined && implies(given.others, others, implying))
-    ? { kind: 'others', asked: others }
-    : lacking;
+    ? { kind: 'othersUnknown', asked: others }
+    : undefined;
 }

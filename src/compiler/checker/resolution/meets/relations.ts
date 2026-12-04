@@ -18,12 +18,12 @@
  *   again while it is related holds, as two unfoldings equal so far stay equal, so relating ends.
  */
 
-import { unionOf } from '../../../algebra/index.ts';
-import { pairedParts } from '../../../fitting/fit/paired-parts.ts';
-import { sameNormalForm } from '../../../identity/identity.ts';
-import { awaitsInstantiation, isKnown } from '../../../parts/knowing.ts';
-import { unaliased } from '../../../parts/spellings.ts';
-import { partitionMembers, remainingMembers } from '../../../parts/union-partition.ts';
+import { unionOf } from '../../types/algebra/index.ts';
+import { pairedParts } from '../../types/fitting/fit/paired-parts.ts';
+import { sameNormalForm } from '../../types/identity/identity.ts';
+import { awaitsInstantiation, isKnown } from '../../types/parts/knowing.ts';
+import { unaliased } from '../../types/parts/spellings.ts';
+import { partitionMembers, remainingMembers } from '../../types/parts/union-partition.ts';
 import {
   type Answer,
   everyAnswer,
@@ -31,9 +31,9 @@ import {
   noAnswer,
   pendingAnswer,
   yesAnswer,
-} from '../../../type/answers.ts';
-import type { Type } from '../../../type/index.ts';
-import { membersOf } from '../../../type/index.ts';
+} from '../../types/type/answers.ts';
+import type { Type } from '../../types/type/index.ts';
+import { membersOf } from '../../types/type/index.ts';
 import { bindVariable, type Matching, tried, variableOf } from './matching.ts';
 
 /** Whether `subject` is exactly `pattern`, each variable binding its part (the banner). */

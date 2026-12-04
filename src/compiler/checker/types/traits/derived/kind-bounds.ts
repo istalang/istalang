@@ -9,13 +9,7 @@ import { wellKnown } from '../../../../../foundation/language/well-known/index.t
 import type { TraitDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { unionOf } from '../../algebra/index.ts';
-import {
-  conditionOf,
-  conjunctionParts,
-  eitherOf,
-  shapeOf,
-  withVariables,
-} from '../../conditions/condition/index.ts';
+import { conditionChanged, shapeConditionsMapped } from '../../conditions/condition/index.ts';
 import { guaranteedBy } from '../../conditions/reading/guarantees.ts';
 import { sameNormalForm } from '../../identity/identity.ts';
 import { isSimpleMark } from '../../marks/marks.ts';
@@ -60,35 +54,24 @@ interface KindBinding {
 /** `condition` with its entries' kinds bound, and its subject's where `bound`. */
 function boundCondition(binding: KindBinding, condition: Condition, bound: boolean): Condition {
   const rules = binding.checker.typeRules;
-  const kinded = eitherOf(
-    condition.alternatives.map((conjunction) => {
-      const { shape } = conjunction;
+  return conditionChanged(
+    condition,
+    (conjunction) => {
       const inner: Conjunction = {
         ...conjunction,
         shape:
-          shape === undefined
-            ? undefined
-            : shapeOf(
-                shape.entries.map(({ field, condition: entry }) => ({
-                  field,
-                  condition: boundCondition(binding, entry, true),
-                })),
-                shape.others && boundCondition(binding, shape.others, true),
-                rules,
-              ),
+          conjunction.shape &&
+          shapeConditionsMapped(
+            conjunction.shape,
+            (entry) => boundCondition(binding, entry, true),
+            rules,
+          ),
       };
       const kind = bound ? kindBoundOf(binding, inner) : undefined;
-      return conditionOf(
-        [
-          ...conjunctionParts(inner),
-          ...(kind === undefined ? [] : [{ kind: 'trait' as const, bound: kind }]),
-        ],
-        rules,
-      );
-    }),
+      return kind === undefined ? inner : { ...inner, traits: [...inner.traits, kind] };
+    },
     rules,
   );
-  return withVariables(kinded, condition.variables, rules);
 }
 
 /**

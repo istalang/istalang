@@ -9,7 +9,9 @@
  *   guarded only where every use of it there is, so `Id<A>` for `type Id<T> = T` stands as `A`
  *   does. A type `match` alias's argument the match inspects (a case pattern other than `_` or a
  *   bare `infer`) must be known first; else it stands as every case's type uses it, or what each
- *   case infers from it whole.
+ *   case infers from it whole. Whether a case inspects it is read from the case's syntax, the one
+ *   condition read so (`inspectsSubject`), as no type is resolved yet; resolved, a pattern is
+ *   judged by `meets` alone.
  * - An alias is recursive when a chain of references from its body reaches it again, and every
  *   such chain passes a guarded reference and no blocking one. One reached again through unguarded
  *   or blocking references names no type: its resolution is a cycle (5106).
@@ -35,9 +37,10 @@ import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import { isGenericDeclaration, typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import type { TypeAliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
+import { bareOperandOf } from '../../../../syntax/types/conditions.ts';
 import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';
-import type { TypeMatch } from '../../../../syntax/types/type-matches.ts';
-import { inferTypesIn, inspectsSubject } from '../../../../syntax/types/type-matches.ts';
+import type { TypeCase, TypeMatch } from '../../../../syntax/types/type-matches.ts';
+import { inferTypesIn } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { isMatchAlias } from '../../../types/type/computed-types.ts';
 import { namedPathOf, namesBare } from '../../../types/written/names/named-paths.ts';
@@ -313,4 +316,9 @@ export class BodyRecursions {
         : [];
     });
   }
+}
+
+/** Whether `pattern` asks anything of the subject: any but `_` or a bare `infer` (the banner). */
+function inspectsSubject(pattern: TypeCase['pattern']): boolean {
+  return pattern.kind !== 'WildcardPattern' && bareOperandOf(pattern)?.kind !== 'InferType';
 }

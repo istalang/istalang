@@ -26,28 +26,28 @@ import { nameDeclaredBy } from '../../../../syntax/declarations/associated-types
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import {
+  conditionChanged,
   conditionOf,
-  onSubject,
-  ranging,
   substituteCondition,
   unconstrained,
 } from '../../conditions/condition/index.ts';
 import { implies } from '../../conditions/implication.ts';
 import { entryOf, guaranteedBy, isMistaken } from '../../conditions/reading/guarantees.ts';
 import { sameConstraint, sameNormalForm } from '../../identity/identity.ts';
-import { constraintOn } from '../../parts/substitution.ts';
+import { constraintOn, substituteConstraint } from '../../parts/substitution.ts';
 import { isOpaque } from '../../type/computed-types.ts';
 import type { Condition, ConditionStage, Shape } from '../../type/conditions.ts';
 import type { TraitBound, Type, TypeParameterType, VariableType } from '../../type/index.ts';
 import { parameterType, standingTypeParameterOf } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
+import type { TypeRules } from '../../type/type-rules.ts';
 import { askGuaranteed, type Guaranteed } from '../../type/value-guarantees.ts';
 import { constraintSubstitution } from '../constraints/index.ts';
 import { withKindBounds } from '../derived/kind-bounds.ts';
 import { mappedFields } from '../fields/mapped-fields.ts';
 import { keyMembers, keyName } from '../fields/struct-keys.ts';
 import { requirementsOf } from '../trait-record.ts';
-import { rootImplying } from './meets/implying.ts';
+import { rootImplying } from './implying.ts';
 
 /** What `type` meets by what it is, each trait's `Self` the type itself (the banner). */
 export function knownOf(checker: CheckerContext, type: Type): Condition {
@@ -85,7 +85,7 @@ function known(knowing: Knowing, type: Type): Condition {
 
 /** The shape `type` is known to store; undefined where it is known to require none. */
 export function knownShapeOf(checker: CheckerContext, type: Type): Shape | undefined {
-  return shapeAsked(knownOf(checker, type));
+  return guaranteedBy(knownOf(checker, type)).shape;
 }
 
 /** The traits `type` is known to meet, each with `Self` the type itself. */
@@ -352,16 +352,32 @@ function associatedCondition(
   );
 }
 
-/** The shape every subject meeting `condition` stores; undefined where none is asked. */
-function shapeAsked(condition: Condition): Shape | undefined {
-  const [only, ...others] = condition.alternatives;
-  return others.length === 0 ? only?.shape : undefined;
-}
-
 /** A condition asking `shape`, its entries' kinds bound, as any shape not a binder's is. */
 function kindedShape(checker: CheckerContext, shape: Shape): Condition {
   return withKindBounds(checker, conditionOf([{ kind: 'shape', shape }], checker.typeRules), {
     subject: 'none',
     kinds: 'implied',
   });
+}
+
+/**
+ * `condition` met by `self`: its own traits' `Self` replaced by it, as an entry's traits are written
+ * over their trait's own `Self` (each field being its own type); its shape's entries keep theirs.
+ */
+function onSubject(condition: Condition, self: Type, rules: TypeRules): Condition {
+  return conditionChanged(
+    condition,
+    (conjunction) => ({
+      ...conjunction,
+      traits: conjunction.traits.map((trait) =>
+        substituteConstraint(trait, new Map([[trait.trait, self]]), rules),
+      ),
+    }),
+    rules,
+  );
+}
+
+/** `condition` ranging over `union` in place of the union it asks one member of. */
+function ranging(condition: Condition, union: Type, rules: TypeRules): Condition {
+  return conditionChanged(condition, (conjunction) => ({ ...conjunction, memberOf: union }), rules);
 }

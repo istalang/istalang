@@ -5,7 +5,7 @@
  *   standing for it inside the case, and the cases' types join into a union; `Never`, no member,
  *   gives `Never`. A tuple is no union, so `match (D,):` matches a union whole.
  * - A use whose arguments hold types not known yet reduces only when its first case that could
- *   match matches whatever they become (../../types/traits/conditions/meets/): a subject that may
+ *   match matches whatever they become (../meets/): a subject that may
  *   itself become a union, a type parameter or a type computed from one, decides nothing, since it
  *   would distribute, and `Never`, no member, would give `Never` whatever the cases. Otherwise the
  *   use stays unreduced, opaque, and an instantiation reduces it.
@@ -61,7 +61,6 @@ import { unaliased } from '../../types/parts/spellings.ts';
 import { type Substitution, substitute, substitutionFor } from '../../types/parts/substitution.ts';
 import { errorIn, mapChildren } from '../../types/parts/type-parts.ts';
 import { selfHoldingField } from '../../types/properties/finiteness.ts';
-import { type Met, meets } from '../../types/traits/conditions/meets/index.ts';
 import type { RecursiveLabel } from '../../types/type/alias-uses.ts';
 import { budgetAnswer, type NotYet, pendingAnswer } from '../../types/type/answers.ts';
 import { type MatchType, unfoldRecursive } from '../../types/type/computed-types.ts';
@@ -72,6 +71,7 @@ import { errorType, isPrimitive, neverType } from '../../types/type/primitives.t
 import { writtenUnion } from '../../types/written/keys/literal-key.ts';
 import type { CaseForm, TypeMatchForm } from '../../types/written/matches/type-match.ts';
 import { silentAsking } from '../conformance/conformance.ts';
+import { type Met, meets } from '../meets/index.ts';
 
 /** A use of a type `match` alias, by its declaration and arguments. */
 interface MatchUse {

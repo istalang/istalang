@@ -16,7 +16,7 @@ export function partMissing(
   constraint: TraitBound,
   search: CodecSearch,
 ): string | undefined {
-  const failing = partsOf(form).find(({ type }) => !search.trait(type, constraint));
+  const failing = partsOf(form).find(({ type }) => search.trait(type, constraint) === undefined);
   return failing === undefined
     ? undefined
     : `its ${failing.name} to be ${constraint.trait.name.text}`;

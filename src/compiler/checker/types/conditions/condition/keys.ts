@@ -5,13 +5,7 @@
  */
 
 import { typeKeys } from '../../identity/type-keys.ts';
-import type {
-  Condition,
-  ConditionVariable,
-  Conjunction,
-  Shape,
-  ShapeEntry,
-} from '../../type/conditions.ts';
+import type { Condition, Conjunction, Shape, ShapeEntry } from '../../type/conditions.ts';
 import type { Type } from '../../type/index.ts';
 
 /** How a type is keyed in a key: by meaning, or as spelled. */
@@ -19,7 +13,7 @@ type TypeKey = (type: Type) => string;
 
 /** `condition`'s key with its types spelled, aliases and the order traits are written in kept. */
 function spelledKey(condition: Condition): string {
-  return conditionKey(condition.alternatives, condition.variables, typeKeys.spelledKey, false);
+  return conditionKey(condition, typeKeys.spelledKey, false);
 }
 
 /** Whether two conditions are the same as spelled, for an entry's reuse across revisions. */
@@ -28,14 +22,13 @@ export function sameConditionSpelled(first: Condition, second: Condition): boole
 }
 
 export function conditionKey(
-  alternatives: readonly Conjunction[],
-  variables: readonly ConditionVariable[],
+  { alternatives, variables }: Pick<Condition, 'alternatives' | 'variables'>,
   key: TypeKey,
   sortTraits: boolean,
 ): string {
   const ofVariables = variables.map(
     (each) =>
-      `$${typeKeys.identityOf(each.variable)}:${conditionKey(each.condition.alternatives, each.condition.variables, key, sortTraits)}`,
+      `$${typeKeys.identityOf(each.variable)}:${conditionKey(each.condition, key, sortTraits)}`,
   );
   return `(${alternatives.map((each) => conjunctionKey(each, key, sortTraits)).join('|')})${ofVariables.join('')}`;
 }
@@ -72,7 +65,7 @@ export function shapeKey(
   sortTraits = true,
 ): string {
   const entry = (field: string, condition: Condition) =>
-    `${field}:${conditionKey(condition.alternatives, condition.variables, key, sortTraits)}`;
+    `${field}:${conditionKey(condition, key, sortTraits)}`;
   return `{${[
     ...entries.map((each) => entry(each.field, each.condition)),
     ...(others === undefined ? [] : [entry('[_]', others)]),
