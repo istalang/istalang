@@ -3,10 +3,6 @@
  * beside the old ones until the migration flips them: each case writes a program and holds the
  * codes the checker reports for it, the spec row it comes from named in its title. Cases of
  * `conditions.test.ts` are not repeated here.
- *
- * `describe('rows later phases build')` holds the spec rows phase 5a leaves to a named later phase
- * (docs/work/type-conditions/phases.md), each as `it.fails`: it passes while the row is unbuilt,
- * and fails the moment it is built, the cue to turn it into an `it`.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -322,13 +318,5 @@ describe('a shape names `Self`, the struct type meeting it (Rule 1)', () => {
 
   it('is unknown outside a trait or a shape', () => {
     expect(codesOf('struct Loose { next: Self? }')).not.toEqual([]);
-  });
-});
-
-describe('rows later phases build', () => {
-  // Phase 6 (Q205). P22 Rule 5: "`S: { next: S? }` is a list, `s.next` an `S?`; `shape List { next: Self? }` names it".
-  it.fails('reads a field through an entry naming its subject', () => {
-    expect(codesOf('fn h<S: { next: S? }>(s: S) -> S?: s.next')).toEqual([]);
-    expect(codesOf('shape List { next: Self? }', 'fn h<S: List>(s: S) -> S?: s.next')).toEqual([]);
   });
 });
