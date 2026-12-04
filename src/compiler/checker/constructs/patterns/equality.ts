@@ -17,6 +17,10 @@
  *   (Rule 9, `decidedEquality`); elsewhere, as `t == 5` on a type parameter, each instantiation runs
  *   it. A side goes into the other's type by a fit that keeps its values, never by the conversion
  *   to or from a one-element tuple, which no test sees through: a `(None,)` is never `none`.
+ * - A side compared as its values with a literal or `none` is tested for that one value, which
+ *   narrows it as `is` does (proposal 22 decision 37): `k == "draft"` reads `k: Status` as
+ *   `"draft"`. A conversion keeps the values of a type inside the other's (`"draft" == k`, `k` taken
+ *   as a `String`), never across types (`n == 1` on a `Float` compares a `1.0`).
  * - The error type compares with anything, so one mistake is reported once, and so does `Never`,
  *   which a side that doesn't produce a value has.
  */
@@ -28,7 +32,7 @@ import { unparenthesized } from '../../../syntax/expressions/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { comparisonOf } from '../../surface/body/equality-fit.ts';
-import { areDisjoint, equivalent, holdsOneValue } from '../../types/algebra/questions.ts';
+import { areDisjoint, equivalent, holdsOneValue, isBelow } from '../../types/algebra/questions.ts';
 import { unionStoodFor } from '../../types/conditions/reading/open-bounds.ts';
 import { numericDiagnostic } from '../../types/fitting/fit/numeric/diagnostics.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
@@ -54,10 +58,14 @@ interface SidesFitting {
   readonly fit: (found: Type, expected: Type, site: Expression) => void;
 }
 
-/** Whether `==` takes two sides, and the value their types fix, undefined when only running tells. */
+/**
+ * Whether `==` takes two sides, the value their types fix, undefined when only running tells, and
+ * the side tested for one value the other stands for (`valueTested`).
+ */
 export interface Equality {
   readonly taken: boolean;
   readonly decided: boolean | undefined;
+  readonly tested: { readonly side: EqualitySide; readonly value: Type } | undefined;
 }
 
 /**
@@ -73,10 +81,33 @@ export function equalityOf(
   const taken = fits !== undefined || isLiteralSide(left) || isLiteralSide(right);
   // A side converted compares as the other's type, which its own type's values don't decide.
   const decides = taken && fits !== 'converted';
+  const rules = context.checker.typeRules;
+  // One that keeps its values, a type inside the other's (`Status` into `String`), compares them.
+  const keepsValues = decides || (fits === 'converted' && nested(left.type, right.type, rules));
   return {
     taken,
-    decided: decides ? decidedEquality(context.checker.typeRules, left, right) : undefined,
+    decided: decides ? decidedEquality(rules, left, right) : undefined,
+    tested: keepsValues ? valueTested(left, right) : undefined,
   };
+}
+
+/** Whether every value of one of `one` and `other` is a value of the other. */
+function nested(one: Type, other: Type, rules: TypeRules): boolean {
+  const below = (low: Type, high: Type) => mustHold(isBelow(low, high, rules), 'fails');
+  return below(one, other) || below(other, one);
+}
+
+/**
+ * The side of `==` tested for the one value the other stands for, a literal's or `none` (§11.3,
+ * proposal 22 decision 37), which narrows it as `is` does; undefined where neither stands for one.
+ * Only sides compared as their values test one: `n == 1` on a `Float` compares a `1.0`.
+ */
+function valueTested(left: EqualitySide, right: EqualitySide): Equality['tested'] {
+  const [one, other] = [sideType(left), sideType(right)];
+  if (isLiteralOrNone(other)) {
+    return { side: left, value: other };
+  }
+  return isLiteralOrNone(one) ? { side: right, value: one } : undefined;
 }
 
 /**

@@ -314,7 +314,7 @@ interface VariantCases {
  * Switches on `value`'s variant, each member's case giving what `each` writes for it, into one
  * register. A member `runs` rules out never runs: its variant goes where the first one kept does.
  */
-function eachVariant(
+export function eachVariant(
   context: CodeContext,
   value: TypedValue<UnionType>,
   span: AnchoredSpan,

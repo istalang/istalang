@@ -1,7 +1,8 @@
 /**
- * Proposal 22 decision 35, read black box: a field every member of a union names reads from
- * whichever member the value is, for a union type and a union condition alike; it is read-only; and
- * a literal test of it narrows the value to the members whose field may hold the literal.
+ * Proposal 22 decisions 35, 37 and 38, read black box: a field every member of a union names reads
+ * from whichever member the value is, for a union type and a union condition alike, and with `->`
+ * on a union of shared structs; it is read-only; and a literal test of it, `is` or `==`, narrows
+ * the value to the members whose field may hold the literal.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -9,7 +10,8 @@ import { mainGives } from '../../../../../../stdlib/prelude/prelude.test-kit.ts'
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { codesOf } from './conditions.test-kit.ts';
 
-const { insideOptional, letNeverReassigned, readOnlyPart, unknownField } = checkerDiagnostics;
+const { insideOptional, letNeverReassigned, notShared, readOnlyPart, unknownField } =
+  checkerDiagnostics;
 
 const shapes = [
   'struct Circle { kind: "circle", r: Float }',
@@ -61,6 +63,9 @@ describe('a literal test of a shared field narrows its holder', () => {
   it.each([
     'fn f(x: Circle | Rect) -> Float:\n  if x.kind is "circle": x.r else: x.w',
     'fn f(x: Circle | Rect) -> Float:\n  if x.kind is "rect": x.w else: x.r',
+    'fn f(x: Circle | Rect) -> Float:\n  if x.kind == "circle": x.r else: x.w',
+    'fn f(x: Circle | Rect) -> Float:\n  if x.kind != "circle": x.w else: x.r',
+    `fn f<S: ${either}>(s: S) -> Float:\n  if s.kind == "circle": s.r else: s.w`,
     'fn f(x: Circle | Rect) -> Float:\n  match x.kind:\n    case "circle": x.r\n    case "rect": x.w',
     `fn f<S: ${either}>(s: S) -> Float:\n  if s.kind is "circle": s.r else: s.w`,
     'fn f(b: Pair) -> Float:\n  if b.s.kind is "circle": b.s.r else: b.s.w',
@@ -109,5 +114,37 @@ describe('running a shared field', () => {
     ],
   ])('runs %s', async (body, declaration, printed) => {
     expect(await mainGives('String', body, `${shapes}\n${declaration}`)).toEqual(printed);
+  });
+});
+
+describe('a shared struct’s field every member names, read with `->` (decision 38)', () => {
+  const handles = [
+    'shared struct Account { id: Int, owner: String }',
+    'shared struct Device { model: String, id: Int }',
+  ].join('\n');
+
+  /** What `declaration` reports after the shared structs above. */
+  const reportedWith = (declaration: string) =>
+    codesOf(handles, declaration).filter((code) => code !== letNeverReassigned.code);
+
+  it.each([
+    'fn f(x: Account | Device) -> Int: x->id',
+    'fn f(x: (Account | Device)?) -> Int?: x?->id',
+  ])('reads from the struct behind whichever the value is: %s', (declaration) => {
+    expect(reportedWith(declaration)).toEqual([]);
+  });
+
+  it.each([
+    ['a field one lacks', 'fn f(x: Account | Device) -> String: x->owner', unknownField.code],
+    ['a write', 'fn f(x: Account | Device):\n  x->id = 3', readOnlyPart.code],
+    ['the whole value behind', 'fn f(x: Account | Device):\n  const v = *x', notShared.code],
+  ])('refuses %s', (_, declaration, code) => {
+    expect(reportedWith(declaration)).toEqual([code]);
+  });
+
+  it('runs', async () => {
+    const declaration = 'fn idOf(x: Account | Device) -> Int: x->id';
+    const body = '`${idOf(new Account{id: 1, owner: "a"})} ${idOf(new Device{model: "m", id: 7})}`';
+    expect(await mainGives('String', body, `${handles}\n${declaration}`)).toEqual('1 7');
   });
 });

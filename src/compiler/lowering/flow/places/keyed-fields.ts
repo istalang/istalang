@@ -17,12 +17,12 @@
 
 import type { Register } from '../../../../definition/operands.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { FieldMember, Type } from '../../../checker/types/type/index.ts';
+import type { FieldMember, Type, UnionType } from '../../../checker/types/type/index.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { FunctionContext, TypedValue } from '../../context.ts';
 import { fittedIn } from '../../functions/fits/index.ts';
-import { onEachMember } from '../../values/members/index.ts';
+import { eachVariant, onEachMember } from '../../values/members/index.ts';
 
 /** A field reached by a key: the struct type `on`, and the key's value. */
 export interface KeyedField {
@@ -40,14 +40,11 @@ export function readKeyed(
   readAt: (field: FieldMember, position: number) => TypedValue,
   span: AnchoredSpan,
 ): Register {
-  const { code } = context;
-  const dst = code.allocate(context.tables.types.reference(result));
-  eachKeyedField(context, keyed, span, (field, position) => {
-    const value = readAt(field, position);
-    const held = fittedIn(context, value, result, span);
-    code.emit({ kind: 'move', span, dst, src: code.take(held, span) });
+  return eachVariant(context, keyUnion(keyed.key, span), span, {
+    result,
+    each: (member) =>
+      fittedIn(context, readAt(...fieldNamedBy(context, keyed.on, member, span)), result, span),
   });
-  return dst;
 }
 
 /**
@@ -77,19 +74,31 @@ export function eachKeyedField(
   span: AnchoredSpan,
   visit: (field: FieldMember, position: number) => void,
 ): void {
-  if (key.type.kind !== 'union') {
-    unreachable(`A key of ${key.type.kind} names no field by its value.`);
-  }
-  const fields = context.tables.declared.fieldsOf(on) ?? [];
-  onEachMember(context, { register: key.register, type: key.type }, span, {
-    each: (member) => {
-      const position = fields.findIndex(
-        (field) => member.kind === 'literal' && field.name === member.value,
-      );
-      visit(
-        fields[position] ?? unreachable(`A key names no field of the struct at ${span.from}.`),
-        position,
-      );
-    },
+  onEachMember(context, keyUnion(key, span), span, {
+    each: (member) => visit(...fieldNamedBy(context, on, member, span)),
   });
+}
+
+/** `key`, a key of several names, as the union of their literals it is. */
+function keyUnion(key: TypedValue, span: AnchoredSpan): TypedValue<UnionType> {
+  const { register, type } = key;
+  return type.kind === 'union'
+    ? { register, type }
+    : unreachable(`A key of ${type.kind} names no field by its value at ${span.from}.`);
+}
+
+/** The field of the struct `on` the key member `member`, a literal, names, and its position. */
+function fieldNamedBy(
+  context: FunctionContext,
+  on: Type,
+  member: Type,
+  span: AnchoredSpan,
+): [field: FieldMember, position: number] {
+  const fields = context.tables.declared.fieldsOf(on) ?? [];
+  const position = fields.findIndex(
+    ({ name }) => member.kind === 'literal' && name === member.value,
+  );
+  const field =
+    fields[position] ?? unreachable(`A key names no field of the struct at ${span.from}.`);
+  return [field, position];
 }
