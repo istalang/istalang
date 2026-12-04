@@ -357,6 +357,9 @@ it, it wins. Still to come:
 - **Phase 6, decided 2026-12-04 (P22 decisions 33, 34):** an `infer` name in several `or`
   alternatives binds as an or-pattern (same names in every alternative; error naming one that isn't);
   5833 only where a distributed alternative lacks its `in`/`exactly`. 5841 stays a warning.
+- **Phase 7, from 6d (2026-12-04):** Rule 4's "a hint points at `S in Status`" (`tag("draft")`
+  settling on its literal-union `within` bound) needs a hint severity, which diagnostics lack; phase 7
+  adds it with the editor's hint level, never a warning on correct code.
 - **Open:** Q193, `exactly` related by parts beside `sameNormalForm`.
 
 ## Rules every phase follows
