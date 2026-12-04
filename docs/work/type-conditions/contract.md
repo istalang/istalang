@@ -312,11 +312,12 @@ it, it wins. Still to come:
   uninhabited type fits anywhere unconverted. Open: Q200; async results (pending the human).
 - **4d:** a trait getter with a body or a `self` other than `Self` is refused as a function requirement
   is.
-- **4d:** a converted trait is per field: `any({ x: Int, y: Int })` is `any({ x }<Int> & { y }<Int>)`, so
-  `anyOf` normalization, variance and `meets` apply unchanged; printing merges them back. `Trait = TraitDeclaration | ConvertedTrait` (memoized by shape key, its own `Self` key),
-  `traitOf` with its refusals, `any(X)` over a struct type (shapes once 5a lands), getters, results by
-  inclusion converted in lowering, the persisted key; check the `anyField` entry identity omitting
-  `result`.
+- **4d as built:** `Trait = TraitDeclaration | ConvertedTrait`, one converted trait per field
+  (`any({ x: Int, y: Int })` is `any({ x }<Int> & { y }<Int>)`, persisted key `any{{ x }<Int>&{ y }<Int>}`),
+  so `anyOf` normalization, variance and `meets` apply unchanged and printing merges them back;
+  `any(X)` over shapes, struct types and `A & B` (`resolveAnyOperand`); refusals 5811–5815; `anyField`
+  keyed by its result. A shape meets its converted trait through its fields, with no implication code.
+  `any((A))` is grouping (spec §8.3 to update in phase 7).
 - **4a as built:** the record and `Shortfall` (with `TraitLack`, `EndlessSearch`) live in
   `types/type/conditions/`; one lack answer for traits and shapes; `lacks` alone decides endless or lack.
   The two requirement-kind switches stay apart (`requirementsMention` also counts the trait's own type
