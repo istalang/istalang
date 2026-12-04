@@ -45,13 +45,13 @@ import {
 } from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';
 import { budgetHolding, type TypeRules } from '../../types/type/type-rules.ts';
-import { foundMeetBounds } from '../conformance/parameter-bounds.ts';
 import { membersRequirementOf } from '../conformance/union-traits.ts';
 import type { ArgumentGoals } from '../conformance/witnesses/root-goals.ts';
 import { type Given, type Taken, takenBy } from './binding/applicability.ts';
 import { bindArguments, bindValue } from './binding/binding.ts';
 import type { CallArgument, Inapplicability, SignatureSlot } from './binding/call-arguments.ts';
 import type { Candidate } from './candidates.ts';
+import { foundMeetBounds } from './found-bounds.ts';
 import { mostSpecific, type Ranked } from './ranking/specificity.ts';
 import {
   preferringNumericBases,
