@@ -68,4 +68,16 @@ describe("a requirement's result is met by inclusion (proposal 22, Rule 1)", () 
     ].join('\n\n');
     expect(reported(`${program}\n`).codes).toEqual([checkerDiagnostics.notConforming.code]);
   });
+
+  it('takes a result no value has into any required one, as it takes Never', () => {
+    const program = [
+      'struct Void:\n  never: Never',
+      'trait Shown:\n  fn shown(self: Self) -> any(Stringable)',
+      'struct Stuck:\n  void: Void',
+      'fn shown(self: Stuck) -> Void: self.void',
+      'fn show<T: Shown>(t: T) -> any(Stringable): t.shown()',
+      'fn held(v: Void) -> any(Stringable): v',
+    ].join('\n\n');
+    expect(reported(`${program}\n`).codes).toEqual([]);
+  });
 });

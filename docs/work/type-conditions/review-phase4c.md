@@ -107,3 +107,29 @@ taken as a method value is refused before lowering, so nothing escapes there.
 
 Accurate. `docs/reuse/` needs the nit above. If item 1 lands, update `emitFunctionCall`'s line in
 `docs/reuse/lowering-and-ir.md`.
+
+## Re-review: `12474029f`
+
+REVIEW: phase 4c, fixes (diff `61044a3c2..12474029f`)
+VERDICT: changes required (two trivial items; approve once they land)
+
+This is a second witness, not an instruction: validate each item yourself and decide.
+
+### Fixed
+
+- **Item 1:** `calls/fitted-calls.ts` `emitFunctionCallInto` is the one home of "what the callee gives → what the site wants". `emitFunctionCall` types by the callee, and `narrowed` is now a named label with its contract stated (same layout, a literal as its base). The `dst` parameter is gone. `SynthesizedCode.call`'s overloads make "a numbered entry names its result" a type error rather than an `unreachable`. The `call.kind === 'requirement'` branch in `called` stays, with its reason written: narrowing (a literal site type) and widening (inclusion) are two problems, not one. Accepted.
+- **Item 2:** the banner is restored.
+- **Seam question:** `within-fits.test.ts` asks every pair of the algebra universe, and it found real gaps (uninhabited types), now fitted by `uninhabitedFit`. That is the right answer, and better than a sampled property.
+- **Annotations question:** answered in a comment. All the nits are fixed.
+
+### QUALITY — must fix
+
+1. **Readability: `refuseRequiredDefaults` lost its TSDoc.** `refuseGettersRequiredTwice` was inserted between that doc ("A trait's required function takes no defaults (§8.2)…") and its function (`constructs/declarations/declarations.ts:293`). The doc now sits orphaned above another function's doc. Move the new function above it.
+2. **Cohesion / AGENTS.md "a new hit is fixed by a move first": a new catalog file for one diagnostic, paid for by raising the `tsm.json` cap (`checker/diagnostics=16` → 17).** `getterShape`, the other "how a getter is written" diagnostic, lives in `diagnostics/values.ts`. Put `getterRequiredTwice` beside it (next free code in that block), delete `traits.ts`, and revert the cap.
+
+### Notes, not findings
+
+- `uninhabitedFit` widens fitting beyond witnesses: a value of any decidedly empty type (`Void`, `Box<Never>`) now fits every type, as `Never` does. That is consistent with Rule 1. Since it is user-visible (an assignment that was an error is now accepted), QA should pin one such program.
+- B.5: `12474029f` is `refactor(…)` but carries two behaviour changes (5810 and `uninhabitedFit`). Split them if you rebase anyway; otherwise, mention them in the hand-off.
+
+ARCHITECTURE DOC: accurate. `docs/reuse/lowering-and-ir.md` lists `emitFunctionCallInto`.
