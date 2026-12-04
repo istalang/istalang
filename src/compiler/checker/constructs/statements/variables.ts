@@ -6,6 +6,11 @@
  *   (types/parts/widening.ts). Its targets take that value apart (constructs/patterns/targets.ts).
  *   What nothing decides of an initializer's type (an empty `[]`, a call no argument decides) is
  *   left open for the local's uses (proposal 21, Rule 3; wiring/body/scopes/open-locals.ts).
+ * - So is the type of a `let` initialized from an entry's opaque type (`s.price`, a `S["price"]`;
+ *   proposal 22, decision 27): it stays `S["price"]` while only such values reach it, so it can be
+ *   written back, and takes the entry's bound once a value of the bound is assigned. As with
+ *   proposal 21's, only a `let` of one name, initialized directly, is held open: one a pattern
+ *   takes apart keeps the entry's type, as a `const` does.
  * - A `let` that nothing reassigns or changes gets a warning once the whole body has been seen
  *   (§7.1), so the body's VariableScope keeps which ones were, as assignments and places note
  *   them (assignments.ts, resolution/calls/places.ts).

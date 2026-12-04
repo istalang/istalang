@@ -1,8 +1,9 @@
 /**
  * A body's open locals (proposal 21, Rule 3): the type arguments a local's declaration didn't fix,
- * an empty `[]` or `[:]`'s or those of a call no argument decides (`make()`, `holder()`), held open
- * as variables of one system, which the uses of the locals holding them bound, and settled once
- * the body is checked. A local initialized from another (`const ys = xs`) holds the same variables,
+ * an empty `[]` or `[:]`'s or those of a call no argument decides (`make()`, `holder()`), and the
+ * type of a `let` of an entry's opaque type (proposal 22, decision 27), held open as variables of
+ * one system, which the uses of the locals holding them bound, and settled once the body is
+ * checked. A local initialized from another (`const ys = xs`) holds the same variables,
  * so they settle after the last of them.
  *
  * - The system is a root inference holding only these variables. A constraint scope opened while
