@@ -18,14 +18,13 @@ import { openKeysIn } from '../../parts/type-parts.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
 import {
   expectedChoiceOf,
-  hasBounds,
   type Settling,
   type SettlingOf,
   type SettlingView,
   settleOne,
 } from '../settling/settle.ts';
 import { fixedIn, openIn, type SystemReading, settlingViewOf } from '../system-reading.ts';
-import { type Bound, mentionedBy } from '../variable-bounds.ts';
+import { type Bound, hasBounds, mentionedBy } from '../variable-bounds.ts';
 import { defaultsIn, fixedSubstitution, settledBefore, tentativeSubstitution } from './reading.ts';
 
 /** What fixing reads of a system, and how it fixes a variable. */

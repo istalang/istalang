@@ -8,9 +8,10 @@ import { type Substitution, substitute } from '../../parts/substitution.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
 import { membersOf, type OpenKey, type Type } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
-import { hasBounds, type Settling, waitedOn } from '../settling/settle.ts';
+import type { Settling } from '../settling/settle.ts';
+import { waitedOn } from '../settling/settle-order.ts';
 import { reachedFrom, type SystemReading, tentativeOf } from '../system-reading.ts';
-import { isAdvice } from '../variable-bounds.ts';
+import { hasBounds, isAdvice } from '../variable-bounds.ts';
 import { producesValue } from '../variables.ts';
 
 /**
@@ -123,7 +124,7 @@ export function tentativeSubstitution(
 
 /**
  * What settling `variable` waits on, not fixed yet, as settling them all would order them
- * (settle.ts `waitedOn`).
+ * (settle-order.ts `waitedOn`).
  */
 export function settledBefore(variable: OpenKey, reading: SystemReading): readonly OpenKey[] {
   return waitedOn(variable, reading).filter(
