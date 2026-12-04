@@ -1,6 +1,7 @@
 /**
  * The checker's diagnostics of collections, indexing and iteration, codes 5300–5399 (§3.3, §10.2,
- * §8.4): a part of the checker's one catalog (index.ts).
+ * §8.4), with those of the locals whose uses decide their type (§7.1), an empty collection's first
+ * among them: a part of the checker's one catalog (index.ts).
  */
 
 import {

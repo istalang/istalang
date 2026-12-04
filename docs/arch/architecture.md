@@ -282,7 +282,7 @@ src/
                                                                  the type rules it implements: program-type-rules.ts) and one body (body/: its checker, what it
                                                                  records of its nodes, per pass, the types it writes (written-types.ts), and scopes/: its
                                                                  constraint scopes and the scope protocol, one entry per kind of expression
-                                                                 (scope-protocol.ts), its open locals: the type arguments a local's uses decide,
+                                                                 (scope-protocol.ts), its open locals: the type arguments a local's uses decide, and a `let` of an entry's opaque type,
                                                                  one system every later scope copies and hands back to, settled once the body
                                                                  is checked, every record holding them written again once they settle (open-locals.ts),
                                                                  and facts/: each fact a CheckedBody answers, read per pass,
