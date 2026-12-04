@@ -56,9 +56,9 @@ describe('a group stands wherever a condition does (Rule 2)', () => {
     expect(
       codesOf('fn f<S in Status and (extends Named or extends Point)>(s: S) -> Int: 0'),
     ).toEqual([]);
-    expect(
-      codesOf('fn f<S: (in Status and Named) or extends Point>(s: S) -> Int: 0'),
-    ).toEqual([alternativeOfOneType.code]);
+    expect(codesOf('fn f<S: (in Status and Named) or extends Point>(s: S) -> Int: 0')).toEqual([
+      alternativeOfOneType.code,
+    ]);
   });
 
   it('leaves a type-level `|`, `&` and `?` to the types, never to a group', () => {
