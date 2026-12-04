@@ -8,7 +8,7 @@
 
 import type { RecordSettling } from '../../../contexts/body/record-settling.ts';
 import type { InstantiationReads } from '../../../surface/body/checked-body.ts';
-import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
+import { mapWitnessCalls, type ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import { type FactSubstitution, factSubstitution, mapFactSlots } from './fact-substitution.ts';
 
@@ -35,12 +35,7 @@ export function settlingBy(
 /** `call` with its types, and its witnesses' calls', as `substituted` makes them. */
 function settledCall(call: ResolvedCall, substituted: FactSubstitution): ResolvedCall {
   const typeArguments = call.typeArguments.map(substituted.type);
-  const witnesses = new Map(
-    [...call.witnesses].map(([parameter, met]) => [
-      parameter,
-      met.map((made) => made.map((each) => settledCall(each, substituted))),
-    ]),
-  );
+  const witnesses = mapWitnessCalls(call.witnesses, (each) => settledCall(each, substituted));
   if (call.kind === 'function') {
     return { ...call, typeArguments, witnesses };
   }

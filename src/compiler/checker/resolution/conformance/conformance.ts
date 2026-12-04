@@ -57,7 +57,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { RootGoals } from '../../contexts/goals.ts';
 import { meetingEveryBoundAt, silent, type UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import type { ResolvedCall, Witnesses } from '../../surface/calls/resolved-call.ts';
+import type { ResolvedCall, Witness, Witnesses } from '../../surface/calls/resolved-call.ts';
 import type { RequiredField } from '../../surface/fields/checked-field.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { type Completion, completeInference, settlingOf } from '../../types/inference/complete.ts';
@@ -66,11 +66,7 @@ import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { type Substitution, substitute, traitAsAny } from '../../types/parts/substitution.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';
 import type { Meets } from '../../types/traits/conditions/shortfalls.ts';
-import {
-  constraintSubstitution,
-  type Requirement,
-  requiredFunctions,
-} from '../../types/traits/constraints/index.ts';
+import { constraintSubstitution, type Requirement } from '../../types/traits/constraints/index.ts';
 import { outerLayoutOf } from '../../types/type/computed-types.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive } from '../../types/type/primitives.ts';
@@ -95,7 +91,14 @@ import {
   type WantedWitness,
 } from './witnesses/declared-witness.ts';
 import type { Meeting } from './witnesses/meetings.ts';
-import { fieldGetters, lacks, meetingKey, metBy, requiredOf } from './witnesses/meetings.ts';
+import {
+  getterRequirementWitness,
+  lacks,
+  meetingKey,
+  metBy,
+  requiredOf,
+  requirementWitnesses,
+} from './witnesses/meetings.ts';
 import { type ArgumentGoals, rootGoalsAt } from './witnesses/root-goals.ts';
 import {
   boundReached,
@@ -174,7 +177,7 @@ function witnessesOf(
   search?: Search,
 ): Witnesses | Failure {
   const goals = search === undefined ? rootGoalsAt(site) : searchGoalsAt(site, search);
-  const witnesses = new Map<TypeBinder, readonly (readonly ResolvedCall[])[]>();
+  const witnesses = new Map<TypeBinder, readonly (readonly Witness[])[]>();
   for (const [index, parameter] of parameters.entries()) {
     const argument = typeArguments[index] ?? errorType;
     const bounds = parameterBounds(site.checker, parameter, substitution);
@@ -215,9 +218,8 @@ export const rootSearches: RootGoals = {
 };
 
 /**
- * The witness of every function `constraint` requires of `type`, in the trait's order, then the
- * getter meeting each field it requires that the type stores none of; a function none is declared
- * for is `unmet`'s, by default the one a derived trait derives, else reported missing. `Never`
+ * The witness of every function `constraint` requires of `type`, then of every getter (a field it
+ * has, or the getter meeting it), in the trait's order; a function none is declared for is `unmet`'s, by default the one a derived trait derives, else reported missing. `Never`
  * meets it by never-traits.ts's rule alone. A trait no derivation writes is met as the type the
  * value is laid out as meets it (`outerLayoutOf`), through that type's witnesses: a value of `A - P`
  * is an `A` (proposal 21, Rule 6). A derived one, a codec checking its values, is derived for it.
@@ -226,7 +228,7 @@ export function conform(
   meeting: Meeting,
   search: Search,
   unmet?: (declaration: FunctionDeclaration) => ResolvedCall | Failure,
-): readonly ResolvedCall[] | Failure {
+): readonly Witness[] | Failure {
   const { site, type, constraint } = meeting;
   if (type.kind === 'error') {
     return 'failed';
@@ -251,18 +253,14 @@ export function conform(
       ? lacks(meeting, missing)
       : endlessAt(site, search, type, constraint);
   }
-  const getters = never
-    ? []
-    : fieldGetters(meeting, search, (required) => getterWitness(site, type, required, search));
-  if (isFailure(getters)) {
-    return getters;
-  }
-  const functions = functionWitnesses(
-    meeting,
-    search,
-    unmet ?? undeclaredWitness(meeting, derivation, search),
-  );
-  return isFailure(functions) ? functions : [...functions, ...getters];
+  const undeclared = unmet ?? undeclaredWitness(meeting, derivation, search);
+  return requirementWitnesses(meeting, {
+    function: (declaration) => functionWitness(meeting, search, declaration, undeclared),
+    getter: (getter) =>
+      getterRequirementWitness(meeting, search, getter, (required) =>
+        getterWitness(site, type, required, search),
+      ),
+  });
 }
 
 /**
@@ -361,10 +359,11 @@ function throughRequirements(
   meeting: Meeting,
   requirements: readonly Requirement[],
   search: Search,
-): readonly ResolvedCall[] | Failure {
+): readonly Witness[] | Failure {
   const witnesses = requirements.map((each) => calledThrough(meeting, each, search));
   return (
-    witnesses.find(isFailure) ?? witnesses.filter((each): each is ResolvedCall => !isFailure(each))
+    witnesses.find(isFailure) ??
+    witnesses.flatMap((each): Witness[] => (isFailure(each) ? [] : [{ kind: 'call', call: each }]))
   );
 }
 
@@ -388,28 +387,22 @@ function calledThrough(
   return isFailure(witness.kind) ? witness.kind : 'failed';
 }
 
-function functionWitnesses(
+/** The witness of the function `declaration` `meeting`'s trait requires; `unmet`'s where none is declared. */
+function functionWitness(
   meeting: Meeting,
   search: Search,
+  declaration: FunctionDeclaration,
   unmet: (declaration: FunctionDeclaration) => ResolvedCall | Failure,
-): readonly ResolvedCall[] | Failure {
+): Witness | Failure {
   const { site, type, constraint } = meeting;
-  const substitution = constraintSubstitution(constraint, type);
-  const witnesses: ResolvedCall[] = [];
-  for (const declaration of requiredFunctions(constraint.trait)) {
-    const required = { declaration, substitution };
-    const witness: WitnessOutcome =
-      search.depth < maximumDepth ? witnessOf(site, type, required, search) : boundReached(search);
-    const met = metBy(meeting, search, witness, {
-      name: declaration.name.text,
-      unmet: () => unmet(declaration),
-    });
-    if (isFailure(met)) {
-      return met;
-    }
-    witnesses.push(met);
-  }
-  return witnesses;
+  const required = { declaration, substitution: constraintSubstitution(constraint, type) };
+  const witness: WitnessOutcome =
+    search.depth < maximumDepth ? witnessOf(site, type, required, search) : boundReached(search);
+  const met = metBy(meeting, search, witness, {
+    name: declaration.name.text,
+    unmet: () => unmet(declaration),
+  });
+  return isFailure(met) ? met : { kind: 'call', call: met };
 }
 
 /** The getter meeting `required`'s field for `type`, which stores none of its name (§8.2). */

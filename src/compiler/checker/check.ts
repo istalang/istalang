@@ -27,14 +27,14 @@ import type { AliasDeclaration } from '../syntax/declarations/type-declarations.
 import type { Parameter } from '../syntax/expressions/closures/parameters.ts';
 import type { Block, VariableDeclaration } from '../syntax/statements/index.ts';
 import type { Identifier } from '../syntax/tree/node.ts';
-import type { FieldDeclaration } from '../syntax/types/structs.ts';
 import type { CheckedBody } from './surface/body/checked-body.ts';
-import type { FunctionCall, ResolvedCall } from './surface/calls/resolved-call.ts';
+import type { FunctionCall, Witness } from './surface/calls/resolved-call.ts';
 import type { AnnotationQueries } from './surface/declared/checked-annotation.ts';
 import type { LaidOutField, MetField, VariantMember } from './surface/declared/checked-layout.ts';
 import type { ConstantForm } from './surface/declared/constant-form.ts';
 import type { JsonFormQueries } from './surface/declared/json-form.ts';
 import type { LookupQueries } from './surface/denotation.ts';
+import type { RequiredField } from './surface/fields/checked-field.ts';
 import type { KeySource, LiteralKey } from './surface/fields/checked-keys.ts';
 import type { Fit } from './types/fitting/fit/index.ts';
 import type { TypedProducer } from './types/fitting/producer.ts';
@@ -47,9 +47,9 @@ import type {
   FieldMember,
   FunctionType,
   NominalType,
-  TraitBound,
   Type,
 } from './types/type/index.ts';
+import type { GetterRequirement } from './types/type/trait-record.ts';
 import type { TypeRules } from './types/type/type-rules.ts';
 import { type CheckerOptions, ProgramChecker } from './wiring/program/program-checker.ts';
 
@@ -271,7 +271,7 @@ export interface TraitObjects {
    * mistake checking reports where the value goes in. A disposable host type meets a codec trait
    * where it crosses to its host, the only place an instance closed with one is made.
    */
-  readonly memberWitnesses: (through: AnyType, member: Type) => readonly ResolvedCall[] | undefined;
+  readonly memberWitnesses: (through: AnyType, member: Type) => readonly Witness[] | undefined;
   /**
    * A call of `required`, with its own `typeArguments`, through `through`, an `any` type of one
    * trait, on a value of `member`: the function type it is made at (`called`), and the one
@@ -293,20 +293,20 @@ export interface TraitObjects {
     call: { readonly required: FunctionDeclaration; readonly typeArguments: readonly Type[] },
   ) => Substitution;
   /**
-   * A read of `field`, which the one trait of `through` requires, on a value of `member`: the type
-   * it is read at, and the one `member` holds; undefined where they are the same.
+   * A read of the field `getter` is, which the one trait of `through` requires, on a value of
+   * `member`: how `member` meets it, and the types the read converts between, where they differ.
    */
-  readonly memberFieldTypes: (
+  readonly memberFieldMeeting: (
     through: AnyType,
     member: Type,
-    field: FieldDeclaration,
-  ) => MemberConversion<Type> | undefined;
+    getter: GetterRequirement,
+  ) => MetField;
   /**
-   * A read of `field`, which `constraint` requires, on a value of `type` known where it is read,
-   * which meets the trait itself or, a meet's instance, only through its variance (§8.2): as an
-   * `any` value of the one trait reads it, through the instantiation the type meets.
+   * A read of the field `required`, on a value of `type` known where it is read, which meets the
+   * trait itself or, a meet's instance, only through its variance (§8.2): as an `any` value of the
+   * one trait reads it, through the instantiation the type meets.
    */
-  readonly fieldMeeting: (type: Type, constraint: TraitBound, field: FieldDeclaration) => MetField;
+  readonly fieldMeeting: (type: Type, required: RequiredField) => MetField;
   /**
    * Whether a value of `type` may be inside `target` as one variant, which every type test through
    * an `any` type asks, alone or as a union's member: it converts into it, through variance too, or

@@ -86,9 +86,61 @@ export interface RequirementCall extends WrittenAs {
 }
 
 /**
- * Per type parameter of a generic callee: for each of its constraints, in order, the call each
- * function of the constraint's trait resolves to, in the trait's order, then the getter meeting
- * each field the trait requires that the type stores none of (§8.2), which code reading the field
- * calls for its caller as it calls the functions.
+ * How a type meets one requirement of a constraint's trait (§8.2), at the requirement's position
+ * among the trait's (`traitRecordOf`): the call meeting a required function, or a getter
+ * requirement's; or, for a getter requirement, `field`: the value is read as its type reads the
+ * field it has, which code reading it decides for each type the value is.
  */
-export type Witnesses = ReadonlyMap<TypeBinder, readonly (readonly ResolvedCall[])[]>;
+export type Witness =
+  | { readonly kind: 'call'; readonly call: ResolvedCall }
+  | { readonly kind: 'field'; readonly field: string };
+
+/**
+ * Per type parameter of a generic callee: for each of its constraints, in order, the witness of
+ * each requirement of the constraint's trait that one meets, functions then getters, in the
+ * trait's order; the callee calls them for its caller. A type parameter taken as meeting its bounds
+ * has its functions' alone (conformance.ts `throughRequirements`): no instantiation reads it.
+ */
+export type Witnesses = ReadonlyMap<TypeBinder, readonly (readonly Witness[])[]>;
+
+/** The calls among `witnesses`, in their order: what meeting a constraint makes code call. */
+export function witnessCalls(witnesses: readonly Witness[]): readonly ResolvedCall[] {
+  return witnesses.flatMap((witness) => (witness.kind === 'call' ? [witness.call] : []));
+}
+
+/** `witnesses` with each call `map` makes of it in its place; a field stays as it is. */
+export function mapWitnessCalls(
+  witnesses: Witnesses,
+  map: (call: ResolvedCall) => ResolvedCall,
+): Witnesses {
+  return new Map(
+    [...witnesses].map(([parameter, constraints]) => [
+      parameter,
+      constraints.map((met) =>
+        met.map(
+          (witness): Witness =>
+            witness.kind === 'call' ? { kind: 'call', call: map(witness.call) } : witness,
+        ),
+      ),
+    ]),
+  );
+}
+
+/** Whether two witnesses are one: the same call, or a field of one name. */
+export function sameWitness(left: Witness, right: Witness): boolean {
+  return left.kind === 'call'
+    ? right.kind === 'call' && left.call === right.call
+    : right.kind === 'field' && left.field === right.field;
+}
+
+/**
+ * The call meeting the requirement at `member` among `witnesses`, a constraint's; undefined where
+ * none was found or a field meets it. A required function's is always a call.
+ */
+export function witnessCallAt(
+  witnesses: readonly Witness[] | undefined,
+  member: number,
+): ResolvedCall | undefined {
+  const witness = witnesses?.[member];
+  return witness?.kind === 'call' ? witness.call : undefined;
+}

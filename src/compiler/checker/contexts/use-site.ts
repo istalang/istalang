@@ -15,7 +15,7 @@ import { typeParametersOf } from '../../syntax/declarations/binders.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { functionCallsWithin } from '../surface/calls/call-walks.ts';
-import type { FunctionCall, Witnesses } from '../surface/calls/resolved-call.ts';
+import { type FunctionCall, type Witnesses, witnessCalls } from '../surface/calls/resolved-call.ts';
 import { type Substitution, substitutionFor } from '../types/parts/substitution.ts';
 import { type Type, typeParameterOf } from '../types/type/index.ts';
 import type { CheckerContext, Instantiable } from './context.ts';
@@ -133,5 +133,5 @@ export function silent(site: UseSite): UseSite {
 
 /** Every call of a declared function `witnesses` make, nested ones included. */
 function witnessCallsOf(witnesses: Witnesses): readonly FunctionCall[] {
-  return [...witnesses.values()].flat(2).flatMap(functionCallsWithin);
+  return [...witnesses.values()].flat().flatMap(witnessCalls).flatMap(functionCallsWithin);
 }

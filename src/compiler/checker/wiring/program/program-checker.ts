@@ -82,6 +82,7 @@ import { programKinds } from '../../types/properties/kind-entries.ts';
 import { resolveAnyType } from '../../types/traits/constraints/any-types.ts';
 import { boundKindsOf } from '../../types/traits/derived/data-kind.ts';
 import { programSendability } from '../../types/traits/derived/sendability-entries.ts';
+import { traitRecordsOf } from '../../types/traits/trait-record.ts';
 import type { Condition } from '../../types/type/conditions.ts';
 import type { NominalType, Type } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
@@ -139,6 +140,7 @@ export class ProgramChecker implements CheckerContext {
   readonly isStd: (module: ModuleId | undefined) => boolean;
   readonly blockOf: CheckerContext['blockOf'] = (m, d) => this.inputs.bodyOf(m, d);
   readonly #resolvedTypes: ResolvedTypes;
+  readonly traitRecordOf: CheckerContext['traitRecordOf'];
   readonly opaqueParametersOf: CheckerContext['opaqueParametersOf'];
   readonly mockedFunctions: CheckerContext['mockedFunctions'];
   readonly disposalOf: CheckerContext['disposalOf'];
@@ -193,6 +195,7 @@ export class ProgramChecker implements CheckerContext {
     } = standardNames(this.inputs, this.bindings));
     this.isStd = isStdInput(this.entries, program);
     this.#resolvedTypes = resolvedTypesOf(this);
+    this.traitRecordOf = traitRecordsOf(this);
     ({ disposalOf: this.disposalOf, disposeKindsOf: this.disposeKindsOf } = programDisposals(this));
     ({ kindOf: this.kindOf, valueKindsOf: this.valueKindsOf } = programKinds(this));
     this.sendabilityOf = programSendability(this);
@@ -217,9 +220,7 @@ export class ProgramChecker implements CheckerContext {
       withDefaults: (declaration, check) => this.#withDefaults(declaration, check),
     });
     this.#statics = new StaticFunctions(this);
-    this.#typeParameters = new TypeParameters(this, (binder) =>
-      this.bindings.declarationModuleOf(binder),
-    );
+    this.#typeParameters = new TypeParameters(this, this.bindings.declarationModuleOf);
     this.lifetimes = new Lifetimes(this);
     this.#moduleChecks = new ModuleChecks(this, {
       expansion: new Expansion(this),

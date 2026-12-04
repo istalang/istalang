@@ -37,7 +37,13 @@ import { constraintText, typeText } from '../../types/text/type-text.ts';
 import { parameterType, type Type } from '../../types/type/index.ts';
 import type { Binding, RestItem } from './call-bindings.ts';
 import type { ConstraintRequirement, MembersRequirement } from './call-requirements.ts';
-import type { FunctionCall, ResolvedCall, Witnesses } from './resolved-call.ts';
+import {
+  type FunctionCall,
+  mapWitnessCalls,
+  type ResolvedCall,
+  type Witnesses,
+  witnessCallAt,
+} from './resolved-call.ts';
 
 /** A function as one instantiation runs it: its type arguments and its constraints' witnesses. */
 export interface FunctionInstance {
@@ -137,7 +143,7 @@ export function closedInside(
       return { ...resolved, requirement: { ...origin, on, through }, typeArguments, witnesses };
     }
     const witness =
-      program.traitObjects.memberWitnesses(through, on)?.[origin.member] ??
+      witnessCallAt(program.traitObjects.memberWitnesses(through, on), origin.member) ??
       unreachable(`${typeText(on)} meets its bound without '${resolved.function.name.text}'.`);
     return closedThrough(witness, { ...resolved, typeArguments, witnesses }, program);
   }
@@ -200,7 +206,9 @@ function ownWitness(
   }
   const call = { required: resolved.function, typeArguments };
   const converts = program.traitObjects.memberSignatures(through, on, call) !== undefined;
-  return converts ? undefined : program.traitObjects.memberWitnesses(through, on)?.[member];
+  return converts
+    ? undefined
+    : witnessCallAt(program.traitObjects.memberWitnesses(through, on), member);
 }
 
 /**
@@ -222,7 +230,7 @@ function givenWitness(
   ).traits.findIndex((each) => sameConstraint(each, constraint));
   return position === -1
     ? unreachable(`'${on.name.text}' has no constraint ${constraintText(constraint)}.`)
-    : given[position]?.[member];
+    : witnessCallAt(given[position], member);
 }
 
 /**
@@ -274,10 +282,5 @@ function requiredSource(required: Binding, index: number): Binding[number] {
 }
 
 function closeWitnesses(witnesses: Witnesses, within: Closing, program: Closer): Witnesses {
-  return new Map(
-    [...witnesses].map(([parameter, constraints]) => [
-      parameter,
-      constraints.map((calls) => calls.map((call) => closedInside(call, within, program))),
-    ]),
-  );
+  return mapWitnessCalls(witnesses, (call) => closedInside(call, within, program));
 }

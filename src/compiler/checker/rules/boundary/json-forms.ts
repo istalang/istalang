@@ -49,7 +49,11 @@ import { callWithTypes } from '../../resolution/applying/silent-choice.ts';
 import { declaresWitness } from '../../resolution/conformance/witnesses/declared-witness.ts';
 import { defaultWitness } from '../../resolution/conformance/witnesses/default-witness.ts';
 import { witnessesFor } from '../../resolution/conformance/witnesses/root-goals.ts';
-import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-call.ts';
+import {
+  type FunctionCall,
+  type ResolvedCall,
+  witnessCallAt,
+} from '../../surface/calls/resolved-call.ts';
 import type { Known } from '../../surface/declared/checked-annotation.ts';
 import { isHostType } from '../../surface/declared/host-externs.ts';
 import {
@@ -186,7 +190,7 @@ export class JsonForms implements JsonCodecs {
       return this.#jsonCallAt(site, writeThrough, [type]);
     }
     const constraint = wellKnownConstraint(checker, jsonTraits[direction]);
-    return witnessesFor(site, type, constraint)?.[0];
+    return witnessCallAt(witnessesFor(site, type, constraint), 0);
   }
 
   callOf(name: CodecHelper, typeArguments: readonly Type[]): FunctionCall {

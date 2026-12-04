@@ -51,11 +51,8 @@ import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import { constraintText, typeText } from '../../../types/text/type-text.ts';
 import { knownTraitsOf } from '../../../types/traits/conditions/known.ts';
 import { requiredFunctions } from '../../../types/traits/constraints/index.ts';
-import {
-  declaredFieldType,
-  requiredFields,
-} from '../../../types/traits/constraints/required-members.ts';
 import { fieldOf } from '../../../types/traits/fields/field-reads.ts';
+import { requirementsOf } from '../../../types/traits/trait-record.ts';
 import {
   nominalType,
   type OpenKey,
@@ -271,10 +268,9 @@ function instantiationsMet(
         free,
       }),
     ),
-    ...requiredFields(trait).map((field) => {
+    ...requirementsOf(checker.traitRecordOf(trait), 'getter').map(({ name, result }) => {
       const declared = (substitution: Substitution) =>
-        substitute(declaredFieldType(checker, trait, field), substitution, checker.typeRules);
-      const name = field.name.text;
+        substitute(result, substitution, checker.typeRules);
       const own = fieldOf(checker, found, name);
       if (own !== undefined) {
         const pairs = [[declared(self), own.member.type] as const];

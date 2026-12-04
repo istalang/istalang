@@ -27,7 +27,7 @@ import { literalType } from '../../type/literals.ts';
 import { isPrimitive } from '../../type/primitives.ts';
 import { askLaidOut, type LaidOutPart } from '../../type/value-guarantees.ts';
 import { knownShapeOf, knownTraitsOf } from '../conditions/known.ts';
-import { requiredFields, requiredFieldType } from '../constraints/required-members.ts';
+import { getterNamed, getterResultFor, requirementsOf } from '../trait-record.ts';
 import { storedFieldOf } from './field-types.ts';
 
 /**
@@ -59,8 +59,8 @@ export function fieldOf(
     };
   }
   const requiring = knownTraitsOf(checker, type).flatMap((each) => {
-    const required = requiredFields(each.trait).find((one) => one.name.text === name);
-    return required === undefined ? [] : [{ constraint: each, field: required }];
+    const getter = getterNamed(checker.traitRecordOf(each.trait), name);
+    return getter === undefined ? [] : [{ constraint: each, getter }];
   });
   const own = requiring.find(
     (each) => through !== undefined && sameConstraint(each.constraint, through),
@@ -72,21 +72,21 @@ export function fieldOf(
   }
   // A value meeting each constraint holds a value of each one's field type (Rule 6).
   const types = (own === undefined ? requiring : [own]).map((each) =>
-    requiredFieldType(checker, each.constraint, each.field, type),
+    getterResultFor(checker, each.constraint, each.getter, type),
   );
-  const { constraint, field } = read;
+  const { constraint, getter } = read;
   return {
     member: {
       name,
       type: meetOfAll(types, checker.typeRules),
       declared: {
         kind: 'structural',
-        node: field,
+        node: getter.declaration,
         module: checker.moduleOf(constraint.trait),
-        type: checker.resolveType(checker.moduleOf(constraint.trait), field.type),
+        type: getter.result,
       },
     },
-    read: { kind: 'required', on: type, required: { constraint, field } },
+    read: { kind: 'required', on: type, required: { constraint, getter } },
   };
 }
 
@@ -152,7 +152,7 @@ function fieldNamesOn(checker: CheckerContext, part: LaidOutPart): readonly stri
   }
   return [
     ...knownTraitsOf(checker, part).flatMap(({ trait }) =>
-      requiredFields(trait).map(({ name }) => name.text),
+      requirementsOf(checker.traitRecordOf(trait), 'getter').map(({ name }) => name),
     ),
     ...(knownShapeOf(checker, part)?.entries.map((entry) => entry.field) ?? []),
   ];

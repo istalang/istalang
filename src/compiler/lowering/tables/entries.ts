@@ -16,13 +16,13 @@
 
 import type { FunctionInstance } from '../../checker/surface/calls/witness-closing.ts';
 import type { AnyType, Type } from '../../checker/types/type/index.ts';
+import type { GetterRequirement } from '../../checker/types/type/trait-record.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type {
   ConstantDeclaration,
   ContextConstantDeclaration,
   ExternConstantDeclaration,
 } from '../../syntax/declarations/index.ts';
-import type { FieldDeclaration } from '../../syntax/types/structs.ts';
 import type { Dispatch } from '../calls/closed-calls.ts';
 import type { EntryKeys } from './instances/entry-keys.ts';
 import type { ConversionEntry, NestedInstance } from './instances/index.ts';
@@ -65,9 +65,9 @@ export type LoweredEntry =
   | {
       readonly kind: 'anyField';
       readonly on: AnyType;
-      /** The trait requiring `field`, as an `any` type of it alone, as a dispatch's. */
+      /** The trait requiring the field `getter` is, as an `any` type of it alone, as a dispatch's. */
       readonly through: AnyType;
-      readonly field: FieldDeclaration;
+      readonly getter: GetterRequirement;
       readonly result: Type;
     };
 

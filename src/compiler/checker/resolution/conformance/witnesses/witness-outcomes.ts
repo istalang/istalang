@@ -21,7 +21,7 @@
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { UseSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
+import type { ResolvedCall, Witness } from '../../../surface/calls/resolved-call.ts';
 import { shapeKeyedBy } from '../../../types/conditions/condition/keys.ts';
 import type { TypeKeys } from '../../../types/identity/type-keys.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -60,7 +60,7 @@ export type WitnessOutcome =
  * failure.
  */
 export type ConformanceOutcome =
-  | { readonly kind: 'met'; readonly witnesses: readonly ResolvedCall[] }
+  | { readonly kind: 'met'; readonly witnesses: readonly Witness[] }
   | { readonly kind: 'undeclared' }
   | { readonly kind: 'failed' };
 
@@ -95,7 +95,7 @@ export function boundReached(search: Search): WitnessOutcome {
  * (a union's members, a derived codec's fields), or what it lacks for a shape.
  */
 type Answer =
-  | { readonly kind: 'witnesses'; readonly witnesses: readonly ResolvedCall[] | Failure }
+  | { readonly kind: 'witnesses'; readonly witnesses: readonly Witness[] | Failure }
   | { readonly kind: 'traitLack'; readonly lack: string | undefined }
   | { readonly kind: 'shapeLack'; readonly lack: Shortfall | undefined };
 
@@ -129,18 +129,15 @@ export class SearchGoals {
   readonly #running: RunningGoal[] = [];
 
   /** The witnesses of the trait goal `key`: kept, or `find`'s with the goal running. */
-  witnesses(
-    key: string,
-    find: () => readonly ResolvedCall[] | Failure,
-  ): readonly ResolvedCall[] | Failure {
+  witnesses(key: string, find: () => readonly Witness[] | Failure): readonly Witness[] | Failure {
     return witnessesIn(this.#solve(`meets ${key}`, () => true, witnessesFound(find)));
   }
 
   /** `witnesses`, finding a failure again so that the site asking reports why. */
   witnessesReported(
     key: string,
-    find: () => readonly ResolvedCall[] | Failure,
-  ): readonly ResolvedCall[] | Failure {
+    find: () => readonly Witness[] | Failure,
+  ): readonly Witness[] | Failure {
     const met = (answer: Answer) => answer.kind === 'witnesses' && !isFailure(answer.witnesses);
     return witnessesIn(this.#solve(`meets ${key}`, met, witnessesFound(find)));
   }
@@ -148,8 +145,8 @@ export class SearchGoals {
   /** `witnesses`, failing for the trait goal `key` while it runs (the banner). */
   witnessesUnlessRunning(
     key: string,
-    find: () => readonly ResolvedCall[] | Failure,
-  ): readonly ResolvedCall[] | Failure {
+    find: () => readonly Witness[] | Failure,
+  ): readonly Witness[] | Failure {
     return this.#assumedWhileRunning(`meets ${key}`, 'unmet')
       ? 'failed'
       : this.witnesses(key, find);
@@ -278,11 +275,11 @@ export class SearchGoals {
   }
 }
 
-function witnessesFound(find: () => readonly ResolvedCall[] | Failure): () => Answer {
+function witnessesFound(find: () => readonly Witness[] | Failure): () => Answer {
   return () => ({ kind: 'witnesses', witnesses: find() });
 }
 
-function witnessesIn(answer: Answer): readonly ResolvedCall[] | Failure {
+function witnessesIn(answer: Answer): readonly Witness[] | Failure {
   return answer.kind === 'witnesses' ? answer.witnesses : unreachable('A goal found no witnesses.');
 }
 
@@ -307,7 +304,7 @@ export function endlessAt(
 export function meetsWith(
   site: UseSite,
   search: Search,
-  check: (type: Type, constraint: TraitBound) => readonly ResolvedCall[] | Failure,
+  check: (type: Type, constraint: TraitBound) => readonly Witness[] | Failure,
 ): Meets {
   const { typeKeys: keys } = site.checker;
   const judge = (type: Type, constraint: TraitBound): boolean => {

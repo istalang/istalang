@@ -56,17 +56,17 @@ export function partRead(
         span,
       );
     case 'required': {
-      const { constraint, field } = part.required;
+      const { constraint, getter } = part.required;
       if (value.type.kind !== 'any') {
-        const meeting = context.checker.traitObjects.fieldMeeting(value.type, constraint, field);
+        const meeting = context.checker.traitObjects.fieldMeeting(value.type, part.required);
         const result = writer.typeOf(into);
-        return readMetField(context, { value, field, result }, meeting, span);
+        return readMetField(context, { value, name: getter.name, result }, meeting, span);
       }
       const callee = context.tables.index({
         kind: 'anyField',
         on: value.type,
         through: traitAsAny(constraint, value.type),
-        field,
+        getter,
         result: writer.typeOf(into),
       });
       return emitCall(context, { span, callee, arguments: [value.register] }, resultType());

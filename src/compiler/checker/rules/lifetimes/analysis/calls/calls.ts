@@ -13,11 +13,12 @@
 
 import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
 import type { NodeOf } from '../../../../../syntax/tree/node.ts';
-import type {
-  FunctionCall,
-  RequirementCall,
-  ResolvedCall,
-  Witnesses,
+import {
+  type FunctionCall,
+  type RequirementCall,
+  type ResolvedCall,
+  type Witnesses,
+  witnessCalls,
 } from '../../../../surface/calls/resolved-call.ts';
 import type { ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { membersOf, type Type } from '../../../../types/type/index.ts';
@@ -351,7 +352,7 @@ export function requiredEscaping(
 
 /** Every call `witnesses` holds, for each constraint of each type parameter. */
 function witnessesIn(witnesses: Witnesses): readonly ResolvedCall[] {
-  return [...witnesses.values()].flat(2);
+  return [...witnesses.values()].flat().flatMap(witnessCalls);
 }
 
 /**

@@ -4,25 +4,26 @@
  * here is pure; finding a witness is the caller's (../conformance.ts), handed in where a judgment
  * needs one, so these sit beside conformance without a cycle.
  *
- * A required field is met by a field of its name the type stores, of its type, or else by a getter
- * giving it (§8.2), chosen as a witness is and a witness of the constraint as its functions' are.
+ * A getter requirement is met by a field of its name the type has (`fieldOf`, which inference
+ * proposing instantiations asks alike, met-instantiations/), of its type, or else by a getter giving
+ * it (§8.2), chosen as a witness is and a witness of the constraint as its functions' are. This is
+ * the one place that decides which: code reading the field reads the `Witness`.
  */
 
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import { concerning, subjectOf } from '../../../contexts/diagnostic-about.ts';
 import type { UseSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
+import type { ResolvedCall, Witness } from '../../../surface/calls/resolved-call.ts';
 import type { RequiredField } from '../../../surface/fields/checked-field.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { requiredFunctions } from '../../../types/traits/constraints/index.ts';
-import {
-  requiredFields,
-  requiredFieldType,
-} from '../../../types/traits/constraints/required-members.ts';
 import { fieldOf } from '../../../types/traits/fields/field-reads.ts';
+import { getterResultFor, witnessedRequirements } from '../../../types/traits/trait-record.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
+import { isPrimitive } from '../../../types/type/primitives.ts';
+import type { GetterRequirement } from '../../../types/type/trait-record.ts';
 import {
   endlessAt,
   type Failure,
@@ -62,36 +63,60 @@ export function lacks({ site, type, constraint }: Meeting, missing: string): Fai
   return 'failed';
 }
 
+/** How a meeting's type meets a requirement of each kind a witness meets (`requirementWitnesses`). */
+export interface RequirementMeetings {
+  readonly function: (declaration: FunctionDeclaration) => Witness | Failure;
+  readonly getter: (getter: GetterRequirement) => Witness | Failure;
+}
+
 /**
- * The getters meeting the fields `meeting`'s trait requires (§8.2), each the one `getterOf` finds
- * where the type stores none of its type; the failure reported for the first it lacks.
+ * The witness of each requirement of `meeting`'s trait, at its position in the trait's record, as
+ * `meet` finds it; the failure reported for the first it lacks.
  */
-export function fieldGetters(
+export function requirementWitnesses(
+  meeting: Meeting,
+  meet: RequirementMeetings,
+): readonly Witness[] | Failure {
+  const record = meeting.site.checker.traitRecordOf(meeting.constraint.trait);
+  const witnesses: Witness[] = [];
+  for (const requirement of witnessedRequirements(record)) {
+    const witness =
+      requirement.kind === 'function'
+        ? meet.function(requirement.declaration)
+        : meet.getter(requirement);
+    if (isFailure(witness)) {
+      return witness;
+    }
+    witnesses.push(witness);
+  }
+  return witnesses;
+}
+
+/**
+ * How `meeting`'s type meets `getter` (§8.2): by a field it has of the required type, read as its
+ * type reads it, or else by the getter `getterOf` finds. A value of `Never` never exists, so it
+ * has every field, none ever read.
+ */
+export function getterRequirementWitness(
   meeting: Meeting,
   search: Search,
+  getter: GetterRequirement,
   getterOf: (required: RequiredField) => WitnessOutcome,
-): readonly ResolvedCall[] | Failure {
+): Witness | Failure {
   const { site, type, constraint } = meeting;
   const { checker } = site;
-  const getters: ResolvedCall[] = [];
-  for (const field of requiredFields(constraint.trait)) {
-    const name = field.name.text;
-    const fieldType = requiredFieldType(checker, constraint, field, type);
-    const lacking = () => lacks(meeting, `a field '${name}: ${typeText(fieldType)}'`);
-    const stored = fieldOf(checker, type, name, constraint);
-    if (stored !== undefined && !sameNormalForm(stored.member.type, fieldType)) {
-      return lacking();
-    }
-    if (stored === undefined) {
-      const getter = getterOf({ constraint, field });
-      const met = metBy(meeting, search, getter, { name, unmet: lacking });
-      if (isFailure(met)) {
-        return met;
-      }
-      getters.push(met);
-    }
+  const { name } = getter;
+  if (isPrimitive(type, 'Never')) {
+    return { kind: 'field', field: name };
   }
-  return getters;
+  const result = getterResultFor(checker, constraint, getter, type);
+  const lacking = () => lacks(meeting, `a field '${name}: ${typeText(result)}'`);
+  const held = fieldOf(checker, type, name, constraint);
+  if (held !== undefined) {
+    return sameNormalForm(held.member.type, result) ? { kind: 'field', field: name } : lacking();
+  }
+  const met = metBy(meeting, search, getterOf({ constraint, getter }), { name, unmet: lacking });
+  return isFailure(met) ? met : { kind: 'call', call: met };
 }
 
 /**

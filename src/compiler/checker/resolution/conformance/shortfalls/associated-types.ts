@@ -14,8 +14,8 @@ import { conditionText } from '../../../types/text/condition-text.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { conditionShortfall, type Meets } from '../../../types/traits/conditions/shortfalls.ts';
 import { constraintSubstitution } from '../../../types/traits/constraints/index.ts';
-import { requiredAssociatedTypes } from '../../../types/traits/constraints/required-members.ts';
 import { isSimpleKindBound } from '../../../types/traits/derived/data-kind.ts';
+import { requirementsOf } from '../../../types/traits/trait-record.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 
 /**
@@ -30,8 +30,8 @@ export function associatedShortfall(
   meets: Meets,
 ): string | undefined {
   const substitution = constraintSubstitution(constraint, type);
-  for (const requirement of requiredAssociatedTypes(constraint.trait)) {
-    const name = requirement.binder.name.text;
+  const record = checker.traitRecordOf(constraint.trait);
+  for (const { name, declaration: requirement } of requirementsOf(record, 'associated')) {
     if (type.kind === 'union') {
       return `an associated type '${name}', which a union never has, each member having its own`;
     }

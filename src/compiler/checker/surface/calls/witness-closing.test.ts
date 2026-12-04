@@ -62,7 +62,10 @@ describe('closing a requirement on a type parameter', () => {
       ...shown.call,
       requirement: { ...shown.origin, constraint: counted.origin.constraint },
     };
-    const within = { substitution: new Map(), witnesses: new Map([[on, [[counted.call]]]]) };
+    const within = {
+      substitution: new Map(),
+      witnesses: new Map([[on, [[{ kind: 'call' as const, call: counted.call }]]]]),
+    };
     expect(() => closedInside(elsewhere, within, checker)).toThrow(Unreachable);
   });
 });
