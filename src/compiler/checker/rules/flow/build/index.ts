@@ -88,6 +88,9 @@ export function flowsOf(
             unreachable(`No body was checked from the ${root.kind} at ${root.span.from}.`);
           const builder = new FlowBuilder(inputs(checker), root, constructs);
           bindParameters(builder, parameters);
+          if (root.kind === 'Block') {
+            enteredWithValues(builder, root);
+          }
           const value =
             root.kind === 'Block' ? builder.functionBlock(root) : builder.expression(root);
           return builder.finished(value);
@@ -116,6 +119,7 @@ function nestedFlow(inputs: FlowInputs, node: NestedFunction): FlowFunction {
     builder.ownName(node.name, checked?.type);
   }
   bindParameters(builder, checked?.parameters ?? []);
+  enteredWithValues(builder, node);
   if (node.kind === 'Lambda') {
     const { body } = node;
     return builder.finished(
@@ -124,6 +128,17 @@ function nestedFlow(inputs: FlowInputs, node: NestedFunction): FlowFunction {
   }
   const block = inputs.localBodyOf(node);
   return builder.finished(block === undefined ? undefined : builder.functionBlock(block));
+}
+
+/**
+ * Stops where `run`, a function's body block or a nested function, runs on no path: a parameter
+ * holds no value, as an instantiation may make one (surface/body/decisions.ts), so no argument
+ * for it is ever there and nothing of the body is lowered.
+ */
+function enteredWithValues(builder: FlowBuilder, run: Block | NestedFunction): void {
+  if (builder.body.decisionOf(run)?.value === false) {
+    builder.end({ kind: 'stop' });
+  }
 }
 
 /** `node`'s value as computed, a temporary of its own node. */
