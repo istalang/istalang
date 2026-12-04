@@ -143,7 +143,6 @@ export function recordedNested(
     context.variables.declare(name, recorded);
   }
   context.functions.record(node, { type: recorded, result: produces, parameters, captures });
-  // It runs only with a value for each parameter (surface/body/decisions.ts).
-  context.decisions.test(node, { holding: parameters.map(({ type }) => type), failing: [] });
+  context.decisions.enteredWith(node, parameters);
   return recorded;
 }

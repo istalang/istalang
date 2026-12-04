@@ -11,6 +11,7 @@ import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Assignment, Block } from '../../../syntax/statements/index.ts';
 import type { DecisionRecord } from '../../contexts/body/unit-records.ts';
 import type { Pass, Passes, PassTable } from '../../contexts/passes/passes.ts';
+import type { NestedFunction } from '../../surface/body/checked-function.ts';
 import {
   type DecidedNode,
   type Decision,
@@ -18,6 +19,7 @@ import {
   type TestRoutes,
 } from '../../surface/body/decisions.ts';
 import { mappedPropagation, type Propagation } from '../../surface/body/propagation.ts';
+import type { Type } from '../../types/type/index.ts';
 
 /** No decision: nothing fixed, nothing learned. */
 const undecided: Decision = { value: undefined, holding: [], failing: [] };
@@ -78,6 +80,10 @@ export class FlowDecisions implements DecisionRecord {
     const learned = (side: Expression) => this.#decisions.get(side) ?? undecided;
     const types = sides.flatMap((side) => (all ? learned(side).holding : learned(side).failing));
     this.test(node, all ? { holding: types, failing: [] } : { holding: [], failing: types });
+  }
+
+  enteredWith(run: Block | NestedFunction, parameters: readonly { readonly type: Type }[]): void {
+    this.test(run, { holding: parameters.map(({ type }) => type), failing: [] });
   }
 
   decisionOf(node: DecidedNode, pass?: Pass): Decision | undefined {
