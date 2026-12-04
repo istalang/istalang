@@ -89,3 +89,16 @@ them there, since 3c does Q192 and Q194, and Q193 partly (finding 1 above).
 
 Updated for `meets` in `resolution/meets/`. `contract.md` §7 still says "3b moves it to
 resolution/conformance/meets/"; correct the path, or retire §7 as `review-model.md` suggested.
+
+## Final verdict (838391c52..f44e0175d, re-scope c0113a731)
+
+```
+VERDICT: approve with debt (Q184 → phase 4, Q193 open)
+```
+
+- Correctness 1: fixed. The first no wins again: a variable known to miss its bound fails the
+  alternative even while a part of the subject awaits. There is a test in `spec-rules.test.ts`.
+- Must-fix 1: re-scoped explicitly by the lead. Q184 is now a phase-4 deliverable, the two questions
+  are closed as load-bearing, and Q191, Q192 and Q194 are closed. That closes the process point.
+- Still open: Q193 (shortcut variable-free patterns to `sameNormalForm`, widen the property's
+  generator) and the `meetingEveryBoundAt` loop nit. Q184 should land before phase 4 adds trait lacks.
