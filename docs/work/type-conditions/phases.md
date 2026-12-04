@@ -151,14 +151,10 @@ Acceptance:
 ## 4. Traits (behaviour; after 3c, beside 5 and 6)
 
 Scope: P22 Rule 1's trait half and `contract.md` §6's phase-4 units.
-- **First, trait lacks as `Shortfall`s** (Q184, from 3c), before any new lack: every `lacks()` producer, then one lack answer in
-  `SearchGoals`; `enterShape` and `search.endless` go.
-- **`TraitBound.trait` becomes a `TraitRecord`**, `Self` keyed by the record (`contract.md` §7); this
-  phase starts after 3b merges, since that swap touches `meets` and the witness search.
-- **The record completes** (`contract.md` §7, 2c): `name`, `key`, `home`, `parameters`, each
-  requirement's `signature`/`condition`, `traitOf`; `requiredFunctions` becomes a filter of the record,
-  the declaration-reading readers go, and the two `requirement.kind` switches (`requirementsMention`,
-  `partsOf`) become one walk.
+- **Done in 4a and 4b** (`contract.md` §7): trait lacks as `Shortfall`s; a trait read by identity or
+  through its record.
+- **4c:** the converted trait (`Trait = TraitDeclaration | ConvertedTrait`) and `traitOf` with its
+  refusals; then the rows below.
 - `fn get x(self: Self) -> U` in a trait. Its `x: T` is accepted as the same requirement.
 - A getter requirement is met by a getter or a `.`-read field.
 - Every requirement's result is met by inclusion, converted per instantiation where the representation

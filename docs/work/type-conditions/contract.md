@@ -298,12 +298,18 @@ Seams, after (as built by 2a; §7):
 
 The model as built is `docs/arch/architecture.md` "Conditions" and the code; where §1–§5 differ from
 it, it wins. Still to come:
-- **Phase 4:** the trait record completes (`name`, `key`, `home`, `parameters`, each requirement's
-  `signature`/`condition`, `traitOf`; `requiredFunctions` a filter of it). `TraitBound.trait` is the
-  trait's identity, `Trait` (a declaration, and from 4b a converted trait keyed by its shape), never the
-  resolved record, since the record's requirements resolve types that need the bound (a cycle);
-  `Self` is keyed by the identity, and requirements are read only through `traitRecordOf(trait)`; trait lacks become `Shortfall`s (Q184). A type parameter taken as meeting
-  its bounds lists function witnesses only, since it is never instantiated.
+- **Phase 4 as built (4a, 4b):** a trait is read by identity or through its record, never as syntax.
+  Identity readers in `types/type/traits/trait.ts` (`traitNameOf`, `traitParametersOf`, `isTrait`,
+  `traitOriginOf` for spans only, `traitModuleOf` for the witness home and lowering placement);
+  `boundKeyOf` is the one bound key; lowering spells a trait through `qualifiedTraitNameOf`. The record
+  holds requirements only (`requiredFunctionsOf`, `selfBoundOf`), read through `traitRecordOf(trait)`:
+  name, key, module and parameters are identity readers, since the record resolves getter types that
+  may name the trait again. `TraitBound.trait` is the identity, `Trait`; `Self` is keyed by it. A type
+  parameter taken as meeting its bounds lists function witnesses only.
+- **4c:** `Trait = TraitDeclaration | ConvertedTrait` (memoized by shape key, its own `Self` key),
+  `traitOf` with its refusals, `any(X)` over a struct type (shapes once 5a lands), getters, results by
+  inclusion converted in lowering, the persisted key; check the `anyField` entry identity omitting
+  `result`.
 - **4a as built:** the record and `Shortfall` (with `TraitLack`, `EndlessSearch`) live in
   `types/type/conditions/`; one lack answer for traits and shapes; `lacks` alone decides endless or lack.
   The two requirement-kind switches stay apart (`requirementsMention` also counts the trait's own type
