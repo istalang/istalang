@@ -12,7 +12,7 @@
  *   as `Never` when negative.
  */
 
-import { upperBoundOf } from '../conditions/reading/guarantees.ts';
+import { openUpperBoundOf } from '../conditions/reading/open-bounds.ts';
 import { typeKeys } from '../identity/type-keys.ts';
 import { mustHold } from '../type/answers.ts';
 import { isComputed, unfoldRecursive } from '../type/computed-types.ts';
@@ -152,10 +152,7 @@ export class NaiveTwin {
   }
 
   #boundOf(atom: Type): Type | undefined {
-    if (atom.kind === 'parameter') {
-      return upperBoundOf(this.#rules.knownBoundsOf(atom));
-    }
-    return isComputed(atom) ? this.#rules.boundOf(atom) : undefined;
+    return openUpperBoundOf(atom, this.#rules);
   }
 
   #concreteEmpty(pos: readonly Type[], neg: readonly Type[]): boolean {

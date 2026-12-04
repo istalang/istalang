@@ -25,6 +25,6 @@ export const noProgramRules: TypeRules = {
   meets: () => noAnswer,
   partsOf: () => ({ kind: 'opaque' }),
   knownBoundsOf: () => unconstrained,
-  boundOf: () => undefined,
+  openBoundOf: (type, read) => read(noProgramRules.knownBoundsOf(type)),
   traitImplies: () => noAnswer,
 };

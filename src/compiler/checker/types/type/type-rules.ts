@@ -26,7 +26,7 @@
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { AliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { Answer } from './answers.ts';
-import type { ComputedType, MappedParts } from './computed-types.ts';
+import type { MappedParts } from './computed-types.ts';
 import type { Condition } from './conditions/conditions.ts';
 import type { AwaitedType } from './functions/futures.ts';
 import type {
@@ -105,10 +105,14 @@ export interface TypeRules {
   /** What a value of `type` is built from, its type arguments substituted (Rule 8). */
   readonly partsOf: (type: NominalType) => NominalParts;
   /**
-   * The type every reduction of `type`, a computed type not reduced yet, is below (Rule 1):
-   * `String` for a struct's keys; undefined where none is known.
+   * What `read` makes of what an open `type` is known by, joined over the cases it may be: a
+   * parameter's, a variable's or an associated type's bounds (`knownBoundsOf`), a field's entry for
+   * each key it may name, a struct's keys within `String`; undefined where some case reads to none.
    */
-  readonly boundOf: (type: ComputedType) => Type | undefined;
+  readonly openBoundOf: (
+    type: Type,
+    read: (known: Condition) => Type | undefined,
+  ) => Type | undefined;
   /**
    * Whether a type meeting every one of `given` meets `needed` too, whatever the type (§8.2); not
    * yet while that depends on a type not known yet.

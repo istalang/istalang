@@ -24,7 +24,7 @@ import type { TypeRules } from '../type/type-rules.ts';
 export function literalOrBase(
   value: LiteralValue,
   expected: Type | undefined,
-  rules: Pick<TypeRules, 'knownBoundsOf'>,
+  rules: Pick<TypeRules, 'openBoundOf'>,
 ): Type {
   const literal = literalType(value);
   const base = baseOf(literal);

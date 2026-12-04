@@ -31,7 +31,7 @@ import type { TypeRules } from '../type/type-rules.ts';
 export function isOneMember(
   union: Type,
   type: Type,
-  rules: Pick<TypeRules, 'knownBoundsOf'>,
+  rules: Pick<TypeRules, 'openBoundOf'>,
 ): boolean {
   if (hasMember(union, type)) {
     return true;

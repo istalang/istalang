@@ -35,7 +35,8 @@ import { goalKey } from '../../resolution/conformance/witnesses/witness-outcomes
 import { TypeMatchReductions } from '../../resolution/type-matches/type-matches.ts';
 import { differenceOf, unionOf } from '../../types/algebra/index.ts';
 import { algebraTables } from '../../types/algebra/questions.ts';
-import { typesNamedBy, upperBoundOf } from '../../types/conditions/reading/guarantees.ts';
+import { conditionOf } from '../../types/conditions/condition/index.ts';
+import { typesNamedBy } from '../../types/conditions/reading/guarantees.ts';
 import type { Fitting } from '../../types/fitting/fit/index.ts';
 import type {
   MetInstantiation,
@@ -55,7 +56,8 @@ import { fieldTypeOf, keysOf } from '../../types/traits/fields/field-types.ts';
 import { mappedTypeOf } from '../../types/traits/fields/mapped-fields.ts';
 import { isKeyWithin, keyMembers } from '../../types/traits/fields/struct-keys.ts';
 import { traitsImply } from '../../types/traits/trait-implication.ts';
-import { type FieldOfType, type KeysType, unfolded } from '../../types/type/computed-types.ts';
+import { unfolded } from '../../types/type/computed-types.ts';
+import type { Condition } from '../../types/type/conditions/conditions.ts';
 import { nominalPartsOf } from '../../types/type/fields/field-projections.ts';
 import { functionType } from '../../types/type/functions/function-types.ts';
 import { futuresOf } from '../../types/type/functions/futures.ts';
@@ -211,51 +213,41 @@ function isKeyOf(checker: CheckerContext, key: Type, of: Type): boolean {
 /** What the algebra reads of `checker`'s declarations (types/type/type-rules.ts). */
 function algebraSeams(
   checker: CheckerContext,
-): Pick<TypeRules, 'meets' | 'partsOf' | 'knownBoundsOf' | 'boundOf' | 'traitImplies'> {
+): Pick<TypeRules, 'meets' | 'partsOf' | 'knownBoundsOf' | 'openBoundOf' | 'traitImplies'> {
   return {
     meets: (type, target) => membership(checker, type, target),
     partsOf: (type) => nominalPartsOf(checker, type),
     knownBoundsOf: (type) => knownBoundsOf(checker, type),
-    // A struct's keys are its field names, its field what its entries say; no other computed
-    // type's bound is known yet.
-    boundOf: (type) => {
-      switch (type.kind) {
-        case 'keys':
-          return keysBound(checker, type);
-        case 'field':
-          return fieldBound(checker, type);
-        default:
-          return;
-      }
+    openBoundOf: (type, read) => {
+      const bounds = knownCasesOf(checker, type).map(read);
+      return bounds.every((bound) => bound !== undefined)
+        ? unionOf(bounds, checker.typeRules)
+        : undefined;
     },
     traitImplies: (given, needed) => traitsImply(checker, given, needed),
   };
 }
 
 /**
- * What the keys of a struct not known yet may be (§5.2): any `String` but the names taken apart
- * from them, such as a field loop's earlier passes' (§11.2).
+ * What an open `type` is known by, one condition per case it may be (`TypeRules.openBoundOf`): a
+ * field's entry for each key it may name (proposal 21 design 1.2), a struct's keys within any
+ * `String` but the names taken apart from them, such as a field loop's earlier passes' (§11.2);
+ * any other's bounds.
  */
-function keysBound(checker: CheckerContext, type: KeysType): Type {
+function knownCasesOf(checker: CheckerContext, type: Type): readonly Condition[] {
   const rules = checker.typeRules;
-  return differenceOf(stringType, unionOf(type.without.map(literalType), rules), rules);
-}
-
-/**
- * What the field of a struct not known yet, `S[K]`, may be (proposal 21 design 1.2): for each key
- * `K` may be, the bound of what its entry asks (`upperBoundOf`); undefined where some key's entry
- * bounds nothing.
- */
-function fieldBound(checker: CheckerContext, type: FieldOfType): Type | undefined {
-  const bounds: Type[] = [];
-  for (const key of keyMembers(checker, type.key)) {
-    const bound = upperBoundOf(knownOf(checker, { ...type, key }));
-    if (bound === undefined) {
-      return undefined;
+  switch (type.kind) {
+    case 'keys': {
+      const names = unionOf(type.without.map(literalType), rules);
+      return [
+        conditionOf([{ kind: 'within', type: differenceOf(stringType, names, rules) }], rules),
+      ];
     }
-    bounds.push(bound);
+    case 'field':
+      return keyMembers(checker, type.key).map((key) => knownOf(checker, { ...type, key }));
+    default:
+      return [knownBoundsOf(checker, type)];
   }
-  return unionOf(bounds, checker.typeRules);
 }
 
 /**

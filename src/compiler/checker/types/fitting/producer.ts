@@ -15,7 +15,7 @@ export interface TypedProducer {
  * for every producer, including a parameter or an effectful call. */
 export function numericEvidence(
   { type, numeric }: TypedProducer,
-  rules: Pick<TypeRules, 'knownBoundsOf'>,
+  rules: Pick<TypeRules, 'openBoundOf'>,
 ): NumericSource | undefined {
   if (numeric !== undefined) {
     return numeric;
@@ -28,7 +28,7 @@ export function numericEvidence(
  * bound. A union proves one integer only when every member proves that same integer. */
 function knownInteger(
   type: Type,
-  rules: Pick<TypeRules, 'knownBoundsOf'>,
+  rules: Pick<TypeRules, 'openBoundOf'>,
   path?: ReadonlySet<Type>,
 ): bigint | undefined {
   const part = outerLayoutOf(type);
