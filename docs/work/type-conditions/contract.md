@@ -336,6 +336,14 @@ Seams, after (as built by 2a; §7):
 - **3a: `ConditionVariable.variable` is an `OpenKey`:** an `infer V` stays keyed by its `TypeBinder`,
   which case types substitute by; `_` and nested positions get inference `Variable`s when phases 5–6
   need them.
+- **3a: type match.** `resolveCaseCondition` (resolver) builds a case's condition: `_` is
+  `unconstrained`, a bare pattern `exactly`, a struct case a shape. `meets(checker, subject, condition):
+  Met`, `Met = YesAnswer & { bound } | NoAnswer | NotYet`, in `meets/` (`index.ts`, `matching.ts`,
+  `relations.ts` with `relatesExactly`, `shapes.ts`); 3b moves it to `resolution/conformance/meets/`.
+  Substitution is `conditionTypesMapped(condition, map)`; `withVariables` and `admitsUnion` are in
+  `reading/guarantees.ts`. A literal's refinement retry belongs to the reducer, so `exactly` has one
+  meaning. `mayBecomeUnion` stays for types; `admitsUnion` is its condition part. Variables per
+  alternative are due by phase 5's `or` cases (Q186, Q181).
 - **Binder modules.** Requirement binders are stamped with their module in the binder, so a condition
   keys by `TypeBinder` alone.
 

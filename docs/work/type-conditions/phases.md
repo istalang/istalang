@@ -101,32 +101,31 @@ Acceptance:
 
 ## 3. Type match on the model (structural)
 
-Scope:
-- **First, a spike:** one case kind end to end, its pattern a `Condition` with variables, judged by
-  `meets`. Report to the tech-lead if it can't keep behaviour.
-- **Structural split** of `type-matches.ts`.
-- **Every case** is judged by `meets(subject, caseCondition)`, read through `Met.bound`, with today's
-  exactness kept as invariance.
-- **One judge:** that `meets` absorbs 2b's `conditionShortfall` and parameter-bounds' `boundWitnesses`
-  (`contract.md` §7), probing `or` alternatives without reporting and reporting once through the root
-  goals.
-- **What goes:** `matchCase`, `matchStruct`, `bindVariable`, `variableMeets`, `CasePatternForm` and
-  `InferVariable` (now `ConditionVariable`).
-- **`TypeParameterType.meeting`** becomes a `Condition`, keyed by `condition.key`.
-- **`mayBecomeUnion`** becomes `admitsUnion` (re-added in `condition.ts`).
-- **Phase 2a's interim units go:** `constructs/declarations/bodies/struct-constraints.ts`
-  (`resolveStructConstraint`, `resolveConstraintSet`), `types/type/fields/struct-constraint-model.ts`
-  (`StructConstraintModel`), `resolution/type-matches/struct-constraint.ts`
-  (`substituteStructConstraint`), `shapeOfStructModel` in `known.ts`, and the `writtenPattern` and
-  `writtenShape` peeks.
+Split by size. **3a (done):** case patterns are `Condition`s judged by one `meets` (`contract.md` §7),
+the matcher and 2a's interim units gone, net −150 lines.
+
+**3b scope:**
+- **First, a structural commit:** `resolution/type-matches/meets/` moves to
+  `resolution/conformance/meets/`; the trait-only units named `meets` (the `Meets` callback, root
+  goals' `meets`, `shortfalls/index.ts`'s `meetsShape`) are renamed, and the two `meetsShape` merge, so
+  "meets" names only the one judge.
+- **One judge:** `meets` absorbs 2b's `conditionShortfall` and parameter-bounds' `boundWitnesses`,
+  probing `or` alternatives without reporting and reporting once through the root goals.
+- **Recursive over entries** (Q185): `meets(fieldType, entry.condition)` on the shared matching state,
+  replacing the plain/binding split; a variable's own condition is met with every bound variable
+  substituted (Q188).
+- **Q182–Q184** close: a trait implied by another at construction, `conditionMeetsTrait` restating
+  `implyingAt`, string lacks.
 
 Acceptance:
-- Every test passes unchanged.
-- `tsm refs` finds none of the deleted names, the 2a interim units, `boundWitnesses` and
-  `conditionShortfall` included; tracker Q182, Q183 and Q184 closed; a type argument's `exactly`, `within` and `or` are judged (a test
-  each, through the resolver's record).
-- Net lines over phases 2a, 2b and 3 together go down.
-- No unit outside `meets` reads a case pattern.
+- Every test passes unchanged, plus a test each for a type argument's `exactly`, `within` and `or`,
+  through the resolver's record.
+- `tsm refs` finds none of `boundWitnesses`, `conditionShortfall`, `conditionMeetsTrait`, or a second
+  `meetsShape`; Q182–Q185 and Q188 are closed in the tracker.
+- No unit outside `meets` judges a condition: other readers of the record use `reading/guarantees.ts`'s
+  predicates, and no unit reads a case's syntax after resolution (body recursion's `bareOperandOf`
+  included) (Q187).
+- Net lines over phases 2 and 3 together go down.
 
 ## 4. Traits (behaviour; after 2c and 3b, beside 5 and 6)
 
