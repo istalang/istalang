@@ -141,9 +141,10 @@ Examples use `struct Point { x: Int, y: Int }`, `struct Point3 { x: Int, y: Int,
   the requirement's function type as any function value fits one (§6.4): its parameters
   contravariant, its result covariant, a future's value followed, each nested position by its
   composed variance (§8.1). So `async fn next(self: Feed) -> Int` meets `async fn next(self: Self)
-  -> Int?`, and `fn put(self: P, x: Int?)` meets `fn put(self: Self, x: Int)`. The receiver alone is
-  exact: a witness's `self` is the type itself, so `fn describe(self: Int | String)` makes neither
-  `Int` nor `String` meet a trait, while `fn op_add(self: P, other: P?)` meets `fn op_add(self: Self,
+  -> Int?`, and `fn put(self: P, x: Int?)` meets `fn put(self: Self, x: Int)`. The owner's parameter
+  alone is exact, the receiver, else the first parameter of the type itself (an operator's `left`):
+  a witness's owner is the type itself, so `fn describe<T>(self: T?)` makes `T?` meet a trait,
+  never `T`, while `fn op_add(self: P, other: P?)` meets `fn op_add(self: Self,
   other: Self) -> Self`; a `&` parameter, a place, is exact as everywhere. Where several
   witnesses fit, §8.3's closest one is taken, and two of which neither is closer are ambiguous, an
   error (5101), as `fn f(self: P, x: Int?)` beside `fn f(self: P, x: Int | String)` for `x: Int`. So `struct { price: 1 }` meets `fn get
@@ -873,8 +874,8 @@ of reviews and three cold reviews.
 29. **Conditions get one home in the spec,** §8.5, and shapes §8.6.
 30. **A witness meets a requirement as a function value fits its type** (§6.4; amended 2026-12-04):
     parameters contravariant, result covariant, a future's value followed, nested positions by
-    composed variance, the receiver alone exact so no function written for a wider type makes a
-    type meet a trait; §8.3's closest witness among several, two neither closer ambiguous (Rule 1).
+    composed variance, the owner's parameter alone exact (the receiver, else the first of the type
+    itself) so no function written for a wider type makes a type meet a trait; §8.3's closest witness among several, two neither closer ambiguous (Rule 1).
 31. **A written type argument outside a `within` bound is refused** even where §5.2 converts its
     values (`f<Pixel>`); an inferred one settles on the bound (Rule 3).
 32. **Braces and indented blocks are one construct, and each site assigns their kind** (amending
