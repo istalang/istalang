@@ -24,8 +24,11 @@
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import { typeBoundOf, upperBoundOf } from '../../conditions/reading/guarantees.ts';
-import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
+import {
+  openTypeBoundOf,
+  openUpperBoundOf,
+  unionStoodFor,
+} from '../../conditions/reading/open-bounds.ts';
 import { typeKeys } from '../../identity/type-keys.ts';
 import {
   type Answer,
@@ -39,7 +42,7 @@ import {
   someAsked,
   yesAnswer,
 } from '../../type/answers.ts';
-import { isComputed, unfoldRecursive } from '../../type/computed-types.ts';
+import { isOpaque, unfoldRecursive } from '../../type/computed-types.ts';
 import type { AnyType, Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
 import type { AlgebraRules } from '../algebra-rules.ts';
@@ -170,15 +173,15 @@ class EmptinessQuestion implements Question {
     if ([...pos, ...neg].some((atom) => atom.kind === 'error')) {
       return noAnswer;
     }
-    const negatedOpen = new Set(neg.filter(isOpen).map((type) => typeKeys.typeKey(type)));
-    if (pos.some((atom) => isOpen(atom) && negatedOpen.has(typeKeys.typeKey(atom)))) {
+    const negatedOpen = new Set(neg.filter(isOpaque).map((type) => typeKeys.typeKey(type)));
+    if (pos.some((atom) => isOpaque(atom) && negatedOpen.has(typeKeys.typeKey(atom)))) {
       return yesAnswer;
     }
     if (this.#openWithin(pos, neg)) {
       return yesAnswer;
     }
-    const concretePos = pos.filter((atom) => !isOpen(atom));
-    const concreteNeg = neg.filter((atom) => !isOpen(atom));
+    const concretePos = pos.filter((atom) => !isOpaque(atom));
+    const concreteNeg = neg.filter((atom) => !isOpaque(atom));
     // Traits bound an open set (Rule 13), below no concrete type: they decide only against an
     // `any` type or met with a concrete atom, a member parameter's union among them. Unions merging
     // `T | None` while `T`'s constraints are resolved never ask them.
@@ -188,7 +191,9 @@ class EmptinessQuestion implements Question {
       pos.some(
         (atom) => atom.kind === 'parameter' && unionStoodFor(atom, this.rules) !== undefined,
       );
-    const bounds = pos.filter(isOpen).map((atom) => this.#boundOf(atom, traitsDecide));
+    // What every instantiation of an open atom is below, its constraints only where they decide.
+    const boundOf = traitsDecide ? openUpperBoundOf : openTypeBoundOf;
+    const bounds = pos.filter(isOpaque).map((atom) => boundOf(atom, this.rules));
     const answer = bounds.some((bound) => bound !== undefined)
       ? this.#decided([...concretePos, ...bounds.filter((bound) => bound !== undefined)], neg)
       : this.#concreteEmpty(concretePos, concreteNeg);
@@ -206,24 +211,11 @@ class EmptinessQuestion implements Question {
     const targets = neg.filter((atom): atom is AnyType => atom.kind === 'any');
     return pos.some(
       (atom) =>
-        isOpen(atom) &&
+        isOpaque(atom) &&
         targets.some(
           (target) => this.#read(1) && mustHold(this.rules.meets(atom, target), 'fails'),
         ),
     );
-  }
-
-  /**
-   * What every instantiation of the open atom `atom` is below, its constraints only where `traits`
-   * decide the question; undefined for no bound.
-   */
-  #boundOf(atom: Type, traits: boolean): Type | undefined {
-    const { rules } = this;
-    if (atom.kind === 'parameter') {
-      const known = rules.knownBoundsOf(atom);
-      return traits ? upperBoundOf(known) : typeBoundOf(known);
-    }
-    return isComputed(atom) ? rules.boundOf(atom) : undefined;
   }
 
   /** Whether a clause of concrete and `any` atoms is empty (the banner). */
@@ -302,11 +294,6 @@ function isAtom(type: Type): boolean {
     default:
       return true;
   }
-}
-
-/** Whether the atom `atom` is open: a type parameter, a variable or a computed type. */
-function isOpen(atom: Type): boolean {
-  return atom.kind === 'parameter' || atom.kind === 'variable' || isComputed(atom);
 }
 
 /**
