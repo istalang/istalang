@@ -17,14 +17,17 @@
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Block } from '../../../syntax/statements/index.ts';
 import type { Type } from '../../types/type/index.ts';
+import type { NestedFunction } from './checked-function.ts';
 import type { Iteration } from './checked-iteration.ts';
 
 /**
  * What a decision is recorded of, each kind its own node: a test or condition (`is`, `==`, `not`,
  * `and`, ...); an optional operand, of its test for `none` (`?.`, `??`, `?`); an iterating
- * construct, of its test for a next item; a branch or case body.
+ * construct, of its test for a next item; a branch or case body; a function's body block, or a
+ * nested function, of its being run, which takes a value for each parameter, so an instantiation
+ * making one `Never` (`(Int, Int) & T` with `T = String`) leaves it run on no path.
  */
-export type DecidedNode = Expression | Block | Iteration;
+export type DecidedNode = Expression | Block | Iteration | NestedFunction;
 
 /** The types a test leaves what it tests where it holds and where it fails; empty for none. */
 export interface TestRoutes {

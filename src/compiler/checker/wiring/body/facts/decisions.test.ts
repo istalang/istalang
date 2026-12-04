@@ -161,6 +161,11 @@ describe('a route an instantiation makes dead', () => {
     expect(await gives('`${total<Never>([])}`', `${structs}\n${total}`)).toBe('0');
   });
 
+  it('writes no body of a function an instantiation leaves a parameter of no value', async () => {
+    const wrap = 'fn wrap<T>(t: T) -> Int:\n  fn first(x: (Int, Int) & T) -> Int: x.0\n  0';
+    expect(await gives('`${wrap<String>("s")}`', wrap)).toBe('0');
+  });
+
   it('runs, reading nothing of what it narrows', async () => {
     const subject = 'fn subject<S: A | B>(s: S, on: Bool) -> Int:\n  if on and s is A: s.a else: 0';
     const body = '`${subject(B{b: 1, kind: "b"}, true)}`';

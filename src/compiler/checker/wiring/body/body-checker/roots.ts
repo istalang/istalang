@@ -41,6 +41,11 @@ export class BodyRoots {
     const result = this.#result.result(this.#context, () =>
       blockTail(this.#context, body, this.#context.block(body, this.#result.declared)),
     );
+    // It runs only with a value for each parameter (surface/body/decisions.ts).
+    this.#context.decisions.test(body, {
+      holding: parameters.map(({ type }) => type),
+      failing: [],
+    });
     return this.#finished([{ root: body, parameters }], result);
   }
 
