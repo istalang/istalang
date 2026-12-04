@@ -1,5 +1,5 @@
 /**
- * The checker's diagnostics of written conditions, codes 5830–5879 and 5890–5899 (§8.1, proposal
+ * The checker's diagnostics of written conditions, codes 5830–5899 (§8.1, proposal
  * 22): an operand of the wrong kind for its relation, a condition no inhabited type meets, `in` and
  * `exactly` beside `or`, a shape where a type stands, entries braces of the other kind can't hold,
  * a value given to a field an entry leaves open, a type parameter only one type meets, a condition
@@ -89,6 +89,11 @@ export const conditionTemplates = {
     code: 5890,
     message: (name: string, union: string) =>
       `'${name}' is some type within ${union}, a union of its members or one, so it names no one value: '${name} in ${union}' stands for one member, which a body reads as its value (§8.1).`,
+  },
+  withinMatched: {
+    code: 5880,
+    message: (name: string, union: string) =>
+      `'${name}' is some type within ${union}, a union of its members or one, so literal cases are exhaustive over it only as '${name} in ${union}', one member: write that, or end with 'case _' (§8.1).`,
   },
   unionForMember: {
     code: 5891,

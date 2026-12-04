@@ -20,6 +20,7 @@ const {
   exactlyOnBinder,
   fieldsOfHandle,
   mappedEntryInShape,
+  nonExhaustiveMatch,
   notConforming,
   notExtendable,
   shapeAsType,
@@ -28,6 +29,7 @@ const {
   unionForMember,
   unmetCondition,
   withinAsValue,
+  withinMatched,
 } = checkerDiagnostics;
 
 describe('a keyword takes its kind of operand (Rule 3)', () => {
@@ -275,6 +277,18 @@ describe('`within` and `in` mistaken for each other (Rule 6)', () => {
   it('refuses a `within` parameter read as a value, suggesting `in`', () => {
     expect(codesOf('fn d<S: Status>() -> String: S')).toEqual([withinAsValue.code]);
     expect(codesOf('fn d<S in Status>() -> String: S')).toEqual([]);
+  });
+
+  it('refuses a `within` parameter in an exhaustive literal `match`, suggesting `in`', () => {
+    const cases = ['  match s:', '    case "draft": 1', '    case "sent": 2'];
+    expect(codesOf('fn d<S: Status>(s: S) -> Int:', ...cases)).toEqual([withinMatched.code]);
+    expect(codesOf('fn d<S in Status>(s: S) -> Int:', ...cases)).toEqual([]);
+  });
+
+  it('leaves a `within` parameter’s literal `match` ending with `case _`, or missing a member, as it was', () => {
+    const head = ['fn d<S: Status>(s: S) -> Int:', '  match s:', '    case "draft": 1'];
+    expect(codesOf(...head, '    case _: 2')).toEqual([]);
+    expect(codesOf(...head)).toEqual([nonExhaustiveMatch.code]);
   });
 });
 
