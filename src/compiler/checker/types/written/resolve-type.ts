@@ -60,7 +60,7 @@ import { typeText } from '../text/type-text.ts';
 import { ownAssociatedType } from '../type/computed-types.ts';
 import { sendOf } from '../type/functions/function-qualifiers.ts';
 import { functionType, headResult, isPack } from '../type/functions/function-types.ts';
-import type { NominalDeclaration, PackType, Type } from '../type/index.ts';
+import { type NominalDeclaration, type PackType, parameterType, type Type } from '../type/index.ts';
 import { simpleMark } from '../type/mark-orders.ts';
 import { errorType, noneType, unitType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';
@@ -76,6 +76,7 @@ import {
 } from './matches/written-matches.ts';
 import { isFnType, typeOfEntity } from './names/entity-types.ts';
 import { namedPathOf } from './names/named-paths.ts';
+import { nestedConditionAt, writtenInOf } from './names/nested-conditions.ts';
 import { patternCoverOf } from './patterns/pattern-forms.ts';
 import { constrainArguments, noteConstraints, typeArgumentsFor } from './type-arguments.ts';
 import { type PassResolution, reportWritten, type Written } from './written.ts';
@@ -122,6 +123,11 @@ const typeHandlers: Handlers<Resolution, TypeNode, [], Type> = {
   KeyofType: (resolution, node) =>
     keysWritten(resolution, node.owner, resolve(resolution, node.owner)),
   InferType: (resolution, node) => inferWritten(resolution, node),
+  // At a nested position of a condition it is a variable (`typeOf`); anywhere else a mistake.
+  ConditionType: (resolution, node) => {
+    reportWritten(resolution, checkerDiagnostics.conditionOutsideCondition(node.span));
+    return errorType;
+  },
   Missing: () => errorType,
   Invalid: () => errorType,
 };
@@ -132,7 +138,20 @@ const typeHandlers: Handlers<Resolution, TypeNode, [], Type> = {
  * and is what everything else calls.
  */
 export function resolveTypeNode(checker: CheckerContext, module: ModuleId, node: TypeNode): Type {
-  return handlerOf(typeHandlers, node)({ checker, module }, node);
+  return typeOf({ checker, module }, node);
+}
+
+/**
+ * The type `node` denotes as its handler says, but where it writes a condition at a nested position
+ * of one: the variable standing for the type there (names/nested-conditions.ts).
+ */
+function typeOf(resolution: Resolution, node: TypeNode): Type {
+  const { checker, module } = resolution;
+  const writtenIn = writtenInOf(checker, module);
+  const nested = nestedConditionAt(writtenIn, node);
+  return nested === undefined
+    ? handlerOf(typeHandlers, node)(resolution, node)
+    : parameterType(nested);
 }
 
 /**
@@ -158,19 +177,19 @@ export function resolveClosing(
   node: TypeNode,
   group: ClosingGroup,
 ): Type {
-  return handlerOf(typeHandlers, node)({ checker, module, closing: group }, node);
+  return typeOf({ checker, module, closing: group }, node);
 }
 
 function resolve(resolution: Resolution, node: TypeNode): Type {
   const { checker, module, closing, pass } = resolution;
   if (pass !== undefined) {
-    const resolved = handlerOf(typeHandlers, node)(resolution, node);
+    const resolved = typeOf(resolution, node);
     const type = substitute(resolved, pass.binds, checker.typeRules);
     pass.record(node, type);
     return type;
   }
   return closing?.writesUse(node) === true
-    ? handlerOf(typeHandlers, node)(resolution, node)
+    ? typeOf(resolution, node)
     : checker.resolveType(module, node);
 }
 

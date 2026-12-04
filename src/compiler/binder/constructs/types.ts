@@ -19,8 +19,12 @@ import { type Handlers, handlerOf } from '../../../foundation/structures/kind-ta
 import type { TypeBinder } from '../../syntax/declarations/binders.ts';
 import type { Field } from '../../syntax/declarations/fields.ts';
 import type { AliasBody } from '../../syntax/declarations/type-declarations.ts';
+import type { SyntaxNode, SyntaxTree } from '../../syntax/tree/index.ts';
 import type { Identifier, Invalid } from '../../syntax/tree/node.ts';
+import { fieldChildrenOf, parentOf } from '../../syntax/tree/traversal.ts';
 import {
+  atNestedPosition,
+  bareSiteOf,
   type ConditionNode,
   type ConditionPartNode,
   type FieldEntry,
@@ -28,18 +32,21 @@ import {
   partsOf,
 } from '../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
+import { isUnnamedType } from '../../syntax/types/nested-positions.ts';
 import type { MappedField } from '../../syntax/types/structs.ts';
 import type { TypeCase } from '../../syntax/types/type-matches.ts';
-import { inferTypesIn } from '../../syntax/types/type-matches.ts';
 import { typeEntity } from '../entities/types.ts';
 import type { LocalBinder } from '../module/local-binder.ts';
 import { Scope } from '../module/scope.ts';
+import { bindAlternatives } from './alternatives.ts';
 import { bindRejected, holdsNoNames } from './shared-handlers.ts';
 
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
 const typeHandlers: Handlers<LocalBinder, TypeNode, [Scope], void> = {
   NamedType: (binder, node, scope) => {
-    binder.path(node.path, scope, 'type');
+    if (!readsAsUnnamed(binder.tree, node)) {
+      binder.path(node.path, scope, 'type');
+    }
     bindTypes(binder, node.typeArguments, scope);
   },
   OptionalType: (binder, node, scope) => bindType(binder, node.inner, scope),
@@ -66,6 +73,7 @@ const typeHandlers: Handlers<LocalBinder, TypeNode, [Scope], void> = {
   IndexedType: (binder, node, scope) => bindTypes(binder, [node.owner, node.key], scope),
   KeyofType: (binder, node, scope) => bindType(binder, node.owner, scope),
   InferType: (binder, node, scope) => bindTypeBinder(binder, node.parameter, scope),
+  ConditionType: (binder, node, scope) => bindCondition(binder, node.condition, scope),
   Missing: holdsNoNames,
   Invalid: bindRejected,
 };
@@ -98,16 +106,34 @@ export function bindAliasBody(binder: LocalBinder, node: AliasBody, scope: Scope
 /** `case P: T`, in a scope of its own declaring the `infer` variables `P` writes (the banner). */
 function bindTypeCase(binder: LocalBinder, node: TypeCase, scope: Scope): void {
   const inner = Scope.nested(scope);
-  for (const { parameter } of inferTypesIn(node.pattern)) {
-    binder.declare(inner, parameter.name, typeEntity(binder.module, parameter), {
-      convention: 'type',
-    });
-  }
+  declareInfers(binder, node.pattern, inner);
   binder.enter(node, inner);
   if (node.pattern.kind !== 'WildcardPattern') {
     bindCondition(binder, node.pattern, inner);
   }
   bindType(binder, node.type, inner);
+}
+
+/**
+ * Declares in `into` the `infer` variables `node` writes, at any depth; the alternatives of an `or`
+ * bind as an or-pattern's (./alternatives.ts), so one name inferred in several is one variable.
+ */
+function declareInfers(binder: LocalBinder, node: SyntaxNode, into: Scope): void {
+  if (node.kind === 'Condition' && node.alternatives.length > 1) {
+    bindAlternatives(binder, into, node.alternatives, (terms, own) => {
+      for (const term of terms) {
+        declareInfers(binder, term, own);
+      }
+    });
+    return;
+  }
+  if (node.kind === 'InferType') {
+    const entity = typeEntity(binder.module, node.parameter);
+    binder.declare(into, node.parameter.name, entity, { convention: 'type' });
+  }
+  for (const child of fieldChildrenOf(node)) {
+    declareInfers(binder, child, into);
+  }
 }
 
 /**
@@ -217,4 +243,22 @@ function isField(member: { readonly kind: string }): member is Field {
 
 function isFieldEntry(member: { readonly kind: string }): member is FieldEntry {
   return member.kind === 'FieldEntry';
+}
+
+/**
+ * Whether `node` is `_` read as the unnamed type a condition's judge finds (proposal 22, Rule 2): at
+ * a nested position of a condition, or as a bare part a site reads as a condition (`T: _`, a shape's
+ * `x: _`, a struct type's `y: _` inside a condition), so no name is read.
+ */
+function readsAsUnnamed(tree: SyntaxTree, node: TypeNode): boolean {
+  if (!isUnnamedType(node)) {
+    return false;
+  }
+  const part = parentOf(tree, node);
+  return (
+    atNestedPosition(tree, node) ||
+    (part?.kind === 'ConditionPart' &&
+      part.relation === undefined &&
+      bareSiteOf(tree, part) === 'condition')
+  );
 }

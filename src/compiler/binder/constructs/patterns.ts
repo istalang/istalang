@@ -17,9 +17,10 @@ import { bindsInPattern } from '../../../foundation/language/names/naming.ts';
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
 import type { Pattern, PatternPart } from '../../syntax/patterns/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
-import type { VariableEntity, VariableOwner } from '../entities/variables.ts';
+import type { VariableOwner } from '../entities/variables.ts';
 import type { LocalBinder, PatternBindings } from '../module/local-binder.ts';
-import { Scope } from '../module/scope.ts';
+import type { Scope } from '../module/scope.ts';
+import { bindAlternatives } from './alternatives.ts';
 import { holdsNoNames } from './shared-handlers.ts';
 
 interface Binding {
@@ -60,7 +61,7 @@ const patternHandlers: Handlers<LocalBinder, Pattern | PatternPart, [Binding], v
     walk(binder, node.pattern, binding);
     define(binder, binding.bindings, node.name, node);
   },
-  OrPattern: (binder, node, binding) => bindAlternatives(binder, node.alternatives, binding),
+  OrPattern: (binder, node, binding) => bindOr(binder, node.alternatives, binding),
   ArrayPattern: (binder, node, binding) => {
     for (const element of node.elements) {
       walk(binder, element, binding);
@@ -115,18 +116,8 @@ function walk(binder: LocalBinder, node: Pattern | PatternPart, binding: Binding
   handlerOf(patternHandlers, node)(binder, node, binding);
 }
 
-/**
- * The alternatives of `A | B`, each binding into a scope of its own. The first's names are then
- * defined where the pattern binds, and a later one's name is the first's variable of that name, so
- * whichever alternative matched, the body reads one variable. A name only a later alternative
- * binds is defined too, so it resolves where it is read; the checker reports that the
- * alternatives differ (§11.3).
- */
-function bindAlternatives(
-  binder: LocalBinder,
-  alternatives: readonly Pattern[],
-  binding: Binding,
-): void {
+/** The alternatives of `A | B`, bound as an or-pattern's (./alternatives.ts) where it binds. */
+function bindOr(binder: LocalBinder, alternatives: readonly Pattern[], binding: Binding): void {
   const { into } = binding.bindings;
   if (into === undefined) {
     for (const alternative of alternatives) {
@@ -134,36 +125,9 @@ function bindAlternatives(
     }
     return;
   }
-  const first = new Map<string, VariableEntity>();
-  for (const alternative of alternatives) {
-    const own = Scope.nested(into);
-    walk(binder, alternative, { ...binding, bindings: { ...binding.bindings, into: own } });
-    const variables = own.definedSince(into).flatMap((name) => {
-      const entity = own.lookup(name);
-      return entity?.kind === 'variable' ? [entity] : [];
-    });
-    for (const variable of variables) {
-      adopt(binder, into, first, variable);
-    }
-  }
-}
-
-/**
- * Makes an alternative's `variable` the first alternative's of its name, or, binding a name no
- * earlier alternative did, defines it in `into`.
- */
-function adopt(
-  binder: LocalBinder,
-  into: Scope,
-  first: Map<string, VariableEntity>,
-  variable: VariableEntity,
-): void {
-  const earlier = first.get(variable.name.text);
-  if (earlier !== undefined) {
-    binder.record(variable.name, earlier);
-  } else if (binder.declare(into, variable.name, variable)) {
-    first.set(variable.name.text, variable);
-  }
+  bindAlternatives(binder, into, alternatives, (alternative, own) =>
+    walk(binder, alternative, { ...binding, bindings: { ...binding.bindings, into: own } }),
+  );
 }
 
 /** Defines `name`, owned by the declaration of a target or else by the pattern node binding it. */

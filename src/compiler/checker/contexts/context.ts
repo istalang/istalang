@@ -49,8 +49,13 @@ import type { JsonCodecs } from '../surface/declared/json-form.ts';
 import type { Fit, Fitting } from '../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../types/fitting/producer.ts';
 import type { Substitution } from '../types/parts/substitution.ts';
-import type { Condition, Shape } from '../types/type/conditions/conditions.ts';
-import type { FieldMember, NominalDeclaration, Type } from '../types/type/index.ts';
+import type { Condition, ConditionStage, Shape } from '../types/type/conditions/conditions.ts';
+import type {
+  FieldMember,
+  NestedCondition,
+  NominalDeclaration,
+  Type,
+} from '../types/type/index.ts';
 import type { Trait } from '../types/type/traits/trait.ts';
 import type { TraitRecord } from '../types/type/traits/trait-record.ts';
 import type { TypeMatchQueries } from '../types/written/matches/type-match.ts';
@@ -255,6 +260,12 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
    * themselves; a use substitutes its arguments. One naming itself is reported, standing for none.
    */
   readonly declaredShapeOf: (declaration: ShapeDeclaration) => Shape;
+  /**
+   * What a condition written at a nested position asks of the type there (proposal 22, Rule 7;
+   * types/written/names/nested-conditions.ts), whole or to its bounds' stage, each trait's `Self`
+   * that type.
+   */
+  readonly nestedConditionOf: (key: NestedCondition, stage?: ConditionStage) => Condition;
   /** What `trait` requires, in the one order every rule reads (types/traits/trait-record.ts). */
   readonly traitRecordOf: (trait: Trait) => TraitRecord;
   /**

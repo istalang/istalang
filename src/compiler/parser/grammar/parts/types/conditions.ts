@@ -29,6 +29,7 @@ import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import { spreadOpener } from '../../../../syntax/expressions/collections.ts';
 import type { ContextualWord } from '../../../../syntax/tokens/words/keywords.ts';
 import {
+  conditionRelations,
   type VarianceMarker,
   varianceMarkers,
 } from '../../../../syntax/tokens/words/type-words.ts';
@@ -52,8 +53,10 @@ export type BareOperand = (parser: Parser) => TypeNode;
 /** The report of a union of operands at `span`, its members as written. */
 export type UnionReport = (span: Span, members: readonly string[]) => Diagnostic;
 
-/** The words starting a keyword part, each its relation. */
-const relationWords = ['extends', 'within', 'exactly'] as const satisfies readonly ContextualWord[];
+/** The contextual words starting a keyword part, each its relation; `in` is a keyword's token. */
+const relationWords = conditionRelations.filter(
+  (word): word is Exclude<ConditionRelation, 'in'> => word !== 'in',
+) satisfies readonly ContextualWord[];
 
 /**
  * The condition starting here, its bare operands read by `bareOperand`: alternatives joined by
@@ -85,16 +88,27 @@ function parseConjunction(parser: Parser, bareOperand: BareOperand): ConditionTe
   return terms;
 }
 
-/** A part, or a parenthesized condition where `(` opens no type (the banner). */
+/**
+ * A part, or a parenthesized condition where `(` opens no type (the banner); a keyword condition
+ * alone in parentheses is a group, though a type position takes one (`(within Int, exactly String)`).
+ */
 function parseTerm(parser: Parser, bareOperand: BareOperand): ConditionTerm {
   if (!parser.cursor.at('(')) {
     return parsePart(parser, bareOperand);
   }
   return (
-    parser.speculate(() => parsePart(parser, bareOperand)) ??
+    parser.speculate(() => {
+      const part = parsePart(parser, bareOperand);
+      return isGroupedCondition(part.operand) ? undefined : part;
+    }) ??
     parseGroupTerm(parser, bareOperand) ??
     parsePart(parser, bareOperand)
   );
+}
+
+/** Whether `operand` is a keyword condition alone in parentheses, which a term reads as a group. */
+function isGroupedCondition(operand: TypeNode): boolean {
+  return operand.kind === 'ParenthesizedType' && operand.inner.kind === 'ConditionType';
 }
 
 /** `( condition )` as a group; nothing consumed where it isn't one condition in parentheses. */

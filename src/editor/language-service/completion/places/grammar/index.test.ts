@@ -306,14 +306,24 @@ describe('completion where a name is declared', () => {
   });
 });
 
-it("completion offers types, not traits, in a bound's type arguments", () => {
+it("completion offers traits and a condition's words in a bound's type arguments (proposal 22, Rule 3)", () => {
   const offers = completionNamesAt(
     'trait Shape:',
     '  fn area(self: Self) -> Float',
     'fn g<T: Array<‸',
   );
+  expect(offers).toEqual(expect.arrayContaining(['Int', 'Array', 'Shape', 'within', 'exactly']));
+});
+
+it("completion offers types, not traits or a condition's words, in a parameter type's arguments", () => {
+  const offers = completionNamesAt(
+    'trait Shape:',
+    '  fn area(self: Self) -> Float',
+    'fn g(a: Array<‸',
+  );
   expect(offers).toEqual(expect.arrayContaining(['Int', 'Array']));
-  expect(offers).not.toContain('Shape');
+  expect(offers).not.toEqual(expect.arrayContaining(['Shape']));
+  expect(offers).not.toContain('within');
 });
 
 it.each([

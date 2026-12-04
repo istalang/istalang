@@ -24,7 +24,7 @@ import type { StringLiteral } from '../../../../syntax/expressions/literals/lite
 import { isKeyword } from '../../../../syntax/tokens/words/keywords.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
-import type { FieldsNode } from '../../../../syntax/types/conditions.ts';
+import type { FieldEntry, FieldsNode } from '../../../../syntax/types/conditions.ts';
 import { writtenMemberOf } from '../../../../syntax/types/conditions.ts';
 import type { IndexedType, TypeNode } from '../../../../syntax/types/index.ts';
 import { type MappedField, structTypeFieldOf } from '../../../../syntax/types/structs.ts';
@@ -41,9 +41,11 @@ import {
   keyParameter,
   membersOf,
   type ParameterKey,
+  parameterType,
   type Type,
 } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
+import { nestedConditionAt, writtenInOf } from '../names/nested-conditions.ts';
 import { reportWritten, type Written } from '../written.ts';
 import { structTypeMembers } from './declared-fields.ts';
 import { checkKeyName } from './field-visibility.ts';
@@ -94,15 +96,28 @@ export function structWritten(
   resolve: (node: TypeNode) => Type,
 ): Type {
   const { checker, module } = written;
+  const writtenIn = writtenInOf(checker, module);
+  const entryType = (each: FieldEntry): Type | undefined => {
+    const nested = nestedConditionAt(writtenIn, each.condition);
+    if (nested !== undefined) {
+      return parameterType(nested);
+    }
+    const field = structTypeFieldOf(each);
+    return field === undefined ? undefined : resolve(field.type);
+  };
   for (const each of node.entries) {
     for (const annotation of each.annotations ?? []) {
       reportWritten(written, checkerDiagnostics.anonymousStructFieldAnnotation(annotation.span));
     }
-    if (each.kind === 'FieldEntry' && structTypeFieldOf(each) === undefined) {
+    if (
+      each.kind === 'FieldEntry' &&
+      structTypeFieldOf(each) === undefined &&
+      nestedConditionAt(writtenIn, each.condition) === undefined
+    ) {
       reportWritten(written, checkerDiagnostics.conditionEntryInStructType(each.span));
     }
   }
-  const named = structTypeMembers(module, node, resolve);
+  const named = structTypeMembers(module, node, entryType);
   const [entry, ...more] = node.entries.filter((each) => each.kind === 'MappedField');
   if (entry === undefined) {
     return anonymousStructType(node, named);

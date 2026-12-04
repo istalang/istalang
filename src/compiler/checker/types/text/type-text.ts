@@ -166,10 +166,9 @@ function convertedEntryText(trait: ConvertedTrait, [given]: readonly Type[]): st
 
 /** Whether `type` reads as a meet: a meet, or an `any` type naming a trait twice (`anyText`). */
 function printsAsMeet(type: Type): boolean {
-  if (type.kind !== 'any') {
-    return type.kind === 'meet';
-  }
-  return new Set(type.constraints.map(({ trait }) => trait)).size < type.constraints.length;
+  return type.kind === 'any'
+    ? new Set(type.constraints.map(({ trait }) => trait)).size < type.constraints.length
+    : type.kind === 'meet';
 }
 
 /** A type of each kind as source would spell it, written through no alias. */
@@ -436,6 +435,8 @@ function keyedText(declaration: ParameterKey, within: Type | undefined, identity
       return `${boundName(declaration)}${primesOf(declaration.name.text, identity)}`;
     case 'DefaultBody':
       return boundName(declaration.parameter);
+    case 'NestedCondition':
+      return '_';
     default:
       return boundName(declaration);
   }

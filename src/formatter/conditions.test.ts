@@ -37,6 +37,14 @@ describe('the new spellings', () => {
     expect(formatText(text)).toBe(text);
   });
 
+  it('print a keyword condition at a nested position', () => {
+    const text = lines(
+      'fn a<T: Box<within Int?>, U: (exactly Int, in Status), V: struct { x: Int, y: _ }>(t: T):',
+      '  t',
+    );
+    expect(formatText(text)).toBe(text);
+  });
+
   it('print `in` and the empty shape', () => {
     const text = lines(
       'fn a<T: Comparable & Hashable, S in Status>(t: T): t',

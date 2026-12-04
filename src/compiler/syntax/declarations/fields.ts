@@ -9,7 +9,7 @@ import type { Annotatable } from '../items.ts';
 import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
 import type { FieldEntry } from '../types/conditions.ts';
 import type { TypeNode } from '../types/index.ts';
-import { type FieldDeclaration, structTypeFieldOf } from '../types/structs.ts';
+import type { FieldDeclaration } from '../types/structs.ts';
 import type { FunctionDeclaration } from './functions.ts';
 
 /**
@@ -37,12 +37,17 @@ export type Field = DeclaredField | FieldDeclaration;
  */
 export type DeclaringField = Field | FieldEntry | FunctionDeclaration;
 
-/** The name `node` declares, a struct type's entry's as `structTypeFieldOf` reads it. */
+/**
+ * The name `node` declares: a struct type's entry's is its field, whatever its condition (a type,
+ * or a nested condition inside a condition).
+ */
 export function declaredFieldName(node: DeclaringField): Identifier {
   if (node.kind !== 'FieldEntry') {
     return node.name;
   }
-  return structTypeFieldOf(node)?.name ?? unreachable("A field's entry is a struct type's.");
+  return node.field.kind === 'Identifier'
+    ? node.field
+    : unreachable("A field's entry names its field.");
 }
 
 /** Whether `field` has a default: only a struct's or a variant's field may (§5.2). */

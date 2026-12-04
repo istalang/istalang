@@ -6,9 +6,18 @@
 import type { Word } from './grammar-words.ts';
 import { headForms, startsOf } from './head-forms.ts';
 
+/** The words a condition's keyword part starts with, each its relation (proposal 22, Rule 2). */
+export const conditionRelations = [
+  'in',
+  'extends',
+  'within',
+  'exactly',
+] as const satisfies readonly Word[];
+
 /**
  * What starts a type (§4.2, §5.2, §8.3, §6.4): function types, anonymous structs, `any`'s values,
- * a struct's keys, a type `match` case's type variables, and the literal types spelled as words.
+ * a struct's keys, a type `match` case's type variables, the literal types spelled as words, and a
+ * keyword condition standing for the type at a nested position of a condition.
  */
 export const typeWords = [
   ...startsOf(headForms.functionType),
@@ -18,6 +27,7 @@ export const typeWords = [
   'infer',
   'true',
   'false',
+  ...conditionRelations,
 ] as const satisfies readonly Word[];
 
 export type TypeWord = (typeof typeWords)[number];

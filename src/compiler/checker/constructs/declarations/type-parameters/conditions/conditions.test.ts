@@ -241,11 +241,11 @@ describe('a struct type is one type (Rule 3)', () => {
   });
 });
 
-describe("a case's alternatives find their own variables (Q186)", () => {
+describe("a case's alternatives find their own variables (Q186, decision 33)", () => {
   it('decides an alternative that binds none of another’s variables', () => {
     expect(
       codesOf(
-        'type Kind<T> = match T:\n  case Box<infer V> or Int: Int\n  case _: String',
+        'type Kind<T> = match T:\n  case Box<_> or Int: Int\n  case _: String',
         'fn main() -> Int:\n  const n: Kind<Int> = 1\n  const s: Kind<Bool> = "a"\n  n',
       ),
     ).toEqual([]);
@@ -254,7 +254,7 @@ describe("a case's alternatives find their own variables (Q186)", () => {
   it('matches by whichever alternative binds its own variables', () => {
     expect(
       codesOf(
-        'type Held<T> = match T:\n  case Box<infer V> or Array<infer W>: Int\n  case _: String',
+        'type Held<T> = match T:\n  case Box<infer V> or Array<infer V>: Int\n  case _: String',
         'fn main() -> Int:',
         '  const a: Held<Box<Bool>> = 1',
         '  const b: Held<Array<Bool>> = 2',

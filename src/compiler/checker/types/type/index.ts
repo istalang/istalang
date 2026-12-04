@@ -65,7 +65,8 @@ import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { StructLiteral } from '../../../syntax/expressions/structs/index.ts';
 import type { RestPattern } from '../../../syntax/patterns/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
-import type { FieldsNode } from '../../../syntax/types/conditions.ts';
+import type { ConditionNode, FieldsNode } from '../../../syntax/types/conditions.ts';
+import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { AliasUse, AssociatedUse } from './alias-uses.ts';
 import type {
   AssociatedOfType,
@@ -257,10 +258,12 @@ export type PackType = TypeParameterType | VariableType | ErrorType;
  * its field by one (§11.3), or a recursive alias or default, whose own uses inside its group's
  * bodies stand for the type being closed while the group closes
  * (constructs/declarations/bodies/recursive-bodies.ts), and nowhere else: an alias by its
- * declaration, a default by its `DefaultBody`.
+ * declaration, a default by its `DefaultBody`; or a condition written at a nested position, by its
+ * `NestedCondition`.
  */
 export type ParameterKey =
   | TypeBinder
+  | NestedCondition
   | Trait
   | ConvertedParameter
   | ShapeDeclaration
@@ -268,6 +271,19 @@ export type ParameterKey =
   | RestPattern
   | TypeAliasDeclaration
   | DefaultBody;
+
+/**
+ * A condition written at a type position of a condition or a case's pattern (proposal 22, Rules 3
+ * and 7): `Box<within Int?>`, `Box<Named>`, `Box<{ id: Int }>`, `_`, a struct type's entry
+ * `y: exactly Int?`. It stands for the type there, an anonymous `infer` variable the condition's
+ * judge binds and a body knows by its condition, keyed by the node writing it, one per node
+ * (types/written/names/nested-conditions.ts).
+ */
+export interface NestedCondition {
+  readonly kind: 'NestedCondition';
+  readonly node: TypeNode | ConditionNode;
+  readonly module: ModuleId;
+}
 
 /**
  * What a type parameter's default is keyed by while its recursive group closes: apart from the

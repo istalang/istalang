@@ -1,6 +1,7 @@
 /**
  * The condition grammar (§8.1; proposal 22, Rule 2) as declarations write it: parts joined by `and`
- * and `or`, a parenthesized condition grouping them, and parentheses around a type kept the type's.
+ * and `or`, a parenthesized condition grouping them, parentheses around a type kept the type's, and
+ * a keyword condition where a nested type stands (Rule 3).
  */
 
 import { describe, expect, it } from 'vitest';
@@ -40,7 +41,20 @@ describe('conditions in the new spellings (proposal 22)', () => {
       'fn f<T: (Int | None)?>(t: T): t',
       `(FunctionDeclaration _ f [${typeBinder('T', condition(part('_', `(OptionalType (ParenthesizedType (UnionType [${int} ${named('None')}])))`)))}] [(Parameter t _ ${named('T')} _)] _ (Block [(ExpressionStatement t)]))`,
     ],
+    [
+      'fn f<T: Box<within Int?>>(t: T): t',
+      `(FunctionDeclaration _ f [${typeBinder('T', condition(part('_', `(NamedType [Box] [${conditionType(part('within', `(OptionalType ${int})`))}])`)))}] [(Parameter t _ ${named('T')} _)] _ (Block [(ExpressionStatement t)]))`,
+    ],
+    [
+      'fn f<T: (exactly Int, in Status)>(t: T): t',
+      `(FunctionDeclaration _ f [${typeBinder('T', condition(part('_', `(TupleType [${conditionType(part('exactly', int))} ${conditionType(part('in', named('Status')))}])`)))}] [(Parameter t _ ${named('T')} _)] _ (Block [(ExpressionStatement t)]))`,
+    ],
   ])('parses %s', (text, tree) => {
     expect(dumpOf(parseAs('module', text))).toBe(moduleOf(tree));
   });
 });
+
+/** The dump of a keyword condition standing where a type does, of one part. */
+function conditionType(conditionPart: string): string {
+  return `(ConditionType ${condition(conditionPart)})`;
+}

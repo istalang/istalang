@@ -1,6 +1,6 @@
 /**
- * The `exactly` and `within` relations with variables (§4.6): whether a subject is the type a
- * pattern writes, or one within it, each variable binding the part standing where it is written.
+ * The `exactly` relation with variables (§4.6): whether a subject is the type a pattern writes, each
+ * variable binding the part standing where it is written (`within` is ./inclusion.ts's).
  *
  * - Identity is by form: the pattern's and the subject's are one, part by part, after aliases
  *   resolve, with no conversion into a union and no one-element tuple: `Box<"a">` is no
@@ -19,7 +19,6 @@
  */
 
 import { unionOf } from '../../types/algebra/index.ts';
-import { isWithin } from '../../types/conditions/implication.ts';
 import { pairedParts } from '../../types/fitting/fit/paired-parts.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { awaitsInstantiation, isKnown } from '../../types/parts/knowing.ts';
@@ -35,26 +34,7 @@ import {
 } from '../../types/type/answers.ts';
 import type { Type } from '../../types/type/index.ts';
 import { membersOf } from '../../types/type/index.ts';
-import type { TypeRules } from '../../types/type/type-rules.ts';
-import { bindVariable, type Matching, mentionsVariable, tried, variableOf } from './matching.ts';
-
-/**
- * Whether `subject` is within `pattern` (Rule 3). A pattern holding variables binds them by its form,
- * as `exactly` relates it: a case's `Box<infer T>` binds what stands in the subject's `Box`. One
- * holding none is inclusion. A variable never binds through inclusion: that is inference's, which
- * nested positions join (`contract.md` §7, phase 6).
- */
-export function relatesWithin(
-  matching: Matching,
-  pattern: Type,
-  subject: Type,
-  rules: TypeRules,
-): Answer {
-  if (!mentionsVariable(matching, pattern)) {
-    return isWithin(subject, pattern, rules) ? yesAnswer : noAnswer;
-  }
-  return relatesExactly(matching, pattern, subject);
-}
+import { bindVariable, type Matching, tried, variableOf } from './matching.ts';
 
 /** Whether `subject` is exactly `pattern`, each variable binding its part (the banner). */
 export function relatesExactly(matching: Matching, pattern: Type, subject: Type): Answer {

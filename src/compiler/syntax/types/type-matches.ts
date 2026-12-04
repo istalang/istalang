@@ -1,8 +1,7 @@
 /**
- * What a type `match` case's pattern declares (§4.6): its `infer` variables, at any depth, which
- * the binder makes visible in the case and the checker binds to the subject's parts; and where a
- * node stands among type `match`es, which decides where `infer` may be written (only in a case's
- * pattern) and where a use of a type `match` alias stays as written (inside one).
+ * A type `match` and its cases (§4.6), and where a node stands among type `match`es, which decides
+ * where `infer` may be written (only in a case's pattern) and where a use of a type `match` alias
+ * stays as written (inside one).
  */
 
 import type { WildcardPattern } from '../patterns/index.ts';
@@ -11,12 +10,6 @@ import type { Invalid, NodeOf } from '../tree/node.ts';
 import { fieldChildrenOf, parentOf } from '../tree/traversal.ts';
 import type { ConditionNode } from './conditions.ts';
 import type { InferType, TypeNode } from './index.ts';
-
-/** The `infer` types `node` holds, at any depth, in the order written. */
-export function inferTypesIn(node: SyntaxNode): readonly InferType[] {
-  const inner = fieldChildrenOf(node).flatMap(inferTypesIn);
-  return node.kind === 'InferType' ? [node, ...inner] : inner;
-}
 
 /**
  * Where a node stands among type `match`es: in a case's pattern, elsewhere inside one, or outside.
@@ -54,4 +47,10 @@ export interface TypeMatch extends NodeOf<'TypeMatch'> {
 export interface TypeCase extends NodeOf<'TypeCase'> {
   readonly pattern: ConditionNode | WildcardPattern;
   readonly type: TypeNode;
+}
+
+/** The `infer` types `node` holds, at any depth, in the order written. */
+export function inferTypesIn(node: SyntaxNode): readonly InferType[] {
+  const inner = fieldChildrenOf(node).flatMap(inferTypesIn);
+  return node.kind === 'InferType' ? [node, ...inner] : inner;
 }

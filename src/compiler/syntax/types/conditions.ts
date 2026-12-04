@@ -20,6 +20,7 @@
 
 import type { TypeBinder } from '../declarations/binders.ts';
 import type { Annotatable } from '../items.ts';
+import type { conditionRelations } from '../tokens/words/type-words.ts';
 import type { SyntaxNode, SyntaxTree } from '../tree/index.ts';
 import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
 import { parentOf } from '../tree/traversal.ts';
@@ -27,7 +28,7 @@ import type { TypeNode } from './index.ts';
 import type { MappedField } from './structs.ts';
 
 /** How a part relates its subject to its operand; a bare part has none written. */
-export type ConditionRelation = 'extends' | 'within' | 'in' | 'exactly';
+export type ConditionRelation = (typeof conditionRelations)[number];
 
 /** `or` of `and`s of terms: what a subject must meet. */
 export interface ConditionNode extends NodeOf<'Condition'> {
@@ -138,20 +139,21 @@ function partSiteOf(tree: SyntaxTree, holder: ConditionPartNode): BracesSite {
 }
 
 /**
- * What a bare part's site makes of it: a condition after a binder, an `infer` variable, a case or a
- * shape's entry, read by what its operand names; a type anywhere else, a struct type's entry's.
+ * What a bare part's site makes of it: a condition after a binder, an `infer` variable, a case, a
+ * shape's entry or a keyword at a nested position (`atNestedPosition`), read by what its operand
+ * names; a type anywhere else, a struct type's entry's.
  */
 export function bareSiteOf(tree: SyntaxTree, part: ConditionPartNode): BracesSite {
   const site = conditionSiteOf(tree, part);
   switch (site?.kind) {
     case 'TypeBinder':
     case 'TypeCase':
+    case 'ConditionType':
       return 'condition';
     case 'FieldEntry': {
       const braces = parentOf(tree, site);
-      return braces?.kind === 'Fields' && fieldsKindOf(tree, braces) === 'shape'
-        ? 'condition'
-        : 'type';
+      const ofShape = braces?.kind === 'Fields' && fieldsKindOf(tree, braces) === 'shape';
+      return ofShape || atNestedPosition(tree, site.condition) ? 'condition' : 'type';
     }
     default:
       return 'type';
@@ -200,3 +202,79 @@ export function writtenMemberOf(binder: TypeBinder): TypeNode | undefined {
 export function isBoundPart(part: ConditionPartNode): boolean {
   return part.relation === 'extends';
 }
+
+/**
+ * Whether `node` stands at a nested position of a condition (proposal 22, Rules 3, 5 and 7): a type
+ * argument, a tuple's item, a function type's parameter or result, or a struct type's entry, inside
+ * a binder's condition, a case's pattern or a shape's body. There a condition may stand for the type
+ * at that position, where elsewhere only a type does. `any(…)` is a type, so its operand holds none.
+ */
+export function atNestedPosition(tree: SyntaxTree, node: SyntaxNode): boolean {
+  const holder = parentOf(tree, node);
+  if (holder === undefined || !holdsPosition(tree, holder, node)) {
+    return false;
+  }
+  return standsInCondition(tree, holder.kind === 'FieldEntry' ? parentOf(tree, holder) : holder);
+}
+
+/**
+ * Whether `holder` holds `node` at a position of its own (the kinds `atNestedPosition` names); a
+ * shape's entry is a condition of its own, no position.
+ */
+function holdsPosition(tree: SyntaxTree, holder: SyntaxNode, node: SyntaxNode): boolean {
+  switch (holder.kind) {
+    case 'NamedType':
+      return holder.typeArguments.some((each) => each === node);
+    case 'TupleType':
+      return holder.elements.some((each) => each === node);
+    case 'FunctionType':
+      return holder.returnType === node || holder.parameters.some((each) => each === node);
+    case 'FieldEntry': {
+      const braces = parentOf(tree, holder);
+      return (
+        holder.condition === node &&
+        braces?.kind === 'Fields' &&
+        fieldsKindOf(tree, braces) === 'structType'
+      );
+    }
+    default:
+      return false;
+  }
+}
+
+/**
+ * Whether `node` is part of a condition's operand: inside a binder's condition, a case's pattern or a
+ * shape's body, through types, braces and conditions only.
+ */
+function standsInCondition(tree: SyntaxTree, node: SyntaxNode | undefined): boolean {
+  let held = node;
+  let holder = held && parentOf(tree, held);
+  while (held !== undefined && holder !== undefined) {
+    switch (holder.kind) {
+      case 'TypeBinder':
+        return holder.condition === held;
+      case 'TypeCase':
+        return holder.pattern === held;
+      case 'ShapeDeclaration':
+        return true;
+      default:
+        if (!conditionPassingKinds.has(holder.kind)) {
+          return false;
+        }
+    }
+    held = holder;
+    holder = parentOf(tree, held);
+  }
+  return false;
+}
+
+/** What a condition's operand passes through to a nested position: types, braces and conditions. */
+const conditionPassingKinds = new Set<SyntaxNode['kind']>([
+  ...passingKinds,
+  'Fields',
+  'FieldEntry',
+  'Condition',
+  'ConditionGroup',
+  'ConditionPart',
+  'ConditionType',
+]);

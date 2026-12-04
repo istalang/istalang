@@ -73,9 +73,25 @@ export function everyJudged(asks: readonly (() => Judged)[]): Judged {
 
 /** What `attempt` gives, what it bound undone unless it holds: a failed try binds nothing. */
 export function tried<Outcome extends Answer>(matching: Matching, attempt: () => Outcome): Outcome {
+  return attemptedOn(matching, attempt, (outcome) => mustHold(outcome, 'fails'));
+}
+
+/** What `attempt` gives, whatever it bound undone: a probe binds nothing. */
+export function probed<Outcome extends Answer>(
+  matching: Matching,
+  attempt: () => Outcome,
+): Outcome {
+  return attemptedOn(matching, attempt, () => false);
+}
+
+function attemptedOn<Outcome extends Answer>(
+  matching: Matching,
+  attempt: () => Outcome,
+  keeps: (outcome: Outcome) => boolean,
+): Outcome {
   const before = new Map(matching.bound);
   const outcome = attempt();
-  if (!mustHold(outcome, 'fails')) {
+  if (!keeps(outcome)) {
     matching.bound.clear();
     for (const [variable, bound] of before) {
       matching.bound.set(variable, bound);
