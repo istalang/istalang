@@ -5,7 +5,7 @@
  *
  * - the constructor (condition/index.ts) asks it with `recordImplying`, to drop an alternative
  *   another implies, so `A & B or A` is `A`;
- * - the checker asks it with its witness search (types/traits/conditions/shortfalls.ts), where an
+ * - the checker asks it with its witness search (types/traits/conditions/meets/), where an
  *   exact type meets a trait by its own witnesses.
  *
  * Traits imply one another by the one rule every layer asks (`TypeRules.traitImplies`).

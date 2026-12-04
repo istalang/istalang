@@ -69,7 +69,7 @@ export type ConditionPart =
 export type ConditionStage = 'bounds' | 'whole';
 
 /**
- * What a subject lacks to meet a condition (types/traits/conditions/shortfalls.ts): a value its
+ * What a subject lacks to meet a condition (types/traits/conditions/meets/): a value its
  * asker words (types/text/condition-text.ts `shortfallText`), as the message it finishes needs.
  */
 export type Shortfall =

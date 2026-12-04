@@ -26,7 +26,7 @@ import {
   type JsonDirection,
   jsonTraits,
 } from '../../../surface/declared/json-form.ts';
-import type { Asking } from '../../../types/traits/conditions/shortfalls.ts';
+import type { Asking } from '../../../types/traits/conditions/meets/asking.ts';
 import { lackedKind } from '../../../types/traits/derived/data-kind.ts';
 import { letsCapture, sendabilityOfValues } from '../../../types/traits/derived/sendability.ts';
 import { inertSend, sendableSend } from '../../../types/type/functions/function-qualifiers.ts';

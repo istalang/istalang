@@ -3,7 +3,7 @@
  * finishes ("it needs …"). A required associated type is met by the type's own (§5.2), which meets
  * the bound; a union or an `any` type has none, so it meets such a trait only for calls on its
  * values (../conformance.ts `callWitnessesFor`). A bound is judged as every condition is
- * (../../../types/traits/conditions/shortfalls.ts `conditionShortfall`), and worded here.
+ * (../../../types/traits/conditions/meets/ `meets`), and worded here.
  */
 
 import type { RequiredAssociatedType } from '../../../../syntax/declarations/associated-types.ts';
@@ -12,7 +12,8 @@ import { substituteCondition } from '../../../types/conditions/condition/index.t
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import { conditionText } from '../../../types/text/condition-text.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { type Asking, conditionShortfall } from '../../../types/traits/conditions/shortfalls.ts';
+import type { Asking } from '../../../types/traits/conditions/meets/asking.ts';
+import { shortfallOf } from '../../../types/traits/conditions/meets/index.ts';
 import { constraintSubstitution } from '../../../types/traits/constraints/index.ts';
 import { isSimpleKindBound } from '../../../types/traits/derived/data-kind.ts';
 import { requirementsOf } from '../../../types/traits/trait-record.ts';
@@ -70,7 +71,7 @@ function boundShortfall(
     substitution,
     checker.typeRules,
   );
-  const lacking = conditionShortfall(checker, associated, condition, asking);
+  const lacking = shortfallOf(associated, condition, asking);
   if (lacking === undefined) {
     return;
   }

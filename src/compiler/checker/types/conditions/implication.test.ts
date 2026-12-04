@@ -29,7 +29,7 @@ import { unionOf } from '../algebra/index.ts';
 import { type Substitution, substitute, substituteConstraint } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import { knownOf } from '../traits/conditions/known.ts';
-import { conditionShortfall, implyingAt } from '../traits/conditions/shortfalls.ts';
+import { implyingAt, meets } from '../traits/conditions/meets/index.ts';
 import type { Condition, ConditionPart } from '../type/conditions.ts';
 import type { OpenKey, TraitBound, Type } from '../type/index.ts';
 import { floatType, intType, noneType, stringType } from '../type/primitives.ts';
@@ -56,8 +56,8 @@ const program = stdProgramOf({
 });
 const checker = new ProgramChecker(program);
 const rules = checker.typeRules;
-const meets = silentAsking(searchSite(checker));
-const implying = implyingAt(checker, meets);
+const asking = silentAsking(searchSite(checker));
+const implying = implyingAt(asking);
 const byRecord = recordImplying(rules);
 
 const parameters = parameterTypesOf(checker, program, 'traits');
@@ -178,7 +178,7 @@ describe('the condition model', () => {
     fc.assert(
       fc.property(subject$, condition$, condition$, (subject, given, needed) => {
         const meetsCondition = (condition: Condition) =>
-          conditionShortfall(checker, subject, condition, meets) === undefined;
+          meets(subject, condition, asking).kind === 'yes';
         const premise = implies(given, needed, implying) && meetsCondition(given);
         expect(!premise || meetsCondition(needed)).toBe(true);
       }),

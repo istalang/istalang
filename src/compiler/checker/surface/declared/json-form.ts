@@ -124,7 +124,7 @@ export type DerivedCodec =
  * outlives the type failing.
  */
 export interface CodecSearch {
-  (type: Type, constraint: TraitBound): boolean;
+  readonly trait: (type: Type, constraint: TraitBound) => boolean;
   readonly enter: (
     type: Type,
     goal: TraitBound,
