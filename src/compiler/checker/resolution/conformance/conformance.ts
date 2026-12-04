@@ -37,9 +37,9 @@
  *   (`searchGoalsAt`), whose active goals it must see.
  * - A requirement with type parameters of its own is met by a function generic in the same way:
  *   resolving the call with those parameters as opaque types infers the candidate's own.
- * - The required result is what the witness must give exactly, so a type parameter no argument
- *   decides comes from it: `Array.default<T>()` meets `Self.default()` for `Array<Int>` with `T`
- *   as `Int`.
+ * - A type parameter no argument decides comes from the required result: `Array.default<T>()`
+ *   meets `Self.default()` for `Array<Int>` with `T` as `Int`. What the witness gives need only be
+ *   within the required result (proposal 22, Rule 1); lowering converts it.
  * - A witness search that fails is reported once, as the constraint not met, so searching itself
  *   reports nothing (`UseSite.report`). A search can recurse without end, when a witness needs
  *   the same constraint again for a type as large or larger; it is bounded, and one that reaches
@@ -59,7 +59,7 @@ import { meetingEveryBoundAt, silent, type UseSite } from '../../contexts/use-si
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { ResolvedCall, Witness, Witnesses } from '../../surface/calls/resolved-call.ts';
 import type { RequiredField } from '../../surface/fields/checked-field.ts';
-import { sameNormalForm } from '../../types/identity/identity.ts';
+import { isWithin } from '../../types/conditions/implication.ts';
 import { type Completion, completeInference, settlingOf } from '../../types/inference/complete.ts';
 import type { Settling } from '../../types/inference/settling/settle.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
@@ -463,7 +463,8 @@ function witnessChosen(
   const rules = site.checker.typeRules;
   const result = substitute(application.signature.result(), instantiation.substitution, rules);
   const required = signature.result();
-  if (!(mentionsError(required) || sameNormalForm(result, required))) {
+  // A result is met by inclusion (proposal 22, Rule 1): lowering converts the witness's.
+  if (!(mentionsError(required) || isWithin(result, required, rules))) {
     return { kind: 'wrongResult', required, given: result };
   }
   const call = callMade(application, instantiation);

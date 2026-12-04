@@ -49,7 +49,7 @@ const fields = fc.record({
 });
 
 describe('a required field', () => {
-  it("is met exactly by a struct's field of the same name and the same type, named or not", () => {
+  it("is met by a struct's field of the same name whose type is within the required one, named or not (proposal 22, Rule 1)", () => {
     fc.assert(
       fc.property(fields, fields, fc.boolean(), (required, declared, isNamed) => {
         const [declaredType, value] = declared.type;
@@ -63,8 +63,11 @@ describe('a required field', () => {
           `  const item: ${type} = ${isNamed ? 'Item' : 'struct'}{${declared.name}: ${value}}`,
           '  priceOf(item)',
         ].join('\n');
-        const same = required.name === declared.name && required.type === declared.type;
-        expect(unmet(text)).toBe(!same);
+        // Of the field types, only `Int` is within another: `Int?`.
+        const within =
+          required.type === declared.type ||
+          (declared.type[0] === 'Int' && required.type[0] === 'Int?');
+        expect(unmet(text)).toBe(!(required.name === declared.name && within));
       }),
       { numRuns: 40 },
     );

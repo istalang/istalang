@@ -145,6 +145,7 @@ export class Annotations implements AnnotationChecks {
   ofField(field: FieldMember): readonly CheckedAnnotation[] {
     const { declared } = field;
     return declared === undefined ||
+      declared.node.kind === 'FunctionDeclaration' ||
       (declared.kind === 'structural' && declared.node.kind === 'DeclaredField')
       ? []
       : this.of(declared.module, declared.node, { kind: 'field' });

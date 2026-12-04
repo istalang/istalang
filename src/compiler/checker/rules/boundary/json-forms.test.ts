@@ -100,7 +100,7 @@ describe('a codec declared with another result', () => {
     const main = [
       "import Encodable from '/std/json'",
       'struct Point { x: Int }',
-      'fn toJson(self: Point) -> String: "point"',
+      'fn toJson(self: Point) -> Point: self',
       'fn writes<T is Encodable>(of: T? = none) -> Int: 1',
       'fn main() -> Int: writes<Point>()',
     ].join('\n');
@@ -109,7 +109,7 @@ describe('a codec declared with another result', () => {
       'main.ista',
     ).diagnostics;
     expect([unmet?.code, rest]).toEqual([checkerDiagnostics.notConforming.code, []]);
-    expect(unmet?.message).toContain("'toJson' giving Json, where the one declared gives String");
+    expect(unmet?.message).toContain("'toJson' giving Json, where the one declared gives Point");
   });
 });
 

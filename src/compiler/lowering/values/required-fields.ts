@@ -16,7 +16,7 @@ import { structFieldOf } from '../../checker/surface/fields/checked-field.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import { isPrimitive } from '../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
-import { closeCall } from '../calls/closed-calls.ts';
+import { closeCall, resultOfCall } from '../calls/closed-calls.ts';
 import { emitFunctionCall } from '../calls/emit-call.ts';
 import type { CodeContext, TypedValue } from '../context.ts';
 import { fittedIn } from '../functions/fits/index.ts';
@@ -30,48 +30,49 @@ interface FieldReadOf {
 
 /**
  * The field `name` read on `value`, a value of a member meeting its trait as `meeting` says (§8.2):
- * as the member holds it, then converted into what the read gives, where they differ: the trait's
- * field type, or the meet of several traits' requiring it.
+ * as the member holds it, then converted into what the read gives where they differ: the trait's
+ * field type, or the meet of several traits' requiring it, which a witness meets by inclusion
+ * (proposal 22, Rule 1).
  */
 export function readMetField(
   context: CodeContext,
   read: FieldReadOf,
-  { witness, types }: MetField,
+  { witness }: MetField,
   span: AnchoredSpan,
 ): Register {
-  const held = readRequiredField(
-    context,
-    { ...read, result: types?.met ?? read.result },
-    witness,
-    span,
-  );
-  return types === undefined
-    ? held
-    : fittedIn(context, { register: held, type: types.met }, read.result, span);
+  const held = readRequiredField(context, read, witness, span);
+  return fittedIn(context, held, read.result, span);
 }
 
-/** The field `name` read on `value`, as `witness` says its type meets it. */
+/** The field `name` read on `value` as `witness` says its type meets it, typed as it is held. */
 function readRequiredField(
   context: CodeContext,
-  { value, name, result }: FieldReadOf,
+  { value, name }: FieldReadOf,
   witness: MetField['witness'],
   span: AnchoredSpan,
-): Register {
+): TypedValue {
   const { checker } = context;
   const { register, type } = value;
   const met = witness();
   if (met.kind === 'call') {
     const call = closeCall(met.call, undefined, checker);
-    const reference = context.tables.types.reference(result);
-    return emitFunctionCall(context, { span, call, arguments: [register] }, reference);
+    const gives = resultOfCall(context, call);
+    const reference = context.tables.types.reference(gives);
+    return {
+      register: emitFunctionCall(context, { span, call, arguments: [register] }, reference),
+      type: gives,
+    };
   }
   if (isPrimitive(type, 'Never')) {
-    return register;
+    return value;
   }
   const stored = structFieldOf(checker, type, met.field);
   if (stored?.read.kind !== 'position') {
     return unreachable(`A type meeting a trait by its field '${name}' stores none of the name.`);
   }
   const reference = context.tables.types.reference(stored.member.type);
-  return context.code.structField(register, stored.read.index, reference, span);
+  return {
+    register: context.code.structField(register, stored.read.index, reference, span),
+    type: stored.member.type,
+  };
 }

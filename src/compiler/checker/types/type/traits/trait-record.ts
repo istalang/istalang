@@ -5,10 +5,10 @@
  * and the witness meeting it find each other by it. Contract types alone: the record is resolved
  * and read in types/traits/trait-record.ts.
  *
- * - A getter requirement is what a trait's field `x: T` requires: a value read by `.x`, met by a
- *   field the type stores or by a getter giving it (resolution/conformance/witnesses/meetings.ts).
- *   Its result is resolved, in the trait's own parameters and `Self`, so no rule reads the field's
- *   syntax.
+ * - A getter requirement, `fn get x(self: Self) -> T` or its shorter `x: T` (proposal 22, Rule 1),
+ *   requires a value read by `.x`, met by a field the type stores or by a getter giving it
+ *   (resolution/conformance/witnesses/meetings.ts). Its result is resolved, in the trait's own
+ *   parameters and `Self`, so no rule reads its syntax.
  * - Functions keep their declaration: a witness search and lowering call through it.
  * - An associated type keeps its declaration, whose binder `conditionOf` resolves.
  */
@@ -33,13 +33,13 @@ export interface FunctionRequirement {
 
 /**
  * A value read by `.name`, of `result` in the trait's own parameters and `Self`; `declaration` is
- * the field writing it, for tools and spans, never for rules.
+ * the getter or field writing it, for tools and spans, never for rules.
  */
 export interface GetterRequirement {
   readonly kind: 'getter';
   readonly name: string;
   readonly result: Type;
-  readonly declaration: FieldDeclaration;
+  readonly declaration: FieldDeclaration | FunctionDeclaration;
 }
 
 export interface AssociatedRequirement {

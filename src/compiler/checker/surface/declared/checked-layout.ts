@@ -1,7 +1,4 @@
-/** Declared types as laid out for later phases: a struct's fields in order, an enum's variant members, and the fields a constraint is met by. */
-
-import type { MemberConversion } from '../../check.ts';
-import type { FieldMember, Type } from '../../types/type/index.ts';
+import type { FieldMember } from '../../types/type/index.ts';
 import type { Witness } from '../calls/resolved-call.ts';
 
 /** A field of a struct type, as the type has it, and its position in the type's layout (§5.2). */
@@ -18,9 +15,8 @@ export interface VariantMember {
 
 /**
  * How a member reads a field a trait requires: the witness it meets the getter requirement with,
- * a field it has or a getter's call, and the types the read converts between, where they differ.
+ * a field it has or a getter's call, whose value the read converts into what it gives.
  */
 export interface MetField {
   readonly witness: () => Witness;
-  readonly types: MemberConversion<Type> | undefined;
 }

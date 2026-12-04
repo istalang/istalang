@@ -104,7 +104,8 @@ function misplacedGetterIn(
   form: FunctionForm,
   owner: Identifier | undefined,
 ): MisplacedGetter | undefined {
-  if (form !== 'defined') {
+  // A trait's requirement may be a getter: a getter requirement (proposal 22, Rule 1).
+  if (form === 'extern') {
     return form;
   }
   return owner === undefined ? undefined : 'static';

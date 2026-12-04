@@ -17,7 +17,7 @@ import type { UseSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { ResolvedCall, Witness } from '../../../surface/calls/resolved-call.ts';
 import type { RequiredField } from '../../../surface/fields/checked-field.ts';
-import { sameNormalForm } from '../../../types/identity/identity.ts';
+import { isWithin } from '../../../types/conditions/implication.ts';
 import { shortfallText } from '../../../types/text/condition-text.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { fieldOf } from '../../../types/traits/fields/field-reads.ts';
@@ -133,7 +133,9 @@ export function getterRequirementWitness(
   const lacking = () => lacks(meeting, search, { kind: 'noGetter', name, type: result });
   const held = fieldOf(checker, type, name, constraint);
   if (held !== undefined) {
-    return sameNormalForm(held.member.type, result) ? { kind: 'field', field: name } : lacking();
+    return isWithin(held.member.type, result, checker.typeRules)
+      ? { kind: 'field', field: name }
+      : lacking();
   }
   const met = metBy(meeting, search, getterOf({ constraint, getter }), { name, unmet: lacking });
   return isFailure(met) ? met : { kind: 'call', call: met };

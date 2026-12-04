@@ -254,12 +254,12 @@ describe('getters (§5.2)', () => {
     ['fn get<T>(self: P<T>) -> T: self.t', '(FunctionDeclaration _ get '],
     ['fn get.zero() -> get: get{}', '(FunctionDeclaration get zero '],
     ['fn f():\n  const g = fn get: get > 0', '(Lambda _ [(Parameter get '],
+    ['trait T:\n  fn get size(self: Self) -> Int', '(FunctionDeclaration isGetter _ size '],
   ])('reads %s', (text, tree) => {
     expect(dumpClean('module', text)).toContain(tree);
   });
 
   it.each([
-    ['trait T:\n  fn get size(self: Self) -> Int', parserDiagnostics.misplacedGetter, 'get'],
     ['extern fn get size(self: Int) -> Int', parserDiagnostics.misplacedGetter, 'get'],
     ['fn get Box.size(self: Box) -> Int: 1', parserDiagnostics.misplacedGetter, 'get'],
     [

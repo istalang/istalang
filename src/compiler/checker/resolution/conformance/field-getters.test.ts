@@ -94,6 +94,29 @@ describe('a getter meets a field a trait requires (§8.2)', () => {
     ]);
   });
 
+  it('takes a getter written as one as the same requirement as a field (proposal 22, Rule 1)', async () => {
+    const declarations = [
+      'trait Labelled:\n  fn get size(self: Self) -> Int\n  fn label(self: Self) -> String\n  weight: Int',
+      'struct Kept:\n  size: Int\n  weight: Int',
+      'fn label(self: Kept) -> String: "kept"',
+      'struct Made:\n  n: Int',
+      'fn get size(self: Made) -> Int: self.n',
+      'fn get weight(self: Made) -> Int: self.n * 2',
+      'fn label(self: Made) -> String: "made"',
+      'fn read<T: Labelled>(x: T) -> String: `${x.label()} ${x.size} ${x.weight}`',
+      'fn readAny(x: any(Labelled)) -> String: `${x.label()} ${x.size} ${x.weight}`',
+    ].join('\n\n');
+    const body = '[read(Kept{size: 1, weight: 2}), readAny(Made{n: 6})]';
+    expect(await mainGives('Array<String>', body, declarations)).toEqual(['kept 1 2', 'made 6 12']);
+  });
+
+  it('refuses a getter requirement taking more than its receiver, as any getter', () => {
+    const declarations = 'trait Wide:\n  fn get size(self: Self, n: Int) -> Int';
+    expect(reportedBeside(declarations, '_ = 1').codes).toEqual([
+      checkerDiagnostics.getterShape.code,
+    ]);
+  });
+
   it('reads and writes a field a struct constraint names as stored, a trait requiring it too', async () => {
     const declarations = [
       sized,
