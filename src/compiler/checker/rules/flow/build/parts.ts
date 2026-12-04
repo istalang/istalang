@@ -47,6 +47,7 @@ export function bindParameters(builder: FlowBuilder, parameters: readonly Nested
     const argument =
       entity === undefined ? builder.temporary(node, type) : builder.variable(entity);
     builder.parameters.push(argument);
+    builder.stopPastNoValue(argument);
     if (node.pattern !== undefined) {
       bindTargets(builder, node, argument);
     }

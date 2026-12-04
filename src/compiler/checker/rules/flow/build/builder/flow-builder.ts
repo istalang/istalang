@@ -31,6 +31,7 @@ import type {
   Operation,
   ValueId,
 } from '../../../../surface/flow/flow-ir.ts';
+import { holdsNoValue } from '../../../../types/algebra/questions.ts';
 import { isExact } from '../../../../types/fitting/fit/index.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import type { Constructs, FlowInputs, OpenChain } from './flow-inputs.ts';
@@ -379,6 +380,20 @@ export class FlowBuilder {
     const to = [this.newBlock(), this.newBlock()] as const;
     this.end({ kind: 'goto', to: decided ? to[0] : to[1] });
     return to;
+  }
+
+  /**
+   * Stops the route where `value`, in a body read for an instantiation, is of a type holding no
+   * value, as a call giving `(Int, Int) & T` with `T = String`, or a parameter of one: it is never
+   * there (§4.1), so nothing past it reads a part of it. What `stopsAt` records as checked, decided
+   * for the instantiation; as checked, asking would read types checking is still settling.
+   */
+  stopPastNoValue(value: ValueId): void {
+    const { type } = this.valueOf(value);
+    const instance = this.#body.substitution.size > 0;
+    if (instance && type !== undefined && holdsNoValue(type, this.inputs.checker.typeRules)) {
+      this.end({ kind: 'stop' });
+    }
   }
 
   /** Goes on in `block`, which something else jumps to. */

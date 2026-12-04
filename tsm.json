@@ -554,6 +554,8 @@
       // The algebra's surface: constructors (a union of each one's answer among them), the normal
       // form of a difference's right side, and the none-questions lowering asks.
       "src/compiler/checker/types/algebra/index.ts=16",
+      // The emptiness questions (Rule 1), their tables, and `holdsNoValue`, `isEmpty` read as surely.
+      "src/compiler/checker/types/algebra/questions.ts=11",
       // A pattern's types: one subject.
       "src/compiler/checker/types/written/patterns/pattern-types.ts=14",
       // How arguments bind: the one rule (surface).
