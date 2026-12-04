@@ -14,7 +14,10 @@
  *   the function gives a future, async or not (§6.4), awaiting the call it makes, so what a member
  *   gives converts as the value of the future the call gives. On a union, a member with one value
  *   (a literal, `none`) holds nothing, so its function gets that value; on the one type a union
- *   collapsed into, it calls that type's function.
+ *   collapsed into, it calls that type's function. On a concrete type it is the static call of a
+ *   plain witness through an async requirement (checker/surface/calls/witness-closing.ts): only an
+ *   async entry returning the value makes the future the call gives, and this one is shared per
+ *   requirement and type, where a function value's wrapping entry needs a closure built per call.
  * - A member meeting another instantiation of the trait, which the trait's variance lets stand for
  *   the `any` type's (checker/resolution/conformance/met-instantiations/index.ts), is called
  *   through that instantiation's witnesses: what the call through `any` gives each converted into
@@ -30,6 +33,7 @@ import type { Argument } from '../../../definition/instructions/calls.ts';
 import type { Register } from '../../../definition/operands.ts';
 import type { FunctionDefinition } from '../../../definition/tables/functions.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import type { SignatureParameter } from '../../checker/check.ts';
 import { type ResolvedCall, witnessCallAt } from '../../checker/surface/calls/resolved-call.ts';
 import { kindOfFunction } from '../../checker/types/marks/function-kinds.ts';
 import { awaitedOf, outcomeOf } from '../../checker/types/type/functions/futures.ts';
@@ -43,7 +47,8 @@ import {
   dispatchSubstitution,
   resultOfCall,
 } from '../calls/closed-calls.ts';
-import type { Lowering } from '../context.ts';
+import { emitWitnessCall } from '../calls/fitted-calls.ts';
+import type { Lowering, TypedValue } from '../context.ts';
 import { fittedArguments, fittedIn } from '../functions/fits/index.ts';
 import { codeModeOf } from '../functions/modes.ts';
 import type { EntryOf } from '../tables/entries.ts';
@@ -63,7 +68,7 @@ import { traitSite } from './sites.ts';
  */
 export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionDefinition {
   const { checker, tables } = lowering;
-  const { on, through, required } = dispatch;
+  const { on, required } = dispatch;
   const substitution = dispatchSubstitution(checker, dispatch);
   const parameters = tables.declared.parametersOf(required, substitution);
   const references = parameters.map((parameter) => parameter.reference);
@@ -93,29 +98,56 @@ export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionD
   // A receiver by `&` is switched on by the value it refers to.
   const switched = references[0] === true ? loaded(code, receiver, laidOut) : receiver;
   switchOverMembers(code, laidOut, switched, (type, variant) => {
-    const witness = memberWitness(lowering, dispatch, type);
-    const signatures = checker.traitObjects.memberSignatures(through, type, dispatch);
-    const passed = fittedArguments(
-      code,
-      { called: signatures?.called, met: signatures?.met },
-      code.span,
-      1,
-    );
     const self = memberReceiver(code, switched, { on: laidOut, type, variant, references });
-    const closed = closeWitness(witness, dispatch, checker);
-    const call = code.call(closed, [self, ...passed]);
-    // What the witness gives is within what the call gives (proposal 22, Rule 1), converted here
-    // and not by calls/fitted-calls.ts, since the await sits between the call and its conversion.
-    const gives = resultOfCall(lowering, closed);
-    const given = givesFuture ? code.await(call, gives) : call;
-    code.return(
-      fittedIn(code, { register: given, type: outcomeOf(checker, gives) }, result, code.span),
-    );
+    const given = memberCalled(lowering, code, { dispatch, type, self, parameters, givesFuture });
+    code.return(fittedIn(code, given, result, code.span));
   });
   const generic = dispatch.typeArguments.map((type) => tableKey(checker, type));
   const name = `${tableKey(checker, on)}.${required.name.text}${generic.length === 0 ? '' : `<${generic.join(', ')}>`}`;
   const header = tables.headerAt(name, checker.moduleOf(required), required.name.span);
   return code.entry(header);
+}
+
+/**
+ * What `type`'s function meeting `dispatch`'s gives, called on `self`, a value of it: what the call
+ * through `any` passes fitted into what the met instantiation takes (`fittedArguments`), then into
+ * what the witness takes (calls/fitted-calls.ts). A future it gives is awaited, since what a
+ * member gives converts as the value of the future the call gives (proposal 22, Rule 1): converted
+ * here and not by calls/fitted-calls.ts, since the await sits between the call and its conversion,
+ * and a plain witness's value is that future's, already resolved.
+ */
+function memberCalled(
+  lowering: Lowering,
+  code: SynthesizedCode,
+  { dispatch, type, self, parameters, givesFuture }: MemberCall,
+): TypedValue {
+  const { checker } = lowering;
+  const signatures = checker.traitObjects.memberSignatures(dispatch.through, type, dispatch);
+  const { called, met } = signatures ?? {};
+  const passed = fittedArguments(code, { called, met }, code.span, 1);
+  // What `fittedArguments` passes is of the met instantiation's types, where it converted.
+  const passedAs = ((called === undefined ? undefined : met)?.parameters ?? parameters).map(
+    (parameter, index) => (index === 0 ? undefined : parameter.type),
+  );
+  const closed = closeWitness(memberWitness(lowering, dispatch, type), dispatch, checker);
+  const toEmit = { span: code.span, call: closed, arguments: [self, ...passed] };
+  const call = emitWitnessCall(code, toEmit, passedAs);
+  const gives = resultOfCall(lowering, closed);
+  const awaits = givesFuture && awaitedOf(checker, gives) !== undefined;
+  const register = awaits ? code.await(call, gives) : call;
+  return { register, type: awaits ? outcomeOf(checker, gives) : gives };
+}
+
+/**
+ * A member's call in a dispatch entry: on `self`, a value of `type`, taking `parameters`, the
+ * entry async where the required function gives a future (`givesFuture`).
+ */
+interface MemberCall {
+  readonly dispatch: Dispatch;
+  readonly type: Type;
+  readonly self: Register | Argument;
+  readonly parameters: readonly SignatureParameter[];
+  readonly givesFuture: boolean;
 }
 
 /** The call `type`, a member of the `any` type `dispatch` is made through, meets its function with. */

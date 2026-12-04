@@ -34,7 +34,7 @@ import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { emitCall, emitFunctionCall } from '../calls/emit-call.ts';
-import { emitFunctionCallInto } from '../calls/fitted-calls.ts';
+import { emitWitnessCallInto } from '../calls/fitted-calls.ts';
 import { packElementsOf } from '../calls/packs.ts';
 import { nestedSpanOf } from '../functions/bodies.ts';
 import { constantValue } from '../tables/constants.ts';
@@ -331,10 +331,14 @@ function called(writer: FlowWriter, operation: Of<'call'>): void {
   const toEmit = { span, call: closed, arguments: arguments_ };
   const result = writer.typeOf(into);
   // A call's value has the type the checker gave it, a literal perhaps, laid out as what the callee
-  // gives; a requirement's witness may give a type only within it (proposal 22, Rule 1), converted.
+  // gives; a requirement's witness takes and gives as a function value fitting its type does
+  // (proposal 22, Rule 1), converted.
+  const passedAs = given.map((argument) =>
+    argument.kind === 'value' ? writer.typeOf(argument.value) : undefined,
+  );
   const dst =
     call.kind === 'requirement'
-      ? emitFunctionCallInto(context, toEmit, result)
+      ? emitWitnessCallInto(context, toEmit, { passedAs, wanted: result })
       : emitFunctionCall(context, toEmit, result);
   passed.leave();
   writer.define(into, dst, span, operation);

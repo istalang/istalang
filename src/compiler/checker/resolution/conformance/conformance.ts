@@ -59,7 +59,7 @@ import { meetingEveryBoundAt, silent, type UseSite } from '../../contexts/use-si
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { ResolvedCall, Witness, Witnesses } from '../../surface/calls/resolved-call.ts';
 import type { RequiredField } from '../../surface/fields/checked-field.ts';
-import { isWithin } from '../../types/conditions/implication.ts';
+import { resultFitBetween } from '../../types/fitting/conversion-parts.ts';
 import { type Completion, completeInference, settlingOf } from '../../types/inference/complete.ts';
 import type { Settling } from '../../types/inference/settling/settle.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
@@ -460,15 +460,20 @@ function witnessChosen(
   if (isFailure(instantiation)) {
     return { kind: instantiation };
   }
-  const rules = site.checker.typeRules;
-  const result = substitute(application.signature.result(), instantiation.substitution, rules);
+  const { checker } = site;
+  const result = substitute(
+    application.signature.result(),
+    instantiation.substitution,
+    checker.typeRules,
+  );
   const required = signature.result();
-  // A result is met by inclusion (proposal 22, Rule 1): lowering converts the witness's.
-  if (!(mentionsError(required) || isWithin(result, required, rules))) {
+  // A witness's result fits the required one as a function value's does (proposal 22, Rule 1),
+  // its parameters having fitted as it was chosen: lowering converts the witness's.
+  if (!(mentionsError(required) || resultFitBetween(checker, result, required) !== undefined)) {
     return { kind: 'wrongResult', required, given: result };
   }
   const call = callMade(application, instantiation);
-  return instanceMeetsKind(site.checker, signature, call, type)
+  return instanceMeetsKind(checker, signature, call, type)
     ? { kind: 'call', call }
     : { kind: 'none' };
 }

@@ -17,9 +17,9 @@ import type { Type } from '../../checker/types/type/index.ts';
 import { isPrimitive } from '../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { closeCall } from '../calls/closed-calls.ts';
-import { emitFunctionCallInto } from '../calls/fitted-calls.ts';
+import { emitWitnessCallInto } from '../calls/fitted-calls.ts';
 import type { CodeContext, TypedValue } from '../context.ts';
-import { fittedIn } from '../functions/fits/index.ts';
+import { fittedResult } from '../functions/fits/index.ts';
 
 /** What a field read takes: the value read, the field's name, and the type the read gives. */
 interface FieldReadOf {
@@ -31,8 +31,8 @@ interface FieldReadOf {
 /**
  * The field `name` read on `value`, a value of a member meeting its trait as `meeting` says (§8.2):
  * as the member holds it, then converted into what the read gives where they differ: the trait's
- * field type, or the meet of several traits' requiring it, which a witness meets by inclusion
- * (proposal 22, Rule 1).
+ * field type, or the meet of several traits' requiring it, which a witness meets as a function's
+ * result fits another's (proposal 22, Rule 1).
  */
 export function readMetField(
   context: CodeContext,
@@ -43,13 +43,13 @@ export function readMetField(
   const met = witness();
   if (met.kind === 'call') {
     const call = closeCall(met.call, undefined, context.checker);
-    return emitFunctionCallInto(
+    return emitWitnessCallInto(
       context,
       { span, call, arguments: [read.value.register] },
-      read.result,
+      { passedAs: [read.value.type], wanted: read.result },
     );
   }
-  return fittedIn(context, storedField(context, read, met.field, span), read.result, span);
+  return fittedResult(context, storedField(context, read, met.field, span), read.result, span);
 }
 
 /** The field `field` stored in `value`, typed as it is held. */

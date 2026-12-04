@@ -32,6 +32,7 @@ import {
   substituteAny,
   substituteConstraint,
   substitutionFor,
+  traitAsAny,
 } from '../../types/parts/substitution.ts';
 import { constraintText, typeText } from '../../types/text/type-text.ts';
 import { parameterType, type Type } from '../../types/type/index.ts';
@@ -40,6 +41,7 @@ import type { ConstraintRequirement, MembersRequirement } from './call-requireme
 import {
   type FunctionCall,
   mapWitnessCalls,
+  type RequirementCall,
   type ResolvedCall,
   type Witnesses,
   witnessCallAt,
@@ -54,7 +56,8 @@ export interface FunctionInstance {
 
 /**
  * What closing a call asks of the program: the rules its types are built by, and the witnesses a
- * type an instantiation made known meets a trait with, for a requirement on a computed type.
+ * type an instantiation made known meets a trait with, for a requirement on a computed type, and
+ * whether one gives a value where its requirement gives a future of it.
  */
 export type Closer = Pick<Checker, 'typeRules' | 'traitObjects'>;
 
@@ -169,10 +172,45 @@ export function closedInside(
     return { ...resolved, requirement: closed, typeArguments, witnesses };
   }
   const witness = givenWitness({ ...origin, on }, within, program);
+  const call = { ...resolved, typeArguments, witnesses };
   if (witness === undefined) {
-    return { ...resolved, typeArguments, witnesses };
+    return call;
   }
-  return closedThrough(witness, { ...resolved, typeArguments, witnesses }, program);
+  return closedGiven(
+    { met: closedThrough(witness, call, program), call },
+    { ...origin, on },
+    within,
+    program,
+  );
+}
+
+/**
+ * `met`, the witness a type argument was given for `origin`, called in place of `call`; `call` a
+ * dispatch where `met` is plain and the requirement async, since only an async entry returning its
+ * value makes the future it gives (§6.4; lowering/synthesized/trait-objects.ts).
+ */
+function closedGiven(
+  { met, call }: { readonly met: ResolvedCall; readonly call: RequirementCall },
+  origin: ConstraintRequirement & { readonly on: TypeBinder },
+  { substitution }: Closing,
+  program: Closer,
+): ResolvedCall {
+  const type = substitute(parameterType(origin.on), substitution, program.typeRules);
+  const through = traitAsAny(
+    substituteConstraint(origin.constraint, substitution, program.typeRules),
+    type,
+  );
+  const resolves =
+    met.kind === 'function' &&
+    program.traitObjects.resolvesFuture(met, {
+      through,
+      on: type,
+      required: call.function,
+      typeArguments: call.typeArguments,
+    });
+  return resolves
+    ? { ...call, requirement: { kind: 'members', on: type, through, member: origin.member } }
+    : met;
 }
 
 /**
