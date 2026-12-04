@@ -25,6 +25,7 @@ import { type Substitution, substitute } from '../../../types/parts/substitution
 import { constraintSubstitution } from '../../../types/traits/constraints/index.ts';
 import { mustHold } from '../../../types/type/answers.ts';
 import { lacks, type Meeting } from '../witnesses/meetings.ts';
+import type { Search } from '../witnesses/witness-outcomes.ts';
 
 /**
  * The witness of `required`, a function `meeting`'s trait requires of `Never` and no function is
@@ -33,13 +34,14 @@ import { lacks, type Meeting } from '../witnesses/meetings.ts';
  */
 export function neverWitness(
   meeting: Meeting,
+  search: Search,
   required: FunctionDeclaration,
   throughMembers: () => ResolvedCall | Failure,
 ): ResolvedCall | Failure {
   const { site, type, constraint } = meeting;
   const substitution = constraintSubstitution(constraint, type);
   return runsWithoutValue(site.checker, required, substitution)
-    ? lacks(meeting, { kind: 'neverRunsIt', name: required.name.text })
+    ? lacks(meeting, search, { kind: 'neverRunsIt', name: required.name.text })
     : throughMembers();
 }
 

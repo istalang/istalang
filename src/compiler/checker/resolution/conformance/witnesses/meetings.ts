@@ -28,7 +28,13 @@ import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { isPrimitive } from '../../../types/type/primitives.ts';
 import type { GetterRequirement } from '../../../types/type/trait-record.ts';
 import { shortfallWording } from '../shortfalls/index.ts';
-import { endlessAt, goalKey, type Search, type WitnessOutcome } from './witness-outcomes.ts';
+import {
+  endlessAt,
+  endlessIn,
+  goalKey,
+  type Search,
+  type WitnessOutcome,
+} from './witness-outcomes.ts';
 
 /**
  * A constraint being met by a type at a use site, `onValues` when only calls on its values need it.
@@ -50,8 +56,15 @@ export function requiredOf(meeting: Meeting, declaration: FunctionDeclaration) {
   return { declaration, member: requiredFunctions(meeting.constraint.trait).indexOf(declaration) };
 }
 
-/** Reports that the type lacks `missing` to meet the constraint. */
-export function lacks({ site, type, constraint }: Meeting, missing: Shortfall): Failure {
+/**
+ * Reports that the type lacks `missing` to meet the constraint, or, where `missing` carries a
+ * search that reached its depth bound, that `search` is endless.
+ */
+export function lacks(meeting: Meeting, search: Search, missing: Shortfall): Failure {
+  const { site, type, constraint } = meeting;
+  if (endlessIn(missing) !== undefined) {
+    return endlessAt(site, search, type, constraint);
+  }
   const trait = constraint.trait.name.text;
   const subject = subjectOf(constraint.trait, constraint.arguments, type);
   const needs = shortfallText(missing, shortfallWording(site.checker), type);
@@ -108,7 +121,7 @@ export function getterRequirementWitness(
     return { kind: 'field', field: name };
   }
   const result = getterResultFor(checker, constraint, getter, type);
-  const lacking = () => lacks(meeting, { kind: 'noGetter', name, type: result });
+  const lacking = () => lacks(meeting, search, { kind: 'noGetter', name, type: result });
   const held = fieldOf(checker, type, name, constraint);
   if (held !== undefined) {
     return sameNormalForm(held.member.type, result) ? { kind: 'field', field: name } : lacking();
@@ -131,14 +144,12 @@ export function metBy(
   switch (witness.kind) {
     case 'call':
       return witness.call;
-    case 'none': {
-      const met = unmet();
-      return met === 'endless' ? endlessAt(site, search, type, constraint) : met;
-    }
+    case 'none':
+      return unmet();
     case 'ambiguous':
-      return lacks(meeting, { kind: 'manyFunctions', name, bound: constraint });
+      return lacks(meeting, search, { kind: 'manyFunctions', name, bound: constraint });
     case 'wrongResult':
-      return lacks(meeting, {
+      return lacks(meeting, search, {
         kind: 'wrongResult',
         name,
         wanted: witness.required,
