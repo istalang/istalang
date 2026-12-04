@@ -50,21 +50,19 @@ import { checkSignatureKind } from '../../rules/kinds/signature-kinds.ts';
 import { checkKeeps } from '../../rules/lifetimes/type-facts/externs.ts';
 import { checkSuite } from '../../rules/testing.ts';
 import { declarationPlace, functionPlace } from '../../surface/declared/checked-annotation.ts';
-import { memberUnionOf } from '../../types/conditions/reading/guarantees.ts';
 import { requirementsOf } from '../../types/traits/trait-record.ts';
 import { outcomeOf } from '../../types/type/functions/futures.ts';
-import { checkWrittenKeys } from '../../types/written/keys/key-types.ts';
 import { checkFunctionHeader } from './functions/function-aliases.ts';
 import { checkGetter } from './functions/members/getters.ts';
 import { checkMemberName } from './functions/members/member-names.ts';
 import { checkFiniteBody, checkFiniteFields } from './layout/struct-rules.ts';
+import { checkDefault } from './type-parameters/defaults.ts';
 import { checkStatedTypeParameters } from './type-parameters/stated-type-parameters.ts';
 import { checkVarianceMarkers } from './variance-markers.ts';
 
 /**
- * Resolves the constraints, unions and defaults of `declaration`'s type parameters where they are
- * written, so what they misname, and what their defaults' arguments fail to meet, is reported
- * there.
+ * Resolves the conditions and defaults of `declaration`'s type parameters where they are written,
+ * so what they misname, and a default its condition refuses, is reported there.
  */
 function checkTypeParameters(checker: CheckerContext, declaration: GenericDeclaration): void {
   checkVarianceMarkers(checker, declaration);
@@ -73,16 +71,7 @@ function checkTypeParameters(checker: CheckerContext, declaration: GenericDeclar
       checkPack(checker, declaration, parameter);
     }
     checker.conditionOf(parameter);
-    if (parameter.defaultType !== undefined) {
-      const module = checker.moduleOf(declaration);
-      checkFiniteBody(checker, parameter);
-      checker.resolveType(module, parameter.defaultType);
-      checkWrittenKeys(
-        { checker, module, report: (d) => checker.report(module, d) },
-        parameter.defaultType,
-        () => memberUnionOf(checker.conditionOf(parameter)),
-      );
-    }
+    checkDefault(checker, declaration, parameter);
   }
 }
 
