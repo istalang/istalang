@@ -7,7 +7,10 @@ import { isPrimitiveName } from '../../../../../foundation/language/primitives.t
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import type { Entity } from '../../../../binder/entities/index.ts';
 import { nameDeclaredBy } from '../../../../syntax/declarations/associated-types.ts';
-import type { TypeAliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
+import {
+  declaresCondition,
+  type TypeAliasDeclaration,
+} from '../../../../syntax/declarations/type-declarations.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { aliasedAs, type DeclaredAliasUse } from '../../type/alias-uses.ts';
 import { fnType } from '../../type/functions/function-types.ts';
@@ -43,10 +46,13 @@ export function typeOfEntity(
       return parameterType(entity.trait);
     case 'type': {
       const { declaration } = entity;
+      // A trait or a shape is a condition, never a type (proposal 22, Rule 1).
+      if (declaresCondition(declaration)) {
+        return undefined;
+      }
       switch (declaration.kind) {
         case 'TypeBinder':
           return parameterType(declaration);
-        case 'TraitDeclaration':
         case 'RequiredAssociatedType':
           // A requirement names a type only on what meets its trait (`T.Key`, §8.2).
           return undefined;

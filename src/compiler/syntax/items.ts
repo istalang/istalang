@@ -79,6 +79,7 @@ function placeOf(item: Item): Place {
     case 'ContextConstantDeclaration':
     case 'EnumDeclaration':
     case 'TraitDeclaration':
+    case 'ShapeDeclaration':
     case 'TypeAliasDeclaration':
       return 'module';
     case 'FunctionDeclaration':

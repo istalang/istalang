@@ -26,7 +26,10 @@
 import { distinctItems } from '../../../../../foundation/structures/equality.ts';
 import type { Entity } from '../../../../binder/entities/index.ts';
 import { boundTypeEntity } from '../../../../binder/entities/types.ts';
-import type { TypeAliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
+import {
+  declaresCondition,
+  type TypeAliasDeclaration,
+} from '../../../../syntax/declarations/type-declarations.ts';
 import type { Checker } from '../../../check.ts';
 import type { AlgebraRules } from '../../algebra/algebra-rules.ts';
 import { laidOutElementsOf } from '../../algebra/layout.ts';
@@ -67,7 +70,7 @@ export function patternTypeOf(checker: Aliases, entity: Entity): PatternType {
   const isGeneric =
     declaration !== undefined &&
     declaration.kind !== 'TypeBinder' &&
-    declaration.kind !== 'TraitDeclaration' &&
+    !declaresCondition(declaration) &&
     declaration.kind !== 'AssociatedType' &&
     declaration.kind !== 'RequiredAssociatedType' &&
     declaration.typeParameters.length > 0;

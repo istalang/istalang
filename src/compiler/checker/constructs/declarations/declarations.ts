@@ -47,7 +47,7 @@ import { checkSignatureKind } from '../../rules/kinds/signature-kinds.ts';
 import { checkKeeps } from '../../rules/lifetimes/type-facts/externs.ts';
 import { checkSuite } from '../../rules/testing.ts';
 import { declarationPlace, functionPlace } from '../../surface/declared/checked-annotation.ts';
-import { guaranteedBy, memberUnionOf } from '../../types/conditions/reading/guarantees.ts';
+import { memberUnionOf } from '../../types/conditions/reading/guarantees.ts';
 import { outcomeOf } from '../../types/type/functions/futures.ts';
 import { checkWrittenKeys } from '../../types/written/keys/key-types.ts';
 import { checkFunctionHeader } from './functions/function-aliases.ts';
@@ -82,7 +82,7 @@ function checkTypeParameters(checker: CheckerContext, declaration: GenericDeclar
   }
 }
 
-/** Reports what a pack breaks of its rules: a function's, with no constraint or default (§8.1). */
+/** Reports what a pack breaks of its rules: a function's, with no condition or default (§8.1). */
 function checkPack(
   checker: CheckerContext,
   declaration: GenericDeclaration,
@@ -93,8 +93,8 @@ function checkPack(
   if (declaration.kind !== 'FunctionDeclaration') {
     checker.report(module, checkerDiagnostics.packOutsideFunction(name.span, name.text));
   }
-  const { traits, shape } = guaranteedBy(checker.conditionOf(pack));
-  if (traits.length > 0 || shape !== undefined) {
+  // A pack takes no condition at all (proposal 22, Rule 2), until proposal 12 replaces packs.
+  if (pack.condition !== undefined) {
     checker.report(module, checkerDiagnostics.packConstrained(name.span, name.text, 'constraint'));
   }
   if (pack.defaultType !== undefined) {
@@ -229,6 +229,12 @@ const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], voi
         checker.conditionOf(member.binder);
       }
     }
+  },
+  ShapeDeclaration: (checker, node, module) => {
+    checker.annotations.of(module, node, declarationPlace(node));
+    checkTypeParameters(checker, node);
+    // Resolving its entries reports what they misname (§8.1).
+    checker.declaredShapeOf(node);
   },
   TypeAliasDeclaration: (checker, node, module) => {
     checker.annotations.of(module, node, declarationPlace(node));

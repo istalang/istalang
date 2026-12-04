@@ -1,0 +1,61 @@
+/**
+ * The checker's diagnostics of written conditions, codes 5830–5869 (§8.1, proposal 22): an operand
+ * of the wrong kind for its relation, a condition no inhabited type meets, `in` and `exactly` beside
+ * `or`, a shape where a type stands, and entries braces of the other kind can't hold. A part of the
+ * checker's one catalog (index.ts).
+ */
+
+export const conditionTemplates = {
+  notExtendable: {
+    code: 5830,
+    message: (operand: string, inUnion: boolean) =>
+      inUnion
+        ? `'extends' takes traits, shapes and struct types, and ${operand} is none: write it as an alternative of its own, '${operand} or extends …' (§8.1).`
+        : `'extends' takes a trait, a shape or a struct type, and ${operand} is none: drop 'extends' for a type within ${operand} (§8.1).`,
+  },
+  conditionAsType: {
+    code: 5831,
+    message: (relation: string, operand: string, kind: 'trait' | 'shape') =>
+      `'${relation}' takes a type, and ${operand} is a ${kind}: drop '${relation}' for a type meeting it (§8.1).`,
+  },
+  exactlyOnBinder: {
+    code: 5832,
+    message: (name: string) =>
+      `'exactly' would make '${name}' a second name for its type: write that type where '${name}' stands (§8.1).`,
+  },
+  alternativeOfOneType: {
+    code: 5833,
+    message: (relation: string) =>
+      `'${relation}' stands for one type, so it takes no 'or', which a union would meet member by member: write the union after one '${relation}', as 'in A | B' (§8.1).`,
+  },
+  uninhabitedCondition: {
+    code: 5834,
+    message: () =>
+      'No type with values meets this condition: what it joins asks for types that share none (§8.1).',
+  },
+  shapeAsType: {
+    code: 5835,
+    message: (shape: string) =>
+      `${shape} is a shape, a condition rather than a type: take a type parameter meeting it, '<S: ${shape}>', or 'any(${shape})' to read its fields (§8.1).`,
+  },
+  mappedEntryInShape: {
+    code: 5836,
+    message: () =>
+      "A shape has no mapped entry: write 'struct { … }' for a mapped struct type (§5.2).",
+  },
+  conditionEntryInStructType: {
+    code: 5837,
+    message: () =>
+      "A struct type gives each field its type: '[_]' and an entry's relation belong to a shape, which braces are where a condition stands (§8.1).",
+  },
+  fieldsOfHandle: {
+    code: 5838,
+    message: (struct: string) =>
+      `${struct} is a shared or extern struct, whose fields aren't read with '.', so 'extends' has no shape of it (§5.2).`,
+  },
+  shapeCycle: {
+    code: 5839,
+    message: (shape: string) =>
+      `The shape '${shape}' asks for itself, so what it asks is never known: a shape can't name itself, though an entry may name a type parameter it bounds (§8.1).`,
+  },
+} as const;

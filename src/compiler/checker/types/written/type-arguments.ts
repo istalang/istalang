@@ -14,6 +14,7 @@
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { type GenericDeclaration, typeParametersOf } from '../../../syntax/declarations/binders.ts';
+import { declaresCondition } from '../../../syntax/declarations/type-declarations.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
@@ -111,7 +112,8 @@ export function constrainArguments(checker: CheckerContext, module: ModuleId, li
     declaration.kind !== 'TypeAliasDeclaration' ||
     declaration.type.kind === 'TypeMatch' ||
     typeParametersOf(declaration.typeParameters).length > 0;
-  if (declaration.kind !== 'TraitDeclaration' && reducesPerUse) {
+  // A trait and a shape are conditions, with no type `match` to reduce.
+  if (!declaresCondition(declaration) && reducesPerUse) {
     checker.constrainLater(module, {
       kind: 'reduces',
       at,

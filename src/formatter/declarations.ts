@@ -29,6 +29,7 @@ import type { Annotation } from '../compiler/syntax/items.ts';
 import { modifiersAroundMark, modifiersText } from '../compiler/syntax/tokens/words/modifiers.ts';
 import { bodyOf, type SyntaxNode } from '../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../compiler/syntax/tree/node.ts';
+import type { ConditionNode } from '../compiler/syntax/types/conditions.ts';
 import { namedTypeText } from '../compiler/syntax/types/readings.ts';
 import { opened } from './expressions/indented-values.ts';
 import { importBlock } from './imports.ts';
@@ -66,6 +67,18 @@ function typeDeclarationDoc(
       members(printer, node, items),
     ]),
   );
+}
+
+/**
+ * A binder's condition after its name: after `:` where it starts bare, else after a space, its
+ * keyword starting it.
+ */
+function conditionAfterName(printer: Printer, condition: ConditionNode | undefined): builders.Doc {
+  if (condition === undefined) {
+    return '';
+  }
+  const [first] = condition.alternatives.flat();
+  return [first?.relation === undefined ? ': ' : ' ', printer.print(condition)];
 }
 
 /** `name<T, U>`: what every named declaration starts with. */
@@ -179,6 +192,8 @@ export const declarationPrinters: Printers<DeclarationKind> = {
         : bracketed(printer, node, ['(', ')'], node.fields),
     ]),
   TraitDeclaration: (printer, node) => typeDeclarationDoc(printer, node, 'trait ', node.members),
+  ShapeDeclaration: (printer, node) =>
+    typeDeclarationDoc(printer, node, 'shape ', node.fields.entries),
   TypeAliasDeclaration: (printer, node) =>
     annotated(printer, node, [
       'type ',
@@ -190,7 +205,7 @@ export const declarationPrinters: Printers<DeclarationKind> = {
     node.variance === undefined ? '' : [node.variance, ' '],
     node.isPack ? '...' : '',
     printer.print(node.name),
-    node.condition === undefined ? '' : [' ', printer.print(node.condition)],
+    conditionAfterName(printer, node.condition),
     node.defaultType === undefined ? '' : [' = ', printer.print(node.defaultType)],
   ],
   DeclaredField: (printer, node) =>

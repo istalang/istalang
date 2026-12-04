@@ -25,13 +25,15 @@
  *   type arguments, `Field<Int>.Data` (§5.2); either reduces through `TypeRules`.
  * - A `{…}` type is an anonymous struct (§5.2), or a mapped struct type, and `keyof(S)` and `S[K]`
  *   are key types (keys/key-types.ts).
- * - A trait names no type of its own; after `any` it names the traits of one (§8.2).
+ * - A trait names no type of its own; after `any` it names the traits of one (§8.2). Nor does a
+ *   shape, a condition: naming one as a type is reported with what to write instead.
  * - A recursive alias's group closes from its bodies resolved apart (`resolveClosing`): a node
  *   writing a use of the group resolves afresh, that use a placeholder, and reports and notes
  *   nothing its own resolution doesn't again; any other node resolves as the checker resolves it.
  */
 
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
+import type { Entity } from '../../../binder/entities/index.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
@@ -213,6 +215,13 @@ function isTypeNode(parameter: TypeNode | RestType): parameter is TypeNode {
   return parameter.kind !== 'RestType';
 }
 
+/** What naming `entity` where a type stands reports: a shape is a condition, with uses of its own. */
+function notTypeDiagnostic(node: NamedType, name: string, entity: Entity) {
+  return entity.kind === 'type' && entity.declaration.kind === 'ShapeDeclaration'
+    ? checkerDiagnostics.shapeAsType(node.span, name)
+    : checkerDiagnostics.notType(node.span, name);
+}
+
 /**
  * The type a named type names. A path past the type it names goes on with that type's associated
  * types (`T.Data`, §5.2), which the binder leaves unresolved: the type arguments then belong to
@@ -245,7 +254,7 @@ function namedType(resolution: Resolution, node: NamedType): Type {
     typeOfEntity(checker, entity, argumentsFor, byReference),
   );
   if (type === undefined) {
-    reportWritten(resolution, checkerDiagnostics.notType(node.span, name.text));
+    reportWritten(resolution, notTypeDiagnostic(node, name.text, entity));
     return errorType;
   }
   if (isFnType(checker, entity)) {
@@ -354,7 +363,9 @@ function writtenMeet(resolution: Resolution, parts: readonly Type[]): Type {
 function writtenAny(resolution: Resolution, node: AnyTypeNode): Type {
   const { checker, module } = resolution;
   const taken =
-    node.form === 'bare' ? anyGroupingOf(checker.bindings, module, node) : node.traits.length;
+    node.form === 'bare'
+      ? anyGroupingOf(checker.bindings, checker.inputs.treeOf(module), module, node)
+      : node.traits.length;
   const traits = node.traits.slice(0, taken);
   const any = checker.anyTypeOf(module, traits, (argument) => resolve(resolution, argument));
   const met = node.traits.slice(traits.length).map((part) => resolve(resolution, part));

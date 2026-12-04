@@ -30,7 +30,7 @@
 
 import type { Comment } from '../../compiler/syntax/tokens/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../compiler/syntax/tree/index.ts';
-import { childrenOf, extentIn } from '../../compiler/syntax/tree/traversal.ts';
+import { childrenOf, extentIn, parentOf } from '../../compiler/syntax/tree/traversal.ts';
 import { encloses } from '../../foundation/text/span.ts';
 import {
   type CommentsOf,
@@ -206,6 +206,17 @@ const itemLists: ReadonlySet<SyntaxNode['kind']> = new Set([
   'If',
 ]);
 
+/**
+ * Whether `node`'s items stand one per line at one column: an item list's, or a shape declaration's
+ * entries, which its own braces hold as a struct declaration holds its fields.
+ */
+function holdsItemList(tree: SyntaxTree, node: SyntaxNode): boolean {
+  return (
+    itemLists.has(node.kind) ||
+    (node.kind === 'Fields' && parentOf(tree, node)?.kind === 'ShapeDeclaration')
+  );
+}
+
 const itemSeparators: ReadonlySet<string> = new Set([',', ';', '(', '[', '{']);
 
 /**
@@ -226,7 +237,9 @@ function lineMayStartBefore(
   const token = tokenBefore(context, offset);
   if (token === ':') {
     return (
-      following.kind === 'Block' || following.kind === 'Docstring' || itemLists.has(enclosing.kind)
+      following.kind === 'Block' ||
+      following.kind === 'Docstring' ||
+      holdsItemList(context.tree, enclosing)
     );
   }
   return (
@@ -267,7 +280,7 @@ function closedItem(tree: SyntaxTree, node: SyntaxNode, column: number): SyntaxN
     const offset = extentIn(tree, last).start;
     const start = columnOf(source, offset);
     const startsLine = source.text.slice(offset - start, offset).trim() === '';
-    if (itemLists.has(owner.kind) && startsLine && start <= column) {
+    if (holdsItemList(tree, owner) && startsLine && start <= column) {
       found = last;
     }
   }

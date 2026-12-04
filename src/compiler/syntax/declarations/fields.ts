@@ -2,6 +2,7 @@
  * Declared field nodes: a field, its default, and a rest field.
  */
 
+import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Parameter } from '../expressions/closures/parameters.ts';
 import type { Expression } from '../expressions/index.ts';
 import type { Annotatable } from '../items.ts';
@@ -34,7 +35,10 @@ export type DeclaringField = Field | FieldEntry;
 
 /** The name `node` declares, a struct type's entry's as `structTypeFieldOf` reads it. */
 export function declaredFieldName(node: DeclaringField): Identifier {
-  return node.kind === 'FieldEntry' ? structTypeFieldOf(node).name : node.name;
+  if (node.kind !== 'FieldEntry') {
+    return node.name;
+  }
+  return structTypeFieldOf(node)?.name ?? unreachable("A field's entry is a struct type's.");
 }
 
 /** Whether `field` has a default: only a struct's or a variant's field may (§5.2). */

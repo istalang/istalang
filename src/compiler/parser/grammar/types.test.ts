@@ -24,7 +24,6 @@ import {
 import { printType, typeShapeOf, typeTree } from './type-precedence.test-kit.ts';
 
 const {
-  constraintEntryInType,
   expected,
   misplacedReference,
   operatorOperands,
@@ -186,7 +185,7 @@ describe('call-like `any(…)` and `keyof(…)` (§4.2)', () => {
 describe('a list of traits joined by `&`, after `is` and inside `any(…)` alike (§8.1, §8.3)', () => {
   const [a, b] = [named('A'), named('B')];
   const inferring = (...bounds: readonly string[]) =>
-    `(InferType ${typeBinder('T', condition(...bounds.map((bound) => part('extends', bound))))})`;
+    `(InferType ${typeBinder('T', condition(...bounds.map((bound) => part('is', bound))))})`;
 
   const grouped = `(ParenthesizedType (MeetType [${a} (ParenthesizedType (UnionType [${b} ${a}]))]))`;
 
@@ -326,22 +325,19 @@ describe('malformed types', () => {
   });
 });
 
-describe('a struct constraint where a type stands (§8.1)', () => {
+describe('braces where a type stands (§8.1)', () => {
   it.each([
-    ['struct { [_]: Int }', '[_]: Int'],
-    ['{ a: Int, [_] is X & Y }', '[_] is X & Y'],
-    ['struct { a is Stringable }', 'a is Stringable'],
-    ['{ a is struct { [_]: Int } }', 'a is struct { [_]: Int }'],
-  ])('reports the entry of %j once, keeping the fields beside it', (text, spanText) => {
-    expect(reported('type', text)).toEqual(reportedOnce(constraintEntryInType.code, spanText));
+    'struct { [_]: Int }',
+    '{ a: Int, [_] is X & Y }',
+    'struct { a is Stringable }',
+    '{ a is struct { [_]: Int } }',
+  ])('parse every entry of %j, which only their site rules out', (text) => {
+    expect(reported('type', text)).toEqual({ codes: [], spanTexts: [] });
   });
 
-  it("reports one after 'any' once", () => {
+  it("reports a struct constraint after 'any' once", () => {
     expect(reported('type', 'any struct { a: Int }')).toEqual(
       reportedOnce(structConstraintAfterAny.code, 'struct { a: Int }'),
-    );
-    expect(dumpOf(parseAs('type', '{ a: Int, [_]: Int }'))).toBe(
-      `(Fields [${fieldEntry('a', int)} !])`,
     );
   });
 });

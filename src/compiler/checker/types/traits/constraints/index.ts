@@ -32,6 +32,7 @@ import type { FunctionType, OpenKey, TraitBound, Type } from '../../type/index.t
 import { parameterType } from '../../type/index.ts';
 import { type Trait, traitParametersOf } from '../../type/traits/trait.ts';
 import { namedPathOf } from '../../written/names/named-paths.ts';
+import { namedOperandOf } from '../../written/names/operand-kinds.ts';
 import { noteChecks, typeArgumentsFor } from '../../written/type-arguments.ts';
 
 /** The well-known trait `declaration` names, as a constraint with no type arguments. */
@@ -85,7 +86,7 @@ export function resolveAnyConstraints(
  * body's resolution (types/written/resolve-type.ts) gives its own.
  */
 export interface ConstraintSite {
-  readonly keyword: 'is' | 'any';
+  readonly keyword: 'is' | 'extends' | 'any';
   readonly selfOf: (trait: Trait) => Type;
   readonly argumentType?: (argument: TypeNode) => Type;
 }
@@ -110,16 +111,16 @@ export function resolveConstraint(
     return undefined;
   }
   // A name naming nothing, or cut short, was reported where it is written.
-  const { entity, members } = namedPathOf(checker.bindings, module, node);
-  if (entity === undefined || members.some(isMissingName)) {
+  const path = namedPathOf(checker.bindings, module, node);
+  const operand = namedOperandOf(path);
+  if (operand === undefined || path.members.some(isMissingName)) {
     return undefined;
   }
-  // An associated type read past a name (`Named.Tagged`) is a type, never a trait.
-  if (members.length > 0 || !namesTrait(entity)) {
+  if (operand.kind !== 'trait') {
     checker.report(module, checkerDiagnostics.notTrait(node.span, keyword));
     return undefined;
   }
-  const trait = entity.declaration;
+  const trait = operand.declaration;
   const self = selfOf(trait);
   const written = node.typeArguments.map(argumentType);
   const typeArguments = typeArgumentsFor(

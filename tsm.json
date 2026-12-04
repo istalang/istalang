@@ -496,7 +496,10 @@
       "src/compiler/checker/constructs/expressions/collections/collections.ts",
       // The three disjoint keys a call is recorded under (resolved site, function naming, implicit
       // role), with `isCalling` the `ResolvedSite` guard.
-      "src/compiler/checker/surface/calls/call-sites.ts"
+      "src/compiler/checker/surface/calls/call-sites.ts",
+      // The one resolver of written conditions: every site's reading together, though a type
+      // match's case is resolved for bodies/ alone.
+      "src/compiler/checker/constructs/declarations/type-parameters/conditions/resolve.ts"
     ],
     "max-entries-for": [
       // The representation layer: one file per subject of the type model, functions/ and fields/ grouped.
@@ -510,15 +513,16 @@
       // One folder per std module that has natives, beside the registry and loader files.
       "src/stdlib=22",
       // One catalog split by code block; every part's one user is index.ts.
-      "src/compiler/checker/diagnostics=15"
+      "src/compiler/checker/diagnostics=16"
     ],
     "max-exports-for": [
       // The call model lowering reads, and its witnesses: the `Witness` union beside the readers of
       // it every walker over calls shares (the call at a position, every call, closing, equality).
       "src/compiler/checker/surface/calls/resolved-call.ts=13",
       // Condition and fields nodes, their one parse's derived reading (`fieldsKindOf`), and the
-      // peeks a binder's own resolution asks of its syntax.
-      "src/compiler/syntax/types/conditions.ts=13",
+      // peeks a binder's own resolution and completion ask of its syntax (a part's site, `bareSiteOf`;
+      // whether a part is a bound, `isBoundPart`).
+      "src/compiler/syntax/types/conditions.ts=15",
       // The one path home: its syntax, where a module lies, resolving through mounts, simplifying.
       "src/foundation/language/names/import-paths.ts=13",
       // The paths that name package copies: three brands, the one reader of each, and how copies chain.

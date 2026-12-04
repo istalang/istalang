@@ -20,6 +20,7 @@ import type {
 } from '../../syntax/declarations/structs.ts';
 import type {
   EnumDeclaration,
+  ShapeDeclaration,
   TraitDeclaration,
   TypeAliasDeclaration,
   Variant,
@@ -33,6 +34,7 @@ type TypeDeclaration =
   | ExternStructDeclaration
   | EnumDeclaration
   | TraitDeclaration
+  | ShapeDeclaration
   | TypeAliasDeclaration
   | TypeBinder;
 

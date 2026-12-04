@@ -18,7 +18,7 @@
 
 import { isFailure } from '../../contexts/goals.ts';
 import type { Witness } from '../../surface/calls/resolved-call.ts';
-import { substituteCondition } from '../../types/conditions/condition/index.ts';
+import { substituteCondition, variablesOf } from '../../types/conditions/condition/index.ts';
 import { isWithin } from '../../types/conditions/implication.ts';
 import { isOneMember } from '../../types/fitting/member-arguments.ts';
 import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
@@ -65,7 +65,7 @@ type Standing = 'asked' | 'entry';
 export function meets(subject: Type, condition: Condition, asking: Asking): Met {
   const matching: Matching = {
     asking,
-    variables: new Set(condition.variables.map(({ variable }) => variable)),
+    variables: new Set(variablesOf(condition).map(({ variable }) => variable)),
     bound: new Map(),
     unfolding: new UnfoldingPairs(),
   };
@@ -90,7 +90,7 @@ function conditionJudged(
       }
       const own = everyJudged(
         standing === 'asked'
-          ? condition.variables.map((variable) => () => ownConditionJudged(matching, variable))
+          ? alternative.variables.map((variable) => () => ownConditionJudged(matching, variable))
           : [],
       );
       // The first no wins, as `everyJudged` gives it: a variable known to miss its bound fails

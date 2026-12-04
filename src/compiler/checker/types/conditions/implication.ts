@@ -57,7 +57,13 @@ export function conjunctionImplies(
     return (
       implying.exactMeets(exactly, known) === false ||
       implying.exactMeets(exactly, asked) === true ||
-      (implying.exactMeets(exactly, { memberOf, within, exactly: asType, traits: [] }) === true &&
+      (implying.exactMeets(exactly, {
+        memberOf,
+        within,
+        exactly: asType,
+        traits: [],
+        variables: [],
+      }) === true &&
         partsImplied(known, asked, implying))
     );
   }

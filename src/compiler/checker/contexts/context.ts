@@ -29,6 +29,7 @@ import type { Declaration } from '../../syntax/declarations/index.ts';
 import type { DeclaredStruct } from '../../syntax/declarations/structs.ts';
 import type {
   EnumDeclaration,
+  ShapeDeclaration,
   TypeAliasDeclaration,
 } from '../../syntax/declarations/type-declarations.ts';
 import type { Annotation } from '../../syntax/items.ts';
@@ -48,7 +49,7 @@ import type { JsonCodecs } from '../surface/declared/json-form.ts';
 import type { Fit, Fitting } from '../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../types/fitting/producer.ts';
 import type { Substitution } from '../types/parts/substitution.ts';
-import type { Condition } from '../types/type/conditions/conditions.ts';
+import type { Condition, Shape } from '../types/type/conditions/conditions.ts';
 import type { FieldMember, NominalDeclaration, Type } from '../types/type/index.ts';
 import type { Trait } from '../types/type/traits/trait.ts';
 import type { TraitRecord } from '../types/type/traits/trait-record.ts';
@@ -250,6 +251,11 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
    * or traits (`T is struct { next: T? }`) is no cycle, as one reading its fields is.
    */
   readonly boundsConditionOf: (binder: TypeBinder) => Condition;
+  /**
+   * What the shape `declaration` asks of a struct's fields, its type parameters standing for
+   * themselves; a use substitutes its arguments. One naming itself is reported, standing for none.
+   */
+  readonly declaredShapeOf: (declaration: ShapeDeclaration) => Shape;
   /** What `trait` requires, in the one order every rule reads (types/traits/trait-record.ts). */
   readonly traitRecordOf: (trait: Trait) => TraitRecord;
   /**

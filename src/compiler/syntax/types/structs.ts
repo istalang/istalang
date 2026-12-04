@@ -8,7 +8,6 @@
  *   loudly on anything else.
  */
 
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { TypeBinder } from '../declarations/binders.ts';
 import type { Annotatable } from '../items.ts';
 import type { Identifier, NodeOf } from '../tree/node.ts';
@@ -38,18 +37,21 @@ export interface StructTypeField {
   readonly type: TypeNode;
 }
 
-/** `entry`, of braces `fieldsKindOf` reads as a struct type, as the field it declares. */
-export function structTypeFieldOf(entry: FieldEntry): StructTypeField {
+/**
+ * `entry`, of braces `fieldsKindOf` reads as a struct type, as the field it declares; undefined
+ * for a shape's entry (`[_]`, or a relation written), which a struct type has none of and the
+ * checker reports.
+ */
+export function structTypeFieldOf(entry: FieldEntry): StructTypeField | undefined {
   const type = bareOperandOf(entry.condition);
-  if (entry.field.kind !== 'Identifier' || type === undefined) {
-    return unreachable("A struct type's entry is `name: T`.");
-  }
-  return { entry, name: entry.field, type };
+  return entry.field.kind === 'Identifier' && type !== undefined
+    ? { entry, name: entry.field, type }
+    : undefined;
 }
 
-/** The named entries of `fields`, a struct type, as fields; its mapped entry aside. */
+/** The fields `fields`, a struct type, declares; its mapped entry and shape's entries aside. */
 export function structTypeFieldsOf(fields: FieldsNode): readonly StructTypeField[] {
   return fields.entries.flatMap((entry) =>
-    entry.kind === 'FieldEntry' ? [structTypeFieldOf(entry)] : [],
+    entry.kind === 'FieldEntry' ? (structTypeFieldOf(entry) ?? []) : [],
   );
 }

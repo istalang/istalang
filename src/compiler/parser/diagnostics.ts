@@ -196,11 +196,6 @@ export const parserDiagnostics = defineDiagnostics('parser', {
     message: () =>
       "A struct pattern's rest is its last item, and its only one: it takes the fields no item names (§11.3).",
   },
-  constraintEntryInType: {
-    code: 2035,
-    message: () =>
-      "'[_]' and 'name is C' entries belong to a struct constraint, which stands only after 'is'; a struct type gives each field its type (§8.1).",
-  },
   semicolonBetweenItems: {
     code: 2038,
     message: () =>

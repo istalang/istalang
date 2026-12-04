@@ -13,6 +13,7 @@
 import { type Entity, namesType } from '../../../../compiler/binder/entities/index.ts';
 import { type TypeWord, typeWords } from '../../../../compiler/syntax/tokens/words/type-words.ts';
 import type { SyntaxNode } from '../../../../compiler/syntax/tree/index.ts';
+import { isBoundPart } from '../../../../compiler/syntax/types/conditions.ts';
 import { matchPlaceOf } from '../../../../compiler/syntax/types/type-matches.ts';
 import type { Candidate } from '../candidate.ts';
 import type { Cursor } from '../cursor.ts';
@@ -58,7 +59,7 @@ function isDeclared(entity: Entity, kind: SyntaxNode['kind']): boolean {
 
 /**
  * Whether the written type is a bound or follows `any`: its node's holder an `any`, or a condition's
- * part written after `is`, whatever declares the condition.
+ * part written after `is` or `extends`, whatever declares the condition.
  */
 function asksForTrait(chain: readonly SyntaxNode[]): boolean {
   const written = chain.at(-2);
@@ -68,6 +69,6 @@ function asksForTrait(chain: readonly SyntaxNode[]): boolean {
   }
   return (
     holder.kind === 'AnyType' ||
-    (holder.kind === 'ConditionPart' && holder.relation === 'extends' && holder.operand === written)
+    (holder.kind === 'ConditionPart' && isBoundPart(holder) && holder.operand === written)
   );
 }

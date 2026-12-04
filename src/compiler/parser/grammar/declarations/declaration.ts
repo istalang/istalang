@@ -38,6 +38,7 @@ import { parseFunction } from './functions.ts';
 import { parseModuleDirective } from './imports.ts';
 import {
   parseEnum,
+  parseShape,
   parseSharedStruct,
   parseStruct,
   parseTrait,
@@ -63,6 +64,7 @@ const wordParselets = {
       : undefined;
   },
   type: (parser) => (namedNext(parser) ? parseTypeAlias(parser) : undefined),
+  shape: (parser) => (namedNext(parser) ? parseShape(parser) : undefined),
   shared: parseModified,
 } satisfies WordParselets<DeclarationWord, DeclarationParselet>;
 

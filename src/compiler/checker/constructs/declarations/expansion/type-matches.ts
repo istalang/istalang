@@ -27,6 +27,7 @@ import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import type { AliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { variablesOf } from '../../../types/conditions/condition/index.ts';
 import { guaranteedBy } from '../../../types/conditions/reading/guarantees.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
@@ -151,7 +152,7 @@ function caseReading(own: ReadonlySet<OpenKey>, subject: Type, pattern: Conditio
   const ownIn = (type: Type) =>
     openKeysIn(type).filter((each): each is TypeBinder => own.has(each));
   const sources = new Map<OpenKey, readonly TypeBinder[]>(
-    pattern.variables.map(({ variable: parameter }) => {
+    variablesOf(pattern).map(({ variable: parameter }) => {
       const innermost = rebuilt.findLast((each) => openKeysIn(each.pattern).includes(parameter));
       return [parameter, ownIn(innermost?.subject ?? subject)];
     }),

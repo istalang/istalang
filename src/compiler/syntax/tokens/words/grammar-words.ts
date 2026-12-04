@@ -55,6 +55,7 @@ export const declarationWords = [
   'struct',
   'enum',
   'trait',
+  'shape',
   'type',
   ...modifierGroups.extern,
   ...modifierGroups.shared,

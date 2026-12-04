@@ -65,6 +65,10 @@ const contextualWords = [
   'by',
   'any',
   'infer',
+  'extends',
+  'within',
+  'exactly',
+  'shape',
 ] as const;
 
 export type ContextualWord = (typeof contextualWords)[number];

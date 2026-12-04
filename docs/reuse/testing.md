@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-12-03
+last_updated: 2026-12-04
 tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 ---
 
@@ -56,6 +56,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - generate random token/fragment soup or randomly mutated valid programs → `soupOf` (`test/soup.ts`), `brokenText` (`test/broken.ts`)
 - generate random `Value`s or deeply nested values → `valueArbitrary`, `nested` (`src/definition/values/values.test-kit.ts`)
 - check what a program, suite or host scenario shows when run against what was recorded before the IR-first rewrite, or add a subject or scenario → the goldens (`test/golden/golden.md`; `subjects.ts`, `scenarios/`, `pipeline/` the one seam a pipeline replaces)
+- hold every use of a type `match` (std, corpus, FormBuilder, whole-module spec examples) to what it reduced to before the condition migration → `test/case-reductions.sweep.test.ts` over `test/case-reductions.json`, recorded with `GOLDEN=update`
 - run a long sweep in slices side by side, its items dealt round `<sweep>-<n>.sweep.test.ts` files → `sliceOf` (`test/slices.ts`)
 - give a test, or the hook setting its tests up, a limit: the default, or the slow tier for work over many whole programs → `testTimeout`, `slowTestTimeout` (`test/timeouts.ts`); a test or hook past a third of its limit is warned of at the run's end (`test/limit-reporter.ts`)
 - check something of every compiled corpus program, example and demo, compiling each once → a row of the corpus sweep (`test/sweep/checks.ts`; what a row reads of a subject, derived once: `compiledOf`, `encodedOf`, `observedOf` in `test/sweep/swept.ts`)

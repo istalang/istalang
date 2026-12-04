@@ -76,6 +76,7 @@ const rolesOf: RolesOf = {
   StructDeclaration: named('struct'),
   SharedStructDeclaration: named('struct'),
   ExternStructDeclaration: named('struct'),
+  ShapeDeclaration: named('struct'),
   EnumDeclaration: named('enum'),
   TraitDeclaration: named('interface'),
   TypeAliasDeclaration: named('type'),

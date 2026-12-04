@@ -16,15 +16,16 @@
  * and each takes its type on its line, never an indented block of fields.
  *
  * Only a struct's or a variant's declaration gives its fields defaults (§5.2); a default anywhere
- * else is read, so recovery goes on past it, then reported and left out of the tree. So is an entry
- * only a shape has (`[_]: T`, `name is C`): a type gives each field a type (§8.1).
+ * else is read, so recovery goes on past it, then reported and left out of the tree. An entry only
+ * a shape has (`[_]: T`, `name: within C`) is read wherever braces stand: whether they are a shape
+ * is their site's to say, so the checker refuses it in a struct type.
  */
 
 import { isUnnamed } from '../../../../../foundation/language/names/naming.ts';
 import type { DeclaredField } from '../../../../syntax/declarations/fields.ts';
 import { spreadOpener } from '../../../../syntax/expressions/collections.ts';
-import type { Invalid, Missing } from '../../../../syntax/tree/node.ts';
-import type { FieldEntry, FieldsNode } from '../../../../syntax/types/conditions.ts';
+import type { Missing } from '../../../../syntax/tree/node.ts';
+import type { ConditionNode, FieldEntry, FieldsNode } from '../../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type { FieldDeclaration, MappedField } from '../../../../syntax/types/structs.ts';
 import { parserDiagnostics } from '../../../diagnostics.ts';
@@ -32,9 +33,9 @@ import type { Parser } from '../../../parser.ts';
 import { attachAnnotations } from '../../layout/annotations.ts';
 import { parseBody } from '../../layout/bodies.ts';
 import { type ItemRules, parseItemEntries } from '../../layout/index.ts';
-import { type Enclosed, parseEnclosed } from '../../layout/lists.ts';
+import { parseEnclosed } from '../../layout/lists.ts';
 import { nested } from '../../nesting.ts';
-import { type BinderSite, parseCondition, parseShapeEntry, parseTypeBinder } from './conditions.ts';
+import { type BinderSite, parseCondition, parseTypeBinder } from './conditions.ts';
 
 /**
  * What `parseBraced` parses after an optional `struct`, which must be followed by `{`: a missing
@@ -91,7 +92,12 @@ function variantFieldType(parser: Parser): TypeNode {
 }
 
 /** `F in U` inside a mapped entry's brackets: a member type binder of `U` (§8.1). */
-const mappedKey: BinderSite = { named: 'a type parameter', isParameter: false, spelling: 'member' };
+const mappedKey: BinderSite = {
+  named: 'a type parameter',
+  isParameter: false,
+  isKey: true,
+  takesColon: false,
+};
 
 /** `[F in U]: T`, at the `[`: a mapped entry of an anonymous struct type (§5.2). */
 function parseMappedField(parser: Parser): MappedField {
@@ -103,13 +109,20 @@ function parseMappedField(parser: Parser): MappedField {
 }
 
 /**
- * An anonymous struct type's field: `name: Type`, or `name:` over an indented block of fields; a
- * default is reported, as `parseField` does.
+ * One entry in braces, whatever they stand for: `name: C`, `name:` over an indented block of
+ * fields, `[_]: C`, the old `name is C` and `[_] is C`, or a mapped entry at its `[`. Which entries
+ * a struct type takes is the checker's to judge, by what its site makes the braces. A default is
+ * read, then reported.
  */
-function parseTypeField(parser: Parser): FieldEntry {
-  const field = parser.identifier('a field name');
+function parseFieldEntry(parser: Parser): FieldEntry | MappedField {
+  if (parser.cursor.at('[') && !atOtherFields(parser)) {
+    return parseMappedField(parser);
+  }
+  const field = parseEntryField(parser);
   const start = parser.startOf(field);
-  const condition = parseCondition(parser, { bare: () => parseFieldTypeAfter(parser, start) });
+  const condition = parser.cursor.at('is')
+    ? parseCondition(parser)
+    : parseEntryCondition(parser, start);
   if (parser.cursor.eat('=') !== undefined) {
     const defaultValue = parser.value(start);
     parser.report(parserDiagnostics.misplacedFieldDefault(parser.textSpanOf(defaultValue.span)));
@@ -117,43 +130,39 @@ function parseTypeField(parser: Parser): FieldEntry {
   return { kind: 'FieldEntry', span: parser.spanFrom(start), field, condition };
 }
 
-/** A field's `: Type` after its name; none before `=`, whose default is reported. */
-function parseFieldTypeAfter(parser: Parser, start: number): TypeNode {
-  if (parser.cursor.at('=') || parser.expect(':') === undefined) {
-    return parser.placeholder();
-  }
-  return structFieldType(parser, start);
-}
-
-/** An anonymous struct type's entry: a field, or a mapped entry, at its `[`. */
-function parseFieldEntry(parser: Parser): FieldEntry | MappedField | Invalid {
-  if (startsShapeEntry(parser)) {
-    return parseMisplacedShapeEntry(parser);
-  }
-  return parser.cursor.at('[') ? parseMappedField(parser) : parseTypeField(parser);
-}
-
-/** Whether the next entry is one only a shape has: `[_] …` or `name is C` (§8.1). */
-function startsShapeEntry(parser: Parser): boolean {
+/** Whether `[_]` starts here. */
+function atOtherFields(parser: Parser): boolean {
   const { cursor } = parser;
-  if (cursor.at('[')) {
-    return cursor.kindAt(2) === ']' && isUnnamed(parser.textOf(cursor.peek(1)));
+  return cursor.kindAt(2) === ']' && isUnnamed(parser.textOf(cursor.peek(1)));
+}
+
+/** A field's name, or `[_]` for every other field. */
+function parseEntryField(parser: Parser): FieldEntry['field'] {
+  const open = parser.cursor.at('[') ? parser.cursor.advance() : undefined;
+  if (open === undefined) {
+    return parser.identifier('a field name');
   }
-  return cursor.at('identifier') && cursor.kindAt(1) === 'is';
+  parser.identifier("'_'");
+  parser.expect(']');
+  return { kind: 'OtherFields', span: parser.spanFrom(open.span.start) };
 }
 
 /**
- * A shape's entry where a type's field stands: read whole, so recovery goes on past it, then
- * reported once and left out of the tree, as a misplaced default is.
+ * An entry's condition after its `:`, which belongs to the field, as `case` does to a case: a bare
+ * operand an indented block of fields below it where the line ends; a placeholder where no `:`
+ * stands, or a default in its place, which is reported.
  */
-function parseMisplacedShapeEntry(parser: Parser): Invalid {
-  const entry = parseShapeEntry(parser);
-  parser.report(parserDiagnostics.constraintEntryInType(parser.textSpanOf(entry.span)));
-  return { kind: 'Invalid', span: entry.span };
+function parseEntryCondition(parser: Parser, start: number): ConditionNode {
+  if (parser.cursor.at('=') || parser.expect(':') === undefined) {
+    return parseCondition(parser, (each) => each.placeholder());
+  }
+  return parseCondition(parser, (each) =>
+    each.cursor.at('lineBreak') ? parseFieldBlock(each, start) : each.type(),
+  );
 }
 
 /** Fields nest through their indented blocks, so each descends a level (nesting.ts). */
-const fieldRules: ItemRules<FieldsNode['entries'][number]> = {
+export const fieldRules: ItemRules<FieldsNode['entries'][number]> = {
   parseItem: (parser) => nested(parser, () => parseFieldEntry(parser)),
   separator: ',',
   annotate: attachAnnotations,
@@ -182,9 +191,24 @@ export const variantFieldRules: ItemRules<DeclaredField> = {
   annotate: attachAnnotations,
 };
 
-/** `{ a: A, b: B }`, the fields separated by `,` or line breaks; the cursor must be at the `{`. */
-export function parseFieldEntries(parser: Parser): Enclosed<FieldsNode['entries']> {
-  return parseItemEntries(parser, '{', fieldRules);
+/**
+ * Braces at `struct` or `{`, the fields separated by `,` or line breaks; after the old `is`,
+ * `struct` alone (`bareStruct`) is every struct, its braces left out.
+ */
+export function parseBraces(
+  parser: Parser,
+  { bareStruct }: { readonly bareStruct: boolean },
+): FieldsNode | Missing {
+  const { start } = parser.cursor.token.span;
+  const isStruct = parser.cursor.at('struct');
+  if (isStruct && bareStruct && parser.cursor.kindAt(1) !== '{') {
+    parser.cursor.advance();
+    return { kind: 'Fields', span: parser.spanFrom(start), isStruct, entries: [] };
+  }
+  return afterStructKeyword(parser, () => {
+    const { value } = parseItemEntries(parser, '{', fieldRules);
+    return { kind: 'Fields', span: parser.spanFrom(start), isStruct, entries: value };
+  });
 }
 
 function parseFieldBlock(parser: Parser, headerStart: number): FieldsNode {

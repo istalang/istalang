@@ -35,7 +35,10 @@ import type {
   ContextConstantDeclaration,
   Declaration,
 } from '../../../syntax/declarations/index.ts';
-import type { AliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
+import type {
+  AliasDeclaration,
+  ShapeDeclaration,
+} from '../../../syntax/declarations/type-declarations.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
@@ -83,7 +86,7 @@ import { resolveAnyType } from '../../types/traits/constraints/any-types.ts';
 import { boundKindsOf } from '../../types/traits/derived/data-kind.ts';
 import { programSendability } from '../../types/traits/derived/sendability-entries.ts';
 import { traitRecordsOf } from '../../types/traits/trait-record.ts';
-import type { Condition } from '../../types/type/conditions/conditions.ts';
+import type { Condition, Shape } from '../../types/type/conditions/conditions.ts';
 import type { NominalType, Type } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { cellTypeOf } from '../../types/type/well-known.ts';
@@ -355,6 +358,10 @@ export class ProgramChecker implements CheckerContext {
 
   boundsConditionOf(binder: TypeBinder): Condition {
     return this.#typeParameters.boundsConditionOf(binder);
+  }
+
+  declaredShapeOf(declaration: ShapeDeclaration): Shape {
+    return this.#typeParameters.declaredShapeOf(declaration);
   }
 
   constrainLater(module: ModuleId, check: ConstraintCheck): void {

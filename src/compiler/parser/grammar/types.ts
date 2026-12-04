@@ -53,10 +53,10 @@ import { headAhead, parseHead } from './parts/heads.ts';
 import { type Negatable, parseLiteral, parseNegativeLiteral } from './parts/literals.ts';
 import { namedTypeFrom, parseQualifiedName } from './parts/names.ts';
 import { parseCalledAnyType, traitOnly } from './parts/types/any-types.ts';
-import { type BinderSite, parseShapeBraces, parseTypeBinder } from './parts/types/conditions.ts';
+import { type BinderSite, parseTypeBinder } from './parts/types/conditions.ts';
 import { type LeveledParselet, leveledGrammar } from './parts/types/levels.ts';
 import { parseOperands } from './parts/types/operands.ts';
-import { afterStructKeyword, parseFieldEntries } from './parts/types/structs.ts';
+import { parseBraces } from './parts/types/structs.ts';
 import { type StartParselets, type WordParselets, wordParseletAt } from './word-parselets.ts';
 
 /** How a type starting at a token of some kind is parsed. */
@@ -236,16 +236,17 @@ function parseKeyofType(parser: Parser): TypeNode {
   return { kind: 'KeyofType', span: parser.spanFrom(start), form: 'call', owner };
 }
 
-/** `infer T`'s variable: a type binder, bounded after `is` as a type parameter is. */
+/** `infer T`'s variable: a type binder, conditioned as a type parameter is. */
 const inferVariable: BinderSite = {
   named: 'a type variable',
   isParameter: false,
-  spelling: 'bounds',
+  isKey: false,
+  takesColon: true,
 };
 
 /**
- * `infer T`, or `infer T is C & D`, at `infer` (§4.6): its variable is a type binder. Where it may
- * stand is the checker's to judge.
+ * `infer T`, `infer T: X` or `infer T within U`, at `infer` (§4.6): its variable is a type binder.
+ * Where it may stand is the checker's to judge.
  */
 function parseInferType(parser: Parser): TypeNode {
   const { start } = parser.cursor.advance().span;
@@ -341,7 +342,7 @@ function parseAnyTrait(parser: Parser): TypeNode {
   return traitOnly(
     parser,
     parser.cursor.at('struct')
-      ? parseShapeBraces(parser)
+      ? parseBraces(parser, { bareStruct: true })
       : withUnitPostfixes(parser, parseNamedType(parser)),
   );
 }
@@ -377,12 +378,7 @@ function unitPostfixAt(parser: Parser): LeveledParselet<TypeLevel, TypeNode> | u
 
 /** `{ a: A, b: B }`, or the same after `struct`. */
 function parseStructType(parser: Parser): TypeNode {
-  const { start } = parser.cursor.token.span;
-  const isStruct = parser.cursor.at('struct');
-  return afterStructKeyword(parser, () => {
-    const entries = parseFieldEntries(parser).value;
-    return { kind: 'Fields', span: parser.spanFrom(start), isStruct, entries };
-  });
+  return parseBraces(parser, { bareStruct: false });
 }
 
 function parseReferenceType(parser: Parser): ReferenceType {

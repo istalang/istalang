@@ -84,6 +84,10 @@ function membersOf(
       return membersAsWritten(declaration).flatMap((member) =>
         member.kind === 'Invalid' ? [] : [writtenText(tree, member)],
       );
+    case 'ShapeDeclaration':
+      return declaration.fields.entries.flatMap((entry) =>
+        entry.kind === 'Invalid' ? [] : [writtenText(tree, entry)],
+      );
     case 'TraitDeclaration':
       return declaration.members.flatMap((member) => {
         if (member.kind === 'Invalid') {

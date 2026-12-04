@@ -62,6 +62,7 @@ const declaringKinds: ReadonlySet<SyntaxNode['kind']> = new Set([
   'StructDeclaration',
   'SharedStructDeclaration',
   'ExternStructDeclaration',
+  'ShapeDeclaration',
   'ExternConstantDeclaration',
   'ContextConstantDeclaration',
   'EnumDeclaration',

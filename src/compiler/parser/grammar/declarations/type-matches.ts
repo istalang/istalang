@@ -20,7 +20,8 @@ import type { Parser } from '../../parser.ts';
 import { parseBody } from '../layout/bodies.ts';
 import type { ItemRules } from '../layout/index.ts';
 import { parseCase } from '../parts/bodies/cases.ts';
-import { parseCondition, parseShapeBraces } from '../parts/types/conditions.ts';
+import { atRelationWord, parseCondition } from '../parts/types/conditions.ts';
+import { parseBraces } from '../parts/types/structs.ts';
 
 /** The body after an alias's or associated type's `=`: a type `match` at `match`, else a type. */
 export function parseAliasBody(parser: Parser): AliasBody {
@@ -52,21 +53,30 @@ function parseTypeCase(parser: Parser): TypeCase | Invalid {
   });
 }
 
-/** `_`, or a condition: shape braces at `struct`, or a type. */
+/**
+ * `_`, or a condition: shape braces at `struct`, or a type. `_` before a keyword names the subject
+ * the keyword's part tests, so `case _ extends C:` is `case extends C:` (proposal 22, Rule 3).
+ */
 function parseCasePattern(parser: Parser): TypeCase['pattern'] {
   const { cursor } = parser;
   if (cursor.at('identifier') && isUnnamed(parser.textOf(cursor.token))) {
-    const wildcard: WildcardPattern = {
-      kind: 'WildcardPattern',
-      span: parser.anchor(cursor.advance().span),
-    };
+    const underscore = cursor.advance().span;
+    if (atRelationWord(parser)) {
+      return parseCaseCondition(parser);
+    }
+    const wildcard: WildcardPattern = { kind: 'WildcardPattern', span: parser.anchor(underscore) };
     return wildcard;
   }
-  return parseCondition(parser, { bare: parseCaseOperand });
+  return parseCaseCondition(parser);
 }
 
+function parseCaseCondition(parser: Parser): TypeCase['pattern'] {
+  return parser.cursor.beforeClause(':', () => parseCondition(parser, parseCaseOperand));
+}
+
+/** A case's bare operand: the old struct constraint at `struct`, `struct` alone every struct; else a type. */
 function parseCaseOperand(parser: Parser): TypeNode {
-  return parser.cursor.at('struct') ? parseShapeBraces(parser) : parser.type();
+  return parser.cursor.at('struct') ? parseBraces(parser, { bareStruct: true }) : parser.type();
 }
 
 const typeCaseRules: ItemRules<TypeCase> = {

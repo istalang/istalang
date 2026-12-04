@@ -111,6 +111,8 @@ export function placeText(place: Placed): string {
       return 'an enum declaration';
     case 'trait':
       return 'a trait';
+    case 'shape':
+      return 'a shape';
     case 'alias':
       return 'a type alias';
     case 'statement':

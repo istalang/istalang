@@ -38,6 +38,7 @@ const spacedKinds: ReadonlySet<SyntaxNode['kind']> = new Set([
   'StructDeclaration',
   'SharedStructDeclaration',
   'ExternStructDeclaration',
+  'ShapeDeclaration',
   'EnumDeclaration',
   'TraitDeclaration',
 ]);
