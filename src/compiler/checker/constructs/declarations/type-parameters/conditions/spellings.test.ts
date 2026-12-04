@@ -229,14 +229,14 @@ describe('a pack and a case subject (Rules 2, 3)', () => {
 });
 
 describe('rows later phases build', () => {
-  // Phase 5b. P22 Rule 2: "parentheses group".
+  // Phase 5c. P22 Rule 2: "parentheses group".
   it.fails('groups conditions in parentheses', () => {
     expect(
       codesOf('fn f<T: (extends Named or extends Point) and within Status>(t: T) -> Int: 0'),
     ).toEqual([]);
   });
 
-  // Phase 5b. P22 Rule 1: a shape "may name `Self`, the type meeting it (`next: Self?`)"; Rule 5: `shape List { next: Self? }`.
+  // Phase 5c. P22 Rule 1: a shape "may name `Self`, the type meeting it (`next: Self?`)"; Rule 5: `shape List { next: Self? }`.
   it.fails('lets a shape name `Self`', () => {
     expect(codesOf('shape Chain { next: Self? }')).toEqual([]);
   });

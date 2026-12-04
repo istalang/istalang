@@ -27,7 +27,7 @@ import type {
 /**
  * `T.Data` (§5.2): the associated type `name` of `of`, a type not known yet, a type parameter or
  * another such type. Opaque (§8.1): equal only to itself, it meets what its trait requires of it
- * (`type Data is C`). An instantiation that makes `of` known reduces it to that type's own
+ * (`type Data: C`). An instantiation that makes `of` known reduces it to that type's own
  * associated type (TypeRules), so lowering never meets one.
  */
 export interface AssociatedOfType extends WrittenThrough {

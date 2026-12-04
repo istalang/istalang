@@ -23,7 +23,7 @@ import type {
 } from './type-declarations.ts';
 
 /**
- * `T`, `T is Sendable & Comparable`, `E = Error`, `...A`, a pack of types, and `S in Status`, a
+ * `T`, `T: Sendable & Comparable`, `E = Error`, `...A`, a pack of types, and `S in Status`, a
  * member parameter standing for one member of a union (§8.1). Which parts a site allows (a
  * variance, a pack, a default, a condition beside `in`) is reported by the parser or judged by the
  * checker where it stands.

@@ -3,7 +3,7 @@
  * may end in a rest, `...A`), anonymous structs (mapped ones too, grammar/parts/types/structs.ts),
  * `any(X)`, `&T`, unions, meets and differences, literal types, associated types
  * (`Field<Int>.Data`), key types (`keyof(S)`, `S[K]`) and a type `match` case's type variables
- * (`infer T`). What follows `is` is grammar/parts/types/conditions.ts's.
+ * (`infer T`). A condition is grammar/parts/types/conditions.ts's.
  *
  * Operators bind at four levels, as patterns' do (grammar/parts/types/levels.ts), loosest first:
  * `|` between a union's members, `&` between a meet's parts, `-`, grouping to the left, then the

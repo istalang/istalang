@@ -9,7 +9,7 @@
  * parentheses after its name (§5.3).
  *
  * `type` before a name declares an associated type among the members (§5.2, §8.2): `type Data =
- * T` in a struct or enum, `type Key is C` in a trait. Anywhere else among them it is a field's
+ * T` in a struct or enum, `type Key: C` in a trait. Anywhere else among them it is a field's
  * name, as `type: String`. A struct's or enum's associated types are a list of their own, read
  * from the same lines as its fields or variants, in any order.
  */
@@ -152,7 +152,7 @@ const requiredAssociatedType: BinderSite = {
   takesColon: true,
 };
 
-/** `type Key`, `type Key is C & D` or `type Mode in Persistence`, at `type`, in a trait. */
+/** `type Key`, `type Key: C & D` or `type Mode in Persistence`, at `type`, in a trait. */
 function parseRequiredAssociatedType(parser: Parser): RequiredAssociatedType {
   const { start, name } = parseAssociatedHead(parser);
   const binder = parseTypeBinder(parser, requiredAssociatedType, name);

@@ -79,7 +79,7 @@ export function traitsImply(
 
 /**
  * Whether a witness of `needed` serves every type meeting `given`, a generic one bounded by them
- * (`fn link<T is SubTrait>(self: T)`), so a value of `any(given)` meets `needed` as conformance
+ * (`fn link<T: SubTrait>(self: T)`), so a value of `any(given)` meets `needed` as conformance
  * finds it (§8.2). The `any` type is asked of, never built: no type holds it.
  */
 function witnessedForAll(

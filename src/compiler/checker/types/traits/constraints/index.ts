@@ -1,9 +1,9 @@
 /**
- * Constraints (§8.1, §8.2): the traits after `is` on a type parameter or after `any`, and their
+ * Constraints (§8.1, §8.2): the traits a type parameter's condition names or after `any`, and their
  * requirements, which a trait's record lists in one order (../trait-record.ts).
  *
  * - A constraint names a trait, with its type arguments resolved and defaults filled, where `Self`
- *   stands for the constrained parameter: `T is Addable` is `Addable<T>`. After `any`, `Self` stays
+ *   stands for the constrained parameter: `T: Addable` is `Addable<T>`. After `any`, `Self` stays
  *   the trait's own, standing for each value's type: `any(Iterable<Int>)` is `Iterable<Int, Self>`.
  * - A requirement is one function of a constraint's trait, with the trait's parameters and its
  *   `Self` mapped for that constraint. Requirements are numbered by constraint and by the trait's

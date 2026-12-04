@@ -287,8 +287,8 @@ function reportedCondition(rules: TypeRules): Condition {
 
 /**
  * Reports a bound that needs itself to be known while it resolves (§8.1, §8.2), at the parameter
- * or associated type it bounds: `S is struct { b: S["a"] }`, `T is Into<any(Into<T>) | T>`,
- * `type Child is struct { next: Self.Child.Child }`. Each stands for `reportedCondition` once reported.
+ * or associated type it bounds: `S: { b: S["a"] }`, `T: Into<any(Into<T>) | T>`,
+ * `type Child: { next: Self.Child.Child }`. Each stands for `reportedCondition` once reported.
  */
 function boundCycleReport(
   checker: CheckerContext,
