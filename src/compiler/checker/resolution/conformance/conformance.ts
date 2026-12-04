@@ -104,7 +104,6 @@ import {
   boundReached,
   deeper,
   endlessAt,
-  endlessIn,
   maximumDepth,
   type Search,
   startSearch,
@@ -243,9 +242,7 @@ export function conform(
       ? undefined
       : associatedShortfall(checker, type, constraint, silentAsking(site, search)));
   if (missing !== undefined) {
-    return endlessIn(missing) === undefined
-      ? lacks(meeting, missing)
-      : endlessAt(site, search, type, constraint);
+    return lacks(meeting, search, missing);
   }
   const undeclared = unmet ?? undeclaredWitness(meeting, derivation, search);
   return requirementWitnesses(meeting, {
@@ -301,7 +298,7 @@ function undeclaredWitness(
   const { site, type, constraint } = meeting;
   return (declaration) => {
     if (isPrimitive(type, 'Never')) {
-      return neverWitness(meeting, declaration, () =>
+      return neverWitness(meeting, search, declaration, () =>
         calledThrough(meeting, membersRequirementFor(site.checker, meeting, declaration), search),
       );
     }
@@ -322,6 +319,7 @@ function undeclaredWitness(
     }
     return lacks(
       meeting,
+      search,
       derived?.missing ?? { kind: 'noFunction', name: declaration.name.text, bound: constraint },
     );
   };
@@ -341,7 +339,7 @@ function throughMembers(
     membersShortfall(site.checker, members, memberMeets.trait),
   );
   if (shortfall !== undefined) {
-    return endlessIn(shortfall) === undefined ? lacks(meeting, shortfall) : 'endless';
+    return lacks(meeting, search, shortfall);
   }
   const requirement = membersRequirementFor(site.checker, meeting, members.declaration);
   return calledThrough(meeting, requirement, search);
@@ -378,10 +376,14 @@ function calledThrough(
   const goals = candidateBoundGoals(site, search);
   const choice = chooseWitnessAmong(checker, [requirementCandidate(requirement)], wanted, goals);
   const witness = witnessChosen(site, choice, wanted, search);
-  if (witness.kind === 'call') {
-    return witness.call;
+  switch (witness.kind) {
+    case 'call':
+      return witness.call;
+    case 'endless':
+      return endlessAt(site, search, type, constraint);
+    default:
+      return 'failed';
   }
-  return isFailure(witness.kind) ? witness.kind : 'failed';
 }
 
 /** The witness of the function `declaration` `meeting`'s trait requires; `unmet`'s where none is declared. */

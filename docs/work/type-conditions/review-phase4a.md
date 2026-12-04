@@ -98,3 +98,61 @@ Nothing found. The wordings match the old strings character for character, inclu
 
 No update needed for this structural slice. If the trait-lack wording moves, `docs/reuse/diagnostics.md`
 should say where trait lacks are worded.
+
+## Re-review: `fa379a953`
+
+REVIEW: phase 4a, fixes (diff `1f2e334ba..fa379a953`)
+VERDICT: approve with debt
+
+This is a second witness, not an instruction: validate each item yourself and decide.
+
+### Must-fix items
+
+1. **`search.endless`: fixed.** The side channel, `reportEndless` and the mutable field are gone.
+   `GoalAsking.trait` answers `Failure`, and `Failure`/`isFailure` moved down to `contexts/goals.ts`,
+   so `meets`, codec parts and union members see `'endless'` and carry it as an `EndlessSearch`
+   value. The depth bound now travels with the answer instead of with a flag on a shared object
+   (local reasoning).
+2. **Mirrored fields: fixed.** `defaultKind` and `noAssociated.union` are gone. The handler derives
+   them from `wording.hidden` and `subject`, and `isSimpleKindBound` has left `associated-types.ts`.
+
+All the nits are fixed: stale comments, the banner reflow, `JsonFormless` with
+`satisfies Record<JsonFormless, string>`, and neutral test names. Splitting
+`types/type/conditions.ts` into `conditions/conditions.ts` and `conditions/shortfalls.ts` is a good
+cohesion move, and `architecture.md` follows it.
+
+### QUALITY — filed as debt
+
+1. **An endless search is a `Shortfall` that nothing may word** → **Q197**. A variant whose
+   `shortfallText` arm is `unreachable` is the "override that throws" shape (Liskov / interface
+   discipline). Its guard, `endlessIn(…) === undefined ? lacks : endless`, now sits at three callers,
+   and they report it three ways:
+   - `conform` calls `endlessAt` with the outer type and bound;
+   - `throughMembers` returns a bare `'endless'` without reporting;
+   - `argumentWitnesses` reports the inner search through `goals.endless`.
+
+   This is much smaller than the flag it replaced, but the decision "endless or lack" still has no
+   single home (Contain complexity). Direction: decide it once at the tellers (`lacks`,
+   `reportUnmetCondition`), so the wording table holds only lacks.
+
+### Nits
+
+- `EndlessSearch` is a member of `ConditionShortfall`, but union members and codec parts produce it
+  too. Because of that, `membersShortfall` and `partMissing` widened from `TraitLack` to `Shortfall`.
+  Listing it at the top (`Shortfall = ConditionShortfall | TraitLack | EndlessSearch`) states that it
+  belongs to neither family.
+- `endlessIn` is a second walk over the nesting variants (`noAlternative`, `entry`, `associated`)
+  with a `default: undefined`. A future nesting variant would be missed silently. A `Handlers`
+  table, or listing every kind instead of `default`, would make the compiler catch it.
+
+### CORRECTNESS
+
+1. **Question, pre-existing:** `throughMembers` returns `'endless'` without `endlessAt`. At depth 0,
+   is any diagnostic emitted? The old code did the same, so behaviour is unchanged, but it is the one
+   path of the three that never reports. Filed under Q197.
+2. Note: an endless now counts only when it is carried in the reported shortfall. Before, any ask in
+   the search that set the flag counted. This is stricter and more local; tests pass per the hand-off.
+
+### ARCHITECTURE DOC
+
+Accurate (the new `conditions/` path is updated).

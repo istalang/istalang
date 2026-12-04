@@ -14,7 +14,7 @@ import type { Condition } from './conditions.ts';
  * (../../conditions/implication.ts `shapeGap`), so one value says both; a search keeps one kind of
  * answer for what a goal lacks, a trait's or a shape's.
  */
-export type Shortfall = ConditionShortfall | TraitLack;
+export type Shortfall = ConditionShortfall | TraitLack | EndlessSearch;
 
 /** What a subject lacks to meet a condition's relations and shapes. */
 type ConditionShortfall =
@@ -37,8 +37,7 @@ type ConditionShortfall =
       readonly field: string;
       readonly type: Type;
       readonly lacks: Shortfall;
-    }
-  | EndlessSearch;
+    };
 
 /** The kinds of type that have no JSON form (rules/boundary/json-forms.ts). */
 export type JsonFormless = 'function' | 'any' | 'union' | 'handle' | 'host';
