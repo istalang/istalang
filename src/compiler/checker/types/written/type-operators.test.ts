@@ -49,9 +49,9 @@ describe('the call-like forms', () => {
   });
 
   it.each(['fn f(x: any((Shows & Sized))): ()', 'fn f(x: any((Shows))): ()'])(
-    'refuses a trait or a meet in parentheses where a trait stands in `any(…)`: %s',
+    'reads parentheses in `any(…)` as grouping, as after `extends` (proposal 22, Rule 2): %s',
     (text) => {
-      expect(codesOf(...traits, text)).toEqual([5102]);
+      expect(codesOf(...traits, text)).toEqual([]);
     },
   );
 });

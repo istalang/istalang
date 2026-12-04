@@ -1,0 +1,54 @@
+/**
+ * The traits a shape converts to (proposal 22, Rule 1): each entry `x: U` the getter `fn get
+ * x(self: Self) -> U`, one converted trait per field at `U` (types/type/traits/trait.ts). An entry
+ * converts only where it gives one type, `within`, `in` or `exactly` a type and nothing more; one
+ * asking traits or a shape of its field (`extends`) gives none, and `[_]` names no field to read.
+ * This is object safety (§8.3) for a shape: what refuses it names the entry.
+ */
+
+import type { Condition, Shape } from '../../../../types/type/conditions/conditions.ts';
+import type { TraitBound, Type } from '../../../../types/type/index.ts';
+import { convertedTrait } from '../../../../types/type/traits/trait.ts';
+
+/** Why a shape converts to no trait: its `[_]`, an entry giving no one type, or no field at all. */
+export type ShapeRefusal =
+  | { readonly kind: 'others' }
+  | { readonly kind: 'entry'; readonly field: string }
+  | { readonly kind: 'empty' };
+
+/** The constraints `shape` converts to, one per entry, or why it converts to none. */
+export function shapeTraits(shape: Shape): readonly TraitBound[] | ShapeRefusal {
+  if (shape.others !== undefined) {
+    return { kind: 'others' };
+  }
+  if (shape.entries.length === 0) {
+    return { kind: 'empty' };
+  }
+  const constraints: TraitBound[] = [];
+  for (const { field, condition } of shape.entries) {
+    const given = givenType(condition);
+    if (given === undefined) {
+      return { kind: 'entry', field };
+    }
+    constraints.push({ trait: convertedTrait(field), arguments: [given] });
+  }
+  return constraints;
+}
+
+/**
+ * The one type `condition` gives a value meeting it: what it is `exactly`, else the union it is one
+ * member of, else what it is `within`; none where it asks more, or has alternatives.
+ */
+function givenType({ alternatives }: Condition): Type | undefined {
+  const [only, ...more] = alternatives;
+  if (
+    only === undefined ||
+    more.length > 0 ||
+    only.traits.length > 0 ||
+    only.shape !== undefined ||
+    only.variables.length > 0
+  ) {
+    return undefined;
+  }
+  return only.exactly ?? only.memberOf ?? only.within;
+}

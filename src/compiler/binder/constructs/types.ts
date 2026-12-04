@@ -57,7 +57,7 @@ const typeHandlers: Handlers<LocalBinder, TypeNode, [Scope], void> = {
     bindTypes(binder, node.returnType === undefined ? [] : [node.returnType], scope);
   },
   Fields: (binder, node, scope) => bindFieldsNode(binder, node, scope),
-  AnyType: (binder, node, scope) => bindTypes(binder, node.traits, scope),
+  AnyType: (binder, node, scope) => bindTypes(binder, node.operands, scope),
   UnionType: (binder, node, scope) => bindTypes(binder, node.members, scope),
   MeetType: (binder, node, scope) => bindTypes(binder, node.parts, scope),
   DifferenceType: (binder, node, scope) => bindTypes(binder, [node.of, node.minus], scope),

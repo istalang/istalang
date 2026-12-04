@@ -55,7 +55,7 @@ const namedIdentities: IdentitySpelling = {
 function convertedName(key: ConvertedTrait | ConvertedParameter): string {
   return key.kind === 'ConvertedTrait'
     ? traitNameOf(key)
-    : `${traitNameOf(key.trait)}.${key.field}`;
+    : `${traitNameOf(key.trait)}.${key.trait.field}`;
 }
 
 /**

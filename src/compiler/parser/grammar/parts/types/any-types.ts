@@ -1,7 +1,7 @@
 /**
- * `any(…)` (§8.3): the traits its one operand joins by `&`, each as written
- * (grammar/parts/types/conditions.ts). `any` takes traits alone, so shape braces there are read
- * whole, so recovery goes on past them, then reported (`traitOnly`).
+ * `any(…)` (§8.3): the operands its one operand joins by `&`, each as written
+ * (grammar/parts/types/conditions.ts): traits, shapes and struct types, which the checker takes as
+ * the traits they convert to.
  */
 
 import type { AnyType } from '../../../../syntax/types/any-types.ts';
@@ -11,27 +11,15 @@ import type { Parser } from '../../../parser.ts';
 import { parseJoined, type UnionReport } from './conditions.ts';
 import { parseOperands } from './operands.ts';
 
-/** The traits `any(…)` holds, joined by `&`: `A & B` in `any(A & B)`. */
-function parseTraitsOfAny(parser: Parser): TypeNode[] {
+/** The operands `any(…)` holds, joined by `&`: `A & B` in `any(A & B)`. */
+function parseOperandsOfAny(parser: Parser): TypeNode[] {
   const unionOf: UnionReport = (span, members) =>
     parserDiagnostics.unionInsideAny(span, members.map((member) => `any(${member})`).join(' | '));
-  return parseJoined(parser, unionOf).map((operand) => traitOnly(parser, operand));
+  return parseJoined(parser, unionOf);
 }
 
 /**
- * `operand` where `any` takes it, which takes traits alone: shape braces are reported once, and a
- * placeholder, which nothing reports again, stands for them.
- */
-export function traitOnly(parser: Parser, operand: TypeNode): TypeNode {
-  if (operand.kind !== 'Fields' || !operand.isStruct) {
-    return operand;
-  }
-  parser.report(parserDiagnostics.structConstraintAfterAny(parser.textSpanOf(operand.span)));
-  return parser.placeholder();
-}
-
-/**
- * `any(X)` or `any(A & B)`, at `any`: the traits its one operand joins by `&`. `any(A, B)` is
+ * `any(X)` or `any(A & B)`, at `any`: the operands its one operand joins by `&`. `any(A, B)` is
  * reported, and read as `any(A & B)`.
  */
 export function parseCalledAnyType(parser: Parser): AnyType {
@@ -39,17 +27,17 @@ export function parseCalledAnyType(parser: Parser): AnyType {
   const operands = parseOperands(
     parser,
     start,
-    () => parseTraitsOfAny(parser),
+    () => parseOperandsOfAny(parser),
     (given) => {
-      const written = given.flat().map((trait) => parser.textOfNode(trait));
+      const written = given.flat().map((operand) => parser.textOfNode(operand));
       return `any(${written.length === 0 ? 'X' : written.join(' & ')})`;
     },
   );
-  const traits = operands.flat();
+  const joined = operands.flat();
   return {
     kind: 'AnyType',
     span: parser.spanFrom(start),
     form: 'call',
-    traits: traits.length === 0 ? [parser.placeholder()] : traits,
+    operands: joined.length === 0 ? [parser.placeholder()] : joined,
   };
 }

@@ -8,10 +8,14 @@
 export const conditionTemplates = {
   notExtendable: {
     code: 5830,
-    message: (operand: string, inUnion: boolean) =>
-      inUnion
+    message: (keyword: 'extends' | 'any', operand: string, inUnion: boolean) => {
+      if (keyword === 'any') {
+        return `'any' takes traits, shapes and struct types, and ${operand} is none: name a trait it meets (§8.3).`;
+      }
+      return inUnion
         ? `'extends' takes traits, shapes and struct types, and ${operand} is none: write it as an alternative of its own, '${operand} or extends …' (§8.1).`
-        : `'extends' takes a trait, a shape or a struct type, and ${operand} is none: drop 'extends' for a type within ${operand} (§8.1).`,
+        : `'extends' takes a trait, a shape or a struct type, and ${operand} is none: drop 'extends' for a type within ${operand} (§8.1).`;
+    },
   },
   conditionAsType: {
     code: 5831,
@@ -50,8 +54,8 @@ export const conditionTemplates = {
   },
   fieldsOfHandle: {
     code: 5838,
-    message: (struct: string) =>
-      `${struct} is a shared or extern struct, whose fields aren't read with '.', so 'extends' has no shape of it (§5.2).`,
+    message: (keyword: 'extends' | 'any', struct: string) =>
+      `${struct} is a shared or extern struct, whose fields aren't read with '.', so '${keyword}' has no shape of it (§5.2).`,
   },
   shapeCycle: {
     code: 5839,

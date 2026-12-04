@@ -78,15 +78,16 @@ export function fieldsKindOf(tree: SyntaxTree, node: FieldsNode): FieldsKind {
 
 /**
  * What the nearest site of `node` assigns it (decision 32). A shape declaration's body, an
- * `extends` operand and a bare part after a binder, an `infer`, a case or a shape's entry are
- * conditions; a `within`, `exactly` or `in` operand,
+ * `extends` operand, an `any` one, and a bare part after a binder, an `infer`, a case or a shape's
+ * entry are conditions; a `within`, `exactly` or `in` operand,
  * and braces anywhere else, are types. A site's kind reaches braces nested in its operand, type
  * arguments included, since a type argument is no site.
  */
 export function bracesSiteOf(tree: SyntaxTree, node: FieldsNode): BracesSite {
   let held: SyntaxNode = node;
   for (let holder = parentOf(tree, held); holder !== undefined; holder = parentOf(tree, held)) {
-    if (holder.kind === 'ShapeDeclaration') {
+    // `any` takes its operand as `extends` does (§8.3).
+    if (holder.kind === 'ShapeDeclaration' || holder.kind === 'AnyType') {
       return 'condition';
     }
     if (holder.kind === 'ConditionPart' && holder.operand === held) {

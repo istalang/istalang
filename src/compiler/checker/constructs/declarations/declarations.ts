@@ -224,6 +224,9 @@ const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], voi
         checkFunction(checker, member, 'trait');
         refuseRequiredDefaults(checker, module, member);
         refusePatterns(checker, module, member, "a trait's requirement");
+        if (member.isGetter) {
+          refuseGetterRequirementForm(checker, module, node, member);
+        }
       } else if (member.kind === 'FieldDeclaration') {
         checker.resolveType(module, member.type);
         checker.annotations.of(module, member, { kind: 'field' });
@@ -306,6 +309,27 @@ function refuseGettersRequiredTwice(
         checker.report(module, checkerDiagnostics.getterRequiredTwice(declaration.name.span, name));
       }
     }
+  }
+}
+
+/**
+ * A getter requirement is `fn get x(self: Self) -> U` alone (proposal 22, Rule 1): each type gives
+ * the field by its own field or getter, so it has no body, and reads it off that type, `Self`. A
+ * `self` taken otherwise than by value is the getter's shape (5223), reported as any getter's.
+ */
+function refuseGetterRequirementForm(
+  checker: CheckerContext,
+  module: ModuleId,
+  trait: TraitDeclaration,
+  getter: FunctionDeclaration,
+): void {
+  const { name } = getter;
+  if (checker.inputs.bodyOf(module, getter) !== undefined) {
+    checker.report(module, checkerDiagnostics.getterRequirementBody(name.span, name.text));
+  }
+  const [self] = checker.parametersOf(getter);
+  if (self !== undefined && !(self.type.kind === 'parameter' && self.type.declaration === trait)) {
+    checker.report(module, checkerDiagnostics.getterRequirementSelf(name.span, name.text));
   }
 }
 

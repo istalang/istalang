@@ -1,6 +1,5 @@
 /**
- * The checker's diagnostics of values, codes 5060–5079, 5200–5299 and 5810–5829 (§4.2, §5.2, §6.2,
- * §4.5, §8.2): a part of the checker's one catalog (index.ts), a block of codes per family below.
+ * The checker's diagnostics of values, codes 5060–5079 and 5200–5299 (§4.2, §5.2, §6.2, §4.5): a part of the checker's one catalog (index.ts), a block of codes per family below.
  */
 
 export const valueTemplates = {
@@ -107,12 +106,6 @@ export const valueTemplates = {
     code: 5223,
     message: (name: string) =>
       `Getter '${name}' must take exactly one parameter, 'self', by value, and not be async: reading it as a field gives it nothing else (§5.2).`,
-  },
-  // Trait requirements, 5810–5829 (§8.2, proposal 22): a getter requirement written twice.
-  getterRequiredTwice: {
-    code: 5810,
-    message: (name: string) =>
-      `This trait already requires '${name}': 'fn get ${name}(self: Self) -> T' and '${name}: T' write one requirement, so write it once (proposal 22, Rule 1).`,
   },
   fieldOrGetter: {
     code: 5224,

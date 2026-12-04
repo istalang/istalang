@@ -21,10 +21,6 @@ export const callTemplates = {
     message: (reason: string, type: string, constraint: string) =>
       `${reason[0]?.toUpperCase() ?? ''}${reason.slice(1)}, so ${type} doesn't meet ${constraint} (§8.1).`,
   },
-  notTrait: {
-    code: 5102,
-    message: (keyword: string) => `Only a trait can follow '${keyword}'.`,
-  },
   untestedDifference: {
     code: 5140,
     message: () =>

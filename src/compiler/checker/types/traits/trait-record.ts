@@ -31,23 +31,20 @@ export function traitRecordsOf(checker: CheckerContext): (trait: Trait) => Trait
 
 /**
  * What `trait` requires, in the one order: functions, getters, associated types. A converted trait
- * requires one getter per field, giving its parameter (types/type/traits/trait.ts).
+ * requires the getter of its field, giving its parameter (types/type/traits/trait.ts).
  */
 function resolveTraitRecord(
   checker: Pick<CheckerContext, 'resolveType' | 'resultOf' | 'moduleOf'>,
   trait: Trait,
 ): TraitRecord {
   if (trait.kind === 'ConvertedTrait') {
-    return {
-      requirements: trait.parameters.map(
-        (parameter): GetterRequirement => ({
-          kind: 'getter',
-          name: parameter.field,
-          result: parameterType(parameter),
-          declaration: undefined,
-        }),
-      ),
+    const getter: GetterRequirement = {
+      kind: 'getter',
+      name: trait.field,
+      result: parameterType(trait.parameter),
+      declaration: undefined,
     };
+    return { requirements: [getter] };
   }
   const functions = trait.members.flatMap((member): FunctionRequirement[] =>
     member.kind === 'FunctionDeclaration' && !member.isGetter

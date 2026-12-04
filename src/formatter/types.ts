@@ -121,20 +121,20 @@ function joined(printer: Printer, separator: string, types: readonly TypeNode[])
 
 /** `any(A & B)`, or a bare `any` printed as its grouping tells (the banner). */
 function anyDoc(printer: Printer, node: AnyType): builders.Doc {
-  const taken = takenTraitsOf(printer, node);
+  const taken = takenOperandsOf(printer, node);
   if (taken === undefined) {
-    return ['any ', joined(printer, ' & ', node.traits)];
+    return ['any ', joined(printer, ' & ', node.operands)];
   }
-  const traits = joined(printer, ' & ', node.traits.slice(0, taken));
-  const any = ['any', enclosedDoc(printer, node, ['(', ')'], traits)];
-  const rest = node.traits.slice(taken).map((trait) => printer.print(trait));
+  const inside = joined(printer, ' & ', node.operands.slice(0, taken));
+  const any = ['any', enclosedDoc(printer, node, ['(', ')'], inside)];
+  const rest = node.operands.slice(taken).map((operand) => printer.print(operand));
   return rest.length === 0 ? any : join(' & ', [any, ...rest]);
 }
 
 /** How many of `node`'s names its `any` takes; undefined for a bare one whose grouping wasn't told. */
-function takenTraitsOf(printer: Printer, node: AnyType): number | undefined {
-  return node.form === 'call' || node.traits.length === 1
-    ? node.traits.length
+function takenOperandsOf(printer: Printer, node: AnyType): number | undefined {
+  return node.form === 'call' || node.operands.length === 1
+    ? node.operands.length
     : printer.facts.anyGroupings.get(node);
 }
 
@@ -142,7 +142,7 @@ function takenTraitsOf(printer: Printer, node: AnyType): number | undefined {
 function tighterThanMeet(printer: Printer, node: TypeNode): builders.Doc {
   const splits =
     node.kind === 'AnyType' &&
-    (takenTraitsOf(printer, node) ?? node.traits.length) < node.traits.length;
+    (takenOperandsOf(printer, node) ?? node.operands.length) < node.operands.length;
   return splits ? parenthesized(printer.print(node)) : printer.print(node);
 }
 

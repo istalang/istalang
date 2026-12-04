@@ -200,12 +200,12 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
   /** The type `match`es of aliases and associated types, resolved (§4.6). */
   readonly typeMatches: TypeMatchQueries;
   /**
-   * The type `any` followed by `traits` denotes in `module` (§8.3), the traits' type arguments
+   * The type `any` followed by `operands` denotes in `module` (§8.3), their type arguments
    * resolved by `argumentType`, as the resolution asking resolves type nodes.
    */
   readonly anyTypeOf: (
     module: ModuleId,
-    traits: readonly TypeNode[],
+    operands: readonly TypeNode[],
     argumentType: (argument: TypeNode) => Type,
   ) => Type;
   /** A struct declaration's fields, types as declared (not substituted). */

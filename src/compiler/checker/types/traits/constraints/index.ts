@@ -22,7 +22,6 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import { isMissingName } from '../../../../syntax/tree/node.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { RequirementOrigin } from '../../../surface/calls/call-requirements.ts';
 import { kindOfFunction } from '../../marks/function-kinds.ts';
 import { type Substitution, substitutionFor } from '../../parts/substitution.ts';
@@ -62,53 +61,31 @@ export interface Requirement {
 }
 
 /**
- * The constraints after `any`, each trait's `Self` its own (§8.3), their type arguments resolved
- * by `argumentType`; undefined for one reported.
- */
-export function resolveAnyConstraints(
-  checker: CheckerContext,
-  module: ModuleId,
-  nodes: readonly TypeNode[],
-  argumentType: (argument: TypeNode) => Type,
-): readonly (TraitBound | undefined)[] {
-  return nodes.map((node) =>
-    resolveConstraint(checker, module, node, {
-      keyword: 'any',
-      selfOf: parameterType,
-      argumentType,
-    }),
-  );
-}
-
-/**
- * Where a constraint is written: after which keyword, what its trait's `Self` stands for, and how
- * its written type arguments resolve there: as the checker resolves type nodes, unless a closing
- * body's resolution (types/written/resolve-type.ts) gives its own.
+ * Where a constraint is written: what its trait's `Self` stands for, and how its written type
+ * arguments resolve there: as the checker resolves type nodes, unless a closing body's resolution
+ * (types/written/resolve-type.ts) gives its own.
  */
 export interface ConstraintSite {
-  readonly keyword: 'extends' | 'any';
   readonly selfOf: (trait: Trait) => Type;
   readonly argumentType?: (argument: TypeNode) => Type;
 }
 
 /**
- * The trait `node` names, with its arguments for `Self`, each noted for its parameter's
- * bounds as a type's are (§8.1); undefined after a report. One in parentheses is refused, as a
- * list of them is, since parentheses group types and a trait is no type (§8.3).
+ * The trait `node`, a name a condition's reader found naming one (`operandKindOf`), names, with
+ * its arguments for `Self`, each noted for its parameter's bounds as a type's are (§8.1); undefined
+ * after a report.
  */
 export function resolveConstraint(
   checker: CheckerContext,
   module: ModuleId,
   node: TypeNode,
   {
-    keyword,
     selfOf,
     argumentType = (argument: TypeNode): Type => checker.resolveType(module, argument),
   }: ConstraintSite,
 ): TraitBound | undefined {
   if (node.kind !== 'NamedType') {
-    checker.report(module, checkerDiagnostics.notTrait(node.span, keyword));
-    return undefined;
+    return unreachable('A constraint is read off a name naming a trait.');
   }
   // A name naming nothing, or cut short, was reported where it is written.
   const path = namedPathOf(checker.bindings, module, node);
@@ -117,8 +94,7 @@ export function resolveConstraint(
     return undefined;
   }
   if (operand.kind !== 'trait') {
-    checker.report(module, checkerDiagnostics.notTrait(node.span, keyword));
-    return undefined;
+    return unreachable('A constraint is read off a name naming a trait.');
   }
   const trait = operand.declaration;
   const self = selfOf(trait);

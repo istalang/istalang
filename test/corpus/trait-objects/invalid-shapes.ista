@@ -1,0 +1,26 @@
+# error: 5811 at 18:10
+# error: 5812 at 19:10
+# error: 5838 at 21:18
+# error: 5813 at 22:18
+# error: 5813 at 23:19
+# error: 5814 at 24:18
+# error: 5813 at 25:18
+# error: 5830 at 26:19
+# A shape or struct type converts to the traits `any` takes only where each entry gives one type,
+# no `[_]` and no shared or extern struct; a getter requirement is `fn get x(self: Self) -> U` alone
+# (proposal 22, Rule 1).
+
+shared struct Lease { id: Int }
+struct Point { x: Int, y: Int }
+trait Named { fn name(self: Self) -> String }
+
+trait Priced:
+  fn get price(self: Self) -> Int: 1
+  fn get cost(self: Int) -> Int
+
+fn leased(l: any(Lease)) -> Int: 1
+fn nested(p: any({ at: extends Point })) -> Int: 1
+fn traited(p: any({ who: Named })) -> Int: 1
+fn others(p: any({ x: Int, [_]: Int })) -> Int: 1
+fn either(p: any({ x: Int or String })) -> Int: 1
+fn nothing(p: any(Int)) -> Int: 1

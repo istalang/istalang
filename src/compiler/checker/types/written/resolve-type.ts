@@ -365,10 +365,10 @@ function writtenAny(resolution: Resolution, node: AnyTypeNode): Type {
   const taken =
     node.form === 'bare'
       ? anyGroupingOf(checker.bindings, checker.inputs.treeOf(module), module, node)
-      : node.traits.length;
-  const traits = node.traits.slice(0, taken);
-  const any = checker.anyTypeOf(module, traits, (argument) => resolve(resolution, argument));
-  const met = node.traits.slice(traits.length).map((part) => resolve(resolution, part));
+      : node.operands.length;
+  const operands = node.operands.slice(0, taken);
+  const any = checker.anyTypeOf(module, operands, (argument) => resolve(resolution, argument));
+  const met = node.operands.slice(operands.length).map((part) => resolve(resolution, part));
   return writtenMeet(resolution, [any, ...met]);
 }
 

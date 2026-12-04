@@ -132,7 +132,7 @@ describe('an any(X) pattern (§11.3)', () => {
   });
 
   it('reports traits that do not resolve once, refusing the pattern and nothing after it', () => {
-    expect(codesOf(...shapes, 'fn f(x: A) -> Bool: x is any(Int)')).toEqual([5102]);
+    expect(codesOf(...shapes, 'fn f(x: A) -> Bool: x is any(Int)')).toEqual([5830]);
     const matching = [
       ...shapes,
       'fn f(x: A | C) -> Int:',

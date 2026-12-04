@@ -96,7 +96,7 @@ describe('checking is total', () => {
 
   it.each([
     [`${named}fn f(e: any(Named)) -> any(Named): (1, e)`, [5101]],
-    [`${named}fn f(e: any(Named.Tagged)) -> Int: 1`, [5102]],
+    [`${named}fn f(e: any(Named.Tagged)) -> Int: 1`, [5019]],
     ["import * as json from '/std/json'\nfn f(e: any(json.Nope)) -> Int: 1", [4009]],
     ["import * as json from '/std/json'\nfn f(e: any(json.Nope.Deeper)) -> Int: 1", [4009]],
     ["import * as json from '/std/json'\nfn f(e: json.Nope) -> Int: 1", [4009]],

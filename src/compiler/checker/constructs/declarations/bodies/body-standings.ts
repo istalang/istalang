@@ -88,7 +88,7 @@ export function typeChildrenOf(
     case 'IndexedType':
       return blocking([node.owner, node.key]);
     case 'AnyType':
-      return guarded(node.traits);
+      return guarded(node.operands);
     case 'LiteralType':
     case 'InferType':
     case 'Missing':
