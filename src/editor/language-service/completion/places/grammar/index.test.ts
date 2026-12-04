@@ -316,6 +316,21 @@ it("completion offers types, not traits, in a bound's type arguments", () => {
   expect(offers).not.toContain('Shape');
 });
 
+it.each([
+  ['after `any(`', 'fn f(p: any(‸'],
+  ["in an `any(…)`'s meet", 'fn f(p: any(Named & ‸'],
+  ['after `extends`', 'fn f<T: extends ‸'],
+])('completion offers traits, shapes and struct types %s (proposal 22, Rule 1)', (_title, line) => {
+  const offers = completionNamesAt(
+    'trait Named:',
+    '  fn name(self: Self) -> String',
+    'shape Sized { size: Int }',
+    'struct Point { x: Int }',
+    line,
+  );
+  expect(offers).toEqual(expect.arrayContaining(['Named', 'Sized', 'Point']));
+});
+
 it("completion offers a static's types where its type is written before its name", () => {
   const offers = completionNamesAt(
     ...pair,
