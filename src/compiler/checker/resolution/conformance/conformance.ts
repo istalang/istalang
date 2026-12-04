@@ -77,7 +77,7 @@ import type { ChosenInstantiation } from '../chosen-instantiation.ts';
 import { type Derivation, derivationOf } from './derived/derived-traits.ts';
 import { neverWitness } from './derived/never-traits.ts';
 import { computedRequirement, constraintRequirements } from './known-requirements.ts';
-import { boundWitnesses, parameterBounds } from './parameter-bounds.ts';
+import { argumentWitnesses, parameterBounds } from './parameter-bounds.ts';
 import { admitting } from './settling/admits.ts';
 import { kindsSettledAt } from './settling/kind-settling.ts';
 import { associatedShortfall } from './shortfalls/associated-types.ts';
@@ -161,7 +161,7 @@ function searchGoalsAt(site: UseSite, search: Search): ArgumentGoals {
       const meeting = { site, type, constraint };
       return search.goals.witnessesReported(meetingKey(meeting), () => conform(meeting, search));
     },
-    structMet: (type, shape) => shapeMetAt(site, type, shape, silentAsking(site, search)),
+    asking: silentAsking(site, search),
     unmet: () => (search.endless === undefined ? 'failed' : 'endless'),
   };
 }
@@ -181,7 +181,7 @@ function witnessesOf(
   for (const [index, parameter] of parameters.entries()) {
     const argument = typeArguments[index] ?? errorType;
     const bounds = parameterBounds(site.checker, parameter, substitution);
-    const met = boundWitnesses(argument, bounds, goals);
+    const met = argumentWitnesses(argument, bounds, goals);
     if (isFailure(met)) {
       return met;
     }
@@ -215,6 +215,7 @@ export const rootSearches: RootGoals = {
     return isFailure(witnesses) ? undefined : witnesses;
   },
   structMet: (site, { type, shape }) => shapeMetAt(site, type, shape, silentAsking(site)),
+  asking: (site) => silentAsking(site),
 };
 
 /**
@@ -281,7 +282,7 @@ function candidateBoundGoals(site: UseSite, search: Search): ArgumentGoals {
       const find = () => conform(meeting, deeper(search));
       return search.goals.witnessesUnlessRunning(meetingKey(meeting), find);
     },
-    structMet: (type, shape) => shapeMetAt(quiet, type, shape, silentAsking(site, search)),
+    asking: silentAsking(site, search),
     unmet: () => 'failed',
   };
 }

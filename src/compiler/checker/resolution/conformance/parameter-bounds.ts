@@ -26,22 +26,29 @@ import {
 } from '../../../syntax/declarations/binders.ts';
 import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { searchSite } from '../../contexts/use-site.ts';
+import { meetingEveryBoundAt, searchSite } from '../../contexts/use-site.ts';
 import type { Witness } from '../../surface/calls/resolved-call.ts';
-import { substituteCondition } from '../../types/conditions/condition/index.ts';
+import {
+  conditionOf,
+  conjunctionParts,
+  substituteCondition,
+} from '../../types/conditions/condition/index.ts';
 import {
   guaranteedBy,
   memberUnionOf,
   typesNamedBy,
 } from '../../types/conditions/reading/guarantees.ts';
-import { standsForMember } from '../../types/fitting/member-arguments.ts';
+import { reportNotOneMember } from '../../types/fitting/member-arguments.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import type { Substitution } from '../../types/parts/substitution.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
+import { conditionText } from '../../types/text/condition-text.ts';
+import { meets, shortfallOf } from '../../types/traits/conditions/meets/index.ts';
 import { requirementType } from '../../types/traits/constraints/index.ts';
 import type { Condition } from '../../types/type/conditions.ts';
-import { membersOf, type OpenKey, type Type } from '../../types/type/index.ts';
+import { membersOf, type OpenKey, type TraitBound, type Type } from '../../types/type/index.ts';
+import { reportUnmetCondition } from './shortfalls/index.ts';
 import { type ArgumentGoals, rootGoalsAt } from './witnesses/root-goals.ts';
 import { type Failure, isFailure } from './witnesses/witness-outcomes.ts';
 
@@ -69,33 +76,76 @@ function boundParameters(condition: Condition): readonly OpenKey[] {
 }
 
 /**
- * The witnesses `argument`, given for the parameter `bounds` bound, has for each of their traits
- * once it meets their member union and shape, asked of `goals`; the failure of the first it
- * doesn't.
+ * The witnesses `argument`, given for the parameter `bounds` bound, has for each trait of the
+ * alternative it meets, asked of `goals`; else the failure it fails as, reported at their site.
+ * All but its traits is judged reporting nothing (`meets`), a member union it lacks then reported
+ * by its own message and any other part by its words; its traits are its witnesses, each found
+ * once by the goals' search, which reports one it lacks.
  */
-export function boundWitnesses(
+export function argumentWitnesses(
   argument: Type,
   { parameter, condition }: ParameterBounds,
   goals: ArgumentGoals,
 ): readonly (readonly Witness[])[] | Failure {
-  const { memberOf, shape, traits } = guaranteedBy(condition);
-  if (
-    !(
-      standsForMember(goals.site, parameter, argument, memberOf) &&
-      (shape === undefined || goals.structMet(argument, shape))
-    )
-  ) {
+  const { site } = goals;
+  const asked = askedOf(argument, condition, goals);
+  const rules = site.checker.typeRules;
+  const [alternative] = asked.alternatives;
+  const parts = alternative === undefined ? [] : conjunctionParts(alternative);
+  const untraited = conditionOf(
+    parts.filter((part) => part.kind !== 'trait'),
+    rules,
+  );
+  const shortfall = shortfallOf(
+    argument,
+    asked.alternatives.length === 1 ? untraited : asked,
+    goals.asking,
+  );
+  if (shortfall?.kind === 'notOneMember') {
+    reportNotOneMember(site, parameter, argument, shortfall.union);
     return goals.unmet();
   }
-  const met: (readonly Witness[])[] = [];
-  for (const trait of traits) {
-    const witnesses = goals.witnesses(argument, trait);
-    if (isFailure(witnesses)) {
-      return witnesses;
-    }
-    met.push(witnesses);
+  if (shortfall !== undefined) {
+    const text = (hidden: (bound: TraitBound) => boolean) => conditionText(asked, hidden);
+    reportUnmetCondition(site, { argument, shortfall, asked: text }, goals.asking);
+    return goals.unmet();
   }
-  return met;
+  // Its witnesses are the program's root goals or the search's, each found once.
+  const witnesses: (readonly Witness[])[] = [];
+  for (const trait of guaranteedBy(asked).traits) {
+    const found = goals.witnesses(argument, trait);
+    if (isFailure(found)) {
+      return found;
+    }
+    witnesses.push(found);
+  }
+  return witnesses;
+}
+
+/**
+ * What `argument` is held to of `condition`: the alternative it meets, probed reporting nothing,
+ * else the whole; only the traits where its site takes it as meeting every bound, whose
+ * requirements give their witnesses.
+ */
+function askedOf(argument: Type, condition: Condition, goals: ArgumentGoals): Condition {
+  const rules = goals.site.checker.typeRules;
+  if (meetingEveryBoundAt(goals.site, argument) !== undefined) {
+    const { traits } = guaranteedBy(condition);
+    return conditionOf(
+      traits.map((bound) => ({ kind: 'trait', bound })),
+      rules,
+    );
+  }
+  if (condition.alternatives.length < 2) {
+    return condition;
+  }
+  const alternatives = condition.alternatives.map((alternative) =>
+    conditionOf(conjunctionParts(alternative), rules),
+  );
+  return (
+    alternatives.find((alternative) => meets(argument, alternative, goals.asking).kind === 'yes') ??
+    condition
+  );
 }
 
 /**
@@ -168,7 +218,7 @@ export function foundMeetBounds(
     const bounds = parameterBounds(checker, parameter, substitution);
     return (
       boundParameters(bounds.condition).some(isOpen) ||
-      !isFailure(boundWitnesses(found, bounds, goals))
+      !isFailure(argumentWitnesses(found, bounds, goals))
     );
   });
 }
