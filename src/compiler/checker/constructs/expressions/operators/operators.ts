@@ -40,6 +40,7 @@ import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { boolType, isPrimitive } from '../../../types/type/primitives.ts';
 import { writtenLiteral } from '../../../types/written/written-literals.ts';
+import { checkedCondition } from '../../narrowing/index.ts';
 import { checkNullish } from '../access/optionals.ts';
 import { literalAt } from '../literals/literal-types.ts';
 import { stoppedOperation } from '../stopped-operations.ts';
@@ -79,6 +80,11 @@ export function checkUnary(context: BodyContext, node: Unary, expected?: Type): 
     const { narrowing } = context;
     const operand = narrowing.outcomes(node.operand, () => context.expect(node.operand, boolType));
     narrowing.recordOutcomes(node, { whenTrue: operand.whenFalse, whenFalse: operand.whenTrue });
+    context.decisions.testAs(
+      node,
+      checkedCondition(node.operand, (inner) => context.sugars.coreOf(inner)),
+      true,
+    );
     return boolType;
   }
   const operands = [{ node: node.operand, type: context.expression(node.operand) }];
@@ -112,6 +118,9 @@ function checkLogic(context: BodyContext, node: Binary, all: boolean): void {
       ? { whenTrue: right.whenTrue, whenFalse: narrowing.join([left.whenFalse, right.whenFalse]) }
       : { whenTrue: narrowing.join([left.whenTrue, right.whenTrue]), whenFalse: right.whenFalse },
   );
+  const checked = (side: Expression) =>
+    checkedCondition(side, (inner) => context.sugars.coreOf(inner));
+  context.decisions.testJoined(node, [checked(node.left), checked(node.right)], all);
 }
 
 /**

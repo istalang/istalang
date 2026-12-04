@@ -50,6 +50,7 @@ import type {
 import type { AssignedPart, SiteFit, ValueSite } from './checked-fit.ts';
 import type { CheckedFunction, NestedFunction } from './checked-function.ts';
 import type { CollectionForm, FieldPass, Iteration, IterationForm } from './checked-iteration.ts';
+import type { Decision } from './decisions.ts';
 import type { Propagation } from './propagation.ts';
 import type { CoreExpression } from './sugars.ts';
 
@@ -229,18 +230,17 @@ export interface BodyFacts {
    */
   readonly passesOf: (header: FieldLoopHeader) => readonly FieldPass[];
   /**
-   * Whether `body`, a branch or a case, never runs: a condition its operands' types decide rules
-   * it out (§11.2), so nothing of it was checked and nothing is lowered.
+   * What checking decided of `node`, a test, a condition, or a branch or case body
+   * (surface/body/decisions.ts `decidedValue`): a body decided false never runs, so nothing of it
+   * was checked and nothing is lowered.
    */
-  readonly isRuledOut: (body: Block) => boolean;
+  readonly decisionOf: (node: Expression | Block) => Decision | undefined;
   /**
    * The operands an operation on a value of type `Never` runs before it stops (§4.1); else undefined.
    */
   readonly stopsAt: (operation: Expression | Assignment) => readonly Expression[] | undefined;
   /** What checking decided a postfix `?` does (§12): its exit, or giving a value never none. */
   readonly propagationOf: (node: Propagate) => Propagation | undefined;
-  /** The value an `if`'s condition always has, by its operands' types; undefined when not fixed. */
-  readonly decidedOf: (condition: Expression) => boolean | undefined;
   /**
    * The type the value `read` reads was declared with, where narrowing narrowed the read (proposal
    * 19, Rule 2): its type is then what the value holds there; undefined for any other read.

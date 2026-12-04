@@ -16,6 +16,7 @@ import type { BodyFacts, CheckedBody } from '../../../surface/body/checked-body.
 import type { FieldPass } from '../../../surface/body/checked-iteration.ts';
 import { mappedPropagation } from '../../../surface/body/propagation.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
+import { instantiatedDecision } from './instantiated-decisions.ts';
 import { type Instantiation, instantiationBy } from './instantiation.ts';
 import { joinedOf, type ToolRead, type ToolReads } from './joined-body.ts';
 import {
@@ -297,12 +298,13 @@ const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
       return (header) => memo(passes, header, () => by.passes(passesOf(header)));
     },
   },
-  isRuledOut: {
+  decisionOf: {
     at:
       ({ units }, pass) =>
-      (block) =>
-        units.decisions.isRuledOut(block, pass),
-    instantiated: asChecked,
+      (node) =>
+        units.decisions.decisionOf(node, pass),
+    instantiated: (decisionOf, by) =>
+      readThrough(decisionOf, (decision) => instantiatedDecision(decision, by.concrete)),
   },
   stopsAt: {
     at:
@@ -318,13 +320,6 @@ const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
         units.decisions.propagationOf(node, pass),
     instantiated: (read, by) =>
       readThrough(read, (propagation) => mappedPropagation(propagation, by.concrete)),
-  },
-  decidedOf: {
-    at:
-      ({ units }, pass) =>
-      (condition) =>
-        units.decisions.decidedAt(condition, pass),
-    instantiated: asChecked,
   },
   narrowedFrom: {
     at:

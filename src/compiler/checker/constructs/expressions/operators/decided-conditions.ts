@@ -16,6 +16,8 @@
  *   nothing it holds is ruled out.
  * - A condition is read as checking checked it (constructs/narrowing/ `checkedCondition`), so
  *   `x is not P` decides as `not (x is P)`.
+ * - Each test records the types its routes learn, which an instantiation decides it by
+ *   (surface/body/decisions.ts).
  * - `==` and `!=` with a side whose type is a literal's or `None` test the other for that value,
  *   as `is` and `is not` do, and teach it so where they hold and where they fail (proposal 19,
  *   Rule 2; proposal 22 decision 37): `k == "a"` reads `k: "a" | "b"` as `"a"`.
@@ -25,12 +27,13 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';
 import type { Comparison } from '../../../../syntax/expressions/operators/comparisons.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
-import type { NotedTest } from '../../../contexts/narrowing-facts.ts';
+import type { Evidence, NotedTest } from '../../../contexts/narrowing-facts.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { DecidedWording } from '../../../diagnostics/patterns.ts';
 import { differenceOf, meetOf } from '../../../types/algebra/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { keyOwnerOfValue } from '../../../types/traits/fields/struct-keys.ts';
+import type { Type } from '../../../types/type/index.ts';
 import { isWrittenLiteralOrNone } from '../../../types/written/written-literals.ts';
 import { decidedBy } from '../../narrowing/index.ts';
 import { type Equality, type EqualitySide, equalityOf } from '../../patterns/equality.ts';
@@ -118,6 +121,13 @@ export function noteTest(
   elseInstead: () => boolean,
 ): void {
   const outcomes = context.narrowing.recordTest(node, noted);
+  const proof = noted.proven?.proof;
+  if (proof !== undefined) {
+    context.decisions.test(node, {
+      holding: typesLearned(proof.whenTrue),
+      failing: [proof.whenFalse.type],
+    });
+  }
   // Its types decide it wherever it stands, an unreachable route too; else what narrowing proved.
   const decided = noted.decided ?? decidedBy(outcomes);
   if (decided === undefined) {
@@ -127,6 +137,11 @@ export function noteTest(
   context.report(
     checkerDiagnostics.decidedCondition(node.span, decidedWording(decided, elseInstead)),
   );
+}
+
+/** The types `evidence` teaches of a value and of the parts of it a test tested. */
+export function typesLearned(evidence: Evidence): readonly Type[] {
+  return [evidence.known.type, ...(evidence.parts ?? []).map(({ type }) => type)];
 }
 
 /** How a test decided to `value` is warned of, suggesting `else:` where `elseInstead` says. */

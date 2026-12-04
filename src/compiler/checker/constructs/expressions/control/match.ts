@@ -23,7 +23,7 @@
  *   always true.
  */
 
-import type { Is, Match } from '../../../../syntax/expressions/control/match.ts';
+import type { Is, Match, MatchCase } from '../../../../syntax/expressions/control/match.ts';
 import { casesOf } from '../../../../syntax/expressions/control/match.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { matchesLiteralsOnly } from '../../../../syntax/patterns/readings.ts';
@@ -50,7 +50,7 @@ import { witnessText } from '../../patterns/exhaustiveness/shapes.ts';
 import { variantsMatched } from '../../patterns/exhaustiveness/variant-evidence.ts';
 import { checkPattern } from '../../patterns/matching.ts';
 import type { WalkedPattern } from '../../patterns/walk/index.ts';
-import { noteTest, writesElse } from '../operators/decided-conditions.ts';
+import { noteTest, typesLearned, writesElse } from '../operators/decided-conditions.ts';
 import { stoppedOperation } from '../stopped-operations.ts';
 import { Branches } from './branches.ts';
 
@@ -78,7 +78,7 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
       type: remaining,
       variants: () => variantsLeft(context.checker, whole, possible, cases),
     };
-    const matching = caseFacts(context, before, node.subject, { walked, left });
+    const matching = caseFacts(context, before, node.subject, { walked, left, matchCase });
     const { guard } = matchCase;
     const guarded =
       guard !== undefined && !ruledOut
@@ -166,17 +166,20 @@ export function checkIs(context: BodyContext, node: Is): Type {
 /**
  * The facts a case's guard reads where `before` held before the `match`: what its pattern, `walked`,
  * proves where it matches of what the cases before it left, `left`; `before` where the pattern was
- * refused.
+ * refused. What it learns is recorded of the case's body (surface/body/decisions.ts).
  */
 function caseFacts(
   context: BodyContext,
   before: Facts,
   subject: Expression,
-  taken: { readonly walked: WalkedPattern; readonly left: CaseLeft },
+  taken: { readonly walked: WalkedPattern; readonly left: CaseLeft; readonly matchCase: MatchCase },
 ): Facts {
-  return taken.walked.refused
-    ? before
-    : context.narrowing.holding(before, subject, evidenceOf(context, subject, taken));
+  if (taken.walked.refused) {
+    return before;
+  }
+  const evidence = evidenceOf(context, subject, taken);
+  context.decisions.test(taken.matchCase.body, { holding: typesLearned(evidence), failing: [] });
+  return context.narrowing.holding(before, subject, evidence);
 }
 
 /**

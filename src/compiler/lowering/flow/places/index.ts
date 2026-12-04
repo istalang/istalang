@@ -18,8 +18,6 @@
  *   a write through it can write.
  * - Appending an item to an array or a `Map` being built changes it in place where nothing else
  *   holds it (`append`, `appendEntry`).
- * - A place stepping into a value of `Never` (a narrowed handle an instantiation emptied) is never
- *   reached: writing it or passing it is `unreachable`, as reading its parts is (./parts.ts).
  */
 
 import type { Argument as DefinitionArgument } from '../../../../definition/instructions/calls.ts';
@@ -40,7 +38,6 @@ import type {
 import type { PartStep } from '../../../checker/surface/patterns/checked-steps.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import { isLiteralOrNone } from '../../../checker/types/type/literals.ts';
-import { isPrimitive, neverType } from '../../../checker/types/type/primitives.ts';
 import { tupleElements } from '../../../checker/types/type/tuples.ts';
 import { keyedFieldType } from '../../../checker/types/type/type-rules.ts';
 import { wellKnownArguments } from '../../../checker/types/type/well-known.ts';
@@ -97,12 +94,7 @@ export function writePlace(
     writer.define(place.root, writer.registerOf(value), span, operation);
     return;
   }
-  const located = locate(writer, place, span);
-  if (located === undefined) {
-    writer.context.code.emit({ kind: 'unreachable', span });
-    return;
-  }
-  const { location } = located;
+  const { location } = locate(writer, place, span);
   const source = writer.keyed.get(value);
   if (source === undefined) {
     writeAt(writer, location, writer.registerOf(value), span);
@@ -173,13 +165,7 @@ export function passedArguments(
     if (argument.kind === 'value') {
       return { kind: 'value', register: writer.registerOf(argument.value) };
     }
-    const located = locate(writer, argument.place, span);
-    if (located === undefined) {
-      code.emit({ kind: 'unreachable', span });
-      const nowhere = tables.types.reference(neverType);
-      return { kind: 'value', register: code.allocate({ kind: 'reference', to: nowhere }) };
-    }
-    const { location, type } = located;
+    const { location, type } = locate(writer, argument.place, span);
     if (location.kind === 'keyed') {
       return unreachable(`A key of several fields at ${span.from} is passed by '&'.`);
     }
@@ -225,15 +211,8 @@ export function rootKindOf(writer: FlowWriter, value: ValueId): DefinitionPlace[
   return known.kind === 'variable' && known.inCell ? 'cell' : 'register';
 }
 
-/**
- * Locates `place`, entered at `span`: its root, then each part into it; undefined where it steps
- * into a value of `Never`, a meet an instantiation emptied, which is never there (§4.2).
- */
-function locate(
-  writer: FlowWriter,
-  { root, path }: Place,
-  span: AnchoredSpan,
-): Located | undefined {
+/** Locates `place`, entered at `span`: its root, then each part into it. */
+function locate(writer: FlowWriter, { root, path }: Place, span: AnchoredSpan): Located {
   const register = writer.registerOf(root);
   const start: Located = {
     location: {
@@ -243,13 +222,7 @@ function locate(
     },
     type: writer.typeOf(root),
   };
-  return path.reduce<Located | undefined>(
-    (located, { part }) =>
-      located === undefined || isPrimitive(located.type, 'Never')
-        ? undefined
-        : stepped(writer, located, part, span),
-    start,
-  );
+  return path.reduce((located, { part }) => stepped(writer, located, part, span), start);
 }
 
 /** `located`, then `part` into it: the value behind its handle, a field, an element of a tuple. */

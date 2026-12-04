@@ -48,8 +48,10 @@ export function partRead(
   const { span } = site;
   const value = writer.typed(from);
   const resultType = () => context.tables.types.reference(writer.typeOf(into));
-  // A value of `Never`, a meet an instantiation emptied, is never there to read (§4.2), so no part
-  // of it is either, whatever type checking recorded the part with.
+  // A value of `Never` is never there to read (§4.2), so no part of it is either, whatever type
+  // checking recorded the part with: the value an optional chain reads past its presence test on an
+  // instantiation by `None` (`t?.x`), a branch no recorded test decides. A test an instantiation
+  // decides rules its route out unlowered (checker surface/body/decisions.ts).
   if (isPrimitive(value.type, 'Never')) {
     context.code.emit({ kind: 'unreachable', span });
     return context.code.allocate(resultType());

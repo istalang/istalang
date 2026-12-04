@@ -2,7 +2,7 @@
  * Control (§11.1, §15.4):
  *
  * - `if`: each condition runs where the ones before failed, then its body or the next condition; a
- *   condition its operands' types decide (`decidedOf`) runs alone, ruling its body out when false
+ *   condition checking decided, or its instantiation does (`decisionOf`), runs alone, ruling its body out when false
  *   and every later branch when true. A branch is a scope its condition binds into, ended on both
  *   of its paths. `match` tests each case's pattern and guard in turn, a failing guard ending the
  *   case's scope.
@@ -47,7 +47,7 @@ import { presentOr } from './chains.ts';
 
 export function ifFlow(builder: FlowBuilder, node: If): ValueId {
   const given = { result: builder.temporaryOf(node), end: builder.newBlock() };
-  const { decidedOf } = builder.body;
+  const decidedOf = (condition: Expression) => builder.body.decisionOf(condition)?.value;
   // Past a condition always true, no branch is reached.
   const always = node.branches.findIndex((branch) => decidedOf(branch.condition) === true);
   const reached = always < 0 ? node.branches : node.branches.slice(0, always + 1);
@@ -67,7 +67,7 @@ export function ifFlow(builder: FlowBuilder, node: If): ValueId {
   if (always >= 0) {
     // A condition always true never fails, so nothing runs past it: no `else`, no `Unit`.
     builder.end({ kind: 'stop' });
-  } else if (otherwise !== undefined && !builder.body.isRuledOut(otherwise)) {
+  } else if (otherwise !== undefined && builder.body.decisionOf(otherwise)?.value !== false) {
     giveInto(builder, given, otherwise);
   } else {
     builder.compute(given.result, node, { kind: 'constant', form: unitForm });
@@ -129,7 +129,7 @@ export function matchFlow(builder: FlowBuilder, node: Match): ValueId {
   );
   const header = builder.scopes.claim(temporaries);
   const given = { result: builder.temporaryOf(node), end: builder.newBlock() };
-  const cases = casesOf(node).filter((each) => !builder.body.isRuledOut(each.body));
+  const cases = casesOf(node).filter((each) => builder.body.decisionOf(each.body)?.value !== false);
   for (const each of cases) {
     const failed = builder.newBlock();
     const tested = () => matchPattern(builder, each.pattern, subject, failed);
@@ -161,7 +161,7 @@ export function isFlow(builder: FlowBuilder, node: Is): ValueId {
   const result = builder.temporaryOf(node);
   const holds = (value: boolean) =>
     builder.compute(result, node, { kind: 'constant', form: { kind: 'primitive', value } });
-  if (builder.body.decidedOf(node) === false) {
+  if (builder.body.decisionOf(node)?.value === false) {
     return holds(false);
   }
   const failed = builder.newBlock();
@@ -184,7 +184,7 @@ export function binaryFlow(builder: FlowBuilder, node: Binary): ValueId {
   const result = builder.temporaryOf(node);
   if (isComparison(node)) {
     const right = builder.expression(node.right);
-    const decided = builder.body.decidedOf(node);
+    const decided = builder.body.decisionOf(node)?.value;
     if (decided === undefined) {
       compared(builder, node, [left, right], result);
     } else {
