@@ -63,7 +63,7 @@ import { resultFitBetween } from '../../types/fitting/conversion-parts.ts';
 import { type Completion, completeInference, settlingOf } from '../../types/inference/complete.ts';
 import type { Settling } from '../../types/inference/settling/settle.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
-import { type Substitution, substitute, traitAsAny } from '../../types/parts/substitution.ts';
+import { substitute, traitAsAny } from '../../types/parts/substitution.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';
 import { constraintSubstitution, type Requirement } from '../../types/traits/constraints/index.ts';
 import { outerLayoutOf } from '../../types/type/computed-types.ts';
@@ -75,7 +75,7 @@ import { type Application, type Choice, type Signature, signatureOf } from '../c
 import type { ChosenInstantiation } from '../chosen-instantiation.ts';
 import type { Asking } from '../meets/matching.ts';
 import { type Derivation, derivationOf } from './derived/derived-traits.ts';
-import { neverWitness } from './derived/never-traits.ts';
+import { neverRuns } from './derived/never-traits.ts';
 import { computedRequirement, constraintRequirements } from './known-requirements.ts';
 import { argumentWitnesses, parameterBounds } from './parameter-bounds.ts';
 import { admitting } from './settling/admits.ts';
@@ -89,7 +89,7 @@ import {
   instanceMeetsKind,
   type WantedWitness,
 } from './witnesses/declared-witness.ts';
-import type { Meeting } from './witnesses/meetings.ts';
+import type { Meeting, RequiredFunction } from './witnesses/meetings.ts';
 import {
   getterRequirementWitness,
   lacks,
@@ -302,9 +302,7 @@ function undeclaredWitness(
   const { site, type, constraint } = meeting;
   return (declaration) => {
     if (isPrimitive(type, 'Never')) {
-      return neverWitness(meeting, search, declaration, () =>
-        calledThrough(meeting, membersRequirementFor(site.checker, meeting, declaration), search),
-      );
+      return lacks(meeting, search, { kind: 'neverRunsIt', name: declaration.name.text });
     }
     if (type.kind === 'union' && derivation?.derive === undefined) {
       const through = traitAsAny(constraint, type);
@@ -399,12 +397,16 @@ function functionWitness(
 ): Witness | Failure {
   const { site, type, constraint } = meeting;
   const required = { declaration, substitution: constraintSubstitution(constraint, type) };
-  const witness: WitnessOutcome =
-    search.depth < maximumDepth ? witnessOf(site, type, required, search) : boundReached(search);
-  const met = metBy(meeting, search, witness, {
-    name: declaration.name.text,
-    unmet: () => unmet(declaration),
-  });
+  const searched = () =>
+    metBy(meeting, search, witnessOf(site, type, required, search), {
+      name: declaration.name.text,
+      unmet: () => unmet(declaration),
+    });
+  const members = () =>
+    calledThrough(meeting, membersRequirementFor(site.checker, meeting, declaration), search);
+  // `Never` meets one it can't run whatever is declared (derived/never-traits.ts).
+  const met =
+    isPrimitive(type, 'Never') && !neverRuns(site.checker, required) ? members() : searched();
   return isFailure(met) ? met : { kind: 'call', call: met };
 }
 
@@ -423,17 +425,15 @@ function getterWitness(
   return witnessChosen(site, choice, { type, signature }, search);
 }
 
-interface RequiredFunction {
-  readonly declaration: FunctionDeclaration;
-  readonly substitution: Substitution;
-}
-
 function witnessOf(
   site: UseSite,
   type: Type,
   required: RequiredFunction,
   search: Search,
 ): WitnessOutcome {
+  if (search.depth >= maximumDepth) {
+    return boundReached(search);
+  }
   const signature = signatureOf(site.checker, required.declaration, required.substitution);
   const choice = chooseWitness(site.checker, type, signature, candidateBoundGoals(site, search));
   return witnessChosen(site, choice, { type, signature }, search);

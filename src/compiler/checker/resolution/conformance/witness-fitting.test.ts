@@ -116,6 +116,121 @@ describe('a witness meets a requirement as a function value fits its type (propo
     ).toEqual([3, 4]);
   });
 
+  it("takes the type itself contravariantly but in the owner's parameter, receiver or first", async () => {
+    const declarations = [
+      'trait Joins:\n  fn join(self: Self, other: Self) -> Self',
+      'struct P:\n  n: Int',
+      'fn join(self: P, other: P?) -> P: P{n: self.n + (other?.n ?? 10)}',
+      'fn op_add(left: P, right: P?) -> P: P{n: left.n + (right?.n ?? 20)}',
+      'fn joined<T: Joins>(a: T, b: T) -> T: a.join(b)',
+      'fn added<T: Addable>(a: T, b: T) -> T: a + b',
+    ].join('\n\n');
+    expect(
+      await mainGives(
+        'Array<Int>',
+        '[joined(P{n: 1}, P{n: 2}).n, added(P{n: 1}, P{n: 3}).n]',
+        declarations,
+      ),
+    ).toEqual([3, 4]);
+  });
+
+  it('takes a rest parameter contravariantly, as any parameter but a &', async () => {
+    const declarations = [
+      'trait Summed:\n  fn summed(self: Self, ...xs: Array<Int>) -> Int',
+      'struct P:\n  n: Int',
+      'fn summed(self: P, ...xs: Array<Int?>) -> Int: xs.reduce(self.n, fn(a, x): a + (x ?? 0))',
+      'fn total<T: Summed>(t: T) -> Int: t.summed(1, 2)',
+      'fn spread<T: Summed>(t: T, xs: Array<Int>) -> Int: t.summed(...xs)',
+    ].join('\n\n');
+    expect(
+      await mainGives('Array<Int>', '[total(P{n: 10}), spread(P{n: 10}, [3, 4])]', declarations),
+    ).toEqual([13, 17]);
+  });
+
+  it('converts the items and the spread of a rest parameter a witness takes laid out wider', async () => {
+    const declarations = [
+      'trait Summed:\n  fn summed(self: Self, ...xs: Array<Int>) -> String',
+      'struct P:\n  n: Int',
+      'fn summed(self: P, ...xs: Array<Int | String>) -> String: xs.map(fn x: if x == 1: "one" else: "other").join(",")',
+      'fn items<T: Summed>(t: T) -> String: t.summed(1, 2)',
+      'fn spread<T: Summed>(t: T, xs: Array<Int>) -> String: t.summed(...xs)',
+      'fn both<T: Summed>(t: T, xs: Array<Int>) -> String: t.summed(1, ...xs, 1)',
+      'fn itemsAny(t: any(Summed)) -> String: t.summed(1, 2)',
+      'fn spreadAny(t: any(Summed), xs: Array<Int>) -> String: t.summed(...xs)',
+    ].join('\n\n');
+    const body =
+      '[items(P{n: 1}), spread(P{n: 1}, [1, 3]), both(P{n: 1}, [3]), itemsAny(P{n: 1}), spreadAny(P{n: 1}, [1, 1])]';
+    expect(await mainGives('Array<String>', body, declarations)).toEqual([
+      'one,other',
+      'one,other',
+      'one,other,one',
+      'one,other',
+      'one,one',
+    ]);
+  });
+
+  it("refuses a witness taking the owner's parameter wider, the first where no receiver is", () => {
+    const program = [
+      'struct P:\n  n: Int',
+      'fn op_add(left: P?, right: P) -> P: right',
+      'fn added<T: Addable>(a: T, b: T) -> T: a + b',
+      'fn subject():\n  _ = added(P{n: 1}, P{n: 2})',
+    ].join('\n\n');
+    expect(reported(`${program}\n`).codes).toEqual(notConforming);
+  });
+
+  it("takes a rest parameter and a second `Self` slot contravariantly, only the owner's being exact", async () => {
+    const declarations = [
+      'trait Gather:\n  fn gather(self: Self, ...xs: Array<Int>) -> Int',
+      'trait Merge:\n  fn merge(self: Self, other: Self, ...more: Array<Self>) -> Int',
+      'struct P:\n  n: Int',
+      'fn gather(self: P, ...xs: Array<Int?>) -> Int: self.n + xs.length()',
+      'fn merge(self: P, other: P?, ...more: Array<P?>) -> Int: self.n + (other?.n ?? 0) + more.length()',
+      'fn gathered<T: Gather>(t: T) -> Int: t.gather(1, 2)',
+      'fn merged<T: Merge>(t: T) -> Int: t.merge(t, t, t)',
+    ].join('\n\n');
+    expect(
+      await mainGives('Array<Int>', '[gathered(P{n: 5}), merged(P{n: 5})]', declarations),
+    ).toEqual([7, 12]);
+  });
+
+  it('makes `T?` meet a trait by a witness declared for it, never `T`: the owner is the type itself', () => {
+    const program = [
+      'trait Described:\n  fn describe(self: Self) -> Int',
+      'fn describe<T>(self: T?) -> Int: 1',
+      'fn describeGeneric<X: Described>(x: X) -> Int: x.describe()',
+    ].join('\n\n');
+    expect(reported(`${program}\nfn subject(v: Int?):\n  _ = describeGeneric(v)\n`).codes).toEqual(
+      [],
+    );
+    expect(reported(`${program}\nfn subject():\n  _ = describeGeneric(5)\n`).codes).toEqual(
+      notConforming,
+    );
+  });
+
+  it('keeps two witnesses neither closer ambiguous, as two for a slot beside the owner', () => {
+    const program = [
+      'trait Sink:\n  fn put(self: Self, x: Int) -> Int',
+      'struct P:\n  base: Int',
+      'fn put(self: P, x: Int?) -> Int: 1',
+      'fn put(self: P, x: Int | String) -> Int: 2',
+      'fn putGeneric<T: Sink>(t: T) -> Int: t.put(1)',
+      'fn subject():\n  _ = putGeneric(P{base: 1})',
+    ].join('\n\n');
+    expect(reported(`${program}\n`).codes).toEqual(notConforming);
+  });
+
+  it('takes a & owner exactly', () => {
+    const program = [
+      'trait Bump:\n  fn bump(self: &Self, by: Self) -> Int',
+      'struct P:\n  n: Int',
+      'fn bump(self: &P?, by: P) -> Int: 1',
+      'fn bumpGeneric<T: Bump>(t: &T, by: T) -> Int: t.bump(by)',
+      'fn subject():\n  let a = P{n: 1}\n  _ = bumpGeneric(&a, P{n: 2})',
+    ].join('\n\n');
+    expect(reported(`${program}\n`).codes).toEqual(notConforming);
+  });
+
   it('composes variance in a nested position: a parameter of a function parameter is covariant', async () => {
     const declarations = [
       'trait Each:\n  fn each(self: Self, f: fn(Int?) -> Int) -> Int',

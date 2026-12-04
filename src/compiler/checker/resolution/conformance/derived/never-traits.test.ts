@@ -129,6 +129,14 @@ describe('Never meets a trait', () => {
 });
 
 describe("Never doesn't meet a trait", () => {
+  it("requiring a static function no function declared for Never meets, whatever other types' functions are", () => {
+    const source = givenNever(
+      'trait Z { fn Self.z() -> Self }\nstruct P { n: Int }\nfn P.z() -> P: P{n: 1}',
+      'fn use<T: Z>(xs: Array<T>) -> Int: xs.length()',
+    );
+    expect(codesOf(source)).toEqual([notConforming.code]);
+  });
+
   it('requiring a static function, which would run', () => {
     for (const bound of ['Default', 'json.Decodable', 'Monoid']) {
       const source = givenNever(

@@ -18,6 +18,7 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { ResolvedCall, Witness } from '../../../surface/calls/resolved-call.ts';
 import type { RequiredField } from '../../../surface/fields/checked-field.ts';
 import { resultFitBetween } from '../../../types/fitting/conversion-parts.ts';
+import type { Substitution } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { fieldOf } from '../../../types/traits/fields/field-reads.ts';
 import {
@@ -53,6 +54,12 @@ export interface Meeting {
 /** The goal `meeting` is, as a search keeps it (`SearchGoals`). */
 export function meetingKey({ site, type, constraint, onValues }: Meeting): string {
   return `${onValues === true ? 'values ' : ''}${goalKey(site.checker.typeKeys, type, constraint)}`;
+}
+
+/** A function a trait requires, its trait's parameters and `Self` mapped by `substitution`. */
+export interface RequiredFunction {
+  readonly declaration: FunctionDeclaration;
+  readonly substitution: Substitution;
 }
 
 /** `declaration`, a function `meeting`'s trait requires, with its position among them. */
