@@ -895,3 +895,8 @@ of reviews and three cold reviews.
     discriminated unions: `x.kind == "circle"` narrows `x: Circle | Rect` to `Circle` (Rule 3).
 36. **An entry's type is matched against the field's as a parameter's against an argument's**
     (2026-12-04): `S: { value: Array<V> }` given a field `Array<Int>` infers `V = Int` (Rule 4).
+37. **`==` and `!=` against a literal narrow as `is` and `is not` do,** everywhere (2026-12-04,
+    amending §11.3): `if k == "a": k` gives `"a"` for `k: "a" | "b"`, and `x.kind == "circle"`
+    narrows `x: Circle | Rect` to `Circle`, as TypeScript's `===` does (Rule 3).
+38. **A shared struct's field every member names reads with `->` on a union,** as decision 35's
+    `.` does (2026-12-04): `x->id` on `x: SharedA | SharedB` both holding `id` (Rule 3).
