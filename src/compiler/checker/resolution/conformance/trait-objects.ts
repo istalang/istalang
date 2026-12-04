@@ -38,7 +38,7 @@ import {
 } from '../../types/parts/substitution.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { constraintSubstitution, requirementType } from '../../types/traits/constraints/index.ts';
-import { getterResultFor, positionOf } from '../../types/traits/trait-record.ts';
+import { positionOf } from '../../types/traits/trait-record.ts';
 import { type Answer, answerFor, mustHold, pendingAnswer } from '../../types/type/answers.ts';
 import type { AnyType, FunctionType, TraitBound, Type } from '../../types/type/index.ts';
 import { soleConstraint } from '../../types/type/index.ts';
@@ -67,9 +67,6 @@ export function traitObjectsOf(checker: CheckerContext): TraitObjects {
         unreachable(
           `${typeText(member)} meets ${traitNameOf(trait)} without its field '${getter.name}'.`,
         ),
-      types: converting(memberConstraints(checker, { through, member }), (each) =>
-        getterResultFor(checker, each, getter, member),
-      ),
     };
   };
   return {

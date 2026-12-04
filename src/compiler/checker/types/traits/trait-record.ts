@@ -31,26 +31,30 @@ export function traitRecordsOf(checker: CheckerContext): (trait: Trait) => Trait
 
 /** What `trait` requires, in the one order: functions, getters, associated types. */
 function resolveTraitRecord(
-  checker: Pick<CheckerContext, 'resolveType' | 'moduleOf'>,
+  checker: Pick<CheckerContext, 'resolveType' | 'resultOf' | 'moduleOf'>,
   trait: Trait,
 ): TraitRecord {
   const functions = trait.members.flatMap((member): FunctionRequirement[] =>
-    member.kind === 'FunctionDeclaration'
+    member.kind === 'FunctionDeclaration' && !member.isGetter
       ? [{ kind: 'function', name: member.name.text, declaration: member }]
       : [],
   );
-  const getters = trait.members.flatMap((member): GetterRequirement[] =>
-    member.kind === 'FieldDeclaration'
+  const getters = trait.members.flatMap((member): GetterRequirement[] => {
+    if (member.kind === 'FieldDeclaration') {
+      const result = checker.resolveType(checker.moduleOf(trait), member.type);
+      return [{ kind: 'getter', name: member.name.text, result, declaration: member }];
+    }
+    return member.kind === 'FunctionDeclaration' && member.isGetter
       ? [
           {
             kind: 'getter',
             name: member.name.text,
-            result: checker.resolveType(checker.moduleOf(trait), member.type),
+            result: checker.resultOf(member),
             declaration: member,
           },
         ]
-      : [],
-  );
+      : [];
+  });
   const associated = trait.members.flatMap((member): AssociatedRequirement[] =>
     member.kind === 'RequiredAssociatedType'
       ? [{ kind: 'associated', name: nameDeclaredBy(member).text, declaration: member }]

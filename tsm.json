@@ -281,9 +281,6 @@
       // `writeFlow` alone constructs `FlowWriter` and binds its parameters; the rest of flow/ only
       // types against the writer it is handed.
       "src/compiler/lowering/flow/writer.ts",
-      // One rule (§4.1, §8.1): how lowering acts on the checker's fit, a value converted part by
-      // part fitting each part by the same rule.
-      "src/compiler/lowering/functions/fits/index.ts",
       // One rule (§8.1, §8.2): which entry a closed call runs, built by closing and read by
       // lowering over one `ClosedCall` union.
       "src/compiler/lowering/calls/closed-calls.ts",

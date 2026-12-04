@@ -377,20 +377,6 @@ export function fittedArguments(
   });
 }
 
-/**
- * `result`, what a function of type `met` gave, converted into what a call of `called` gives, as
- * the checker fits the two functions' results: a future's value where the call awaited it already.
- */
-export function fittedResult(
-  code: SynthesizedCode,
-  result: Register,
-  { met, called }: MemberConversion<FunctionType>,
-  span: AnchoredSpan,
-): Register {
-  const fit = resultConversion(code.checker, met, called);
-  return fittedIn(code, { register: result, type: fit.from }, fit.to, span);
-}
-
 /** `type`, whose value the checker converted into an anonymous struct, so a nominal struct. */
 function structTypeOf(type: Type): StructValueType {
   if (type.kind !== 'nominal' && type.kind !== 'anonymous') {

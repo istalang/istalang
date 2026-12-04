@@ -30,9 +30,9 @@ import type { Argument } from '../../../definition/instructions/calls.ts';
 import type { Register } from '../../../definition/operands.ts';
 import type { FunctionDefinition } from '../../../definition/tables/functions.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import { witnessCallAt } from '../../checker/surface/calls/resolved-call.ts';
+import { type ResolvedCall, witnessCallAt } from '../../checker/surface/calls/resolved-call.ts';
 import { kindOfFunction } from '../../checker/types/marks/function-kinds.ts';
-import { awaitedOf } from '../../checker/types/type/functions/futures.ts';
+import { awaitedOf, outcomeOf } from '../../checker/types/type/functions/futures.ts';
 import type { AnyType, Type } from '../../checker/types/type/index.ts';
 import { soleConstraint } from '../../checker/types/type/index.ts';
 import { isLiteralOrNone } from '../../checker/types/type/literals.ts';
@@ -45,7 +45,7 @@ import {
   resultOfCall,
 } from '../calls/closed-calls.ts';
 import type { Lowering } from '../context.ts';
-import { fittedArguments, fittedResult } from '../functions/fits/index.ts';
+import { fittedArguments, fittedIn } from '../functions/fits/index.ts';
 import { codeModeOf } from '../functions/modes.ts';
 import type { EntryOf } from '../tables/entries.ts';
 import { tableKey } from '../tables/keys/names.ts';
@@ -63,7 +63,7 @@ import { SynthesizedCode } from './index.ts';
  */
 export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionDefinition {
   const { checker, tables } = lowering;
-  const { on, through, member, required } = dispatch;
+  const { on, through, required } = dispatch;
   const substitution = dispatchSubstitution(checker, dispatch);
   const parameters = tables.declared.parametersOf(required, substitution);
   const references = parameters.map((parameter) => parameter.reference);
@@ -74,6 +74,7 @@ export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionD
   const written = tables.declared.writtenSignatureOf(required).result;
   const awaited = awaitedOf(checker, written);
   const givesFuture = awaited !== undefined;
+  const result = concrete(awaited?.value ?? written);
   const kindOfDispatch = concrete(awaited?.mode ?? kindOfFunction(checker, required));
   const code = new SynthesizedCode(lowering, required.name.span, {
     parameters: parameters.map((parameter, index) =>
@@ -82,7 +83,7 @@ export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionD
         reference: parameter.reference,
       }),
     ),
-    result: tables.types.reference(concrete(awaited?.value ?? written)),
+    result: tables.types.reference(result),
     mode: codeModeOf(givesFuture, kindOfDispatch),
   });
   const [receiver] = code.parameters;
@@ -92,12 +93,7 @@ export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionD
   // A receiver by `&` is switched on by the value it refers to.
   const switched = references[0] === true ? loaded(code, receiver, laidOut) : receiver;
   switchOverMembers(code, laidOut, switched, (type, variant) => {
-    const witness = witnessCallAt(checker.traitObjects.memberWitnesses(through, type), member);
-    if (witness === undefined) {
-      unreachable(
-        `${tableKey(checker, type)} meets ${tableKey(checker, through)} without '${required.name.text}'.`,
-      );
-    }
+    const witness = memberWitness(lowering, dispatch, type);
     const signatures = checker.traitObjects.memberSignatures(through, type, dispatch);
     const passed = fittedArguments(
       code,
@@ -108,15 +104,29 @@ export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionD
     const self = memberReceiver(code, switched, { on: laidOut, type, variant, references });
     const closed = closeWitness(witness, dispatch, checker);
     const call = code.call(closed, [self, ...passed]);
-    const given = givesFuture ? code.await(call, resultOfCall(lowering, closed)) : call;
+    // What the witness gives is within what the call gives (proposal 22, Rule 1): converted.
+    const gives = resultOfCall(lowering, closed);
+    const given = givesFuture ? code.await(call, gives) : call;
     code.return(
-      signatures === undefined ? given : fittedResult(code, given, signatures, code.span),
+      fittedIn(code, { register: given, type: outcomeOf(checker, gives) }, result, code.span),
     );
   });
   const generic = dispatch.typeArguments.map((type) => tableKey(checker, type));
   const name = `${tableKey(checker, on)}.${required.name.text}${generic.length === 0 ? '' : `<${generic.join(', ')}>`}`;
   const header = tables.headerAt(name, checker.moduleOf(required), required.name.span);
   return code.entry(header);
+}
+
+/** The call `type`, a member of the `any` type `dispatch` is made through, meets its function with. */
+function memberWitness(lowering: Lowering, dispatch: Dispatch, type: Type): ResolvedCall {
+  const { checker } = lowering;
+  const { through, member, required } = dispatch;
+  return (
+    witnessCallAt(checker.traitObjects.memberWitnesses(through, type), member) ??
+    unreachable(
+      `${tableKey(checker, type)} meets ${tableKey(checker, through)} without '${required.name.text}'.`,
+    )
+  );
 }
 
 /**

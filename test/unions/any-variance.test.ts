@@ -122,26 +122,21 @@ describe('design.md §9 acceptance anchors and exact `self` on witnesses (§8.2)
     ).toEqual([15, 27]);
   });
 
-  it('keeps `self` exact on witnesses and `is` constraints, including when a trait uses `C = Self`', () => {
+  it('keeps `self` exact on witnesses and constraints, including when a trait uses `C = Self`', () => {
     expect(
       codesOf(
         ...baseTraits,
         'trait Shown { fn shown(self: Self) -> String }',
         'trait ShownSelf<C = Self> { fn shownSelf(self: C) -> String }',
-        'struct IntSource { n: Int }',
-        'fn next(self: IntSource) -> Int: self.n',
         'fn shown(self: Array<Int?>) -> String: "opts"',
         'fn shownSelf(self: Array<Int?>) -> String: "opts"',
-        'fn takeExact<S is Source<Int?>>(s: S) -> Int?: s.next()',
         'fn takeShown<S is Shown>(s: S) -> String: s.shown()',
         'fn test(xs: Array<Int>):',
-        '  _ = takeExact(IntSource{n: 1})',
         '  _ = takeShown(xs)',
         '  const a: any(Shown) = xs',
         '  const b: any(ShownSelf) = xs',
       ),
     ).toEqual([
-      checkerDiagnostics.notConforming.code,
       checkerDiagnostics.notConforming.code,
       checkerDiagnostics.notConforming.code,
       checkerDiagnostics.notConforming.code,

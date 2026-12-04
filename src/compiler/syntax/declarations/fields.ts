@@ -10,6 +10,7 @@ import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
 import type { FieldEntry } from '../types/conditions.ts';
 import type { TypeNode } from '../types/index.ts';
 import { type FieldDeclaration, structTypeFieldOf } from '../types/structs.ts';
+import type { FunctionDeclaration } from './functions.ts';
 
 /**
  * A field of a struct's or a variant's declaration: `name: Type`, `name: Type = default`, or
@@ -30,8 +31,11 @@ export interface DeclaredField extends NodeOf<'DeclaredField'>, Annotatable {
 /** A declared field: of a struct's or a variant's declaration, or a trait's. */
 export type Field = DeclaredField | FieldDeclaration;
 
-/** What declares a field: a declared field, or a struct type's named entry. */
-export type DeclaringField = Field | FieldEntry;
+/**
+ * What declares a field: a declared field, a struct type's named entry, or a trait's getter
+ * requirement (proposal 22, Rule 1), which declares the read `.name`.
+ */
+export type DeclaringField = Field | FieldEntry | FunctionDeclaration;
 
 /** The name `node` declares, a struct type's entry's as `structTypeFieldOf` reads it. */
 export function declaredFieldName(node: DeclaringField): Identifier {

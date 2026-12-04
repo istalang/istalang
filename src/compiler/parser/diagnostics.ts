@@ -9,12 +9,10 @@
 
 import { defineDiagnostics } from '../../foundation/diagnostics/catalog.ts';
 
-/** A function `get` can't make a getter (§5.2): a trait's requirement, an extern or a static. */
-export type MisplacedGetter = 'requirement' | 'extern' | 'static';
+/** A function `get` can't make a getter (§5.2): an extern or a static. */
+export type MisplacedGetter = 'extern' | 'static';
 
 const misplacedGetterTexts: Record<MisplacedGetter, string> = {
-  requirement:
-    "A trait requires a field, which a getter meets, never a getter: write 'name: Type' (§8.2).",
   extern: "A getter's code is its own, read as a field: an extern function is never one (§5.2).",
   static:
     "A getter is read on a value, as a method: a static function is never one; write 'fn get name(self: T)' (§5.2).",
