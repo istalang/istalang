@@ -59,19 +59,25 @@ export function boundTypeEntity(declaration: TypeDeclaration): TypeEntity {
 
 const types = new WeakMap<TypeDeclaration, TypeEntity>();
 
-/** `Self` inside a trait: the type that satisfies it (§8.2). */
+/** A declaration that defines `Self`, the type meeting it. */
+type SelfOwner = TraitDeclaration | ShapeDeclaration;
+
+/**
+ * `Self` inside a trait or a shape: the type that satisfies the trait (§8.2), or the struct type
+ * meeting the shape (proposal 22, Rule 1).
+ */
 export interface SelfEntity {
   readonly kind: 'self';
   /** The module whose bindings made it (module/bind-module.ts). */
   readonly module: ModuleId;
-  readonly trait: TraitDeclaration;
+  readonly owner: SelfOwner;
 }
 
-const selves = new WeakMap<TraitDeclaration, SelfEntity>();
+const selves = new WeakMap<SelfOwner, SelfEntity>();
 
-/** `Self` in `trait`. */
-export function selfEntity(module: ModuleId, trait: TraitDeclaration): SelfEntity {
-  return memo(selves, trait, () => ({ kind: 'self', module, trait }));
+/** `Self` in `owner`. */
+export function selfEntity(module: ModuleId, owner: SelfOwner): SelfEntity {
+  return memo(selves, owner, () => ({ kind: 'self', module, owner }));
 }
 
 export interface VariantEntity {

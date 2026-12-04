@@ -16,6 +16,9 @@
  *   asking what each shape asks of its field (its own entry, or its `[_]` where it names none); the
  *   error type absorbs an `exactly`, since a mistake says nothing more; two different `exactly` are
  *   unmeetable. Emptiness beyond that is the resolver's to ask of the algebra, never decided here.
+ * - A shape declaration's entries name its `Self` for the struct type meeting it, kept open in the
+ *   shape (`Shape.self`) until a subject replaces it (`shapeOnSubject`); two shapes met into one
+ *   share the first's.
  * - Traits are kept once each in the order written, which is the order their witnesses are found
  *   and indexed in (surface/calls/call-requirements.ts); the key sorts them, as `A & B` and `B & A`
  *   are one condition.
@@ -23,6 +26,7 @@
  *   (`spelledKey`) keeps aliases and written order where reuse and messages need the spelling.
  */
 
+import type { ShapeDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import { meetOf } from '../../algebra/index.ts';
 import { sameConstraint, sameNormalForm } from '../../identity/identity.ts';
 import { typeKeys } from '../../identity/type-keys.ts';
@@ -36,14 +40,15 @@ import type {
   ShapeEntry,
 } from '../../type/conditions/conditions.ts';
 import { inFieldOrder } from '../../type/fields/field-order.ts';
-import type { Type } from '../../type/index.ts';
+import { parameterType, type Type } from '../../type/index.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
-import { conjunctionImplies, exactRelations, isWithin, recordImplying } from '../implication.ts';
+import { exactRelations, isWithin } from '../implication.ts';
 import { emptyConjunction } from '../reading/guarantees.ts';
-import { conditionKey, conjunctionKey, shapeKey } from './keys.ts';
+import { shapeKey } from './keys.ts';
+import { keyedCondition, normalCondition } from './normal-condition.ts';
 
 /** Met by every type: nothing asked. */
-export const unconstrained: Condition = withKey([emptyConjunction]);
+export const unconstrained: Condition = keyedCondition([emptyConjunction]);
 
 /** `parts` joined by `and`, in normal form. */
 export function conditionOf(parts: readonly ConditionPart[], rules: TypeRules): Condition {
@@ -57,7 +62,7 @@ export function conditionOf(parts: readonly ConditionPart[], rules: TypeRules): 
       alternatives = alternatives.map((left) => joined(left, conjunctionOf(part), rules));
     }
   }
-  return finished(
+  return normalCondition(
     alternatives.filter((each) => each !== undefined),
     rules,
   );
@@ -65,7 +70,7 @@ export function conditionOf(parts: readonly ConditionPart[], rules: TypeRules): 
 
 /** `conditions` joined by `or`: met where any is. */
 export function eitherOf(conditions: readonly Condition[], rules: TypeRules): Condition {
-  return finished(
+  return normalCondition(
     conditions.flatMap((each) => each.alternatives),
     rules,
   );
@@ -127,11 +132,15 @@ export function conditionTypesMapped(
   );
 }
 
-/** A shape of `entries` and `others`, in normal form: one entry per field, in name order. */
+/**
+ * A shape of `entries` and `others`, in normal form: one entry per field, in name order; its
+ * entries naming `self`'s `Self` for the type meeting it, if given.
+ */
 export function shapeOf(
   entries: readonly ShapeEntry[],
   others: Condition | undefined,
   rules: TypeRules,
+  self?: ShapeDeclaration,
 ): Shape {
   const byField = new Map<string, Condition>();
   for (const { field, condition } of entries) {
@@ -156,6 +165,7 @@ export function shapeOf(
   return {
     entries: normal,
     others,
+    self,
     get key() {
       key ??= shapeKey(normal, others, typeKeys.typeKey);
       return key;
@@ -169,7 +179,7 @@ export function conditionChanged(
   change: (conjunction: Conjunction) => Conjunction,
   rules: TypeRules,
 ): Condition {
-  return finished(
+  return normalCondition(
     condition.alternatives.flatMap(
       (conjunction) => conditionOfConjunction(change(conjunction), rules).alternatives,
     ),
@@ -296,7 +306,10 @@ function bothExactly(
  * The shape both `first` and `second` ask: each field either names, asked what each asks of it (its
  * entry, or its `[_]` where it names none); the others asked both `[_]`s.
  */
-function bothShapes(first: Shape, second: Shape, rules: TypeRules): Shape {
+function bothShapes(first: Shape, oneOf: Shape, rules: TypeRules): Shape {
+  // Both are met by one subject, so the second's `Self` is the first's.
+  const second =
+    first.self === undefined ? oneOf : shapeOnSubject(oneOf, parameterType(first.self), rules);
   const asked = (shape: Shape, field: string): readonly Condition[] => {
     const entry = shape.entries.find((each) => each.field === field);
     if (entry !== undefined) {
@@ -318,66 +331,46 @@ function bothShapes(first: Shape, second: Shape, rules: TypeRules): Shape {
     first.others === undefined || second.others === undefined
       ? (first.others ?? second.others)
       : both([first.others, second.others]);
-  return shapeOf(entries, others, rules);
+  return shapeOf(entries, others, rules, first.self ?? second.self);
 }
 
-/** `shape` with `change` applied to each entry's condition and its others', normalized again. */
+/**
+ * `shape` with `change` applied to each entry's condition and its others', normalized again; its
+ * entries naming `self`'s `Self`, its own unless given.
+ */
 export function shapeConditionsMapped(
   shape: Shape,
   change: (condition: Condition) => Condition,
   rules: TypeRules,
+  self: ShapeDeclaration | undefined = shape.self,
 ): Shape {
   return shapeOf(
     shape.entries.map(({ field, condition }) => ({ field, condition: change(condition) })),
     shape.others && change(shape.others),
     rules,
+    self,
   );
 }
 
 /**
- * A condition of `alternatives`, each kept once by key, in key order, with its key; one another
- * implies from the record alone adds no type beside it and goes: `A & B or A` is `A`.
+ * `shape` met by `subject`: the `Self` its entries name replaced by it (proposal 22, Rule 1). A
+ * subject that is another shape's `Self` leaves it naming that one.
  */
-function finished(alternatives: readonly Conjunction[], rules: TypeRules): Condition {
-  if (alternatives.length === 1 && alternatives[0] !== undefined) {
-    return withKey([alternatives[0]]);
+export function shapeOnSubject(shape: Shape, subject: Type, rules: TypeRules): Shape {
+  if (shape.self === undefined) {
+    return shape;
   }
-  const byKey = new Map<string, Conjunction>();
-  for (const alternative of alternatives) {
-    const key = conjunctionKey(alternative, typeKeys.typeKey, true);
-    if (!byKey.has(key)) {
-      byKey.set(key, alternative);
-    }
-  }
-  const implying = recordImplying(rules);
-  // An alternative finding variables binds them, which one absorbing it wouldn't: it stays.
-  const implies = (first: Conjunction, second: Conjunction) =>
-    first.variables.length === 0 &&
-    second.variables.length === 0 &&
-    conjunctionImplies(first, second, implying);
-  // Of two alternatives implying each other, the one first by key stays: one key per meaning holds
-  // but for traits one implies of another, as a supertrait (tracker Q182).
-  const absorbed = ([key, alternative]: readonly [string, Conjunction]) =>
-    [...byKey].some(
-      ([other, general]) =>
-        other !== key &&
-        implies(alternative, general) &&
-        (other < key || !implies(general, alternative)),
-    );
-  const kept = [...byKey]
-    .filter((entry) => !absorbed(entry))
-    .toSorted(([first], [second]) => (first < second ? -1 : 1));
-  return withKey(kept.map(([, alternative]) => alternative));
-}
-
-function withKey(normal: readonly Conjunction[]): Condition {
-  let key: string | undefined;
-  return {
-    alternatives: normal,
-    // Keyed once asked: most conditions are read, never compared.
-    get key() {
-      key ??= conditionKey({ alternatives: normal }, typeKeys.typeKey, true);
-      return key;
-    },
-  };
+  const substitution: Substitution = new Map([[shape.self, subject]]);
+  const standing =
+    subject.kind === 'parameter' &&
+    subject.memberOf === undefined &&
+    subject.declaration.kind === 'ShapeDeclaration'
+      ? subject.declaration
+      : undefined;
+  return shapeConditionsMapped(
+    shape,
+    (condition) => substituteCondition(condition, substitution, rules),
+    rules,
+    standing,
+  );
 }

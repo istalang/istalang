@@ -13,6 +13,7 @@ import { codesOf } from './conditions.test-kit.ts';
 
 const {
   alternativeOfOneType,
+  boundToOneType,
   conditionAsType,
   conditionEntryInStructType,
   exactlyOnBinder,
@@ -60,7 +61,6 @@ describe('the bare form reads by what it names (Rule 3)', () => {
   it.each([
     ['a trait, as extends', 'fn f<T: Named>(t: T) -> String: t.name()', 'f(Label{title: "a"})'],
     ['a type, as within', 'fn f<T: Status>(t: T) -> Int: 0', 'f<"draft">("draft")'],
-    ['a struct type, as within', 'fn f<T: Point>(t: T) -> Int: 0', 'f(Point{x: 1, y: 2})'],
     ['braces, as a shape', 'fn f<T: { x: Int }>(t: T) -> Int: t.x', 'f(Point3{x: 1, y: 2, z: 3})'],
     [
       'a type beside a trait',
@@ -69,6 +69,11 @@ describe('the bare form reads by what it names (Rule 3)', () => {
     ],
   ])('reads %s', (_, declaration, call) => {
     expect(codesOf(declaration, `fn main() -> Int:\n  ${call}\n  0`)).toEqual([]);
+  });
+
+  it('reads a struct type as within, warning that only it meets it', () => {
+    const f = 'fn f<T: Point>(t: T) -> Int: 0';
+    expect(codesOf(f, 'fn main() -> Int: f(Point{x: 1, y: 2})')).toEqual([boundToOneType.code]);
   });
 
   it('refuses a type outside the one it reads `within`', () => {

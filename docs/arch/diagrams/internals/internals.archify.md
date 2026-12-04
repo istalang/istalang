@@ -50,7 +50,7 @@ They meet on **node identity**. The binder memoizes one `VariableEntity` per dec
 | `VariantEntity` | `enum`, `variant` | the `Variant` node |
 | `VariantsEntity` | `name`, a bare name the expected type picks among | name, per module's items |
 | `NamespaceEntity` | `declaration: NamespaceImport` | the import node |
-| `SelfEntity`, `PrimitiveEntity` | `trait`; `name` | the trait; shared universe |
+| `SelfEntity`, `PrimitiveEntity` | `owner`; `name` | the trait or shape; shared universe |
 
 A `VariableOwner` is one of 15 node kinds: `VariableDeclaration`, `Parameter`, `For`, `FieldHeader`, `Comprehension`, `SelectCase`, a block lambda's `BlockParameter`, the four binding patterns, `ExternConstantDeclaration`, `ContextConstantDeclaration`, and `FunctionDeclaration` and `Lambda` (local functions). The checker reads mutability and the type's origin from it.
 

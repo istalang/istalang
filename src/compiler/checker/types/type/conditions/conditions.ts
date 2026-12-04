@@ -4,6 +4,7 @@
  * of its normal form, is ../../conditions/condition/index.ts's, the one constructor.
  */
 
+import type { ShapeDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { OpenKey, TraitBound, Type } from '../index.ts';
 
 /** A condition on one subject, in normal form. Built only by `conditionOf` and its siblings. */
@@ -49,6 +50,11 @@ export interface Shape {
   readonly entries: readonly ShapeEntry[];
   /** What every field no entry names must meet (`[_]`); undefined where nothing is asked. */
   readonly others: Condition | undefined;
+  /**
+   * The shape declaration whose `Self` its entries name for the struct type meeting it, until a
+   * subject replaces it (`shapeOnSubject`); undefined where no entry names one.
+   */
+  readonly self: ShapeDeclaration | undefined;
   readonly key: string;
 }
 

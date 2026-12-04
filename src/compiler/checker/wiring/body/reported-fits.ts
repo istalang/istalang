@@ -2,24 +2,31 @@
  * How a value's type fits the type a body expects of it (§4.1), reported where it doesn't: as too
  * large to decide where a question past its budget failed it (proposal 21, Rule 2), a closure by
  * what it captures where that is why (§6.4), as a trait it doesn't meet when an `any` type is
- * expected, else as a misfit, which also says when it converts into several members of a union.
+ * expected, as a field a shape's entry leaves open where the value meets the entry (proposal 22,
+ * Rule 5: only `exactly` makes the field the entry's type), else as a misfit, which also says when
+ * it converts into several members of a union.
  * What doesn't fit is a misfit, no conversion: its site records it, so nothing reads a conversion
  * of it and one mistake is reported once.
  */
 
+import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
+import type { CheckerContext } from '../../contexts/context.ts';
 import { bodySite, type UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { explainedCaptures } from '../../resolution/applying/captured-sends.ts';
 import { meetsTraitAt } from '../../resolution/conformance/witnesses/root-goals.ts';
 import type { RecordedFit, ValueSite } from '../../surface/body/checked-fit.ts';
 import { isValueExpression } from '../../surface/body/checked-fit.ts';
+import { guaranteedBy } from '../../types/conditions/reading/guarantees.ts';
 import { matchConversion, misfitOf, producedAgainst } from '../../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
 import { constraintOn } from '../../types/parts/substitution.ts';
-import { constraintText, typeText } from '../../types/text/type-text.ts';
+import { constraintText, typeText, typeTextsTogether } from '../../types/text/type-text.ts';
+import { entryConditionOf } from '../../types/traits/conditions/known.ts';
+import { keyName } from '../../types/traits/fields/struct-keys.ts';
 import type { AnyType, Type } from '../../types/type/index.ts';
 import { budgetHolding } from '../../types/type/type-rules.ts';
 
@@ -65,8 +72,39 @@ function reportMisfit(
     !(isValueExpression(site) && explainedCaptures(context, site, expected)) &&
     (expected.kind !== 'any' || !reportUnmet(bodySite(context, node, at), found, expected))
   ) {
-    context.report(misfitOf(checker.fitting, at, producer, expected));
+    context.report(
+      openEntryGiven(checker, producer, expected, at) ??
+        misfitOf(checker.fitting, at, producer, expected),
+    );
   }
+}
+
+/**
+ * That a value fitting what a shape's entry asks of a field, `expected`, of a struct not known yet,
+ * is given to the field, which is only some type within the entry's (the banner); undefined for
+ * any other misfit.
+ */
+function openEntryGiven(
+  checker: CheckerContext,
+  producer: TypedProducer,
+  expected: Type,
+  at: AnchoredSpan,
+): Diagnostic<AnchoredSpan> | undefined {
+  const entry = expected.kind === 'field' ? keyName(expected.key) : undefined;
+  const { within, exactly } = guaranteedBy(entryConditionOf(checker, expected));
+  if (
+    entry === undefined ||
+    within === undefined ||
+    exactly !== undefined ||
+    checker.fitValue(producer, within) === undefined
+  ) {
+    return undefined;
+  }
+  const [field = '', found = '', bound = ''] = typeTextsTogether(
+    [expected, producer.type, within],
+    checker.fitting.packageOf,
+  );
+  return checkerDiagnostics.openEntryGiven(at, field, found, entry, bound);
 }
 
 /**

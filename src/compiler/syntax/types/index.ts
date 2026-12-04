@@ -18,6 +18,7 @@ import type { Identifier, Invalid, Missing, NodeOf, QualifiedName } from '../tre
 import type { DifferenceType, MeetType, UnionType } from './algebra.ts';
 import type { AnyType } from './any-types.ts';
 import type {
+  ConditionGroup,
   ConditionNode,
   ConditionPartNode,
   FieldEntry,
@@ -143,6 +144,7 @@ export type TypePart =
   | MappedField
   | RestType
   | ConditionNode
+  | ConditionGroup
   | ConditionPartNode
   | FieldEntry
   | OtherFields;

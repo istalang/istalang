@@ -2,22 +2,24 @@
  * The traits a shape converts to (proposal 22, Rule 1): each entry `x: U` the getter `fn get
  * x(self: Self) -> U`, one converted trait per field at `U` (types/type/traits/trait.ts). An entry
  * converts only where it gives one type, `within`, `in` or `exactly` a type and nothing more; one
- * asking traits or a shape of its field (`extends`) gives none, and `[_]` names no field to read.
- * This is object safety (§8.3) for a shape: what refuses it names the entry.
+ * asking traits or a shape of its field (`extends`) gives none, nor one naming the shape's `Self`,
+ * the struct a value of the `any` type hides; `[_]` names no field to read. This is object safety
+ * (§8.3) for a shape: what refuses it names the entry.
  */
 
+import { openKeysIn } from '../../../../types/parts/type-parts.ts';
 import type { Condition, Shape } from '../../../../types/type/conditions/conditions.ts';
 import type { TraitBound, Type } from '../../../../types/type/index.ts';
 import { convertedTrait } from '../../../../types/type/traits/trait.ts';
 
 /**
  * The traits a shape converts to, or why it converts to none: its `[_]`, an entry giving no one
- * type, or no field at all.
+ * type or one naming its `Self`, or no field at all.
  */
 export type ShapeConversion =
   | { readonly kind: 'converted'; readonly constraints: readonly TraitBound[] }
   | { readonly kind: 'others' }
-  | { readonly kind: 'entry'; readonly field: string }
+  | { readonly kind: 'entry'; readonly field: string; readonly namesSelf: boolean }
   | { readonly kind: 'empty' };
 
 /** The constraints `shape` converts to, one per entry, or why it converts to none. */
@@ -31,8 +33,10 @@ export function shapeTraits(shape: Shape): ShapeConversion {
   const constraints: TraitBound[] = [];
   for (const { field, condition } of shape.entries) {
     const given = givenType(condition);
-    if (given === undefined) {
-      return { kind: 'entry', field };
+    const namesSelf =
+      given !== undefined && shape.self !== undefined && openKeysIn(given).includes(shape.self);
+    if (given === undefined || namesSelf) {
+      return { kind: 'entry', field, namesSelf };
     }
     constraints.push({ trait: convertedTrait(field), arguments: [given] });
   }

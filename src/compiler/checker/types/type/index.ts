@@ -57,6 +57,7 @@ import type {
 import type {
   AliasDeclaration,
   EnumDeclaration,
+  ShapeDeclaration,
   TypeAliasDeclaration,
 } from '../../../syntax/declarations/type-declarations.ts';
 import type { FieldHeader } from '../../../syntax/expressions/collections.ts';
@@ -249,8 +250,8 @@ export interface FunctionType extends WrittenThrough {
 export type PackType = TypeParameterType | VariableType | ErrorType;
 
 /**
- * What a type parameter is keyed by: its declaration, a trait standing for its `Self`, a converted
- * trait's parameter (traits/trait.ts), a field
+ * What a type parameter is keyed by: its declaration, a trait or a shape standing for its `Self`, a
+ * converted trait's parameter (traits/trait.ts), a field
  * loop's header, whose pass over the fields a struct constraint leaves unnamed stands for one of
  * them by a key of its own (§11.2), a struct pattern's rest, whose struct maps each key it takes to
  * its field by one (§11.3), or a recursive alias or default, whose own uses inside its group's
@@ -262,6 +263,7 @@ export type ParameterKey =
   | TypeBinder
   | Trait
   | ConvertedParameter
+  | ShapeDeclaration
   | FieldHeader
   | RestPattern
   | TypeAliasDeclaration

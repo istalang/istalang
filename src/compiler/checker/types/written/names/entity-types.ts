@@ -43,7 +43,7 @@ export function typeOfEntity(
     case 'primitive':
       return primitiveType(entity.name);
     case 'self':
-      return parameterType(entity.trait);
+      return parameterType(entity.owner);
     case 'type': {
       const { declaration } = entity;
       // A trait or a shape is a condition, never a type (proposal 22, Rule 1).

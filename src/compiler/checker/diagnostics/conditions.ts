@@ -1,8 +1,9 @@
 /**
  * The checker's diagnostics of written conditions, codes 5830–5869 (§8.1, proposal 22): an operand
  * of the wrong kind for its relation, a condition no inhabited type meets, `in` and `exactly` beside
- * `or`, a shape where a type stands, and entries braces of the other kind can't hold. A part of the
- * checker's one catalog (index.ts).
+ * `or`, a shape where a type stands, entries braces of the other kind can't hold, a value given to a
+ * field an entry leaves open, and a type parameter only one type meets. A part of the checker's one
+ * catalog (index.ts).
  */
 
 export const conditionTemplates = {
@@ -61,5 +62,16 @@ export const conditionTemplates = {
     code: 5839,
     message: (shape: string) =>
       `The shape '${shape}' asks for itself, so what it asks is never known: a shape can't name itself, though an entry may name a type parameter it bounds (§8.1).`,
+  },
+  openEntryGiven: {
+    code: 5840,
+    message: (field: string, found: string, entry: string, within: string) =>
+      `Expected ${field}, found ${found}: under '${entry}: ${within}' the field is some type within ${within}, so it takes only its own values; '${entry}: exactly ${within}' makes it ${within} (§8.1).`,
+  },
+  boundToOneType: {
+    code: 5841,
+    severity: 'warning',
+    message: (name: string, type: string) =>
+      `No type but ${type} itself, and Never, is within ${type}, so '${name}' stands for it: take a value of it, as 'p: ${type}', or write '${name} extends ${type}' for any struct storing its fields (§8.1).`,
   },
 } as const;

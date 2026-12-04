@@ -1,8 +1,8 @@
 /**
  * Conditions (proposal 22): each keyword part prints its word before its operand, a bare one its
  * operand alone, after a binder's `:` or an entry's; a shape declaration prints as a struct's does;
- * braces print `struct` only where their site doesn't already make them a struct type. The old
- * `is` keeps its spelling until the migration rewrites it.
+ * braces print `struct` only where their site doesn't already make them a struct type; a group
+ * keeps its parentheses.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -16,6 +16,9 @@ describe('the new spellings', () => {
       'fn b<T extends Point, U within T>(t: T): t',
       'fn c<S in Status and Comparable>(s: S): s',
       'fn d<T: None or extends Point>(t: T): t',
+      'fn e<T: (None or extends Point) and Named, U: (Int, String), V: (Int | None)?>(t: T):',
+      '  t',
+      '',
       'type G<T> = match T:',
       '  case Box<infer V: Int> or Array<infer W within Int>: V',
       '  case _: Never',
@@ -34,7 +37,7 @@ describe('the new spellings', () => {
     expect(formatText(text)).toBe(text);
   });
 
-  it('keep the old spelling beside them', () => {
+  it('print `in` and the empty shape', () => {
     const text = lines(
       'fn a<T: Comparable & Hashable, S in Status>(t: T): t',
       'fn b<S: { title: String, [_]: Stringable }>(s: S): s',

@@ -4,10 +4,12 @@
  * about either has one home. `parseCondition` alone builds a ConditionNode, `parseTypeBinder` alone a
  * TypeBinder.
  *
- * - One grammar at every site: parts joined by `and`, alternatives by `or` (`and` binds tighter, so
- *   the node is the disjunctive form as written). A part is `extends`, `within`, `in` or `exactly`
- *   and its operand, or a bare operand its site reads; an operand is a type, so `&` and `|` stay in
- *   it and the checker reads them part by part. A binder writes its condition after `:`, or starts it
+ * - One grammar at every site: terms joined by `and`, alternatives by `or` (`and` binds tighter).
+ *   A part is `extends`, `within`, `in` or `exactly` and its operand, or a bare operand its site
+ *   reads; an operand is a type, so `&` and `|` stay in it and the checker reads them part by part.
+ *   Parentheses around a condition group it (`parseGroupTerm`); around a type they are the type's,
+ *   so `(A | B)?` and `(A, B)` stay types: a term opening with `(` is read as a type first, and as
+ *   a group only where no type is written. A binder writes its condition after `:`, or starts it
  *   with a keyword; an entry after its field's `:`. `extends`, `within` and `exactly` are keywords
  *   only where a part starts, so a name may still be spelled so.
  * - The removed `is` (`T is C`, `S in U is C`, `infer V is C`, an entry's `name is C`) is reported
@@ -32,14 +34,17 @@ import {
 } from '../../../../syntax/tokens/words/type-words.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type {
+  ConditionGroup,
   ConditionNode,
   ConditionPartNode,
   ConditionRelation,
+  ConditionTerm,
 } from '../../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import { parserDiagnostics } from '../../../diagnostics.ts';
 import type { Parser } from '../../../parser.ts';
 import { continues, eatContinuing } from '../../layout/item-breaks.ts';
+import { parseDelimited } from '../../layout/lists.ts';
 
 /** How a bare part's operand is read at its site: a type, unless the site says otherwise. */
 export type BareOperand = (parser: Parser) => TypeNode;
@@ -68,16 +73,41 @@ export function parseCondition(
   return { kind: 'Condition', span: parser.spanFrom(from), alternatives };
 }
 
-/** Parts joined by `and`, or by the removed `is`, reported (`eatRemovedIs`). */
-function parseConjunction(parser: Parser, bareOperand: BareOperand): ConditionPartNode[] {
-  const parts = [parsePart(parser, bareOperand)];
+/** Terms joined by `and`, or by the removed `is`, reported (`eatRemovedIs`). */
+function parseConjunction(parser: Parser, bareOperand: BareOperand): ConditionTerm[] {
+  const terms = [parseTerm(parser, bareOperand)];
   while (
     eatContinuing(parser, 'and') !== undefined ||
     (continues(parser) && eatRemovedIs(parser))
   ) {
-    parts.push(parsePart(parser, bareOperand));
+    terms.push(parseTerm(parser, bareOperand));
   }
-  return parts;
+  return terms;
+}
+
+/** A part, or a parenthesized condition where `(` opens no type (the banner). */
+function parseTerm(parser: Parser, bareOperand: BareOperand): ConditionTerm {
+  if (!parser.cursor.at('(')) {
+    return parsePart(parser, bareOperand);
+  }
+  return (
+    parser.speculate(() => parsePart(parser, bareOperand)) ??
+    parseGroupTerm(parser, bareOperand) ??
+    parsePart(parser, bareOperand)
+  );
+}
+
+/** `( condition )` as a group; nothing consumed where it isn't one condition in parentheses. */
+function parseGroupTerm(parser: Parser, bareOperand: BareOperand): ConditionGroup | undefined {
+  return parser.speculate(() => {
+    const { items, separated, span } = parseDelimited(parser, '(', () =>
+      parseCondition(parser, bareOperand),
+    );
+    const [condition, ...others] = items;
+    return condition?.kind === 'Condition' && others.length === 0 && !separated
+      ? { kind: 'ConditionGroup', span, condition }
+      : undefined;
+  });
 }
 
 /** One part: a relation's word and its operand, or a bare operand, after a removed `is`. */
