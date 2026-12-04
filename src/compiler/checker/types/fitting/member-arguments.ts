@@ -39,26 +39,18 @@ export function isOneMember(
 }
 
 /**
- * Whether `argument` may stand for `parameter`, one member of `union`, its member union read with
- * the arguments given the other parameters; reports at `site` when it can't. A parameter with no
- * member union takes any.
- * A mark parameter is a member parameter as any (proposal 8, Rule 3): `K in "live"` takes no
- * `"ista"`. The bottom given where one of the two kinds is needed is simple code calling what needs
- * a kind, which a mark on that code mends, and is told so.
+ * Reports at `site` that `argument`, given `parameter`, is no one member of `union`. A mark
+ * parameter is a member parameter as any (proposal 8, Rule 3): `K in "live"` takes no `"ista"`. The
+ * bottom given where one of the two kinds is needed is simple code calling what needs a kind, which
+ * a mark on that code mends, and is told so.
  */
-export function standsForMember(
+export function reportNotOneMember(
   site: UseSite,
   parameter: TypeBinder,
   argument: Type,
-  union: Type | undefined,
-): boolean {
+  union: Type,
+): void {
   const { checker } = site;
-  if (argument.kind === 'error' || union === undefined) {
-    return true;
-  }
-  if (isOneMember(union, argument, checker.fitting)) {
-    return true;
-  }
   site.report((at) =>
     standsForOneKind(checker, parameter) && isSimpleMark(argument)
       ? checkerDiagnostics.oneKindOfEither(at, kindHolderName(checker, parameter))
@@ -69,7 +61,6 @@ export function standsForMember(
           typeText(argument),
         ),
   );
-  return false;
 }
 
 /** How a message names what the kind parameter `parameter` is the kind of: its declaration. */

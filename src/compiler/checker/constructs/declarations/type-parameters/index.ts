@@ -29,7 +29,7 @@ import type {
 import { useSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
-  boundWitnesses,
+  argumentWitnesses,
   givenMembers,
   parameterBounds,
 } from '../../../resolution/conformance/parameter-bounds.ts';
@@ -204,7 +204,7 @@ export class TypeParameters {
     }
     const bounds = parameterBounds(this.#checker, parameter, typeArguments);
     for (const given of givenMembers(this.#checker, declaration, parameter, argument)) {
-      boundWitnesses(given, bounds, rootGoalsAt(site));
+      argumentWitnesses(given, bounds, rootGoalsAt(site));
     }
   }
 }

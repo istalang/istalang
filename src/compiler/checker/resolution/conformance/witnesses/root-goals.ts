@@ -27,7 +27,7 @@ import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import type { RootGoals, StructGoal, TraitGoal } from '../../../contexts/goals.ts';
 import { searchSite, type UseSite } from '../../../contexts/use-site.ts';
 import type { Witness } from '../../../surface/calls/resolved-call.ts';
-import type { Shape } from '../../../types/type/conditions.ts';
+import type { Asking } from '../../../types/traits/conditions/meets/asking.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { type Failure, goalKey } from './witness-outcomes.ts';
 
@@ -51,6 +51,7 @@ export function programRootGoals(checker: CheckerContext, searches: RootGoals): 
   return {
     witnesses: (site, goal) => traits.found(site, goal),
     structMet: (site, goal) => structs.found(site, goal),
+    asking: searches.asking,
   };
 }
 
@@ -59,7 +60,8 @@ export interface ArgumentGoals {
   /** Where the goals are asked, which an unmet member union reports at. */
   readonly site: UseSite;
   readonly witnesses: (type: Type, constraint: TraitBound) => readonly Witness[] | Failure;
-  readonly structMet: (type: Type, shape: Shape) => boolean;
+  /** How the goals' search judges a condition, reporting nothing (`meets`). */
+  readonly asking: Asking;
   /** What a bound with no witness, a member union or struct constraint, fails as when unmet. */
   readonly unmet: () => Failure;
 }
@@ -71,7 +73,7 @@ export function rootGoalsAt(site: UseSite): ArgumentGoals {
     site,
     witnesses: (type, constraint) =>
       rootGoals.witnesses(site, { type, constraint, onValues: false }) ?? 'failed',
-    structMet: (type, shape) => rootGoals.structMet(site, { type, shape }),
+    asking: { checker: site.checker, ...rootGoals.asking(site) },
     unmet: () => 'failed',
   };
 }
