@@ -313,7 +313,8 @@ Each keyword asks one thing and takes a fixed kind of operand, known where it is
   condition narrows by the tests a body already writes (`is none`, `?.`, `??`, a literal pattern),
   each member left keeping its condition: `s.meta?.id` reads `id` under `meta: { id: Int }?`. A
   field every member of a union condition names reads as the union of their members, and a literal
-  test on it narrows to the union members whose entry admits the literal:
+  test on it narrows to the union members whose entry admits the literal; a union type reads and
+  narrows alike (decision 35), so `x.kind == "circle"` narrows an `x: Circle | Rect` to `Circle`:
 
   ```ista
   fn area<S: { kind: "circle", r: Float } | { kind: "rect", w: Float, h: Float }>(s: S) -> Float:
@@ -386,6 +387,7 @@ and `exactly` gives its parameter as both bounds. A trait or shape condition nev
 | `make2()`, `fn make2<T: Status = "draft">() -> Array<T>` | `Array<"draft">`, its default |
 | `get(Item{value: 1})`, `fn get<V, S: { value: V }>(s: S) -> V` | `V = Int`: the entry bounds `V` from below |
 | `get2(Item{value: 1})`, `fn get2<V, S: { value: exactly V }>(s: S) -> V` | `V = Int`: the entry gives `V` as both bounds |
+| `get3(Wrap{value: [1]})`, `fn get3<V, S: { value: Array<V> }>(s: S) -> V` | `V = Int`: the field's type is matched against the entry's as an argument's against a parameter's (decision 36) |
 
 A call that should keep the literal takes one member: `fn tag<S in Status>(s: S) -> Box<S>` gives
 `Box<"draft">`.
@@ -661,7 +663,9 @@ trait `Shape` becomes `Figure`.
   `case struct`, `case {` and `struct {` is the checklist.
 - **§2.2.** `extends`, `within`, `exactly` and `shape` join the contextual words (Rule 1, Rule 2),
   and `or` gains condition syntax; the word count follows.
-- **§4.2.** Precedence: `is` leaves the type operators; `extends`, `within`, `in`, `exactly`, `and`
+- **§4.2.** Using one: a field every member names reads as the union of its types, and a literal
+  test on it narrows the union to the members whose field admits the literal (decision 35); no
+  other field, method or operator of a member applies. Precedence: `is` leaves the type operators; `extends`, `within`, `in`, `exactly`, `and`
   and `or` in a condition are condition syntax (§8.5), and a bare form's `&` and `|` join conditions
   part by part. Type operators' `x.take` on `any(Takes<Int>) & any(Takes<String>)` is restated with
   a getter requirement, and "unless a struct constraint names the field" with a shape entry under
@@ -886,3 +890,8 @@ of reviews and three cold reviews.
     alternative binds the same names, and the body reads what the matching one bound (Rule 7).
 34. **`in` and `exactly` beside `or`** are an error only where a distributed alternative lacks them
     (2026-12-04, amending decisions 14 and 15): `S: in Status and (Named or Tagged)` is valid (Rule 2).
+35. **A field every member names reads on a union type too, and a literal test on it narrows**
+    (2026-12-04, amending §4.2): one mechanism for union conditions and union types, as TypeScript's
+    discriminated unions: `x.kind == "circle"` narrows `x: Circle | Rect` to `Circle` (Rule 3).
+36. **An entry's type is matched against the field's as a parameter's against an argument's**
+    (2026-12-04): `S: { value: Array<V> }` given a field `Array<Int>` infers `V = Int` (Rule 4).
