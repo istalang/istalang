@@ -128,7 +128,8 @@ describe('== between unrelated types', () => {
 describe('== between unrelated types in a chain (§10.2: each link checked as written alone)', () => {
   it.each([
     ['t == 5 == w', []],
-    ['5 == t == 5', []],
+    // The first link narrows `t` to `5` (proposal 22 decision 37), deciding the second.
+    ['5 == t == 5', [decidedCondition.code]],
     ['w == 5 == t', []],
     ['name == "a" == w', [decidedCondition.code]],
     ['w == none == name', [decidedCondition.code, decidedCondition.code]],

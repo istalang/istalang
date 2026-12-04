@@ -39,6 +39,7 @@ describe('the else: a decided last elif suggests', () => {
     ['an is not', '  if s is "draft": pr("D")\n  elif s is not "draft": pr("S")'],
     ['an ==', '  if n != none: pr("D")\n  elif n == none: pr("S")'],
     ['a !=', '  if n == none: pr("D")\n  elif n != none: pr("S")'],
+    ['an == against a literal', '  if s == "draft": pr("D")\n  elif s == "sent": pr("S")'],
     ['a field', '  if b.s is "draft": pr("D")\n  elif b.s is "sent": pr("S")'],
     ['a parenthesized test', '  if b.s is "draft": pr("D")\n  elif (b.s is "sent"): pr("S")'],
     ['a tuple item', '  if t.0 is "draft": pr("D")\n  elif t.0 is "sent": pr("S")'],

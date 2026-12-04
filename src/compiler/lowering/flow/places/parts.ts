@@ -30,7 +30,7 @@ import type { CodeContext, TypedValue } from '../../context.ts';
 import { fittedIn } from '../../functions/fits/index.ts';
 import { constantValue } from '../../tables/constants.ts';
 import { readHeld } from '../../values/members/held-steps.ts';
-import { onEachMember, outOfUnion } from '../../values/members/index.ts';
+import { eachMember, outOfUnion } from '../../values/members/index.ts';
 import { insideOptional } from '../../values/optionals.ts';
 import { readMetField } from '../../values/required-fields.ts';
 import { rebuiltAs } from '../../values/struct-values.ts';
@@ -71,16 +71,8 @@ export function partRead(
       });
       return emitCall(context, { span, callee, arguments: [value.register] }, resultType());
     }
-    case 'behind': {
-      const dst = context.code.borrow(resultType());
-      context.code.emit({
-        kind: 'load',
-        span,
-        dst,
-        place: { root: { kind: 'cell', register: value.register }, path: [] },
-      });
-      return dst;
-    }
+    case 'behind':
+      return readBehind(context, value, writer.typeOf(into), span);
     case 'inside':
       return insideOptional(context, { ...value, to: writer.typeOf(into) }, span);
     case 'given':
@@ -224,6 +216,47 @@ function readAs(
   return result === undefined ? read.register : fittedIn(context, read, result, span);
 }
 
+/**
+ * The value behind the shared struct `handle` is, its cell's; behind a union of them, the one
+ * behind whichever it holds (proposal 22 decision 38).
+ */
+function readBehind(
+  context: CodeContext,
+  handle: TypedValue,
+  result: Type,
+  span: AnchoredSpan,
+): Register {
+  const { register, type } = handle;
+  const laidOut = unfolded(type);
+  if (laidOut.kind === 'union') {
+    const union = { register, type: laidOut };
+    return eachMember(context, union, { result, span }, (member) => {
+      const behind =
+        context.tables.declared.sharedValueOf(member.type) ?? unreachable('A shared struct.');
+      const value = { register: loadBehind(context, member.register, behind, span), type: behind };
+      return fittedIn(context, value, result, span);
+    });
+  }
+  return loadBehind(context, register, result, span);
+}
+
+/** The value in the cell of the handle `register` holds, borrowed as a value of `type`. */
+function loadBehind(
+  context: CodeContext,
+  register: Register,
+  type: Type,
+  span: AnchoredSpan,
+): Register {
+  const dst = context.code.borrow(context.tables.types.reference(type));
+  context.code.emit({
+    kind: 'load',
+    span,
+    dst,
+    place: { root: { kind: 'cell', register }, path: [] },
+  });
+  return dst;
+}
+
 /** The field `name` of the struct `struct` holds, read at its position in the struct's layout. */
 function structFieldRead(
   writer: FlowWriter,
@@ -245,7 +278,7 @@ function structFieldRead(
 
 /**
  * The field `name` every member of the union `value` holds names (proposal 22 decision 35), read
- * in each case of a switch on its tag from the member it is, as a value of `result`.
+ * from the member it is, as a value of `result`.
  */
 function membersFieldRead(
   writer: FlowWriter,
@@ -261,17 +294,10 @@ function membersFieldRead(
   span: AnchoredSpan,
 ): Register {
   const { context } = writer;
-  const { code } = context;
   const into = result ?? unreachable(`A read of '${name}' through a union records its type.`);
-  const dst = code.allocate(context.tables.types.reference(into));
-  onEachMember(context, value, span, {
-    each: (member) => {
-      const struct = { register: outOfUnion(context, value, member, span), type: member };
-      const held = fittedIn(context, structFieldRead(writer, struct, name, span), into, span);
-      code.emit({ kind: 'move', span, dst, src: code.take(held, span) });
-    },
-  });
-  return dst;
+  return eachMember(context, value, { result: into, span }, (struct) =>
+    fittedIn(context, structFieldRead(writer, struct, name, span), into, span),
+  );
 }
 
 /** The field `name` of the struct `type`, at its position in the layout the instantiation made. */

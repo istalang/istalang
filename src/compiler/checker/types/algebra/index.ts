@@ -61,6 +61,19 @@ export function admitsNone(type: Type, rules: AlgebraRules): Answer {
 }
 
 /**
+ * The union of what `answer` gives for each of `items`, as a value of one is a value of one of
+ * theirs (a union's field, the value behind a union of handles); undefined where it gives one none.
+ */
+export function unionOfEach<Item>(
+  items: readonly Item[],
+  answer: (item: Item) => Type | undefined,
+  rules: AlgebraRules,
+): Type | undefined {
+  const answers = items.map(answer);
+  return answers.every((each) => each !== undefined) ? unionOf(answers, rules) : undefined;
+}
+
+/**
  * The union of `members` in its normal form (inclusion.ts `mergedUnionOf`), a recursive type's
  * union flattened into it; never a union of fewer than two members.
  */

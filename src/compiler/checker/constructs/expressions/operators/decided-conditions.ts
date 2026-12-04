@@ -16,8 +16,9 @@
  *   nothing it holds is ruled out.
  * - A condition is read as checking checked it (constructs/narrowing/ `checkedCondition`), so
  *   `x is not P` decides as `not (x is P)`.
- * - `==` and `!=` with a side whose type is `None` test the other for `none`, as `is None` does,
- *   and teach it so where they hold and where they fail (proposal 19, Rule 2).
+ * - `==` and `!=` with a side whose type is a literal's or `None` test the other for that value,
+ *   as `is` and `is not` do, and teach it so where they hold and where they fail (proposal 19,
+ *   Rule 2; proposal 22 decision 37): `k == "a"` reads `k: "a" | "b"` as `"a"`.
  */
 
 import type { Expression } from '../../../../syntax/expressions/index.ts';
@@ -30,10 +31,9 @@ import type { DecidedWording } from '../../../diagnostics/patterns.ts';
 import { differenceOf, meetOf } from '../../../types/algebra/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { keyOwnerOfValue } from '../../../types/traits/fields/struct-keys.ts';
-import { isPrimitive, noneType } from '../../../types/type/primitives.ts';
 import { isWrittenLiteralOrNone } from '../../../types/written/written-literals.ts';
 import { decidedBy } from '../../narrowing/index.ts';
-import { type EqualitySide, equalityOf } from '../../patterns/equality.ts';
+import { type Equality, type EqualitySide, equalityOf } from '../../patterns/equality.ts';
 
 /**
  * Checks that `==` takes `left` and `right`, `comparison`'s sides
@@ -53,7 +53,7 @@ export function checkEquality(
     type: context.locals.settledNow(side.type, comparison),
   });
   const [first, second] = [settled(left), settled(right)];
-  const { taken, decided } = equalityOf(context, first, second);
+  const { taken, decided, tested } = equalityOf(context, first, second);
   for (const [side, other] of [
     [first, second],
     [second, first],
@@ -71,34 +71,36 @@ export function checkEquality(
   const value = decided === undefined ? undefined : decided === (operator === '==');
   // `else:` needs both operands written, so it drops no call.
   const operands = [left.node, right.node].filter((node) => node !== undefined);
-  const proven = noneTestOf(context, comparison, [first, second]);
+  const proven = valueTestOf(context, comparison, tested);
   noteTest(context, comparison, { proven, decided: value }, () =>
     operands.length === 2 ? writesElse(context, comparison, operands) : false,
   );
 }
 
 /**
- * What `comparison`, `==` or `!=` with a side whose type is `None`, proves of the other: holding
- * `none` where it says equal, its other values where it says unequal; undefined for another.
+ * What `comparison`, `==` or `!=` testing a side for one value (`Equality['tested']`), proves of
+ * it: holding that value where it says equal, its other values where it says unequal, as `is`
+ * does; undefined for another.
  */
-function noneTestOf(
+function valueTestOf(
   context: BodyContext,
   comparison: Comparison,
-  [first, second]: readonly [EqualitySide, EqualitySide],
+  tested: Equality['tested'],
 ): NotedTest['proven'] {
-  const [tested, other] = isPrimitive(second.type, 'None') ? [first, second] : [second, first];
-  if (!isPrimitive(other.type, 'None') || tested.node === undefined) {
+  const subject = tested?.side.node;
+  if (tested === undefined || subject === undefined) {
     return undefined;
   }
+  const { side, value } = tested;
   const rules = context.checker.typeRules;
-  const none = meetOf(tested.type, noneType, rules);
-  const present = differenceOf(tested.type, noneType, rules);
+  const held = meetOf(side.type, value, rules);
+  const others = differenceOf(side.type, value, rules);
   const equal = comparison.operator === '==';
   return {
-    subject: tested.node,
+    subject,
     proof: {
-      whenTrue: { known: { type: equal ? none : present } },
-      whenFalse: { type: equal ? present : none },
+      whenTrue: { known: { type: equal ? held : others } },
+      whenFalse: { type: equal ? others : held },
     },
   };
 }

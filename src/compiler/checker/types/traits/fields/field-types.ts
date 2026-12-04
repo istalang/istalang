@@ -6,7 +6,7 @@
  */
 import { compareOrdered } from '../../../../../foundation/language/values/order.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import { meetOfAll, unionOf } from '../../algebra/index.ts';
+import { meetOfAll, unionOf, unionOfEach } from '../../algebra/index.ts';
 import { entryOf, guaranteedBy, isMistaken } from '../../conditions/reading/guarantees.ts';
 import { aliasedAs } from '../../type/alias-uses.ts';
 import { isOpaque, outerLayoutOf } from '../../type/computed-types.ts';
@@ -116,10 +116,8 @@ export function recordRowOfPart(checker: CheckerContext, of: Type): RecordRow | 
       return { fixed: false, type: key };
     }
     if (key.kind === 'union') {
-      const types = key.members.map((member) => at(member)?.type);
-      return types.every((type) => type !== undefined)
-        ? { fixed: false, type: unionOf(types, checker.typeRules) }
-        : undefined;
+      const type = unionOfEach(key.members, (member) => at(member)?.type, checker.typeRules);
+      return type === undefined ? undefined : { fixed: false, type };
     }
     if (keyName(key) !== undefined) {
       return provided(key);
@@ -223,10 +221,8 @@ function rowFieldType(checker: CheckerContext, of: Type, key: Type): Type | unde
 export function sharedFieldOf(checker: CheckerContext, of: Type, key: Type): Type | undefined {
   const laidOut = outerLayoutOf(of);
   if (laidOut.kind === 'union') {
-    const types = laidOut.members.map((member) => checker.typeRules.fieldType(member, key));
-    return types.every((type) => type !== undefined)
-      ? unionOf(types, checker.typeRules)
-      : undefined;
+    const fieldOfMember = (member: Type) => checker.typeRules.fieldType(member, key);
+    return unionOfEach(laidOut.members, fieldOfMember, checker.typeRules);
   }
   return isOpaque(laidOut) &&
     keyName(key) !== undefined &&
