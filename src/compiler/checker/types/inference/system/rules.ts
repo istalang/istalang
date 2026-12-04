@@ -16,7 +16,7 @@ import type { LiteralType, OpenKey, Type } from '../../type/index.ts';
 import { baseOf } from '../../type/literals.ts';
 import { anonymousStructTaking, takesAnonymousStruct } from '../anonymous-struct-expectations.ts';
 import { expectedMatch, type Matching } from '../matching.ts';
-import type { BoundRole } from '../variable-bounds.ts';
+import { type BoundRole, isAdvice, strengthOf } from '../variable-bounds.ts';
 import type { VariableBinding } from './bounding/binding.ts';
 import type { BoundRules } from './bounding/bounds.ts';
 import { equalTypes } from './relating/equal.ts';
@@ -127,8 +127,12 @@ export function boundRulesOf(ops: SystemOperations): BoundRules {
 /**
  * The match relating two of a variable's bounds makes, as their `role` says
  * (system/bounding/bounds.ts `relatingOf`): the expected type's where either advises, else one made
- * by the construct whose match made the bound above.
+ * by the construct whose match made the bound above, at the strength of the weaker.
  */
-function relatingMatch({ advice, by }: BoundRole): Matching {
-  return advice ? expectedMatch : { kind: 'argument', by, written: undefined };
+function relatingMatch(role: BoundRole): Matching {
+  if (isAdvice(role)) {
+    return expectedMatch;
+  }
+  const kind = strengthOf(role) === 'condition' ? 'related' : 'argument';
+  return { kind, by: role.by, written: undefined };
 }

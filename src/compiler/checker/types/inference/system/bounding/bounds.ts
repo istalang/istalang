@@ -40,15 +40,19 @@ import type { OpenKey, Type } from '../../../type/index.ts';
 import type { QualifierOrder } from '../../../type/mark-orders.ts';
 import {
   asLower,
+  atLeast,
   type Bound,
   type BoundRole,
+  type BoundSource,
   type BoundUse,
+  handedAcross,
   isAdvice,
   isAnonymousStruct,
   type LowerBound,
   noBounds,
   type Related,
-  requirementsOf,
+  strengthOf,
+  strengths,
   type VariableBounds,
 } from '../../variable-bounds.ts';
 
@@ -97,6 +101,8 @@ export class BoundStore {
   /** For each variable, those it is bounded below by (`relate`), and those it bounds above. */
   readonly #below = new Map<OpenKey, readonly OpenKey[]>();
   readonly #above = new Map<OpenKey, readonly OpenKey[]>();
+  /** For each variable, those a condition relates it to, below or above (`relate`). */
+  readonly #byCondition = new Map<OpenKey, readonly OpenKey[]>();
   /** What each variable that refuses some bounds may stand under (`admit`). */
   readonly #admitting = new Map<OpenKey, Admits>();
   /** How to undo each change, newest last. */
@@ -118,6 +124,7 @@ export class BoundStore {
     copyInto(other.#bounds, this.#bounds);
     copyInto(other.#below, this.#below);
     copyInto(other.#above, this.#above);
+    copyInto(other.#byCondition, this.#byCondition);
     copyInto(other.#admitting, this.#admitting);
     this.#revision += 1;
   }
@@ -140,7 +147,11 @@ export class BoundStore {
 
   /** The variables `parameter` is related to (`relate`): those below it, and those above it. */
   relatedOf(parameter: OpenKey): Related {
-    return { below: this.#below.get(parameter) ?? [], above: this.#above.get(parameter) ?? [] };
+    return {
+      below: this.#below.get(parameter) ?? [],
+      above: this.#above.get(parameter) ?? [],
+      byCondition: this.#byCondition.get(parameter) ?? [],
+    };
   }
 
   /** The store's state as a key: a new one after every change (`logged`), rollbacks included. */
@@ -164,24 +175,46 @@ export class BoundStore {
   /**
    * Bounds `upper` below by `lower`, both variables: each lower bound of `lower`, now and later,
    * is one of `upper` too, and each upper bound of `upper` one of `lower`, so an expected type
-   * reaches a variable through another; false when their requirements disagree, which advice
-   * never makes them.
+   * reaches a variable through another; false when their requirements disagree. A relation a
+   * condition makes (`source` `related`, proposal 22 Rule 4) hands bounds on as `related`, which never
+   * refuse, as advice never does.
    */
-  relate(lower: OpenKey, upper: OpenKey): boolean {
+  relate(lower: OpenKey, upper: OpenKey, source: BoundSource = 'match'): boolean {
     if (lower === upper || (this.#above.get(lower) ?? []).includes(upper)) {
       return true;
     }
     this.#put(this.#above, lower, [...(this.#above.get(lower) ?? []), upper]);
     this.#put(this.#below, upper, [...(this.#below.get(upper) ?? []), lower]);
+    if (source === 'related') {
+      this.#put(this.#byCondition, lower, [...(this.#byCondition.get(lower) ?? []), upper]);
+      this.#put(this.#byCondition, upper, [...(this.#byCondition.get(upper) ?? []), lower]);
+    }
     const below = this.of(lower);
     const above = this.of(upper);
     return (
       [...joining(below.lower), ...(below.equal === undefined ? [] : [asLower(below.equal)])].every(
-        (bound) => this.add(upper, { role: 'lower', bound }) || isAdvice(bound),
+        (bound) => this.#hand(lower, upper, { role: 'lower', bound }),
       ) &&
-      [...above.upper, ...(above.equal === undefined ? [] : [above.equal])].every(
-        (bound) => this.add(lower, { role: 'upper', bound }) || isAdvice(bound),
+      [...above.upper, ...(above.equal === undefined ? [] : [above.equal])].every((bound) =>
+        this.#hand(lower, upper, { role: 'upper', bound }),
       )
+    );
+  }
+
+  /**
+   * Hands `use` across the relation of `lower` below `upper`, to `upper` for a lower bound and to
+   * `lower` otherwise, as a condition's relation hands it where one made it (`relate`): false
+   * where it disagrees with requirements there, which a bound weaker than one never makes it.
+   */
+  #hand(lower: OpenKey, upper: OpenKey, use: BoundUse): boolean {
+    const from = this.relatedOf(lower);
+    const handed: BoundUse =
+      use.role === 'lower'
+        ? { role: 'lower', bound: handedAcross(use.bound, upper, from) }
+        : { role: use.role, bound: handedAcross(use.bound, upper, from) };
+    return (
+      this.add(use.role === 'lower' ? upper : lower, handed) ||
+      strengthOf(handed.bound) !== 'requirement'
     );
   }
 
@@ -198,7 +231,7 @@ export class BoundStore {
   ): void {
     const mine = this.of(variable);
     const theirs = into.of(variable);
-    const related = this.relatedOf(variable).above;
+    const { above: related, byCondition } = this.relatedOf(variable);
     if (mine === theirs && related === into.relatedOf(variable).above) {
       return;
     }
@@ -218,7 +251,7 @@ export class BoundStore {
     }
     for (const above of related) {
       if (held.has(above)) {
-        into.relate(variable, above);
+        into.relate(variable, above, byCondition.includes(above) ? 'related' : 'match');
       }
     }
   }
@@ -255,7 +288,7 @@ export class BoundStore {
     if (
       role !== 'lower' &&
       !(this.#below.get(parameter) ?? []).every((neighbor) =>
-        this.add(neighbor, { role: 'upper', bound }),
+        this.#hand(neighbor, parameter, { role: 'upper', bound }),
       )
     ) {
       return false;
@@ -265,7 +298,7 @@ export class BoundStore {
     }
     const lower = role === 'lower' ? bound : asLower(bound);
     return (this.#above.get(parameter) ?? []).every((upper) =>
-      this.add(upper, { role: 'lower', bound: lower }),
+      this.#hand(parameter, upper, { role: 'lower', bound: lower }),
     );
   }
 
@@ -284,7 +317,7 @@ export class BoundStore {
   /** Whether two bounds are the same: of one type and one role. */
   #isSame(first: Bound, second: Bound): boolean {
     return (
-      first.advice === second.advice &&
+      first.source === second.source &&
       first.by === second.by &&
       sameNumberSource(first.numeric, second.numeric) &&
       this.#rules.same(first.type, second.type)
@@ -363,7 +396,7 @@ export class BoundStore {
     }
     return this.#deeper(parameter, [first.type, second.type], () =>
       equate(first.type, second.type, {
-        advice: isAdvice(first) || isAdvice(second),
+        source: weakerOf(first, second),
         by: undefined,
       }),
     );
@@ -426,7 +459,7 @@ function joining(lower: readonly LowerBound[]): readonly LowerBound[] {
  * it is given.
  */
 function relatingOf(below: Bound, above: Bound): BoundRole {
-  return { advice: isAdvice(below) || isAdvice(above), by: above.by };
+  return { source: weakerOf(below, above), by: above.by };
 }
 
 /** Copies each of `from`'s entries into `to`. */
@@ -441,7 +474,13 @@ function copyInto<Value>(from: ReadonlyMap<OpenKey, Value>, to: Map<OpenKey, Val
  * the requirements alone for a requirement, which advice never refuses.
  */
 function checkedAgainst(bounds: VariableBounds, bound: Bound): VariableBounds {
-  return isAdvice(bound) ? bounds : requirementsOf(bounds);
+  return atLeast(bounds, strengthOf(bound));
+}
+
+/** What gave two bounds a relation of them stands on: advice where either is (`relatingOf`). */
+function weakerOf(first: BoundRole, second: BoundRole): BoundSource {
+  const isWeaker = strengths.indexOf(strengthOf(second)) < strengths.indexOf(strengthOf(first));
+  return isWeaker ? second.source : first.source;
 }
 
 /** Whether `type` holds `parameter` inside it, being more than `parameter` alone. */

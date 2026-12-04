@@ -8,10 +8,10 @@ import { describe, expect, it } from 'vitest';
 import { sameNormalForm } from '../../../identity/identity.ts';
 import type { Type } from '../../../type/index.ts';
 import { intType, stringType } from '../../../type/primitives.ts';
-import type { BoundUse } from '../../variable-bounds.ts';
+import { type BoundRole, type BoundUse, strengthOf } from '../../variable-bounds.ts';
 import { store, variable } from './bounds.test-kit.ts';
 
-const argument = (type: Type) => ({ type, advice: false, by: undefined }) as const;
+const argument = (type: Type) => ({ type, source: 'match', by: undefined }) as const;
 
 const lowerBound = (type: Type, isApart = false): BoundUse => ({
   role: 'lower',
@@ -25,7 +25,10 @@ describe('two related variables', () => {
     const [lower, upper, bounds] = [variable('T'), variable('U'), store()];
     expect(bounds.add(lower, lowerBound(intType))).toBe(true);
     expect(
-      bounds.add(upper, { role: 'upper', bound: { type: intType, advice: true, by: undefined } }),
+      bounds.add(upper, {
+        role: 'upper',
+        bound: { type: intType, source: 'expected', by: undefined },
+      }),
     ).toBe(true);
     expect(bounds.relate(lower, upper)).toBe(true);
     expect(types(bounds.of(upper).lower)).toEqual([intType]);
@@ -36,7 +39,10 @@ describe('two related variables', () => {
     const [lower, upper, bounds] = [variable('T'), variable('U'), store()];
     expect(bounds.relate(lower, upper)).toBe(true);
     expect(
-      bounds.add(upper, { role: 'upper', bound: { type: intType, advice: false, by: undefined } }),
+      bounds.add(upper, {
+        role: 'upper',
+        bound: { type: intType, source: 'match', by: undefined },
+      }),
     ).toBe(true);
     expect(types(bounds.of(lower).upper)).toEqual([intType]);
     const mark = bounds.mark();
@@ -62,7 +68,10 @@ describe('two related variables', () => {
     bounds.relate(lower, upper);
     bounds.rollback(mark);
     expect(
-      bounds.add(upper, { role: 'upper', bound: { type: intType, advice: false, by: undefined } }),
+      bounds.add(upper, {
+        role: 'upper',
+        bound: { type: intType, source: 'match', by: undefined },
+      }),
     ).toBe(true);
     expect(bounds.of(lower).upper).toEqual([]);
   });
@@ -122,5 +131,22 @@ describe('the store as a key', () => {
     bounds.relatedOf(parameter);
     bounds.rollback(bounds.mark());
     expect(bounds.revision).toBe(before);
+  });
+});
+
+describe('a relation a condition makes', () => {
+  it('hands bounds on at condition strength, and what they relate stays at it', () => {
+    const [lower, upper] = [variable('T'), variable('U')];
+    const relating: BoundRole[] = [];
+    const bounds = store({
+      isOpen: () => true,
+      constrain: (_found, _expected, role) => relating.push(role) > 0,
+    });
+    expect(bounds.relate(lower, upper, 'related')).toBe(true);
+    expect(bounds.add(upper, { role: 'upper', bound: argument(intType) })).toBe(true);
+    expect(bounds.add(lower, lowerBound(stringType))).toBe(true);
+    expect(bounds.of(upper).lower.map(strengthOf)).toEqual(['condition']);
+    expect(relating.map(strengthOf)).toContain('condition');
+    expect(relating.map(strengthOf)).not.toContain('requirement');
   });
 });

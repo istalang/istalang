@@ -15,6 +15,7 @@ import type { OpenKey, Type } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
 import { anonymousStructExpected, takesAnonymousStruct } from './anonymous-struct-expectations.ts';
 import { aggregateGuides, constructionVariable } from './settling/aggregate-agreement.ts';
+import { conditionBoundsOf, discounted, withConditions } from './settling/condition-bounds.ts';
 import type { SettlingView } from './settling/settle.ts';
 import {
   type Bound,
@@ -240,15 +241,27 @@ function siblingType(variable: OpenKey, reading: SystemReading): Type | undefine
 }
 
 /**
+ * `variable`'s bounds as settling reads them: what matching found, with what its call's conditions
+ * give (settling/condition-bounds.ts).
+ */
+function settlingBoundsOf(variable: OpenKey, reading: SystemReading): VariableBounds {
+  const call = reading.callOf(variable);
+  const found = reading.boundsOf(variable);
+  return call === undefined
+    ? found
+    : withConditions(found, conditionBoundsOf(call, variable, reading.fitting));
+}
+
+/**
  * What settling reads of a system (settling/settle.ts), `atTop` its variables at the top of the
- * result.
+ * result, each variable's bounds as settling reads them (`settlingBoundsOf`).
  */
 export function settlingViewOf(reading: SystemReading, atTop: ReadonlySet<OpenKey>): SettlingView {
   const { fitting } = reading;
   return {
     rules: fitting,
     tentative: (type) => tentativeIn(type, reading),
-    boundsOf: reading.boundsOf,
+    boundsOf: (parameter) => settlingBoundsOf(parameter, reading),
     isAtTop: (parameter) => atTop.has(parameter),
     callOf: reading.callOf,
     fits: (producer, expected) => matchConversion(producer, expected, fitting) !== undefined,
@@ -263,8 +276,9 @@ export function settlingViewOf(reading: SystemReading, atTop: ReadonlySet<OpenKe
 
 /**
  * The variables `type` mentions that nothing bounds, gives, relates or noted in the system
- * `reading` reads: what a local's initializer leaves to the local's uses (proposal 21, Rule 3), as
- * `[]`'s item type or `holder()`'s mark.
+ * `reading` reads, a call's conditions included but for a variable's own bound alone: what a
+ * local's initializer leaves to the local's uses (proposal 21, Rule 3), as `[]`'s item type or
+ * `holder()`'s mark.
  */
 export function unboundVariablesIn(type: Type, reading: SystemReading): ReadonlySet<OpenKey> {
   return new Set(
@@ -273,7 +287,7 @@ export function unboundVariablesIn(type: Type, reading: SystemReading): Readonly
         reading.isVariable(variable) &&
         reading.givenOf(variable) === undefined &&
         reading.fallbackOf(variable) === undefined &&
-        !hasBounds(reading.boundsOf(variable)) &&
+        !hasBounds(discounted(settlingBoundsOf(variable, reading))) &&
         !isRelated(reading.relatedOf(variable)),
     ),
   );

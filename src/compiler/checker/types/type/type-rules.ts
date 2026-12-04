@@ -83,6 +83,11 @@ export interface TypeRules {
    */
   readonly knownBoundsOf: (type: Type) => Condition;
   /**
+   * What `type` is known to meet, its shapes included (`knownBoundsOf` to the whole condition):
+   * read only once every condition is resolved, as settling a call reads its parameters' entries.
+   */
+  readonly knownOf: (type: Type) => Condition;
+  /**
    * What a type parameter, or a call's variable inferring one, standing for a mark or a sendability
    * qualifies functions by (../properties/qualifiers.ts): the order its bounds agree and join by;
    * undefined for any other.

@@ -16,10 +16,15 @@
  * 6. else nothing: the error type where it met one, a mistake reported already, `Never` where only
  *    it met one, and otherwise it can't be inferred.
  *
- * The expected type only advises: where its bounds leave a parameter no type by 1–4, the parameter
- * is settled without them, and the call's value is judged against the expected type as any value
- * is. A parameter whose bounds mention another still to be found is settled after it, its bounds
- * read with what is settled; those mentioning each other are settled in the order declared.
+ * Bounds hold by their strength (../variable-bounds.ts `strengths`): where a parameter's bounds
+ * leave it no type by 1–4, the weakest are set aside in turn, the expected type's advice, then
+ * those its call's conditions give (condition-bounds.ts), so the call's value is judged against the
+ * expected type, and the call against its conditions, as any is. A parameter's own condition
+ * counts only beside another bound (`discounted`), so a call giving nothing still asks for its type
+ * arguments. A parameter settled on an open type that fails one of its conditions settles on that
+ * type's bound instead, where it takes it (bound-fallback.ts). A parameter whose bounds mention
+ * another still to be found is settled after it, its bounds read with what is settled; those
+ * mentioning each other are settled in the order declared.
  */
 
 import type { TypedProducer } from '../../fitting/producer.ts';
@@ -31,17 +36,22 @@ import type { QualifierParameter } from '../../type/mark-orders.ts';
 import { errorType } from '../../type/primitives.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import {
+  asLower,
+  atLeast,
   type Bound,
+  fixedBound,
   fromConsumer,
   isAdvice,
   isAnonymousStruct,
   type LowerBound,
   type Related,
-  requirementsOf,
+  strengths,
   type VariableBounds,
 } from '../variable-bounds.ts';
 import type { CallVariables } from '../variables.ts';
 import { aggregateGuides } from './aggregate-agreement.ts';
+import { boundFallback } from './bound-fallback.ts';
+import { discounted } from './condition-bounds.ts';
 import { nextToSettle } from './settle-order.ts';
 import { closedBounds, withRelatives } from './settled-bounds.ts';
 
@@ -151,10 +161,12 @@ export function settleOne(
 ): Type | undefined {
   const guide = settling.numericGuide;
   const view = viewFor(parameter, general);
-  const related = withRelatives(closedBounds(parameter, settled, view), view.relatedOf(parameter), {
-    settled,
-    callOf: view.callOf,
-  });
+  const related = discounted(
+    withRelatives(closedBounds(parameter, settled, view), view.relatedOf(parameter), {
+      settled,
+      callOf: view.callOf,
+    }),
+  );
   // Items apart (../variable-bounds.ts) settle on what takes them where something does, judged
   // there after.
   const isTaken = related.equal !== undefined || related.upper.length > 0;
@@ -175,9 +187,15 @@ export function settleOne(
     (least === undefined
       ? upperChoice(of, view)
       : leastAllowed(of, least, view, (type) => settling.admits(parameter, type)));
+  let decided: Type | undefined;
+  for (const strength of strengths) {
+    decided ??= decide(atLeast(bounds, strength));
+  }
+  const required = atLeast(bounds, 'requirement');
+  const admitted = (type: Type) =>
+    settling.admits(parameter, type) && agreesWith(type, required, view);
   return (
-    decide(bounds) ??
-    decide(requirementsOf(bounds)) ??
+    (decided === undefined ? undefined : boundFallback(decided, admitted, view.rules)) ??
     settledBelow(parameter, bounds, view, settled) ??
     settling.defaultOf(parameter, settled) ??
     view.fallbackOf(parameter)
@@ -196,13 +214,7 @@ function settledBelow(
   settled: Substitution,
 ): Type | undefined {
   const below = view.relatedOf(parameter).below.flatMap((key) => settled.get(key) ?? []);
-  const lower = below.map((type) => ({
-    type,
-    fresh: false,
-    isAnonymousStruct: false,
-    advice: false,
-    by: undefined,
-  }));
+  const lower = below.map((type) => asLower(fixedBound(type, undefined)));
   const joined = lower.length === 0 ? undefined : view.join(parameter, lower, bounds.upper);
   return joined !== undefined &&
     bounds.lower.every((bound) => view.fits(bound, joined)) &&

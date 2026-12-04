@@ -20,12 +20,20 @@ import type { OpenKey, Type } from '../../../type/index.ts';
 import { openKeyType } from '../../../type/index.ts';
 import { baseOf } from '../../../type/literals.ts';
 import { isPrimitive } from '../../../type/primitives.ts';
-import type { Matching } from '../../matching.ts';
+import type { Matching, MatchKind } from '../../matching.ts';
 import { fillingOf, loweredTypes, sameMember } from '../../settling/fillings.ts';
-import type { Bound, BoundUse, LowerBound } from '../../variable-bounds.ts';
+import type { Bound, BoundSource, BoundUse, LowerBound } from '../../variable-bounds.ts';
 import type { CallVariables } from '../../variables.ts';
 import type { BoundStore } from './bounds.ts';
 import type { MatchNotes } from './notes.ts';
+
+/** What gave a bound a match of each kind makes (`BoundSource`). */
+const sourceOfMatch = {
+  argument: 'match',
+  receiver: 'match',
+  expected: 'expected',
+  related: 'related',
+} as const satisfies Record<MatchKind, BoundSource>;
 
 /** What bounding a system's variables reads and writes of it. */
 interface BindingTarget {
@@ -156,7 +164,12 @@ export class VariableBinding {
   /** A bound of `type` from the match being made: advice for the expected type's, made by its construct. */
   #bound(type: Type): Bound {
     const { kind, by, site } = this.#target.match();
-    return { type, advice: kind === 'expected', by, site: kind === 'expected' ? undefined : site };
+    return {
+      type,
+      source: sourceOfMatch[kind],
+      by,
+      site: kind === 'expected' ? undefined : site,
+    };
   }
 
   #add(variable: OpenKey, use: BoundUse): boolean {

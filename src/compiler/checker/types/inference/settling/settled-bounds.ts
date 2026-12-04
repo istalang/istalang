@@ -7,7 +7,13 @@
 import { noSubstitution, type Substitution, substitute } from '../../parts/substitution.ts';
 import { type OpenKey, standingParameter } from '../../type/index.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
-import type { Bound, Related, VariableBounds } from '../variable-bounds.ts';
+import {
+  asLower,
+  type Bound,
+  handedAcross,
+  type Related,
+  type VariableBounds,
+} from '../variable-bounds.ts';
 import type { CallVariables } from '../variables.ts';
 import { writtenJoinOf } from './fillings.ts';
 
@@ -53,27 +59,26 @@ export function closedBounds(
  * `bounds` with what the parameters related to it settled to, so one bounded only by another, as a
  * call's parameter type passed where a joined call's is (design.md §4), settles from it: a related
  * parameter below gives a lower bound, one above an upper bound, made by its own call, so one of
- * another call's is what consumes it.
+ * another call's is what consumes it; one a condition relates gives it as `related`, as the bound
+ * store hands bounds across that relation.
  */
 export function withRelatives(
   bounds: VariableBounds,
-  { below, above }: Related,
+  related: Related,
   { settled, callOf }: Pick<BoundsReading, 'callOf'> & { readonly settled: Substitution },
 ): VariableBounds {
+  const { below, above } = related;
   // One that couldn't be settled hands nothing on: the error type would silence what disagrees.
   const settledOf = (keys: readonly OpenKey[]) =>
-    keys.flatMap((key) => {
+    keys.flatMap((key): readonly Bound[] => {
       const type = settled.get(key);
       return type === undefined || type.kind === 'error'
         ? []
-        : [{ type, advice: false, by: callOf(key) }];
+        : [handedAcross({ type, source: 'match', by: callOf(key) }, key, related)];
     });
   return {
     ...bounds,
-    lower: [
-      ...bounds.lower,
-      ...settledOf(below).map((bound) => ({ ...bound, fresh: false, isAnonymousStruct: false })),
-    ],
+    lower: [...bounds.lower, ...settledOf(below).map(asLower)],
     upper: [...bounds.upper, ...settledOf(above)],
   };
 }
