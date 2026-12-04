@@ -344,6 +344,18 @@ Seams, after (as built by 2a; §7):
   `reading/guarantees.ts`. A literal's refinement retry belongs to the reducer, so `exactly` has one
   meaning. `mayBecomeUnion` stays for types; `admitsUnion` is its condition part. Variables per
   alternative are due by phase 5's `or` cases (Q186, Q181).
+- **2c: trait record.** Types in `types/type/trait-record.ts`, readers in `types/traits/trait-record.ts`
+  (`requirementsOf`, `witnessedRequirements`, `positionOf`, `getterNamed`, `getterResultFor`), memoized
+  behind `CheckerContext.traitRecordOf`. The record holds only `requirements` in one order (functions,
+  getters, associated types); functions and associated types carry their `declaration`, getters `result`
+  and `declaration`. Not yet: `name`/`key`/`home`/`parameters`, `signature`/`condition` on
+  requirements, `traitOf`; `requiredFunctions` still feeds the record. Phase 4 adds them and makes
+  `requiredFunctions` a filter of the record.
+- **2c: witnesses.** `Witness = call | field`; `Witnesses` holds `Witness[]` per bound, positioned by
+  `witnessedRequirements`. "Stored field, else getter" is decided once (`getterRequirementWitness`);
+  lowering reads `MetField.witness`. `Never` meets each getter by a `field` witness. Exception: a type
+  parameter taken as meeting its bounds (`conform`'s `throughRequirements`) lists functions only, since
+  it is never instantiated.
 - **Binder modules.** Requirement binders are stamped with their module in the binder, so a condition
   keys by `TypeBinder` alone.
 
