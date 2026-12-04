@@ -177,9 +177,9 @@ describe('an associated type bounded to members', () => {
     ).toEqual([unknownMark.code]);
   });
 
-  it('is no union listing itself', () => {
+  it('is no union listing itself, a bound needing itself', () => {
     expect(
       codesOf('trait Bad:', '  type Mode in Self.Mode | "live"', 'fn f<B: Bad>(x: B.Mode): ()'),
-    ).toEqual([memberOfMemberParameter.code]);
+    ).toEqual([checkerDiagnostics.boundCycle.code]);
   });
 });
