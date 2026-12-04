@@ -35,8 +35,7 @@ cold merge review of the branch against main.
   behaviour" verdict arrives before anything builds on it.
 - **Running a phase.** Each phase is a fork in its own worktree, branched from the integration head. It
   rebases and fast-forwards the integration branch itself. Checker diagnostic codes: phase 2
-  5800–5809, phase 4 5810–5829, phase 5 5830–5869, phase 6 5870–5899; parser codes are assigned when
-  phase 5 forks.
+  5800–5809, phase 4 5810–5829, phase 5 5830–5869, phase 6 5870–5899; parser codes: phase 5 2400–2419.
 - **Examiners**, when a phase is finished: a cold `reviewer` for every phase, and a cold `qa` for phases
   4–7. Phases 1–3 skip qa: they keep behaviour, and the whole suite (golden, corpus, spec examples,
   sweeps) is their check. Their reviewer diffs the re-baselined expectations against the condition order
