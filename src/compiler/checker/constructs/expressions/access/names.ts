@@ -20,11 +20,7 @@ import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { checkCallKind } from '../../../resolution/applying/call-kinds.ts';
-import {
-  guaranteedBy,
-  holdingTypeOf,
-  unionStoodFor,
-} from '../../../types/conditions/reading/guarantees.ts';
+import { openTypeBoundOf, unionStoodFor } from '../../../types/conditions/reading/open-bounds.ts';
 import type { Admits } from '../../../types/fitting/expected.ts';
 import { expectedNominal } from '../../../types/fitting/expected.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -226,7 +222,7 @@ function memberParameterValue(context: BodyContext, entity: Entity): Type | unde
 function notValueDiagnostic(context: BodyContext, node: Identifier, entity: Entity | undefined) {
   const union =
     entity !== undefined && namesTypeParameter(entity)
-      ? holdingTypeOf(guaranteedBy(context.checker.conditionOf(entity.declaration)))
+      ? openTypeBoundOf(context.inPass(parameterType(entity.declaration)), context.checker.fitting)
       : undefined;
   return union !== undefined && membersOf(union).every(isLiteralLike)
     ? checkerDiagnostics.withinAsValue(node.span, node.text, typeText(union))

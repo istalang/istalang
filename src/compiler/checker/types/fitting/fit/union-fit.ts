@@ -1,7 +1,7 @@
 /** A union chooses its own member first, then probes alternatives in isolation. Existing
  * unions carry their selected members into the new representation without reinterpreting them. */
 import { isBelow } from '../../algebra/questions.ts';
-import { unionStoodFor } from '../../conditions/reading/guarantees.ts';
+import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { hasMember, literalsBase } from '../../identity/identity.ts';
 import { partitionMembers } from '../../parts/union-partition.ts';
 import { budgetReadingOf, mustHold } from '../../type/answers.ts';

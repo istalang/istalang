@@ -24,7 +24,7 @@
  */
 
 import { differenceOf, optionalOf } from '../algebra/index.ts';
-import { unionStoodFor } from '../conditions/reading/guarantees.ts';
+import { unionStoodFor } from '../conditions/reading/open-bounds.ts';
 import { literalsBase, optionalInner, sameNormalForm } from '../identity/identity.ts';
 import { argumentVariances, childVariances, type FormVariance } from '../type/form-variance.ts';
 import { plainSend } from '../type/functions/function-qualifiers.ts';

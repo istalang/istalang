@@ -16,7 +16,7 @@
 
 import type { Invalid } from '../../../syntax/tree/node.ts';
 import { anyOf } from '../algebra/index.ts';
-import { unionStoodFor } from '../conditions/reading/guarantees.ts';
+import { unionStoodFor } from '../conditions/reading/open-bounds.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { aliasedAs, mappedAsWritten } from '../type/alias-uses.ts';
 import type { ComputedType, MappedParts, RecursiveType } from '../type/computed-types.ts';
