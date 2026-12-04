@@ -350,8 +350,8 @@ it, it wins. Still to come:
 - **4f (P22 decision 30 as amended again 2026-12-04):** the owner's parameter alone is exact (the
   receiver, else the first parameter declared `Self` or by a trait parameter defaulting to it); every other
   slot declared `Self`, or by a trait parameter defaulting to it, follows §6.4 like any parameter
-  (`fn op_add(self: P, other: P?)` meets `Addable`; `fn describe(self: Int | String)` makes neither
-  member meet a trait). `&` stays exact, a place. Two witnesses neither closer stay 5101. Phase 7:
+  (`fn op_add(self: P, other: P?)` meets `Addable`; `fn describe<T>(self: T?)` makes `T?` meet a trait, never
+  `T`). `&` stays exact, a place. Two witnesses neither closer stay 5101. Phase 7:
   §8.2's "only the receiver widens so … `same(self: Int?, other: Int?)` meets no `same` for None"
   is false now (`other` follows §6.4).
 - **Phase 6, decided 2026-12-04 (P22 decisions 33, 34):** an `infer` name in several `or`
