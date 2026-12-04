@@ -901,5 +901,6 @@ of reviews and three cold reviews.
 38. **A shared struct's field every member names reads with `->` on a union,** as decision 35's
     `.` does (2026-12-04): `x->id` on `x: SharedA | SharedB` both holding `id` (Rule 3). A literal
     test through `->` narrows nothing, since another holder may write the field between the test
-    and the next read; a local copy narrows. `->` reads through a bound as `.` does:
-    `s->id` under `S: SharedAcc` or `S: SharedAcc | SharedDev`.
+    and the next read; a type test on the handle narrows (`x is SharedA`). `->` reads through a bound
+    as `.` does: `s->id` under `S: SharedAcc` or `S: SharedAcc | SharedDev`, and writes through a
+    bound narrowed to one shared struct, as under `S: SharedAcc`; under a union bound it reads only.
