@@ -53,26 +53,6 @@ export type Judged =
   | (NoAnswer & { readonly shortfall: Shortfall })
   | (NotYet & { readonly shortfall?: Shortfall | undefined });
 
-/** `answer`, lacking `shortfall` when it doesn't hold. */
-export function judgedAs(answer: Answer, shortfall: () => Shortfall): Judged {
-  return answer.kind === 'yes' ? answer : { ...answer, shortfall: shortfall() };
-}
-
-/** Whether every part `asks` asks holds: the first no, else the first not yet, else yes. */
-export function everyJudged(asks: readonly (() => Judged)[]): Judged {
-  let open: Judged | undefined;
-  for (const ask of asks) {
-    const judged = ask();
-    if (judged.kind === 'no') {
-      return judged;
-    }
-    if (judged.kind === 'notYet' && open === undefined) {
-      open = judged;
-    }
-  }
-  return open ?? yesAnswer;
-}
-
 /** What `attempt` gives, what it bound undone unless it holds: a failed try binds nothing. */
 export function tried<Outcome extends Answer>(matching: Matching, attempt: () => Outcome): Outcome {
   return attemptedOn(matching, attempt, (outcome) => mustHold(outcome, 'fails'));
