@@ -15,6 +15,7 @@ import type {
   Iteration,
   IterationForm,
 } from '../../surface/body/checked-iteration.ts';
+import type { TestRoutes } from '../../surface/body/decisions.ts';
 import type { Propagation } from '../../surface/body/propagation.ts';
 import type { Binding } from '../../surface/calls/call-bindings.ts';
 import type { FunctionNaming, ImplicitRole, ResolvedSite } from '../../surface/calls/call-sites.ts';
@@ -55,6 +56,21 @@ export interface DecisionRecord {
    * The value `node`, a comparison, `is` or condition, was decided to always have; else undefined.
    */
   readonly decidedAt: (node: Expression) => boolean | undefined;
+  /**
+   * Records the types `node`, a test or the body of the case testing them, learns of what it tests
+   * where it holds and where it fails (surface/body/decisions.ts).
+   */
+  readonly test: (node: Expression | Block, routes: TestRoutes) => void;
+  /**
+   * Records that `node` learns what `tested`, checked as it, does: the same, or swapped where
+   * `negated` (`not`).
+   */
+  readonly testAs: (node: Expression, tested: Expression, negated: boolean) => void;
+  /**
+   * Records that `node`, `and` (`all`) or `or` of `sides` checked as conditions, holds learning what
+   * each side does where it holds (`and`), or fails learning what each does where it fails (`or`).
+   */
+  readonly testJoined: (node: Expression, sides: readonly Expression[], all: boolean) => void;
 }
 
 /** Calls the language makes where none is written (resolution/applying/implicit.ts). */

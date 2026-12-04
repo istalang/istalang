@@ -51,6 +51,7 @@ import type {
   ValuePath,
   Variants,
 } from '../../contexts/narrowing-facts.ts';
+import { decidedByRoutes } from '../../surface/body/decisions.ts';
 import type { CoreExpression } from '../../surface/body/sugars.ts';
 import type { AlgebraRules } from '../../types/algebra/algebra-rules.ts';
 import { meetOf } from '../../types/algebra/index.ts';
@@ -368,7 +369,7 @@ type LoopExits = Readonly<Record<'break' | 'continue', Facts[]>>;
  * false where only its failing does; undefined where both may, or neither, its route never running.
  */
 export function decidedBy({ whenTrue, whenFalse }: Outcomes): boolean | undefined {
-  return whenTrue.reachable === whenFalse.reachable ? undefined : whenTrue.reachable;
+  return decidedByRoutes(whenTrue.reachable, whenFalse.reachable);
 }
 
 /**
