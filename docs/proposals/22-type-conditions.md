@@ -277,7 +277,7 @@ Each keyword asks one thing and takes a fixed kind of operand, known where it is
   compiler reads it one way: a trait's `x: T` reads as a field, and `ista fmt` writes the getter
   (Rule 1); `infer K: Int` inside an entry chains colons (`{ id: infer K: Int }`), and `ista fmt`
   writes the keyword after `infer V` for every relation. An operand of the wrong kind for its
-  keyword (`T extends Status`, `within { … }`) is an error: no form means the same. `ista fmt` decides by the
+  keyword (`T extends Status`) is an error: no form means the same. `ista fmt` decides by the
   declarations names resolve to (Implementation notes); where a name doesn't resolve, it keeps the
   form written.
 - **Why the keywords.** One word for both relations would leave the reader to guess which a name
