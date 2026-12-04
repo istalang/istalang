@@ -306,7 +306,13 @@ it, it wins. Still to come:
   name, key, module and parameters are identity readers, since the record resolves getter types that
   may name the trait again. `TraitBound.trait` is the identity, `Trait`; `Self` is keyed by it. A type
   parameter taken as meeting its bounds lists function witnesses only.
-- **4c:** `Trait = TraitDeclaration | ConvertedTrait` (memoized by shape key, its own `Self` key),
+- **4c as built:** getter requirements (`fn get x(self: Self) -> U`, `x: T` the same requirement; written
+  twice is 5810); every requirement result met by inclusion (`isWithin`), lowering converting a
+  witness's result through `emitFunctionCallInto` (`calls/fitted-calls.ts`); a value of a decidedly
+  uninhabited type fits anywhere unconverted. Open: Q200; async results (pending the human).
+- **4d:** a trait getter with a body or a `self` other than `Self` is refused as a function requirement
+  is.
+- **4d:** `Trait = TraitDeclaration | ConvertedTrait` (memoized by shape key, its own `Self` key),
   `traitOf` with its refusals, `any(X)` over a struct type (shapes once 5a lands), getters, results by
   inclusion converted in lowering, the persisted key; check the `anyField` entry identity omitting
   `result`.
