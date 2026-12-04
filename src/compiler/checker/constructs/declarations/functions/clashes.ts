@@ -13,7 +13,8 @@
  * tell them apart (§6.3). Otherwise each function's type parameters are its own, as at a call, so
  * `f<T>(x: T)` clashes with `f<T>(x: T?)` (a call giving an `Int?`), and `f<T>(a: T, b: Int)` with
  * `f<T>(a: Int, b: T)` (one giving two `Int`s), while `f<T>(x: T & Int)` and `f<U>(x: U)` coexist,
- * the first more specific as declared.
+ * the first more specific as declared. A type parameter tried stands for a type every `within` bound
+ * on it holds, so `f<T: Int>` and `f<T: String>` coexist (proposal 22, Rule 3).
  *
  * The calls tried, for every number of arguments both take by position, counting defaults left out
  * and a rest's items (resolution/choosing/binding/binding.ts), and where both take a trailing

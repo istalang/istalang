@@ -31,6 +31,18 @@ const cases: readonly ChoiceCase[] = [
     chosen: 'String',
   },
   {
+    rule: 'specificity follows the implication of `within` bounds (P22 Rule 3, Overloads)',
+    overloads: ['fn f<T: Int>(a: T) -> String: "narrow"', 'fn f<T: Int?>(a: T) -> Bool: true'],
+    call: 'f(1)',
+    chosen: 'String',
+  },
+  {
+    rule: '`within` bounds whose meet is `Never` choose by the argument (P22 Rule 3, Overloads)',
+    overloads: ['fn f<T: Int>(a: T) -> String: "int"', 'fn f<T: String>(a: T) -> Bool: true'],
+    call: 'f("a")',
+    chosen: 'Bool',
+  },
+  {
     rule: 'a function taking a union is chosen for a value only it takes',
     overloads: ['fn f(a: Int) -> String: "narrow"', 'fn f(a: Int?) -> Bool: true'],
     call: 'f(none)',

@@ -32,9 +32,10 @@ export interface UseSite {
    */
   readonly toHost: boolean;
   /**
-   * The type parameters taken here as meeting every trait and struct constraint asked of them, in
-   * every search asked here: a clash check's trial call's (constructs/declarations/functions/
-   * clashes.ts). A member union is judged as declared: inference fills one only so.
+   * The type parameters taken here as meeting every trait and shape asked of them, and every
+   * `within` bound sharing a type with their own, in every search asked here: a clash check's trial
+   * call's (constructs/declarations/functions/clashes.ts). A member union is judged as declared:
+   * inference fills one only so.
    */
   readonly meetingEveryBound?: readonly TypeBinder[] | undefined;
   /**

@@ -23,7 +23,7 @@ import type { Shortfall } from '../type/conditions/shortfalls.ts';
 import { membersOf, type TraitBound, type Type } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { rowEntries } from './entry-rows.ts';
-import { entryOf, isMistaken } from './reading/guarantees.ts';
+import { entryOf, guaranteedBy, holdingTypeOf, isMistaken } from './reading/guarantees.ts';
 
 /** What implication asks beyond the record: its asker's judgment. */
 export interface Implying {
@@ -94,9 +94,22 @@ function surelyImplies(
   return mustHold(rules.traitImplies(given, trait), 'fails');
 }
 
-/** Whether every value of `type` is a value of `within`. */
+/**
+ * Whether every value of `type` is a value of `within`: by the algebra, else through what `type`'s
+ * own bounds hold it within, so a `T: Int` is within `Int?` (§8.1).
+ */
 export function isWithin(type: Type | undefined, within: Type, rules: TypeRules): boolean {
-  return type !== undefined && sameNormalForm(meetOf(type, within, rules), type);
+  if (type === undefined) {
+    return false;
+  }
+  if (sameNormalForm(meetOf(type, within, rules), type)) {
+    return true;
+  }
+  const holding =
+    type.kind === 'parameter' || type.kind === 'associated'
+      ? holdingTypeOf(guaranteedBy(rules.knownBoundsOf(type)))
+      : undefined;
+  return holding !== undefined && isWithin(holding, within, rules);
 }
 
 /** Whether one member of `given` is always one member of `asked`: each of its members is one. */

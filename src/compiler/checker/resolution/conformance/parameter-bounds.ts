@@ -30,8 +30,11 @@ import { type Failure, isFailure } from '../../contexts/goals.ts';
 import { meetingEveryBoundAt, searchSite } from '../../contexts/use-site.ts';
 import type { Witness } from '../../surface/calls/resolved-call.ts';
 import { substituteCondition } from '../../types/conditions/condition/index.ts';
+import { meetOf } from '../../types/algebra/index.ts';
+import { isEmpty } from '../../types/algebra/questions.ts';
 import {
   guaranteedBy,
+  holdingTypeOf,
   memberUnionOf,
   typesNamedBy,
 } from '../../types/conditions/reading/guarantees.ts';
@@ -42,6 +45,7 @@ import { constraintOn, type Substitution } from '../../types/parts/substitution.
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { conditionText } from '../../types/text/condition-text.ts';
 import { requirementType } from '../../types/traits/constraints/index.ts';
+import { budgetReadingOf, mustHold } from '../../types/type/answers.ts';
 import type { Condition } from '../../types/type/conditions/conditions.ts';
 import { membersOf, type OpenKey, type TraitBound, type Type } from '../../types/type/index.ts';
 import { isTrait, type Trait } from '../../types/type/traits/trait.ts';
@@ -86,6 +90,9 @@ export function argumentWitnesses(
 ): readonly (readonly Witness[])[] | Failure {
   const { site } = goals;
   if (meetingEveryBoundAt(site, argument) !== undefined) {
+    if (!sharesSomeType(site.checker, argument, condition)) {
+      return 'failed';
+    }
     // Taken as meeting every bound, it has the witnesses its traits' requirements give.
     const witnesses: (readonly Witness[])[] = [];
     for (const trait of guaranteedBy(condition).traits) {
@@ -122,6 +129,24 @@ export function argumentWitnesses(
       return 'failed';
     }
   }
+}
+
+/**
+ * Whether some type besides `Never` is within both what `parameter`'s own bounds hold and some
+ * alternative of `condition`: a type parameter taken as meeting every bound stands for one type
+ * both take, so `T: Int` never stands for a `U: String` (§6.3).
+ */
+function sharesSomeType(checker: CheckerContext, parameter: Type, condition: Condition): boolean {
+  const rules = checker.fitting;
+  const own = holdingTypeOf(guaranteedBy(rules.knownBoundsOf(parameter)));
+  return condition.alternatives.some((alternative) => {
+    const asked = holdingTypeOf(alternative);
+    return (
+      own === undefined ||
+      asked === undefined ||
+      !mustHold(isEmpty(meetOf(own, asked, rules), rules), budgetReadingOf(rules))
+    );
+  });
 }
 
 /**
