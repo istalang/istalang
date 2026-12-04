@@ -76,6 +76,21 @@ export function parseCondition(
   return { kind: 'Condition', span: parser.spanFrom(from), alternatives };
 }
 
+/**
+ * A condition where a type stands, a nested position's or a keyword's: its one bare operand's own
+ * type, so `Array<Int>` keeps its node, else a condition's node, where it may stand the checker's.
+ */
+export function parseConditionType(parser: Parser): TypeNode {
+  const condition = parseCondition(parser);
+  const [[only, ...terms] = [], ...alternatives] = condition.alternatives;
+  return only?.kind === 'ConditionPart' &&
+    only.relation === undefined &&
+    terms.length === 0 &&
+    alternatives.length === 0
+    ? only.operand
+    : { kind: 'ConditionType', span: condition.span, condition };
+}
+
 /** Terms joined by `and`, or by the removed `is`, reported (`eatRemovedIs`). */
 function parseConjunction(parser: Parser, bareOperand: BareOperand): ConditionTerm[] {
   const terms = [parseTerm(parser, bareOperand)];
