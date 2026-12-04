@@ -613,7 +613,7 @@ A type pattern (§11.3) tests membership, as `within` does for types: `x is Stri
 ## What changes in power
 
 - **New:** named and inline shapes; struct types and shapes given where a trait is expected
-  (`any(Point)`), getter results met by inclusion; type bounds (`within`) on associated types; trait and member conditions on `infer` and on member parameters; whole-subject
+  (`any(Point)`), witnesses fitting as function values (§6.4); type bounds (`within`) on associated types; trait and member conditions on `infer` and on member parameters; whole-subject
   trait, shape and inclusion tests in a type `match`, conditions in every pattern position, `infer`
   through a trait's arguments, and exact tests; `_` as an unnamed type in conditions
   (`T: Cell<_>`); shape entries accepting narrower field types; narrowing union conditions in a
