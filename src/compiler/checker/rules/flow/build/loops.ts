@@ -2,7 +2,8 @@
  * Loops (§8.4, §11.1), the way every iterating construct runs:
  *
  * - Over an iterable, through the cursor its `iterate` gives: the top calls the cursor and tests
- *   its step for `Next`, going on with the item it holds, or leaving past the loop on `Done`. A
+ *   its step for `Next`, going on with the item it holds, or leaving past the loop on `Done`; an
+ *   instantiation leaving its items no value (`Array<Never>`) goes past it alone. A
  *   spread a literal copies whole runs no loop (expressions/literals.ts).
  * - Over a struct's fields: the subject once, then the top goes past the loop or to a pass of
  *   those `passesOf` gives, each read as checking checked that pass, with the header's key and value
@@ -60,7 +61,7 @@ export function itemLoop(
     } as const;
     builder.emit({ ...call, site: node });
     const test = variantTest(builder, step, stepVariants.next);
-    const [next, done] = builder.branch(test) as [BlockId, BlockId];
+    const [next, done] = builder.decidedBranch(test, builder.body.decisionOf(node)?.value);
     return {
       exit: done,
       passes: () => {

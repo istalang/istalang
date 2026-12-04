@@ -122,6 +122,9 @@ export function iteratedItem(
   }
   if (item !== undefined) {
     context.iterations.record(node, { kind: 'cursor', item });
+    // Its test for a next item holds learning an item, which an instantiation by `Never` leaves
+    // none of: then the loop's body runs on no path (surface/body/decisions.ts).
+    context.decisions.test(node, { holding: [item], failing: [] });
   }
   return item;
 }

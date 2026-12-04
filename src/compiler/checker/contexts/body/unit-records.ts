@@ -15,7 +15,7 @@ import type {
   Iteration,
   IterationForm,
 } from '../../surface/body/checked-iteration.ts';
-import type { TestRoutes } from '../../surface/body/decisions.ts';
+import type { DecidedNode, TestRoutes } from '../../surface/body/decisions.ts';
 import type { Propagation } from '../../surface/body/propagation.ts';
 import type { Binding } from '../../surface/calls/call-bindings.ts';
 import type { FunctionNaming, ImplicitRole, ResolvedSite } from '../../surface/calls/call-sites.ts';
@@ -60,7 +60,7 @@ export interface DecisionRecord {
    * Records the types `node`, a test or the body of the case testing them, learns of what it tests
    * where it holds and where it fails (surface/body/decisions.ts).
    */
-  readonly test: (node: Expression | Block, routes: TestRoutes) => void;
+  readonly test: (node: DecidedNode, routes: TestRoutes) => void;
   /**
    * Records that `node` learns what `tested`, checked as it, does: the same, or swapped where
    * `negated` (`not`).
