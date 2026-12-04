@@ -3,15 +3,16 @@
  * the value checking fixed, where it fixed one, and the types a test leaves what it tests (and the
  * parts it tested) on the route where it holds and on the one where it fails.
  *
- * - The value is checking's, by its types and by what narrowing knew, and the flow reads it alone;
- *   a condition composing tests (`and`, `or`) has only it.
+ * - The value is checking's, by its types and by what narrowing knew, and the flow reads it alone.
  * - The types are what an instantiation reads concrete (wiring/body/facts/instantiation.ts), so a
  *   test its instantiation decides, as `s is Account` with `S = Device`, is decided there by the
- *   rule narrowing decides one by: a route on which what is learned holds no value (`Never`) never
- *   runs (constructs/narrowing/facts.ts `assume`), and a test running on one route alone is
- *   decided (`decidedByRoutes`; wiring/body/facts/instantiated-decisions.ts). The flow then reaches no part of the dead route, so nothing of it
- *   is lowered. As checked, the types decide nothing more: checking decided by them already, and
- *   what settling a local makes of them later (a case left nothing) runs as checked.
+ *   rule narrowing decides one by: a route on which what is learned holds no value (an empty type,
+ *   Rule 1: `Never`, or a tuple or struct with a part of none) never runs, and a test running on
+ *   one route alone is decided (`decidedByRoutes`; wiring/body/facts/instantiated-decisions.ts).
+ *   `not`, `and` and `or` compose their sides' routes. The flow then reaches no part of a dead
+ *   route, so nothing of it is lowered. As checked, the types decide nothing more: checking
+ *   decided by them already, and what settling a local makes of them later (a case left nothing)
+ *   runs as checked.
  */
 
 import type { Expression } from '../../../syntax/expressions/index.ts';

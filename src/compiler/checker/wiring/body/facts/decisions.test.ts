@@ -161,9 +161,25 @@ describe('a route an instantiation makes dead', () => {
     expect(await gives('`${total<Never>([])}`', `${structs}\n${total}`)).toBe('0');
   });
 
-  it('writes no body of a function an instantiation leaves a parameter of no value', async () => {
-    const wrap = 'fn wrap<T>(t: T) -> Int:\n  fn first(x: (Int, Int) & T) -> Int: x.0\n  0';
+  it.each([
+    ['of `Never`', 'fn first(x: (Int, Int) & T) -> Int: x.0'],
+    ['a tuple with a part of none', 'fn first(p: ((Int, Int) & T, Int)) -> Int: p.0.0'],
+    ['a struct with a field of none', 'fn first(b: Box<(Int, Int) & T>) -> Int: b.v.0'],
+  ])('writes no body of a function an instantiation leaves a parameter %s', async (_, local) => {
+    const wrap = `struct Box<V> { v: V }\nfn wrap<T>(t: T) -> Int:\n  ${local}\n  0`;
     expect(await gives('`${wrap<String>("s")}`', wrap)).toBe('0');
+  });
+
+  it.each([
+    ['of `Never`', '(Int, Int) & T', 'p.0'],
+    ['a tuple with a part of none', '((Int, Int) & T, Int)', 'p.0.0'],
+  ])('stops past a call an instantiation makes give a value %s', async (_, given, read) => {
+    const make = `fn make<T>(t: T) -> ${given}: panic("made")`;
+    const use = `fn use<T>(t: T) -> Int:\n  const p = make(t)\n  ${read}`;
+    expect(await gives('`${use("s")}`', `${make}\n${use}`)).toMatchObject({
+      kind: 'panicked',
+      message: 'made',
+    });
   });
 
   it('runs, reading nothing of what it narrows', async () => {

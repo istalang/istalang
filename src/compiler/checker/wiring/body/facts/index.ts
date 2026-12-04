@@ -304,7 +304,9 @@ const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
       (node) =>
         units.decisions.decisionOf(node, pass),
     instantiated: (decisionOf, by) =>
-      readThrough(decisionOf, (decision) => instantiatedDecision(decision, by.concrete)),
+      readThrough(decisionOf, (decision) =>
+        instantiatedDecision(decision, { concrete: by.concrete, rules: by.checker.typeRules }),
+      ),
   },
   stopsAt: {
     at:
