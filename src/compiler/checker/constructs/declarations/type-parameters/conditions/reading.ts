@@ -10,8 +10,8 @@
  *   type it writes. Elsewhere, a struct type's entry, it is the type itself, `exactly`.
  * - A group's `or` distributes over the `and` holding it, as the constructor's normal form does.
  * - Each alternative finds the variables its site says it writes, and binds only those (Q186).
- * - `in` and `exactly` take no `or` dividing them (decision 34), and a condition no type with values meets is reported, once,
- *   where it is resolved whole.
+ * - `in` and `exactly` take no `or` some distributed alternative lacks them by (decision 34), and
+ *   a condition no type with values meets is reported, once, where it is resolved whole.
  * - In a shape's entry each trait's `Self` is its own, as `any` takes it, since each field is its
  *   own type; one `[_]` entry at most, and no mapped one, the others reported here.
  * - A shape declaration's entries name its `Self` for the struct type meeting it (Rule 1): a named
@@ -29,9 +29,9 @@ import {
   type ConditionNode,
   type ConditionPartNode,
   type ConditionTerm,
-  dividedPartsOf,
   type FieldsNode,
   fieldsKindOf,
+  partsOf,
 } from '../../../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../../../syntax/types/index.ts';
 import { namedTypeText, unparenthesizedType } from '../../../../../syntax/types/readings.ts';
@@ -56,6 +56,7 @@ import type {
   Shape,
 } from '../../../../types/type/conditions/conditions.ts';
 import { parameterType, type Type } from '../../../../types/type/index.ts';
+import { errorType } from '../../../../types/type/primitives.ts';
 import type { Trait } from '../../../../types/type/traits/trait.ts';
 import { namedPathOf } from '../../../../types/written/names/named-paths.ts';
 import {
@@ -64,6 +65,7 @@ import {
   operandKindOf,
 } from '../../../../types/written/names/operand-kinds.ts';
 import { typeArgumentsFor } from '../../../../types/written/type-arguments.ts';
+import { type ResolvedParts, refuseDividedOneTypes } from './divided-parts.ts';
 import { isUninhabited } from './emptiness.ts';
 import { structShapeOf } from './struct-shapes.ts';
 
@@ -86,6 +88,13 @@ export interface Reading {
   readonly reportsEmpty: boolean;
 }
 
+/**
+ * What a part reported as a mistake reads as: within the error type, which carries it, as a written
+ * type naming nothing is the error type; so what reads the condition knows it is one, and reports
+ * nothing more of it.
+ */
+const mistaken: readonly ConditionPart[] = [{ kind: 'within', type: errorType }];
+
 /** No variables: what every site but a type `match`'s case finds. */
 export const noVariables: Reading['variablesOf'] = () => [];
 
@@ -100,8 +109,11 @@ export function resolveCondition(reading: Reading, node: ConditionNode | undefin
   }
   const { checker, module } = reading;
   const rules = checker.typeRules;
-  refuseOneTypeAlternatives(reading, node);
-  const condition = alternativesOf(reading, node);
+  const parts: ResolvedParts = new Map(
+    partsOf(node).map((part) => [part, resolvePart(reading, part)]),
+  );
+  const condition = alternativesOf(reading, node, parts);
+  refuseDividedOneTypes(checker, module, parts, condition);
   if (reading.stage === 'whole' && reading.reportsEmpty && isUninhabited(condition, rules)) {
     checker.report(module, checkerDiagnostics.uninhabitedCondition(node.span));
   }
@@ -109,13 +121,13 @@ export function resolveCondition(reading: Reading, node: ConditionNode | undefin
 }
 
 /** `node`'s alternatives, each its terms joined, a group's distributed by the constructor. */
-function alternativesOf(reading: Reading, node: ConditionNode): Condition {
+function alternativesOf(reading: Reading, node: ConditionNode, parts: ResolvedParts): Condition {
   const rules = reading.checker.typeRules;
   return eitherOf(
     node.alternatives.map((terms) =>
       conditionOf(
         [
-          ...terms.flatMap((term) => resolveTerm(reading, term)),
+          ...terms.flatMap((term) => resolveTerm(reading, term, parts)),
           ...reading.variablesOf(terms.filter((term) => term.kind === 'ConditionPart')),
         ],
         rules,
@@ -125,24 +137,14 @@ function alternativesOf(reading: Reading, node: ConditionNode): Condition {
   );
 }
 
-function resolveTerm(reading: Reading, term: ConditionTerm): readonly ConditionPart[] {
+function resolveTerm(
+  reading: Reading,
+  term: ConditionTerm,
+  parts: ResolvedParts,
+): readonly ConditionPart[] {
   return term.kind === 'ConditionGroup'
-    ? [{ kind: 'condition', condition: alternativesOf(reading, term.condition) }]
-    : resolvePart(reading, term);
-}
-
-/**
- * Reports `in` and `exactly` where an `or` divides them, each standing for one type (Rule 2):
- * distributed, some alternative would lack it, and the union condition admit several types.
- */
-function refuseOneTypeAlternatives(reading: Reading, node: ConditionNode): void {
-  const oneType = dividedPartsOf(node).find(
-    (part) => part.relation === 'in' || part.relation === 'exactly',
-  );
-  if (oneType?.relation !== undefined) {
-    const diagnostic = checkerDiagnostics.alternativeOfOneType(oneType.span, oneType.relation);
-    reading.checker.report(reading.module, diagnostic);
-  }
+    ? [{ kind: 'condition', condition: alternativesOf(reading, term.condition, parts) }]
+    : (parts.get(term) ?? unreachable(`condition part read before ${term.kind}`));
 }
 
 function resolvePart(reading: Reading, part: ConditionPartNode): readonly ConditionPart[] {
@@ -154,7 +156,7 @@ function resolvePart(reading: Reading, part: ConditionPartNode): readonly Condit
     case 'exactly':
       return takesType(reading, part.relation, part.operand)
         ? [{ kind: part.relation, type: resolve(part.operand) }]
-        : [];
+        : mistaken;
     case 'extends':
       return [{ kind: 'condition', condition: extendsCondition(reading, part.operand, written) }];
     default:
@@ -264,7 +266,7 @@ function extendsPart(
       return reading.stage === 'whole' ? structShapePart(reading, node, site) : [];
     default:
       // A name naming nothing was reported where it is written.
-      return [];
+      return mistaken;
   }
 }
 
@@ -277,7 +279,7 @@ function structShapePart(
   const { checker, module } = reading;
   const type = reading.resolve(node);
   if (type.kind === 'error') {
-    return [];
+    return mistaken;
   }
   const shape = structShapeOf(checker, module, type);
   if (typeof shape === 'object') {
@@ -290,7 +292,7 @@ function structShapePart(
       ? checkerDiagnostics.fieldsOfHandle(node.span, keyword, text)
       : checkerDiagnostics.notExtendable(node.span, keyword, text, inUnion),
   );
-  return [];
+  return mistaken;
 }
 
 /** Whether `operand` of `within` or `exactly` is a type, as each takes; reported where it isn't. */
@@ -318,7 +320,7 @@ function traitBound(reading: Reading, operand: TypeNode): readonly ConditionPart
     selfOf: reading.selfOf,
     argumentType: resolve,
   });
-  return bound === undefined ? [] : [{ kind: 'trait', bound }];
+  return bound === undefined ? mistaken : [{ kind: 'trait', bound }];
 }
 
 /** `conditions` joined by `and`. */
