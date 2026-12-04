@@ -75,6 +75,15 @@ export function unparenthesizedPattern(node: Pattern): Pattern {
   return node.kind === 'ParenthesizedPattern' ? unparenthesizedPattern(node.pattern) : node;
 }
 
+/** Whether `node` matches literals only: a literal (`none`, `true` included), or `|` of them. */
+export function matchesLiteralsOnly(node: Pattern): boolean {
+  const inner = unparenthesizedPattern(node);
+  return (
+    inner.kind === 'LiteralPattern' ||
+    (inner.kind === 'OrPattern' && inner.alternatives.every(matchesLiteralsOnly))
+  );
+}
+
 /**
  * The names a declaration's or loop's target binds, in source order. There, unlike in a `match`
  * case, a bare name always binds whatever its case; a qualified one refers, so it binds nothing.

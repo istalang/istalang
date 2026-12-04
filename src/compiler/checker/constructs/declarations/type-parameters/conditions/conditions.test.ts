@@ -300,6 +300,16 @@ describe('`within` and `in` mistaken for each other (Rule 6)', () => {
     expect(codesOf(head, `  match ${subject}:`, ...cases)).toEqual([withinMatched.code]);
   });
 
+  it('takes an entry declared `in` as one member, its literal cases exhaustive', () => {
+    const cases = ['  match t.s:', '    case "draft": 1', '    case "sent": 2'];
+    expect(codesOf('fn d<T: { s: in Status }>(t: T) -> Int:', ...cases)).toEqual([]);
+  });
+
+  it('suggests nothing for type cases covering the bound', () => {
+    const cases = ['  match s:', '    case Int: 1', '    case None: 0'];
+    expect(codesOf('fn d<S: Int?>(s: S) -> Int:', ...cases)).not.toContain(withinMatched.code);
+  });
+
   it('leaves a `within` parameter’s literal `match` ending with `case _`, or missing a member, as it was', () => {
     const head = ['fn d<S: Status>(s: S) -> Int:', '  match s:', '    case "draft": 1'];
     expect(codesOf(...head, '    case _: 2')).toEqual([]);

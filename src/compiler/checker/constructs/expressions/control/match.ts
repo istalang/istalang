@@ -8,9 +8,9 @@
  *   (constructs/patterns/exhaustiveness/exhaustiveness.ts). A comparison other than `==` against a
  *   literal or variant acts as a guard there (§11.3). A case no value can reach, given the cases
  *   before it, is warned of.
- * - Cases that cover what an open subject is `within` but leave the subject uncovered report 5880,
- *   suggesting it be declared `in` (proposal 22, Rule 6): cases over each member are written for
- *   a subject that is one member, which only `in` declares.
+ * - Literal cases that cover what an open subject is `within` but leave the subject uncovered
+ *   report 5880, suggesting it be declared `in` (proposal 22, Rule 6): cases over each member are
+ *   written for a subject that is one member, which only `in` declares.
  * - A case whose pattern its subject's type can't hold, as a field loop's value or key in another
  *   field's pass (§11.2), never matches (`cantMatch`, §11.3): it is warned of, and its guard and body
  *   are neither checked nor lowered.
@@ -25,6 +25,7 @@
 import type { Is, Match } from '../../../../syntax/expressions/control/match.ts';
 import { casesOf } from '../../../../syntax/expressions/control/match.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
+import { matchesLiteralsOnly } from '../../../../syntax/patterns/readings.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { Evidence, Facts, Variants } from '../../../contexts/narrowing-facts.ts';
@@ -237,7 +238,7 @@ function reportCoverage(
   const { missing, unreachable, ruledOut } = analyzedCases(checker, subject, cases, possible);
   if (missing.length > 0 && !refused) {
     const { span } = node.subject;
-    const union = boundCovered(context, subject, cases);
+    const union = literalsCoverBound(context, node, subject, cases);
     context.report(
       union === undefined
         ? checkerDiagnostics.nonExhaustiveMatch(
@@ -263,17 +264,21 @@ function reportCoverage(
 }
 
 /**
- * The type an open `subject` is within, where `cases` cover it: cases covering a `within` bound,
- * literals or not, are exhaustive only were the subject declared `in` it (Rule 6); else undefined.
+ * The type an open `subject` is within, where `node`'s cases are literals covering it: literal
+ * cases covering a `within` bound are exhaustive only were the subject declared `in` it (Rule 6);
+ * else undefined.
  */
-function boundCovered(
+function literalsCoverBound(
   context: BodyContext,
+  node: Match,
   subject: Type,
   cases: readonly CoveringCase[],
 ): Type | undefined {
   const { checker } = context;
   const union = openTypeBoundOf(subject, checker.typeRules);
-  return union !== undefined && analyzedCases(checker, union, cases).missing.length === 0
+  return union !== undefined &&
+    casesOf(node).every(({ pattern }) => matchesLiteralsOnly(pattern)) &&
+    analyzedCases(checker, union, cases).missing.length === 0
     ? union
     : undefined;
 }
