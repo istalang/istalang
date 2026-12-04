@@ -9,7 +9,7 @@
 import { disposeFunction } from '../../../../../foundation/language/well-known/implicit-calls.ts';
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import { guaranteedBy } from '../../conditions/reading/guarantees.ts';
+import { guaranteedBy, holdingTypeOf } from '../../conditions/reading/guarantees.ts';
 import type { Type } from '../../type/index.ts';
 import { askGuaranteed, type Guaranteed } from '../../type/value-guarantees.ts';
 import { knownOf } from '../conditions/known.ts';
@@ -17,15 +17,16 @@ import { requiredFunctionsOf } from '../trait-record.ts';
 
 /**
  * Whether a type known by its constraints is disposable: its traits require a `dispose`, as
- * `Disposable` does, or it is within a disposable type, each value of it being one (proposal 22).
+ * `Disposable` does, or it is exactly or within a disposable type, each value of it being one (proposal 22).
  */
 const requiresDispose = (checker: CheckerContext, type: Type): boolean => {
-  const { traits, within } = guaranteedBy(knownOf(checker, type));
+  const guaranteed = guaranteedBy(knownOf(checker, type));
+  const holding = holdingTypeOf(guaranteed);
   return (
-    traits.some(({ trait }) =>
+    guaranteed.traits.some(({ trait }) =>
       requiredFunctionsOf(checker, trait).some(({ name }) => name.text === disposeFunction),
     ) ||
-    (within !== undefined && isDisposable(checker, within))
+    (holding !== undefined && isDisposable(checker, holding))
   );
 };
 
