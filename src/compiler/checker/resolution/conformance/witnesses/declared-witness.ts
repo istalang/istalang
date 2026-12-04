@@ -2,10 +2,11 @@
  * Finding the function declared to meet a trait's requirement for a type (§8.2): chosen among the
  * witness candidates (choosing/candidates.ts) as a function value fitting the required function
  * type is (proposal 22, Rule 1; §6.4), the closest of several, by the required parameter types:
- * each fitting contravariantly but those of the type itself, taken exactly, since a type meets a
- * trait only with its own functions, so a function taking the type only once wrapped into an
- * optional is one for the optional (`selfSlotsOf`). Its result is judged once it is instantiated
- * (../conformance.ts). A member
+ * each fitting contravariantly but the one saying whose function it is, the receiver or else the
+ * first of the type itself (`ownerSlotOf`), and a `&`, a place (§7.3), taken exactly: a type meets
+ * a trait only with its own functions, so `fn op_add(left: Money?, right: Money?)` is the
+ * optional's, and `Never`, which any parameter takes, meets `Addable` with none of `Int`'s. Its
+ * result is judged once it is instantiated (../conformance.ts). A member
  * with no function of its own meets the trait through one declared for a union naming no type
  * parameter that holds it, its receiver passed as the union's (`coveredUnion`): coherence asks one
  * witness per type, so two such tying are refused at their declarations
@@ -205,8 +206,8 @@ export function chooseFieldGetter(
 /**
  * `chooseWitness` among `candidates`, as a witness is chosen wherever they come from: only those
  * whose kind may meet the requirement's (`meetsRequirementKind`), each parameter fitting
- * contravariantly but a `&`, a rest and one of the type itself (`selfSlotsOf`), taken exactly. One
- * generic over its mark is judged once its instantiation is chosen (../conformance.ts).
+ * contravariantly but a `&` and the owner's (`ownerSlotOf`), taken exactly. One generic over its
+ * mark is judged once its instantiation is chosen (../conformance.ts).
  */
 export function chooseWitnessAmong(
   checker: CheckerContext,
@@ -218,10 +219,10 @@ export function chooseWitnessAmong(
     const kind = candidateSignature(checker, candidate).kind();
     return isMarkVariable(checker, kind) || meetsRequirementKind(checker, required, kind, type);
   });
-  const ofSelf = selfSlotsOf(checker, required);
+  const owner = ownerSlotOf(checker, required);
   const callArguments = required.parameters.map((slot, index): CallArgument => {
     const { type: each, reference, isReceiver } = slot;
-    const exact = slot.reference || slot.rest !== undefined || ofSelf[index] === true;
+    const exact = reference || index === owner;
     return {
       type: exact && !reference && each.kind === 'literal' ? baseOf(each) : each,
       passing: reference ? 'reference' : 'value',
@@ -232,23 +233,24 @@ export function chooseWitnessAmong(
 }
 
 /**
- * Which of `required`'s parameters are declared as the type meeting the trait, before its mapping:
- * `Self`, or a trait parameter defaulting to it (`Addable<T = Self>`), whatever type an
- * instantiation gives another. A witness takes those exactly, since they say whose function it is
- * and a type meets a trait only with its own functions (§8.2); a getter, which no function
- * declares, takes its receiver alone, `Self`.
+ * Which of `required`'s parameters says whose function a witness is: the receiver, or else the
+ * first declared as the type meeting the trait before its mapping, `Self` or a trait parameter
+ * defaulting to it (`Addable<T = Self>`); none where no parameter is either. A getter, which no
+ * function declares, has its receiver.
  */
-function selfSlotsOf(checker: CheckerContext, required: RequiredSignature): readonly boolean[] {
+function ownerSlotOf(checker: CheckerContext, required: RequiredSignature): number | undefined {
   if (required.declaration === undefined) {
-    return required.parameters.map(() => true);
+    return 0;
   }
-  return signatureOf(checker, required.declaration).parameters.map(({ type }) => {
-    if (type.kind !== 'parameter') {
-      return false;
-    }
-    const key = type.declaration;
-    return isTrait(key) || (key.kind === 'TypeBinder' && selfDefaultOf(checker, key) !== undefined);
-  });
+  const index = signatureOf(checker, required.declaration).parameters.findIndex(
+    ({ type, isReceiver }) =>
+      isReceiver ||
+      (type.kind === 'parameter' &&
+        (isTrait(type.declaration) ||
+          (type.declaration.kind === 'TypeBinder' &&
+            selfDefaultOf(checker, type.declaration) !== undefined))),
+  );
+  return index === -1 ? undefined : index;
 }
 
 /**
