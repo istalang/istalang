@@ -310,8 +310,6 @@ it, it wins. Still to come:
   twice is 5810); every requirement result met by inclusion (`isWithin`), lowering converting a
   witness's result through `emitFunctionCallInto` (`calls/fitted-calls.ts`); a value of a decidedly
   uninhabited type fits anywhere unconverted. Open: Q200; async results (pending the human).
-- **4d:** a trait getter with a body or a `self` other than `Self` is refused as a function requirement
-  is.
 - **4d as built:** `Trait = TraitDeclaration | ConvertedTrait`, one converted trait per field
   (`any({ x: Int, y: Int })` is `any({ x }<Int> & { y }<Int>)`, persisted key `any{{ x }<Int>&{ y }<Int>}`),
   so `anyOf` normalization, variance and `meets` apply unchanged and printing merges them back;
