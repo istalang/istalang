@@ -34,7 +34,7 @@ function passing(given: string, needed: string): readonly number[] {
   );
 }
 
-const refused = [checkerDiagnostics.unmetStructConstraint.code];
+const refused = [checkerDiagnostics.unmetCondition.code];
 
 describe('a struct constraint implied by another', () => {
   it('checks each extra field occurrence while recovering a declaration with duplicate names', () => {
@@ -47,7 +47,7 @@ describe('a struct constraint implied by another', () => {
     });
     const errors = diagnosedAt(p, 'main.ista').diagnostics;
     expect(
-      errors.find((error) => error.code === checkerDiagnostics.unmetStructConstraint.code)?.message,
+      errors.find((error) => error.code === checkerDiagnostics.unmetCondition.code)?.message,
     ).toContain("Field 'x: String'");
   });
 

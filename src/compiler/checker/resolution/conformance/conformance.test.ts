@@ -21,7 +21,7 @@ import { intType, stringType } from '../../types/type/primitives.ts';
 import { callWithTypes } from '../applying/silent-choice.ts';
 import { formNodeLibrary } from './conformance.test-kit.ts';
 
-const { endlessConformance, notConforming, unmetStructConstraint } = checkerDiagnostics;
+const { endlessConformance, notConforming, unmetCondition } = checkerDiagnostics;
 
 function unmet(text: string, others: Readonly<Record<string, string>> = {}): boolean {
   const { codes } = reported(text, others);
@@ -352,7 +352,7 @@ describe('coinductive struct-constraint and union-member conformance', () => {
           `${formBuilderBase}\nstruct Rec { children: List<Group<Rec>>, extra: ${extraType} }\nfn check(g: Group<Rec>): ()`,
         );
         expect(codes).toEqual(
-          extraType === 'Field<Int>' ? [] : expect.arrayContaining([unmetStructConstraint.code]),
+          extraType === 'Field<Int>' ? [] : expect.arrayContaining([unmetCondition.code]),
         );
       }),
       { numRuns: 4 },
@@ -393,7 +393,7 @@ describe('a type a requirement names exactly', () => {
     [
       "a struct constraint's field",
       `${box}\nfn via<S is struct { held: ${pairs} }>(s: S) -> ${pairs}: s.held`,
-      unmetStructConstraint.code,
+      unmetCondition.code,
     ],
   ])('is no equivalent one laid out apart: %s', (_, declarations, code) => {
     const source = `${declarations}\nfn main() -> Int:\n  _ = via(Box{held: ("x", true)})\n  1`;

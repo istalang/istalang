@@ -103,8 +103,8 @@ describe('a struct constraint entry where nothing written implies a kind', () =>
     );
 
   it('is simple, refusing a field holding live data', () => {
-    expect(callingWith('Tag', 'Socket')).toEqual([codes.unmetStructConstraint.code]);
-    expect(callingWith('struct { j is Tag }', 'Inner')).toEqual([codes.unmetStructConstraint.code]);
+    expect(callingWith('Tag', 'Socket')).toEqual([codes.unmetCondition.code]);
+    expect(callingWith('struct { j is Tag }', 'Inner')).toEqual([codes.unmetCondition.code]);
   });
 
   it('takes the kind its own struct constraint implies, met by a field holding it', () => {
@@ -139,7 +139,7 @@ describe('a struct constraint leaving fields unnamed', () => {
   it.each(['struct { n: Int }', 'struct', 'struct { n is Tag }'])(
     'holds them to the kinds it implies: %s refuses a struct holding live data in one',
     (entry) => {
-      expect(callingWith(entry)).toEqual([codes.unmetStructConstraint.code]);
+      expect(callingWith(entry)).toEqual([codes.unmetCondition.code]);
     },
   );
 });

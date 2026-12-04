@@ -329,12 +329,12 @@ describe('struct constraints (§2)', () => {
         '  _ = anyStruct(n)',
       ),
     ).toEqual([
-      checkerDiagnostics.unmetStructConstraint.code,
-      checkerDiagnostics.unmetStructConstraint.code,
-      checkerDiagnostics.unmetStructConstraint.code,
-      checkerDiagnostics.unmetStructConstraint.code,
-      checkerDiagnostics.unmetStructConstraint.code,
-      checkerDiagnostics.unmetStructConstraint.code,
+      checkerDiagnostics.unmetCondition.code,
+      checkerDiagnostics.unmetCondition.code,
+      checkerDiagnostics.unmetCondition.code,
+      checkerDiagnostics.unmetCondition.code,
+      checkerDiagnostics.unmetCondition.code,
+      checkerDiagnostics.unmetCondition.code,
     ]);
 
     expect(
@@ -346,9 +346,9 @@ describe('struct constraints (§2)', () => {
         '  _ = allInts(struct{a: 1, b: "two"})',
       ),
     ).toEqual([
-      checkerDiagnostics.unmetStructConstraint.code,
-      checkerDiagnostics.unmetStructConstraint.code,
-      checkerDiagnostics.unmetStructConstraint.code,
+      checkerDiagnostics.unmetCondition.code,
+      checkerDiagnostics.unmetCondition.code,
+      checkerDiagnostics.unmetCondition.code,
     ]);
   });
 

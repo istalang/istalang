@@ -9,22 +9,22 @@
  *   own conditions imply it, else whatever it becomes might.
  */
 
-import { shapeOf } from '../../../types/conditions/condition/index.ts';
-import { guaranteedBy, typesNamedBy } from '../../../types/conditions/reading/guarantees.ts';
-import { awaitsInstantiation } from '../../../types/parts/knowing.ts';
-import { unaliased } from '../../../types/parts/spellings.ts';
-import { structShortfall } from '../../../types/traits/conditions/shortfalls.ts';
-import { isStructType } from '../../../types/traits/fields/struct-keys.ts';
+import { shapeOf } from '../../../conditions/condition/index.ts';
+import { guaranteedBy, typesNamedBy } from '../../../conditions/reading/guarantees.ts';
+import { awaitsInstantiation } from '../../../parts/knowing.ts';
+import { unaliased } from '../../../parts/spellings.ts';
 import {
   type Answer,
   everyAsked,
   noAnswer,
   pendingAnswer,
   yesAnswer,
-} from '../../../types/type/answers.ts';
-import { unfolded } from '../../../types/type/computed-types.ts';
-import type { Condition, Shape } from '../../../types/type/conditions.ts';
-import type { Type } from '../../../types/type/index.ts';
+} from '../../../type/answers.ts';
+import { unfolded } from '../../../type/computed-types.ts';
+import type { Condition, Shape } from '../../../type/conditions.ts';
+import type { Type } from '../../../type/index.ts';
+import { isStructType } from '../../fields/struct-keys.ts';
+import { structShortfall } from '../shortfalls.ts';
 import { type Matching, mentionsVariable } from './matching.ts';
 import { relatesExactly } from './relations.ts';
 
@@ -40,7 +40,7 @@ export function meetsShape(matching: Matching, shape: Shape, subject: Type): Ans
     othersPattern === undefined ? shape.others : undefined,
     checker.typeRules,
   );
-  const plainMet = () => structShortfall(checker, type, plain, matching.meets) === undefined;
+  const plainMet = () => structShortfall(checker, type, plain, matching.asking) === undefined;
   if (awaitsInstantiation(type)) {
     return binding.length === 0 && othersPattern === undefined && plainMet()
       ? yesAnswer

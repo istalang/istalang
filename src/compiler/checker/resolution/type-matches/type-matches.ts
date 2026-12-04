@@ -5,10 +5,10 @@
  *   standing for it inside the case, and the cases' types join into a union; `Never`, no member,
  *   gives `Never`. A tuple is no union, so `match (D,):` matches a union whole.
  * - A use whose arguments hold types not known yet reduces only when its first case that could
- *   match matches whatever they become (meets/): a subject that may itself become
- *   a union, a type parameter or a type computed from one, decides nothing, since it would
- *   distribute, and `Never`, no member, would give `Never` whatever the cases. Otherwise the use
- *   stays unreduced, opaque, and an instantiation reduces it.
+ *   match matches whatever they become (../../types/traits/conditions/meets/): a subject that may
+ *   itself become a union, a type parameter or a type computed from one, decides nothing, since it
+ *   would distribute, and `Never`, no member, would give `Never` whatever the cases. Otherwise the
+ *   use stays unreduced, opaque, and an instantiation reduces it.
  * - A member matching no case gives `Never`, as TypeScript's conditional types do, so a type
  *   `match` filters a union subject with no `case _: Never`, and a use whose members all match none
  *   is `Never`, which is no error where it is written: a value meeting it is, where it does (§4.6).
@@ -51,6 +51,7 @@ import type { AliasDeclaration } from '../../../syntax/declarations/type-declara
 import type { FieldsNode } from '../../../syntax/types/conditions.ts';
 import { unparenthesizedType } from '../../../syntax/types/readings.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
+import { searchSite } from '../../contexts/use-site.ts';
 import { recursiveOf } from '../../types/algebra/recursion/index.ts';
 import { conditionTypesMapped } from '../../types/conditions/condition/index.ts';
 import { admitsUnion } from '../../types/conditions/reading/guarantees.ts';
@@ -60,6 +61,7 @@ import { unaliased } from '../../types/parts/spellings.ts';
 import { type Substitution, substitute, substitutionFor } from '../../types/parts/substitution.ts';
 import { errorIn, mapChildren } from '../../types/parts/type-parts.ts';
 import { selfHoldingField } from '../../types/properties/finiteness.ts';
+import { type Met, meets } from '../../types/traits/conditions/meets/index.ts';
 import type { RecursiveLabel } from '../../types/type/alias-uses.ts';
 import { budgetAnswer, type NotYet, pendingAnswer } from '../../types/type/answers.ts';
 import { type MatchType, unfoldRecursive } from '../../types/type/computed-types.ts';
@@ -69,7 +71,7 @@ import { baseOf } from '../../types/type/literals.ts';
 import { errorType, isPrimitive, neverType } from '../../types/type/primitives.ts';
 import { writtenUnion } from '../../types/written/keys/literal-key.ts';
 import type { CaseForm, TypeMatchForm } from '../../types/written/matches/type-match.ts';
-import { type Met, meets } from './meets/index.ts';
+import { silentAsking } from '../conformance/conformance.ts';
 
 /** A use of a type `match` alias, by its declaration and arguments. */
 interface MatchUse {
@@ -403,10 +405,12 @@ function holdingItself({ declaration, typeArguments }: MatchUse, field: string):
  * is a part of a different type: `Box<"a">` is no `Box<String>`.
  */
 function caseMet(checker: CheckerContext, subject: Type, pattern: Condition): Met {
-  const met = meets(checker, subject, pattern);
+  const met = meets(checker, subject, pattern, silentAsking(searchSite(checker)));
   const refined = refinedOf(unaliased(subject));
   // Kept open: a yes or a not yet is returned as it is, only a no is asked of the refined type.
-  return met.kind !== 'no' || refined === undefined ? met : meets(checker, refined, pattern);
+  return met.kind !== 'no' || refined === undefined
+    ? met
+    : meets(checker, refined, pattern, silentAsking(searchSite(checker)));
 }
 
 /**

@@ -1,9 +1,9 @@
 /**
- * Goals asked at the root of a witness search (../conformance.ts), kept program-wide: a type meets
+ * Goals asked at the root of a witness search (../conformance.ts), kept program-wide: a type meetsTraitAt
  * a trait, or a struct constraint, the same wherever it is asked (§8.2), so one search answers
  * every site asking: calls instantiated with the same type arguments (`rootGoalsAt`), lowering's
  * trait objects, conversions, noted constraint checks, the host boundary and codecs ask one goal at
- * many sites. Whether a type meets a trait at a site, and its witnesses, are asked here (`meets`,
+ * many sites. Whether a type meetsTraitAt a trait at a site, and its witnesses, are asked here (`meetsTraitAt`,
  * `witnessesFor`, `callWitnessesFor`).
  *
  * - A goal is an entry (structures/entries), so what its search read is logged once and every
@@ -15,8 +15,8 @@
  *   its values need it.
  * - A search reports only at its root site, so it searches through a site recording its reports,
  *   and each site asking makes them again at its own span: a silent one makes none.
- * - A goal reached again while its own entry runs meets nothing more (its stand-in), as a search
- *   for the instantiations a type meets does: the one way a question is answered, never a second
+ * - A goal reached again while its own entry runs meetsTraitAt nothing more (its stand-in), as a search
+ *   for the instantiations a type meetsTraitAt does: the one way a question is answered, never a second
  *   search outside its entry.
  */
 
@@ -148,8 +148,8 @@ class KeptGoals<Goal, Found> {
   }
 }
 
-/** Whether `type` meets `constraint` at the use site, reporting there when it doesn't. */
-export function meets(site: UseSite, type: Type, constraint: TraitBound): boolean {
+/** Whether `type` meetsTraitAt `constraint` at the use site, reporting there when it doesn't. */
+export function meetsTraitAt(site: UseSite, type: Type, constraint: TraitBound): boolean {
   return witnessesFor(site, type, constraint) !== undefined;
 }
 

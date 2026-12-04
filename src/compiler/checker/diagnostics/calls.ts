@@ -16,7 +16,7 @@ export const callTemplates = {
     message: (type: string, trait: string, missing: string) =>
       `${type} doesn't satisfy ${trait}: it needs ${missing}.`,
   },
-  unmetStructConstraint: {
+  unmetCondition: {
     code: 5134,
     message: (reason: string, type: string, constraint: string) =>
       `${reason[0]?.toUpperCase() ?? ''}${reason.slice(1)}, so ${type} doesn't meet ${constraint} (§8.1).`,

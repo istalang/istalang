@@ -9,27 +9,27 @@
  *   an alternative leaves no state behind.
  */
 
-import type { CheckerContext } from '../../../contexts/context.ts';
-import { sameNormalForm } from '../../../types/identity/identity.ts';
-import type { UnfoldingPairs } from '../../../types/identity/unfolding-pairs.ts';
-import { isKnown } from '../../../types/parts/knowing.ts';
-import { openKeysIn } from '../../../types/parts/type-parts.ts';
-import type { Meets } from '../../../types/traits/conditions/shortfalls.ts';
+import type { CheckerContext } from '../../../../contexts/context.ts';
+import { sameNormalForm } from '../../../identity/identity.ts';
+import type { UnfoldingPairs } from '../../../identity/unfolding-pairs.ts';
+import { isKnown } from '../../../parts/knowing.ts';
+import { openKeysIn } from '../../../parts/type-parts.ts';
 import {
   type Answer,
   mustHold,
   noAnswer,
   pendingAnswer,
   yesAnswer,
-} from '../../../types/type/answers.ts';
-import type { OpenKey, Type } from '../../../types/type/index.ts';
+} from '../../../type/answers.ts';
+import type { OpenKey, Type } from '../../../type/index.ts';
+import type { Asking } from '../shortfalls.ts';
 
 /** A question's variables, and what they have bound so far. */
 export interface Matching {
   readonly checker: CheckerContext;
   readonly variables: ReadonlySet<OpenKey>;
   readonly bound: Map<OpenKey, Type>;
-  readonly meets: Meets;
+  readonly asking: Asking;
   /** The pairs of types holding recursion being related, which hold when met again. */
   readonly unfolding: UnfoldingPairs;
 }

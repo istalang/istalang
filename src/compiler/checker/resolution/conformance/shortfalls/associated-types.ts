@@ -12,7 +12,7 @@ import { substituteCondition } from '../../../types/conditions/condition/index.t
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import { conditionText } from '../../../types/text/condition-text.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { conditionShortfall, type Meets } from '../../../types/traits/conditions/shortfalls.ts';
+import { type Asking, conditionShortfall } from '../../../types/traits/conditions/shortfalls.ts';
 import { constraintSubstitution } from '../../../types/traits/constraints/index.ts';
 import { isSimpleKindBound } from '../../../types/traits/derived/data-kind.ts';
 import { requirementsOf } from '../../../types/traits/trait-record.ts';
@@ -27,7 +27,7 @@ export function associatedShortfall(
   checker: CheckerContext,
   type: Type,
   constraint: TraitBound,
-  meets: Meets,
+  asking: Asking,
 ): string | undefined {
   const substitution = constraintSubstitution(constraint, type);
   const record = checker.traitRecordOf(constraint.trait);
@@ -43,7 +43,7 @@ export function associatedShortfall(
     const unmet =
       associated.kind === 'error'
         ? undefined
-        : boundShortfall(checker, { requirement, associated, substitution }, meets);
+        : boundShortfall(checker, { requirement, associated, substitution }, asking);
     if (unmet !== undefined) {
       return unmet;
     }
@@ -63,14 +63,14 @@ function boundShortfall(
     readonly associated: Type;
     readonly substitution: Substitution;
   },
-  meets: Meets,
+  asking: Asking,
 ): string | undefined {
   const condition = substituteCondition(
     checker.conditionOf(requirement.binder),
     substitution,
     checker.typeRules,
   );
-  const lacking = conditionShortfall(checker, associated, condition, meets);
+  const lacking = conditionShortfall(checker, associated, condition, asking);
   if (lacking === undefined) {
     return;
   }
