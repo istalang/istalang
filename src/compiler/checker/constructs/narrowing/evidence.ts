@@ -5,7 +5,8 @@
  * what is known meeting what was known of the part, which a proof of the whole never says; and of
  * each name it bound (`as r`), the variants it proved of the name's part, so `case Rejected(...) as
  * r` knows `r` holds a `Rejected` as it knows the subject does. The pattern declared the name with
- * the part's type already, so only its variants are news.
+ * the part's type already, so only its variants are news. What it proves of a field narrows the
+ * values holding it too (./holders.ts).
  */
 
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
@@ -18,19 +19,15 @@ import type {
   PartProof,
   ValuePath,
 } from '../../contexts/narrowing-facts.ts';
-import type { AlgebraRules } from '../../types/algebra/algebra-rules.ts';
 import { meetOf } from '../../types/algebra/index.ts';
-import type { Type } from '../../types/type/index.ts';
-import { assume, knownOf } from './facts.ts';
+import { knownOf } from './facts.ts';
+import { type HolderReads, taught } from './holders.ts';
 import { type PathReads, variablePath } from './paths.ts';
 import { meetVariants } from './variants.ts';
 
 /** What teaching evidence reads of the body. */
-export interface EvidenceReads {
-  readonly rules: AlgebraRules;
+export interface EvidenceReads extends HolderReads {
   readonly paths: PathReads;
-  /** The type `variable` is declared with. */
-  readonly declaredOf: (variable: VariableEntity) => Type;
 }
 
 /** A part a test proves something of, at its own path. */
@@ -47,7 +44,7 @@ export function withEvidence(
 ): Facts {
   const holds = withParts(
     reads,
-    assume(facts, path, { learned: evidence.known, rules: reads.rules }),
+    taught(reads, facts, path, evidence.known),
     partsAt(path, evidence.parts),
   );
   return (evidence.bound ?? []).reduce(
@@ -61,7 +58,7 @@ function withParts(reads: EvidenceReads, facts: Facts, parts: readonly ProvedPar
   return parts.reduce((held, { path, known }) => {
     const before = knownOf(held, path);
     const type = before === undefined ? known.type : meetOf(before.type, known.type, reads.rules);
-    return assume(held, path, { learned: { ...known, type }, rules: reads.rules });
+    return taught(reads, held, path, { ...known, type });
   }, facts);
 }
 
@@ -80,8 +77,7 @@ function withBound(
     return facts;
   }
   const variants = meetVariants(bound.variants, bound.whole ? known.variants : undefined);
-  const learned = { type: reads.declaredOf(variable), variants };
-  return assume(facts, path, { learned, rules: reads.rules });
+  return taught(reads, facts, path, { type: reads.declaredOf(variable), variants });
 }
 
 /** The variable `name` binds; undefined where it binds none. */

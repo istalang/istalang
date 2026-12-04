@@ -9,8 +9,12 @@
  *   `U` takes what `T` is given and `T` what bounds `U`; `exactly` relates them both ways.
  * - A shape's entry relating its field to another parameter bounds that one by the field's type,
  *   read once the subject settles: `S: { value: V }` gives `V` the lower bound `S["value"]`, and
- *   `value: exactly V` the equality. An entry relating its field to a type holding a parameter
- *   deeper (`value: Array<V>`) bounds nothing; the call's conditions judge it once settled.
+ *   `value: exactly V` the equality.
+ * - An entry naming a type that holds others of the call's parameters deeper (`value: Array<V>`,
+ *   decision 36) is matched against each value its subject is given, as a parameter's type is
+ *   against an argument's: the subject is related to `any({ value }<Array<V>>)`, the entry as a
+ *   type, by the bound store (system/bounding/bounds/index.ts `matchEach`), so `Wrap{value: [1]}`
+ *   gives `V` an `Int`. A within naming such a type (`S: Array<V>`) is matched alike, as itself.
  *
  * Settling reads the own and entry bounds beside those matching found (`BoundSource`,
  * ../system-reading.ts): they never refuse an argument, as the conditions they come from are judged
@@ -20,9 +24,12 @@
  */
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
+import { anyOf } from '../../algebra/index.ts';
 import { guaranteedBy } from '../../conditions/reading/guarantees.ts';
+import { openKeysIn } from '../../parts/type-parts.ts';
 import { type OpenKey, type ParameterKey, parameterType, type Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
+import { convertedTrait } from '../../type/traits/trait.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import {
   asLower,
@@ -35,7 +42,7 @@ import {
 import type { CallVariables } from '../variables.ts';
 
 /** What the conditions a call's type parameters are declared with are read through. */
-type ConditionRules = Pick<TypeRules, 'knownBoundsOf' | 'knownOf'>;
+type ConditionRules = Pick<TypeRules, 'knownBoundsOf' | 'knownOf' | 'traitImplies'>;
 
 /** Two of a call's variables a condition relates, the first below the second. */
 type Relation = readonly [OpenKey, OpenKey];
@@ -46,6 +53,14 @@ interface CallConditions {
   readonly bounds: ReadonlyMap<OpenKey, VariableBounds>;
   /** The pairs related in the bound store. */
   readonly relations: readonly Relation[];
+  /** The types each value a subject is given is matched against. */
+  readonly matched: readonly ConditionMatch[];
+}
+
+/** A type holding others of a call's variables each value `subject` is given is matched against. */
+export interface ConditionMatch {
+  readonly subject: OpenKey;
+  readonly type: Type;
 }
 
 /** One bound a condition gives a variable of a call, in its role. */
@@ -71,7 +86,7 @@ export function conditionBoundsOf(
 /**
  * The pairs of `call`'s variables its parameters' conditions relate, the first below the second:
  * `T within U` relates `T` below `U`, and `exactly` both ways, as the bound store relates a function
- * type's parameter to what it is given (system/bounding/bounds.ts `relate`).
+ * type's parameter to what it is given (system/bounding/bounds/index.ts `relate`).
  */
 export function relatedByConditions(
   call: CallVariables,
@@ -80,12 +95,21 @@ export function relatedByConditions(
   return conditionsOf(call, rules).relations;
 }
 
+/** The types `call`'s conditions match the values its subjects are given against (the banner). */
+export function matchedByConditions(
+  call: CallVariables,
+  rules: ConditionRules,
+): readonly ConditionMatch[] {
+  return conditionsOf(call, rules).matched;
+}
+
 function conditionsOf(call: CallVariables, rules: ConditionRules): CallConditions {
   return memo(conditionsByCall, call, () => {
     const read = call.variables.map((variable) => conditionsOfVariable(call, variable, rules));
     return {
       bounds: gathered(read.flatMap(({ bounds }) => bounds)),
       relations: read.flatMap(({ relations }) => relations),
+      matched: read.flatMap(({ matched }) => matched),
     };
   });
 }
@@ -93,34 +117,68 @@ function conditionsOf(call: CallVariables, rules: ConditionRules): CallCondition
 /**
  * What the conditions of the parameter `variable` stands for give: its own condition, a bound
  * where it names a type and a relation where it names another of the call's parameters; and its
- * shape's entries' bounds.
+ * shape's entries' bounds; and the types holding others of them each value it is given is matched
+ * against.
  */
 function conditionsOfVariable(
   call: CallVariables,
   variable: OpenKey,
   rules: ConditionRules,
-): { readonly bounds: readonly ConditionBound[]; readonly relations: readonly Relation[] } {
+): Omit<CallConditions, 'bounds'> & { readonly bounds: readonly ConditionBound[] } {
   const parameter = call.parameterOf(variable);
   if (parameter === undefined || parameter.kind === 'Variable') {
-    return { bounds: [], relations: [] };
+    return { bounds: [], relations: [], matched: [] };
   }
   const entries = entryBoundsOf(call, parameter, rules);
+  const matchedEntries = entryMatchesOf(call, parameter, rules);
   const { within, exactly } = guaranteedBy(rules.knownBoundsOf(parameterType(parameter)));
   const named = exactly ?? within;
   if (named === undefined) {
-    return { bounds: entries, relations: [] };
+    return { bounds: entries, relations: [], matched: matchedEntries };
   }
   const type = call.freshened(named);
   const other = variableIn(call, type);
   if (other === undefined) {
     const role = exactly === undefined ? 'upper' : 'equal';
-    return { bounds: [{ variable, role, type, source: 'own' }, ...entries], relations: [] };
+    const own = holdsVariables(call, type) ? [{ subject: variable, type }] : [];
+    return {
+      bounds: [{ variable, role, type, source: 'own' }, ...entries],
+      relations: [],
+      matched: [...own, ...matchedEntries],
+    };
   }
   const below: Relation = [variable, other];
   return {
     bounds: entries,
     relations: exactly === undefined ? [below] : [below, [other, variable]],
+    matched: matchedEntries,
   };
+}
+
+/**
+ * The entries of `parameter`'s shape naming a type that holds others of the call's parameters
+ * deeper, each as the type its subject's values are matched against (the banner).
+ */
+function entryMatchesOf(
+  call: CallVariables,
+  parameter: ParameterKey,
+  rules: Pick<TypeRules, 'knownOf' | 'traitImplies'>,
+): readonly ConditionMatch[] {
+  const subject = call.typeOf(parameter)?.variable;
+  const { shape } = guaranteedBy(rules.knownOf(parameterType(parameter)));
+  if (subject === undefined || shape === undefined) {
+    return [];
+  }
+  return shape.entries.flatMap(({ field, condition }): readonly ConditionMatch[] => {
+    const entry = guaranteedBy(condition);
+    const named = entry.exactly ?? entry.within;
+    const type = named === undefined ? undefined : call.freshened(named);
+    if (type === undefined || variableIn(call, type) !== undefined || !holdsVariables(call, type)) {
+      return [];
+    }
+    const constraint = { trait: convertedTrait(field), arguments: [type] };
+    return [{ subject, type: anyOf([constraint], rules) }];
+  });
 }
 
 /**
@@ -177,6 +235,11 @@ function gathered(given: readonly ConditionBound[]): ReadonlyMap<OpenKey, Variab
     }
   }
   return new Map([...byVariable].map(([variable, bounds]) => [variable, { ...bounds }]));
+}
+
+/** Whether `type` holds a variable of one of `call`'s parameters. */
+function holdsVariables(call: CallVariables, type: Type): boolean {
+  return openKeysIn(type).some((key) => call.parameterOf(key) !== undefined);
 }
 
 /** The variable of one of `call`'s parameters `type` is; undefined for any other type. */

@@ -20,7 +20,7 @@ import type { Part, ValueId } from '../../../checker/surface/flow/flow-ir.ts';
 import type { PartStep } from '../../../checker/surface/patterns/checked-steps.ts';
 import { traitAsAny } from '../../../checker/types/parts/substitution.ts';
 import { unfolded } from '../../../checker/types/type/computed-types.ts';
-import type { FieldMember, Type } from '../../../checker/types/type/index.ts';
+import type { FieldMember, Type, UnionType } from '../../../checker/types/type/index.ts';
 import { isPrimitive } from '../../../checker/types/type/primitives.ts';
 import { tupleElements } from '../../../checker/types/type/tuples.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
@@ -30,7 +30,7 @@ import type { CodeContext, TypedValue } from '../../context.ts';
 import { fittedIn } from '../../functions/fits/index.ts';
 import { constantValue } from '../../tables/constants.ts';
 import { readHeld } from '../../values/members/held-steps.ts';
-import { outOfUnion } from '../../values/members/index.ts';
+import { onEachMember, outOfUnion } from '../../values/members/index.ts';
 import { insideOptional } from '../../values/optionals.ts';
 import { readMetField } from '../../values/required-fields.ts';
 import { rebuiltAs } from '../../values/struct-values.ts';
@@ -125,15 +125,14 @@ function stepRead(
   }
   switch (step.kind) {
     case 'field': {
-      const { member, read } = laidOutFieldOf(writer, step.of, step.name);
-      const type = concreteType(context, member.type);
-      const field = code.structField(
-        value.register,
-        read.index,
-        tables.types.reference(type),
-        span,
-      );
-      return readAs(context, { register: field, type }, result, span);
+      const of = unfolded(concreteType(context, step.of));
+      const { register } = value;
+      if (of.kind === 'union') {
+        const union = { register, type: of };
+        return membersFieldRead(writer, { value: union, name: step.name, result }, span);
+      }
+      const field = structFieldRead(writer, { register, type: of }, step.name, span);
+      return readAs(context, field, result, span);
     }
     case 'variantField': {
       const enumType = unfolded(value.type);
@@ -223,6 +222,56 @@ function readAs(
   span: AnchoredSpan,
 ): Register {
   return result === undefined ? read.register : fittedIn(context, read, result, span);
+}
+
+/** The field `name` of the struct `struct` holds, read at its position in the struct's layout. */
+function structFieldRead(
+  writer: FlowWriter,
+  struct: TypedValue,
+  name: string,
+  span: AnchoredSpan,
+): TypedValue {
+  const { context } = writer;
+  const { member, read } = laidOutFieldOf(writer, struct.type, name);
+  const type = concreteType(context, member.type);
+  const register = context.code.structField(
+    struct.register,
+    read.index,
+    context.tables.types.reference(type),
+    span,
+  );
+  return { register, type };
+}
+
+/**
+ * The field `name` every member of the union `value` holds names (proposal 22 decision 35), read
+ * in each case of a switch on its tag from the member it is, as a value of `result`.
+ */
+function membersFieldRead(
+  writer: FlowWriter,
+  {
+    value,
+    name,
+    result,
+  }: {
+    readonly value: TypedValue<UnionType>;
+    readonly name: string;
+    readonly result: Type | undefined;
+  },
+  span: AnchoredSpan,
+): Register {
+  const { context } = writer;
+  const { code } = context;
+  const into = result ?? unreachable(`A read of '${name}' through a union records its type.`);
+  const dst = code.allocate(context.tables.types.reference(into));
+  onEachMember(context, value, span, {
+    each: (member) => {
+      const struct = { register: outOfUnion(context, value, member, span), type: member };
+      const held = fittedIn(context, structFieldRead(writer, struct, name, span), into, span);
+      code.emit({ kind: 'move', span, dst, src: code.take(held, span) });
+    },
+  });
+  return dst;
 }
 
 /** The field `name` of the struct `type`, at its position in the layout the instantiation made. */

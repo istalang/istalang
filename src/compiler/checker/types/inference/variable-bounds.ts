@@ -1,8 +1,8 @@
 /**
  * What one variable of an inference is bounded by (design.md §4), as the bound store holds it
- * (system/bounding/bounds.ts): the bounds and the role each plays, and what reading them tells —
- * which only advise, which come from a consumer, which parameters they mention. Inference and
- * settling read these without the store.
+ * (system/bounding/bounds/index.ts): the bounds and the role each plays, and what reading them
+ * tells — which only advise, which come from a consumer, which parameters they mention. Inference
+ * and settling read these without the store.
  */
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
@@ -16,14 +16,15 @@ import type { CallVariables } from './variables.ts';
  * What gave a bound (design.md §4), which decides how firmly it holds (`strengthOf`): the expected
  * type's advice; a condition of its call's (proposal 22, Rule 4), its variable's `own` or another
  * parameter's shape `entry` naming it (settling/condition-bounds.ts), or one a condition relating
- * two variables handed on (`related`, system/bounding/bounds.ts `relate`); or a construct's `match`.
+ * two variables handed on (`related`, system/bounding/bounds/index.ts `relate`); or a construct's
+ * `match`.
  */
 export type BoundSource = 'expected' | 'own' | 'entry' | 'related' | 'match';
 
 /**
  * How firmly a bound holds, weakest first: where bounds leave a variable no type, settling sets
  * the weakest aside in turn (settling/settle.ts), and a bound being added is judged only against
- * those as firm (system/bounding/bounds.ts).
+ * those as firm (system/bounding/bounds/index.ts).
  */
 export const strengths = ['advice', 'condition', 'requirement'] as const;
 

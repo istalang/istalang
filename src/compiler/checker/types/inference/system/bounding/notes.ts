@@ -4,8 +4,8 @@
  * several members of their union, and the uses a body local's variable refused (proposal 21, Rule
  * 3). A system joining others takes on their notes with their bounds.
  *
- * A note is undone with the bounds (bounds.ts `rollback`): each is logged on the store's undo log,
- * so a probe that fails leaves no note behind, as it leaves no bound (B124). Why a whole match
+ * A note is undone with the bounds (bounds/index.ts `rollback`): each is logged on the store's undo
+ * log, so a probe that fails leaves no note behind, as it leaves no bound (B124). Why a whole match
  * fails (a variable whose bounds disagreed, a member variable given a value of several members) is
  * noted once it has failed (`made`), so a way it didn't end up taking gives no reason.
  */

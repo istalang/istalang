@@ -1,6 +1,6 @@
 /**
  * Settling (§8.1): the type each parameter an inference is finding takes from its bounds
- * (system/bounding/bounds.ts), by one policy, in order:
+ * (system/bounding/bounds/index.ts), by one policy, in order:
  *
  * 1. an equality;
  * 2. inside the result only, the expected type's choice: an upper bound it gave that every lower
@@ -105,7 +105,7 @@ export interface SettlingView {
   readonly fallbackOf: (parameter: OpenKey) => Type | undefined;
   /**
    * The parameters `parameter` is bounded below by, and those it bounds above
-   * (system/bounding/bounds.ts).
+   * (system/bounding/bounds/index.ts).
    */
   readonly relatedOf: (parameter: OpenKey) => Related;
 }

@@ -80,9 +80,36 @@ export function conjunctionImplies(
 /** Whether `known`'s traits and shape imply `asked`'s. */
 function partsImplied(known: Conjunction, asked: Conjunction, implying: Implying): boolean {
   return (
-    asked.traits.every((trait) => surelyImplies(known.traits, trait, implying.rules)) &&
+    asked.traits.every(
+      (trait) =>
+        surelyImplies(known.traits, trait, implying.rules) ||
+        shapeImpliesField(known.shape, trait, implying),
+    ) &&
     (asked.shape === undefined ||
       (known.shape !== undefined && shapeGap(known.shape, asked.shape, implying) === undefined))
+  );
+}
+
+/**
+ * Whether a struct meeting `shape` meets the converted trait `trait` (proposal 22 Rule 1): the
+ * shape's entry for its field asks a type within the getter's result, as a stored field meets it.
+ * Rule 1 for converted traits only: a declared trait's getters a shape meets would be the general
+ * rule, replacing this one.
+ */
+function shapeImpliesField(
+  shape: Shape | undefined,
+  { trait, arguments: [result] }: TraitBound,
+  implying: Implying,
+): boolean {
+  const entry =
+    shape === undefined || trait.kind !== 'ConvertedTrait'
+      ? undefined
+      : entryOf(shape, trait.field);
+  const asked = { within: result, traits: [], variables: [] };
+  return (
+    entry !== undefined &&
+    result !== undefined &&
+    entry.alternatives.every((each) => conjunctionImplies(each, asked, implying))
   );
 }
 

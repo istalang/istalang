@@ -15,6 +15,8 @@
  * - For a variant's field, read where tests proved the value holds the variant (proposal 19,
  *   Rule 3): a variant is no type (§5.3), so its fields are read-only, as a value's are. Which read
  *   reaches a field, the read checking found says, so a write is asked of it too.
+ * - For a field every member of a union names, of a union type or a union condition (proposal 22
+ *   decision 35): it is read through whichever member the value is, so it is read-only too.
  *
  * The rule reads how the value is laid out (`valueLayoutOf`) and the field type every instance
  * fixes (`fixedFieldTypeOf`, §8.1), as a struct constraint does
@@ -25,14 +27,16 @@
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { FieldRead } from '../../surface/fields/checked-field.ts';
 import { fixedFieldTypeOf } from '../../types/traits/fields/field-reads.ts';
+import { sharedFieldOf } from '../../types/traits/fields/field-types.ts';
 import { isOpaque, outerLayoutOf } from '../../types/type/computed-types.ts';
 import { membersOf, type Type } from '../../types/type/index.ts';
+import { literalType } from '../../types/type/literals.ts';
 import { type ValueLayout, valueLayoutOf } from '../../types/type/value-guarantees.ts';
 
 /** Whether a field or tuple item read may be written, and why not (the banner). */
 export type PartWrite =
   | 'allowed'
-  | { readonly refused: 'meet' | 'difference' | 'required' | 'variant' };
+  | { readonly refused: 'meet' | 'difference' | 'required' | 'variant' | 'union' };
 
 /**
  * Whether the field `name` of a value of `given` may be written (the banner), as `read`, the read
@@ -62,9 +66,15 @@ export function fieldWriteOf(
   if (type.kind === 'any') {
     return { refused: 'required' };
   }
-  return !isOpaque(type) || fixedFieldTypeOf(checker, type, name) !== undefined
-    ? 'allowed'
-    : { refused: 'required' };
+  if (type.kind === 'union') {
+    return { refused: 'union' };
+  }
+  if (!isOpaque(type) || fixedFieldTypeOf(checker, type, name) !== undefined) {
+    return 'allowed';
+  }
+  return sharedFieldOf(checker, type, literalType(name)) === undefined
+    ? { refused: 'required' }
+    : { refused: 'union' };
 }
 
 /** Whether an item of the tuple a value of `given` is laid out as may be written (the banner). */

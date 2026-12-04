@@ -60,6 +60,7 @@ import type { TypeRules } from '../../types/type/type-rules.ts';
 import { type BodyOf, type ChangeSite, changeSitesIn } from './changes.ts';
 import { withEvidence } from './evidence.ts';
 import { assume, forgettingPath, joinFacts, knownOf, noFacts, unreachable } from './facts.ts';
+import { taught } from './holders.ts';
 import type { LoopTurns } from './loop-turns.ts';
 import type { NarrowedReads } from './narrowed-reads.ts';
 import {
@@ -263,13 +264,9 @@ export class BodyNarrowing implements NarrowingRoutes, NarrowingChanges, Narrowi
     const facts = this.#current;
     const whenTrue =
       proven === undefined ? facts : this.holding(facts, proven.subject, proven.proof.whenTrue);
+    const path = proven === undefined ? undefined : pathOf(this.#paths, proven.subject);
     const whenFalse =
-      proven === undefined
-        ? facts
-        : assume(facts, pathOf(this.#paths, proven.subject), {
-            learned: proven.proof.whenFalse,
-            rules: this.#reads.rules,
-          });
+      proven === undefined ? facts : taught(this.#reads, facts, path, proven.proof.whenFalse);
     const outcomes = {
       whenTrue: decided === false ? unreachable(whenTrue) : whenTrue,
       whenFalse: decided === true ? unreachable(whenFalse) : whenFalse,

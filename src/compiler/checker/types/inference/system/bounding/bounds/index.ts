@@ -1,7 +1,7 @@
 /**
  * The bounds an inference has found for each type parameter it is finding (§8.1): types its
  * argument must be at least (lower), at most (upper), or exactly (equal). Matching adds them
- * (../../infer.ts); settling reads them in a fixed order (../../settling/settle.ts).
+ * (../../../infer.ts); settling reads them in a fixed order (../../../settling/settle.ts).
  *
  * - A bound comes from the call's arguments, or from the type the call is expected to give, which
  *   only advises: a bound from the arguments is checked against the arguments' bounds alone, so an
@@ -9,8 +9,8 @@
  *   against every bound, so matching it fails where it disagrees and leaves nothing behind.
  * - Bounds disagreeing is a conflict: a lower bound no equality or upper bound takes, or an
  *   equality another differs from. Lower bounds with no join are no conflict yet: an upper bound
- *   may take them all, as a `Json` one does `1` and `"a"` (../../settling/settle.ts). Two bounds of
- *   which either mentions a parameter still to be found, as those a joined call's type gives
+ *   may take them all, as a `Json` one does `1` and `"a"` (../../../settling/settle.ts). Two bounds
+ *   of which either mentions a parameter still to be found, as those a joined call's type gives
  *   (design.md §4), agree by bounding what they mention, so `Ok(5)` passed for a `T` expected to be
  *   a `Result<Int?, String>` bounds `Ok`'s own `T` by `Int?`; one that is the parameter it bounds
  *   is checked once settling has substituted it.
@@ -18,11 +18,14 @@
  *   what it is inside of, so `xs.push(xs)` bounds no `T` by `Array<T>`.
  * - A literal written as an argument gives its literal type, fresh: settling widens it to its base,
  *   for a placeholder unless an upper bound holds a literal type of that base
- *   (../../settling/fillings.ts).
+ *   (../../../settling/fillings.ts).
  * - Two variables related, one bounding the other (`relate`), hand each other their bounds: the
  *   lower one's lower bounds are the upper one's, and the upper one's upper bounds the lower one's,
  *   an equality each way as both, now and as they are added (design.md §4), so a placeholder under
  *   an invariant parameter (`Item{value: Small}`) is told what the parameter is.
+ * - A value a variable is given is matched against each type a condition matches it against
+ *   (`matchEach`, proposal 22 decision 36), now and as it is added: what that binds it keeps, and
+ *   one that doesn't match binds nothing and refuses nothing, its condition judged once settled.
  * - A variable standing for a mark or a sendability (`M in Mark`, `S in Sendability`) has bounds
  *   that agree by its order (types/type/mark-orders.ts), not by fitting: `"simple"` below `"live"`.
  * - A variable may refuse a bound it can't stand under (`admit`): a placeholder's expression can't
@@ -32,15 +35,14 @@
  *   that fails leaves no bound behind, nor a note matching made beside them (`logged`).
  */
 
-import { sameNumberSource } from '../../../../../syntax/expressions/literals/numbers.ts';
-import type { Admits } from '../../../fitting/expected.ts';
-import type { TypedProducer } from '../../../fitting/producer.ts';
-import { openKeysIn } from '../../../parts/type-parts.ts';
-import type { OpenKey, Type } from '../../../type/index.ts';
-import type { QualifierOrder } from '../../../type/mark-orders.ts';
+import { sameNumberSource } from '../../../../../../syntax/expressions/literals/numbers.ts';
+import type { Admits } from '../../../../fitting/expected.ts';
+import type { TypedProducer } from '../../../../fitting/producer.ts';
+import { openKeysIn } from '../../../../parts/type-parts.ts';
+import type { OpenKey, Type } from '../../../../type/index.ts';
+import type { QualifierOrder } from '../../../../type/mark-orders.ts';
 import {
   asLower,
-  atLeast,
   type Bound,
   type BoundRole,
   type BoundSource,
@@ -52,9 +54,9 @@ import {
   noBounds,
   type Related,
   strengthOf,
-  strengths,
   type VariableBounds,
-} from '../../variable-bounds.ts';
+} from '../../../variable-bounds.ts';
+import { checkedAgainst, holdsItself, joining, relatingOf, weakerOf } from './bound-pairs.ts';
 
 /** What checking bounds against each other needs. */
 export interface BoundRules {
@@ -103,6 +105,8 @@ export class BoundStore {
   readonly #above = new Map<OpenKey, readonly OpenKey[]>();
   /** For each variable, those a condition relates it to, below or above (`relate`). */
   readonly #byCondition = new Map<OpenKey, readonly OpenKey[]>();
+  /** For each variable, the types its values are matched against (`matchEach`). */
+  readonly #matched = new Map<OpenKey, readonly Type[]>();
   /** What each variable that refuses some bounds may stand under (`admit`). */
   readonly #admitting = new Map<OpenKey, Admits>();
   /** How to undo each change, newest last. */
@@ -125,6 +129,7 @@ export class BoundStore {
     copyInto(other.#below, this.#below);
     copyInto(other.#above, this.#above);
     copyInto(other.#byCondition, this.#byCondition);
+    copyInto(other.#matched, this.#matched);
     copyInto(other.#admitting, this.#admitting);
     this.#revision += 1;
   }
@@ -199,6 +204,24 @@ export class BoundStore {
         this.#hand(lower, upper, { role: 'upper', bound }),
       )
     );
+  }
+
+  /**
+   * Matches each value `variable` is given, now and later, against `type`, holding variables, as
+   * a value of it is matched where `type` is taken: binding what it mentions where it matches, and
+   * nothing, refusing nothing, where it doesn't (the banner).
+   */
+  matchEach(variable: OpenKey, type: Type): void {
+    this.#put(this.#matched, variable, [...(this.#matched.get(variable) ?? []), type]);
+    const { lower, equal } = this.of(variable);
+    for (const bound of [...joining(lower), ...(equal === undefined ? [] : [asLower(equal)])]) {
+      this.#matchGiven(variable, bound, type);
+    }
+  }
+
+  /** Matches `given`, a value `variable` is given, against `type` (`matchEach`). */
+  #matchGiven(variable: OpenKey, given: Bound, type: Type): void {
+    this.#agree(variable, given, { type, source: 'entry', by: undefined });
   }
 
   /**
@@ -297,6 +320,9 @@ export class BoundStore {
       return true;
     }
     const lower = role === 'lower' ? bound : asLower(bound);
+    for (const type of this.#matched.get(parameter) ?? []) {
+      this.#matchGiven(parameter, lower, type);
+    }
     return (this.#above.get(parameter) ?? []).every((upper) =>
       this.#hand(parameter, upper, { role: 'lower', bound: lower }),
     );
@@ -328,7 +354,7 @@ export class BoundStore {
    * Relates `added`, a requirement `parameter` was just given as one of its bounds of kind `as`, to
    * the advice it held before (`before`), so what the expected type says reaches what the
    * requirement mentions, whichever came first. Advice the requirement disagrees with stays apart,
-   * for settling to set aside (../../settling/settle.ts); it never refuses the requirement.
+   * for settling to set aside (../../../settling/settle.ts); it never refuses the requirement.
    */
   #advised(
     parameter: OpenKey,
@@ -437,7 +463,7 @@ export class BoundStore {
 
   /**
    * Records a change made beside the bounds, by how to undo it, so a rollback undoes it with them
-   * (notes.ts).
+   * (../notes.ts).
    */
   logged(undo: () => void): void {
     this.#undo.push(undo);
@@ -445,46 +471,9 @@ export class BoundStore {
   }
 }
 
-/**
- * The lower bounds of `lower` its variable's other bounds are checked against: all but items apart.
- */
-function joining(lower: readonly LowerBound[]): readonly LowerBound[] {
-  return lower.filter(({ isApart }) => isApart !== true);
-}
-
-/**
- * The role relating a variable's bounds `below` and `above` bounds what they mention with: advice
- * where either is; made by the construct whose match made `above`, so what `below` mentions is
- * bounded as that construct's consumer would bound it, and what `above` mentions, its own, as what
- * it is given.
- */
-function relatingOf(below: Bound, above: Bound): BoundRole {
-  return { source: weakerOf(below, above), by: above.by };
-}
-
 /** Copies each of `from`'s entries into `to`. */
 function copyInto<Value>(from: ReadonlyMap<OpenKey, Value>, to: Map<OpenKey, Value>): void {
   for (const [variable, value] of from) {
     to.set(variable, value);
   }
-}
-
-/**
- * The bounds `bound` is checked against: every bound for advice, which yields where it disagrees;
- * the requirements alone for a requirement, which advice never refuses.
- */
-function checkedAgainst(bounds: VariableBounds, bound: Bound): VariableBounds {
-  return atLeast(bounds, strengthOf(bound));
-}
-
-/** What gave two bounds a relation of them stands on: advice where either is (`relatingOf`). */
-function weakerOf(first: BoundRole, second: BoundRole): BoundSource {
-  const isWeaker = strengths.indexOf(strengthOf(second)) < strengths.indexOf(strengthOf(first));
-  return isWeaker ? second.source : first.source;
-}
-
-/** Whether `type` holds `parameter` inside it, being more than `parameter` alone. */
-function holdsItself(parameter: OpenKey, type: Type): boolean {
-  const alone = type.kind === 'variable' || type.kind === 'parameter';
-  return !alone && openKeysIn(type).includes(parameter);
 }

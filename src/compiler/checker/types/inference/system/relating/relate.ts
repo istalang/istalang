@@ -5,7 +5,7 @@
  *
  * - A variable expected is bounded below by what is found, one found is bounded above by what is
  *   expected, and two related hand each other their bounds (../../infer.ts,
- *   system/bounding/bounds.ts).
+ *   system/bounding/bounds/index.ts).
  * - A union found holding variables puts each member where the expected type is: into a union,
  *   what its members without variables don't take (`fromUnionHolding`), so `T?` expected to be an
  *   `Int?` bounds `T` by `Int`. Into a union holding variables, what its other
@@ -81,7 +81,7 @@ export interface Relating {
   readonly bindUpper: (parameter: OpenKey, type: Type) => boolean;
   /**
    * Bounds `lower` by `upper`, both variables: each takes the other's bounds
-   * (system/bounding/bounds.ts).
+   * (system/bounding/bounds/index.ts).
    */
   readonly bindBetween: (lower: OpenKey, upper: OpenKey) => boolean;
   /** Whether `declared` and `given` are the very same type, bounding variables equal. */
@@ -160,9 +160,10 @@ function boundVariables(expected: Type, found: Type, relating: Relating): boolea
  * Whether `lower` is at or below `upper` by `order` (types/type/mark-orders.ts), a function's mark
  * or sendability, as `relatedAsIs` relates: the variable either is bounded by the other, directed
  * as the order is, so `"simple"` given where `M` is expected bounds it below; its bounds agree by
- * its order (system/bounding/bounds.ts). The bottom given where a variable stands that can't be it
- * bounds nothing, being below whatever it stands for: a sync function where an async one of `K` is
- * expected. Such a variable given where the bottom is expected fits nothing it may stand for.
+ * its order (system/bounding/bounds/index.ts). The bottom given where a variable stands that can't
+ * be it bounds nothing, being below whatever it stands for: a sync function where an async one of
+ * `K` is expected. Such a variable given where the bottom is expected fits nothing it may stand
+ * for.
  */
 export function orderedAsIs(
   order: QualifierOrder,

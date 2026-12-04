@@ -49,7 +49,7 @@ export const traitObjectTemplates = {
   },
   readOnlyPart: {
     code: 5153,
-    message: (part: string, type: string, through: 'meet' | 'difference' | 'variant') => {
+    message: (part: string, type: string, through: 'meet' | 'difference' | 'variant' | 'union') => {
       switch (through) {
         case 'meet':
           return `'${part}' is read through a part of ${type}, so it can't change: a part leaving it open may be narrowed by its instance, and a field changes through a meet only where every part names it (§8.1).`;
@@ -57,6 +57,8 @@ export const traitObjectTemplates = {
           return `'${part}' of ${type} can't change: a write could make the value one the difference takes out (§4.2).`;
         case 'variant':
           return `'${part}' is a field of a variant of ${type}, read where a test proved the variant, so it can't change: a variant's fields are read-only (§5.3).`;
+        case 'union':
+          return `'${part}' is read through whichever member of ${type} the value is, so it can't change: a field every member of a union names is read-only (§4.2).`;
         default: {
           const unhandled: never = through;
           return unhandled;

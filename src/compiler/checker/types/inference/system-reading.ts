@@ -43,7 +43,7 @@ export interface SystemReading {
    */
   readonly fixedOf: (variable: OpenKey) => Type | undefined;
   readonly boundsOf: (variable: OpenKey) => VariableBounds;
-  /** The variables `variable` is related to (system/bounding/bounds.ts). */
+  /** The variables `variable` is related to (system/bounding/bounds/index.ts). */
   readonly relatedOf: (variable: OpenKey) => Related;
   /** The type `lower` bounds of `variable` join to (settling/fillings.ts). */
   readonly join: (
