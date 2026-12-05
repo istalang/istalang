@@ -17,6 +17,7 @@
  * it, a union as any type.
  */
 
+import { assignedApart } from '../../../../foundation/structures/assignment.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { meetOf } from '../algebra/index.ts';
 import { hasMember, sameNormalForm, sameTraitBound } from '../identity/identity.ts';
@@ -31,6 +32,7 @@ import { keyedCondition } from './condition/keys.ts';
 import { besideExact } from './reading/distributed.ts';
 import { rowEntries } from './reading/entry-rows.ts';
 import { asksWitnesses, shapeEntryOf } from './reading/guarantees.ts';
+import { asksWhole, takesOneMember } from './reading/member-taking.ts';
 import { openTypeBoundOf } from './reading/open-bounds.ts';
 
 /** What implication asks beyond the record: its asker's judgment. */
@@ -42,16 +44,29 @@ export interface Implying {
 
 /** Whether every type meeting `given` meets `needed`. */
 export function implies(given: Condition, needed: Condition, implying: Implying): boolean {
-  return given.alternatives.every(
-    (known) =>
-      needed.alternatives.some((asked) => alternativeImplies(known, asked, implying)) ||
-      // An exact type meets `needed` as any subject does, a union member by member, which no
-      // alternative of `needed` says alone: `exactly Int | String` implies `Int or String`.
-      (known.exactly !== undefined && implying.exactMeets(known.exactly, needed) === true) ||
-      // What stands beside an exact type is a condition it meets, whose alternatives may each
-      // imply another of `needed`'s: `exactly Int | Label and (Int or Named)` implies
-      // `Int or Named`.
-      ('rest' in known && implies(known.rest, needed, implying)),
+  const fits = (known: Alternative, asked: Alternative) =>
+    alternativeImplies(known, asked, implying) || undefined;
+  const free = (known: Alternative) =>
+    needed.alternatives.some(
+      (asked) => (asksWhole(known) || !takesOneMember(asked)) && fits(known, asked),
+    ) ||
+    // An exact type meets `needed` as any subject does, a union member by member, which no
+    // alternative of `needed` says alone: `exactly Int | String` implies `Int or String`.
+    (known.exactly !== undefined && implying.exactMeets(known.exactly, needed) === true) ||
+    // What stands beside an exact type is a condition it meets, whose alternatives may each
+    // imply another of `needed`'s: `exactly Int | Label and (Int or Named)` implies
+    // `Int or Named`.
+    ('rest' in known && implies(known.rest, needed, implying));
+  // The members of a union take `given`'s other alternatives apart, and one at most a shape of
+  // `needed`'s, so no two of them imply by one: `extends Point or extends Yy` implies no
+  // `extends Yy`, which `Point | Yy` doesn't meet.
+  const apart = given.alternatives.filter((known) => !free(known));
+  return (
+    assignedApart(apart, {
+      slots: needed.alternatives.filter(takesOneMember),
+      gives: fits,
+      takesOne: takesOneMember,
+    }) !== undefined
   );
 }
 
@@ -92,16 +107,22 @@ function exactImplies(
     implying.exactMeets(exactly, keyedCondition([alternative]));
   const holds = ({ memberOf, within }: Conjunction) =>
     meets({ memberOf, within, exactly: asType, traits: [], variables: [] }) === true;
-  return (
-    (openKeysIn(exactly).length === 0 && meets(known) === false) ||
-    meets(asked) === true ||
-    besideOf(known).every((given) =>
-      besideOf(asked).some((needed) =>
-        holds(needed)
-          ? partsImplied(given, needed, implying)
-          : named && relationsImplied(given, needed, implying),
-      ),
-    )
+  const closed = openKeysIn(exactly).length === 0;
+  const met = meets(asked);
+  if (met === true || (closed && meets(known) === false)) {
+    return true;
+  }
+  // A known type's answer is its own: what stands beside it is met member by member, which no
+  // alternative implying another says.
+  if (closed && met === false) {
+    return false;
+  }
+  return besideOf(known).every((given) =>
+    besideOf(asked).some((needed) =>
+      holds(needed)
+        ? partsImplied(given, needed, implying)
+        : named && relationsImplied(given, needed, implying),
+    ),
   );
 }
 

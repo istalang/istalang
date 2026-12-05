@@ -75,7 +75,7 @@ describe('any over a struct type or a shape', () => {
     ['a type that is no struct', 'any(Int)', notExtendable.code],
     ['an extends entry', 'any({ at: extends Point })', entryNotConverted.code],
     ['a trait entry', 'any({ who: Named })', entryNotConverted.code],
-    ['an entry of alternatives', 'any({ x: Int or String })', entryNotConverted.code],
+    ['an entry of alternatives', 'any({ x: Int or Named })', entryNotConverted.code],
     ['[_]', 'any({ x: Int, [_]: Int })', othersNotConverted.code],
     ['a shape of no fields', 'any({})', noFieldConverted.code],
   ])('refuses %s', (_, written, code) => {

@@ -23,7 +23,7 @@ fn leased(l: any(Lease)) -> Int: 1
 fn nested(p: any({ at: extends Point })) -> Int: 1
 fn traited(p: any({ who: Named })) -> Int: 1
 fn others(p: any({ x: Int, [_]: Int })) -> Int: 1
-fn either(p: any({ x: Int or String })) -> Int: 1
+fn either(p: any({ x: Int or Named })) -> Int: 1
 fn nothing(p: any(Int)) -> Int: 1
 shape Chain { next: Self? }
 fn chained(c: any(Chain)) -> Int: 1

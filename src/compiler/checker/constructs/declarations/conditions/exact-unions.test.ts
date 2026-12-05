@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { codesOf, reduction, takes } from './conditions.test-kit.ts';
+import { codesOf, nestedDeclarations, reduction, takes } from './conditions.test-kit.ts';
 
 const { unmetCondition, uninhabitedCondition } = checkerDiagnostics;
 
@@ -97,6 +97,48 @@ describe('exactly a union, beside other relations', () => {
       expect(passing('Int or Bool')).toEqual([unmetCondition.code]);
     },
   );
+
+  it.each([
+    ['Int | String', 'Int or String'],
+    ['within Int | String', 'Int or String'],
+    ['Int or String', 'Int | String'],
+    ['Status', '"draft" or "sent"'],
+    ['Int?', 'Int or None or Named'],
+  ])('`%s` implies `%s`, an `or` of types being their union', (given, asked) => {
+    const passing = (condition: string, needed: string) =>
+      codesOf(`fn g<S: ${needed}>(s: S) -> Int: 0`, `fn f<T: ${condition}>(t: T) -> Int: g(t)`);
+    expect(passing(given, asked)).toEqual([]);
+    expect(passing(`{ v: ${given} }`, `{ v: ${asked} }`)).toEqual([]);
+  });
+
+  it('takes a union of types for an `or` of them, and refuses a type outside it', () => {
+    expect(takes('true or false', 'Bool')).toBe(true);
+    expect(takes('Int or String', 'Int | String')).toBe(true);
+    expect(takes('Int or String', 'Int | Bool')).toBe(false);
+    expect(
+      codesOf('fn g<S: Int or Bool>(s: S) -> Int: 0', 'fn f<T: Int | String>(t: T) -> Int: g(t)'),
+    ).toEqual([unmetCondition.code]);
+  });
+
+  it('keeps a shape beside one it implies, each taking a member of its own', () => {
+    expect(takes('extends Point or extends Yy', 'Point | Yy')).toBe(true);
+    expect(takes('{ v: extends Point or extends Yy }', 'Box<Point | Yy>')).toBe(true);
+    expect(takes('extends Point or extends Yy', 'Point | Pixel | Yy')).toBe(false);
+    expect(takes('extends Yy', 'Point | Yy')).toBe(false);
+  });
+
+  it('implies no shape by two alternatives, one member of a union at most taking it', () => {
+    const passing = (given: string, asked: string) =>
+      codesOf(
+        nestedDeclarations,
+        `fn g<S: { v: ${asked} }>(s: S) -> Int: 0`,
+        `fn f<T: { v: ${given} }>(t: T) -> Int: g(t)`,
+      );
+    expect(passing('extends Point or extends Yy', 'extends Yy')).toEqual([unmetCondition.code]);
+    expect(passing('extends Point or extends Yy', 'extends Yy or extends Point')).toEqual([]);
+    expect(passing('extends Point or extends Yy', 'extends Yy or { x: Int }')).toEqual([]);
+    expect(passing('extends Point', 'extends Yy')).toEqual([]);
+  });
 
   it('implies an `or` each alternative beside it implies an alternative of', () => {
     const given = 'fn f<T: { v: exactly Int | Label and (Int or Named) }>(t: T) -> Int: g(t)';
