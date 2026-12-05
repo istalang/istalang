@@ -39,15 +39,17 @@
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import type { VariableEntity, VariableOwner } from '../../../binder/entities/variables.ts';
+import { chainStepOf } from '../../../syntax/expressions/access/chains.ts';
 import type { Dereference, Index } from '../../../syntax/expressions/access/index.ts';
 import { type PlaceStep, placePath } from '../../../syntax/expressions/access/places.ts';
-import type { Expression } from '../../../syntax/expressions/index.ts';
+import { type Expression, unparenthesized } from '../../../syntax/expressions/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { unionStoodFor } from '../../types/conditions/reading/open-bounds.ts';
+import { closedOf } from '../../types/properties/closed-types.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { keyMembers } from '../../types/traits/fields/struct-keys.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -219,7 +221,8 @@ function partWritten(
     case 'MemberAccess': {
       const target = context.typeOf(step.target);
       const read = context.fieldReads.of(step);
-      const write = fieldWriteOf(checker, { given: target, name: step.member.text, read });
+      const behind = handleBehind(context, step.target);
+      const write = fieldWriteOf(checker, { given: target, name: step.member.text, read, behind });
       return { span: step.member.span, part: step.member.text, target, write };
     }
     case 'TupleElement': {
@@ -230,6 +233,14 @@ function partWritten(
     default:
       return undefined;
   }
+}
+
+/** The closed type of the handle `target` reads behind as an `x->` link; undefined for another. */
+function handleBehind(context: BodyContext, target: Expression): Type | undefined {
+  const node = unparenthesized(target);
+  return node.kind === 'Dereference' && chainStepOf(node) !== undefined
+    ? closedOf(context.typeOf(node.operand), context.checker.typeRules)
+    : undefined;
 }
 
 /** What the places a call passes by `&` are checked against: the callee's parameters and kind. */
