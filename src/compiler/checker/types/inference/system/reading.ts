@@ -11,7 +11,7 @@ import { errorType } from '../../type/primitives.ts';
 import type { Settling } from '../settling/settle.ts';
 import { waitedOn } from '../settling/settle-order.ts';
 import { reachedFrom, type SystemReading, tentativeOf } from '../system-reading.ts';
-import { hasBounds, isAdvice } from '../variable-bounds.ts';
+import { hasBounds, isAdvice, relativesOf } from '../variable-bounds.ts';
 import { producesValue } from '../variables.ts';
 
 /**
@@ -91,11 +91,9 @@ export function defaultsIn(
   const fixed = fixedSubstitution(reading, reading.variables());
   const defaults = new Map<OpenKey, Type>();
   for (const variable of reachedFrom([type], reading)) {
-    const { below, above } = reading.relatedOf(variable);
     const isFree =
       !hasBounds(reading.boundsOf(variable)) &&
-      below.length === 0 &&
-      above.length === 0 &&
+      relativesOf(reading.relatedOf(variable)).length === 0 &&
       reading.fixedOf(variable) === undefined;
     const fallback = isFree ? settlingOf(variable).defaultOf(variable, fixed) : undefined;
     if (fallback !== undefined) {

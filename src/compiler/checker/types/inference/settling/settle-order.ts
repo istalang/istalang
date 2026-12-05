@@ -12,7 +12,7 @@ import {
   hasBounds,
   joining,
   mentionedBy,
-  type Related,
+  relativesOf,
   type VariableBounds,
 } from '../variable-bounds.ts';
 import type { SettlingView } from './settle.ts';
@@ -42,7 +42,7 @@ export function nextToSettle(
     closed(candidate) &&
     (given.has(candidate) ||
       ((hasOwnBounds(view.boundsOf(candidate)) ||
-        !relatives(view.relatedOf(candidate)).some((other) => isPending(other, candidate))) &&
+        !relativesOf(view.relatedOf(candidate)).some((other) => isPending(other, candidate))) &&
         !ownBoundedBelow(candidate, view).some((other) => isPending(other, candidate))));
   return firstOf(pending, ready) ?? firstOf(pending, closed) ?? firstOf(pending, () => true);
 }
@@ -74,7 +74,9 @@ function ownBoundedBelow(
   parameter: OpenKey,
   view: Pick<SettlingView, 'boundsOf' | 'relatedOf'>,
 ): readonly OpenKey[] {
-  return view.relatedOf(parameter).below.filter((other) => hasOwnBounds(view.boundsOf(other)));
+  return [...view.relatedOf(parameter).below.keys()].filter((other) =>
+    hasOwnBounds(view.boundsOf(other)),
+  );
 }
 
 /**
@@ -86,9 +88,4 @@ export function waitedOn(
   view: Pick<SettlingView, 'boundsOf' | 'relatedOf'>,
 ): readonly OpenKey[] {
   return [...mentionedBy(view.boundsOf(parameter)), ...ownBoundedBelow(parameter, view)];
-}
-
-/** The parameters `related` names. */
-function relatives({ below, above }: Related): readonly OpenKey[] {
-  return [...below, ...above];
 }

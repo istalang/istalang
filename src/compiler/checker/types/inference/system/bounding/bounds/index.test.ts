@@ -164,3 +164,13 @@ describe('a pair related by a condition and by a match', () => {
     expect(bounds.of(upper).lower.map(strengthOf)).toContain('requirement');
   });
 });
+
+describe('a condition relating a pair a match relates the other way', () => {
+  it('still hands bounds on at condition strength in its own direction', () => {
+    const [lower, upper, bounds] = [variable('T'), variable('U'), store()];
+    expect(bounds.relate(lower, upper, 'related')).toBe(true);
+    expect(bounds.relate(upper, lower, 'match')).toBe(true);
+    expect(bounds.add(lower, lowerBound(intType))).toBe(true);
+    expect(bounds.of(upper).lower.map(strengthOf)).toEqual(['condition']);
+  });
+});

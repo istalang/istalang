@@ -130,33 +130,32 @@ export function usesIn({ equal, lower, upper }: VariableBounds): readonly BoundU
   ];
 }
 
+/** What made a relation between two variables: a match, or a condition (`related`). */
+export type RelationSource = Extract<BoundSource, 'match' | 'related'>;
+
 /**
- * The variables one is related to (`BoundStore.relate`): those below it, and those above it; and
- * of both, those a condition relates it to, which hand it bounds as `related`.
+ * The variables one is related to (`BoundStore.relate`), those below it and those above it, each
+ * by what made the relation.
  */
 export interface Related {
-  readonly below: readonly OpenKey[];
-  readonly above: readonly OpenKey[];
-  readonly byCondition: readonly OpenKey[];
+  readonly below: ReadonlyMap<OpenKey, RelationSource>;
+  readonly above: ReadonlyMap<OpenKey, RelationSource>;
+}
+
+/** Every variable `related` names, below and above. */
+export function relativesOf({ below, above }: Related): readonly OpenKey[] {
+  return [...below.keys(), ...above.keys()];
 }
 
 /**
- * `bound` as the relation `from` has to `to` hands it on: as `related`, of condition strength,
- * across one a condition made (`Related.byCondition`); advice stays advice, any other as it is.
+ * `bound` as a relation made by `source` hands it on: as `related`, of condition strength, across
+ * one a condition made; advice stays advice, any other as it is.
  */
 export function handedAcross<Handed extends Bound>(
   bound: Handed,
-  to: OpenKey,
-  from: Related,
+  source: RelationSource | undefined,
 ): Handed {
-  return from.byCondition.includes(to) && !isAdvice(bound)
-    ? { ...bound, source: 'related' }
-    : bound;
-}
-
-/** Whether a variable is related to any other. */
-export function isRelated({ below, above }: Related): boolean {
-  return below.length > 0 || above.length > 0;
+  return source === 'related' && !isAdvice(bound) ? { ...bound, source: 'related' } : bound;
 }
 
 /**

@@ -544,7 +544,7 @@
       // The computed-type variants, with their readers.
       "src/compiler/checker/types/type/computed-types.ts=19",
       // The bounds vocabulary: its types, what gave each and how firmly it holds, and their readers.
-      "src/compiler/checker/types/inference/variable-bounds.ts=25",
+      "src/compiler/checker/types/inference/variable-bounds.ts=26",
       // A condition's readers, each one question asked of what it guarantees in every alternative.
       "src/compiler/checker/types/conditions/reading/guarantees.ts=11",
       // The algebra's surface: constructors (a union of each one's answer among them), the normal
