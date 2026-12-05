@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-12-03
-last_updated: 2026-12-03
+last_updated: 2026-12-05
 tags: [proposal, language, types, generics, type-conditions, shapes]
 ---
 
@@ -679,8 +679,9 @@ trait `Shape` becomes `Figure`.
   type" goes; `case struct …:` restated; "stands for neither `Never` nor a union" kept for `in` and
   shapes.
 - **§5.2.** A mapped-type key is a member parameter (Rule 6); `S[K]` under `within` members stays
-  opaque; braces and indented blocks take their kind from their site (§8.5); a struct type refusing a wider struct
-  hints the open form. Getters, "What it is" ("a trait requires a field instead") and "Never
+  opaque; braces and indented blocks take their kind from their site (§8.5); a struct type refusing a wider struct,
+  directly or inside an optional, a union or a type argument, hints the open form (a literal with a
+  field too many keeps its own error). Getters, "What it is" ("a trait requires a field instead") and "Never
   stored" ("a trait's field requirement … is met by a getter too") restated for getter
   requirements.
 - **§5.4.** "A shared struct meets a trait's field requirement only through a getter" becomes a

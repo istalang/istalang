@@ -343,8 +343,11 @@ export function misfitOf(
   }
   if (!intoSeveral(found, expected, matchingWith(fitting))) {
     return (
-      widerStructMisfit(fitting, at, found, expected) ??
-      typeMismatchOf(at, expected, found, fitting.packageOf)
+      widerStructMisfit(
+        { fitting, fits: (from, to) => fitOf(from, to, fitting) !== undefined },
+        at,
+        { found, expected },
+      ) ?? typeMismatchOf(at, expected, found, fitting.packageOf)
     );
   }
   const [foundText = '', expectedText = ''] = typeTextsTogether(
