@@ -3,7 +3,7 @@ description: proposal 22 of docs/proposals, type conditions — three kinds conv
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-12-03
+last_verified: 2026-12-05
 last_updated: 2026-12-05
 tags: [proposal, language, types, generics, type-conditions, shapes]
 ---
@@ -296,7 +296,9 @@ Each keyword asks one thing and takes a fixed kind of operand, known where it is
 - **A union condition is met member by member:** each member of the subject meets one of its
   members, and each shape among them is met by one member of the subject at most, so narrowing to
   it leaves a struct type. `Item | None` meets `{ id: Int } | None`; `Point3 | Pixel | None`
-  doesn't.
+  doesn't. `exactly U` fixes the subject to `U` whole, and `U` meets every relation beside it but `in`,
+  an `or` included, member by member: `Int | String` meets `exactly Int | String and (Int or String)`
+  (2026-12-05).
 - **A union never meets a shape,** since a union stores nothing; it meets a trait member by member
   (§8.2): `Point3 | Pixel` meets a trait requiring the getter `x`, never the shape `{ x: Int }`.
   The error suggests such a trait, or `S: any({ x: Int })`.
