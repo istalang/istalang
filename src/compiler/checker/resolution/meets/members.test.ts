@@ -13,6 +13,7 @@ import type { Asking } from '../../contexts/goals.ts';
 import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
 import { yesAnswer } from '../../types/type/answers.ts';
 import type { Conjunction, Shape } from '../../types/type/conditions/conditions.ts';
+import type { Type } from '../../types/type/index.ts';
 import { literalType } from '../../types/type/literals.ts';
 import { type Judged, lacking, type Matching } from './matching.ts';
 import { type AlternativeJudge, heldApart } from './members.ts';
@@ -39,9 +40,9 @@ function emptyMatching(): Matching {
 function tableJudge(
   meets: readonly (readonly boolean[])[],
   alternatives: readonly Conjunction[],
-): { judge: AlternativeJudge; asked: () => number } {
+): { judge: AlternativeJudge<Type>; asked: () => number } {
   let asked = 0;
-  const judge: AlternativeJudge = (_matching, alternative, member) => {
+  const judge: AlternativeJudge<Type> = (_matching, alternative, member) => {
     asked += 1;
     const row = member.kind === 'literal' ? meets[Number(member.value)] : undefined;
     return row?.[alternatives.indexOf(alternative)] ? yesAnswer : unmet;
