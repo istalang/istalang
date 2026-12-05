@@ -31,8 +31,19 @@ export function heldApart(
   alternatives: readonly Conjunction[],
   judge: AlternativeJudge,
 ): HeldApart | undefined {
-  // The members from `index` on, each meeting an alternative `taken` leaves.
+  // What the members from `index` on find depends only on `index` and the shape alternatives
+  // `taken`, since each member judges into a copy of `matching`: one search per pair, or the
+  // backtracking is exponential in the members where a late one meets nothing.
+  const searched = new Map<string, HeldApart | undefined>();
   const assigned = (index: number, taken: ReadonlySet<Conjunction>): HeldApart | undefined => {
+    const key = `${index}:${alternatives.map((each) => (taken.has(each) ? 1 : 0)).join('')}`;
+    if (!searched.has(key)) {
+      searched.set(key, searchedFrom(index, taken));
+    }
+    return searched.get(key);
+  };
+  // The members from `index` on, each meeting an alternative `taken` leaves.
+  const searchedFrom = (index: number, taken: ReadonlySet<Conjunction>): HeldApart | undefined => {
     const member = members[index];
     if (member === undefined) {
       return { bindings: [], variables: [] };
