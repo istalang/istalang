@@ -27,6 +27,7 @@
  * mentioning each other are settled in the order declared.
  */
 
+import { isWithin } from '../../conditions/implication.ts';
 import type { TypedProducer } from '../../fitting/producer.ts';
 import { sameNormalForm } from '../../identity/identity.ts';
 import { type Substitution, substitute } from '../../parts/substitution.ts';
@@ -45,6 +46,7 @@ import {
   isAnonymousStruct,
   type LowerBound,
   type Related,
+  strengthOf,
   strengths,
   type VariableBounds,
 } from '../variable-bounds.ts';
@@ -302,7 +304,7 @@ function lowerJoin(
   const found = view.join(parameter, lower, upper);
   const joined =
     found === undefined ? undefined : (settling.widenJoin?.(parameter, found) ?? found);
-  return joined !== undefined && upper.every((bound) => view.fits({ type: joined }, bound.type))
+  return joined !== undefined && upper.every((bound) => takes(bound, joined, view))
     ? joined
     : undefined;
 }
@@ -323,8 +325,19 @@ function agreesWith(
       (bound) =>
         view.fits(bound, candidate) ||
         (isAnonymousStruct(bound) && view.takesAnonymousStruct(candidate, bound.type)),
-    ) && upper.every((bound) => view.fits({ type: candidate }, bound.type))
+    ) && upper.every((bound) => takes(bound, candidate, view))
   );
+}
+
+/**
+ * Whether the upper bound `bound` takes `candidate`: a condition's by inclusion, the relation the
+ * condition is judged by once the call settles (proposal 22, Rule 3), so a declared struct given for
+ * a struct type's `within` settles on the struct type and converts; any other's as a value fits it.
+ */
+function takes(bound: Bound, candidate: Type, view: SettlingView): boolean {
+  return strengthOf(bound) === 'condition'
+    ? isWithin(candidate, bound.type, view.rules)
+    : view.fits({ type: candidate }, bound.type);
 }
 
 /** How each variable settles: as its call's parameter does, or freely (`settlesFreely`). */
