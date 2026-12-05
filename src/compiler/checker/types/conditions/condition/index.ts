@@ -113,10 +113,9 @@ function holdsTooLarge({ shape }: Conjunction): boolean {
 
 /** Each of `condition`'s alternatives as a condition of its own: what a subject meeting it meets. */
 export function alternativesOf(condition: Condition): readonly Condition[] {
-  const alternatives = distributedOf(condition);
-  return alternatives.length < 2
+  return condition.alternatives.length < 2
     ? [condition]
-    : alternatives.map((alternative) => keyedCondition([alternative]));
+    : condition.alternatives.map((alternative) => keyedCondition([alternative]));
 }
 
 /** Every variable `condition`'s alternatives find, each once. */
