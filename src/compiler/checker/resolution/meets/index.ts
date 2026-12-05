@@ -29,7 +29,7 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Asking } from '../../contexts/goals.ts';
 import { isFailure } from '../../contexts/goals.ts';
 import type { Witness } from '../../surface/calls/resolved-call.ts';
-import { substituteCondition } from '../../types/conditions/condition/index.ts';
+import { substituteCondition, variablesOf } from '../../types/conditions/condition/index.ts';
 import { implies } from '../../types/conditions/implication.ts';
 import { distributedOf } from '../../types/conditions/reading/distributed.ts';
 import { guaranteedBy } from '../../types/conditions/reading/guarantees.ts';
@@ -131,7 +131,8 @@ function byKnown(
   standing: Standing,
 ): Held | undefined {
   const { checker } = matching.asking;
-  if (conditionBinds(matching, condition) || !isOpaque(unaliased(subject))) {
+  const binds = variablesOf(condition).length > 0 || conditionBinds(matching, condition);
+  if (binds || !isOpaque(unaliased(subject))) {
     return undefined;
   }
   const known = knownOf(checker, subject);
