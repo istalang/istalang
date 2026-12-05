@@ -22,7 +22,7 @@
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { MemberConversion, TraitObjects } from '../../check.ts';
+import type { TraitObjects } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { hostSite, searchSite } from '../../contexts/use-site.ts';
 import { instanceOf, substitutionOf } from '../../surface/calls/witness-closing.ts';
@@ -33,10 +33,10 @@ import { sameConstraint } from '../../types/identity/identity.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import { type Substitution, substitute, substitutionFor } from '../../types/parts/substitution.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { constraintSubstitution, requirementType } from '../../types/traits/constraints/index.ts';
+import { constraintSubstitution } from '../../types/traits/constraints/index.ts';
 import { positionOf } from '../../types/traits/trait-record.ts';
 import { type Answer, answerFor, mustHold, pendingAnswer } from '../../types/type/answers.ts';
-import type { AnyType, FunctionType, TraitBound, Type } from '../../types/type/index.ts';
+import type { AnyType, TraitBound, Type } from '../../types/type/index.ts';
 import { soleConstraint } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/literals.ts';
 import { traitNameOf } from '../../types/type/traits/trait.ts';
@@ -57,13 +57,9 @@ export function traitObjectsOf(checker: CheckerContext): TraitObjects {
   };
   return {
     memberWitnesses,
-    memberSignatures: (through, member, call) => {
-      const signature = requirementType(checker, call.required);
-      return converting(memberConstraints(checker, { through, member }), (each) =>
-        functionTypeOf(
-          substitute(signature, requiredSubstitution(each, member, call), checker.typeRules),
-        ),
-      );
+    meetsThroughVariance: (through, member) => {
+      const { called, met } = memberConstraints(checker, { through, member });
+      return !sameConstraint(called, met);
     },
     callSubstitution: (through, on, call) =>
       callSubstitution(checker, { through, member: on }, call),
@@ -151,11 +147,17 @@ interface Member {
   readonly member: Type;
 }
 
+/** The constraint a call through an `any` type is made at (`called`), and the one met (`met`). */
+interface MemberConstraints {
+  readonly called: TraitBound;
+  readonly met: TraitBound;
+}
+
 /**
  * The constraint a call through `through` on a value of `member` is made at (`called`), its trait
  * with `member` as its `Self`, and the instantiation `member` meets in its place.
  */
-function memberConstraints(checker: CheckerContext, asked: Member): MemberConversion<TraitBound> {
+function memberConstraints(checker: CheckerContext, asked: Member): MemberConstraints {
   const called = calledConstraint(checker, asked);
   return { called, met: memberConstraint(checker, asked.member, called) };
 }
@@ -178,20 +180,4 @@ function callSubstitution(
 function meetsMember(checker: CheckerContext, asked: Member): boolean {
   const called = calledConstraint(checker, asked);
   return checker.fitting.metInstantiation(asked.member, called).kind !== 'none';
-}
-
-/** What `shape` makes of each of `constraints`; undefined where the member meets the one called. */
-function converting<Shape>(
-  constraints: MemberConversion<TraitBound>,
-  shape: (constraint: TraitBound) => Shape,
-): MemberConversion<Shape> | undefined {
-  const { called, met } = constraints;
-  return sameConstraint(called, met) ? undefined : { called: shape(called), met: shape(met) };
-}
-
-/** `type`, a function type a substitution kept one. */
-function functionTypeOf(type: Type): FunctionType {
-  return type.kind === 'function'
-    ? type
-    : unreachable(`A requirement substituted is a function type, not ${typeText(type)}.`);
 }

@@ -49,7 +49,7 @@ import {
 } from '../calls/closed-calls.ts';
 import { emitWitnessCall } from '../calls/fitted-calls.ts';
 import type { Lowering, TypedValue } from '../context.ts';
-import { fittedArguments, fittedIn } from '../functions/fits/index.ts';
+import { fittedIn } from '../functions/fits/index.ts';
 import { codeModeOf } from '../functions/modes.ts';
 import type { EntryOf } from '../tables/entries.ts';
 import { tableKey } from '../tables/keys/names.ts';
@@ -110,11 +110,12 @@ export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionD
 
 /**
  * What `type`'s function meeting `dispatch`'s gives, called on `self`, a value of it: what the call
- * through `any` passes fitted into what the met instantiation takes (`fittedArguments`), then into
- * what the witness takes (calls/fitted-calls.ts). A future it gives is awaited, since what a
- * member gives converts as the value of the future the call gives (proposal 22, Rule 1): converted
- * here and not by calls/fitted-calls.ts, since the await sits between the call and its conversion,
- * and a plain witness's value is that future's, already resolved.
+ * through `any` passes fitted into what the witness takes (calls/fitted-calls.ts), whichever
+ * instantiation `type` meets the trait at, as what it gives is fitted into what the call gives. A
+ * future it gives is awaited, since what a member gives converts as the value of the future the
+ * call gives (proposal 22, Rule 1): converted here and not by calls/fitted-calls.ts, since the
+ * await sits between the call and its conversion, and a plain witness's value is that future's,
+ * already resolved.
  */
 function memberCalled(
   lowering: Lowering,
@@ -122,14 +123,9 @@ function memberCalled(
   { dispatch, type, self, parameters, givesFuture }: MemberCall,
 ): TypedValue {
   const { checker } = lowering;
-  const signatures = checker.traitObjects.memberSignatures(dispatch.through, type, dispatch);
-  const { called, met } = signatures ?? {};
-  const passed = fittedArguments(code, { called, met }, code.span, 1);
-  // What `fittedArguments` passes is of the met instantiation's types, where it converted.
-  const passedAs = ((called === undefined ? undefined : met)?.parameters ?? parameters).map(
-    (parameter, index) => (index === 0 ? undefined : parameter.type),
-  );
+  const passedAs = parameters.map((parameter, index) => (index === 0 ? undefined : parameter.type));
   const closed = closeWitness(memberWitness(lowering, dispatch, type), dispatch, checker);
+  const passed = code.parameters.slice(1).map((_, index) => code.passedOn(index + 1));
   const toEmit = { span: code.span, call: closed, arguments: [self, ...passed] };
   const call = emitWitnessCall(code, toEmit, passedAs);
   const gives = resultOfCall(lowering, closed);
