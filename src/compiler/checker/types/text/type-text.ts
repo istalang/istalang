@@ -14,14 +14,13 @@
  * package (proposal 18).
  */
 
-import { selfType, wellKnown } from '../../../../foundation/language/well-known/index.ts';
+import { selfType } from '../../../../foundation/language/well-known/index.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { RestPattern } from '../../../syntax/patterns/index.ts';
 import { modifiersText } from '../../../syntax/tokens/words/modifiers.ts';
 import { folded } from '../identity/folding.ts';
-import { sameNormalForm } from '../identity/identity.ts';
 import { type AliasUse, namedSpelling } from '../type/alias-uses.ts';
 import { type MappedParts, type RecursiveType, unfoldRecursive } from '../type/computed-types.ts';
 import { modifiersOf } from '../type/functions/function-qualifiers.ts';
@@ -49,6 +48,7 @@ import {
   traitNameOf,
 } from '../type/traits/trait.ts';
 import { holdsRecursion } from '../type/type-children.ts';
+import { ownFutureValue, spelledAsFn, writtenFnSlots } from './function-spellings.ts';
 import { type PackagesOf, type SharedNameReading, sharedNameReadings } from './shared-names.ts';
 
 /** The unlabelled recursive types being printed as their bodies, each `…` where reached again. */
@@ -245,23 +245,11 @@ export function functionTypeParts(type: FunctionType): {
 }
 
 /**
- * Whether `type` is written as `Fn<…>` (§6.4): its sendability or mark is a variable no head's
- * word spells.
- */
-function spelledAsFn({ mark, send }: FunctionType): boolean {
-  return mark.kind !== 'literal' || send.kind !== 'literal';
-}
-
-/**
  * `Fn<(A, B), R, Kind, Send>` in parts: the tuple of its parameters, `(A,)` for one, a pack bare,
  * then its result and the slots its defaults don't already give, `"simple"` and `"plain"`.
  */
 function fnParts(type: FunctionType): ReturnType<typeof functionTypeParts> {
-  const slots = [type.mark, type.send];
-  while (slots.length > 0 && isDefaultSlot(slots.at(-1), slots.length === 1 ? 'simple' : 'plain')) {
-    slots.pop();
-  }
-  const rest = [type.result, ...slots].map(typeText).join(', ');
+  const rest = [type.result, ...writtenFnSlots(type)].map(typeText).join(', ');
   if (type.pack !== undefined && type.parameters.length === 0) {
     return { head: 'Fn<', parameters: [typeText(type.pack)], tail: `, ${rest}>` };
   }
@@ -271,27 +259,6 @@ function fnParts(type: FunctionType): ReturnType<typeof functionTypeParts> {
   }
   const single = parameters.length === 1 && type.pack === undefined ? ',' : '';
   return { head: 'Fn<(', parameters, tail: `${single}), ${rest}>` };
-}
-
-function isDefaultSlot(slot: Type | undefined, value: string): boolean {
-  return slot?.kind === 'literal' && slot.value === value;
-}
-
-/**
- * The value of the future `type`'s call gives where that future is of the function's own kind:
- * the prelude's `Future`, whose name no module may reuse (§13.1); undefined for any other result.
- */
-function ownFutureValue(type: FunctionType): Type | undefined {
-  const { result, mark } = type;
-  if (
-    result.kind !== 'nominal' ||
-    result.entity.declaration.kind !== 'ExternStructDeclaration' ||
-    result.entity.declaration.name.text !== wellKnown.future.name
-  ) {
-    return undefined;
-  }
-  const [value, kind] = result.arguments;
-  return kind !== undefined && sameNormalForm(kind, mark) ? value : undefined;
 }
 
 /** A parameter's type as written: `&T` for one passed by reference (§7.3). */

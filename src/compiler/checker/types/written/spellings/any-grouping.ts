@@ -7,12 +7,12 @@
  * formatter can't import the checker.
  */
 
-import type { Bindings } from '../../../binder/bindings.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
-import type { SyntaxTree } from '../../../syntax/tree/index.ts';
-import { nodesUnder } from '../../../syntax/tree/traversal.ts';
-import type { AnyGroupings, AnyType } from '../../../syntax/types/any-types.ts';
-import { operandKindOf } from './names/operand-kinds.ts';
+import type { Bindings } from '../../../../binder/bindings.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { SyntaxTree } from '../../../../syntax/tree/index.ts';
+import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
+import type { AnyGroupings, AnyType } from '../../../../syntax/types/any-types.ts';
+import { operandKindOf } from '../names/operand-kinds.ts';
 
 /**
  * How many of bare `node`'s names its `any` takes, the rest meeting it; undefined where a name
