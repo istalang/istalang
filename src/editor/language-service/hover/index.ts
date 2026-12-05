@@ -4,8 +4,9 @@
  * it, then its docstring, reading/documentation.ts); for any other expression or written type, its
  * type; and for both, the declared types the code names, to link to (type-links.ts). A type
  * written through a spelling, an alias, an associated type or a struct's keys, shows what it names
- * beside it (`writtenAndNamedText`); one known only by its bounds, an opaque type, shows them:
- * `T.Data extends Encodable` (`shownText`).
+ * beside it (`writtenAndNamedText`). A type parameter or an associated type shows, on a line of its
+ * own, the condition it is known by as its binder writes it, `T.Data: Encodable` (`typedCode`); a
+ * type computed from one, `T & Int` or `S[K]`, shows none, since no source binds it.
  *
  * A name is answered through the identifier query (checker denotation.ts), as going to its
  * definition is, so the two never disagree; a String literal naming a field as its key (§5.2),
@@ -176,11 +177,12 @@ function argumentHover(
 }
 
 /**
- * `type` as hover shows it: as written and what it names, and, opaque, the condition it is known by.
+ * The code for something of `type`, `line` showing it: below, where `type` is a type parameter or
+ * an associated type, the condition it is known by on a line of its own, as its binder writes it.
  */
-function shownText(checker: Checker, type: Type): string {
-  const text = writtenAndNamedText(type);
-  return checker.lookup.shownBoundOf(type, text) ?? text;
+function typedCode(checker: Checker, line: string, type: Type | undefined): readonly string[] {
+  const bound = type === undefined ? undefined : checker.lookup.boundTextOf(type);
+  return bound === undefined ? [line] : [line, bound];
 }
 
 /**
@@ -216,7 +218,7 @@ function nodeHover(checked: CheckedModule, node: SyntaxNode): Found | undefined 
     named ??
     (type && {
       span: spanIn(checked.tree, node.span),
-      code: [shownText(checked.checker, type)],
+      code: typedCode(checked.checker, writtenAndNamedText(type), type),
       types: [type],
       doc: undefined,
     })
@@ -281,11 +283,17 @@ function denotationLines(
       ? ` = ${declared.exactFraction}`
       : '';
   const typed = (kind: string) =>
-    `(${kind}) ${name}${type === undefined ? '' : `: ${shownText(checker, type)}`}${suffix}`;
+    typedCode(
+      checker,
+      `(${kind}) ${name}${type === undefined ? '' : `: ${writtenAndNamedText(type)}`}${suffix}`,
+      type,
+    );
   switch (declared.kind) {
     case 'function': {
       const signature = signatureCode(checker, declared.declaration);
-      return type === undefined ? [signature] : [signature, shownText(checker, type)];
+      return type === undefined
+        ? [signature]
+        : [signature, ...typedCode(checker, writtenAndNamedText(type), type)];
     }
     case 'type':
       return typeLines(checker, name, declared, type);
@@ -294,10 +302,10 @@ function denotationLines(
     case 'variant': {
       const constructs = fieldsFunctionOf(declared.entity.enum, declared.entity.variant);
       const signature = constructs && signatureCode(checker, constructs);
-      return signature === undefined ? [typed('variant')] : [signature, typed('variant')];
+      return signature === undefined ? typed('variant') : [signature, ...typed('variant')];
     }
     default:
-      return [typed(declared.kind)];
+      return typed(declared.kind);
   }
 }
 
@@ -307,14 +315,14 @@ function typeLines(
   declared: Extract<Denotation['declared'], { kind: 'type' }>,
   type: Type | undefined,
 ): readonly string[] {
-  const text = type === undefined ? name : shownText(checker, type);
+  const text = type === undefined ? name : writtenAndNamedText(type);
   const { entity } = declared;
   const declaration = entity.kind === 'type' ? typeDeclarationCode(checker, entity) : undefined;
   // A type read with its arguments, or through another name, shows how it reads here too.
   const readsAsDeclared = declaration?.split('\n')[0]?.includes(text) === true;
   return [
     ...(declaration === undefined ? [] : [declaration]),
-    ...(readsAsDeclared ? [] : [`(type) ${text}`]),
+    ...(readsAsDeclared ? [] : typedCode(checker, `(type) ${text}`, type)),
   ];
 }
 

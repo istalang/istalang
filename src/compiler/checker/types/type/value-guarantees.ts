@@ -15,13 +15,7 @@
  * A union is none of these forms: a value of `A | B` is a value of one member.
  */
 
-import {
-  isOpaque,
-  type LaidOutType,
-  laidOutThrough,
-  outerLayoutOf,
-  unfolded,
-} from './computed-types.ts';
+import { isOpaque, type LaidOutType, laidOutThrough, unfolded } from './computed-types.ts';
 import type { DifferenceType, MeetType, Type } from './index.ts';
 
 /**
@@ -101,16 +95,4 @@ export function valueLayoutOf(type: Type): ValueLayout {
   return laidOut.kind === 'meet'
     ? { kind: 'bounded', meet: laidOut, takenOut }
     : { kind: 'exact', type: laidOut, takenOut };
-}
-
-/**
- * Whether a value of `type` is read through what constraints say of it: a type known only per
- * instantiation, or a meet or difference with such a part (§8.1).
- */
-export function readsThroughConstraints(type: Type): boolean {
-  return askGuaranteed(
-    type,
-    (part) => isOpaque(outerLayoutOf(part)),
-    (answers) => answers.some(Boolean),
-  );
 }

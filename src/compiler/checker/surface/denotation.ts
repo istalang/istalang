@@ -143,12 +143,11 @@ export interface LookupQueries {
     body: JoinedBody,
   ) => readonly FunctionDeclaration[] | undefined;
   /**
-   * `text`, a value of `type`'s spelling, with the condition the value is known by, as tools show
-   * it (`boundText`): a type parameter's, an associated type's bounds (§8.2), a field's `[_]` or
-   * named entry (§8.1), and a meet's or a difference's over one (proposal 21, Rule 6); undefined for
-   * any other type, or one known by nothing.
+   * `type`, a named open type (a type parameter, an associated type, §8.2), as its binder writes it
+   * with the condition it is known by (`boundText`): `T: Priced & Labeled`; undefined for any other
+   * type, which no source binds, or one known by nothing.
    */
-  readonly shownBoundOf: (type: Type, text: string) => string | undefined;
+  readonly boundTextOf: (type: Type) => string | undefined;
   /**
    * Whether a value of `type` holds a shared struct's handle at any depth, on the one walk of what
    * values hold (types/properties/value-walk.ts): a place may start behind it (§7.3).

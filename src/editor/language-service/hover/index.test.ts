@@ -339,19 +339,26 @@ describe('hover', () => {
     expect(hover(...cases, '    case ‸s: 1')?.code).toEqual(['(variable) s: Int | String']);
   });
 
-  it("shows a type parameter's whole condition, in the spelling a source writes (proposal 22)", () => {
+  it("shows a type parameter's whole condition on a line of its own, as its binder writes it (proposal 22)", () => {
     const traits =
       'trait Priced { fn get price(self: Self) -> Int }\ntrait Labeled { fn get label(self: Self) -> String }';
     const shown = (head: string, use: string) =>
       hover(...traits.split('\n'), `${head}:`, `  ${use}`)?.code;
     expect(shown('fn f<T: Priced & Labeled>(t: T) -> Int', '‸t.price')).toEqual([
-      '(variable) t: T: Priced & Labeled',
+      '(variable) t: T',
+      'T: Priced & Labeled',
     ]);
-    expect(shown('fn f<S, T exactly S>(t: T) -> T', '‸t')).toEqual(['(variable) t: T exactly S']);
-    expect(shown('fn f<T: Int?>(t: T) -> Int?', '‸t')).toEqual(['(variable) t: T: Int?']);
+    expect(shown('fn f<S, T exactly S>(t: T) -> T', '‸t')).toEqual([
+      '(variable) t: T',
+      'T exactly S',
+    ]);
+    expect(shown('fn f<T: Int?>(t: T) -> Int?', '‸t')).toEqual(['(variable) t: T', 'T: Int?']);
     expect(shown('fn f<T in "a" | "b">(t: T) -> T', '‸t')).toEqual([
-      '(variable) t: T in "a" | "b"',
+      '(variable) t: T',
+      'T in "a" | "b"',
     ]);
+    expect(shown('fn f<T: Priced>(t: T?) -> Int', '‸t')).toEqual(['(variable) t: T?']);
+    expect(shown('fn f<T>(t: T) -> Int', '‸t')).toEqual(['(variable) t: T']);
   });
 
   it('shows nothing where nothing has a type', () => {

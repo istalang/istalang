@@ -349,7 +349,8 @@ describe('a loop over a type in an editor', () => {
     ];
     expect(hoverCodeAt(...constrainedAssociated('_ = S[K].‸Data.default()'))).toEqual([
       '(type) A.Data = Int',
-      '(type) S[K].Data: Default',
+      '(type) S[K].Data',
+      'S[K].Data: Default',
     ]);
     expect(declaredPlacesAt(...constrainedAssociated('_ = S[K].Da‸ta.default()'))).toEqual([
       'main:53',
@@ -357,7 +358,7 @@ describe('a loop over a type in an editor', () => {
     ]);
     expect(
       hoverCodeAt(...constrainedAssociated('const x: S[K].‸Data = S[K].Data.default()\n    _ = x')),
-    ).toEqual(['(type) A.Data = Int', '(type) S[K].Data: Default']);
+    ).toEqual(['(type) A.Data = Int', '(type) S[K].Data', 'S[K].Data: Default']);
     expect(
       declaredPlacesAt(
         ...constrainedAssociated('const x: S[K].Da‸ta = S[K].Data.default()\n    _ = x'),
