@@ -13,6 +13,7 @@ import {
   type ShapeEntry,
 } from '../../type/conditions/conditions.ts';
 import type { Type } from '../../type/index.ts';
+import { distributedOf } from './distributed.ts';
 import { conditionsWithin } from './entry-rows.ts';
 
 /**
@@ -20,7 +21,7 @@ import { conditionsWithin } from './entry-rows.ts';
  * single alternative only: the fields several shapes guarantee together is no shape's spelling.
  */
 export function guaranteedBy(condition: Condition): Conjunction {
-  const [first, ...others] = condition.alternatives;
+  const [first, ...others] = distributedOf(condition);
   if (first === undefined) {
     return emptyConjunction;
   }

@@ -44,6 +44,7 @@ import {
   shapeOf,
   unconstrained,
 } from '../../../types/conditions/condition/index.ts';
+import { distributedOf } from '../../../types/conditions/reading/distributed.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { resolveTraitBound } from '../../../types/traits/trait-bounds/index.ts';
 import type { Condition, ConditionPart, Shape } from '../../../types/type/conditions/conditions.ts';
@@ -77,7 +78,7 @@ function resolveEntryCondition(reading: Reading, node: ConditionNode): Condition
 
 /** Whether `condition`, as written, has more alternatives than `mostAlternatives` (§8.5). */
 export function isTooLarge(condition: Condition): boolean {
-  return condition.tooLarge === true || condition.alternatives.length > mostAlternatives;
+  return condition.tooLarge === true || distributedOf(condition).length > mostAlternatives;
 }
 
 export function resolveCondition(reading: Reading, node: ConditionNode | undefined): Condition {

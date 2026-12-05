@@ -21,6 +21,7 @@ import {
   variablesOf,
 } from '../../../../types/conditions/condition/index.ts';
 import { implies } from '../../../../types/conditions/implication.ts';
+import { distributedOf } from '../../../../types/conditions/reading/distributed.ts';
 import { typesNamedBy } from '../../../../types/conditions/reading/guarantees.ts';
 import { mentionsError, openKeysIn } from '../../../../types/parts/type-parts.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
@@ -66,7 +67,7 @@ export function checkTypeCases(
  * `case Int` and `case String` is unreachable.
  */
 function memberwise(pattern: Condition, rules: TypeRules): Condition {
-  const split = pattern.alternatives.flatMap((alternative) => {
+  const split = distributedOf(pattern).flatMap((alternative) => {
     const members = alternative.within === undefined ? [] : membersOf(alternative.within);
     return members.length > 1
       ? members.map((within) => ({ ...alternative, within }))

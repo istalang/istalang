@@ -3,8 +3,9 @@
  * type `match` case (§4.6), which reads what each `infer` variable is bound to, and for every bound
  * a subject is held to, which words what it lacks (`Shortfall`, types/text/condition-text.ts).
  *
- * - An alternative holds when its relations do, in a fixed order (`memberOf`, `exactly`, `within`,
- *   the shape, the traits), then each variable meets its own condition with what every variable
+ * - An alternative holds when its relations do, in a fixed order (`memberOf`, `exactly` and the
+ *   `rest` the exact type meets further, `within`, the shape, the traits), then each variable
+ *   meets its own condition with what every variable
  *   was bound to substituted; the first alternative holding wins, what a failed one bound undone
  *   (./matching.ts `tried`). Meeting none, the subject lacks what it lacks for each.
  * - `exactly` relates a pattern (./relations.ts), `within` one by inclusion (./inclusion.ts), each
@@ -199,7 +200,7 @@ function alternativeJudged(
 /** Whether `subject` meets `conjunction`, in the order the banner gives, and its witnesses. */
 function conjunctionJudged(
   matching: Matching,
-  { memberOf, exactly, within, shape, traits }: Conjunction,
+  { memberOf, exactly, rest, within, shape, traits }: Conjunction,
   subject: Type,
   standing: Standing,
 ): Witnessed | Exclude<Judged, YesAnswer> {
@@ -231,6 +232,7 @@ function conjunctionJudged(
               exactly,
             })),
         ]),
+    ...(rest === undefined ? [] : [() => conditionJudged(matching, subject, rest, standing)]),
     ...(within === undefined
       ? []
       : [

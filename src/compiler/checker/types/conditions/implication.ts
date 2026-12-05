@@ -24,6 +24,7 @@ import type { Condition, Conjunction, Shape } from '../type/conditions/condition
 import type { Shortfall } from '../type/conditions/shortfalls.ts';
 import { membersOf, type TraitBound, type Type } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
+import { distributedOf } from './reading/distributed.ts';
 import { rowEntries } from './reading/entry-rows.ts';
 import { asksWitnesses, shapeEntryOf } from './reading/guarantees.ts';
 import { openTypeBoundOf } from './reading/open-bounds.ts';
@@ -37,8 +38,8 @@ export interface Implying {
 
 /** Whether every type meeting `given` meets `needed`. */
 export function implies(given: Condition, needed: Condition, implying: Implying): boolean {
-  return given.alternatives.every((known) =>
-    needed.alternatives.some((asked) => conjunctionImplies(known, asked, implying)),
+  return distributedOf(given).every((known) =>
+    distributedOf(needed).some((asked) => conjunctionImplies(known, asked, implying)),
   );
 }
 
@@ -111,7 +112,7 @@ function shapeImpliesField(
   return (
     entry !== undefined &&
     result !== undefined &&
-    entry.alternatives.every((each) => conjunctionImplies(each, asked, implying))
+    distributedOf(entry).every((each) => conjunctionImplies(each, asked, implying))
   );
 }
 

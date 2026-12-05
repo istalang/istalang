@@ -5,7 +5,9 @@
  * (docs/work/type-conditions/contract.md) one input.
  *
  * - Disjunctive normal form: an `or` of `and`s. `and` distributes over `or`; alternatives are kept
- *   once each by key, in the order written, which an `or` case binds by; the key sorts them.
+ *   once each by key, in the order written, which an `or` case binds by; the key sorts them. The
+ *   alternatives fixing the subject to one type are then one, the `or` of what they ask beside its
+ *   `rest` (./normal-condition.ts), which every constructor reads distributed again.
  * - One representation per meaning: `unconstrained` is one empty conjunction, an unmeetable
  *   condition none; no condition is ever undefined.
  * - Built only here (`conditionOf`, `eitherOf`, `conditionChanged` and what builds on them), so every invariant holds
@@ -45,6 +47,7 @@ import { inFieldOrder } from '../../type/fields/field-order.ts';
 import { parameterType, type Type } from '../../type/index.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import { exactRelations, isWithin } from '../implication.ts';
+import { distributedConjunction, distributedOf } from '../reading/distributed.ts';
 import { guaranteedBy, shapeEntryOf } from '../reading/guarantees.ts';
 import { byMeaning, shapeKey } from './keys.ts';
 import { keyedCondition, normalCondition } from './normal-condition.ts';
@@ -67,7 +70,8 @@ export function conditionOf(parts: readonly ConditionPart[], rules: TypeRules): 
   let alternatives: readonly (Conjunction | undefined)[] = [emptyConjunction];
   let tooLarge = false;
   for (const part of parts) {
-    const written: readonly Relations[] = 'alternatives' in part ? part.alternatives : [part];
+    const written: readonly Relations[] =
+      'alternatives' in part ? distributedOf(part) : distributedConjunction(part);
     const distributes = alternatives.length * written.length <= mostAlternatives;
     const rights = !distributes && 'alternatives' in part ? [guaranteedBy(part)] : written;
     tooLarge ||= !distributes || ('tooLarge' in part && part.tooLarge === true);
@@ -83,7 +87,7 @@ export function conditionOf(parts: readonly ConditionPart[], rules: TypeRules): 
 export function eitherOf(conditions: readonly Condition[], rules: TypeRules): Condition {
   return flagged(
     normalCondition(
-      conditions.flatMap((each) => each.alternatives),
+      conditions.flatMap((each) => distributedOf(each)),
       rules,
     ),
     conditions.some((each) => each.tooLarge),
@@ -107,15 +111,16 @@ function holdsTooLarge({ shape }: Conjunction): boolean {
 
 /** Each of `condition`'s alternatives as a condition of its own: what a subject meeting it meets. */
 export function alternativesOf(condition: Condition): readonly Condition[] {
-  return condition.alternatives.length < 2
+  const alternatives = distributedOf(condition);
+  return alternatives.length < 2
     ? [condition]
-    : condition.alternatives.map((alternative) => keyedCondition([alternative]));
+    : alternatives.map((alternative) => keyedCondition([alternative]));
 }
 
 /** Every variable `condition`'s alternatives find, each once. */
 export function variablesOf(condition: Condition): readonly ConditionVariable[] {
   const byVariable = new Map<ConditionVariable['variable'], ConditionVariable>();
-  for (const each of condition.alternatives.flatMap((conjunction) => conjunction.variables)) {
+  for (const each of distributedOf(condition).flatMap((conjunction) => conjunction.variables)) {
     byVariable.set(each.variable, each);
   }
   return [...byVariable.values()];
@@ -217,7 +222,7 @@ export function conditionChanged(
   rules: TypeRules,
 ): Condition {
   return normalCondition(
-    condition.alternatives.flatMap(
+    distributedOf(condition).flatMap(
       (conjunction) => conditionOf([change(conjunction)], rules).alternatives,
     ),
     rules,

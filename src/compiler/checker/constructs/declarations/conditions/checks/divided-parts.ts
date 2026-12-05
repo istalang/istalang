@@ -9,6 +9,7 @@ import type { ModuleId } from '../../../../../program/module-ids.ts';
 import type { ConditionPartNode } from '../../../../../syntax/types/conditions.ts';
 import type { CheckerContext } from '../../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
+import { distributedOf } from '../../../../types/conditions/reading/distributed.ts';
 import { sameNormalForm } from '../../../../types/identity/identity.ts';
 import type { Condition, ConditionPart } from '../../../../types/type/conditions/conditions.ts';
 
@@ -26,7 +27,7 @@ export function refuseDividedOneTypes(
     const one = 'alternatives' in part ? undefined : part[relation];
     return (
       one !== undefined &&
-      condition.alternatives.some((alternative) => {
+      distributedOf(condition).some((alternative) => {
         const kept = alternative[relation];
         return kept === undefined || !sameNormalForm(kept, one);
       })

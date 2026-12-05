@@ -9,6 +9,7 @@ import type { ModuleId } from '../../../program/module-ids.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { FieldEntry } from '../../../syntax/types/conditions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import { distributedOf } from '../../types/conditions/reading/distributed.ts';
 import { upperBoundOf } from '../../types/conditions/reading/guarantees.ts';
 import type { Condition, ShapeEntry } from '../../types/type/conditions/conditions.ts';
 import type { FieldMember, Type } from '../../types/type/index.ts';
@@ -58,7 +59,7 @@ function typeIn(checker: CheckerContext, holder: SyntaxNode, entry: FieldEntry):
 
 /** The type a read through `entry` gives, in `condition`'s shapes at any depth. */
 function typeInCondition(condition: Condition, entry: FieldEntry): Type | undefined {
-  for (const { shape } of condition.alternatives) {
+  for (const { shape } of distributedOf(condition)) {
     const found = shape === undefined ? undefined : typeInEntries(shape.entries, entry);
     if (found !== undefined) {
       return found;
