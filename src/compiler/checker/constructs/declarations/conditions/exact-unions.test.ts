@@ -160,6 +160,16 @@ describe('exactly a union, beside other relations', () => {
     ).toEqual(codes);
   });
 
+  it('passes a type parameter on at a nested position, its own `or` implying the one asked', () => {
+    const passing = (asked: string) =>
+      codesOf(
+        `fn g<S: Box<${asked}>>(s: S) -> Int: 0`,
+        'fn f<T: extends Point or None>(b: Box<T>) -> Int: g(b)',
+      );
+    expect(passing('extends Point or None')).toEqual([]);
+    expect(passing('extends Point')).toEqual([unmetCondition.code]);
+  });
+
   it('implies an `or` each alternative beside it implies an alternative of', () => {
     const given = 'fn f<T: { v: exactly Int | Label and (Int or Named) }>(t: T) -> Int: g(t)';
     expect(codesOf('fn g<S: { v: Int or Named }>(s: S) -> Int: 0', given)).toEqual([]);

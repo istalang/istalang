@@ -192,6 +192,6 @@ function bindsVariable(matching: Matching, shape: Shape): boolean {
 }
 
 /** Whether `condition` mentions one of the question's variables, binding it. */
-function conditionBinds(matching: Matching, condition: Condition): boolean {
+export function conditionBinds(matching: Matching, condition: Condition): boolean {
   return typesNamedBy(condition).some((type) => mentionsVariable(matching, type));
 }
