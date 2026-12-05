@@ -102,7 +102,7 @@ function convertedConstraints(
   }
   const rules = checker.typeRules;
   const met = conditionOf(
-    shapes.map(({ shape }) => ({ kind: 'shape', shape })),
+    shapes.map(({ shape }) => ({ shape })),
     rules,
   ).alternatives[0]?.shape;
   const converted = met === undefined ? ({ kind: 'empty' } as const) : shapeTraits(met);

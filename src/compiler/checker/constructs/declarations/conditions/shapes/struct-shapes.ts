@@ -35,7 +35,7 @@ export function structShapeOf(
     .filter((field) => nameableField(checker, module, field))
     .map((field) => ({
       field: field.name,
-      condition: conditionOf([{ kind: 'within', type: field.type }], rules),
+      condition: conditionOf([{ within: field.type }], rules),
       declared: field.declared && { node: field.declared.node, module: field.declared.module },
     }));
   return shapeOf(entries, undefined, rules);

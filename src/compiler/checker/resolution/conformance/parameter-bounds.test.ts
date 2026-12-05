@@ -138,12 +138,12 @@ describe("a type argument's condition, judged through the record", () => {
   const unmet = { failed: true, reports: 1 };
 
   it('asks exactly, of the argument and in an entry, which a type within it fails', () => {
-    const exactInt = conditionOf([{ kind: 'exactly', type: intType }], rules);
+    const exactInt = conditionOf([{ exactly: intType }], rules);
     expect(judged(int, exactInt)).toEqual(met);
     expect(judged(none, exactInt)).toEqual(unmet);
-    const entry = conditionOf([{ kind: 'exactly', type: optionalInt }], rules);
+    const entry = conditionOf([{ exactly: optionalInt }], rules);
     const exactX = conditionOf(
-      [{ kind: 'shape', shape: shapeOf([{ field: 'x', condition: entry }], undefined, rules) }],
+      [{ shape: shapeOf([{ field: 'x', condition: entry }], undefined, rules) }],
       rules,
     );
     expect(judged(xOptional, exactX)).toEqual(met);
@@ -151,17 +151,17 @@ describe("a type argument's condition, judged through the record", () => {
   });
 
   it('asks within', () => {
-    const withinOptional = conditionOf([{ kind: 'within', type: optionalInt }], rules);
+    const withinOptional = conditionOf([{ within: optionalInt }], rules);
     expect(judged(int, withinOptional)).toEqual(met);
     expect(judged(none, withinOptional)).toEqual(met);
     expect(judged(string, withinOptional)).toEqual(unmet);
   });
 
   it('is met by either alternative of or, and failing both, reported once', () => {
-    const withinInt = conditionOf([{ kind: 'within', type: intType }], rules);
-    const entry = conditionOf([{ kind: 'within', type: intType }], rules);
+    const withinInt = conditionOf([{ within: intType }], rules);
+    const entry = conditionOf([{ within: intType }], rules);
     const hasX = conditionOf(
-      [{ kind: 'shape', shape: shapeOf([{ field: 'x', condition: entry }], undefined, rules) }],
+      [{ shape: shapeOf([{ field: 'x', condition: entry }], undefined, rules) }],
       rules,
     );
     const either = eitherOf([withinInt, hasX], rules);

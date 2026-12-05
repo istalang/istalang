@@ -20,8 +20,17 @@ import { typeBoundOf } from '../../conditions/reading/guarantees.ts';
 import { constraintOn } from '../../parts/substitution.ts';
 import { mustHold } from '../../type/answers.ts';
 import type { Condition } from '../../type/conditions/conditions.ts';
-import type { Type } from '../../type/index.ts';
+import type { AnyType, Type } from '../../type/index.ts';
+import type { TypeRules } from '../../type/type-rules.ts';
 import { rootImplying } from './implying.ts';
+
+/** What `type`, an `any` that `self` stands for, asks: each of its traits on `self`. */
+export function anyCondition(type: AnyType, self: Type, rules: TypeRules): Condition {
+  return conditionOf(
+    [{ traits: type.constraints.map((constraint) => constraintOn(constraint, self, rules)) }],
+    rules,
+  );
+}
 
 /**
  * `condition` with what `minus` takes out taken out of it (proposal 22 Rule 3): the alternatives
@@ -35,16 +44,7 @@ export function conditionNarrowed(
   minus: Type,
 ): Condition {
   const rules = checker.typeRules;
-  const traitsTakenOut =
-    minus.kind === 'any'
-      ? conditionOf(
-          minus.constraints.map((constraint) => ({
-            kind: 'trait',
-            bound: constraintOn(constraint, minus, rules),
-          })),
-          rules,
-        )
-      : undefined;
+  const traitsTakenOut = minus.kind === 'any' ? anyCondition(minus, minus, rules) : undefined;
   const implying = rootImplying(checker);
   const takenOut = (alternative: Condition) => {
     const bound = typeBoundOf(alternative);

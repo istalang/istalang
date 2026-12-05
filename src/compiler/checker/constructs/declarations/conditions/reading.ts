@@ -67,7 +67,7 @@ import { noVariables, type Reading } from './site-reading.ts';
  * type naming nothing is the error type; so what reads the condition knows it is one, and reports
  * nothing more of it.
  */
-const mistaken: readonly ConditionPart[] = [{ kind: 'within', type: errorType }];
+const mistaken: readonly ConditionPart[] = [{ within: errorType }];
 
 /** A shape entry's condition, resolved in `module`: each trait's `Self` its own. */
 function resolveEntryCondition(reading: Reading, node: ConditionNode): Condition {
@@ -123,12 +123,10 @@ export function nestedVariablesOf(
 ): readonly ConditionPart[] {
   const { checker } = reading;
   const written = writtenInOf(reading.checker, reading.module);
-  return nodes
+  const variables = nodes
     .flatMap((node) => nestedConditionsIn(written, node))
-    .map((key) => ({
-      kind: 'variable',
-      variable: { variable: key, name: undefined, condition: checker.nestedConditionOf(key) },
-    }));
+    .map((key) => ({ variable: key, name: undefined, condition: checker.nestedConditionOf(key) }));
+  return [{ variables }];
 }
 
 function resolveTerm(
@@ -137,7 +135,7 @@ function resolveTerm(
   parts: ResolvedParts,
 ): readonly ConditionPart[] {
   return term.kind === 'ConditionGroup'
-    ? [{ kind: 'condition', condition: alternativesOf(reading, term.condition, parts) }]
+    ? [alternativesOf(reading, term.condition, parts)]
     : (parts.get(term) ?? unreachable(`condition part read before ${term.kind}`));
 }
 
@@ -145,18 +143,23 @@ function resolvePart(reading: Reading, part: ConditionPartNode): readonly Condit
   const { resolve } = reading;
   switch (part.relation) {
     case 'in':
-      return [{ kind: 'memberOf', type: reading.memberUnion(part.operand) }];
+      return [{ memberOf: reading.memberUnion(part.operand) }];
     case 'within':
     case 'exactly':
-      return takesType(reading, part.relation, part.operand)
-        ? [{ kind: part.relation, type: resolve(part.operand) }]
-        : mistaken;
+      if (!takesType(reading, part.relation, part.operand)) {
+        return mistaken;
+      }
+      return [
+        part.relation === 'within'
+          ? { within: resolve(part.operand) }
+          : { exactly: resolve(part.operand) },
+      ];
     case 'extends':
-      return [{ kind: 'condition', condition: extendsCondition(reading, part.operand, written) }];
+      return [extendsCondition(reading, part.operand, written)];
     default:
       return bareReadingOf(reading.checker.inputs.treeOf(reading.module), part) === 'type'
-        ? [{ kind: 'exactly', type: resolve(part.operand) }]
-        : [{ kind: 'condition', condition: bareCondition(reading, part.operand) }];
+        ? [{ exactly: resolve(part.operand) }]
+        : [bareCondition(reading, part.operand)];
   }
 }
 
@@ -171,16 +174,13 @@ export function bareCondition(reading: Reading, node: TypeNode): Condition {
     return unconstrained;
   }
   if (!namesCondition(writtenInOf(reading.checker, reading.module), node)) {
-    return conditionOf([{ kind: 'within', type: reading.resolve(node) }], rules);
+    return conditionOf([{ within: reading.resolve(node) }], rules);
   }
   const inner = unparenthesizedType(node);
   if (inner.kind === 'OptionalType') {
     // `X?` is `X | None`, each member read by its kind (Rule 5): `{ id: Int }?` a shape or `None`.
     return eitherOf(
-      [
-        bareCondition(reading, inner.inner),
-        conditionOf([{ kind: 'within', type: noneType }], rules),
-      ],
+      [bareCondition(reading, inner.inner), conditionOf([{ within: noneType }], rules)],
       rules,
     );
   }
@@ -204,9 +204,9 @@ function readJoins(reading: Reading, node: TypeNode, { part, other }: JoinReadin
   const inner = unparenthesizedType(node);
   switch (inner.kind) {
     case 'MeetType':
-      return joined(
-        reading,
+      return conditionOf(
         inner.parts.map((each) => part(each, false)),
+        reading.checker.typeRules,
       );
     case 'UnionType':
       return eitherOf(
@@ -258,9 +258,7 @@ function extendsPart(
     case 'trait':
       return traitBound(reading, operand);
     case 'shape':
-      return reading.stage === 'whole'
-        ? [{ kind: 'shape', shape: shapeNamed(reading, operand.written) }]
-        : [];
+      return reading.stage === 'whole' ? [{ shape: shapeNamed(reading, operand.written) }] : [];
     case 'type':
       return reading.stage === 'whole' ? structShapePart(reading, node, site) : [];
     default:
@@ -282,7 +280,7 @@ function structShapePart(
   }
   const shape = structShapeOf(checker, module, type);
   if (typeof shape === 'object') {
-    return [{ kind: 'shape', shape }];
+    return [{ shape }];
   }
   const text = typeText(type);
   checker.report(
@@ -322,15 +320,7 @@ function traitBound(
     selfOf: reading.selfOf,
     argumentType: resolve,
   });
-  return bound === undefined ? mistaken : [{ kind: 'trait', bound }];
-}
-
-/** `conditions` joined by `and`. */
-function joined(reading: Reading, conditions: readonly Condition[]): Condition {
-  return conditionOf(
-    conditions.map((condition) => ({ kind: 'condition', condition })),
-    reading.checker.typeRules,
-  );
+  return bound === undefined ? mistaken : [{ traits: [bound] }];
 }
 
 /** The shape `source` names: braces' own, or a shape declaration's (`namedShape`). */
