@@ -5,6 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { mainGives } from '../../../../../../stdlib/prelude/prelude.test-kit.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { codesOf, spansOf } from './conditions.test-kit.ts';
 
@@ -33,6 +34,7 @@ const declarations = [
   'fn lo<T, U: T>(a: T, b: U) -> T: panic("")',
   'fn makeTrait<T: Comparable>() -> Array<T>: []',
   'fn makeStruct<T: Box<Int>>() -> Array<T>: []',
+  'fn px<T: struct { x: Int, y: Int }>(p: T) -> T: p',
 ];
 
 /** `body` as the body of a function `g`, beside the declarations above. */
@@ -92,6 +94,20 @@ describe('a `within` bound joins inference (Rule 4)', () => {
   it('bounds both parameters of `T within U`', () => {
     expect(codesIn('const u = upcast(1)', 'const i: Int = u')).toEqual([]);
     expect(codesIn('const s: Status = upcast("draft")')).toEqual([]);
+  });
+
+  it('settles on a struct type a declared struct is given for, converting it (§8.5)', async () => {
+    expect(
+      codesIn('const p = px(Pixel{x: 1, y: 2})', 'const q: struct { x: Int, y: Int } = p'),
+    ).toEqual([]);
+    expect(codesIn('const p = px(struct { x: 1, y: 2 })')).toEqual([]);
+    expect(
+      await mainGives(
+        'Int',
+        'px(Pixel{x: 1, y: 2}).y',
+        'struct Pixel { x: Int, y: Int }\nfn px<T: struct { x: Int, y: Int }>(p: T) -> T: p',
+      ),
+    ).toEqual(2);
   });
 
   it('feeds an entry’s variable from its subject', () => {
