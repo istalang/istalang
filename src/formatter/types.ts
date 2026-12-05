@@ -87,7 +87,7 @@ export const typePrinters: Printers<TypeKind> = {
     const relation = printedRelation(printer, node);
     return relation === undefined
       ? printer.print(node.operand)
-      : [relationWords[relation], ' ', printer.print(node.operand)];
+      : [relation, ' ', printer.print(node.operand)];
   },
   // A trait's `x: T` is the getter requirement it reads as (proposal 22, Rule 1), written so,
   // since the shorter form reads as a stored field, which a trait never asks.
@@ -186,13 +186,6 @@ function readsOn(printer: Printer, node: TypeNode): boolean {
 }
 
 /** The word each relation is written with. */
-const relationWords: Record<ConditionRelation, string> = {
-  extends: 'extends',
-  within: 'within',
-  in: 'in',
-  exactly: 'exactly',
-};
-
 /** The relation `part` prints with: its canonical one, where the facts tell it (the banner). */
 export function printedRelation(
   printer: Printer,
