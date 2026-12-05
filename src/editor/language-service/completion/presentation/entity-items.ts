@@ -65,7 +65,7 @@ const typeKinds = {
   ExternStructDeclaration: ['struct', 'extern struct'],
   EnumDeclaration: ['enum', 'enum'],
   TraitDeclaration: ['trait', 'trait'],
-  ShapeDeclaration: ['struct', 'shape'],
+  ShapeDeclaration: ['trait', 'shape'],
   TypeAliasDeclaration: ['type', 'type'],
   AssociatedType: ['type', 'associated type'],
   RequiredAssociatedType: ['type', 'associated type'],
