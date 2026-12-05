@@ -98,3 +98,48 @@ Nits:
 
 Still accurate. The `closedOf` move to `types/properties/` and the new `fit/conversions/` folder
 are reflected in `docs/reuse/types-and-fitting.md`.
+
+## Re-review (c1bdd4847..e4743c2a2)
+
+A second opinion, not a ruling. Check it yourself.
+
+```
+REVIEW: phase 7d, round 2
+VERDICT: approve
+```
+
+### QUALITY — must fix
+
+None.
+
+- **Previous must-fix (B251 seam): resolved.**
+  - The rule "`x->` reads per member" now has one home, `types/properties/handles.ts`:
+    `valuesThroughLink` serves the read, and `linkReadsPerMember` serves the write.
+  - Both close the handle through `closedOf` in that one module.
+  - `places.ts` now passes only the raw handle.
+- **B253: resolved.** `structuralProjection` wraps the projection once, at its two constructors
+  (the program and the test kit). All three call-site special cases are gone, and `wider-structs.ts`
+  lost 23 lines.
+- **B254: resolved.**
+  - The record carries its own `TypeRules` (memoized spread, following the precedent in
+    `type-rules.ts`), so `isWithin` → `meetOf` → `anyOf` now judges traits by the record too.
+  - `Implying.traitImplies` is deleted.
+  - Closing the tracker rows B253 and B254 is the lead's call at merge.
+
+### QUALITY — filed as debt
+
+None new.
+
+### CORRECTNESS
+
+None. Nits only:
+
+- `valuesBehind` and `linkReadsPerMember` each test `outerLayoutOf(..).kind === 'union'`. The two
+  sit side by side in one file. `valuesBehind` could branch on a shared `readsPerMember(closed)`,
+  but this is optional.
+- The write takes the handle from `typeOf(operand)` and the read from `chains.target`. They agree,
+  because an optional chain is never a place (§10.4).
+
+### ARCHITECTURE DOC
+
+Still accurate.

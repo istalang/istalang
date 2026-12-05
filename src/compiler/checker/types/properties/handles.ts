@@ -46,10 +46,16 @@ export function valuesBehind(
   checker: Pick<CheckerContext, 'sharedValueOf' | 'typeRules'>,
   handle: Type,
 ): Type | undefined {
+  const members = membersReadPer(handle);
+  return members === undefined
+    ? checker.sharedValueOf(handle)
+    : unionOfEach(members, checker.sharedValueOf, checker.typeRules);
+}
+
+/** The members of a union `handle` is laid out as, whose values are read each; else undefined. */
+function membersReadPer(handle: Type): readonly Type[] | undefined {
   const laidOut = outerLayoutOf(handle);
-  return laidOut.kind === 'union'
-    ? unionOfEach(laidOut.members, checker.sharedValueOf, checker.typeRules)
-    : checker.sharedValueOf(handle);
+  return laidOut.kind === 'union' ? laidOut.members : undefined;
 }
 
 /**
@@ -69,5 +75,5 @@ export function valuesThroughLink(
  * their fields alike, so a field read so is read-only only as this says (decision 38).
  */
 export function linkReadsPerMember(rules: TypeRules, handle: Type): boolean {
-  return outerLayoutOf(closedOf(handle, rules)).kind === 'union';
+  return membersReadPer(closedOf(handle, rules)) !== undefined;
 }
