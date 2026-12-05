@@ -98,7 +98,7 @@ describe('the language service', () => {
     ).toEqual(['(variable) rest: { [F in keyof(S) - "id"]: S[F] }']);
   });
 
-  it('hovers an opaque type with the bounds it is known by', () => {
+  it('hovers a named open type with its condition below, a computed one with none', () => {
     const traits = [
       'trait Shown:',
       '  fn shown(self: Self) -> String',
@@ -108,13 +108,14 @@ describe('the language service', () => {
     ];
     expect(
       hoverCodeAt(...traits, 'fn f<H: Holds>(d: H.Data):', '  const ‸a = d', '  _ = a'),
-    ).toEqual(['(variable) a: H.Data: Shown & Encodable']);
+    ).toEqual(['(variable) a: H.Data', 'H.Data: Shown & Encodable']);
     expect(hoverCodeAt(...traits, 'fn f<H: Holds>(h: H):', '  const ‸a = h', '  _ = a')).toEqual([
-      '(variable) a: H: Holds',
+      '(variable) a: H',
+      'H: Holds',
     ]);
     expect(
       hoverCodeAt(...traits, 'fn f<S: { [_]: Shown }>(s: S):', '  for _, ‸v in ...s:', '    _ = v'),
-    ).toEqual(['(variable) v: S[keyof(S)]: Shown']);
+    ).toEqual(['(variable) v: S[keyof(S)]']);
   });
 
   it('follows `.Data` to its declaration and offers associated types after `Type.`', () => {

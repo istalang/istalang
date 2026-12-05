@@ -127,14 +127,14 @@ describe('what completion offers through the parts (bug 2)', () => {
     expect(completionNamesAt('fn f<T>(x: { a: Int? } & T) -> Int?: x.‸')).toContain('a');
   });
 
-  it('shows on hover the bounds a meet is known by through its parts', () => {
+  it('shows on hover no condition of a meet, which no source binds', () => {
     const shows = [
       'trait Shows:',
       '  fn show(self: Self) -> String',
       'fn show(self: Int) -> String: "i"',
     ];
     const code = hoverCodeAt(...shows, 'fn f<T: Shows>(x: T & Int) -> Int: x‸');
-    expect(code).toEqual(['(variable) x: T & Int: Shows']);
+    expect(code).toEqual(['(variable) x: T & Int']);
   });
 
   it('offers no field of a union, which reads none (§4.2)', () => {
