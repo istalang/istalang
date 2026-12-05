@@ -192,7 +192,8 @@ src/
       resolution/                                                what a call or a name may mean:
         choosing/                                                candidates and ADL, how arguments bind (binding/), choice among overloads and its ties
                                                                  (ranking/), the calls a construct makes (calls-made.ts), what a member's name means through
-                                                                 a receiver and the keyed indexes member syntax reads through (members/)
+                                                                 a receiver and the keyed indexes member syntax reads through (members/), what an inference
+                                                                 found probed against its parameters' bounds (found-bounds.ts)
         conformance/                                             how a call's mark and sendability parameters settle where no bound does, to the least of their
                                                                  order, the callee's own mark at most its caller's (settling/kind-settling.ts, the one place),
                                                                  witnesses and why there is none (witnesses/), the requirements a constraint is known by
@@ -202,13 +203,17 @@ src/
                                                                  inference relates through (met-instantiations/index.ts); a type
                                                                  argument judged against every bound on its parameter, wherever one is
                                                                  given (parameter-bounds.ts, the one place)
+        meets/                                                   the one judge of a subject meeting a condition (`meets`): its relations, inclusion with
+                                                                 its variables bound, shapes, traits through the search's goals, and a union subject
+                                                                 member by member (members.ts)
         type-matches/                                            a type `match`'s use reduced and its cases matched, and the type `match`es and associated
                                                                  types an instantiation reaches, checked to name a type whose values end where it is written
         applying/                                                a chosen call applied: every call chosen, instantiated and fitted in one place
                                                                  (applied-call.ts), completed once the constraint scope it joins settles
                                                                  (wiring/body/scopes/constraint-scope.ts), its arguments fitted (argument-fit.ts), the calls the language makes
                                                                  (implicit.ts) and the toolchain makes on its own (silent-choice.ts), calls on a union through
-                                                                 a trait (trait-calls.ts); the call rule
+                                                                 a trait (trait-calls.ts), the hint at a literal a union bound forgets
+                                                                 (literal-settled-on-bound.ts); the call rule
                                                                  (call-kinds.ts), the one seam every recorded call goes through, written or made for a construct
         calls/                                                   above the rest: a call in a body, its arguments checked against the chosen function,
                                                                  the places a call or an assignment changes and the writes of their parts (part-writes.ts)
