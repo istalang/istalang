@@ -40,8 +40,13 @@ export interface Implying {
 
 /** Whether every type meeting `given` meets `needed`. */
 export function implies(given: Condition, needed: Condition, implying: Implying): boolean {
-  return given.alternatives.every((known) =>
-    needed.alternatives.some((asked) => alternativeImplies(known, asked, implying)),
+  return given.alternatives.every(
+    (known) =>
+      needed.alternatives.some((asked) => alternativeImplies(known, asked, implying)) ||
+      // What stands beside an exact type is a condition it meets, whose alternatives may each
+      // imply another of `needed`'s: `exactly Int | Label and (Int or Named)` implies
+      // `Int or Named`.
+      ('rest' in known && implies(known.rest, needed, implying)),
   );
 }
 

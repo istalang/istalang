@@ -85,6 +85,14 @@ describe('exactly a union, beside other relations', () => {
     expect(passing(second, first)).toEqual([]);
   });
 
+  it('implies an `or` each alternative beside it implies an alternative of', () => {
+    const given = 'fn f<T: { v: exactly Int | Label and (Int or Named) }>(t: T) -> Int: g(t)';
+    expect(codesOf('fn g<S: { v: Int or Named }>(s: S) -> Int: 0', given)).toEqual([]);
+    expect(codesOf('fn g<S: { v: Int or String }>(s: S) -> Int: 0', given)).toEqual([
+      unmetCondition.code,
+    ]);
+  });
+
   it('implies nothing by an open exact type failing its other relations until it is known', () => {
     expect(
       codesOf(
