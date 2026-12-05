@@ -8,12 +8,9 @@
  */
 
 import type { ModuleId } from '../../../../program/module-ids.ts';
-import {
-  type DeclaringField,
-  declaredFieldName,
-  type Field,
-} from '../../../../syntax/declarations/fields.ts';
+import type { DeclaringField, Field } from '../../../../syntax/declarations/fields.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import { nameDeclaredBy } from '../../../../syntax/declarations/index.ts';
 import type { DeclaredStruct } from '../../../../syntax/declarations/structs.ts';
 import type {
   EnumDeclaration,
@@ -118,7 +115,7 @@ export function structTypeMembers(
 /** The field `node` declares in `module`, of `type`: nominal for a declaration's own field. */
 function fieldMember(module: ModuleId, node: DeclaringField, type: Type): FieldMember {
   return {
-    name: declaredFieldName(node).text,
+    name: nameDeclaredBy(node).text,
     type,
     declared: {
       kind: node.kind === 'DeclaredField' ? 'nominal' : 'structural',

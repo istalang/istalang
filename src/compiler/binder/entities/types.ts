@@ -7,12 +7,12 @@
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
-import {
-  type AssociatedType,
-  nameDeclaredBy,
-  type RequiredAssociatedType,
+import type {
+  AssociatedType,
+  RequiredAssociatedType,
 } from '../../syntax/declarations/associated-types.ts';
 import type { TypeBinder } from '../../syntax/declarations/binders.ts';
+import { nameDeclaredBy } from '../../syntax/declarations/index.ts';
 import type {
   ExternStructDeclaration,
   SharedStructDeclaration,

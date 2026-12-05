@@ -13,8 +13,7 @@ import { isImplicitParameter } from '../../../compiler/binder/entities/implicit-
 import type { Checker } from '../../../compiler/checker/check.ts';
 import type { Denotation } from '../../../compiler/checker/surface/denotation.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
-import { nameDeclaredBy } from '../../../compiler/syntax/declarations/associated-types.ts';
-import { declaredFieldName } from '../../../compiler/syntax/declarations/fields.ts';
+import { nameDeclaredBy } from '../../../compiler/syntax/declarations/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { type Identifier, isMissingName } from '../../../compiler/syntax/tree/node.ts';
 import { parentOf } from '../../../compiler/syntax/tree/traversal.ts';
@@ -36,7 +35,7 @@ const declaringNames: Handlers<Checker, Declared, [], DeclaringName | undefined>
     const { declared } = field;
     return declared === undefined
       ? undefined
-      : named(declared.module, declaredFieldName(declared.node));
+      : named(declared.module, nameDeclaredBy(declared.node));
   },
   variant: ({ bindings }, { entity }) => named(bindings.moduleOf(entity), entity.variant.name),
   function: (checker, { declaration }) => named(checker.moduleOf(declaration), declaration.name),

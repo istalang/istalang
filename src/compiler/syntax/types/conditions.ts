@@ -82,30 +82,36 @@ const writtenRelation: RelationOf = (part) => part.relation;
 type FieldsKind = 'structType' | 'shape';
 
 /**
- * What the site of braces assigns them: a struct type where a type stands, a shape where a
- * condition does.
+ * What a site makes what it holds: braces a struct type where a type stands, a shape where a
+ * condition does; a trait may be named only where a condition does.
  */
-export type BracesSite = 'type' | 'condition';
+export type Site = 'type' | 'condition';
 
-/** Whether `node` is a struct type or a shape in `tree`, by its site (`bracesSiteOf`). */
+/** Whether `node` is a struct type or a shape in `tree`, by its site (`siteOf`). */
 export function fieldsKindOf(tree: SyntaxTree, node: FieldsNode): FieldsKind {
-  return bracesSiteOf(tree, node) === 'condition' && !node.isStruct ? 'shape' : 'structType';
+  return siteOf(tree, node) === 'condition' && !node.isStruct ? 'shape' : 'structType';
+}
+
+/** What the braces holding `entry` are; undefined where none hold it. */
+export function entryBracesKindOf(tree: SyntaxTree, entry: FieldEntry): FieldsKind | undefined {
+  const braces = parentOf(tree, entry);
+  return braces?.kind === 'Fields' ? fieldsKindOf(tree, braces) : undefined;
 }
 
 /**
- * What the nearest site of `node` assigns it (decision 32). A shape declaration's body, an
- * `extends` operand, an `any` one, and a bare part after a binder, an `infer`, a case or a shape's
- * entry are conditions; a `within`, `exactly` or `in` operand,
- * and braces anywhere else, are types. A site's kind reaches braces nested in its operand, type
- * arguments included, since a type argument is no site; but for `any`'s, whose traits' arguments
- * are the types its values meet them at (§8.3), so `any(Holds<{ b: Int }>)` holds a struct type.
- * Each part stands with `relationOf`'s relation: the one written, or the one a rewrite prints.
+ * What the nearest site of `node`, braces or a type, assigns it (decision 32). A shape declaration's
+ * body, an `extends` operand, an `any` one, and a bare part after a binder, an `infer`, a case or a
+ * shape's entry are conditions; a `within`, `exactly` or `in` operand, and anywhere else, are types.
+ * A site's kind reaches nodes nested in its operand, type arguments included, since a type argument
+ * is no site; but for `any`'s, whose traits' arguments are the types its values meet them at
+ * (§8.3), so `any(Holds<{ b: Int }>)` holds a struct type. Each part stands with `relationOf`'s
+ * relation: the one written, or the one a rewrite prints.
  */
-export function bracesSiteOf(
+export function siteOf(
   tree: SyntaxTree,
-  node: FieldsNode,
+  node: SyntaxNode,
   relationOf: RelationOf = writtenRelation,
-): BracesSite {
+): Site {
   const stop = climbPast(tree, node, passingKinds);
   if (stop === undefined) {
     return 'type';
@@ -173,7 +179,7 @@ function partSiteOf(
   tree: SyntaxTree,
   holder: ConditionPartNode,
   relation: ConditionRelation | undefined,
-): BracesSite {
+): Site {
   switch (relation) {
     case 'extends':
       return 'condition';
@@ -203,13 +209,11 @@ export function bareReadingOf(
       return 'within';
     case 'ConditionType':
       return 'byVariance';
-    case 'FieldEntry': {
-      const braces = parentOf(tree, site);
-      if (braces?.kind === 'Fields' && fieldsKindOf(tree, braces) === 'shape') {
+    case 'FieldEntry':
+      if (entryBracesKindOf(tree, site) === 'shape') {
         return 'within';
       }
       return atNestedPosition(tree, site.condition) ? 'byVariance' : 'type';
-    }
     default:
       return 'type';
   }
@@ -221,7 +225,12 @@ export function inInferCondition(
   node: ConditionPartNode | ConditionNode,
 ): boolean {
   const site = conditionSiteOf(tree, node);
-  return site?.kind === 'TypeBinder' && parentOf(tree, site)?.kind === 'InferType';
+  return site?.kind === 'TypeBinder' && isInferVariable(tree, site);
+}
+
+/** Whether `binder` is an `infer` variable's. */
+function isInferVariable(tree: SyntaxTree, binder: TypeBinder): boolean {
+  return parentOf(tree, binder)?.kind === 'InferType';
 }
 
 /**
@@ -234,7 +243,7 @@ export function relationsAt(
   holder: TypeBinder | ConditionPartNode,
 ): readonly ConditionRelation[] {
   const site = holder.kind === 'TypeBinder' ? holder : conditionSiteOf(tree, holder);
-  return site?.kind === 'TypeBinder' && parentOf(tree, site)?.kind !== 'InferType'
+  return site?.kind === 'TypeBinder' && !isInferVariable(tree, site)
     ? conditionRelations.filter((relation) => relation !== 'exactly')
     : conditionRelations;
 }
@@ -313,14 +322,8 @@ function holdsPosition(tree: SyntaxTree, holder: SyntaxNode, node: SyntaxNode): 
       return holder.elements.some((each) => each === node);
     case 'FunctionType':
       return holder.returnType === node || holder.parameters.some((each) => each === node);
-    case 'FieldEntry': {
-      const braces = parentOf(tree, holder);
-      return (
-        holder.condition === node &&
-        braces?.kind === 'Fields' &&
-        fieldsKindOf(tree, braces) === 'structType'
-      );
-    }
+    case 'FieldEntry':
+      return holder.condition === node && entryBracesKindOf(tree, holder) === 'structType';
     default:
       return false;
   }

@@ -11,7 +11,7 @@ import {
   spelledTypeOf,
 } from '../../../../../test/written-types.test-kit.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { anyGroupingsOf } from '../../../compile.ts';
+import { formattingOf } from '../../../compile.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 
 const traits = [
@@ -135,7 +135,7 @@ describe("a bare `any`'s grouping", () => {
     const program = stdProgramOf({
       'main.ista': [...traits, `fn f<T>(x: ${written}): ()`].join('\n'),
     });
-    return [...anyGroupingsOf(program, idOf('main.ista')).values()];
+    return [...formattingOf(program, idOf('main.ista')).anyGroupings.values()];
   }
 
   it.each([

@@ -92,9 +92,17 @@ export function namedKindsOf(
   node: TypeNode,
   joins: ReadonlySet<TypeNode['kind']>,
 ): readonly (OperandKind | undefined)[] {
+  return operandsJoinedIn(node, joins).map((each) => operandOf(written, each)?.kind);
+}
+
+/** The operands `node` joins through `joins`, at any depth, in the order written. */
+export function operandsJoinedIn(
+  node: TypeNode,
+  joins: ReadonlySet<TypeNode['kind']>,
+): readonly TypeNode[] {
   return joins.has(node.kind)
-    ? joinedOf(node).flatMap((each) => namedKindsOf(written, each, joins))
-    : [operandOf(written, node)?.kind];
+    ? joinedOf(node).flatMap((each) => operandsJoinedIn(each, joins))
+    : [node];
 }
 
 /** The types a join holds. */

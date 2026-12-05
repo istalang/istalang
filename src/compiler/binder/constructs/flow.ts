@@ -24,7 +24,6 @@ import type { For, While } from '../../syntax/statements/loops.ts';
 import type { OverFields } from '../../syntax/statements/readings.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { endOf } from '../../syntax/tree/span-order.ts';
-import { typeEntity } from '../entities/types.ts';
 import type { LocalBinder } from '../module/local-binder.ts';
 import { Scope } from '../module/scope.ts';
 import { bindTypeBinder } from './types.ts';
@@ -142,11 +141,7 @@ export function underFields(binder: LocalBinder, node: OverFields, scope: Scope,
   const { header } = node;
   if (header.kind === 'TypeBinder') {
     bindTypeBinder(binder, header, scope);
-    const define = (variables: Scope) => {
-      binder.declare(variables, header.name, typeEntity(binder.module, header), {
-        convention: 'type',
-      });
-    };
+    const define = (variables: Scope) => binder.declareType(variables, header);
     underBindings(binder, node, scope, { define, body });
     return;
   }

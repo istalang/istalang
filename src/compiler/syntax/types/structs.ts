@@ -2,10 +2,9 @@
  * Field nodes braces and traits hold beside entries (conditions.ts): a mapped entry, and a trait's
  * field; and a struct type's named entries read as fields.
  *
- * - A struct type's named entry is always `name: T`: the parser reports a shape's entry where a
- *   struct type's stands and leaves it out (grammar/parts/types/structs.ts), so the static form
- *   the shared `FieldEntry` node loses is restored in one place, `structTypeFieldOf`, which fails
- *   loudly on anything else.
+ * - A struct type's named entry is `name: T`. The parser keeps a shape's entry where a struct
+ *   type's stands, and the checker reports it, so `structTypeFieldOf`, the one place restoring the
+ *   static form the shared `FieldEntry` node loses, answers undefined for it.
  */
 
 import type { TypeBinder } from '../declarations/binders.ts';

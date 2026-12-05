@@ -297,6 +297,17 @@ export function eachMember(
   });
 }
 
+/** What `each` writes for `value`, or, where it is a union, for the member it holds. */
+export function eachMemberOrSelf(
+  context: CodeContext,
+  value: TypedValue,
+  cases: { readonly result: Type; readonly span: AnchoredSpan },
+  each: (member: TypedValue) => Register,
+): Register {
+  const { register, type } = value;
+  return type.kind === 'union' ? eachMember(context, { register, type }, cases, each) : each(value);
+}
+
 /** What each member's case of a switch runs, and which members it never reaches. */
 interface MemberCases {
   readonly each: (member: Type) => void;

@@ -25,7 +25,7 @@ import { isPrimitive, stringType } from '../../../checker/types/type/primitives.
 import { arrayElement, wellKnownArguments } from '../../../checker/types/type/well-known.ts';
 import { closeCall } from '../../calls/closed-calls.ts';
 import type { TypedValue } from '../../context.ts';
-import { eachMember, intoUnion } from '../../values/members/index.ts';
+import { eachMemberOrSelf, intoUnion } from '../../values/members/index.ts';
 import type { SynthesizedCode } from '../index.ts';
 import { codecCall } from './codec-calls.ts';
 
@@ -92,9 +92,8 @@ export class Encoder {
     const code = this.#code;
     const write = (literal: TypedValue) =>
       code.call(this.#codec(baseOf(literal.type)), [literal.register]);
-    return type.kind === 'union'
-      ? eachMember(code, { register: value, type }, { result: this.#json, span: code.span }, write)
-      : write({ register: value, type });
+    const cases = { result: this.#json, span: code.span };
+    return eachMemberOrSelf(code, { register: value, type }, cases, write);
   }
 
   /** The codec writing `type`. */

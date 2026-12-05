@@ -246,11 +246,8 @@ function formattedWithin(
  * `tree`'s text as `ista fmt` and editors write it: canonical, or as written when its banner
  * disables formatting; undefined when it has syntax diagnostics and formatting isn't disabled.
  */
-export function formatModule(
-  tree: SyntaxTree,
-  facts: FormattingFacts = uncheckedFacts,
-): string | undefined {
-  return formatCheckedModule(tree, () => facts);
+export function formatModule(tree: SyntaxTree): string | undefined {
+  return formatCheckedModule(tree, () => uncheckedFacts);
 }
 
 /** Print the original tree with its checked spellings. A disabled or malformed source needs no semantic lookup. */

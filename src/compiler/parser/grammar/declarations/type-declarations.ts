@@ -45,7 +45,7 @@ import { documentedBy, type WithDocstring } from '../layout/docstrings.ts';
 import { type ItemRules, type Items, parseItemEntries } from '../layout/index.ts';
 import { atPostfix } from '../layout/item-breaks.ts';
 import { headAhead, parseHead } from '../parts/heads.ts';
-import { type BinderSite, parseTypeBinder } from '../parts/types/conditions.ts';
+import { parseTypeBinder } from '../parts/types/conditions.ts';
 import {
   declaredFieldRules,
   fieldRules,
@@ -144,16 +144,10 @@ function parseAssociatedType(parser: Parser): AssociatedType {
   return { kind: 'AssociatedType', span: parser.spanFrom(start), name, type };
 }
 
-/** A trait's associated type requirement: a type binder, conditioned as a type parameter is. */
-const requiredAssociatedType: BinderSite = {
-  kind: 'plain',
-  named: 'an associated type name',
-};
-
 /** `type Key`, `type Key: C & D` or `type Mode in Persistence`, at `type`, in a trait. */
 function parseRequiredAssociatedType(parser: Parser): RequiredAssociatedType {
   const { start, name } = parseAssociatedHead(parser);
-  const binder = parseTypeBinder(parser, requiredAssociatedType, name);
+  const binder = parseTypeBinder(parser, { kind: 'plain', named: 'an associated type name' }, name);
   return { kind: 'RequiredAssociatedType', span: parser.spanFrom(start), binder };
 }
 

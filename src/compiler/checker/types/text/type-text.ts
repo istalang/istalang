@@ -22,7 +22,7 @@ import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { RestPattern } from '../../../syntax/patterns/index.ts';
 import { modifiersText } from '../../../syntax/tokens/words/modifiers.ts';
-import type { BracesSite } from '../../../syntax/types/conditions.ts';
+import type { Site } from '../../../syntax/types/conditions.ts';
 import { folded } from '../identity/folding.ts';
 import { type AliasUse, namedSpelling } from '../type/alias-uses.ts';
 import { type MappedParts, type RecursiveType, unfoldRecursive } from '../type/computed-types.ts';
@@ -81,7 +81,7 @@ export function typeTextsTogether(
 }
 
 /** `type` as `typeText` spells it, standing where `site` assigns braces their kind. */
-export function typeTextAt(site: BracesSite, type: Type): string {
+export function typeTextAt(site: Site, type: Type): string {
   return textIn({ ...alone, site }, type);
 }
 

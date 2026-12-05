@@ -53,7 +53,7 @@ import { headAhead, parseHead } from './parts/heads.ts';
 import { type Negatable, parseLiteral, parseNegativeLiteral } from './parts/literals.ts';
 import { namedTypeFrom, parseQualifiedName } from './parts/names.ts';
 import { parseCalledAnyType } from './parts/types/any-types.ts';
-import { type BinderSite, parseConditionType, parseTypeBinder } from './parts/types/conditions.ts';
+import { parseConditionType, parseTypeBinder } from './parts/types/conditions.ts';
 import { type LeveledParselet, leveledGrammar } from './parts/types/levels.ts';
 import { parseOperands } from './parts/types/operands.ts';
 import { parseBraces } from './parts/types/structs.ts';
@@ -243,19 +243,13 @@ function parseKeyofType(parser: Parser): TypeNode {
   return { kind: 'KeyofType', span: parser.spanFrom(start), form: 'call', owner };
 }
 
-/** `infer T`'s variable: a type binder, conditioned as a type parameter is. */
-const inferVariable: BinderSite = {
-  kind: 'plain',
-  named: 'a type variable',
-};
-
 /**
  * `infer T`, `infer T: X` or `infer T within U`, at `infer` (§4.6): its variable is a type binder.
  * Where it may stand is the checker's to judge.
  */
 function parseInferType(parser: Parser): TypeNode {
   const { start } = parser.cursor.advance().span;
-  const parameter = parseTypeBinder(parser, inferVariable);
+  const parameter = parseTypeBinder(parser, { kind: 'plain', named: 'a type variable' });
   return { kind: 'InferType', span: parser.spanFrom(start), parameter };
 }
 

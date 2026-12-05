@@ -34,9 +34,9 @@ import {
   type GenericDeclaration,
   isGenericDeclaration,
 } from '../../../syntax/declarations/binders.ts';
-import { type DeclaringField, declaredFieldName } from '../../../syntax/declarations/fields.ts';
+import type { DeclaringField } from '../../../syntax/declarations/fields.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { Declaration } from '../../../syntax/declarations/index.ts';
+import { type Declaration, nameDeclaredBy } from '../../../syntax/declarations/index.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Annotatable, Annotation } from '../../../syntax/items.ts';
 import type { Statement } from '../../../syntax/statements/index.ts';
@@ -267,7 +267,7 @@ export class Annotations implements AnnotationChecks {
       if (names.has(name) && declared !== undefined) {
         this.#seams.checker.report(
           declared.module,
-          checkerDiagnostics.jsonNameClash(declaredFieldName(declared.node).span, name),
+          checkerDiagnostics.jsonNameClash(nameDeclaredBy(declared.node).span, name),
         );
       }
       names.add(name);

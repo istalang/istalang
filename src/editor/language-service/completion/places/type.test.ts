@@ -61,6 +61,8 @@ it.each([
   ['after `any(`', 'fn f(p: any(‸'],
   ["in an `any(…)`'s meet", 'fn f(p: any(Named & ‸'],
   ['after `extends`', 'fn f<T: extends ‸'],
+  ["in a binder's meet", 'fn f<T: Named & ‸'],
+  ["in a binder's union", 'fn f<T: Named | ‸'],
 ])('completion offers traits, shapes and struct types %s (proposal 22, Rule 1)', (_title, line) => {
   const offers = completionNamesAt(
     'trait Named:',

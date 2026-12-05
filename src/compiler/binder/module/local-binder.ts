@@ -24,7 +24,8 @@ import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import { type Convention, isUnnamed } from '../../../foundation/language/names/naming.ts';
 import { memo, SequenceMemo } from '../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
-import { isGenericDeclaration } from '../../syntax/declarations/binders.ts';
+import type { AssociatedType } from '../../syntax/declarations/associated-types.ts';
+import { isGenericDeclaration, type TypeBinder } from '../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { Module } from '../../syntax/declarations/index.ts';
 import type { BlockLambda, Lambda } from '../../syntax/expressions/closures/lambdas.ts';
@@ -50,7 +51,7 @@ import {
   namesImplicitParameter,
 } from '../entities/implicit-parameters.ts';
 import { conventionOf } from '../entities/index.ts';
-import type { VariantsEntity } from '../entities/types.ts';
+import { typeEntity, type VariantsEntity } from '../entities/types.ts';
 import { type VariableOwner, variableEntity } from '../entities/variables.ts';
 import type { FreeName, LocalResult, PathRole, QualifiedPath, Role } from './local-result.ts';
 import { namingViolation } from './naming.ts';
@@ -240,6 +241,13 @@ export class LocalBinder {
       this.report(clash(name.span, name.text));
     }
     return defined;
+  }
+
+  /** Declares the name of `declaration`, a type parameter or an associated type, as a type. */
+  declareType(scope: Scope, declaration: TypeBinder | AssociatedType): void {
+    this.declare(scope, declaration.name, typeEntity(this.module, declaration), {
+      convention: 'type',
+    });
   }
 
   /** Declares the local name of `owner`, which may itself be a function. */

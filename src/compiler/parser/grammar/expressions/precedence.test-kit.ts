@@ -11,7 +11,7 @@
  *   < y` reading `<` as `T`'s type arguments, so an upcast before `<` is wrapped.
  * A short form, `g f(…)` (§6.5), is an operator at the prefix level whose operand is a call, or
  * another short form, read from the right; the operator tree stands in the call's argument, which
- * holds no call and no `await`, since a short form refuses them. `anonymousStructOf` turns a parsed
+ * holds no call and no `await`, since a short form refuses them. `shapeOf` turns a parsed
  * expression back into a tree, ignoring parentheses, so the printed text can be compared with the
  * tree it came from.
  */

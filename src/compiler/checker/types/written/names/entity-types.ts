@@ -6,7 +6,7 @@
 import { isPrimitiveName } from '../../../../../foundation/language/primitives.ts';
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import type { Entity } from '../../../../binder/entities/index.ts';
-import { nameDeclaredBy } from '../../../../syntax/declarations/associated-types.ts';
+import { nameDeclaredBy } from '../../../../syntax/declarations/index.ts';
 import {
   declaresCondition,
   type TypeAliasDeclaration,

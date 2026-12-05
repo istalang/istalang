@@ -8,10 +8,10 @@
  * shows nothing: an outline entry needs a name to be read by.
  */
 
-import { nameDeclaredBy } from '../../../compiler/syntax/declarations/associated-types.ts';
 import type { DeclaredField } from '../../../compiler/syntax/declarations/fields.ts';
 import { isMethod } from '../../../compiler/syntax/declarations/function-roles.ts';
 import type { Declaration } from '../../../compiler/syntax/declarations/index.ts';
+import { nameDeclaredBy } from '../../../compiler/syntax/declarations/index.ts';
 import {
   boundName,
   type ModuleDirective,

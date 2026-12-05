@@ -10,16 +10,13 @@
 import type { TypeParameters } from '../../../syntax/declarations/binders.ts';
 import type { Parser } from '../../parser.ts';
 import { parseDelimited } from '../layout/lists.ts';
-import { type BinderSite, parseTypeBinder } from '../parts/types/conditions.ts';
-
-const typeParameter: BinderSite = {
-  kind: 'parameter',
-  named: 'a type parameter',
-};
+import { parseTypeBinder } from '../parts/types/conditions.ts';
 
 /** `<…>` after a declaration's name, or none. */
 export function parseTypeParameters(parser: Parser): TypeParameters {
   return parser.cursor.at('<')
-    ? parseDelimited(parser, '<', () => parseTypeBinder(parser, typeParameter)).items
+    ? parseDelimited(parser, '<', () =>
+        parseTypeBinder(parser, { kind: 'parameter', named: 'a type parameter' }),
+      ).items
     : [];
 }

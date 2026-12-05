@@ -25,7 +25,6 @@ import { aliasReplacementsOf } from './alias-rewrites/index.ts';
 import { bindProgram } from './binder/bind.ts';
 import { type Checker, checkProgram } from './checker/check.ts';
 import { dataOf } from './checker/surface/declared/constant-data.ts';
-import type { WrittenIn } from './checker/types/written/names/written-in.ts';
 import { anyGroupingsIn } from './checker/types/written/spellings/any-grouping.ts';
 import { canonicalConditionsIn } from './checker/types/written/spellings/canonical-conditions.ts';
 import { lower, lowerTests, type Suite } from './lowering/lower.ts';
@@ -39,8 +38,6 @@ import type { FunctionDeclaration } from './syntax/declarations/functions.ts';
 import { writtenPart } from './syntax/expressions/literals/written-parts.ts';
 import { topLevelConstant } from './syntax/statements/top-level-constants.ts';
 import { spanIn } from './syntax/tree/positions.ts';
-import type { AnyGroupings } from './syntax/types/any-types.ts';
-import type { CanonicalConditions } from './syntax/types/canonical-conditions.ts';
 
 export interface ModuleDiagnostics {
   readonly source: SourceText;
@@ -86,28 +83,20 @@ export function diagnoseModule(program: Program, id: ModuleId): ModuleDiagnostic
 }
 
 /**
- * How each bare `any` of module `id` groups its names, where they resolved (§8.3): what `ista fmt`
- * and an editor's formatting hand the formatter, which can't ask the checker.
+ * What `ista fmt` and an editor's formatting hand the formatter, which can't ask the checker, for
+ * module `id`: how each bare `any` groups its names (§8.3) and how each condition is spelled
+ * canonically (decision 23), where their names resolved, and the alias replacements. Every spelling
+ * decision refers to the original syntax nodes, so comment placement and formatting share one tree.
  */
-export function anyGroupingsOf(program: Program, id: ModuleId): AnyGroupings {
-  return anyGroupingsIn(writtenInProgram(program, id));
-}
-
-/** How each condition of module `id` is spelled canonically, where its names resolved (decision 23). */
-function canonicalConditionsOf(program: Program, id: ModuleId): CanonicalConditions {
-  return canonicalConditionsIn(writtenInProgram(program, id));
-}
-
-/** Where module `id`'s written nodes are read: its tree, and its names as the program binds them. */
-function writtenInProgram(program: Program, id: ModuleId): WrittenIn {
-  return { bindings: bindProgram(program), tree: programModule(program, id).tree, module: id };
-}
-
-/** Every spelling decision refers to the original syntax nodes, so comment placement and formatting share one tree. */
 export function formattingOf(program: Program, id: ModuleId) {
+  const written = {
+    bindings: bindProgram(program),
+    tree: programModule(program, id).tree,
+    module: id,
+  };
   return {
-    anyGroupings: anyGroupingsOf(program, id),
-    conditions: canonicalConditionsOf(program, id),
+    anyGroupings: anyGroupingsIn(written),
+    conditions: canonicalConditionsIn(written),
     replacements: aliasReplacementsOf(program, id),
     module: id,
   };
