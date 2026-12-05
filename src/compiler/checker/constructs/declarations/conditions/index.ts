@@ -8,7 +8,10 @@
  * A binder's condition is kept as written to each stage (`#written`: what its spelling says, and
  * its bounds, what set questions read before a whole condition can be built), and whole with the
  * kinds it implies (`#conditions`, §9.2), since readers ask each of these.
- * A condition needing itself to be known stands for `reportedCondition` once reported.
+ * A condition needing itself to be known stands for `reportedCondition` once reported. A binder's
+ * bounds read the bounds of each open type they are within (`dependOnOpenBounds`), so bounds within each
+ * other (`T: U, U: T`) are such a cycle, reported once at each binder, rather than a walk every
+ * reader of an open bound would follow without end.
  */
 
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
@@ -25,6 +28,8 @@ import {
   shapeKey,
   spelledSorted,
 } from '../../../types/conditions/condition/keys.ts';
+import { relationBoundOf } from '../../../types/conditions/reading/guarantees.ts';
+import { openTypeBoundOf } from '../../../types/conditions/reading/open-bounds.ts';
 import { type KindBounding, withKindBounds } from '../../../types/traits/derived/kind-bounds.ts';
 import type {
   Condition,
@@ -70,7 +75,7 @@ export class Conditions {
     const writtenTable = (stage: ConditionStage) =>
       checker.entries.table({
         name: `written conditions to ${stage}`,
-        compute: (binder: TypeBinder) => this.#resolved(binder, stage),
+        compute: (binder: TypeBinder) => this.#writtenTo(binder, stage, reported),
         equal: sameConditionSpelled,
         cyclic: {
           standIn: () => reported,
@@ -143,6 +148,21 @@ export class Conditions {
   }
 
   /**
+   * `binder`'s condition as written, to `stage` (`#written`): its bounds read what they are within
+   * (`dependOnOpenBounds`), and its whole condition is `reported` where its bounds are, a key only a
+   * reported cycle's stand-in has, so no reader of the whole condition walks the cycle either.
+   */
+  #writtenTo(binder: TypeBinder, stage: ConditionStage, reported: Condition): Condition {
+    if (stage === 'whole') {
+      const bounds = this.#written.bounds.get(binder);
+      return bounds.key === reported.key ? bounds : this.#resolved(binder, stage);
+    }
+    const condition = this.#resolved(binder, stage);
+    dependOnOpenBounds(condition, this.#checker.typeRules);
+    return condition;
+  }
+
+  /**
    * `binder`'s condition as written, to `stage`, its types resolved as `resolve` says, where one
    * is given.
    */
@@ -184,4 +204,25 @@ export class Conditions {
 function reportedCondition(rules: TypeRules): Condition {
   const error = conditionOf([{ exactly: errorType }], rules);
   return conditionOf([{ memberOf: errorType }, { shape: shapeOf([], error, rules) }], rules);
+}
+
+/**
+ * Reads the bound of each open type `condition`'s relations are within, a union's members and a
+ * meet's parts each, for the read alone: the entry computing records it, so bounds within each other
+ * are a cycle its table reports (B243); without it every reader of an open bound walks them forever.
+ */
+function dependOnOpenBounds(condition: Condition, rules: TypeRules): void {
+  const read = (type: Type): void => {
+    if (type.kind === 'union' || type.kind === 'meet') {
+      (type.kind === 'union' ? type.members : type.parts).forEach(read);
+      return;
+    }
+    openTypeBoundOf(type, rules);
+  };
+  for (const conjunction of condition.alternatives) {
+    const bound = relationBoundOf(conjunction);
+    if (bound !== undefined) {
+      read(bound);
+    }
+  }
 }
