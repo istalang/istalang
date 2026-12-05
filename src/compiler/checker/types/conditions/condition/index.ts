@@ -26,9 +26,9 @@
  *   (`spelledKey`) keeps aliases and written order where reuse and messages need the spelling.
  */
 
+import { distinctItems } from '../../../../../foundation/structures/equality.ts';
 import type { ShapeDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import { meetOf } from '../../algebra/index.ts';
-import { distinctItems } from '../../../../../foundation/structures/equality.ts';
 import { sameConstraint, sameNormalForm } from '../../identity/identity.ts';
 import { typeKeys } from '../../identity/type-keys.ts';
 import { type Substitution, substitute } from '../../parts/substitution.ts';

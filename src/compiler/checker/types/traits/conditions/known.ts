@@ -143,16 +143,7 @@ function writtenConditionOf(
     return checker.nestedConditionOf(type.declaration, stage);
   }
   const parameter = standingTypeParameterOf(type);
-  return parameter === undefined ? unconstrained : declaredCondition(checker, parameter, stage);
-}
-
-/** What `binder` is declared to meet, resolved to `stage`. */
-export function declaredCondition(
-  checker: CheckerContext,
-  binder: TypeBinder,
-  stage: ConditionStage,
-): Condition {
-  return stage === 'whole' ? checker.conditionOf(binder) : checker.boundsConditionOf(binder);
+  return parameter === undefined ? unconstrained : checker.conditionOf(parameter, stage);
 }
 
 const knownByKind: Handlers<Knowing, Guaranteed, [self: Type], Condition> = {
@@ -376,7 +367,7 @@ function associatedCondition(
   return conditionOf(
     requirementsDeclaring(checker, type.of, type.name).map(({ constraint, requirement }) =>
       substituteCondition(
-        declaredCondition(checker, requirement.binder, knowing.stage),
+        checker.conditionOf(requirement.binder, knowing.stage),
         constraintSubstitution(constraint, type.of),
         rules,
       ),

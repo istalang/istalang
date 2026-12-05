@@ -97,7 +97,7 @@ function warnBoundToOneType({ checker, module, binder }: Written, condition: Con
     isStructType(within) &&
     within.kind === 'nominal' &&
     within.arguments.length === 0 &&
-    condition.key === conditionOf([{ within: within }], checker.typeRules).key;
+    condition.key === conditionOf([{ within }], checker.typeRules).key;
   if (only && binder.condition !== undefined) {
     const diagnostic = checkerDiagnostics.boundToOneType(
       binder.condition.span,

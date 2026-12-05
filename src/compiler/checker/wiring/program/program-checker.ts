@@ -355,12 +355,12 @@ export class ProgramChecker implements CheckerContext {
   readonly fitValue = (producer: TypedProducer, expected: Type): Fit | undefined =>
     matchConversion(producer, expected, this.fitting);
 
-  conditionOf(binder: TypeBinder, resolve?: (node: TypeNode) => Type): Condition {
-    return this.#conditions.conditionOf(binder, resolve);
-  }
-
-  boundsConditionOf(binder: TypeBinder): Condition {
-    return this.#conditions.boundsConditionOf(binder);
+  conditionOf(
+    binder: TypeBinder,
+    stage?: ConditionStage,
+    resolve?: (node: TypeNode) => Type,
+  ): Condition {
+    return this.#conditions.conditionOf(binder, stage, resolve);
   }
 
   declaredShapeOf(declaration: ShapeDeclaration): Shape {

@@ -30,7 +30,6 @@ import {
   unconstrained,
 } from '../../../types/conditions/condition/index.ts';
 import { substitutionFor } from '../../../types/parts/substitution.ts';
-import { declaredCondition } from '../../../types/traits/conditions/known.ts';
 import type { Condition, ConditionStage } from '../../../types/type/conditions/conditions.ts';
 import { parameterType } from '../../../types/type/index.ts';
 import { namedPathOf, namesBare } from '../../../types/written/names/named-paths.ts';
@@ -86,7 +85,7 @@ function conditionAt({ checker, module, parameter, stage }: Standing, node: Name
   );
   return conditionOf(
     standing.map((declared) =>
-      substituteCondition(declaredCondition(checker, declared, stage), substitution, rules),
+      substituteCondition(checker.conditionOf(declared, stage), substitution, rules),
     ),
     rules,
   );
