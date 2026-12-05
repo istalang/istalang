@@ -102,3 +102,34 @@ lands, the reuse line for `pairedFitParts` (types-and-fitting) gains a caller an
   rewording the spec to the signature rule, e.g. "where a call gives `T` one argument's type only,
   a hint suggests `T: C`". The banner of `traits-for-any.ts` already says this. (Surface-spec
   simplification, per the human's standing preference.)
+
+## Re-review (`aa2d3c3c6..2f22717a5`)
+
+```
+REVIEW: phase d3 (debt pass), re-review
+VERDICT: approve
+```
+
+This is still a second opinion. Check it against the code yourself.
+
+- **Must-fix 1: resolved.** `widerPairIn` now gets every pair of non-union parts from
+  `pairedFitParts`. `flowing` reads which way a value moves from the variance. A part counts as
+  alike when fitting would fit it (`fitsAsPart`); an invariant part must still be the same normal
+  form. The `declaration` check and the `??` fallback are gone. The three misses from the first
+  review (`Point3 | "a"`, `Pair<Point3, Int>` into `Pair<Point, Int?>`, the tuple) are now tests.
+  The `fits` closure passed in from `misfitOf` (`WiderFitting`) is a justified seam: importing
+  `fitOf` from `fit/index.ts` would make an import cycle.
+- **Must-fix 2: resolved.** `fittedArguments` takes the wrapping entry's `{ from, to }`, with no
+  dead `undefined` handling left. `MemberConversion` is gone from `check.ts`, and the trait-objects
+  pair is now a private `MemberConstraints` in `trait-objects.ts`, where it is used.
+- **Nit 2: resolved.** 5882 names the inner pair only when the wider struct is nested (`inside`),
+  and two new tests pin both wordings.
+- **Q199 follow-up:** a leading comment now finds indented fields that start where the following
+  node starts (`indentedFieldsOpening`), and the nested case is tested. I probed it on the built CLI
+  with a bare `struct` block, `struct { … }` braces in a parameter, a comment before a field whose
+  type is indented, and a trailing comment. Each keeps its place, and braces written in the source
+  are left alone.
+- **Left as is (nit, fine to skip):** `memberCalled` still handles index 0 twice (`passedAs`,
+  `slice(1)` with `index + 1`).
+
+No new findings.
