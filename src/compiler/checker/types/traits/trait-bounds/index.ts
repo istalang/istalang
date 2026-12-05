@@ -1,8 +1,8 @@
 /**
- * Constraints (§8.1, §8.2): the traits a type parameter's condition names or after `any`, and their
+ * Trait bounds (§8.1, §8.2): the traits a type parameter's condition names or after `any`, and their
  * requirements, which a trait's record lists in one order (../trait-record.ts).
  *
- * - A constraint names a trait, with its type arguments resolved and defaults filled, where `Self`
+ * - A trait bound names a trait, with its type arguments resolved and defaults filled, where `Self`
  *   stands for the constrained parameter: `T: Addable` is `Addable<T>`. After `any`, `Self` stays
  *   the trait's own, standing for each value's type: `any(Iterable<Int>)` is `Iterable<Int, Self>`.
  * - A requirement is one function of a constraint's trait, with the trait's parameters and its
@@ -104,10 +104,10 @@ export function resolveTraitBound(
 }
 
 /** How a constraint maps its trait's parameters, and `Self` to `constrained`. */
-export function traitBoundSubstitution(constraint: TraitBound, constrained: Type): Substitution {
+export function traitBoundSubstitution(traitBound: TraitBound, constrained: Type): Substitution {
   return new Map<OpenKey, Type>([
-    [constraint.trait, constrained],
-    ...substitutionFor(traitParametersOf(constraint.trait), constraint.arguments),
+    [traitBound.trait, constrained],
+    ...substitutionFor(traitParametersOf(traitBound.trait), traitBound.arguments),
   ]);
 }
 

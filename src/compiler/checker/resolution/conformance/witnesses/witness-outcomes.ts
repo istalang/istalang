@@ -258,10 +258,10 @@ export function endlessAt(
   site: UseSite,
   search: Search,
   type: Type,
-  constraint: TraitBound,
+  traitBound: TraitBound,
 ): Failure {
   if (search.depth === 0) {
-    const trait = traitNameOf(constraint.trait);
+    const trait = traitNameOf(traitBound.trait);
     site.report((at) => checkerDiagnostics.endlessConformance(at, typeText(type), trait));
   }
   return 'endless';
@@ -274,7 +274,7 @@ export function endlessAt(
 export function askingWith(
   site: UseSite,
   search: Search,
-  check: (type: Type, constraint: TraitBound) => readonly Witness[] | Failure,
+  check: (type: Type, traitBound: TraitBound) => readonly Witness[] | Failure,
 ): Asking {
   const { checker } = site;
   const keys = checker.typeKeys;
@@ -306,10 +306,10 @@ export function goalKey(
  */
 export function traitGoalKey(
   keys: TypeKeys,
-  { type, constraint, onValues }: Omit<TraitGoal, 'onValues'> & { readonly onValues?: boolean },
+  { type, traitBound, onValues }: Omit<TraitGoal, 'onValues'> & { readonly onValues?: boolean },
   style?: KeyStyle,
 ): string {
-  return `${onValues === true ? 'values ' : ''}${goalKey(keys, type, constraint, style)}`;
+  return `${onValues === true ? 'values ' : ''}${goalKey(keys, type, traitBound, style)}`;
 }
 
 /**

@@ -164,8 +164,8 @@ function entryReadsOf(
       const fieldType: Type = { kind: 'field', of: self, key: literalType(field) };
       bounds.push({ variable: target, role, type: fieldType, source: 'entry' });
     } else if (type !== undefined && holdsVariables(call, type)) {
-      const constraint = { trait: convertedTrait(field), arguments: [type] };
-      matched.push({ subject: self.variable, type: anyOf([constraint], rules) });
+      const traitBound = { trait: convertedTrait(field), arguments: [type] };
+      matched.push({ subject: self.variable, type: anyOf([traitBound], rules) });
     }
   }
   return { bounds, matched };

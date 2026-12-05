@@ -37,10 +37,10 @@ import { isWellKnownTrait } from '../../../types/type/well-known.ts';
 /** How a derived trait is met: what it asks of every type, and what it derives for one. */
 export interface Derivation {
   /**
-   * What `type` lacks to meet `constraint`, a constraint of the trait, at `site`, whatever
+   * What `type` lacks to meet `traitBound`, a constraint of the trait, at `site`, whatever
    * functions are declared for it; undefined when nothing.
    */
-  readonly lacking: (site: UseSite, type: Type, constraint: TraitBound) => TraitLack | undefined;
+  readonly lacking: (site: UseSite, type: Type, traitBound: TraitBound) => TraitLack | undefined;
   /**
    * The witness of the trait's function derived for `type`, which declares none, or what `type`
    * lacks to have one, its parts judged by `meets` within the search asking; absent for a trait
@@ -87,7 +87,7 @@ const derivations: ReadonlyMap<WellKnownDeclaration, Derivation> = new Map<
   [wellKnown.inert, { lacking: uninert }],
   [
     wellKnown.dataKind,
-    { lacking: (site, type, constraint) => lackedKind(site.checker, type, constraint) },
+    { lacking: (site, type, traitBound) => lackedKind(site.checker, type, traitBound) },
   ],
   [jsonTraits.write, codecDerivation('write')],
   [jsonTraits.read, codecDerivation('read')],

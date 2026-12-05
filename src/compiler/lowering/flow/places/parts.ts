@@ -56,10 +56,10 @@ export function partRead(
         span,
       );
     case 'required': {
-      const { constraint, getter } = part.required;
+      const { traitBound, getter } = part.required;
       // Read as an `any` value of the trait alone reads it, through the instantiation the type
       // meets.
-      const through = traitAsAny(constraint, value.type);
+      const through = traitAsAny(traitBound, value.type);
       if (value.type.kind !== 'any') {
         const meeting = context.checker.traitObjects.memberFieldMeeting(
           through,

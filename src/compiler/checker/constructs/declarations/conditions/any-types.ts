@@ -45,11 +45,11 @@ export function resolveAnyType(
     if (read === undefined || (read.traits.length === 0 && read.shape === undefined)) {
       return errorType;
     }
-    for (const constraint of read.traits) {
-      if (!admitted(checker, module, { declared, constraint, node })) {
+    for (const traitBound of read.traits) {
+      if (!admitted(checker, module, { declared, traitBound, node })) {
         return errorType;
       }
-      declared.push(constraint);
+      declared.push(traitBound);
     }
     if (read.shape !== undefined) {
       shapes.push({ shape: read.shape, node });
@@ -61,26 +61,26 @@ export function resolveAnyType(
     : anyOf([...declared, ...converted], checker.typeRules);
 }
 
-/** Whether `constraint`, written at `node`, may join `declared`; reported where it may not. */
+/** Whether `traitBound`, written at `node`, may join `declared`; reported where it may not. */
 function admitted(
   checker: CheckerContext,
   module: ModuleId,
   {
     declared,
-    constraint,
+    traitBound,
     node,
   }: {
     readonly declared: readonly TraitBound[];
-    readonly constraint: TraitBound;
+    readonly traitBound: TraitBound;
     readonly node: TypeNode;
   },
 ): boolean {
-  const name = traitNameOf(constraint.trait);
-  if (declared.some((each) => each.trait === constraint.trait)) {
+  const name = traitNameOf(traitBound.trait);
+  if (declared.some((each) => each.trait === traitBound.trait)) {
     checker.report(module, checkerDiagnostics.repeatedTrait(node.span, name));
     return false;
   }
-  const unsafety = objectUnsafety(checker, constraint);
+  const unsafety = objectUnsafety(checker, traitBound);
   if (unsafety !== undefined) {
     checker.report(
       module,
@@ -117,7 +117,7 @@ function convertedTraitBounds(
   const converted =
     metShape?.shape === undefined ? ({ kind: 'empty' } as const) : shapeTraits(metShape.shape);
   if (converted.kind === 'converted') {
-    return converted.constraints;
+    return converted.traitBounds;
   }
   checker.report(module, refusal(first.node, converted));
   return undefined;

@@ -31,7 +31,7 @@ import {
 } from '../../../resolution/conformance/witnesses/declared-witness.ts';
 import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { selfBoundOf, traitBoundSubstitution } from '../../../types/traits/constraints/index.ts';
+import { selfBoundOf, traitBoundSubstitution } from '../../../types/traits/trait-bounds/index.ts';
 import { requiredFunctionsOf } from '../../../types/traits/trait-record.ts';
 import type { Type, UnionType } from '../../../types/type/index.ts';
 import { type Trait, traitNameOf } from '../../../types/type/traits/trait.ts';

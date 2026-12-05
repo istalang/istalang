@@ -170,7 +170,7 @@ const ownKeyTypes: Handlers<KeySpelling, Type, [], KeyType> = {
   variable: () => unreachable('A variable of an open system reached lowering.'),
   any: ({ checker, part }, type) => ({
     kind: 'any',
-    traits: type.constraints.map(({ trait, arguments: typeArguments }) => ({
+    traits: type.traitBounds.map(({ trait, arguments: typeArguments }) => ({
       kind: 'named',
       name: qualifiedTraitNameOf(checker, trait),
       arguments: typeArguments.map(part),

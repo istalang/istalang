@@ -7,17 +7,17 @@ import type { AnyType, TraitBound, Type } from '../../types/type/index.ts';
  * Which required function a requirement call calls: one a constraint requires, one a trait
  * requires that a union meets through its members, or one a computed type's bound requires.
  */
-export type RequirementOrigin = ConstraintRequirement | MembersRequirement | ComputedRequirement;
+export type RequirementOrigin = TraitBoundRequirement | MembersRequirement | ComputedRequirement;
 
 /**
- * The `member`-th function of the trait of `constraint`, a constraint on `on`, a type parameter or
+ * The `member`-th function of the trait of `traitBound`, a trait bound on `on`, a type parameter or
  * an `any` type, as `on` meets it: named by itself, never by its position among `on`'s, since an
- * instantiation of an `any` type drops a constraint the others now imply.
+ * instantiation of an `any` type drops a trait bound the others now imply.
  */
-export interface ConstraintRequirement {
-  readonly kind: 'constraint';
+export interface TraitBoundRequirement {
+  readonly kind: 'traitBound';
   readonly on: TypeBinder | AnyType;
-  readonly constraint: TraitBound;
+  readonly traitBound: TraitBound;
   readonly member: number;
 }
 

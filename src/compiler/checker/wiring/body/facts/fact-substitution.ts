@@ -38,7 +38,7 @@ export interface FactSubstitution {
   readonly type: (type: Type) => Type;
   readonly any: (type: AnyType) => AnyType;
   readonly functionType: (type: FunctionType) => FunctionType;
-  readonly constraint: (constraint: TraitBound) => TraitBound;
+  readonly traitBound: (traitBound: TraitBound) => TraitBound;
 }
 
 /** The outer form of a function or an `any` survives both substitution and layout erasure. */
@@ -51,8 +51,8 @@ export function factSubstitution(
     type: (type) => layout(substitute(type, substitution, rules)),
     any: (type) => layout(substituteAny(type, substitution, rules)) as AnyType,
     functionType: (type) => layout(substituteKept(type, substitution, rules)) as FunctionType,
-    constraint: (constraint) => {
-      const applied = substituteTraitBound(constraint, substitution, rules);
+    traitBound: (traitBound) => {
+      const applied = substituteTraitBound(traitBound, substitution, rules);
       return { ...applied, arguments: applied.arguments.map(layout) };
     },
   };
@@ -243,8 +243,8 @@ function mappedRead(
     case 'variant':
       return { ...read, on: concrete(read.on) };
     case 'required': {
-      const constraint = substituted.constraint(read.required.constraint);
-      return { ...read, on: concrete(read.on), required: { ...read.required, constraint } };
+      const traitBound = substituted.traitBound(read.required.traitBound);
+      return { ...read, on: concrete(read.on), required: { ...read.required, traitBound } };
     }
     case 'named':
       return namedFieldRead(checker, concrete(read.on), read.name);

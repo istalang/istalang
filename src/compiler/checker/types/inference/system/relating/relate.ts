@@ -402,16 +402,16 @@ function relatedThroughProposed(target: AnyType, found: Type, relating: Relating
     return everyAnswer(found.members, (member) => relatedThroughProposed(target, member, relating));
   }
   const { fitting } = relating;
-  return everyAnswer(target.constraints, (constraint) => {
-    const variances = fitting.varianceOf(constraint.trait).map(argumentVariance);
-    const sought = traitBoundOn(constraint, found, fitting);
-    const relates = ({ self, constraint: met }: ProposedInstantiation) =>
+  return everyAnswer(target.traitBounds, (traitBound) => {
+    const variances = fitting.varianceOf(traitBound.trait).map(argumentVariance);
+    const sought = traitBoundOn(traitBound, found, fitting);
+    const relates = ({ self, traitBound: met }: ProposedInstantiation) =>
       (sameNormalForm(self, found) || relating.equal(self, found)) &&
       pairsFit(
         pairedTraitBound(met, sought, () => variances),
         partsRelation(relating),
       );
-    return throughOne(fitting.proposedInstantiations(found, constraint.trait), relating, (each) =>
+    return throughOne(fitting.proposedInstantiations(found, traitBound.trait), relating, (each) =>
       answerFor(relates(each)),
     );
   });

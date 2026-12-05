@@ -39,7 +39,7 @@ export function hintTraitsForAny(
         others.map((other) => checker.conditionOf(other)),
       )
     ) {
-      const traits = any.constraints.map(traitBoundText).join(' & ');
+      const traits = any.traitBounds.map(traitBoundText).join(' & ');
       checker.report(
         module,
         checkerDiagnostics.traitsForAny(
@@ -64,7 +64,7 @@ function anyOfTraits(condition: Condition): AnyType | undefined {
     memberOf !== undefined || exactly !== undefined || shape !== undefined || variables.length > 0;
   return within?.kind === 'any' &&
     !asksMore &&
-    within.constraints.every(({ trait }) => trait.kind === 'TraitDeclaration')
+    within.traitBounds.every(({ trait }) => trait.kind === 'TraitDeclaration')
     ? within
     : undefined;
 }

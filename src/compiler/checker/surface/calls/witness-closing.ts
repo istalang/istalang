@@ -36,7 +36,7 @@ import {
 import { traitBoundText, typeText } from '../../types/text/type-text.ts';
 import { parameterType, type Type } from '../../types/type/index.ts';
 import type { Binding, RestItem } from './call-bindings.ts';
-import type { ConstraintRequirement, MembersRequirement } from './call-requirements.ts';
+import type { MembersRequirement, TraitBoundRequirement } from './call-requirements.ts';
 import {
   type FunctionCall,
   mapWitnessCalls,
@@ -161,12 +161,12 @@ export function closedInside(
     }
     return { ...resolved, requirement: { ...origin, on, through }, typeArguments, witnesses };
   }
-  const { on, constraint } = origin;
+  const { on, traitBound } = origin;
   if (on.kind === 'any') {
     const closed = {
       ...origin,
       on: substituteAny(on, substitution, program.typeRules),
-      constraint: substituteTraitBound(constraint, substitution, program.typeRules),
+      traitBound: substituteTraitBound(traitBound, substitution, program.typeRules),
     };
     return { ...resolved, requirement: closed, typeArguments, witnesses };
   }
@@ -190,13 +190,13 @@ export function closedInside(
  */
 function closedGiven(
   { met, call }: { readonly met: ResolvedCall; readonly call: RequirementCall },
-  origin: ConstraintRequirement & { readonly on: TypeBinder },
+  origin: TraitBoundRequirement & { readonly on: TypeBinder },
   { substitution }: Closing,
   program: Closer,
 ): ResolvedCall {
   const type = substitute(parameterType(origin.on), substitution, program.typeRules);
   const through = traitAsAny(
-    substituteTraitBound(origin.constraint, substitution, program.typeRules),
+    substituteTraitBound(origin.traitBound, substitution, program.typeRules),
     type,
   );
   const resolves =
@@ -248,7 +248,7 @@ function ownWitness(
  * function's.
  */
 function givenWitness(
-  { on, constraint, member }: ConstraintRequirement & { readonly on: TypeBinder },
+  { on, traitBound, member }: TraitBoundRequirement & { readonly on: TypeBinder },
   within: Closing,
   program: Closer,
 ): ResolvedCall | undefined {
@@ -258,9 +258,9 @@ function givenWitness(
   }
   const position = guaranteedBy(
     program.typeRules.knownBoundsOf(parameterType(on)),
-  ).traits.findIndex((each) => sameTraitBound(each, constraint));
+  ).traits.findIndex((each) => sameTraitBound(each, traitBound));
   return position === -1
-    ? unreachable(`'${on.name.text}' has no constraint ${traitBoundText(constraint)}.`)
+    ? unreachable(`'${on.name.text}' has no constraint ${traitBoundText(traitBound)}.`)
     : witnessCallAt(given[position], member);
 }
 

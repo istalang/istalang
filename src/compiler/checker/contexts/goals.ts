@@ -7,10 +7,10 @@ import type { TraitBound, Type } from '../types/type/index.ts';
 import type { CheckerContext } from './context.ts';
 import type { UseSite } from './use-site.ts';
 
-/** A trait goal asked at the root of a witness search: `type` meeting `constraint`. */
+/** A trait goal asked at the root of a witness search: `type` meeting `traitBound`. */
 export interface TraitGoal {
   readonly type: Type;
-  readonly constraint: TraitBound;
+  readonly traitBound: TraitBound;
   /** Whether only calls on the type's values need it: a union's, through its members (§8.2). */
   readonly onValues: boolean;
 }
@@ -38,8 +38,8 @@ export interface RootGoals {
  */
 export interface Asking {
   readonly checker: CheckerContext;
-  /** The witnesses of `type` meeting the trait `constraint` names, or why it doesn't. */
-  readonly trait: (type: Type, constraint: TraitBound) => readonly Witness[] | Failure;
+  /** The witnesses of `type` meeting the trait `traitBound` names, or why it doesn't. */
+  readonly trait: (type: Type, traitBound: TraitBound) => readonly Witness[] | Failure;
   /**
    * Runs `step`, what `type` lacks to meet `goal`, a trait or a shape, through its parts, with that
    * goal marked active; nothing lacking when it is reached again while still active.

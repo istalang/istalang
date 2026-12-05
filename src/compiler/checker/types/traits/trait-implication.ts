@@ -87,7 +87,7 @@ function witnessedForAll(
   given: readonly TraitBound[],
   needed: TraitBound,
 ): boolean {
-  const meetingGiven: AnyType = { kind: 'any', constraints: given };
+  const meetingGiven: AnyType = { kind: 'any', traitBounds: given };
   return checker.fitting.metInstantiation(meetingGiven, needed).kind !== 'none';
 }
 
@@ -99,12 +99,12 @@ export function impliedSendability(checker: CheckerContext, given: readonly Trai
   return meetsOneOf(checker, given, [wellKnown.inert]) ? inertSend : plainSend;
 }
 
-/** The `Send` a marker trait, Sendable or Inert, means where `constraint` names one. */
-function markedSendability(checker: CheckerContext, constraint: TraitBound): Type | undefined {
-  if (isWellKnownTrait(checker, constraint.trait, wellKnown.sendable)) {
+/** The `Send` a marker trait, Sendable or Inert, means where `traitBound` names one. */
+function markedSendability(checker: CheckerContext, traitBound: TraitBound): Type | undefined {
+  if (isWellKnownTrait(checker, traitBound.trait, wellKnown.sendable)) {
     return sendableSend;
   }
-  return isWellKnownTrait(checker, constraint.trait, wellKnown.inert) ? inertSend : undefined;
+  return isWellKnownTrait(checker, traitBound.trait, wellKnown.inert) ? inertSend : undefined;
 }
 
 /** Whether one of `given` is one of `traits`. */
@@ -142,10 +142,10 @@ function marksInEvery(bounds: readonly (readonly Type[])[]): readonly Type[] | u
   return first?.filter(inEvery);
 }
 
-/** The marks of `constraint`'s argument where it is `DataKind<K>`, `K`'s members; else undefined. */
-function marksOf(checker: CheckerContext, constraint: TraitBound): readonly Type[] | undefined {
-  const [marks] = constraint.arguments;
-  return marks !== undefined && isWellKnownTrait(checker, constraint.trait, wellKnown.dataKind)
+/** The marks of `traitBound`'s argument where it is `DataKind<K>`, `K`'s members; else undefined. */
+function marksOf(checker: CheckerContext, traitBound: TraitBound): readonly Type[] | undefined {
+  const [marks] = traitBound.arguments;
+  return marks !== undefined && isWellKnownTrait(checker, traitBound.trait, wellKnown.dataKind)
     ? membersOf(marks)
     : undefined;
 }

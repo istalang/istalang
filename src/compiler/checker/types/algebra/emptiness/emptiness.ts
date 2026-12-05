@@ -251,9 +251,9 @@ class EmptinessQuestion implements Question {
 
   /** Whether `any` types alone hold no value but those of `neg`: never, but under one of them. */
   #anysEmpty(pos: readonly AnyType[], neg: readonly AnyType[]): Answer {
-    const given = pos.flatMap((atom) => atom.constraints);
+    const given = pos.flatMap((atom) => atom.traitBounds);
     return someAnswer(neg, (target) =>
-      everyAnswer(target.constraints, (needed) => this.rules.traitImplies(given, needed)),
+      everyAnswer(target.traitBounds, (needed) => this.rules.traitImplies(given, needed)),
     );
   }
 

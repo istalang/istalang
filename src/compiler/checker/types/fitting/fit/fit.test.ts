@@ -322,11 +322,11 @@ describe("a struct's value where its anonymous struct is expected (§5.2)", () =
 
 describe('a union where a union holding an `any` type is expected (§4.2)', () => {
   it('converts whole into the one any member each of its members meets, then goes into it', () => {
-    const any: Type = { kind: 'any', constraints: [{ trait: shows, arguments: [] }] };
+    const any: Type = { kind: 'any', traitBounds: [{ trait: shows, arguments: [] }] };
     const union = unionOf([intType, stringType], fittingApart);
     const meeting: Fitting = {
       ...fittingApart,
-      metInstantiation: (_, constraint) => ({ kind: 'met', constraint }),
+      metInstantiation: (_, traitBound) => ({ kind: 'met', traitBound }),
     };
     expect(fitShape(fitOf(union, optionalOf(any, fittingApart), meeting))).toEqual({
       conversion: { kind: 'any', to: any },

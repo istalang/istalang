@@ -48,7 +48,7 @@ export class UsageWalk {
         this.#arguments(type.entity.declaration, type.arguments, at);
         return;
       case 'any':
-        for (const { trait, arguments: given } of type.constraints) {
+        for (const { trait, arguments: given } of type.traitBounds) {
           this.#arguments(trait, given, at);
         }
         return;

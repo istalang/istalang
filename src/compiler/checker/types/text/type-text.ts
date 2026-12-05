@@ -131,19 +131,19 @@ export function writtenAndNamedText(type: Type): string {
  */
 function anyText(printing: Printing, type: AnyType): string {
   return printsAsMeet(type)
-    ? type.constraints.map((each) => `any(${traitBoundTextIn(printing, each)})`).join(' & ')
-    : `any(${traitBoundsText(printing, type.constraints)})`;
+    ? type.traitBounds.map((each) => `any(${traitBoundTextIn(printing, each)})`).join(' & ')
+    : `any(${traitBoundsText(printing, type.traitBounds)})`;
 }
 
 /**
  * Constraints joined by `&`, the converted ones written together as the one shape their fields
  * make (`{ x: Int, y: Int }`), as `any` over that shape is written.
  */
-function traitBoundsText(printing: Printing, constraints: readonly TraitBound[]): string {
-  const entries = constraints.flatMap(({ trait, arguments: typeArguments }) =>
+function traitBoundsText(printing: Printing, traitBounds: readonly TraitBound[]): string {
+  const entries = traitBounds.flatMap(({ trait, arguments: typeArguments }) =>
     trait.kind === 'ConvertedTrait' ? [convertedEntryText(printing, trait, typeArguments)] : [],
   );
-  const declared = constraints.filter(({ trait }) => trait.kind !== 'ConvertedTrait');
+  const declared = traitBounds.filter(({ trait }) => trait.kind !== 'ConvertedTrait');
   const shape = entries.length === 0 ? [] : [`{ ${entries.join(', ')} }`];
   return [...shape, ...declared.map((each) => traitBoundTextIn(printing, each))].join(' & ');
 }
@@ -286,8 +286,8 @@ function slotTextIn(printing: Printing, { type, reference }: ParameterSlot): str
  * standing for each value's own type, is the default it came from, so trailing ones are left out
  * (`Iterable<Int>`).
  */
-export function traitBoundText(constraint: TraitBound): string {
-  return traitBoundTextIn(alone, constraint);
+export function traitBoundText(traitBound: TraitBound): string {
+  return traitBoundTextIn(alone, traitBound);
 }
 
 function traitBoundTextIn(

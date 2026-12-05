@@ -45,7 +45,7 @@ import {
   unconstrained,
 } from '../../../types/conditions/condition/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { resolveTraitBound } from '../../../types/traits/constraints/index.ts';
+import { resolveTraitBound } from '../../../types/traits/trait-bounds/index.ts';
 import type { Condition, ConditionPart, Shape } from '../../../types/type/conditions/conditions.ts';
 import { parameterType } from '../../../types/type/index.ts';
 import { errorType, noneType } from '../../../types/type/primitives.ts';

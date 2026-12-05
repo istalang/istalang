@@ -53,10 +53,10 @@ import { errorType } from '../../type/primitives.ts';
 import { isTrait } from '../../type/traits/trait.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import { askGuaranteed, type Guaranteed } from '../../type/value-guarantees.ts';
-import { selfBoundOf, traitBoundSubstitution } from '../constraints/index.ts';
 import { withKindBounds } from '../derived/kind-bounds.ts';
 import { mappedFields } from '../fields/mapped-fields.ts';
 import { keyMembers, keyName } from '../fields/struct-keys.ts';
+import { selfBoundOf, traitBoundSubstitution } from '../trait-bounds/index.ts';
 import { requirementsOf } from '../trait-record.ts';
 import { rootImplying } from './implying.ts';
 import { anyCondition, conditionNarrowed } from './narrowed-conditions.ts';
@@ -326,7 +326,7 @@ function keyedFieldTypes(
  * A trait's requirement of an associated type, as a constraint on the type requiring it states it.
  */
 interface DeclaringTraitBound {
-  readonly constraint: TraitBound;
+  readonly traitBound: TraitBound;
   readonly requirement: RequiredAssociatedType;
 }
 
@@ -340,10 +340,10 @@ function requirementsDeclaring(
   of: Type,
   name: string,
 ): readonly DeclaringTraitBound[] {
-  return traitBoundsDeclaring(checker, of).flatMap((constraint) =>
-    requirementsOf(checker.traitRecordOf(constraint.trait), 'associated')
+  return traitBoundsDeclaring(checker, of).flatMap((traitBound) =>
+    requirementsOf(checker.traitRecordOf(traitBound.trait), 'associated')
       .filter((each) => each.name === name)
-      .map(({ declaration }) => ({ constraint, requirement: declaration })),
+      .map(({ declaration }) => ({ traitBound, requirement: declaration })),
   );
 }
 
@@ -364,10 +364,10 @@ function associatedCondition(
   const { checker } = knowing;
   const rules = checker.typeRules;
   return conditionOf(
-    requirementsDeclaring(checker, type.of, type.name).map(({ constraint, requirement }) =>
+    requirementsDeclaring(checker, type.of, type.name).map(({ traitBound, requirement }) =>
       substituteCondition(
         checker.conditionOf(requirement.binder, knowing.stage),
-        traitBoundSubstitution(constraint, type.of),
+        traitBoundSubstitution(traitBound, type.of),
         rules,
       ),
     ),

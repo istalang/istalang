@@ -20,7 +20,7 @@ const mentioning: Type = {
   kind: 'tuple',
   elements: [
     intType,
-    { kind: 'any', constraints: [{ trait: holds, arguments: [parameter] }] },
+    { kind: 'any', traitBounds: [{ trait: holds, arguments: [parameter] }] },
     { kind: 'associated', of: parameter, name: 'Data' },
   ],
 };

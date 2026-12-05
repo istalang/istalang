@@ -35,7 +35,7 @@ const childrenOf: Handlers<undefined, Type, [], readonly Type[]> = {
   anonymous: (_, type) => type.fields.map((field) => field.type),
   tuple: (_, type) => type.elements,
   function: (_, type) => orderedSlots(functionSlots(type, (_role, child) => child)),
-  any: (_, type) => type.constraints.flatMap((constraint) => constraint.arguments),
+  any: (_, type) => type.traitBounds.flatMap((traitBound) => traitBound.arguments),
   union: (_, type) => type.members,
   meet: (_, type) => type.parts,
   difference: (_, type) => [type.of, type.minus],
@@ -103,9 +103,9 @@ const partsTaken: Handlers<() => Type, Type, [], Type> = {
   },
   any: (child, type) => ({
     ...type,
-    constraints: type.constraints.map((constraint) => ({
-      ...constraint,
-      arguments: constraint.arguments.map(child),
+    traitBounds: type.traitBounds.map((traitBound) => ({
+      ...traitBound,
+      arguments: traitBound.arguments.map(child),
     })),
   }),
   mapped: (child, type) => ({
@@ -189,7 +189,7 @@ export function boundWithin(
 export function boundParameters(type: Type): readonly ParameterKey[] {
   switch (type.kind) {
     case 'any':
-      return type.constraints.map((constraint) => constraint.trait);
+      return type.traitBounds.map((traitBound) => traitBound.trait);
     case 'mapped':
       return [type.parameter];
     default:

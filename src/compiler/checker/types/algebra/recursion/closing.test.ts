@@ -67,7 +67,7 @@ describe('equi-recursive identity', () => {
       parts: [{ kind: 'unguarded', body: 0 }],
     };
     const key = (specs: readonly Spec[]) => typeKeys.typeKey(closed(bodiesOf(specs))[1] ?? intType);
-    const showsObject: Type = { kind: 'any', constraints: [{ trait: shows, arguments: [] }] };
+    const showsObject: Type = { kind: 'any', traitBounds: [{ trait: shows, arguments: [] }] };
     const alone = key([showsOrTuple, holder]);
     expect(alone).toBe(
       typeKeys.typeKey(
@@ -189,7 +189,7 @@ const unionUnderBoundSelf: readonly Spec[] = [
     parts: [
       {
         kind: 'traits',
-        constraints: [
+        traitBounds: [
           { trait: 'pairs', arguments: [{ kind: 'body', body: 1 }, { kind: 'self' }] },
           { trait: 'holds', arguments: [{ kind: 'body', body: 0 }] },
         ],
@@ -199,7 +199,7 @@ const unionUnderBoundSelf: readonly Spec[] = [
   {
     kind: 'union',
     leaves: ['open', 'Bool'],
-    parts: [{ kind: 'traits', constraints: [{ trait: 'holds', arguments: [{ kind: 'self' }] }] }],
+    parts: [{ kind: 'traits', traitBounds: [{ trait: 'holds', arguments: [{ kind: 'self' }] }] }],
   },
   {
     kind: 'union',
@@ -207,7 +207,7 @@ const unionUnderBoundSelf: readonly Spec[] = [
     parts: [
       {
         kind: 'traits',
-        constraints: [{ trait: 'pairs', arguments: [{ kind: 'self' }, { kind: 'open' }] }],
+        traitBounds: [{ trait: 'pairs', arguments: [{ kind: 'self' }, { kind: 'open' }] }],
       },
     ],
   },

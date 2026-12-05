@@ -230,7 +230,7 @@ const structureKeys: Handlers<KeyWalk, Type, [], string> = {
   tuple: ({ key }, type) => `(${type.elements.map(key).join(',')})`,
   function: ({ key }, type) => functionKeyOf(type, key),
   any: ({ spelling, key }, type) =>
-    `any{${type.constraints
+    `any{${type.traitBounds
       .map((bound) => boundKeyOf(bound, spelling.trait, key))
       .sort()
       .join('&')}}`,
@@ -397,7 +397,7 @@ const spelledKindKeys: Handlers<(part: Type) => string, Type, [], string> = {
   anonymous: (key, type) =>
     `{@${identityOf(type.origin)}:${type.fields.map((field) => spelledFieldKey(field, key)).join(',')}}`,
   any: (key, type) =>
-    `any{${type.constraints.map((bound) => boundKeyOf(bound, identityOf, key, sourceKey)).join('&')}}`,
+    `any{${type.traitBounds.map((bound) => boundKeyOf(bound, identityOf, key, sourceKey)).join('&')}}`,
   union: (key, type) => unionKeyOf(type.members.map(key)),
   meet: (key, type) => `meet{${type.parts.map(key).join('&')}}`,
   difference: (key, type) => `minus{${key(type.of)},${key(type.minus)}}`,

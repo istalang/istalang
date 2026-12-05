@@ -163,9 +163,9 @@ export class NaiveTwin {
     const concrete = pos.filter((atom) => atom.kind !== 'any');
     const negativeAnys = neg.filter((atom): atom is AnyType => atom.kind === 'any');
     if (concrete.length === 0) {
-      const given = anys.flatMap((atom) => atom.constraints);
+      const given = anys.flatMap((atom) => atom.traitBounds);
       return negativeAnys.some((target) =>
-        target.constraints.every((needed) =>
+        target.traitBounds.every((needed) =>
           mustHold(this.#rules.traitImplies(given, needed), 'fails'),
         ),
       );

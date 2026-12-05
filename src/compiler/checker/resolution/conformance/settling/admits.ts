@@ -19,7 +19,7 @@ import type { TraitBound, Type } from '../../../types/type/index.ts';
 /** What a type parameter admits, `meets` saying whether a type meets a constraint. */
 export function admitting(
   checker: Pick<CheckerContext, 'conditionOf' | 'fitting' | 'typeRules'>,
-  meets: (type: Type, constraint: TraitBound) => readonly Witness[] | Failure,
+  meets: (type: Type, traitBound: TraitBound) => readonly Witness[] | Failure,
 ): Admits {
   return (parameter, type) => {
     const { memberOf: union, traits } = guaranteedBy(checker.conditionOf(parameter));
@@ -27,10 +27,10 @@ export function admitting(
     return (
       (union === undefined || isOneMember(union, type, checker.fitting)) &&
       traits.every(
-        (constraint) =>
-          constraint.arguments.some((argument) =>
+        (traitBound) =>
+          traitBound.arguments.some((argument) =>
             openKeysIn(argument).some((key) => key !== parameter),
-          ) || !isFailure(meets(type, substituteTraitBound(constraint, own, checker.typeRules))),
+          ) || !isFailure(meets(type, substituteTraitBound(traitBound, own, checker.typeRules))),
       )
     );
   };

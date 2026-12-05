@@ -93,8 +93,8 @@ export function argumentWitnesses(
       // The goals' search, asked again, reports it by the trait's message. The judge searched a
       // level deeper, so near the depth bound the two can disagree: an answer depending on how
       // deep it was searched is endless.
-      const constraint = traitBoundOn(shortfall.bound, argument, site.checker.typeRules);
-      const found = goals.witnesses(argument, constraint);
+      const traitBound = traitBoundOn(shortfall.bound, argument, site.checker.typeRules);
+      const found = goals.witnesses(argument, traitBound);
       return isFailure(found)
         ? found
         : goals.endless({ kind: 'endless', type: argument, bound: shortfall.bound });

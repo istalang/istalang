@@ -19,7 +19,7 @@ import { membersOf, type Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
 import { errorType, neverType } from '../../type/primitives.ts';
 import { knownShapeOf } from '../conditions/known.ts';
-import { conditionSpelling } from '../constraints/spelling.ts';
+import { conditionSpelling } from '../trait-bounds/spelling.ts';
 import { isKeyWithin } from './struct-keys.ts';
 
 const world = universe();

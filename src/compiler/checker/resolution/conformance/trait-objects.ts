@@ -33,7 +33,7 @@ import { sameTraitBound } from '../../types/identity/identity.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import { type Substitution, substitute, substitutionFor } from '../../types/parts/substitution.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { traitBoundSubstitution } from '../../types/traits/constraints/index.ts';
+import { traitBoundSubstitution } from '../../types/traits/trait-bounds/index.ts';
 import { positionOf } from '../../types/traits/trait-record.ts';
 import { type Answer, answerFor, mustHold, pendingAnswer } from '../../types/type/answers.ts';
 import type { AnyType, TraitBound, Type } from '../../types/type/index.ts';
@@ -123,7 +123,7 @@ function canHold(checker: CheckerContext, type: Type, target: AnyType): boolean 
 }
 
 /**
- * How a call of `required`, with its own `typeArguments`, through `met`, a constraint on `self`
+ * How a call of `required`, with its own `typeArguments`, through `met`, a trait bound on `self`
  * (`traitBoundOn`), on a value of `self` maps the required function's types: the trait's parameters
  * and `Self`, then its own.
  */
@@ -147,17 +147,17 @@ interface Member {
   readonly member: Type;
 }
 
-/** The constraint a call through an `any` type is made at (`called`), and the one met (`met`). */
-interface MemberConstraints {
+/** The trait bound a call through an `any` type is made at (`called`), and the one met (`met`). */
+interface CalledAndMetBounds {
   readonly called: TraitBound;
   readonly met: TraitBound;
 }
 
 /**
- * The constraint a call through `through` on a value of `member` is made at (`called`), its trait
+ * The trait bound a call through `through` on a value of `member` is made at (`called`), its trait
  * with `member` as its `Self`, and the instantiation `member` meets in its place.
  */
-function memberTraitBounds(checker: CheckerContext, asked: Member): MemberConstraints {
+function memberTraitBounds(checker: CheckerContext, asked: Member): CalledAndMetBounds {
   const called = calledTraitBound(checker, asked);
   return { called, met: memberTraitBound(checker, asked.member, called) };
 }

@@ -27,7 +27,7 @@ import { rootImplying } from './implying.ts';
 /** What `type`, an `any` that `self` stands for, asks: each of its traits on `self`. */
 export function anyCondition(type: AnyType, self: Type, rules: TypeRules): Condition {
   return conditionOf(
-    [{ traits: type.constraints.map((constraint) => traitBoundOn(constraint, self, rules)) }],
+    [{ traits: type.traitBounds.map((traitBound) => traitBoundOn(traitBound, self, rules)) }],
     rules,
   );
 }

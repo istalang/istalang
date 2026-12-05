@@ -28,8 +28,8 @@ import type { Witness } from '../../surface/calls/resolved-call.ts';
 import { anyOf } from '../../types/algebra/index.ts';
 import { equivalent } from '../../types/algebra/questions.ts';
 import { substitute, traitAsAny, traitBoundOn } from '../../types/parts/substitution.ts';
-import { type Requirement, traitBoundSubstitution } from '../../types/traits/constraints/index.ts';
 import { objectUnsafety } from '../../types/traits/object-safety.ts';
+import { type Requirement, traitBoundSubstitution } from '../../types/traits/trait-bounds/index.ts';
 import { requiredFunctionsOf } from '../../types/traits/trait-record.ts';
 import { mustHold } from '../../types/type/answers.ts';
 import type { Shortfall } from '../../types/type/conditions/shortfalls.ts';
@@ -64,7 +64,7 @@ export function traitMetBy(through: AnyType, type: Type, rules: TypeRules): Trai
 export function membersShortfall(
   checker: CheckerContext,
   { union, through, declaration }: MembersMeeting,
-  memberMeets: (member: Type, constraint: TraitBound) => readonly Witness[] | Failure,
+  memberMeets: (member: Type, traitBound: TraitBound) => readonly Witness[] | Failure,
 ): Shortfall | undefined {
   const written = soleTraitBound(through);
   const unsafety = objectUnsafety(checker, written);
@@ -94,8 +94,8 @@ export function membersRequirementFor(
   meeting: Meeting,
   declaration: FunctionDeclaration,
 ): Requirement {
-  const { type, constraint } = meeting;
-  const through = traitAsAny(constraint, type);
+  const { type, traitBound } = meeting;
+  const through = traitAsAny(traitBound, type);
   return membersCall(checker.typeRules, type, through, requiredOf(meeting, declaration))
     .requirement;
 }

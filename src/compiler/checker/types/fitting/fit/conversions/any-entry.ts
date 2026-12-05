@@ -20,8 +20,8 @@ export function meetsEach(
   accepts: (met: MetInstantiation) => boolean,
 ): boolean {
   return membersOf(found).every((member) =>
-    target.constraints.every((constraint) =>
-      accepts(fitting.metInstantiation(member, traitBoundOn(constraint, member, fitting))),
+    target.traitBounds.every((traitBound) =>
+      accepts(fitting.metInstantiation(member, traitBoundOn(traitBound, member, fitting))),
     ),
   );
 }

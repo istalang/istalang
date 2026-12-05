@@ -129,6 +129,6 @@ export function upperBoundOf(condition: Condition): Type | undefined {
   const { traits } = guaranteedBy(condition);
   return (
     typeBoundOf(condition) ??
-    (traits.length === 0 ? undefined : { kind: 'any', constraints: traits })
+    (traits.length === 0 ? undefined : { kind: 'any', traitBounds: traits })
   );
 }

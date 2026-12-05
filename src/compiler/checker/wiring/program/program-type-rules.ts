@@ -52,10 +52,10 @@ import { mentionsError } from '../../types/parts/type-parts.ts';
 import { programQualifiers } from '../../types/properties/kind-entries.ts';
 import { associatedTypeOf, type Expansion } from '../../types/traits/associated-types.ts';
 import { knownBoundsOf, knownOf } from '../../types/traits/conditions/known.ts';
-import { requirementType } from '../../types/traits/constraints/index.ts';
 import { fieldTypeOf, keysOf } from '../../types/traits/fields/field-types.ts';
 import { mappedTypeOf } from '../../types/traits/fields/mapped-fields.ts';
 import { isKeyWithin, keyMembers } from '../../types/traits/fields/struct-keys.ts';
+import { requirementType } from '../../types/traits/trait-bounds/index.ts';
 import { traitsImply } from '../../types/traits/trait-implication.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
 import type { Condition } from '../../types/type/conditions/conditions.ts';
@@ -85,7 +85,7 @@ interface Associated {
 /** A type and a constraint whose trait's instantiation it meets in its place is sought. */
 interface Sought {
   readonly found: Type;
-  readonly constraint: TraitBound;
+  readonly traitBound: TraitBound;
 }
 
 /** A type, and a trait whose instantiations it may meet are proposed. */
@@ -267,8 +267,8 @@ function instantiationsIn(
 ): Pick<Fitting, 'metInstantiation' | 'proposedInstantiations'> {
   const met: EntryTable<CheckerNote, string, MetInstantiation, Sought> = checker.entries.table({
     name: 'met instantiations',
-    compute: (_key, { found, constraint }: Sought) =>
-      searchMetInstantiation(checker, found, constraint),
+    compute: (_key, { found, traitBound }: Sought) =>
+      searchMetInstantiation(checker, found, traitBound),
     equal: sameMet,
     // A search reaching its own question again, relating through an `any` type of it, is a cycle,
     // which meets nothing more.
@@ -286,10 +286,10 @@ function instantiationsIn(
     });
   const { typeKeys: keys } = checker;
   return {
-    metInstantiation: (found, constraint) =>
-      met.get(goalKey(keys, found, constraint, spelledSorted), {
+    metInstantiation: (found, traitBound) =>
+      met.get(goalKey(keys, found, traitBound, spelledSorted), {
         found,
-        constraint,
+        traitBound,
       }),
     proposedInstantiations: (found, trait) =>
       proposedInstantiations(checker, found, (type) =>
@@ -301,7 +301,7 @@ function instantiationsIn(
 /** Whether two instantiations proposed are one. */
 function sameProposed(first: ProposedInstantiation, second: ProposedInstantiation): boolean {
   return (
-    sameNormalForm(first.self, second.self) && sameTraitBound(first.constraint, second.constraint)
+    sameNormalForm(first.self, second.self) && sameTraitBound(first.traitBound, second.traitBound)
   );
 }
 
@@ -309,7 +309,7 @@ function sameProposed(first: ProposedInstantiation, second: ProposedInstantiatio
 function sameMet(first: MetInstantiation, second: MetInstantiation): boolean {
   switch (first.kind) {
     case 'met':
-      return second.kind === 'met' && sameTraitBound(first.constraint, second.constraint);
+      return second.kind === 'met' && sameTraitBound(first.traitBound, second.traitBound);
     case 'several':
       return second.kind === 'several' && sameItems(sameTraitBound)(first.fitting, second.fitting);
     default:

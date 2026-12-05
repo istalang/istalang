@@ -24,7 +24,7 @@ import { heldTypes } from '../types/properties/value-walk.ts';
 import { boundText } from '../types/text/condition-text.ts';
 import { typeText } from '../types/text/type-text.ts';
 import { knownOf } from '../types/traits/conditions/known.ts';
-import { conditionSpelling } from '../types/traits/constraints/spelling.ts';
+import { conditionSpelling } from '../types/traits/trait-bounds/spelling.ts';
 import type { Type } from '../types/type/index.ts';
 import { denotationsOf } from './denotations/index.ts';
 import { itemHolding } from './holders.ts';

@@ -25,7 +25,7 @@ import { fieldsSharedBy, type VariantFieldAt } from './named-variants.ts';
  * read's type meets it at, and the getter requirement it is.
  */
 export interface RequiredField {
-  readonly constraint: TraitBound;
+  readonly traitBound: TraitBound;
   readonly getter: GetterRequirement;
 }
 

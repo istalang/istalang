@@ -106,20 +106,20 @@ export interface TraitBound {
 /** `any(A & B)`: a value of any type meeting every constraint, a set (§8.3). */
 export interface AnyType extends WrittenThrough {
   readonly kind: 'any';
-  readonly constraints: readonly TraitBound[];
+  readonly traitBounds: readonly TraitBound[];
 }
 
-/** `any(…)` of `constraint` alone: a set of one, which `anyOf` keeps as it is. */
-export function anyOfTrait(constraint: TraitBound): AnyType {
-  return { kind: 'any', constraints: [constraint] };
+/** `any(…)` of `traitBound` alone: a set of one, which `anyOf` keeps as it is. */
+export function anyOfTrait(traitBound: TraitBound): AnyType {
+  return { kind: 'any', traitBounds: [traitBound] };
 }
 
 /** The one trait of `through`, an `any` type of one trait as `traitAsAny` makes it. */
 export function soleTraitBound(through: AnyType): TraitBound {
-  const [constraint, ...others] = through.constraints;
-  return constraint !== undefined && others.length === 0
-    ? constraint
-    : unreachable(`An any type of ${through.constraints.length} traits is used through as one.`);
+  const [traitBound, ...others] = through.traitBounds;
+  return traitBound !== undefined && others.length === 0
+    ? traitBound
+    : unreachable(`An any type of ${through.traitBounds.length} traits is used through as one.`);
 }
 
 /** A declared struct, shared or not, enum or extern type, with its type arguments. */

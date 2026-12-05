@@ -109,14 +109,14 @@ export function substituteAny(
   rules: TypeRules,
 ): AnyType {
   const outer = new Map(substitution);
-  for (const { trait } of type.constraints) {
+  for (const { trait } of type.traitBounds) {
     outer.delete(trait);
   }
   const mapped = mapParts(type, (child) => substitute(child, outer, rules));
   // Built again by its constructor, which drops a constraint the others now imply (§8.3).
   return asWritten(
     type,
-    mapped === type ? type : anyOf(mapped.constraints, rules),
+    mapped === type ? type : anyOf(mapped.traitBounds, rules),
     substitution,
     rules,
   );
@@ -172,32 +172,32 @@ function substituteSpelling(part: Type, substitution: Substitution, rules: TypeR
       });
 }
 
-/** `constraint` with `substitution` applied to its trait's arguments. */
+/** `traitBound` with `substitution` applied to its trait's arguments. */
 export function substituteTraitBound(
-  constraint: TraitBound,
+  traitBound: TraitBound,
   substitution: Substitution,
   rules: TypeRules,
 ): TraitBound {
   return {
-    ...constraint,
-    arguments: constraint.arguments.map((argument) => substitute(argument, substitution, rules)),
+    ...traitBound,
+    arguments: traitBound.arguments.map((argument) => substitute(argument, substitution, rules)),
   };
 }
 
-/** `constraint` of an `any` type as met by `type`: its trait's own `Self` replaced by `type`. */
-export function traitBoundOn(constraint: TraitBound, type: Type, rules: TypeRules): TraitBound {
-  return substituteTraitBound(constraint, new Map([[constraint.trait, type]]), rules);
+/** `traitBound` of an `any` type as met by `type`: its trait's own `Self` replaced by `type`. */
+export function traitBoundOn(traitBound: TraitBound, type: Type, rules: TypeRules): TraitBound {
+  return substituteTraitBound(traitBound, new Map([[traitBound.trait, type]]), rules);
 }
 
 /**
- * `constraint`, met by `on`, as `any` takes it (§8.3), the way back from `traitBoundOn`: an
+ * `traitBound`, met by `on`, as `any` takes it (§8.3), the way back from `traitBoundOn`: an
  * argument that is `on` itself is the trait's own `Self`, so each type `on` may become reads it
  * alike.
  */
-export function traitAsAny(constraint: TraitBound, on: Type): AnyType {
-  const self = parameterType(constraint.trait);
-  const typeArguments = constraint.arguments.map((each) =>
+export function traitAsAny(traitBound: TraitBound, on: Type): AnyType {
+  const self = parameterType(traitBound.trait);
+  const typeArguments = traitBound.arguments.map((each) =>
     sameNormalForm(each, on) ? self : each,
   );
-  return anyOfTrait({ trait: constraint.trait, arguments: typeArguments });
+  return anyOfTrait({ trait: traitBound.trait, arguments: typeArguments });
 }
