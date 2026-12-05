@@ -20,6 +20,7 @@
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { meetOf } from '../algebra/index.ts';
 import { hasMember, sameNormalForm, sameTraitBound } from '../identity/identity.ts';
+import { unaliased } from '../parts/spellings.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import { answerFor, mustHold } from '../type/answers.ts';
 import type { Alternative, Condition, Conjunction, Shape } from '../type/conditions/conditions.ts';
@@ -199,7 +200,9 @@ export function recordImplying(rules: TypeRules): Implying {
       if (met.includes(true)) {
         return true;
       }
-      return met.every((each) => each === false) ? false : undefined;
+      // A union may meet several alternatives member by member where it meets none whole.
+      const whole = met.length < 2 || unaliased(exactly).kind !== 'union';
+      return whole && met.every((each) => each === false) ? false : undefined;
     },
   };
 }

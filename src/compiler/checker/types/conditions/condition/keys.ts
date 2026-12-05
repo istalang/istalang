@@ -44,7 +44,10 @@ export function sameConditionSpelled(first: Condition, second: Condition): boole
   return conditionKey(first, asSpelled) === conditionKey(second, asSpelled);
 }
 
-/** A condition of `normal`, alternatives already in normal form. */
+/**
+ * A condition of `normal`, alternatives already in normal form: the constructor's last step, and
+ * how implication asks one alternative of a condition as a condition, with nothing to normalize.
+ */
 export function keyedCondition(normal: readonly Alternative[]): Condition {
   let key: string | undefined;
   return {
