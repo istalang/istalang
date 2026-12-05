@@ -523,8 +523,10 @@
       // reading (`fieldsKindOf`), and the peeks a binder's own resolution and completion ask of its
       // syntax (a part's site, `bareSiteOf`; whether a part is a bound, `isBoundPart`; whether it
       // writes `or`, `writesAlternatives`), and the kinds a condition's site passes through
-      // (`passingKinds`), which a nested position's walk widens (nested-positions.ts).
-      "src/compiler/syntax/types/conditions.ts=18",
+      // (`passingKinds`), which a nested position's walk widens (nested-positions.ts); and what a
+      // site makes of a bare type, which canonical spelling asks (`readsBareTypeWithin`,
+      // `inInferCondition`).
+      "src/compiler/syntax/types/conditions.ts=19",
       // The one path home: its syntax, where a module lies, resolving through mounts, simplifying.
       "src/foundation/language/names/import-paths.ts=13",
       // The paths that name package copies: three brands, the one reader of each, and how copies chain.

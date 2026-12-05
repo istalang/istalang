@@ -13,9 +13,10 @@ import {
   isModuleDirective,
   type ModuleDirective,
 } from '../compiler/syntax/declarations/module-directives.ts';
-import type { SyntaxNode, SyntaxTree } from '../compiler/syntax/tree/index.ts';
+import { bodyOf, type SyntaxNode, type SyntaxTree } from '../compiler/syntax/tree/index.ts';
 import { extentIn, nodesUnder } from '../compiler/syntax/tree/traversal.ts';
 import { dump, dumpViewed } from '../compiler/syntax/tree/tree.test-kit.ts';
+import type { FieldDeclaration } from '../compiler/syntax/types/structs.ts';
 import { lineMapOf, splitLines } from '../foundation/text/line-map.ts';
 import { textOf } from '../foundation/text/span.ts';
 import { isStructShaped } from './expressions/struct-values.ts';
@@ -88,14 +89,21 @@ function dumpAsFormatted(tree: SyntaxTree): string {
   const others = items.filter((item) => !isModuleDirective(item));
   return [
     ...imported.toSorted(),
-    ...others.map((item) => dumpViewed(tree, item, asFormatted)),
+    ...others.map((item) => dumpViewed(tree, item, (node) => asFormatted(tree, node))),
   ].join('\n');
 }
 
-/** A struct value as the literal in braces it builds, an expression without parentheses. */
-function asFormatted(node: SyntaxNode): SyntaxNode {
+/**
+ * A struct value as the literal in braces it builds, an expression without parentheses, and a
+ * trait's field or getter requirement as one shape, since the formatter writes the getter.
+ */
+function asFormatted(tree: SyntaxTree, node: SyntaxNode): SyntaxNode {
   if (node.kind === 'Parenthesized') {
-    return asFormatted(node.expression);
+    return asFormatted(tree, node.expression);
+  }
+  const requirement = getterRequirementOf(tree, node);
+  if (requirement !== undefined) {
+    return requirement;
   }
   if (node.kind !== 'IndentedValue' || !isStructShaped(node)) {
     return node;
@@ -104,6 +112,25 @@ function asFormatted(node: SyntaxNode): SyntaxNode {
   return node.isNew && type !== undefined
     ? { kind: 'NewStructLiteral', span, type, items }
     : { kind: 'StructLiteral', span, type, items };
+}
+
+/** `node` as the field its getter requirement reads, where it is a trait's field or such a getter. */
+function getterRequirementOf(tree: SyntaxTree, node: SyntaxNode): FieldDeclaration | undefined {
+  if (node.kind === 'FieldDeclaration') {
+    const { span, name, type, annotations = [] } = node;
+    return { kind: 'FieldDeclaration', span, name, type, annotations };
+  }
+  if (
+    node.kind !== 'FunctionDeclaration' ||
+    !node.isGetter ||
+    node.isExtern ||
+    node.returnType === undefined ||
+    bodyOf(tree, node) !== undefined
+  ) {
+    return undefined;
+  }
+  const { span, name, returnType, annotations = [] } = node;
+  return { kind: 'FieldDeclaration', span, name, type: returnType, annotations };
 }
 
 /** The text of each comment of `tree`, in order. */

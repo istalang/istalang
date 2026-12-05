@@ -72,6 +72,12 @@ export interface OtherFields extends NodeOf<'OtherFields'> {}
 /** What an entry is about: one named field, or the others. */
 type EntryField = Identifier | OtherFields;
 
+/** The relation `part` stands with: the one written, or one a rewrite gives it. */
+type RelationOf = (part: ConditionPartNode) => ConditionRelation | undefined;
+
+/** The relation written. */
+const writtenRelation: RelationOf = (part) => part.relation;
+
 /** What braces stand for where they are written. */
 type FieldsKind = 'structType' | 'shape';
 
@@ -91,9 +97,14 @@ export function fieldsKindOf(tree: SyntaxTree, node: FieldsNode): FieldsKind {
  * `extends` operand, an `any` one, and a bare part after a binder, an `infer`, a case or a shape's
  * entry are conditions; a `within`, `exactly` or `in` operand,
  * and braces anywhere else, are types. A site's kind reaches braces nested in its operand, type
- * arguments included, since a type argument is no site.
+ * arguments included, since a type argument is no site. Each part stands with `relationOf`'s
+ * relation: the one written, or the one a rewrite prints.
  */
-export function bracesSiteOf(tree: SyntaxTree, node: FieldsNode): BracesSite {
+export function bracesSiteOf(
+  tree: SyntaxTree,
+  node: FieldsNode,
+  relationOf: RelationOf = writtenRelation,
+): BracesSite {
   let held: SyntaxNode = node;
   for (let holder = parentOf(tree, held); holder !== undefined; holder = parentOf(tree, held)) {
     // `any` takes its operand as `extends` does (§8.3).
@@ -101,7 +112,7 @@ export function bracesSiteOf(tree: SyntaxTree, node: FieldsNode): BracesSite {
       return 'condition';
     }
     if (holder.kind === 'ConditionPart' && holder.operand === held) {
-      return partSiteOf(tree, holder);
+      return partSiteOf(tree, holder, relationOf(holder));
     }
     if (!passingKinds.has(holder.kind)) {
       return 'type';
@@ -126,9 +137,13 @@ const passingKinds = new Set<SyntaxNode['kind']>([
   'KeyofType',
 ]);
 
-/** What `part`'s relation and site assign braces standing in its operand. */
-function partSiteOf(tree: SyntaxTree, holder: ConditionPartNode): BracesSite {
-  switch (holder.relation) {
+/** What `relation` and `holder`'s site assign braces standing in its operand. */
+function partSiteOf(
+  tree: SyntaxTree,
+  holder: ConditionPartNode,
+  relation: ConditionRelation | undefined,
+): BracesSite {
+  switch (relation) {
     case 'extends':
       return 'condition';
     case undefined:
@@ -160,9 +175,48 @@ export function bareSiteOf(tree: SyntaxTree, part: ConditionPartNode): BracesSit
   }
 }
 
-/** The node holding the whole condition `part` stands in, past any groups around it. */
-function conditionSiteOf(tree: SyntaxTree, part: ConditionPartNode): SyntaxNode | undefined {
-  let holder = parentOf(tree, part);
+/**
+ * Whether a bare type standing in `node` reads as `within` (Rule 3): where a condition stands
+ * whole, after a binder, as a case's pattern or as a shape's entry. At a nested position a bare type
+ * reads by its position's variance instead, and where a type stands it is the type itself.
+ */
+export function readsBareTypeWithin(
+  tree: SyntaxTree,
+  node: ConditionPartNode | ConditionNode,
+): boolean {
+  const site = conditionSiteOf(tree, node);
+  switch (site?.kind) {
+    case 'TypeBinder':
+    case 'TypeCase':
+      return true;
+    case 'FieldEntry': {
+      const braces = parentOf(tree, site);
+      return (
+        braces?.kind === 'Fields' &&
+        fieldsKindOf(tree, braces) === 'shape' &&
+        !atNestedPosition(tree, site.condition)
+      );
+    }
+    default:
+      return false;
+  }
+}
+
+/** Whether `node` stands in an `infer` variable's condition (`infer V within Int`). */
+export function inInferCondition(
+  tree: SyntaxTree,
+  node: ConditionPartNode | ConditionNode,
+): boolean {
+  const site = conditionSiteOf(tree, node);
+  return site?.kind === 'TypeBinder' && parentOf(tree, site)?.kind === 'InferType';
+}
+
+/** The node holding the whole condition `node` stands in, past any groups around it. */
+function conditionSiteOf(
+  tree: SyntaxTree,
+  node: ConditionPartNode | ConditionNode,
+): SyntaxNode | undefined {
+  let holder = parentOf(tree, node);
   while (holder?.kind === 'Condition' || holder?.kind === 'ConditionGroup') {
     holder = parentOf(tree, holder);
   }

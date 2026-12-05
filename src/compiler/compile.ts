@@ -26,6 +26,7 @@ import { bindProgram } from './binder/bind.ts';
 import { type Checker, checkProgram } from './checker/check.ts';
 import { dataOf } from './checker/surface/declared/constant-data.ts';
 import { anyGroupingsIn } from './checker/types/written/spellings/any-grouping.ts';
+import { canonicalConditionsIn } from './checker/types/written/spellings/canonical-conditions.ts';
 import { lower, lowerTests, type Suite } from './lowering/lower.ts';
 import type { ConstantReading } from './program/constant-checks.ts';
 import type { ModuleId } from './program/module-ids.ts';
@@ -90,10 +91,11 @@ export function anyGroupingsOf(program: Program, id: ModuleId): AnyGroupings {
   return anyGroupingsIn(bindProgram(program), id, programModule(program, id).tree);
 }
 
-/** Both spelling decisions refer to the original syntax nodes, so comment placement and formatting share one tree. */
+/** Every spelling decision refers to the original syntax nodes, so comment placement and formatting share one tree. */
 export function formattingOf(program: Program, id: ModuleId) {
   return {
     anyGroupings: anyGroupingsOf(program, id),
+    conditions: canonicalConditionsIn(bindProgram(program), id, programModule(program, id).tree),
     replacements: aliasReplacementsOf(program, id),
     module: id,
   };

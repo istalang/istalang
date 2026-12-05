@@ -1,0 +1,193 @@
+/**
+ * `ista fmt`'s rewrites of conditions (proposal 22, decision 23) keep their meaning: whatever a
+ * program writes after a binder or in a shape's entry, `any`'s included, its formatted text is met
+ * by exactly the subjects its input is, and formatting it again changes nothing. A subject meets a condition where
+ * instantiating a function at it reports nothing on its line, so the judge is the checker's own
+ * `meets`, the subjects every kind of type: declared and anonymous structs, a generic instance, a
+ * union, literals, an enum, `any(C)` and `Never`.
+ */
+
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { stdProgramOf } from '../src/compiler/binder/bind.test-kit.ts';
+import { diagnosedAt } from '../src/compiler/compile.test-kit.ts';
+import { formattingOf } from '../src/compiler/compile.ts';
+import { programModule } from '../src/compiler/program/modules.ts';
+import { idOf } from '../src/compiler/program/program.test-kit.ts';
+import { formatModule } from '../src/formatter/format.ts';
+import { lineEndAt } from '../src/foundation/text/line-map.ts';
+import { slowTestTimeout } from './timeouts.ts';
+
+const declarations = [
+  'trait Named { fn get name(self: Self) -> String }',
+  'trait Ranked { fn get rank(self: Self) -> Int }',
+  'shape HasId { id: Int }',
+  'struct Point { id: Int, x: Int }',
+  'struct User { id: Int, name: String, rank: Int }',
+  'struct Box<T> { value: T }',
+  'enum Status { On, Off }',
+];
+
+/** The subjects, each instantiated on a line of its own. */
+const subjects = [
+  'Int',
+  'String',
+  'Int?',
+  'Int | String',
+  'Point',
+  'User',
+  '{ id: Int }',
+  'Box<Int>',
+  '"a"',
+  '1',
+  'Status',
+  'any(Named)',
+  'Never',
+];
+
+const operands = [
+  'Named',
+  'Ranked',
+  'HasId',
+  'Int',
+  'String',
+  'Int?',
+  'Point',
+  'Status',
+  'Box<Int>',
+  '{ id: Int }',
+  'struct { id: Int }',
+  'Named & HasId',
+  'Int | String',
+  '_',
+];
+
+const part = fc
+  .tuple(fc.constantFrom('', 'extends ', 'within '), fc.constantFrom(...operands))
+  .map(([relation, operand]) => `${relation}${operand}`);
+
+const alternative = fc
+  .array(part, { minLength: 1, maxLength: 2 })
+  .map((parts) => parts.join(' and '));
+
+const condition = fc
+  .array(alternative, { minLength: 1, maxLength: 2 })
+  .map((alternatives) => alternatives.join(' or '));
+
+/** `item` after the declarations, as a formatted module ends. */
+function withDeclarations(item: string): string {
+  return `${[...declarations, item].join('\n')}\n`;
+}
+
+/**
+ * A program writing `written` after a binder, in a shape's entry and in an entry of a shape `any`
+ * takes, then every subject.
+ */
+function programText(written: string): string {
+  return [
+    ...declarations,
+    `fn bound<T: ${written}>(t: T) -> Int: 0`,
+    `fn entry<T: { value: ${written} }>(t: T) -> Int: 0`,
+    `fn held(p: any({ value: ${written} })) -> Int: 0`,
+    ...subjects.flatMap((subject, index) => [
+      `fn bound${index}(t: ${subject}) -> Int: bound<${subject}>(t)`,
+      `fn entry${index}(t: Box<${subject}>) -> Int: entry<Box<${subject}>>(t)`,
+      `fn held${index}(t: Box<${subject}>) -> Int: held(t)`,
+    ]),
+  ].join('\n');
+}
+
+/**
+ * Each subject's diagnostic codes, keyed by the function instantiating it, whose body the formatter
+ * may put below its signature; the declarations' under `declarations`.
+ */
+function verdictsOf(text: string): ReadonlyMap<string, readonly number[]> {
+  const { source, diagnostics } = diagnosedAt(stdProgramOf({ 'main.ista': text }), 'main.ista');
+  const verdicts = new Map<string, number[]>();
+  for (const { span, code } of diagnostics) {
+    const before = source.text.slice(0, lineEndAt(source.text, span.start));
+    const name =
+      [...before.matchAll(/^fn (?<name>(?:bound|entry|held)\d+)\(/gmu)].at(-1)?.groups?.name ??
+      'declarations';
+    verdicts.set(
+      name,
+      [...(verdicts.get(name) ?? []), code].toSorted((a, b) => a - b),
+    );
+  }
+  return verdicts;
+}
+
+/** `text` as `ista fmt` writes it, with the facts its program resolves. */
+function formatted(text: string): string | undefined {
+  const program = stdProgramOf({ 'main.ista': text });
+  const id = idOf('main.ista');
+  return formatModule(programModule(program, id).tree, formattingOf(program, id));
+}
+
+describe('ista fmt rewriting a condition', () => {
+  it.each([
+    ['fn f<T extends Named>(t: T) -> Int: 0', 'fn f<T: Named>(t: T) -> Int: 0'],
+    ['fn f<T: extends Named>(t: T) -> Int: 0', 'fn f<T: Named>(t: T) -> Int: 0'],
+    ['fn f<T within Point>(t: T) -> Int: 0', 'fn f<T: Point>(t: T) -> Int: 0'],
+    ['fn f<T: Named and Ranked>(t: T) -> Int: 0', 'fn f<T: Named & Ranked>(t: T) -> Int: 0'],
+    ['fn f<T: Named or Int>(t: T) -> Int: 0', 'fn f<T: Named | Int>(t: T) -> Int: 0'],
+    [
+      'fn f<T within Int and within String>(t: T) -> Int: 0',
+      'fn f<T: Int & String>(t: T) -> Int: 0',
+    ],
+    [
+      'fn f<T: Named and Int | String>(t: T) -> Int: 0',
+      'fn f<T: Named & (Int | String)>(t: T) -> Int: 0',
+    ],
+    ['fn f<T: _>(t: T) -> Int: 0', 'fn f<T>(t: T) -> Int: 0'],
+    [
+      'fn f<T within Box<{ id: Int }>>(t: T) -> Int: 0',
+      'fn f<T: Box<struct { id: Int }>>(t: T) -> Int: 0',
+    ],
+    ['fn f<T: { id: within Int }>(t: T) -> Int: 0', 'fn f<T: { id: Int }>(t: T) -> Int: 0'],
+    [
+      'type M<T> = match T:\n  case within Int: Int\n  case _: String',
+      'type M<T> = match T:\n  case Int: Int\n  case _: String',
+    ],
+    [
+      'type M<T> = match T:\n  case Box<infer V: Int>: V\n  case _: String',
+      'type M<T> = match T:\n  case Box<infer V within Int>: V\n  case _: String',
+    ],
+    [
+      'type M<T> = match T:\n  case Box<infer V: Named>: V\n  case _: String',
+      'type M<T> = match T:\n  case Box<infer V extends Named>: V\n  case _: String',
+    ],
+    ['trait Labeled { label: String }', 'trait Labeled { fn get label(self: Self) -> String }'],
+  ])('writes %j as %j', (written, canonical) => {
+    expect(formatted(withDeclarations(written))).toBe(withDeclarations(canonical));
+  });
+
+  it.each([
+    'fn f<T extends struct { id: Int }>(t: T) -> Int: 0',
+    'fn f<T exactly Int>(t: T) -> Int: 0',
+    'fn f<T in Status>(t: T) -> Int: 0',
+    'fn f<T: Box<within Int>>(t: T) -> Int: 0',
+    'fn f<T within Missing>(t: T) -> Int: 0',
+    'fn f<T: Named and Missing>(t: T) -> Int: 0',
+    'fn f(p: any({ id: Int or String })) -> Int: 0',
+  ])('keeps %j, which no other form says', (written) => {
+    expect(formatted(withDeclarations(written))).toBe(withDeclarations(written));
+  });
+
+  it(
+    'keeps the subjects meeting it, and formats again unchanged',
+    () => {
+      fc.assert(
+        fc.property(condition, (written) => {
+          const text = programText(written);
+          const output = formatted(text);
+          fc.pre(output !== undefined);
+          expect(verdictsOf(output)).toEqual(verdictsOf(text));
+          expect(formatted(output)).toBe(output);
+        }),
+        { numRuns: 40 },
+      );
+    },
+    slowTestTimeout,
+  );
+});
