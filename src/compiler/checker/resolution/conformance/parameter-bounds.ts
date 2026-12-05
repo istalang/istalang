@@ -88,10 +88,14 @@ export function argumentWitnesses(
       reportNotOneMember(site, parameter, argument, shortfall.union);
       return 'failed';
     case 'unmetTrait': {
-      // The goals' search, asked as the judge asked it, reports it by the trait's message.
+      // The goals' search, asked again, reports it by the trait's message. The judge searched a
+      // level deeper, so near the depth bound the two can disagree: an answer depending on how
+      // deep it was searched is endless.
       const constraint = constraintOn(shortfall.bound, argument, site.checker.typeRules);
       const found = goals.witnesses(argument, constraint);
-      return isFailure(found) ? found : unreachable('A trait the judge found unmet is met.');
+      return isFailure(found)
+        ? found
+        : goals.endless({ kind: 'endless', type: argument, bound: shortfall.bound });
     }
     default: {
       const endless = endlessIn(shortfall);
