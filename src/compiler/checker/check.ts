@@ -44,7 +44,6 @@ import type {
   AnonymousStructType,
   AnyType,
   FieldMember,
-  FunctionType,
   NominalType,
   Type,
 } from './types/type/index.ts';
@@ -272,15 +271,11 @@ export interface TraitObjects {
    */
   readonly memberWitnesses: (through: AnyType, member: Type) => readonly Witness[] | undefined;
   /**
-   * A call of `required`, with its own `typeArguments`, through `through`, an `any` type of one
-   * trait, on a value of `member`: the function type it is made at (`called`), and the one
-   * `member`'s function has (`met`); undefined where `member` meets the trait itself.
+   * Whether a value of `member` called through `through`, an `any` type of one trait, meets
+   * another instantiation of the trait in its place, which the trait's variance lets stand for it
+   * (resolution/conformance/met-instantiations/index.ts), so what a call takes and gives converts.
    */
-  readonly memberSignatures: (
-    through: AnyType,
-    member: Type,
-    call: { readonly required: FunctionDeclaration; readonly typeArguments: readonly Type[] },
-  ) => MemberConversion<FunctionType> | undefined;
+  readonly meetsThroughVariance: (through: AnyType, member: Type) => boolean;
   /**
    * How a call of `required`, with its own `typeArguments`, through `through`, an `any` type of one
    * trait, on a value of `on` maps the required function's types: the trait's parameters as
@@ -328,12 +323,6 @@ export interface TraitObjects {
    * where its values land, else the first that holds it (`holds`).
    */
   readonly holdingMember: (members: readonly Type[], type: Type) => AnyType | undefined;
-}
-
-/** What a call or read through an `any` type is made at (`called`), and what it reaches (`met`). */
-export interface MemberConversion<Shape> {
-  readonly called: Shape;
-  readonly met: Shape;
 }
 
 /** A parameter of a declared function, with its resolved type. */

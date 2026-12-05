@@ -18,7 +18,6 @@ import type { FunctionId } from '../../../../definition/table-ids.ts';
 import type { CodeFunction } from '../../../../definition/tables/functions.ts';
 import type { TypeReference } from '../../../../definition/tables/types.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { MemberConversion } from '../../../checker/check.ts';
 import { numericForm, numericType } from '../../../checker/surface/declared/literal-forms.ts';
 import { resultConversion } from '../../../checker/types/fitting/conversion-parts.ts';
 import type { Fit } from '../../../checker/types/fitting/fit/index.ts';
@@ -318,7 +317,7 @@ export function wrappingEntry(
   if (original === undefined) {
     unreachable('A wrapped function captures the function it calls.');
   }
-  const passed = fittedArguments(code, { called: to, met: from }, at.span);
+  const passed = fittedArguments(code, entry, at.span);
   const called = emitCall(
     code,
     { span: at.span, callee: { kind: 'value', register: original }, arguments: passed },
@@ -367,20 +366,18 @@ export function fittedResult(
 }
 
 /**
- * What an entry standing for a call of `called` passes on, from its parameters past the first
- * `skipped`, to a function of type `met`: each fitted into what `met` takes as the checker fits
- * them, a `&` passed on as it is, since it never converts.
+ * What a wrapper of type `to` passes on to the function of type `from` it wraps: each of its
+ * parameters fitted into what `from` takes as the checker fits them, a `&` passed on as it is,
+ * since it never converts.
  */
-export function fittedArguments(
+function fittedArguments(
   code: SynthesizedCode,
-  { called, met }: MemberConversion<FunctionType | undefined>,
+  { from, to }: { readonly from: FunctionType; readonly to: FunctionType },
   span: AnchoredSpan,
-  skipped = 0,
 ): Argument[] {
-  return code.parameters.slice(skipped).map((value, offset) => {
-    const index = skipped + offset;
-    const given = called?.parameters[index];
-    const taken = met?.parameters[index];
+  return code.parameters.map((value, index) => {
+    const given = to.parameters[index];
+    const taken = from.parameters[index];
     if (given === undefined || taken === undefined || given.reference) {
       return code.passedOn(index);
     }

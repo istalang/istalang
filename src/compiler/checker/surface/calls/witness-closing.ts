@@ -155,9 +155,7 @@ export function closedInside(
     const through = substituteAny(origin.through, substitution, program.typeRules);
     const on = substitute(origin.on, substitution, program.typeRules);
     const own =
-      origin.on.kind === 'meet'
-        ? ownWitness(program, { ...origin, on, through }, resolved, typeArguments)
-        : undefined;
+      origin.on.kind === 'meet' ? ownWitness(program, { ...origin, on, through }) : undefined;
     if (own !== undefined) {
       return closedThrough(own, { ...resolved, typeArguments, witnesses }, program);
     }
@@ -235,15 +233,11 @@ function closedThrough(
 function ownWitness(
   program: Closer,
   { on, through, member }: MembersRequirement,
-  resolved: ResolvedCall,
-  typeArguments: readonly Type[],
 ): ResolvedCall | undefined {
   if (awaitsInstantiation(on)) {
     return undefined;
   }
-  const call = { required: resolved.function, typeArguments };
-  const converts = program.traitObjects.memberSignatures(through, on, call) !== undefined;
-  return converts
+  return program.traitObjects.meetsThroughVariance(through, on)
     ? undefined
     : witnessCallAt(program.traitObjects.memberWitnesses(through, on), member);
 }
