@@ -8,16 +8,16 @@
  * - the checker asks it with its witness search (resolution/meets/), where an
  *   exact type meets a trait by its own witnesses.
  *
- * Traits imply one another by the one rule every layer asks (`TypeRules.traitImplies`).
+ * Whether traits imply one another is the asker's too: the record knows only that a trait implies
+ * itself, the checker by `TypeRules.traitImplies`, which may search witnesses.
  *
  * Alternatives are judged one by one: `given` implies `needed` when each of its alternatives implies
  * one of `needed`'s. A shape's entries are judged by this rule again (`shapeGap`).
  */
 
 import { meetOf } from '../algebra/index.ts';
-import { hasMember, sameNormalForm } from '../identity/identity.ts';
+import { hasMember, sameConstraint, sameNormalForm } from '../identity/identity.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
-import { mustHold } from '../type/answers.ts';
 import type { Condition, Conjunction, Shape } from '../type/conditions/conditions.ts';
 import type { Shortfall } from '../type/conditions/shortfalls.ts';
 import { membersOf, type TraitBound, type Type } from '../type/index.ts';
@@ -31,6 +31,8 @@ export interface Implying {
   readonly rules: TypeRules;
   /** Whether the exact type `exactly` meets `needed`; undefined where the asker can't tell. */
   readonly exactMeets: (exactly: Type, needed: Conjunction) => boolean | undefined;
+  /** Whether a type meeting every one of `given` surely meets `needed` too. */
+  readonly traitImplies: (given: readonly TraitBound[], needed: TraitBound) => boolean;
 }
 
 /** Whether every type meeting `given` meets `needed`. */
@@ -82,7 +84,7 @@ function partsImplied(known: Conjunction, asked: Conjunction, implying: Implying
   return (
     asked.traits.every(
       (trait) =>
-        surelyImplies(known.traits, trait, implying.rules) ||
+        implying.traitImplies(known.traits, trait) ||
         shapeImpliesField(known.shape, trait, implying),
     ) &&
     (asked.shape === undefined ||
@@ -113,15 +115,6 @@ function shapeImpliesField(
   );
 }
 
-/** Whether a type meeting every one of `given` surely meets `trait`. */
-function surelyImplies(
-  given: readonly TraitBound[],
-  trait: TraitBound,
-  rules: Pick<TypeRules, 'traitImplies'>,
-): boolean {
-  return mustHold(rules.traitImplies(given, trait), 'fails');
-}
-
 /**
  * Whether every value of `type` is a value of `within` as it is laid out: their meet is `type`, or
  * an open `type`'s bound is within (§8.1). Unlike the algebra's `isBelow`, equivalent types laid
@@ -146,7 +139,8 @@ function isMemberOfEither(given: Type, asked: Type): boolean {
 /**
  * Implication from the record alone, as the constructor asks it: an exact type meets what holds of
  * it as a type (`in`, `within`, `exactly`); whether it meets a trait or a shape needs its witnesses
- * or fields, which the record can't tell. A member is one as keyed (`hasMember`), more conservative
+ * or fields, which the record can't tell, and a trait implies only itself, as a witness search
+ * would read the binder whose condition is being built (`T: Comparable or { y: Int }`). A member is one as keyed (`hasMember`), more conservative
  * than fitting's (`isOneMember`), which the checker's judgment of a type asks.
  */
 export function recordImplying(rules: TypeRules): Implying {
@@ -158,6 +152,7 @@ export function recordImplying(rules: TypeRules): Implying {
         ? undefined
         : relations;
     },
+    traitImplies: (given, needed) => given.some((each) => sameConstraint(each, needed)),
   };
 }
 
