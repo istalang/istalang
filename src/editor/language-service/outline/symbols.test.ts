@@ -72,6 +72,12 @@ describe('the outline', () => {
     ]);
   });
 
+  it('outlines a shape as a trait, the other condition, never as a struct (§8.6)', () => {
+    expect(outline(symbolsOf(treeOf('shape Priced { price: Int }')))).toEqual([
+      ['Priced', 'trait'],
+    ]);
+  });
+
   it('leaves out a declaration whose name the parser did not find', () => {
     expect(outline(symbolsOf(treeOf('struct :', '  a: Int', 'fn f(): 1')))).toEqual([
       ['f', 'function'],
