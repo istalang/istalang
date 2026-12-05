@@ -32,7 +32,7 @@ import { budgetReadingOf } from '../../type/answers.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
 import { errorType, isPrimitive } from '../../type/primitives.ts';
 import { expectedMatch, type Matching } from '../matching.ts';
-import { matchedByConditions, relatedByConditions } from '../settling/condition-bounds.ts';
+import { callConditionsOf } from '../settling/condition-bounds.ts';
 import {
   type Settling,
   type SettlingOf,
@@ -151,10 +151,11 @@ export class ConstraintSystem {
    */
   add(variables: CallVariables, given: Substitution): void {
     this.#variables.add(variables, given);
-    for (const [lower, upper] of relatedByConditions(variables, this.reading.fitting)) {
+    const { relations, matched } = callConditionsOf(variables, this.reading.fitting);
+    for (const [lower, upper] of relations) {
       this.#store.relate(lower, upper, 'related');
     }
-    for (const { subject, type } of matchedByConditions(variables, this.reading.fitting)) {
+    for (const { subject, type } of matched) {
       this.#store.matchEach(subject, type);
     }
   }

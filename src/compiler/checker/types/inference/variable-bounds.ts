@@ -213,3 +213,15 @@ export const noBounds: VariableBounds = { equal: undefined, lower: [], upper: []
 export function asLower(equal: Bound): LowerBound {
   return { ...equal, fresh: false, isAnonymousStruct: false };
 }
+
+/**
+ * The lower bounds of `lower` its variable's other bounds are checked against: all but items apart.
+ */
+export function joining(lower: readonly LowerBound[]): readonly LowerBound[] {
+  return lower.filter(({ isApart }) => isApart !== true);
+}
+
+/** What `bounds` gives its variable from below: its joining lower bounds, and its equal one. */
+export function givenFromBelow({ lower, equal }: VariableBounds): readonly LowerBound[] {
+  return [...joining(lower), ...(equal === undefined ? [] : [asLower(equal)])];
+}

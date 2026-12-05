@@ -15,7 +15,7 @@ import type { OpenKey, Type } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
 import { anonymousStructExpected, takesAnonymousStruct } from './anonymous-struct-expectations.ts';
 import { aggregateGuides, constructionVariable } from './settling/aggregate-agreement.ts';
-import { conditionBoundsOf, discounted, withConditions } from './settling/condition-bounds.ts';
+import { callConditionsOf, discounted, withConditions } from './settling/condition-bounds.ts';
 import type { SettlingView } from './settling/settle.ts';
 import {
   type Bound,
@@ -25,6 +25,7 @@ import {
   isRelated,
   type LowerBound,
   mentionedBy,
+  noBounds,
   type Related,
   type VariableBounds,
 } from './variable-bounds.ts';
@@ -249,7 +250,10 @@ function settlingBoundsOf(variable: OpenKey, reading: SystemReading): VariableBo
   const found = reading.boundsOf(variable);
   return call === undefined
     ? found
-    : withConditions(found, conditionBoundsOf(call, variable, reading.fitting));
+    : withConditions(
+        found,
+        callConditionsOf(call, reading.fitting).bounds.get(variable) ?? noBounds,
+      );
 }
 
 /**
