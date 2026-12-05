@@ -96,3 +96,27 @@ Needs these updates to `docs/arch/architecture.md`, in the folder table:
 - **The record exposes its relations as raw optional fields, and its readers take different inputs.** `holdingTypeOf` takes a `Conjunction` and `typeBoundOf` a `Condition`, and the two read different precedences (`exactly ?? within` against `exactly ?? memberOf ?? within`). A caller holding the "wrong" one writes the precedence inline instead of converting. Give each reader both forms, or one reader over `Conjunction` with `guaranteedBy` applied by the caller, and the inline copies have nowhere to grow.
 - **Classification and resolution were split into two passes over the same name.** The bare-form reading needs the kind before it resolves, so a kind-only function (`operandKindOf`) was written. Every resolver then had to rediscover the declaration and assert it. Classify once into a value that carries the declaration (`NamedOperand` already exists) and dispatch on that.
 - **Process artifact: the "shape" rename was applied textually, and nothing reviewed the prose it produced.** The proposal made the rename a structural step precisely so the checker never holds two "shape"s. The code is consistent, but the comments and one file name are not.
+
+## Re-review of fixes (`fb00f9cf7..86ff35c08`, worktree tc-m1)
+
+VERDICT: approve. Check this against the code yourself; it is a second opinion.
+
+- **Must-fix 1 (DRY): fixed.**
+  - `condition-bounds.ts` now reads through `holdingTypeOf`, and one walk (`entryReadsOf`) gives both the entry bounds and the matches.
+  - `relationBoundOf` is the per-conjunction reader, with `typeBoundOf` built on it, and `shape-traits.ts` uses it.
+  - `emptyConjunction` moved beside the record.
+  - Correction to the original finding: the two `field-types.ts` sites (`exactly ?? field`) are not copies of `holdingTypeOf`. A field reads its exact type, else stays the opaque field type, so leaving them is right.
+- **Must-fix 2 (double resolution, `WrittenIn`): fixed.**
+  - `operandOf` returns an `Operand` that carries the declaration and the name node.
+  - `resolveConstraint` takes the trait operand, and `shapeNamed` takes `NamedShape | FieldsNode`. Both `unreachable`s and the second lookup are gone.
+  - `anyGroupingOf`, `anyGroupingsIn` and `canonicalConditionsIn` take `WrittenIn`, with one builder in `compile.ts`.
+  - Removing the `isMissingName` check is safe: a cut-short name already reads as a type (`members.length > 0`), so the trait branch was never reached.
+- **Must-fix 3 (rename damage): fixed.** `head-shapes.ts` is now `shared-instances.ts` and the tracker's Q174 follows it. The broken path, the tautology and the stale `takesShape` are corrected, and nothing of the old sense is left in `src`, `docs/arch` or `docs/reuse`.
+- **Debt: all resolved in the change rather than filed.**
+  - `type-text.ts` prints through one `Printing` context (`printing.ts`), with precedence split out to `precedence.ts`. No mutable module state is left.
+  - Q193 now covers `within`.
+  - `uninhabitedFit` uses `holdsNoValue`.
+  - The `shapeImpliesField` comment is reworded.
+- **Correctness 1: fixed.** `rootImplying` is hoisted.
+- **Architecture doc:** the `type/`, `text/`, `properties/`, `traits/` and agreement rows, and the Conditions section, are updated and accurate.
+- **Nit, not blocking:** `type/fields/field-defaults.ts:4` is a 112-character comment line, made by the rename fix. Rewrap it on the next touch.
