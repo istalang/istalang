@@ -1,5 +1,5 @@
 /**
- * Instantiating a chosen function and meeting its constraints (§8.1, §8.2).
+ * Instantiating a chosen function and meeting its trait bounds (§8.1, §8.2).
  *
  * - A chosen generic function's type parameters are settled from what inference found
  *   (types/inference/settling/settle.ts), the call's expected type among it once the caller has
@@ -8,13 +8,13 @@
  * - Every type argument must meet its parameter's bounds, judged as parameter-bounds.ts judges
  *   them wherever an argument is given. A type meets a trait with the same
  *   functions wherever it is met: those the trait requires must be declared beside the types they
- *   take or beside the trait, or be a requirement of a type parameter's own constraints
+ *   take or beside the trait, or be a requirement of a type parameter's own trait bounds
  *   (resolution/choosing/candidates.ts). Each is the function declared to meet it
  *   (declared-witness.ts), which must give the required result. The calls found are the witnesses
  *   the instantiation calls (check.ts).
  * - A required field is met by a field of its name the type stores, of its type, or else by a
  *   getter chosen as a witness is, as `fn get name(self: Self)` giving that type (§8.2), a
- *   witness of the constraint after its functions', through which lowering reads the field once
+ *   witness of the trait bound after its functions', through which lowering reads the field once
  *   it knows the type. A required associated type, and a struct constraint's entries, are met as
  *   shortfalls/ judges them.
  * - A trait the compiler derives (derived-traits.ts) asks what its rule asks of every type first,
@@ -40,13 +40,13 @@
  * - A type parameter no argument decides comes from the required result: `Array.default<T>()`
  *   meets `Self.default()` for `Array<Int>` with `T` as `Int`. What the witness gives need only be
  *   within the required result (proposal 22, Rule 1); lowering converts it.
- * - A witness search that fails is reported once, as the constraint not met, so searching itself
+ * - A witness search that fails is reported once, as the trait bound not met, so searching itself
  *   reports nothing (`UseSite.report`). A search can recurse without end, when a witness needs
- *   the same constraint again for a type as large or larger; it is bounded, and one that reaches
+ *   the same trait bound again for a type as large or larger; it is bounded, and one that reaches
  *   the bound is reported as such at the root use site.
  * - One failure is a witness's own and is reported as such: a witness chosen whose type parameters
  *   its requirement leaves open asks for its type arguments (`cannotInfer`), as a call would
- *   (§8.1), at the site needing the constraint, rather than reading as the type falling short. The
+ *   (§8.1), at the site needing the trait bound, rather than reading as the type falling short. The
  *   function chosen is the type's witness, so naming what it lacks tells the author more than
  *   "doesn't satisfy"; a candidate tried and passed over still reports nothing.
  */
@@ -113,7 +113,7 @@ import {
 } from './witnesses/witness-outcomes.ts';
 
 /**
- * Completes `application`: its type parameters settled, then every constraint met, its type
+ * Completes `application`: its type parameters settled, then every trait bound met, its type
  * `match`es and its witnesses' noted to reduce. Undefined after reporting why it can't be.
  */
 export function instantiate(
@@ -138,7 +138,8 @@ function instantiateAt(
   const { checker } = site;
   const { signature, inference } = application;
   const { declaration, typeParameters } = signature;
-  // A constraint chooses witnesses now, so what a local's uses still decide settles first (Rule 2).
+  // A trait bound chooses witnesses now, so what a local's uses still decide settles first
+  // (Rule 2).
   const settling = { ...settlingAt(site, signature, search), chosenNow: site.settled };
   const completion = completeInference(checker, typeParameters, inference, settling);
   if (completion.kind === 'open') {
@@ -179,7 +180,7 @@ function goalSearch(
 }
 
 /**
- * The witnesses of every constraint on `parameters`, given their arguments, asked of the root goals
+ * The witnesses of every trait bound on `parameters`, given their arguments, asked of the root goals
  * unless within a witness's `search`.
  */
 function witnessesOf(
@@ -204,7 +205,7 @@ function witnessesOf(
 
 /**
  * How `signature`'s type parameters settle at `site`, within `search`
- * (types/inference/settling/settle.ts): a type is admitted where it meets their constraints, asked
+ * (types/inference/settling/settle.ts): a type is admitted where it meets their trait bounds, asked
  * as a probe reporting nothing. A placeholder a candidate probes asks it before the call is
  * instantiated (constructs/expressions/postponed.ts).
  */
@@ -355,7 +356,7 @@ function throughMembers(
 
 /**
  * The witnesses calling each of `requirements` through it, as a type parameter taken as meeting the
- * constraint meets it: by its functions alone, since nothing instantiates a choice made where it
+ * trait bound meets it: by its functions alone, since nothing instantiates a choice made where it
  * is taken so (use-site.ts), which reads no associated type or field of it.
  */
 function throughRequirements(

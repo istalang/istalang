@@ -136,7 +136,7 @@ function anyText(printing: Printing, type: AnyType): string {
 }
 
 /**
- * Constraints joined by `&`, the converted ones written together as the one shape their fields
+ * Trait bounds joined by `&`, the converted ones written together as the one shape their fields
  * make (`{ x: Int, y: Int }`), as `any` over that shape is written.
  */
 function traitBoundsText(printing: Printing, traitBounds: readonly TraitBound[]): string {
@@ -282,7 +282,7 @@ function slotTextIn(printing: Printing, { type, reference }: ParameterSlot): str
 }
 
 /**
- * A constraint as written, of an `any` type or a type known by its bounds: its trait's own `Self`,
+ * A trait bound as written, of an `any` type or a type known by its bounds: its trait's own `Self`,
  * standing for each value's own type, is the default it came from, so trailing ones are left out
  * (`Iterable<Int>`).
  */
@@ -336,7 +336,7 @@ function operandText(printing: Printing, type: Type, side: OperandSide): string 
 }
 
 /**
- * The keys of a struct type not known yet that its constraints don't name: `keyof(S)`, less the
+ * The keys of a struct type not known yet that its trait bounds don't name: `keyof(S)`, less the
  * names also left out, as a mapped entry's or a rest's (§5.2): `keyof(S) - ("a" | "b")`.
  */
 function keysText(printing: Printing, of: Type, without: readonly string[]): string {

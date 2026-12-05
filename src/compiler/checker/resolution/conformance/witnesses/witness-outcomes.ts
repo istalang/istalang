@@ -4,7 +4,7 @@
  * site already; one reaching the depth bound counts as endless, which the root reports as such.
  *
  * - A search judges each goal once (`SearchGoals`): wrappers meeting a trait through the same
- *   constraint on what they wrap ask the same goals at every level, which would cost exponentially
+ *   trait bound on what they wrap ask the same goals at every level, which would cost exponentially
  *   in their nesting. A search lives for one root check, so what it keeps is read inside the entry
  *   that asked (structures/entries), never across entries.
  * - A struct-constraint, union-member or derived-codec goal reached again while it runs counts as

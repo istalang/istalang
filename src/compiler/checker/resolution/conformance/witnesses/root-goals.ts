@@ -8,7 +8,7 @@
  *
  * - A goal is an entry (structures/entries), so what its search read is logged once and every
  *   site asking reads the goal, which a later revision takes over or searches again as any entry.
- * - It is kept by the spellings of its type and constraint (witness-outcomes.ts `traitGoalKey`, by
+ * - It is kept by the spellings of its type and trait bound (witness-outcomes.ts `traitGoalKey`, by
  *   spelled keys), as what it finds and reports is spelled through them, and by what a search
  *   depends on beyond the program (use-site.ts): whether values cross to the host there, and the
  *   type parameters taken there as meeting every bound; a trait goal also by whether only calls on

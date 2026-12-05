@@ -23,7 +23,7 @@ export type ShapeConversion =
   | { readonly kind: 'entry'; readonly field: string; readonly namesSelf: boolean }
   | { readonly kind: 'empty' };
 
-/** The constraints `shape` converts to, one per entry, or why it converts to none. */
+/** The trait bounds `shape` converts to, one per entry, or why it converts to none. */
 export function shapeTraits(shape: Shape): ShapeConversion {
   if (shape.others !== undefined) {
     return { kind: 'others' };

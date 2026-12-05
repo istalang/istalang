@@ -1,8 +1,8 @@
 /**
  * Closing a requirement on a type parameter inside an instance (§8.2): the instance's witnesses for
- * the parameter are per constraint, found by the requirement's constraint itself. A parameter the
+ * the parameter are per trait bound, found by the requirement's trait bound itself. A parameter the
  * instance holds no witnesses for is another function's, whose call closes the requirement later;
- * an instance holding witnesses for the parameter but none for that constraint is a broken
+ * an instance holding witnesses for the parameter but none for that trait bound is a broken
  * invariant, never a call left open.
  */
 
@@ -40,7 +40,7 @@ function requirementMadeBy(
   const call = made?.call;
   return call?.kind === 'requirement' && call.requirement.kind === 'traitBound'
     ? { call, origin: call.requirement }
-    : unreachable(`${name} makes a call through its parameter's constraint`);
+    : unreachable(`${name} makes a call through its parameter's trait bound`);
 }
 
 describe('closing a requirement on a type parameter', () => {
@@ -57,7 +57,7 @@ describe('closing a requirement on a type parameter', () => {
     expect(closedInside(shown.call, within, checker).kind).toBe('requirement');
   });
 
-  it('throws where the instance holds witnesses for the parameter but none for the constraint', () => {
+  it('throws where the instance holds witnesses for the parameter but none for the trait bound', () => {
     const elsewhere = {
       ...shown.call,
       requirement: { ...shown.origin, traitBound: counted.origin.traitBound },

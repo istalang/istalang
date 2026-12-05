@@ -247,7 +247,7 @@ function couldEqual(declared: Type, given: Type, equating: Equating): boolean {
   );
 }
 
-/** Each of `declared`'s constraints matched by one of `given`'s, a set like it (§8.2). */
+/** Each of `declared`'s trait bounds matched by one of `given`'s, a set like it (§8.2). */
 function equalTraitBounds(
   declared: AnyType,
   given: AnyType,

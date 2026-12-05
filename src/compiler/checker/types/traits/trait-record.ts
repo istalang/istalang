@@ -1,7 +1,7 @@
 /**
  * A trait's record (types/type/traits/trait-record.ts), resolved from its declaration, and what
  * readers ask of it: the requirements of a kind, a requirement's position, a getter's result for a
- * constraint. Kept once per trait (`CheckerContext.traitRecordOf`), the one reader of a trait's
+ * trait bound. Kept once per trait (`CheckerContext.traitRecordOf`), the one reader of a trait's
  * members, so every rule walks one list.
  */
 
@@ -96,7 +96,7 @@ export function requirementsOf<Kind extends TraitRequirement['kind']>(
 
 /**
  * The requirements a witness meets, functions then getters, each at its witness's position among a
- * constraint's (an associated type is met by the type's own, which no witness calls).
+ * trait bound's (an associated type is met by the type's own, which no witness calls).
  */
 export function witnessedRequirements(
   record: TraitRecord,
@@ -109,7 +109,7 @@ export function witnessedRequirements(
 
 /**
  * Where the requirement `name` of `kind` stands among `record`'s, which is where its witness stands
- * among a constraint's; -1 where `record` requires none.
+ * among a trait bound's; -1 where `record` requires none.
  */
 export function positionOf(
   record: TraitRecord,

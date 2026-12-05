@@ -4,7 +4,7 @@
  * - the functions its name denotes where it is written, the prelude's joined (the binder's set);
  * - argument-dependent lookup: the exported functions of that name in the modules declaring the
  *   arguments' own types, not their type arguments' (including primitive homes);
- * - the functions the constraints on a type parameter require, for every type parameter the
+ * - the functions the trait bounds on a type parameter require, for every type parameter the
  *   arguments mention, so generic code calls `op_add(x, y)` on `T: Addable` like any other; and
  *   so for every `any` type they mention, whose value's own type decides the function (§8.3);
  * - for a call written in a module on a union, the functions of its name that the traits visible
@@ -14,7 +14,7 @@
  *
  * A static function (`Duration.zero()`, `T.zero()`) is chosen among those declared on its type and
  * visible where it is called: in the calling module, the type's module, the prelude, or a module
- * the caller imports (§6.2); on a type parameter, among its constraints' static requirements. A
+ * the caller imports (§6.2); on a type parameter, among its trait bounds' static requirements. A
  * anonymous struct has no module (§13.1), so argument-dependent lookup finds nothing for it, and
  * its static functions are those the caller sees (§4.6).
  *
@@ -60,7 +60,7 @@ import {
   type Wanted,
 } from './argument-homes.ts';
 
-/** A function a call may mean; a requirement is one a constraint provides. */
+/** A function a call may mean; a requirement is one a trait bound provides. */
 export interface Candidate extends NamedFunction {
   readonly requirement?: Requirement;
 }
@@ -234,7 +234,7 @@ export function staticCandidates(
 /**
  * The candidates of a witness of `required`, a trait's requirement taking `parameterTypes`, for
  * `type`: the functions declared beside those types or the trait, a static one on `type` (whose
- * own module counts too), and on a type parameter or an `any` type its constraints' requirements.
+ * own module counts too), and on a type parameter or an `any` type its trait bounds' requirements.
  */
 export function witnessCandidates(
   checker: CheckerContext,
@@ -299,7 +299,7 @@ export function staticCandidatesThrough(
 /**
  * The candidates `wanted` of a static call through `target`: on a type, the static functions
  * declared in its own module or one of `modules`; on a type known per instantiation, its
- * constraints' static requirements.
+ * trait bounds' static requirements.
  */
 function staticCandidatesIn(
   checker: CheckerContext,
@@ -330,7 +330,7 @@ function staticFunctionsAmong(
   );
 }
 
-/** What brings the functions its constraints require as candidates (§8.2). */
+/** What brings the functions its trait bounds require as candidates (§8.2). */
 type RequirementHolder = TypeBinder | AnyType | ComputedType | MeetType;
 
 /** The type parameters, `any` types, computed types and meets `type` mentions. */
@@ -343,7 +343,7 @@ function requirementHoldersIn(type: Type): readonly RequirementHolder[] {
   ];
 }
 
-/** What `wanted` constraints require on the arguments' holders; a static one is called by type. */
+/** What `wanted` trait bounds require on the arguments' holders; a static one is called by type. */
 function requirementCandidates(
   checker: CheckerContext,
   wanted: Wanted,
@@ -355,13 +355,13 @@ function requirementCandidates(
     .map(requirementCandidate);
 }
 
-/** The candidate a constraint's `requirement` provides. */
+/** The candidate a trait bound's `requirement` provides. */
 export function requirementCandidate(requirement: Requirement): Candidate {
   return { ...directFunction(requirement.declaration), requirement };
 }
 
 /**
- * Every function the constraints require on the type parameters, `any` types and computed types
+ * Every function the trait bounds require on the type parameters, `any` types and computed types
  * `types` mention, in that order, each holder once (an `any`, computed or meet type by its key).
  */
 function requirementsMentioned(

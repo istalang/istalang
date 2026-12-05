@@ -13,7 +13,7 @@
  *   (§5.2), so `Array<Int>` beats `Array<Int?>` for an `Array<Int>`, and a pair taking `fn(A)` and
  *   `async fn(A)` keeps each function its own type; then the most specific
  *   (ranking/specificity.ts). Written type arguments consider only generic candidates. One
- *   constraint's requirement met through several parts of a meet is the meet's own, whose instance
+ *   trait bound's requirement met through several parts of a meet is the meet's own, whose instance
  *   chooses the function (Rule 6). Any other tie is ambiguous.
  * - Among several candidates that apply, an argument one takes only as a relation not yet decided
  *   (Rule 2) counts only where it fits the parameter as the call instantiates it so far: a
@@ -128,7 +128,7 @@ export function signatureOf(
   };
 }
 
-/** What `candidate` takes and gives, a requirement's trait mapped as its constraint says. */
+/** What `candidate` takes and gives, a requirement's trait mapped as its trait bound says. */
 export function candidateSignature(checker: CheckerContext, candidate: Candidate): Signature {
   const { declaration, requirement } = candidate;
   return signatureOf(checker, declaration, requirement?.substitution, requirement?.inferred);
@@ -339,7 +339,7 @@ function chosenAmong(
 }
 
 /**
- * The meet's own requirement among `applications`, where `tied` are one constraint's requirement
+ * The meet's own requirement among `applications`, where `tied` are one trait bound's requirement
  * met through several of the meet's parts (Rule 6): its instance chooses the function, so
  * `x.describe()` on `A & B`, both `is Describe`, runs the one `A & B`'s instance meets the trait
  * with, however the meet is written. Sought among all that apply, since the ranking rightly drops a

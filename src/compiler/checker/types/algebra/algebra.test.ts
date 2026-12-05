@@ -179,7 +179,7 @@ describe('the None helpers', () => {
 });
 
 describe('an any type', () => {
-  it('is a set of constraints, each once, one type in either order, printed as written', () => {
+  it('is a set of trait bounds, each once, one type in either order, printed as written', () => {
     const show = named('any(Show)');
     const stringable = named('any(Stringable)');
     if (show.kind !== 'any' || stringable.kind !== 'any') {

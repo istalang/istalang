@@ -15,8 +15,8 @@
  * One under way expands as its expansion stands (types/traits/conditions/known.ts), never kept.
  * Reached again while it expands, it is the error type, as an alias reached again is.
  *
- * The instantiation a type meets in an `any` constraint's place, and those a type may meet, are
- * entries too, keyed by the type's spelling and the constraint's or the trait's: fitting, dispatch
+ * The instantiation a type meets in an `any` trait bound's place, and those a type may meet, are
+ * entries too, keyed by the type's spelling and the trait bound's or the trait's: fitting, dispatch
  * and reports ask the first, inference the second, at every conversion into an `any` type.
  */
 
@@ -82,7 +82,7 @@ interface Associated {
   readonly name: string;
 }
 
-/** A type and a constraint whose trait's instantiation it meets in its place is sought. */
+/** A type and a trait bound whose trait's instantiation it meets in its place is sought. */
 interface Sought {
   readonly found: Type;
   readonly traitBound: TraitBound;
@@ -196,7 +196,7 @@ function computedReductions(
  * Whether a computed type of `inputs` reduces only once they are found: one awaits its
  * instantiation (`awaitsInstantiation`: a type not known yet, or a meet, a difference or a computed
  * type over one) and holds a call's variables still to be found (types/inference/variables.ts), as
- * a signature checked against its constraints, opened with some of its parameters given, is, and
+ * a signature checked against its trait bounds, opened with some of its parameters given, is, and
  * none holds a mistake. A known type holding them, `Array<T>`, reduces now: it has no keys whatever
  * `T` is.
  */

@@ -111,7 +111,7 @@ function substitutionOfCall(
 
 /**
  * How a dispatch maps its required function's types: the trait's parameters and `Self` as the
- * constraint it is called through gives them, and the function's own as the call does.
+ * trait bound it is called through gives them, and the function's own as the call does.
  */
 export function dispatchSubstitution(
   checker: Pick<LoweringChecker, 'traitObjects'>,
@@ -129,7 +129,7 @@ interface ClosedFunctionCall {
 
 /**
  * A call dispatched on a value's own type: the `member`-th function of the trait of `through`, an
- * `any` type of one trait, with its own type arguments and the witnesses of their constraints,
+ * `any` type of one trait, with its own type arguments and the witnesses of their trait bounds,
  * every type concrete. The value is of `on`, each of its members called as a value of `through`
  * would be: an `any` type meeting the trait; for a call through a union's trait (§8.2), the union,
  * or the one type an instantiation collapsed it into.

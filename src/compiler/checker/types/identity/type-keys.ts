@@ -4,7 +4,7 @@
  *
  * - A nominal type or a type parameter is itself by an object's identity: an entity, or the
  *   parameter's declaration; an `any` type is its traits' with their arguments, sorted, since its
- *   constraints are a set. A string can carry that identity only as a number. The numbers are the
+ *   trait bounds are a set. A string can carry that identity only as a number. The numbers are the
  *   module's, so an object keys alike in every checker and in every revision of a program; lowering
  *   keys its function-table entries through the same unit. No number ever reaches lowering's
  *   output: it finds entries by these keys, and persists their table keys, this key with each
@@ -41,7 +41,7 @@
  *   parameters, without building them; such keys are computed afresh.
  * - A type's spelled key (`spelledKey`) is its key with everything it is spelled with: the alias,
  *   associated type or keys it was written through, the node each anonymous struct, mapped type and
- *   field was written at, an `any`'s constraints, a union's members and a meet's parts in written
+ *   field was written at, an `any`'s trait bounds, a union's members and a meet's parts in written
  *   order, and the type `match` use an error type carries. A recursive type spells its graph by its
  *   nodes' spellings and labels, `~i` where a node is reached again, so one spelling closed twice,
  *   by one checker or two, spells alike. Two types are alike in every part
@@ -130,11 +130,11 @@ export type AnonymousStructKey = `{${string}` | `~[${string}`;
 export interface IdentitySpelling {
   /** A nominal type's entity. */
   readonly entity: (entity: NominalEntity) => string;
-  /** The trait an `any` type's constraint names. */
+  /** The trait an `any` type's trait bound names. */
   readonly trait: (trait: Trait) => string;
   /**
    * A type parameter, its parts keyed by `key`; of an instantiated type, only the `Self` an `any`
-   * type's constraint names.
+   * type's trait bound names.
    */
   readonly parameter: (type: TypeParameterType, key: (part: Type) => string) => string;
   /** A variable of an open system, its parts keyed by `key`. */

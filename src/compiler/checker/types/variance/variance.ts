@@ -5,7 +5,7 @@
  *
  * - A struct's or an enum's is derived from where each parameter occurs in what its values hold:
  *   a field is covariant, a function type's parameter flips the direction, an `any` type's
- *   constraints compose by their traits' variance, and a handle's type arguments, a `&` and a
+ *   trait bounds compose by their traits' variance, and a handle's type arguments, a `&` and a
  *   computed type (`T.Data`, `S[K]`, `keyof(S)`, a mapped type, a type `match`, which may map `Int`
  *   and `Int?` to unrelated types) make it invariant. A member parameter (`K in U`) is invariant,
  *   since each member is its own instantiation and `U` is none.
@@ -270,7 +270,7 @@ function reach(solving: Solving, declaration: DerivedDeclaration, reading: Varia
 
 /**
  * The generic derived declarations `type` is an instance of at its top: a struct's, an enum's or an
- * alias's, or the traits an `any` type's constraints name. One of no type parameters mentions none
+ * alias's, or the traits an `any` type's trait bounds name. One of no type parameters mentions none
  * of another's.
  */
 function derivedHeld(type: Type): readonly DerivedDeclaration[] {

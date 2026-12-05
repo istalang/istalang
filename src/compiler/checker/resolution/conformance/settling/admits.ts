@@ -1,8 +1,8 @@
 /**
  * Which types a type parameter admits while its call is settled
  * (types/inference/settling/settle.ts, rule 2): one member of its union (`in`, §8.1), meeting each
- * of its constraints that names no other type parameter, which settling can't judge before those
- * are settled. Whether a type meets a constraint is the caller's to say, within the search it is
+ * of its trait bounds that names no other type parameter, which settling can't judge before those
+ * are settled. Whether a type meets a trait bound is the caller's to say, within the search it is
  * asked in (../conformance.ts).
  */
 
@@ -16,7 +16,7 @@ import { substituteTraitBound } from '../../../types/parts/substitution.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 
-/** What a type parameter admits, `meets` saying whether a type meets a constraint. */
+/** What a type parameter admits, `meets` saying whether a type meets a trait bound. */
 export function admitting(
   checker: Pick<CheckerContext, 'conditionOf' | 'fitting' | 'typeRules'>,
   meets: (type: Type, traitBound: TraitBound) => readonly Witness[] | Failure,

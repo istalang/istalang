@@ -108,9 +108,9 @@ function openEntryGiven(
 }
 
 /**
- * Reports at `site` the first constraint of `target` that `found`, or a member of it, doesn't meet;
- * whether there was one. An `any` type meeting none is left to read as the misfit it is, a type of
- * traits it doesn't have; meeting several, none closer, it is as ambiguous as any type.
+ * Reports at `site` the first trait bound of `target` that `found`, or a member of it, doesn't
+ * meet; whether there was one. An `any` type meeting none is left to read as the misfit it is, a
+ * type of traits it doesn't have; meeting several, none closer, it is as ambiguous as any type.
  */
 function reportUnmet(site: UseSite, found: Type, target: AnyType): boolean {
   if (found.kind === 'union') {

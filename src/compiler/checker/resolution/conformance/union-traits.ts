@@ -51,7 +51,7 @@ export interface MembersMeeting {
   readonly declaration: FunctionDeclaration;
 }
 
-/** The one constraint of `through`, a trait as `any` takes it, as `type` meets it. */
+/** The one trait bound of `through`, a trait as `any` takes it, as `type` meets it. */
 export function traitMetBy(through: AnyType, type: Type, rules: TypeRules): TraitBound {
   return traitBoundOn(soleTraitBound(through), type, rules);
 }

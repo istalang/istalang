@@ -64,7 +64,7 @@ export function pairedTraitBound(
 const sameNames = sameItems<FieldMember>((first, second) => first.name === second.name);
 
 /**
- * Each of `first`'s constraints' arguments paired with those of `second`'s constraint of the same
+ * Each of `first`'s trait bounds' arguments paired with those of `second`'s trait bound of the same
  * trait: an `any` type's traits are a set (§8.3), so either may be written in any order, and two of
  * one trait pair in the order written. Undefined when the traits differ.
  */

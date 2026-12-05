@@ -31,8 +31,8 @@
  * - A type parameter is keyed by its declaration. A trait's `Self` is the trait's own implicit
  *   parameter, keyed by the trait declaration, so substituting the constrained type for it is the
  *   same operation as for any other parameter.
- * - `any(A & B)` (§8.3) is a value of any type meeting each of its constraints, a set: their order
- *   and the way they were written don't make two types. A constraint's arguments may name its
+ * - `any(A & B)` (§8.3) is a value of any type meeting each of its trait bounds, a set: their order
+ *   and the way they were written don't make two types. A trait bound's arguments may name its
  *   trait's `Self` (`any(Iterable<Int>)` is `Iterable<Int, Self>`), which stands for each value's
  *   own type. The `any` type binds it, so substituting from outside never replaces it, and no type
  *   mentioning it is open.
@@ -103,7 +103,7 @@ export interface TraitBound {
   readonly declared?: FieldSource | undefined;
 }
 
-/** `any(A & B)`: a value of any type meeting every constraint, a set (§8.3). */
+/** `any(A & B)`: a value of any type meeting every trait bound, a set (§8.3). */
 export interface AnyType extends WrittenThrough {
   readonly kind: 'any';
   readonly traitBounds: readonly TraitBound[];
@@ -422,7 +422,7 @@ export function variableType(variable: Variable, memberOf?: Type): VariableType 
 
 /**
  * The key `declaration` binds, one of `keys` (§5.2, §11.2): a mapped entry's, a rest's, a struct
- * constraint's other field, or the key of a field loop's pass over the fields not known yet.
+ * trait bound's other field, or the key of a field loop's pass over the fields not known yet.
  */
 export function keyParameter(declaration: ParameterKey, keys: Type): TypeParameterType {
   return { kind: 'parameter', declaration, memberOf: keys };
