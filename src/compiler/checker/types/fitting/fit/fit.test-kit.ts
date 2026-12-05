@@ -6,6 +6,7 @@
 
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { checkedApart } from '../../../check.test-kit.ts';
+import { structuralProjection } from '../../type/fields/field-projections.ts';
 import { futuresOf } from '../../type/functions/futures.ts';
 import { noProgramRules } from '../../type/type-rules.test-kit.ts';
 import type { Fitting } from './index.ts';
@@ -18,7 +19,7 @@ export const fittingApart: Fitting = {
   ...futuresOf(checkedApart(stdProgramOf({ 'main.ista': '' }))),
   metInstantiation: () => ({ kind: 'none' }),
   proposedInstantiations: () => [],
-  anonymousStructOf: () => undefined,
+  anonymousStructOf: structuralProjection(() => undefined),
   qualifierOf: () => undefined,
   varianceOf: () => [],
   packageOf: () => undefined,
