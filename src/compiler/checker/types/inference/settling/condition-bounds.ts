@@ -79,36 +79,13 @@ type VariableConditions = Omit<CallConditions, 'bounds'> & {
 /** Each call's conditions, read once per inference of it. */
 const conditionsByCall = new WeakMap<CallVariables, CallConditions>();
 
-/** The bounds `variable`, one of `call`'s, takes from its call's conditions (the banner). */
-export function conditionBoundsOf(
-  call: CallVariables,
-  variable: OpenKey,
-  rules: ConditionRules,
-): VariableBounds {
-  return conditionsOf(call, rules).bounds.get(variable) ?? noBounds;
-}
-
 /**
- * The pairs of `call`'s variables its parameters' conditions relate, the first below the second:
- * `T within U` relates `T` below `U`, and `exactly` both ways, as the bound store relates a function
- * type's parameter to what it is given (system/bounding/bounds/index.ts `relate`).
+ * What `call`'s parameters' conditions give (the banner): each variable's bounds, the pairs of its
+ * variables they relate, `within` below and `exactly` both ways as the bound store relates a
+ * function type's parameter to what it is given (system/bounding/bounds/index.ts `relate`), and
+ * the types the values its subjects are given are matched against.
  */
-export function relatedByConditions(
-  call: CallVariables,
-  rules: ConditionRules,
-): readonly Relation[] {
-  return conditionsOf(call, rules).relations;
-}
-
-/** The types `call`'s conditions match the values its subjects are given against (the banner). */
-export function matchedByConditions(
-  call: CallVariables,
-  rules: ConditionRules,
-): readonly ConditionMatch[] {
-  return conditionsOf(call, rules).matched;
-}
-
-function conditionsOf(call: CallVariables, rules: ConditionRules): CallConditions {
+export function callConditionsOf(call: CallVariables, rules: ConditionRules): CallConditions {
   return memo(conditionsByCall, call, () => {
     const read = call.variables.map((variable) => conditionsOfVariable(call, variable, rules));
     return {

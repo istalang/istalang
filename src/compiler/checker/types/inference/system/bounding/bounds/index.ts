@@ -43,6 +43,8 @@ import type { OpenKey, Type } from '../../../../type/index.ts';
 import type { QualifierOrder } from '../../../../type/mark-orders.ts';
 import {
   asLower,
+  atLeast,
+  givenFromBelow,
   type Bound,
   type BoundRole,
   type BoundSource,
@@ -50,13 +52,14 @@ import {
   handedAcross,
   isAdvice,
   isAnonymousStruct,
+  joining,
   type LowerBound,
   noBounds,
   type Related,
   strengthOf,
   type VariableBounds,
 } from '../../../variable-bounds.ts';
-import { checkedAgainst, holdsItself, joining, relatingOf, weakerOf } from './bound-pairs.ts';
+import { holdsItself, relatingOf, weakerOf } from './bound-pairs.ts';
 
 /** What checking bounds against each other needs. */
 export interface BoundRules {
@@ -197,9 +200,7 @@ export class BoundStore {
     const below = this.of(lower);
     const above = this.of(upper);
     return (
-      [...joining(below.lower), ...(below.equal === undefined ? [] : [asLower(below.equal)])].every(
-        (bound) => this.#hand(lower, upper, { role: 'lower', bound }),
-      ) &&
+      givenFromBelow(below).every((bound) => this.#hand(lower, upper, { role: 'lower', bound })) &&
       [...above.upper, ...(above.equal === undefined ? [] : [above.equal])].every((bound) =>
         this.#hand(lower, upper, { role: 'upper', bound }),
       )
@@ -213,8 +214,7 @@ export class BoundStore {
    */
   matchEach(variable: OpenKey, type: Type): void {
     this.#put(this.#matched, variable, [...(this.#matched.get(variable) ?? []), type]);
-    const { lower, equal } = this.of(variable);
-    for (const bound of [...joining(lower), ...(equal === undefined ? [] : [asLower(equal)])]) {
+    for (const bound of givenFromBelow(this.of(variable))) {
       this.#matchGiven(variable, bound, type);
     }
   }
@@ -289,7 +289,9 @@ export class BoundStore {
     if (role !== 'equal' && bounds[role].some((each) => this.#isSame(each, bound))) {
       return true;
     }
-    const checked = checkedAgainst(bounds, bound);
+    // Advice is checked against every bound, yielding where it disagrees; a requirement against
+    // the requirements alone, since advice never refuses one.
+    const checked = atLeast(bounds, strengthOf(bound));
     if (role === 'equal' && checked.equal !== undefined) {
       return this.#equate(parameter, checked.equal, bound);
     }

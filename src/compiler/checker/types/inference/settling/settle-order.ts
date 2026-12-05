@@ -8,7 +8,13 @@
 import type { Substitution } from '../../parts/substitution.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
 import type { OpenKey } from '../../type/index.ts';
-import { hasBounds, mentionedBy, type Related, type VariableBounds } from '../variable-bounds.ts';
+import {
+  hasBounds,
+  joining,
+  mentionedBy,
+  type Related,
+  type VariableBounds,
+} from '../variable-bounds.ts';
 import type { SettlingView } from './settle.ts';
 
 /**
@@ -57,7 +63,7 @@ function firstOf<Item>(items: Iterable<Item>, passes: (item: Item) => boolean): 
  * first, its variable settling from above.
  */
 function hasOwnBounds(bounds: VariableBounds): boolean {
-  return hasBounds({ ...bounds, lower: bounds.lower.filter(({ isApart }) => isApart !== true) });
+  return hasBounds({ ...bounds, lower: joining(bounds.lower) });
 }
 
 /**
