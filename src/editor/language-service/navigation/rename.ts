@@ -26,6 +26,7 @@
  */
 
 import { conventionOf } from '../../../compiler/binder/entities/index.ts';
+import { checkProgram } from '../../../compiler/checker/check.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import { isStdModule, programModule } from '../../../compiler/program/modules.ts';
 import type { Program } from '../../../compiler/program/program.ts';
@@ -37,7 +38,7 @@ import type { FieldsLiteral } from '../../../compiler/syntax/expressions/structs
 import { spellsName } from '../../../compiler/syntax/tokens/lexical/characters.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import type { Invalid } from '../../../compiler/syntax/tree/node.ts';
-import { childrenOf, nodesUnder, parentOf } from '../../../compiler/syntax/tree/traversal.ts';
+import { childrenOf, parentOf } from '../../../compiler/syntax/tree/traversal.ts';
 import { type FieldsNode, fieldsKindOf } from '../../../compiler/syntax/types/conditions.ts';
 import { type StructTypeField, structTypeFieldOf } from '../../../compiler/syntax/types/structs.ts';
 import {
@@ -230,39 +231,29 @@ function meansMore(program: Program, declared: DeclaredAt['declared'], name: str
 const calledByName = new WeakMap<Program, ReadonlySet<string>>();
 
 /**
- * What any trait of `program` requires, the fields any shape names (§8.1: a struct
- * meets one by its fields' names, in a type `match` case too), and the functions the language
- * calls by name.
+ * What any trait of `program` requires, the fields any shape reads by name, written or converted
+ * from a struct type (§8.1, proposal 22 Rule 1: a struct meets one by its fields' names, in a type
+ * `match` case too), and the functions the language calls by name.
  */
 function namesCalledByName(program: Program): ReadonlySet<string> {
-  return memo(
-    calledByName,
-    program,
-    () =>
-      new Set([
-        entryFunction,
-        ...Object.values(codecFunctions),
-        ...Object.values(operatorFunctions),
-        ...[...program.modules.values()].flatMap(({ tree }) => [
-          ...tree.root.items.flatMap((item) =>
-            item.kind === 'TraitDeclaration'
-              ? item.members.flatMap((member) =>
-                  member.kind === 'Invalid' ? [] : [nameDeclaredBy(member).text],
-                )
-              : [],
-          ),
-          ...nodesUnder(tree, tree.root).flatMap((node) =>
-            node.kind === 'Fields' && fieldsKindOf(tree, node) === 'shape'
-              ? node.entries.flatMap((entry) =>
-                  entry.kind === 'FieldEntry' && entry.field.kind === 'Identifier'
-                    ? [entry.field.text]
-                    : [],
-                )
-              : [],
-          ),
-        ]),
+  return memo(calledByName, program, () => {
+    const { lookup } = checkProgram(program);
+    return new Set([
+      entryFunction,
+      ...Object.values(codecFunctions),
+      ...Object.values(operatorFunctions),
+      ...[...program.modules.entries()].flatMap(([module, { tree }]) => [
+        ...tree.root.items.flatMap((item) =>
+          item.kind === 'TraitDeclaration'
+            ? item.members.flatMap((member) =>
+                member.kind === 'Invalid' ? [] : [nameDeclaredBy(member).text],
+              )
+            : [],
+        ),
+        ...lookup.fieldsReadByName(module),
       ]),
-  );
+    ]);
+  });
 }
 
 /**
