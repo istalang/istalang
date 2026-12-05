@@ -22,10 +22,7 @@
 import { declarationOrigins } from '../../../compiler/binder/function-names.ts';
 import type { Checker } from '../../../compiler/checker/check.ts';
 import type { Denotation } from '../../../compiler/checker/surface/denotation.ts';
-import {
-  constraintText,
-  writtenAndNamedText,
-} from '../../../compiler/checker/types/text/type-text.ts';
+import { writtenAndNamedText } from '../../../compiler/checker/types/text/type-text.ts';
 import type { Type } from '../../../compiler/checker/types/type/index.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import type { Program } from '../../../compiler/program/program.ts';
@@ -179,12 +176,11 @@ function argumentHover(
 }
 
 /**
- * `type` as hover shows it: as written and what it names, and, opaque, the bounds it is known by.
+ * `type` as hover shows it: as written and what it names, and, opaque, the condition it is known by.
  */
 function shownText(checker: Checker, type: Type): string {
   const text = writtenAndNamedText(type);
-  const bounds = checker.lookup.shownConstraintsOf(type);
-  return bounds.length === 0 ? text : `${text} extends ${bounds.map(constraintText).join(' & ')}`;
+  return checker.lookup.shownBoundOf(type, text) ?? text;
 }
 
 /**

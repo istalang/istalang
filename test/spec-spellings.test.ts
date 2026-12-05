@@ -1,6 +1,8 @@
 /**
  * The live docs (the spec, the guide, `docs/arch/`, `docs/reuse/`) hold no spelling or word
- * proposal 22 removed, and every diagnostic code the spec cites is one a catalog declares.
+ * proposal 22 removed, nor does what a user reads from the toolchain (the diagnostic catalogs and
+ * the editor's code, whose messages are written beside it), and every
+ * diagnostic code the spec cites is one a catalog declares.
  *
  * Proposal 22's grep checklist, as a test: the next edit that brings back `T is Stringable`,
  * `is struct { … }`, a bare `case struct:`, "struct constraint" or the old example trait `Shape`
@@ -35,6 +37,21 @@ const liveDocuments = [
   ...markdownUnder('docs/reuse/'),
 ];
 
+/** Every phase's diagnostic catalog, relative to the repository's root. */
+const catalogs = readdirSync(new URL('src/', root), { recursive: true, encoding: 'utf8' })
+  .filter((path) => catalogFile.test(path) && !path.includes('.test'))
+  .map((path) => `src/${path}`)
+  .sort();
+
+/** The editor's code, whose messages (a rename's refusal, a hover) a user reads. */
+const editorSources = readdirSync(new URL('src/editor/', root), {
+  recursive: true,
+  encoding: 'utf8',
+})
+  .filter((path) => path.endsWith('.ts') && !path.includes('.test'))
+  .map((path) => `src/editor/${path}`)
+  .sort();
+
 interface Hit {
   readonly where: string;
   readonly text: string;
@@ -56,9 +73,9 @@ function foundInCode(pattern: RegExp): readonly Hit[] {
   });
 }
 
-/** Each line of `pattern` found anywhere in the live documents' text. */
+/** Each line of `pattern` found anywhere in the live documents' text, a catalog's or the editor's. */
 function foundInText(pattern: RegExp): readonly Hit[] {
-  return liveDocuments.flatMap((path) =>
+  return [...liveDocuments, ...catalogs, ...editorSources].flatMap((path) =>
     readFileSync(new URL(path, root), 'utf8')
       .split('\n')
       .flatMap((line, index) =>
@@ -87,7 +104,7 @@ const removedWords: readonly (readonly [string, RegExp])[] = [
   ['the example trait `Shape`, which is `Figure`', /\btrait Shape\b/u],
 ];
 
-describe('the live docs keep none of the spellings proposal 22 removed', () => {
+describe('the live docs, catalogs and editor keep none of the spellings proposal 22 removed', () => {
   it.each(removedSpellings)('in code: %s', (_name, pattern) => {
     expect(foundInCode(pattern)).toEqual([]);
   });
@@ -100,13 +117,11 @@ describe('the live docs keep none of the spellings proposal 22 removed', () => {
 describe('the spec cites diagnostic codes that exist', () => {
   /** Every `code: NNNN` any phase's catalog declares. */
   const declared = new Set(
-    readdirSync(new URL('src/', root), { recursive: true, encoding: 'utf8' })
-      .filter((path) => catalogFile.test(path))
-      .flatMap((path) =>
-        [...readFileSync(new URL(`src/${path}`, root), 'utf8').matchAll(declaredCode)].map(
-          (match) => Number(match.groups?.code),
-        ),
+    catalogs.flatMap((path) =>
+      [...readFileSync(new URL(path, root), 'utf8').matchAll(declaredCode)].map((match) =>
+        Number(match.groups?.code),
       ),
+    ),
   );
 
   const cited = documentPaths.flatMap((path) =>

@@ -201,7 +201,7 @@ export const callTemplates = {
   severalOtherFields: {
     code: 5133,
     message: () =>
-      "A struct constraint has one '[_]' entry at most: it constrains every field the others don't name (§8.1).",
+      "A shape has one '[_]' entry at most: it asks of every field the others don't name (§8.1).",
   },
   notMemberArgument: {
     code: 5131,

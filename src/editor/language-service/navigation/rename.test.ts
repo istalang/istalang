@@ -243,7 +243,7 @@ describe('renaming', () => {
     expect(refusalOf(program, named('main', 'Other'))).toBeUndefined();
   });
 
-  it('refuses a field a struct constraint names, in a bound or a type `match` case (§8.1)', () => {
+  it('refuses a field a shape names, in a bound or a type `match` case (§8.1)', () => {
     const { program, named } = navigable({
       main: [
         'struct Page:',
@@ -256,8 +256,8 @@ describe('renaming', () => {
         '',
       ].join('\n'),
     });
-    expect(refusalOf(program, named('main', 'title'))).toContain('struct constraint');
-    expect(refusalOf(program, named('main', 'id'))).toContain('struct constraint');
+    expect(refusalOf(program, named('main', 'title'))).toContain('a trait or a shape');
+    expect(refusalOf(program, named('main', 'id'))).toContain('a trait or a shape');
     expect(refusalOf(program, named('main', 'body'))).toBeUndefined();
   });
 

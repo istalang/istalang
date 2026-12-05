@@ -30,6 +30,7 @@ const quietMilliseconds = 50;
 const severities = {
   error: DiagnosticSeverity.Error,
   warning: DiagnosticSeverity.Warning,
+  hint: DiagnosticSeverity.Hint,
 } as const satisfies Record<Severity, DiagnosticSeverity>;
 
 /** What publishes the diagnostics of `workspace`'s open documents. */

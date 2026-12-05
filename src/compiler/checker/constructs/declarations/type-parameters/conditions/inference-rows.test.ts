@@ -6,9 +6,10 @@
 
 import { describe, expect, it } from 'vitest';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
-import { codesOf } from './conditions.test-kit.ts';
+import { codesOf, spansOf } from './conditions.test-kit.ts';
 
-const { cannotInfer, notConforming, typeMismatch, unmetCondition } = checkerDiagnostics;
+const { cannotInfer, literalSettledOnBound, notConforming, typeMismatch, unmetCondition } =
+  checkerDiagnostics;
 
 const declarations = [
   'struct Item { value: Int }',
@@ -34,9 +35,21 @@ const declarations = [
   'fn makeStruct<T: Box<Int>>() -> Array<T>: []',
 ];
 
+/** `body` as the body of a function `g`, beside the declarations above. */
+const inG = (body: readonly string[]) => [
+  ...declarations,
+  'fn g():',
+  ...body.map((line) => `  ${line}`),
+];
+
 /** The codes `body`, the body of a function `g`, reports beside the declarations above. */
 function codesIn(...body: readonly string[]): readonly number[] {
-  return codesOf(...declarations, 'fn g():', ...body.map((line) => `  ${line}`));
+  return codesOf(...inG(body));
+}
+
+/** The text of each span `body`, the body of a function `g`, reports, in order. */
+function spansIn(...body: readonly string[]): readonly string[] {
+  return spansOf(...inG(body));
 }
 
 describe('a `within` bound joins inference (Rule 4)', () => {
@@ -45,10 +58,27 @@ describe('a `within` bound joins inference (Rule 4)', () => {
   });
 
   it('settles on the bound where the literal’s base is refused', () => {
-    expect(codesIn('const b = tag("draft")', 'const c: Box<Status> = b')).toEqual([]);
+    expect(codesIn('const b = tag("draft")', 'const c: Box<Status> = b')).toEqual([
+      literalSettledOnBound.code,
+    ]);
     expect(codesIn('const b = tag("draft")', 'const c: Box<"draft"> = b')).toEqual([
       typeMismatch.code,
+      literalSettledOnBound.code,
     ]);
+  });
+
+  it('hints a member parameter where one literal settles on the union bound', () => {
+    expect(codesIn('tag("draft")')).toEqual([literalSettledOnBound.code]);
+    expect(spansIn('tag("draft")')).toEqual(['"draft"']);
+    expect(codesIn('pick("draft", "draft")')).toEqual([literalSettledOnBound.code]);
+  });
+
+  it('hints nothing where `in` would keep no literal, or the type was asked for', () => {
+    expect(codesIn('pick("draft", "sent")')).toEqual([]);
+    expect(codesIn('const s: Status = "draft"', 'tag(s)')).toEqual([]);
+    expect(codesIn('tagIn("draft")')).toEqual([]);
+    expect(codesIn('const b: Box<Status> = tag("draft")')).toEqual([]);
+    expect(codesIn('upcast("draft")')).toEqual([]);
   });
 
   it('settles on the bound for two literals', () => {

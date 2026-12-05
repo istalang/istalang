@@ -140,8 +140,8 @@ export function conditionTypesMapped(
 }
 
 /**
- * A shape of `entries` and `others`, in normal form: one entry per field, in name order; its
- * entries naming `self`'s `Self` for the type meeting it, if given.
+ * A shape of `entries` and `others`, in normal form: one entry per field, in name order, and no
+ * `[_]` where it asks nothing; its entries naming `self`'s `Self` for the type meeting it, if given.
  */
 export function shapeOf(
   entries: readonly ShapeEntry[],
@@ -168,13 +168,15 @@ export function shapeOf(
   const normal = inFieldOrder([...byField].map(([name, condition]) => ({ name, condition }))).map(
     ({ name, condition }) => ({ field: name, condition }),
   );
+  // `[_]` asking nothing is no `[_]`: one spelling, one key.
+  const asked = others?.key === unconstrained.key ? undefined : others;
   let key: string | undefined;
   return {
     entries: normal,
-    others,
+    others: asked,
     self,
     get key() {
-      key ??= shapeKey(normal, others, typeKeys.typeKey);
+      key ??= shapeKey(normal, asked, typeKeys.typeKey);
       return key;
     },
   };

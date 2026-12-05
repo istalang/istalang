@@ -30,6 +30,23 @@ describe('ista check', () => {
     expect(await ista(project(valid), 'check', 'main.ista')).toEqual({ code: 0, out: '', err: '' });
   });
 
+  it('stays silent on a hint, which advises on correct code for an editor (proposal 22, Rule 4)', async () => {
+    const main = [
+      'type Status = "draft" | "sent"',
+      'struct Box<T> { value: T }',
+      'fn tag<T: Status>(s: T) -> Box<T>: Box { value: s }',
+      'fn main():',
+      '  const boxed = tag("draft")',
+      '  _ = boxed',
+      '',
+    ].join('\n');
+    expect(await ista(project({ 'main.ista': main }), 'check')).toEqual({
+      code: 0,
+      out: '',
+      err: '',
+    });
+  });
+
   it('fails on a syntax error in an imported module, showing where', async () => {
     const root = project({ ...valid, 'lib/helper.ista': 'fn helper() -> Int: 1 +\n' });
     const run = await ista(root, 'check', 'main.ista');

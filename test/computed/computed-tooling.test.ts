@@ -108,13 +108,13 @@ describe('the language service', () => {
     ];
     expect(
       hoverCodeAt(...traits, 'fn f<H: Holds>(d: H.Data):', '  const ‸a = d', '  _ = a'),
-    ).toEqual(['(variable) a: H.Data extends Shown & Encodable']);
+    ).toEqual(['(variable) a: H.Data: Shown & Encodable']);
     expect(hoverCodeAt(...traits, 'fn f<H: Holds>(h: H):', '  const ‸a = h', '  _ = a')).toEqual([
-      '(variable) a: H extends Holds',
+      '(variable) a: H: Holds',
     ]);
     expect(
       hoverCodeAt(...traits, 'fn f<S: { [_]: Shown }>(s: S):', '  for _, ‸v in ...s:', '    _ = v'),
-    ).toEqual(['(variable) v: S[keyof(S)] extends Shown']);
+    ).toEqual(['(variable) v: S[keyof(S)]: Shown']);
   });
 
   it('follows `.Data` to its declaration and offers associated types after `Type.`', () => {

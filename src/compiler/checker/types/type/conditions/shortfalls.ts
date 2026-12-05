@@ -5,7 +5,7 @@
  */
 
 import type { TraitBound, Type } from '../index.ts';
-import type { Condition } from './conditions.ts';
+import type { Condition, Conjunction } from './conditions.ts';
 
 /**
  * What a subject lacks to meet a condition (resolution/meets/) or a trait
@@ -22,7 +22,7 @@ type ConditionShortfall =
   | { readonly kind: 'notExactly'; readonly exactly: Type }
   | { readonly kind: 'notWithin'; readonly within: Type }
   /** It meets no alternative of an `or`: what it lacks for each. */
-  | { readonly kind: 'noAlternative'; readonly each: readonly Shortfall[] }
+  | { readonly kind: 'noAlternative'; readonly each: readonly AlternativeLack[] }
   | { readonly kind: 'unmetTrait'; readonly bound: TraitBound }
   | { readonly kind: 'noStruct' }
   /** No field `field`; `inEveryPart`: none every part of a meet fixes. */
@@ -101,3 +101,9 @@ export type TraitLack =
   | { readonly kind: 'noJsonForm'; readonly of: JsonFormless }
   /** A variant's field `field` takes the JSON key `tag`, which names the variant. */
   | { readonly kind: 'tagTaken'; readonly tag: string; readonly field: string };
+
+/** What a subject lacks to meet one alternative of an `or`, the message naming which. */
+export interface AlternativeLack {
+  readonly alternative: Conjunction;
+  readonly lacks: Shortfall;
+}

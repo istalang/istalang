@@ -119,8 +119,8 @@
           }
         },
         {
-          "comment": "A trait's associated type requirement, `type Key` or `type Key is C` (spec §8.2).",
-          "match": "^\\s*(type)\\s+([A-Z][A-Za-z0-9_]*)(?=\\s*(\\bis\\b.*)?$)",
+          "comment": "A trait's associated type requirement, `type Key` or `type Key: C` (spec §8.2, proposal 22).",
+          "match": "^\\s*(type)\\s+([A-Z][A-Za-z0-9_]*)(?=\\s*(?:(?::|\\b(?:in|extends|within|exactly)\\b).*)?$)",
           "captures": {
             "1": { "name": "storage.type.alias.ista" },
             "2": { "name": "entity.name.type.ista" }
@@ -129,6 +129,11 @@
         {
           "comment": "A type `match` case's type variable, `infer T` (spec §4.6).",
           "match": "\\b(infer)\\s+(?=[A-Za-z_(])",
+          "captures": { "1": { "name": "keyword.operator.type.ista" } }
+        },
+        {
+          "comment": "A condition's relation words before what they relate (proposal 22, Rule 7); test/vscode-grammar.test.ts holds them to the parser's.",
+          "match": "\\b(extends|within|exactly)\\s+(?=[A-Za-z_({\"0-9-])",
           "captures": { "1": { "name": "keyword.operator.type.ista" } }
         },
         {

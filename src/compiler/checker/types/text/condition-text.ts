@@ -32,30 +32,53 @@ export function shapeText(shape: Shape, hidden: HiddenTraits): string {
   return entries.length === 0 ? '{}' : `{ ${entries.join(', ')} }`;
 }
 
-function conjunctionText(conjunction: Conjunction, hidden: HiddenTraits): string {
-  const { memberOf, within, exactly, traits, shape } = conjunction;
-  const bare = [
-    ...traits.filter((trait) => !hidden(trait)).map(constraintText),
-    ...(shape === undefined ? [] : [shapeText(shape, hidden)]),
-  ];
-  const relations = [
-    ...(memberOf === undefined ? [] : [`in ${typeText(memberOf)}`]),
-    ...(within === undefined ? [] : [withinText(within, memberOf, exactly, bare)]),
-    ...(exactly === undefined ? [] : [`exactly ${typeText(exactly)}`]),
-  ];
+/**
+ * `subject` under `condition` as a binder writes it (proposal 22): `T: C` where the condition opens
+ * bare, `T exactly S` where it opens with a relation's word; undefined where it asks nothing.
+ */
+export function boundText(
+  subject: string,
+  condition: Condition,
+  hidden: HiddenTraits,
+): string | undefined {
+  const text = conditionText(condition, hidden);
+  if (text === '') {
+    return undefined;
+  }
+  const [first] = condition.alternatives;
+  const opensWithWord = first !== undefined && conjunctionParts(first, hidden).relations.length > 0;
+  return `${subject}${opensWithWord ? ' ' : ': '}${text}`;
+}
+
+/** One alternative of a condition as a message writes it. */
+export function conjunctionText(conjunction: Conjunction, hidden: HiddenTraits): string {
+  const { relations, bare } = conjunctionParts(conjunction, hidden);
   return [...relations, ...(bare.length === 0 ? [] : [bare.join(' & ')])].join(' and ');
 }
 
-/** `within U`, bare where it is all a conjunction asks and `U` reads as a type where it stands. */
-function withinText(
-  within: Type,
-  memberOf: Type | undefined,
-  exactly: Type | undefined,
-  bare: readonly string[],
-): string {
-  const text = typeText(within);
-  const alone = memberOf === undefined && exactly === undefined && bare.length === 0;
-  return alone && !writtenAsBraces.has(within.kind) ? text : `within ${text}`;
+/**
+ * A conjunction's relations, each after its word, and what it writes bare (traits, a shape), in
+ * the order written. `within U` is bare `U` where it is all the conjunction asks and `U` reads as a
+ * type where it stands, which a condition reads as a shape where it is braces.
+ */
+function conjunctionParts(conjunction: Conjunction, hidden: HiddenTraits) {
+  const { memberOf, within, exactly, traits, shape } = conjunction;
+  const asked = [
+    ...traits.filter((trait) => !hidden(trait)).map(constraintText),
+    ...(shape === undefined ? [] : [shapeText(shape, hidden)]),
+  ];
+  const withinAlone =
+    within !== undefined &&
+    memberOf === undefined &&
+    exactly === undefined &&
+    asked.length === 0 &&
+    !writtenAsBraces.has(within.kind);
+  const relations = [
+    ...(memberOf === undefined ? [] : [`in ${typeText(memberOf)}`]),
+    ...(within === undefined || withinAlone ? [] : [`within ${typeText(within)}`]),
+    ...(exactly === undefined ? [] : [`exactly ${typeText(exactly)}`]),
+  ];
+  return { relations, bare: withinAlone ? [typeText(within)] : asked };
 }
 
 /** The types a message writes as braces. */
