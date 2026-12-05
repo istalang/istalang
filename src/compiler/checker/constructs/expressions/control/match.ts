@@ -89,7 +89,7 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
     if (ruledOut) {
       // A case its subject's type rules out matches no value, so it covers none.
       context.report(checkerDiagnostics.heldNoValue(matchCase.pattern.span));
-      context.decisions.ruleOut(matchCase.body);
+      context.decisions.decide(matchCase.body, false);
     } else {
       // A case with a guard, or refused after a report, may not match all its shape says.
       const covers = matchCase.guard === undefined && !walked.refused;

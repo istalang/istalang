@@ -19,8 +19,7 @@
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
-import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
+import { type TypeBinder, typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Checker } from '../../check.ts';
 import { guaranteedBy } from '../../types/conditions/reading/guarantees.ts';
@@ -113,7 +112,7 @@ export function closedFunctionCall(
     typeArguments: call.typeArguments.map((type) =>
       substitute(type, within.substitution, program.typeRules),
     ),
-    witnesses: closeWitnesses(call.witnesses, within, program),
+    witnesses: mapWitnessCalls(call.witnesses, (each) => closedInside(each, within, program)),
   });
 }
 
@@ -137,7 +136,9 @@ export function closedInside(
   const typeArguments = resolved.typeArguments.map((type) =>
     substitute(type, substitution, program.typeRules),
   );
-  const witnesses = closeWitnesses(resolved.witnesses, within, program);
+  const witnesses = mapWitnessCalls(resolved.witnesses, (each) =>
+    closedInside(each, within, program),
+  );
   const origin = resolved.requirement;
   if (origin.kind === 'computed') {
     const on = substitute(origin.on, substitution, program.typeRules);
@@ -202,9 +203,7 @@ function closedGiven(
   );
   const resolves =
     met.kind === 'function' &&
-    program.traitObjects.resolvesFuture(met, {
-      through,
-      on: type,
+    program.traitObjects.resolvesFuture(met, through, type, {
       required: call.function,
       typeArguments: call.typeArguments,
     });
@@ -317,8 +316,4 @@ function composedItem(item: RestItem, required: Binding): readonly RestItem[] {
 /** What the call through a requirement, bound by `required`, gives its parameter `index`. */
 function requiredSource(required: Binding, index: number): Binding[number] {
   return required[index] ?? unreachable(`No required parameter ${index} is bound.`);
-}
-
-function closeWitnesses(witnesses: Witnesses, within: Closing, program: Closer): Witnesses {
-  return mapWitnessCalls(witnesses, (call) => closedInside(call, within, program));
 }

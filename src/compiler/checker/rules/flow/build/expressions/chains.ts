@@ -113,7 +113,7 @@ export function presentOr(
   absent: () => void,
 ): void {
   const test = { kind: 'present', value: whole } as const;
-  const [present, none] = builder.decidedBranch(test, builder.body.decisionOf(tested)?.value);
+  const [present, none] = builder.decidedBranch(test, builder.decided(tested));
   builder.resumeIn(none);
   absent();
   builder.resumeIn(present);

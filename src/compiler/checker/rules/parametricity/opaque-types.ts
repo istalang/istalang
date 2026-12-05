@@ -14,8 +14,7 @@
  */
 
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
-import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
-import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
+import { type TypeBinder, typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { guaranteedBy, holdingTypeOf } from '../../types/conditions/reading/guarantees.ts';
 import { standsForOneMember } from '../../types/fitting/member-arguments.ts';

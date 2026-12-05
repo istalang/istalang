@@ -242,21 +242,18 @@ function instantiationsMet(
   const varies = (index: number) =>
     given(index) === undefined || (variances[index] ?? 'invariant') !== 'invariant';
   const open = parameters.filter((_, index) => varies(index));
-  const self: Substitution = new Map<OpenKey, Type>([
-    [trait, found],
-    ...parameters.flatMap((parameter, index) => {
-      const argument = given(index);
-      return varies(index) || argument === undefined ? [] : [[parameter, argument] as const];
-    }),
-  ]);
+  // `Self` the type, and the parameters given an argument there, those `include` takes.
+  const givenSubstitution = (include: (index: number) => boolean): Substitution =>
+    new Map<OpenKey, Type>([
+      [trait, found],
+      ...parameters.flatMap((parameter, index) => {
+        const argument = given(index);
+        return argument === undefined || !include(index) ? [] : [[parameter, argument] as const];
+      }),
+    ]);
+  const self = givenSubstitution((index) => !varies(index));
   // Where a call through `any` is made: every parameter sought at its argument.
-  const called = new Map<OpenKey, Type>([
-    ...parameters.flatMap((parameter, index) => {
-      const argument = given(index);
-      return argument === undefined ? [] : [[parameter, argument] as const];
-    }),
-    [trait, found],
-  ]);
+  const called = givenSubstitution(() => true);
   const unsought = parameters.filter((_, index) => given(index) === undefined);
   const findings = [
     ...requiredFunctionsOf(checker, trait).map((required) =>

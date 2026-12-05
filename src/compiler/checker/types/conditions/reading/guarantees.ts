@@ -13,7 +13,7 @@ import {
   type ShapeEntry,
 } from '../../type/conditions/conditions.ts';
 import type { Type } from '../../type/index.ts';
-import { entryConditionsOf } from './entry-rows.ts';
+import { conditionsWithin } from './entry-rows.ts';
 
 /**
  * What every subject meeting `condition` meets under each alternative alike. A shape is kept for a
@@ -95,14 +95,12 @@ export function isMistaken(shape: Shape): boolean {
 
 /** Every type `condition` names, at any depth: its relations' types and its traits' arguments. */
 export function typesNamedBy(condition: Condition): readonly Type[] {
-  return [
-    ...condition.alternatives.flatMap((each) => [
+  return conditionsWithin(condition).flatMap(({ alternatives }) =>
+    alternatives.flatMap((each) => [
       ...[each.memberOf, each.within, each.exactly].filter((type) => type !== undefined),
       ...each.traits.flatMap((trait) => trait.arguments),
-      ...(each.shape === undefined ? [] : entryConditionsOf(each.shape).flatMap(typesNamedBy)),
-      ...each.variables.flatMap((variable) => typesNamedBy(variable.condition)),
     ]),
-  ];
+  );
 }
 
 /** Whether a subject meets `conjunction` by witnesses: a trait's, or a shape's fields'. */

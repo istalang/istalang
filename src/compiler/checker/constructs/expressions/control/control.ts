@@ -33,7 +33,7 @@ export function checkIf(context: BodyContext, node: If, expected: Type | undefin
   const elseBody = node.elseClause?.body;
   if (decidedTrue) {
     if (elseBody !== undefined) {
-      context.decisions.ruleOut(elseBody);
+      context.decisions.decide(elseBody, false);
     }
   } else {
     // Where every condition fails, the `else` runs, or nothing does.
@@ -72,7 +72,7 @@ function checkBranches(
       ? undefined
       : narrowing.within(failing, () => checkCondition(context, branch.condition));
     if (checked === undefined || checked.decided === false) {
-      context.decisions.ruleOut(branch.body);
+      context.decisions.decide(branch.body, false);
     } else {
       ends.push(narrowing.flow(checked.outcomes.whenTrue, () => branches.add(branch.body)).end);
     }

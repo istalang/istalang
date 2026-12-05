@@ -8,7 +8,7 @@
 
 import type { Propagate } from '../../../syntax/expressions/control/index.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
-import type { Assignment, Block } from '../../../syntax/statements/index.ts';
+import type { Assignment } from '../../../syntax/statements/index.ts';
 import type { DecisionRecord } from '../../contexts/body/unit-records.ts';
 import type { Pass, Passes, PassTable } from '../../contexts/passes/passes.ts';
 import {
@@ -42,10 +42,6 @@ export class FlowDecisions implements DecisionRecord {
     return this.#propagated.get(node, pass);
   }
 
-  ruleOut(body: Block): void {
-    this.#record(body, { value: false });
-  }
-
   stopAt(operation: Expression | Assignment, operands: readonly Expression[]): void {
     this.#stops.set(operation, operands);
   }
@@ -54,12 +50,8 @@ export class FlowDecisions implements DecisionRecord {
     return this.#stops.get(operation, pass);
   }
 
-  decide(condition: Expression, value: boolean): void {
-    this.#record(condition, { value });
-  }
-
-  decidedAt(node: Expression): boolean | undefined {
-    return this.#decisions.get(node)?.value;
+  decide(node: DecidedNode, value: boolean): void {
+    this.#record(node, { value });
   }
 
   test(node: DecidedNode, routes: TestRoutes): void {

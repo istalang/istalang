@@ -16,6 +16,7 @@ import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { type Failure, isFailure } from '../../contexts/goals.ts';
 import { meetingEveryBoundAt } from '../../contexts/use-site.ts';
+import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { Witness } from '../../surface/calls/resolved-call.ts';
 import { meetOf } from '../../types/algebra/index.ts';
 import { isEmpty } from '../../types/algebra/questions.ts';
@@ -24,12 +25,13 @@ import { guaranteedBy, holdingTypeOf } from '../../types/conditions/reading/guar
 import { openTypeBoundOf } from '../../types/conditions/reading/open-bounds.ts';
 import { reportNotOneMember } from '../../types/fitting/member-arguments.ts';
 import { constraintOn, type Substitution } from '../../types/parts/substitution.ts';
-import { type ConditionSpelling, conditionText } from '../../types/text/condition-text.ts';
+import { conditionText } from '../../types/text/condition-text.ts';
+import { typeText } from '../../types/text/type-text.ts';
 import { budgetReadingOf, mustHold } from '../../types/type/answers.ts';
 import type { Condition } from '../../types/type/conditions/conditions.ts';
 import type { Type } from '../../types/type/index.ts';
 import { meets } from '../meets/index.ts';
-import { reportUnmetCondition } from './shortfalls/index.ts';
+import { shortfallText, shortfallWording } from './shortfalls/wording.ts';
 import type { ArgumentGoals } from './witnesses/root-goals.ts';
 import { endlessIn } from './witnesses/witness-outcomes.ts';
 
@@ -102,8 +104,12 @@ export function argumentWitnesses(
       if (endless !== undefined) {
         return goals.endless(endless);
       }
-      const asked = (spelling: ConditionSpelling) => conditionText(condition, spelling);
-      reportUnmetCondition(site, { argument, shortfall, asked });
+      const wording = shortfallWording(site.checker, argument);
+      const lacking = shortfallText(shortfall, wording, argument);
+      const asked = conditionText(condition, wording);
+      site.report((at) =>
+        checkerDiagnostics.unmetCondition(at, lacking, typeText(argument), asked),
+      );
       return 'failed';
     }
   }

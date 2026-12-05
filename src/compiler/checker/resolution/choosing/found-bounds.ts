@@ -14,15 +14,9 @@ import { typesNamedBy } from '../../types/conditions/reading/guarantees.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
-import type { Condition } from '../../types/type/conditions/conditions.ts';
 import type { OpenKey } from '../../types/type/index.ts';
 import { argumentWitnesses, parameterBounds } from '../conformance/parameter-bounds.ts';
 import { type ArgumentGoals, rootGoalsAt } from '../conformance/witnesses/root-goals.ts';
-
-/** The type parameters `condition` mentions, a type parameter's or an associated type's. */
-function boundParameters(condition: Condition): readonly OpenKey[] {
-  return typesNamedBy(condition).flatMap(openKeysIn);
-}
 
 /**
  * Whether the type parameters `inference` found meet their bounds, asked of `goals`, by default the
@@ -48,7 +42,7 @@ export function foundMeetBounds(
     }
     const bounds = parameterBounds(checker, parameter, substitution);
     return (
-      boundParameters(bounds.condition).some(isOpen) ||
+      typesNamedBy(bounds.condition).flatMap(openKeysIn).some(isOpen) ||
       !isFailure(argumentWitnesses(found, bounds, goals))
     );
   });

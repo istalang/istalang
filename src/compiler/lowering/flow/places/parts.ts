@@ -57,15 +57,22 @@ export function partRead(
       );
     case 'required': {
       const { constraint, getter } = part.required;
+      // Read as an `any` value of the trait alone reads it, through the instantiation the type
+      // meets.
+      const through = traitAsAny(constraint, value.type);
       if (value.type.kind !== 'any') {
-        const meeting = context.checker.traitObjects.fieldMeeting(value.type, part.required);
+        const meeting = context.checker.traitObjects.memberFieldMeeting(
+          through,
+          value.type,
+          getter,
+        );
         const result = writer.typeOf(into);
         return readMetField(context, { value, result }, meeting, span);
       }
       const callee = context.tables.index({
         kind: 'anyField',
         on: value.type,
-        through: traitAsAny(constraint, value.type),
+        through,
         getter,
         result: writer.typeOf(into),
       });

@@ -322,9 +322,6 @@
       // One rule (§6.4, §7.4): what a value lets a capturing function be, derived in one fold every
       // reader takes, so none classifies parts again.
       "src/compiler/checker/types/traits/derived/sendability.ts",
-      // One witness rule (§8.2): which declared function meets a trait's requirement for a type,
-      // for conformance and the boundary alike.
-      "src/compiler/checker/resolution/conformance/witnesses/declared-witness.ts",
       // The one rule of which nominal types are handles (§7.2, §17.2), read off declarations: its
       // three readers of a declaration's handle kind answer it together.
       "src/compiler/checker/types/properties/handles.ts",
@@ -361,9 +358,6 @@
       // One rule (proposal 21, Rule 6) in two answers: bounds through `askGuaranteed`, which
       // `askLaidOut` builds on, and the exact `valueLayoutOf`.
       "src/compiler/checker/types/type/value-guarantees.ts",
-      // Root witness goals (§8.2): a type meets a trait alike wherever asked, so one program-wide
-      // search, keyed by what its site depends on, serves all.
-      "src/compiler/checker/resolution/conformance/witnesses/root-goals.ts",
       // Taking values apart (§6.1, §11.3, §4.5): parameters, targets and patterns bind along one
       // walk of the steps checking recorded.
       "src/compiler/checker/rules/flow/build/parts.ts",

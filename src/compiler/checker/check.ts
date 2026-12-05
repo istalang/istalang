@@ -34,7 +34,6 @@ import type { LaidOutField, MetField, VariantMember } from './surface/declared/c
 import type { ConstantForm } from './surface/declared/constant-form.ts';
 import type { JsonFormQueries } from './surface/declared/json-form.ts';
 import type { LookupQueries } from './surface/denotation.ts';
-import type { RequiredField } from './surface/fields/checked-field.ts';
 import type { KeySource, LiteralKey } from './surface/fields/checked-keys.ts';
 import type { Fit } from './types/fitting/fit/index.ts';
 import type { TypedProducer } from './types/fitting/producer.ts';
@@ -299,12 +298,9 @@ export interface TraitObjects {
    */
   readonly resolvesFuture: (
     witness: FunctionCall,
-    call: {
-      readonly through: AnyType;
-      readonly on: Type;
-      readonly required: FunctionDeclaration;
-      readonly typeArguments: readonly Type[];
-    },
+    through: AnyType,
+    on: Type,
+    call: { readonly required: FunctionDeclaration; readonly typeArguments: readonly Type[] },
   ) => boolean;
   /**
    * A read of the field `getter` is, which the one trait of `through` requires, on a value of
@@ -315,12 +311,6 @@ export interface TraitObjects {
     member: Type,
     getter: GetterRequirement,
   ) => MetField;
-  /**
-   * A read of the field `required`, on a value of `type` known where it is read, which meets the
-   * trait itself or, a meet's instance, only through its variance (§8.2): as an `any` value of the
-   * one trait reads it, through the instantiation the type meets.
-   */
-  readonly fieldMeeting: (type: Type, required: RequiredField) => MetField;
   /**
    * Whether a value of `type` may be inside `target` as one variant, which every type test through
    * an `any` type asks, alone or as a union's member: it converts into it, through variance too, or

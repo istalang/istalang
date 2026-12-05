@@ -12,7 +12,7 @@
  *   values, would run, so only a function declared for it meets it.
  * - Its associated types are `Never` (types/traits/conditions/known.ts), which meets their trait
  *   bounds as any type does; a member bound takes no `Never`, which is no member
- *   (shortfalls/index.ts).
+ *   (../../meets/index.ts).
  * - A required field is read off a value, so it asks no getter, and a derived trait no rule: what
  *   they would judge is a value, of which there is none.
  */

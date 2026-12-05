@@ -33,6 +33,7 @@ import { unaliased } from '../../types/parts/spellings.ts';
 import { constraintOn, substituteConstraint } from '../../types/parts/substitution.ts';
 import {
   type Answer,
+  everyAsked,
   type NotYet,
   noAnswer,
   pendingAnswer,
@@ -142,21 +143,6 @@ function judgedAs(answer: Answer, shortfall: () => Shortfall): Judged {
   return answer.kind === 'yes' ? answer : { ...answer, shortfall: shortfall() };
 }
 
-/** Whether every part `asks` asks holds: the first no, else the first not yet, else yes. */
-function everyJudged(asks: readonly (() => Judged)[]): Judged {
-  let open: Judged | undefined;
-  for (const ask of asks) {
-    const judged = ask();
-    if (judged.kind === 'no') {
-      return judged;
-    }
-    if (judged.kind === 'notYet' && open === undefined) {
-      open = judged;
-    }
-  }
-  return open ?? yesAnswer;
-}
-
 /** Whether `subject`, standing as `standing` says, meets one of `condition`'s alternatives. */
 function conditionJudged(
   matching: Matching,
@@ -204,7 +190,7 @@ function alternativeJudged(
       return held;
     }
     const own = ownConditionsJudged(matching, alternative.variables);
-    // The first no wins, as `everyJudged` gives it: a variable known to miss its bound fails the
+    // The first no wins, as `everyAsked` gives it: a variable known to miss its bound fails the
     // alternative, though a part of the subject awaits.
     return own.kind === 'yes' || (held.kind === 'notYet' && own.kind === 'notYet') ? held : own;
   });
@@ -226,7 +212,7 @@ function conjunctionJudged(
     decided(holding ? yesAnswer : lacking(shortfall));
   const entry = (field: Type, entryCondition: Condition) =>
     memberwiseJudged(matching, field, entryCondition, 'entry');
-  const relations = everyJudged([
+  const relations = everyAsked<Judged>([
     ...(memberOf === undefined
       ? []
       : [
@@ -337,7 +323,7 @@ function ownConditionsJudged(matching: Matching, variables: readonly ConditionVa
     if (ready.length === 0) {
       return pendingAnswer;
     }
-    const judged = everyJudged(
+    const judged = everyAsked<Judged>(
       ready.map((variable) => () => ownConditionJudged(matching, variable)),
     );
     if (judged.kind === 'no') {

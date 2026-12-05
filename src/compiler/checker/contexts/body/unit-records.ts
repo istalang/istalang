@@ -6,7 +6,7 @@ import type { ArrayLiteral, MapLiteral } from '../../../syntax/expressions/colle
 import type { Propagate } from '../../../syntax/expressions/control/index.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Pattern, PatternPart } from '../../../syntax/patterns/index.ts';
-import type { Assignment, Block, Break, Continue } from '../../../syntax/statements/index.ts';
+import type { Assignment, Break, Continue } from '../../../syntax/statements/index.ts';
 import type { Loop } from '../../../syntax/statements/loops.ts';
 import type { Identifier, NodeOf } from '../../../syntax/tree/node.ts';
 import type { LabelResolution } from '../../surface/body/checked-body.ts';
@@ -15,7 +15,7 @@ import type {
   Iteration,
   IterationForm,
 } from '../../surface/body/checked-iteration.ts';
-import type { DecidedNode, TestRoutes } from '../../surface/body/decisions.ts';
+import type { DecidedNode, Decision, TestRoutes } from '../../surface/body/decisions.ts';
 import type { Propagation } from '../../surface/body/propagation.ts';
 import type { Binding } from '../../surface/calls/call-bindings.ts';
 import type { FunctionNaming, ImplicitRole, ResolvedSite } from '../../surface/calls/call-sites.ts';
@@ -40,22 +40,16 @@ export interface CallRecord {
 /** What checking decides of which code of a body runs (rules/flow/flow-decisions.ts). */
 export interface DecisionRecord {
   readonly recordPropagation: (node: Propagate, propagation: Propagation) => void;
-  /**
-   * Records that `body`, a branch or a case, never runs: a condition decided by types rules it out
-   * (constructs/expressions/operators/decided-conditions.ts), so it is neither checked nor lowered.
-   */
-  readonly ruleOut: (body: Block) => void;
   /** Records that `operation` never runs past `operands`, the last of which has no value (§4.1). */
   readonly stopAt: (operation: Expression | Assignment, operands: readonly Expression[]) => void;
   /**
-   * Records the value `condition` always has, by its operands' types
+   * Records the value `node` always has, by its operands' types, or, as false, that `node`, a branch
+   * or a case, never runs, so it is neither checked nor lowered
    * (constructs/expressions/operators/decided-conditions.ts).
    */
-  readonly decide: (condition: Expression, value: boolean) => void;
-  /**
-   * The value `node`, a comparison, `is` or condition, was decided to always have; else undefined.
-   */
-  readonly decidedAt: (node: Expression) => boolean | undefined;
+  readonly decide: (node: DecidedNode, value: boolean) => void;
+  /** What `node`, a comparison, `is`, condition, branch or case, was decided. */
+  readonly decisionOf: (node: DecidedNode) => Decision | undefined;
   /**
    * Records the types `node`, a test or the body of the case testing them, learns of what it tests
    * where it holds and where it fails (surface/body/decisions.ts).

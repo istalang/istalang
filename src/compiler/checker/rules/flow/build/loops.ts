@@ -61,7 +61,7 @@ export function itemLoop(
     } as const;
     builder.emit({ ...call, site: node });
     const test = variantTest(builder, step, stepVariants.next);
-    const [next, done] = builder.decidedBranch(test, builder.body.decisionOf(node)?.value);
+    const [next, done] = builder.decidedBranch(test, builder.decided(node));
     return {
       exit: done,
       passes: () => {
