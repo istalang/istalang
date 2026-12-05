@@ -24,7 +24,7 @@ import { heldTypes } from '../types/properties/value-walk.ts';
 import { boundText } from '../types/text/condition-text.ts';
 import { typeText } from '../types/text/type-text.ts';
 import { knownOf } from '../types/traits/conditions/known.ts';
-import { isSimpleKindBound } from '../types/traits/derived/data-kind.ts';
+import { conditionSpelling } from '../types/traits/constraints/spelling.ts';
 import type { Type } from '../types/type/index.ts';
 import { denotationsOf } from './denotations/index.ts';
 import { itemHolding } from './holders.ts';
@@ -97,9 +97,10 @@ export class Lookup implements LookupQueries {
     if (type.kind !== 'parameter' && type.kind !== 'associated') {
       return undefined;
     }
-    // Simple is never written (proposal 8, Rule 2), so neither is it shown.
-    return boundText(typeText(type), knownOf(this.#checker, type), (bound) =>
-      isSimpleKindBound(this.#checker, bound),
+    return boundText(
+      typeText(type),
+      knownOf(this.#checker, type),
+      conditionSpelling(this.#checker, type),
     );
   }
 

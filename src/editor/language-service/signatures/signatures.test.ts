@@ -6,7 +6,25 @@ import { formatTree } from '../../../formatter/format.ts';
 import { mainProgram } from '../language-service.test-kit.ts';
 import { signatureOf } from './signatures.ts';
 
-it("prints every std function's head as the formatter does", () => {
+/** Where the `<…>` starting at `from` in `label` ends, `from` itself where none starts there. */
+function genericsEnd(label: string, from: number): number {
+  let depth = 0;
+  for (let index = from; index < label.length; index += 1) {
+    const char = label[index];
+    // A function type's `->` inside a condition opens and closes nothing.
+    if (char === '<') {
+      depth += 1;
+    } else if (char === '>' && label[index - 1] !== '-') {
+      depth -= 1;
+    }
+    if (depth === 0) {
+      return index === from ? from : index + 1;
+    }
+  }
+  return label.length;
+}
+
+it("prints every std function's head, its type parameters too, as the formatter does", () => {
   const { program } = mainProgram('');
   const checker = checkProgram(program);
   const heads = [...program.modules.values()]
@@ -20,11 +38,12 @@ it("prints every std function's head as the formatter does", () => {
           const named = label.indexOf(declaration.name.text) + declaration.name.text.length;
           return {
             formatted,
-            head: `${declaration.isExtern ? 'extern ' : ''}${label.slice(0, named)}`,
+            head: `${declaration.isExtern ? 'extern ' : ''}${label.slice(0, genericsEnd(label, named))}`,
           };
         });
     });
   expect(heads.some(({ head }) => head.includes('async '))).toBe(true);
+  expect(heads.some(({ head }) => head.includes(': Comparable>'))).toBe(true);
   expect(heads.filter(({ formatted, head }) => !formatted.includes(head))).toEqual([]);
 });
 
@@ -32,7 +51,7 @@ it('prints each type parameter as its binder writes it, with its condition (prop
   const { program } = mainProgram(
     [
       'trait Cmp { fn cmp(self: Self, other: Self) -> Int }',
-      'fn f<T: Cmp, S, U exactly S, V in "a" | "b", W: { x: Int }>(t: T, u: U, v: V, w: W) -> T: t',
+      'fn f<T: Cmp, S, U exactly S, V in "a" | "b" = "a", W: { x: Int }>(t: T, u: U, v: V, w: W) -> T: t',
     ].join('\n'),
   );
   const checker = checkProgram(program);
@@ -44,6 +63,6 @@ it('prints each type parameter as its binder writes it, with its condition (prop
         node.kind === 'FunctionDeclaration' && node.name.text === 'f',
     );
   expect(declaration && signatureOf(checker, declaration).label).toBe(
-    'fn f<T: Cmp, S, U exactly S, V in "a" | "b", W: { x: Int }>(t: T, u: U, v: V, w: W) -> T',
+    'fn f<T: Cmp, S, U exactly S, V in "a" | "b" = "a", W: { x: Int }>(t: T, u: U, v: V, w: W) -> T',
   );
 });

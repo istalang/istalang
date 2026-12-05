@@ -19,7 +19,7 @@ import { membersOf, type Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
 import { errorType, neverType } from '../../type/primitives.ts';
 import { knownShapeOf } from '../conditions/known.ts';
-import { isSimpleKindBound } from '../derived/data-kind.ts';
+import { conditionSpelling } from '../constraints/spelling.ts';
 import { isKeyWithin } from './struct-keys.ts';
 
 const world = universe();
@@ -52,9 +52,7 @@ describe('an open mapped record', () => {
       }),
     ).toEqual(['Bool', named, remaining]);
     const shape = knownShapeOf(checked, m);
-    expect(shape && shapeText(shape, (bound) => isSimpleKindBound(checked, bound))).toBe(
-      constraint,
-    );
+    expect(shape && shapeText(shape, conditionSpelling(checked, m))).toBe(constraint);
   });
 });
 
