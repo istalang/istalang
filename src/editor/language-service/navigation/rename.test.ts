@@ -261,6 +261,31 @@ describe('renaming', () => {
     expect(refusalOf(program, named('main', 'body'))).toBeUndefined();
   });
 
+  it('refuses a field of a struct type a condition or `any` reads as a shape, through an alias too (proposal 22, Rule 1)', () => {
+    const fields = (reading: string) => {
+      const { program, named } = navigable({
+        main: [
+          'struct Point { x: Int, y: Int }',
+          'struct Point3 { x: Int, y: Int, z: Int }',
+          'type Flat = Point',
+          reading,
+          '',
+        ].join('\n'),
+      });
+      return ['x', 'z'].map((field) => refusalOf(program, named('main', field)));
+    };
+    for (const reading of [
+      'fn norm<P extends Point>(p: P) -> Int: p.x',
+      'fn norm<P extends Flat>(p: P) -> Int: p.x',
+      'fn first(p: any(Point)) -> Int: p.x',
+      'type XOf<D> = match D:\n  case extends Point: Int',
+    ]) {
+      const [x, z] = fields(reading);
+      expect(x).toContain('a trait or a shape');
+      expect(z).toBeUndefined();
+    }
+  });
+
   it('refuses a field a shared struct and a struct share, the one spreading into the other (§5.4)', () => {
     const { program, named } = navigable({
       main: 'shared struct Lease { name: String }\nstruct Plain { name: String }\nstruct Other { size: Int }\nshared struct Cell { size: Int }\nshared struct Lone { count: Int }\n',

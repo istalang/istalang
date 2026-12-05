@@ -149,6 +149,11 @@ export interface LookupQueries {
    */
   readonly boundTextOf: (type: Type) => string | undefined;
   /**
+   * The names `module` reads fields by, through a declaration or not (proposal 22, Rule 1): every
+   * shape's entries, written in braces or converted from a struct type by `extends` or `any`.
+   */
+  readonly fieldsReadByName: (module: ModuleId) => ReadonlySet<string>;
+  /**
    * Whether a value of `type` holds a shared struct's handle at any depth, on the one walk of what
    * values hold (types/properties/value-walk.ts): a place may start behind it (§7.3).
    */
