@@ -66,7 +66,7 @@ export function fixVariable(
   }
   // It reads what is fixed so far, as settling them all reads what it settled before.
   const known = fixedSubstitution(reading, reading.variables());
-  const settled = settleOne(variable, known, view, settlingOf(variable));
+  const settled = settleOne(variable, known, view, settlingOf(variable))?.type;
   if (settled !== undefined) {
     fixAs(variable, settled, site);
   }
@@ -192,7 +192,7 @@ function settledByFree(
     ...view,
     boundsOf: (each: OpenKey) => (each === variable ? free : view.boundsOf(each)),
   };
-  return settleOne(variable, told(), freeView, settling);
+  return settleOne(variable, told(), freeView, settling)?.type;
 }
 
 /** What fixing a stuck variable reads (`fixingToward`). */

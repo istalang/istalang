@@ -285,7 +285,7 @@ export function completeCall(
     settled.length,
   );
   fitArguments(context, settled, filled);
-  hintLiteralsSettledOnBound(context, request, application, filled);
+  hintLiteralsSettledOnBound(context, request, application);
   recordArgumentKeys(context, settled, { application, instantiation });
   return {
     application: { ...application, candidate: closed.candidate },

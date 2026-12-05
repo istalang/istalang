@@ -11,7 +11,8 @@
  *    takes;
  * 4. an upper bound every lower bound fits and every other upper bound takes, a written union among
  *    them (`pick("draft", "sent")` as a `Status`); one its constraints refuse is still the only
- *    type left, so the refusal is reported rather than nothing inferred;
+ *    type left, so the refusal is reported rather than nothing inferred. Settling says which bound
+ *    it chose and over which lower bounds (`ChosenAbove`), as Rule 4's literal hint reads it;
  * 5. its default;
  * 6. else nothing: the error type where it met one, a mistake reported already, `Never` where only
  *    it met one, and otherwise it can't be inferred.
@@ -112,6 +113,24 @@ export interface SettlingView {
   readonly relatedOf: (parameter: OpenKey) => Related;
 }
 
+/** Rule 4's choice for a parameter: the upper bound it settled on, over the lower bounds it had. */
+export interface ChosenAbove {
+  readonly bound: Bound;
+  readonly over: readonly LowerBound[];
+}
+
+/** What one parameter settled to, and Rule 4's choice where that rule settled it. */
+export interface Settlement {
+  readonly type: Type;
+  readonly chosenAbove?: ChosenAbove | undefined;
+}
+
+/** What settling a system's parameters gave: each one's type, and Rule 4's choices. */
+export interface Settlements {
+  readonly settled: Map<OpenKey, Type>;
+  readonly chosenAbove: ReadonlyMap<OpenKey, ChosenAbove>;
+}
+
 /**
  * `parameters` settled, `given` taken as it is; a parameter left out can't be inferred (rule 6).
  * A type given that mentions others of `parameters`, as a placeholder's (i2-scope.md §3), is taken
@@ -122,7 +141,7 @@ export function settleAll(
   given: Substitution,
   view: SettlingView,
   settling: Settling,
-): Map<OpenKey, Type> {
+): Settlements {
   const guides = aggregateGuides(parameters, view);
   const settled = new Map<OpenKey, Type>();
   const inSystem = new Set(parameters);
@@ -136,31 +155,36 @@ export function settleAll(
   // What later variables' bounds read: the settled ones, and the error type for one that couldn't
   // be, so no variable is left in what another settles to; it alone stays out of `settled`.
   const closing = new Map(settled);
+  const chosenAbove = new Map<OpenKey, ChosenAbove>();
   // In order, so ties go to the first.
   const pending = new Set(parameters.filter((parameter) => !settled.has(parameter)));
   for (let parameter = nextToSettle(pending, view, given); parameter !== undefined; ) {
     pending.delete(parameter);
     const taken = given.get(parameter);
-    const type =
+    const settlement =
       taken === undefined
         ? settleOne(parameter, closing, view, { ...settling, numericGuide: guides.get(parameter) })
-        : substitute(taken, closing, view.rules);
+        : { type: substitute(taken, closing, view.rules) };
+    const type = settlement?.type;
+    if (settlement?.chosenAbove !== undefined) {
+      chosenAbove.set(parameter, settlement.chosenAbove);
+    }
     closing.set(parameter, type ?? errorType);
     if (type !== undefined) {
       settled.set(parameter, type);
     }
     parameter = nextToSettle(pending, view, given);
   }
-  return settled;
+  return { settled, chosenAbove };
 }
 
-/** The type `parameter` settles to, its bounds read with `settled`; undefined when none. */
+/** What `parameter` settles to, its bounds read with `settled`; undefined when nothing. */
 export function settleOne(
   parameter: OpenKey,
   settled: Substitution,
   general: SettlingView,
   settling: Settling & { readonly numericGuide?: Type | undefined },
-): Type | undefined {
+): Settlement | undefined {
   const guide = settling.numericGuide;
   const view = viewFor(parameter, general);
   const related = discounted(
@@ -179,29 +203,41 @@ export function settleOne(
   const least = qualifier?.order.settlesLeast === true ? qualifier : undefined;
   // An invariant result position fixes the mark the destination can hold. A covariant position
   // only bounds it above, so the mark still settles to the least allowed (§8.1, §9.2).
-  const decide = (of: VariableBounds) =>
+  // Rules 1 to 3, the numeric guide before the join.
+  const byFirstRules = (of: VariableBounds) =>
     (of.equal === undefined || isAdvice(of.equal) ? undefined : of.equal.type) ??
     (view.isAtTop(parameter) ? undefined : expectedChoice(parameter, of, view, settling)) ??
     (guide !== undefined && agreesWith(guide, of, view) && settling.admits(parameter, guide)
       ? guide
       : undefined) ??
-    lowerJoin(parameter, of, view, settling) ??
-    (least === undefined
-      ? upperChoice(of, view)
-      : leastAllowed(of, least, view, (type) => settling.admits(parameter, type)));
-  let decided: Type | undefined;
+    lowerJoin(parameter, of, view, settling);
+  const decide = (of: VariableBounds): Settlement | undefined => {
+    const type =
+      byFirstRules(of) ??
+      (least === undefined
+        ? undefined
+        : leastAllowed(of, least, view, (each) => settling.admits(parameter, each)));
+    const chosen = type === undefined && least === undefined ? upperChoice(of, view) : undefined;
+    return chosen === undefined
+      ? type && { type }
+      : { type: chosen.type, chosenAbove: { bound: chosen, over: of.lower } };
+  };
+  let decided: Settlement | undefined;
   for (const strength of strengths) {
     decided ??= decide(atLeast(bounds, strength));
   }
   const required = atLeast(bounds, 'requirement');
-  const admitted = (type: Type) =>
-    settling.admits(parameter, type) && agreesWith(type, required, view);
-  return (
-    (decided === undefined ? undefined : boundFallback(decided, admitted, view.rules)) ??
+  const admitted = (candidate: Type) =>
+    settling.admits(parameter, candidate) && agreesWith(candidate, required, view);
+  if (decided !== undefined) {
+    const type = boundFallback(decided.type, admitted, view.rules);
+    return type === decided.type ? decided : { type };
+  }
+  const type =
     settledBelow(parameter, bounds, view, settled) ??
     settling.defaultOf(parameter, settled) ??
-    view.fallbackOf(parameter)
-  );
+    view.fallbackOf(parameter);
+  return type && { type };
 }
 
 /**
@@ -310,8 +346,8 @@ function lowerJoin(
 }
 
 /** Rule 4: an upper bound every other bound agrees with. */
-function upperChoice(bounds: VariableBounds, view: SettlingView): Type | undefined {
-  return bounds.upper.find((candidate) => agreesWith(candidate.type, bounds, view))?.type;
+function upperChoice(bounds: VariableBounds, view: SettlingView): Bound | undefined {
+  return bounds.upper.find((candidate) => agreesWith(candidate.type, bounds, view));
 }
 
 /** Whether every lower bound fits `candidate`, and every upper bound takes it. */

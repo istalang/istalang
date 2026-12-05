@@ -34,6 +34,7 @@ import { errorType, isPrimitive } from '../../type/primitives.ts';
 import { expectedMatch, type Matching } from '../matching.ts';
 import { callConditionsOf } from '../settling/condition-bounds.ts';
 import {
+  type ChosenAbove,
   type Settling,
   type SettlingOf,
   type SettlingView,
@@ -271,7 +272,7 @@ export class ConstraintSystem {
   settle(variables: readonly OpenKey[], settling: Settling): ReadonlyMap<OpenKey, Type> {
     return (
       this.#solution?.among(variables) ??
-      settleAll(variables, this.#variables.given, this.#view, settling)
+      settleAll(variables, this.#variables.given, this.#view, settling).settled
     );
   }
 
@@ -286,6 +287,11 @@ export class ConstraintSystem {
     const refused = this.#notes.refusedUses;
     const settles = [...this.#variables.keys()].filter((variable) => !refused.has(variable));
     this.#solution = new Solution(settles, settling, open);
+  }
+
+  /** The upper bound settling's rule 4 chose for each variable it settled so in solving (`solve`). */
+  get chosenAbove(): ReadonlyMap<OpenKey, ChosenAbove> {
+    return this.#solution?.chosenAbove ?? new Map();
   }
 
   /** The variables solving couldn't settle (`solve`), neither left open nor settled. */
