@@ -46,7 +46,6 @@ import {
   atLeast,
   type Bound,
   type BoundRole,
-  type BoundSource,
   type BoundUse,
   givenFromBelow,
   handedAcross,
@@ -56,6 +55,7 @@ import {
   type LowerBound,
   noBounds,
   type Related,
+  type RelationSource,
   strengthOf,
   type VariableBounds,
 } from '../../../variable-bounds.ts';
@@ -101,7 +101,7 @@ export interface BoundRules {
 const maximumDepth = 16;
 
 /** What a variable related to no other is related to. */
-const unrelated: Related = { below: [], above: [], byCondition: [] };
+const unrelated: Related = { below: new Map(), above: new Map() };
 
 export class BoundStore {
   readonly #rules: BoundRules;
@@ -182,17 +182,13 @@ export class BoundStore {
    * refuse, as advice never does; a pair a match relates too hands them on as the match does,
    * whichever came first.
    */
-  relate(lower: OpenKey, upper: OpenKey, source: BoundSource = 'match'): boolean {
-    if (lower === upper) {
+  relate(lower: OpenKey, upper: OpenKey, source: RelationSource = 'match'): boolean {
+    const made = this.relatedOf(lower).above.get(upper);
+    if (lower === upper || made === 'match' || made === source) {
       return true;
     }
-    const byCondition = source === 'related';
-    const { above, byCondition: conditioned } = this.relatedOf(lower);
-    if (above.includes(upper) && (byCondition || !conditioned.includes(upper))) {
-      return true;
-    }
-    this.#link(lower, 'above', upper, byCondition);
-    this.#link(upper, 'below', lower, byCondition);
+    this.#link(lower, 'above', upper, source);
+    this.#link(upper, 'below', lower, source);
     const { upper: uppers, equal } = this.of(upper);
     return (
       givenFromBelow(this.of(lower)).every((bound) =>
@@ -204,14 +200,12 @@ export class BoundStore {
     );
   }
 
-  /** Relates `variable` to `other` on its `side`, made by a condition or not (`relate`). */
-  #link(variable: OpenKey, side: 'below' | 'above', other: OpenKey, byCondition: boolean): void {
+  /** Relates `variable` to `other` on its `side`, as `source` made the relation (`relate`). */
+  #link(variable: OpenKey, side: 'below' | 'above', other: OpenKey, source: RelationSource): void {
     const related = this.relatedOf(variable);
-    const others = related.byCondition.filter((key) => key !== other);
     this.#put(this.#related, variable, {
       ...related,
-      [side]: related[side].includes(other) ? related[side] : [...related[side], other],
-      byCondition: byCondition ? [...others, other] : others,
+      [side]: new Map(related[side]).set(other, source),
     });
   }
 
@@ -238,11 +232,11 @@ export class BoundStore {
    * where it disagrees with requirements there, which a bound weaker than one never makes it.
    */
   #hand(lower: OpenKey, upper: OpenKey, use: BoundUse): boolean {
-    const from = this.relatedOf(lower);
+    const made = this.relatedOf(lower).above.get(upper);
     const handed: BoundUse =
       use.role === 'lower'
-        ? { role: 'lower', bound: handedAcross(use.bound, upper, from) }
-        : { role: use.role, bound: handedAcross(use.bound, upper, from) };
+        ? { role: 'lower', bound: handedAcross(use.bound, made) }
+        : { role: use.role, bound: handedAcross(use.bound, made) };
     return (
       this.add(use.role === 'lower' ? upper : lower, handed) ||
       strengthOf(handed.bound) !== 'requirement'
@@ -262,8 +256,8 @@ export class BoundStore {
   ): void {
     const mine = this.of(variable);
     const theirs = into.of(variable);
-    const { above: related, byCondition } = this.relatedOf(variable);
-    if (mine === theirs && related === into.relatedOf(variable).above) {
+    const { above } = this.relatedOf(variable);
+    if (mine === theirs && above === into.relatedOf(variable).above) {
       return;
     }
     // A store copied from `into` shares its bounds as objects: only those added since go back.
@@ -280,9 +274,9 @@ export class BoundStore {
         bound: { ...mine.equal, type: mapped(mine.equal.type) },
       });
     }
-    for (const above of related) {
-      if (held.has(above)) {
-        into.relate(variable, above, byCondition.includes(above) ? 'related' : 'match');
+    for (const [upper, made] of above) {
+      if (held.has(upper)) {
+        into.relate(variable, upper, made);
       }
     }
   }
@@ -320,7 +314,7 @@ export class BoundStore {
   #propagate(parameter: OpenKey, { role, bound }: BoundUse): boolean {
     if (
       role !== 'lower' &&
-      !this.relatedOf(parameter).below.every((neighbor) =>
+      ![...this.relatedOf(parameter).below.keys()].every((neighbor) =>
         this.#hand(neighbor, parameter, { role: 'upper', bound }),
       )
     ) {
@@ -333,7 +327,7 @@ export class BoundStore {
     for (const type of this.#matched.get(parameter) ?? []) {
       this.#matchGiven(parameter, lower, type);
     }
-    return this.relatedOf(parameter).above.every((upper) =>
+    return [...this.relatedOf(parameter).above.keys()].every((upper) =>
       this.#hand(parameter, upper, { role: 'lower', bound: lower }),
     );
   }

@@ -22,11 +22,11 @@ import {
   type BoundUse,
   hasBounds,
   isAdvice,
-  isRelated,
   type LowerBound,
   mentionedBy,
   noBounds,
   type Related,
+  relativesOf,
   type VariableBounds,
 } from './variable-bounds.ts';
 import type { CallVariables } from './variables.ts';
@@ -80,8 +80,10 @@ export function* reachedFrom(
       reached.add(variable);
       yield variable;
       if (passes(variable)) {
-        const { below, above } = reading.relatedOf(variable);
-        pending.push(...mentionedBy(reading.boundsOf(variable)), ...below, ...above);
+        pending.push(
+          ...mentionedBy(reading.boundsOf(variable)),
+          ...relativesOf(reading.relatedOf(variable)),
+        );
       }
     }
   }
@@ -203,7 +205,7 @@ export function expectationOf(
   if (found !== undefined) {
     return found;
   }
-  for (const above of reading.relatedOf(variable).above) {
+  for (const above of reading.relatedOf(variable).above.keys()) {
     const told =
       expectationOf(above, reading, siblings, seen) ??
       (siblings ? siblingType(above, reading) : undefined);
@@ -292,7 +294,7 @@ export function unboundVariablesIn(type: Type, reading: SystemReading): Readonly
         reading.givenOf(variable) === undefined &&
         reading.fallbackOf(variable) === undefined &&
         !hasBounds(discounted(settlingBoundsOf(variable, reading))) &&
-        !isRelated(reading.relatedOf(variable)),
+        relativesOf(reading.relatedOf(variable)).length === 0,
     ),
   );
 }

@@ -251,7 +251,9 @@ function settledBelow(
   view: SettlingView,
   settled: Substitution,
 ): Type | undefined {
-  const below = view.relatedOf(parameter).below.flatMap((key) => settled.get(key) ?? []);
+  const below = [...view.relatedOf(parameter).below.keys()].flatMap(
+    (key) => settled.get(key) ?? [],
+  );
   const lower = below.map((type) => asLower(fixedBound(type, undefined)));
   const joined = lower.length === 0 ? undefined : view.join(parameter, lower, bounds.upper);
   return joined !== undefined &&

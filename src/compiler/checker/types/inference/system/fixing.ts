@@ -24,7 +24,7 @@ import {
   settleOne,
 } from '../settling/settle.ts';
 import { fixedIn, openIn, type SystemReading, settlingViewOf } from '../system-reading.ts';
-import { type Bound, hasBounds, mentionedBy } from '../variable-bounds.ts';
+import { type Bound, hasBounds, mentionedBy, relativesOf } from '../variable-bounds.ts';
 import { defaultsIn, fixedSubstitution, settledBefore, tentativeSubstitution } from './reading.ts';
 
 /** What fixing reads of a system, and how it fixes a variable. */
@@ -140,8 +140,7 @@ function fixingToward(
 ): ReadonlyMap<OpenKey, Type> {
   const near = new Set(waiting);
   for (const placeholder of waiting) {
-    const { below, above } = reading.relatedOf(placeholder);
-    for (const related of [...below, ...above]) {
+    for (const related of relativesOf(reading.relatedOf(placeholder))) {
       near.add(related);
     }
   }

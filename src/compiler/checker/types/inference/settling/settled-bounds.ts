@@ -69,12 +69,12 @@ export function withRelatives(
 ): VariableBounds {
   const { below, above } = related;
   // One that couldn't be settled hands nothing on: the error type would silence what disagrees.
-  const settledOf = (keys: readonly OpenKey[]) =>
-    keys.flatMap((key): readonly Bound[] => {
+  const settledOf = (relations: Related['below']) =>
+    [...relations].flatMap(([key, made]): readonly Bound[] => {
       const type = settled.get(key);
       return type === undefined || type.kind === 'error'
         ? []
-        : [handedAcross({ type, source: 'match', by: callOf(key) }, key, related)];
+        : [handedAcross({ type, source: 'match', by: callOf(key) }, made)];
     });
   return {
     ...bounds,

@@ -72,7 +72,7 @@ function needsNumericContext(bound: LowerBound, target: Type, view: SettlingView
 
 /** The producer variables that supplied the pending numbers of a branch used in another join. */
 function* pendingBelow(key: OpenKey, view: SettlingView): Generator<OpenKey> {
-  const pending = [...view.relatedOf(key).below];
+  const pending = [...view.relatedOf(key).below.keys()];
   const seen = new Set<OpenKey>();
   for (let child = pending.pop(); child !== undefined; child = pending.pop()) {
     if (
@@ -82,7 +82,7 @@ function* pendingBelow(key: OpenKey, view: SettlingView): Generator<OpenKey> {
     ) {
       seen.add(child);
       yield child;
-      pending.push(...view.relatedOf(child).below);
+      pending.push(...view.relatedOf(child).below.keys());
     }
   }
 }
