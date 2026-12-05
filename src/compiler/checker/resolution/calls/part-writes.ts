@@ -16,7 +16,9 @@
  *   Rule 3): a variant is no type (§5.3), so its fields are read-only, as a value's are. Which read
  *   reaches a field, the read checking found says, so a write is asked of it too.
  * - For a field every member of a union names, of a union type or a union condition (proposal 22
- *   decision 35): it is read through whichever member the value is, so it is read-only too.
+ *   decision 35): it is read through whichever member the value is, so it is read-only too. Behind
+ *   a union of shared structs (`x->id`, decision 38) the handle says so, never the value: the values
+ *   behind members storing their fields alike are one struct type, which would read as writable.
  *
  * The rule reads how the value is laid out (`valueLayoutOf`) and the field type every instance
  * fixes (`fixedFieldTypeOf`, §8.1), as a struct constraint does
@@ -48,10 +50,20 @@ export function fieldWriteOf(
     given,
     name,
     read,
-  }: { readonly given: Type; readonly name: string; readonly read?: FieldRead | undefined },
+    behind,
+  }: {
+    readonly given: Type;
+    readonly name: string;
+    readonly read?: FieldRead | undefined;
+    /** The closed type of the handle `x->` reads through, where the value is read so. */
+    readonly behind?: Type | undefined;
+  },
 ): PartWrite {
   if (read?.kind === 'variant') {
     return { refused: 'variant' };
+  }
+  if (behind !== undefined && outerLayoutOf(behind).kind === 'union') {
+    return { refused: 'union' };
   }
   const layout = valueLayoutOf(given);
   if (takesOutTuples(layout)) {

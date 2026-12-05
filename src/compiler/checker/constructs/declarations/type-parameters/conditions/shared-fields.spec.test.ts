@@ -159,6 +159,26 @@ describe('a shared struct’s field every member names, read with `->` (decision
     expect(reportedWith(declaration)).toEqual([code]);
   });
 
+  describe('members storing their fields alike, whose values behind are one struct type', () => {
+    const alike = 'shared struct Account { id: Int }\nshared struct Device { id: Int }';
+    const reportedWithAlike = (declaration: string) =>
+      codesOf(alike, declaration).filter((code) => code !== letNeverReassigned.code);
+
+    it.each([
+      'fn f(x: Account | Device):\n  x->id = 3',
+      'fn f<S: Account | Device>(x: S):\n  x->id = 3',
+    ])('refuses a write all the same: %s', (declaration) => {
+      expect(reportedWithAlike(declaration)).toEqual([readOnlyPart.code]);
+    });
+
+    it.each([
+      'fn f(x: Account | Device):\n  if x is Account: x->id = 3',
+      'fn f<S: Account | Device>(x: S):\n  if x is Account: x->id = 3',
+    ])('writes behind a handle narrowed to one: %s', (declaration) => {
+      expect(reportedWithAlike(declaration)).toEqual([]);
+    });
+  });
+
   it('narrows nothing by a literal test through it, as another holder may write between', () => {
     const tagged = [
       'shared struct A { kind: "a", r: Int }',
