@@ -113,6 +113,20 @@ it("highlights `get` before a function's name as a getter's, and a function name
   expect(head('fn get: get > 0')).toBeUndefined();
 });
 
+it('highlights `shape` before a declared name, and the same word elsewhere as a name', () => {
+  const declares = grammar.repository.declaration.patterns.map(
+    ({ match }) => new RegExp(match, 'u'),
+  );
+  /** The declaring words the grammar highlights in `text`. */
+  const declaring = (text: string) => declares.map((pattern) => pattern.exec(text)?.[1]);
+  for (const head of ['shape Priced:', 'shape Titled { title: String }', 'shape List<T>:']) {
+    expect(declaring(head)).toContain('shape');
+  }
+  for (const text of ['fn measure(shape: Figure)', 'for shape in shapes:', 'shape = shape.of(x)']) {
+    expect(declaring(text)).not.toContain('shape');
+  }
+});
+
 it.each([
   ['maybe ?? /#/', '/#/'],
   ['8 / /#/.pattern.length()', '/#/'],
