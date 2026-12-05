@@ -337,7 +337,7 @@ Each keyword asks one thing and takes a fixed kind of operand, known where it is
   bodies: in `f`, `match T: case struct { x: Int, y: Int }: …` reduces to its first case, which
   `Pixel` doesn't match.
 - **A `within` bound with no narrower type than its operand** but `Never`, as `T: Point` for a
-  non-generic declared `Point`, gets a hint suggesting the plain parameter type `p: Point`, or
+  non-generic declared `Point`, gets a warning (5841) suggesting the plain parameter type `p: Point`, or
   `T extends Point` for its fields.
 - **`within` admits `Never` and unions,** since both are subsets: `T: Status` stands for `"draft"`,
   `"draft" | "sent"`, `Status` or `Never`. A type `match` on it distributes and stays unreduced in a
@@ -599,7 +599,7 @@ A type pattern (§11.3) tests membership, as `within` does for types: `x is Stri
 | `T: Source<Int?>` given a type meeting `Source<Int>`, `Source` covariant | refused (`is`) | accepted |
 | `T: struct { x: Int }` given `Point3` / `struct { x: 1 }` | not expressible | refused / accepted |
 | `f<Pixel>`, `f(pixel)` for `fn f<T: struct { x: Int, y: Int }>(p: T)` | — | refused; `T` settles on the struct type, the argument converted |
-| `fn f<T: Point>` for a non-generic `Point` | — | `within Point`, with a hint: `p: Point`, or `T extends Point` |
+| `fn f<T: Point>` for a non-generic `Point` | — | `within Point`, with a warning: `p: Point`, or `T extends Point` |
 | `T: struct { x: Int, y: _ }` | — | some two-field struct type with `x` inside `Int` |
 | `T: struct { x: Int } & struct { y: Int }` | — | error: no inhabited type meets it |
 | `fn f<T: Int>`, `fn f<T: String>` | — | no clash |
