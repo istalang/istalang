@@ -167,10 +167,10 @@ Examples use `struct Point { x: Int, y: Int }`, `struct Point3 { x: Int, y: Int,
     `Point`'s fields). `and` binds tighter than `or`, as for `Bool` (§10.3), and parentheses group.
   - **A union condition** is one joined by `|` or `or`; it is met member by member (Rule 3):
     `Point3 | None` meets `None or extends Point`.
-  - **An alternative without its `in` or `exactly` is an error:** each stands for one type, and a
-    union condition is met member by member, so `S in A or in B` would admit a union, against Rule 6's
-    one member, and `T exactly Int or exactly String` would admit `Int | String`. The error suggests
-    `in A | B`. An `or` every distributed alternative of which keeps the `in` is valid:
+  - **An alternative without its `in` or `exactly` is an error:** each is asked of the subject
+    whole, so it is said once, outside the `or`: `S in A or in B` would take a different union per
+    alternative for one member (Rule 6), and `T exactly Int or exactly String` a different type per
+    alternative for one subject (2026-12-05). The error suggests `in A | B`. An `or` every distributed alternative of which keeps the `in` is valid:
     `S: in Status and (Named or Tagged)` is `(in Status and Named) or (in Status and Tagged)`.
   - **Other joins stay as written** where no form met by the same subjects is shorter:
     `in U and within V` and `exactly T and C` are valid (`&` cuts members, so `in U & V` would
