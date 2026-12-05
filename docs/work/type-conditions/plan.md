@@ -1,7 +1,7 @@
 ---
 description: phase plan for proposal 22 (type conditions) — process, seven phases (three structural, four behaviour), ordering, examiners and verification; read before forking or reviewing a type-conditions phase
 owner: tech-lead
-status: draft
+status: done
 applies_to: istalang
 last_verified: 2026-12-03
 last_updated: 2026-12-05
