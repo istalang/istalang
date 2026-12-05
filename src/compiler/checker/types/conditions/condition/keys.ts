@@ -26,6 +26,9 @@ export const byMeaning: KeyStyle = { type: typeKeys.typeKey, sorted: true };
 /** A key as spelled: aliases and the order traits and alternatives are written in kept. */
 export const asSpelled: KeyStyle = { type: typeKeys.spelledKey, sorted: false };
 
+/** A shape's or a goal's key for reuse: its types spelled, traits and alternatives sorted. */
+export const spelledSorted: KeyStyle = { type: typeKeys.spelledKey, sorted: true };
+
 /** Whether two conditions are the same as spelled, for an entry's reuse across revisions. */
 export function sameConditionSpelled(first: Condition, second: Condition): boolean {
   return conditionKey(first, asSpelled) === conditionKey(second, asSpelled);
