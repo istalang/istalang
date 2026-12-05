@@ -25,48 +25,19 @@ import type { TypeRules } from '../../type/type-rules.ts';
 import { alternativeImplies, exactRelations, recordImplying } from '../implication.ts';
 import { besideExact, distributedConjunction } from '../reading/distributed.ts';
 import { asksWitnesses } from '../reading/guarantees.ts';
-import { alternativeKey, byMeaning, conditionKey } from './keys.ts';
+import { alternativeKey, byMeaning, keyedCondition } from './keys.ts';
 
 /**
- * A condition of `alternatives`, each kept once by key, in the order written, with its key; the
- * ones fixing the subject to one type settled as one (`exactTypesOnce`); one another implies from
- * the record alone adds no type beside it and goes: `A & B or A` is `A`.
+ * A condition of `alternatives`, each kept once by key, in the order written, with its key; one
+ * another implies from the record alone adds no type beside it and goes: `A & B or A` is `A`; the
+ * ones left fixing the subject to one type settled as one (`exactTypesOnce`).
  */
 export function normalCondition(alternatives: readonly Alternative[], rules: TypeRules): Condition {
-  const byKey = new Map<string, Alternative>();
-  for (const alternative of exactTypesOnce(distinct(alternatives), rules)) {
-    byKey.set(alternativeKey(alternative, byMeaning), alternative);
-  }
-  if (byKey.size < 2) {
-    return keyedCondition([...byKey.values()]);
-  }
-  const implying = recordImplying(rules);
-  // An alternative finding variables binds them, which one absorbing it wouldn't: it stays.
-  const implies = (first: Alternative, second: Alternative) =>
-    !(binds(first) || binds(second)) && alternativeImplies(first, second, implying);
-  // Of two alternatives implying each other, the one first by key stays. One key per meaning holds
-  // but for traits: the record takes a trait to imply only itself (`recordImplying`), as every rule
-  // relating traits (Sendable implying Inert, a trait's variance, a generic witness) reads the
-  // checker, which may read the binder whose condition is being built.
-  const absorbed = ([key, alternative]: readonly [string, Alternative]) =>
-    [...byKey].some(
-      ([other, general]) =>
-        other !== key &&
-        implies(alternative, general) &&
-        (other < key || !implies(general, alternative)),
-    );
-  const kept = [...byKey].filter((entry) => !absorbed(entry));
-  return keyedCondition(kept.map(([, alternative]) => alternative));
-}
-
-/** Whether `alternative` finds variables, its own or those beside its exact type. */
-function binds(alternative: Alternative): boolean {
-  const asked = 'rest' in alternative ? besideExact(alternative) : [alternative];
-  return asked.some(({ variables }) => variables.length > 0);
+  return keyedCondition(exactTypesOnce(unimplied(distinct(alternatives), rules), rules));
 }
 
 /** `alternatives` distributed, each kept once by key, in the order written. */
-function distinct(alternatives: readonly Alternative[]): readonly Conjunction[] {
+function distinct(alternatives: readonly Alternative[]): ReadonlyMap<string, Conjunction> {
   const byKey = new Map<string, Conjunction>();
   for (const alternative of alternatives.flatMap(distributedConjunction)) {
     const key = alternativeKey(alternative, byMeaning);
@@ -74,7 +45,46 @@ function distinct(alternatives: readonly Alternative[]): readonly Conjunction[] 
       byKey.set(key, alternative);
     }
   }
-  return [...byKey.values()];
+  return byKey;
+}
+
+/** The alternatives of `byKey` none other implies from the record alone. */
+function unimplied(byKey: ReadonlyMap<string, Conjunction>, rules: TypeRules): Conjunction[] {
+  if (byKey.size < 2) {
+    return [...byKey.values()];
+  }
+  const implying = recordImplying(rules);
+  const implies = (first: Conjunction, second: Conjunction) =>
+    !(stays(first) || second.variables.length > 0) && alternativeImplies(first, second, implying);
+  // Of two alternatives implying each other, the one first by key stays. One key per meaning holds
+  // but for traits: the record takes a trait to imply only itself (`recordImplying`), as every rule
+  // relating traits (Sendable implying Inert, a trait's variance, a generic witness) reads the
+  // checker, which may read the binder whose condition is being built.
+  const absorbed = ([key, alternative]: readonly [string, Conjunction]) =>
+    [...byKey].some(
+      ([other, general]) =>
+        other !== key &&
+        implies(alternative, general) &&
+        (other < key || !implies(general, alternative)),
+    );
+  return [...byKey].filter((entry) => !absorbed(entry)).map(([, alternative]) => alternative);
+}
+
+/**
+ * Whether `alternative` stays though another implies it:
+ *
+ * - it finds variables, which the one absorbing it wouldn't bind;
+ * - it fixes the subject to a union, or to a type left open that may become one. Such a type meets
+ *   what stands beside it member by member, so it may meet this alternative with another of its
+ *   type, written apart or met by a substitution, where it meets neither alone:
+ *   `exactly Int | Label and Named or Named` joins `exactly Int | Label and Sized`.
+ */
+function stays({ exactly, variables }: Conjunction): boolean {
+  return (
+    variables.length > 0 ||
+    (exactly !== undefined &&
+      (openKeysIn(exactly).length > 0 || unaliased(exactly).kind === 'union'))
+  );
 }
 
 /**
@@ -193,17 +203,4 @@ export function leavesMemberOut(alternative: Alternative, rules: TypeRules): boo
 /** Whether the record says how `exactly` stands to relations: a type known, and no mistake. */
 function settles(exactly: Type): boolean {
   return exactly.kind !== 'error' && openKeysIn(exactly).length === 0;
-}
-
-/** A condition of `normal`, alternatives already in normal form. */
-export function keyedCondition(normal: readonly Alternative[]): Condition {
-  let key: string | undefined;
-  return {
-    alternatives: normal,
-    // Keyed once asked: most conditions are read, never compared.
-    get key() {
-      key ??= conditionKey({ alternatives: normal }, byMeaning);
-      return key;
-    },
-  };
 }

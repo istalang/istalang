@@ -44,10 +44,20 @@ export function sameConditionSpelled(first: Condition, second: Condition): boole
   return conditionKey(first, asSpelled) === conditionKey(second, asSpelled);
 }
 
-export function conditionKey(
-  { alternatives }: Pick<Condition, 'alternatives'>,
-  style: KeyStyle,
-): string {
+/** A condition of `normal`, alternatives already in normal form. */
+export function keyedCondition(normal: readonly Alternative[]): Condition {
+  let key: string | undefined;
+  return {
+    alternatives: normal,
+    // Keyed once asked: most conditions are read, never compared.
+    get key() {
+      key ??= conditionKey({ alternatives: normal }, byMeaning);
+      return key;
+    },
+  };
+}
+
+function conditionKey({ alternatives }: Pick<Condition, 'alternatives'>, style: KeyStyle): string {
   const keys = alternatives.map((each) => alternativeKey(each, style));
   return `(${(style.sorted ? keys.toSorted() : keys).join('|')})`;
 }

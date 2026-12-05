@@ -8,7 +8,6 @@
 
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { searchSite } from '../../../contexts/use-site.ts';
-import { normalCondition } from '../../conditions/condition/normal-condition.ts';
 import type { Implying } from '../../conditions/implication.ts';
 import type { Condition } from '../../type/conditions/conditions.ts';
 import type { Type } from '../../type/index.ts';
@@ -19,10 +18,7 @@ export function implyingThrough(
   rules: TypeRules,
   holds: (subject: Type, condition: Condition) => boolean,
 ): Implying {
-  return {
-    rules,
-    exactMeets: (exactly, needed) => holds(exactly, normalCondition([needed], rules)),
-  };
+  return { rules, exactMeets: holds };
 }
 
 /** Implication as the program's root goals judge it (`RootGoals.meets`). */
