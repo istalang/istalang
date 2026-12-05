@@ -48,10 +48,7 @@ export function fitsByParts(found: Type, expected: Type, relation: PartsRelation
     if (place.kind !== 'tuple' && place.kind !== 'anonymous' && place.kind !== 'nominal') {
       return false;
     }
-    const from =
-      place.kind === 'anonymous' && value.kind !== 'anonymous'
-        ? relation.anonymousStructOf(value)
-        : value;
+    const from = place.kind === 'anonymous' ? relation.anonymousStructOf(value) : value;
     return from !== undefined && pairsFit(pairedFitParts(from, place, relation), relation);
   });
 }

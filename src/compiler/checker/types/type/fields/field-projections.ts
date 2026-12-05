@@ -4,7 +4,13 @@
  * behind a shared handle; a stored-value walk reads the shared anonymous struct explicitly.
  */
 import type { Checker } from '../../../check.ts';
-import type { AnonymousStructType, FieldMember, NominalType, Type } from '../index.ts';
+import {
+  type AnonymousStructType,
+  anonymousStructType,
+  type FieldMember,
+  type NominalType,
+  type Type,
+} from '../index.ts';
 import type { NominalParts } from '../type-rules.ts';
 
 /** A checked field with its interpreted type, carrying its declaration through substitution. */
@@ -48,3 +54,15 @@ export type StructuralProjection = (
   found: Type,
   include?: (field: FieldMember) => boolean,
 ) => AnonymousStructType | undefined;
+
+/** `nominal` taking an anonymous struct too, which is its own projection, `include` filtering it. */
+export function structuralProjection(nominal: StructuralProjection): StructuralProjection {
+  return (found, include) => {
+    if (found.kind !== 'anonymous') {
+      return nominal(found, include);
+    }
+    return include === undefined
+      ? found
+      : anonymousStructType(found.origin, found.fields.filter(include));
+  };
+}

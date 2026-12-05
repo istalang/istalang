@@ -58,7 +58,7 @@ import { isKeyWithin, keyMembers } from '../../types/traits/fields/struct-keys.t
 import { traitsImply } from '../../types/traits/trait-implication.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
 import type { Condition } from '../../types/type/conditions/conditions.ts';
-import { nominalPartsOf } from '../../types/type/fields/field-projections.ts';
+import { nominalPartsOf, structuralProjection } from '../../types/type/fields/field-projections.ts';
 import { functionType } from '../../types/type/functions/function-types.ts';
 import { futuresOf } from '../../types/type/functions/futures.ts';
 import type { TraitBound, Type, VariedDeclaration } from '../../types/type/index.ts';
@@ -152,7 +152,9 @@ export function programTypeRules(
     ...numericRules(checker),
     ...typeRules,
     ...instantiationsIn(checker),
-    anonymousStructOf: (type, include) => layouts.nominalAsAnonymousStruct(type, include),
+    anonymousStructOf: structuralProjection((type, include) =>
+      layouts.nominalAsAnonymousStruct(type, include),
+    ),
     ...futures,
     packageOf: checker.inputs.packageOf,
   };

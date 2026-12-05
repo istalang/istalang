@@ -116,7 +116,7 @@ function ownConvertedInto(found: Type, expected: Type, rules: Matching): Convers
     return rules.entersAny(found, expected) ? { kind: 'any', to: expected } : undefined;
   }
   if (expected.kind === 'anonymous') {
-    const anonymousStruct = found.kind === 'anonymous' ? found : rules.anonymousStructOf(found);
+    const anonymousStruct = rules.anonymousStructOf(found);
     if (anonymousStruct !== undefined && rules.exact(expected, anonymousStruct)) {
       return { kind: 'anonymousStruct', to: expected };
     }

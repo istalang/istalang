@@ -71,7 +71,6 @@
       "src/compiler/checker/surface/declared/literal-forms.ts",
       // The type model lowering and tools read.
       "src/compiler/checker/types/type/alias-uses.ts",
-      "src/compiler/checker/types/type/fields/field-projections.ts",
       "src/compiler/checker/types/type/computed-types.ts",
       "src/compiler/checker/types/type/functions/function-types.ts",
       "src/compiler/checker/types/type/literals.ts",
