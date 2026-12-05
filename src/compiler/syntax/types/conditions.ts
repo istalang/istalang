@@ -106,26 +106,51 @@ export function bracesSiteOf(
   node: FieldsNode,
   relationOf: RelationOf = writtenRelation,
 ): BracesSite {
-  let held: SyntaxNode = node;
-  let inArgument = false;
-  for (let holder = parentOf(tree, held); holder !== undefined; holder = parentOf(tree, held)) {
-    if (holder.kind === 'ShapeDeclaration') {
+  const stop = climbPast(tree, node, passingKinds);
+  if (stop === undefined) {
+    return 'type';
+  }
+  const { site, held, passed } = stop;
+  switch (site.kind) {
+    case 'ShapeDeclaration':
       return 'condition';
-    }
     // `any` takes its operand as `extends` does (§8.3), its traits' arguments as types.
-    if (holder.kind === 'AnyType') {
-      return inArgument ? 'type' : 'condition';
-    }
-    inArgument ||= holder.kind === 'NamedType';
-    if (holder.kind === 'ConditionPart' && holder.operand === held) {
-      return partSiteOf(tree, holder, relationOf(holder));
-    }
-    if (!passingKinds.has(holder.kind)) {
+    case 'AnyType':
+      return passed.some((each) => each.kind === 'NamedType') ? 'type' : 'condition';
+    case 'ConditionPart':
+      return site.operand === held ? partSiteOf(tree, site, relationOf(site)) : 'type';
+    default:
       return 'type';
+  }
+}
+
+/** Where a climb up from a node stops: the first holder it doesn't pass, holding `held`. */
+interface ClimbStop {
+  readonly site: SyntaxNode;
+  readonly held: SyntaxNode;
+  /** The holders passed on the way, innermost first. */
+  readonly passed: readonly SyntaxNode[];
+}
+
+/**
+ * The first holder of `node` whose kind `passes` lacks, climbing through the ones it has: the one
+ * walk every site rule here asks, each judging only where it stops; undefined past the root.
+ */
+function climbPast(
+  tree: SyntaxTree,
+  node: SyntaxNode,
+  passes: ReadonlySet<SyntaxNode['kind']>,
+): ClimbStop | undefined {
+  const passed: SyntaxNode[] = [];
+  let held = node;
+  for (let holder = parentOf(tree, held); holder !== undefined; holder = parentOf(tree, held)) {
+    if (!passes.has(holder.kind)) {
+      return { site: holder, held, passed };
     }
+    passed.push(holder);
     held = holder;
   }
-  return 'type';
+  return undefined;
 }
 
 /** Type nodes a site's kind passes through to the braces they hold. */
@@ -204,17 +229,7 @@ export function inInferCondition(
  * each such entry gives one type, so its `or` and `and` are no union's or meet's.
  */
 export function inAnyShapeEntry(tree: SyntaxTree, condition: ConditionNode): boolean {
-  let held: SyntaxNode = condition;
-  for (let holder = parentOf(tree, held); holder !== undefined; holder = parentOf(tree, held)) {
-    if (holder.kind === 'AnyType') {
-      return true;
-    }
-    if (!conditionPassingKinds.has(holder.kind)) {
-      return false;
-    }
-    held = holder;
-  }
-  return false;
+  return climbPast(tree, condition, conditionPassingKinds)?.site.kind === 'AnyType';
 }
 
 /** The node holding the whole condition `node` stands in, past any groups around it. */
@@ -222,12 +237,11 @@ function conditionSiteOf(
   tree: SyntaxTree,
   node: ConditionPartNode | ConditionNode,
 ): SyntaxNode | undefined {
-  let holder = parentOf(tree, node);
-  while (holder?.kind === 'Condition' || holder?.kind === 'ConditionGroup') {
-    holder = parentOf(tree, holder);
-  }
-  return holder;
+  return climbPast(tree, node, groupingKinds)?.site;
 }
+
+/** What a part or a condition passes through to the whole condition holding it. */
+const groupingKinds = new Set<SyntaxNode['kind']>(['Condition', 'ConditionGroup']);
 
 /**
  * Every part `condition` holds, in the order written, alternatives and groups flattened; none for
@@ -256,11 +270,6 @@ export function bareOperandOf(condition: ConditionNode): TypeNode | undefined {
 /** The union `binder` ranges over, `in U`; undefined for a binder with none. */
 export function writtenMemberOf(binder: TypeBinder): TypeNode | undefined {
   return partsOf(binder.condition).find((part) => part.relation === 'in')?.operand;
-}
-
-/** Whether `part` is written after `extends`: its operand a bound, a trait or a shape. */
-export function isBoundPart(part: ConditionPartNode): boolean {
-  return part.relation === 'extends';
 }
 
 /**
@@ -307,25 +316,19 @@ function holdsPosition(tree: SyntaxTree, holder: SyntaxNode, node: SyntaxNode): 
  * shape's body, through types, braces and conditions only.
  */
 function standsInCondition(tree: SyntaxTree, node: SyntaxNode | undefined): boolean {
-  let held = node;
-  let holder = held && parentOf(tree, held);
-  while (held !== undefined && holder !== undefined) {
-    switch (holder.kind) {
-      case 'TypeBinder':
-        return holder.condition === held;
-      case 'TypeCase':
-        return holder.pattern === held;
-      case 'ShapeDeclaration':
-        return true;
-      default:
-        if (!conditionPassingKinds.has(holder.kind)) {
-          return false;
-        }
-    }
-    held = holder;
-    holder = parentOf(tree, held);
+  const stop = node && climbPast(tree, node, conditionPassingKinds);
+  if (stop === undefined) {
+    return false;
   }
-  return false;
+  const { site, held } = stop;
+  switch (site.kind) {
+    case 'TypeBinder':
+      return site.condition === held;
+    case 'TypeCase':
+      return site.pattern === held;
+    default:
+      return site.kind === 'ShapeDeclaration';
+  }
 }
 
 /** What a condition's operand passes through to a nested position: types, braces and conditions. */
