@@ -356,8 +356,8 @@ Each keyword asks one thing and takes a fixed kind of operand, known where it is
 - **For a trait, `T: C` and `T: any(C)` both stay.** `any(C)` meets `C` (§8.3), so both admit it.
   They differ in two ways: `within any(C)` steers inference (Rule 4), so `f(1, "a")` for
   `fn f<T: any(Stringable)>(a: T, b: T)` boxes both into an `any(Stringable)` where `T: Stringable`
-  reports that `Int` and `String` differ; and a static requirement is called only through `T: C`. A
-  body using neither gets a hint suggesting `T: C`. For a shape the two admit different types
+  reports that `Int` and `String` differ; and a static requirement is called only through `T: C`. Where
+  neither can matter, because `T` is the whole type of just one parameter and nothing else names it, a hint suggests `T: C`. For a shape the two admit different types
   (Rule 1): that is the point of two kinds.
 
 ```ista
