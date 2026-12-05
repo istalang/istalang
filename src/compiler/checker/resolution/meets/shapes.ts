@@ -24,7 +24,7 @@
 import { shapeOnSubject } from '../../types/conditions/condition/index.ts';
 import { rowEntries } from '../../types/conditions/entry-rows.ts';
 import { shapeGap } from '../../types/conditions/implication.ts';
-import { typesNamedBy } from '../../types/conditions/reading/guarantees.ts';
+import { entryConditionsOf, typesNamedBy } from '../../types/conditions/reading/guarantees.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { unaliased } from '../../types/parts/spellings.ts';
 import { implyingThrough } from '../../types/traits/conditions/implying.ts';
@@ -39,7 +39,7 @@ import type { Shortfall } from '../../types/type/conditions/shortfalls.ts';
 import type { FieldMember, Type } from '../../types/type/index.ts';
 import { literalType } from '../../types/type/literals.ts';
 import { askLaidOut, valueLayoutOf } from '../../types/type/value-guarantees.ts';
-import { type Judged, type Matching, mentionsVariable } from './matching.ts';
+import { type Judged, lacking, type Matching, mentionsVariable } from './matching.ts';
 
 /** How an entry's condition is judged on a field's type: `meets`' own judgment, recursing. */
 export type EntryJudge = (subject: Type, condition: Condition) => Judged;
@@ -94,7 +94,7 @@ export function shapeJudged(
         inEveryPart: false,
         entries: row.entries,
       })
-    : { kind: 'no', shortfall: noStruct };
+    : lacking(noStruct);
 }
 
 /** Whether a meet meets the shape, by the fields every instance of it fixes (the banner). */
@@ -106,14 +106,11 @@ function meetJudged(question: ShapeQuestion, meet: Type): Judged {
     (parts) => parts.some(Boolean),
   );
   if (!holdsStruct) {
-    return { kind: 'no', shortfall: noStruct };
+    return lacking(noStruct);
   }
   const { others } = question.shape;
   if (others !== undefined) {
-    return {
-      kind: 'no',
-      shortfall: { kind: 'othersUnknown', asked: others },
-    };
+    return lacking({ kind: 'othersUnknown', asked: others });
   }
   return fieldsJudged(question, {
     owner: meet,
@@ -127,14 +124,14 @@ function opaqueJudged(question: ShapeQuestion, target: Type): Judged {
   const { checker } = question.matching.asking;
   const given = knownShapeOf(checker, target);
   if (given === undefined) {
-    return { kind: 'no', shortfall: noStruct };
+    return lacking(noStruct);
   }
   const implying = implyingThrough(
     checker.typeRules,
     (exact, condition) => question.entry(exact, condition).kind === 'yes',
   );
   const shortfall = shapeGap(given, question.shape, implying);
-  return shortfall === undefined ? yesAnswer : { kind: 'no', shortfall };
+  return shortfall === undefined ? yesAnswer : lacking(shortfall);
 }
 
 /** Whether `fields` meet the shape's entries, a goal of its own unless it binds (the banner). */
@@ -143,11 +140,11 @@ function fieldsJudged(question: ShapeQuestion, fields: KnownFields): Judged {
     return entriesJudged(question, fields);
   }
   // Binding nothing, every entry is decided: a "not yet" lacks what it says.
-  const lacking = question.matching.asking.enter(fields.owner, question.shape, () => {
+  const lacks = question.matching.asking.enter(fields.owner, question.shape, () => {
     const judged = entriesJudged(question, fields);
     return judged.kind === 'yes' ? undefined : judged.shortfall;
   });
-  return lacking === undefined ? yesAnswer : { kind: 'no', shortfall: lacking };
+  return lacks === undefined ? yesAnswer : lacking(lacks);
 }
 
 /**
@@ -163,27 +160,22 @@ function entriesJudged(question: ShapeQuestion, fields: KnownFields): Judged {
   let open: Judged | undefined;
   for (const { name, evidence: value, condition } of rowEntries(question.shape, row)) {
     if (value === undefined) {
-      const shortfall: Shortfall = {
-        kind: 'noField',
-        field: name,
-        inEveryPart: fields.inEveryPart,
-      };
-      return { kind: 'no', shortfall };
+      return lacking({ kind: 'noField', field: name, inEveryPart: fields.inEveryPart });
     }
     const judged = question.entry(value, condition);
     if (judged.kind !== 'yes') {
-      const lacking = (lacks: Shortfall): Shortfall => ({
+      const inEntry = (lacks: Shortfall): Shortfall => ({
         kind: 'entry',
         field: name,
         type: value,
         lacks,
       });
       if (judged.kind === 'no') {
-        return { kind: 'no', shortfall: lacking(judged.shortfall) };
+        return lacking(inEntry(judged.shortfall));
       }
-      const shortfall = judged.shortfall && lacking(judged.shortfall);
+      const shortfall = judged.shortfall && inEntry(judged.shortfall);
       if (shortfall !== undefined && !conditionBinds(question.matching, condition)) {
-        return { kind: 'no', shortfall };
+        return lacking(shortfall);
       }
       open ??= { ...judged, shortfall };
     }
@@ -196,10 +188,7 @@ const noStruct: Shortfall = { kind: 'noStruct' };
 
 /** Whether an entry of `shape` binds one of the question's variables. */
 function bindsVariable(matching: Matching, shape: Shape): boolean {
-  return [
-    ...shape.entries.map(({ condition }) => condition),
-    ...(shape.others ? [shape.others] : []),
-  ].some((condition) => conditionBinds(matching, condition));
+  return entryConditionsOf(shape).some((condition) => conditionBinds(matching, condition));
 }
 
 /** Whether `condition` mentions one of the question's variables, binding it. */

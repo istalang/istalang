@@ -49,6 +49,7 @@ import { bindJoined, relatesConstraint, relatesWithin } from './inclusion.ts';
 import type { Asking } from './matching.ts';
 import {
   type Judged,
+  lacking,
   type Matching,
   matchingOf,
   mentionsVariable,
@@ -80,13 +81,8 @@ type Standing = 'asked' | 'entry';
 /** Whether `subject` meets `condition`, asked through `asking`, its variables bound (the banner). */
 export function meets(subject: Type, condition: Condition, asking: Asking): Met {
   const matching = matchingOf(condition, asking);
-  const judged = conditionJudged(matching, subject, condition, 'asked');
-  if (judged.kind === 'yes') {
-    return { ...judged, bound: matching.bound };
-  }
-  const members =
-    judged.kind === 'no' ? byMembers(matching, subject, condition, 'asked') : undefined;
-  return members === undefined ? judged : { ...members, bound: matching.bound };
+  const judged = memberwiseJudged(matching, subject, condition, 'asked');
+  return judged.kind === 'yes' ? { ...judged, bound: matching.bound } : judged;
 }
 
 /**
@@ -186,7 +182,7 @@ function conditionJudged(
   const shortfall: Shortfall =
     known.length === 1 && only !== undefined ? only.lacks : { kind: 'noAlternative', each: known };
   if (open === undefined) {
-    return { ...noAnswer, shortfall };
+    return lacking(shortfall);
   }
   // A variable bound to nothing leaves what the subject lacks unknown.
   return known.length === condition.alternatives.length ? { ...open, shortfall } : open;
@@ -227,7 +223,7 @@ function conjunctionJudged(
   const decided = (judged: Judged): Judged =>
     open && judged.kind === 'no' ? { ...pendingAnswer, shortfall: judged.shortfall } : judged;
   const holds = (holding: boolean, shortfall: Shortfall): Judged =>
-    decided(holding ? yesAnswer : { ...noAnswer, shortfall });
+    decided(holding ? yesAnswer : lacking(shortfall));
   const entry = (field: Type, entryCondition: Condition) =>
     memberwiseJudged(matching, field, entryCondition, 'entry');
   const relations = everyJudged([
@@ -289,7 +285,7 @@ function traitsJudged(
         found === 'endless'
           ? { kind: 'endless', type: subject, bound }
           : { kind: 'unmetTrait', bound };
-      return open ? { ...pendingAnswer, shortfall } : { ...noAnswer, shortfall };
+      return open ? { ...pendingAnswer, shortfall } : lacking(shortfall);
     }
     witnesses.push(found);
   }

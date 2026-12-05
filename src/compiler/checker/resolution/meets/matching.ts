@@ -17,6 +17,7 @@
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { GoalAsking } from '../../contexts/goals.ts';
 import { variablesOf } from '../../types/conditions/condition/index.ts';
+import { entryConditionsOf } from '../../types/conditions/reading/guarantees.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
 import { isKnown } from '../../types/parts/knowing.ts';
@@ -50,8 +51,16 @@ export interface Matching {
  */
 export type Judged =
   | YesAnswer
-  | (NoAnswer & { readonly shortfall: Shortfall })
+  | Lacking
   | (NotYet & { readonly shortfall?: Shortfall | undefined });
+
+/** A part's answer that the subject doesn't hold, with what it lacks. */
+type Lacking = NoAnswer & { readonly shortfall: Shortfall };
+
+/** The answer that the subject doesn't hold, lacking `shortfall`. */
+export function lacking(shortfall: Shortfall): Lacking {
+  return { ...noAnswer, shortfall };
+}
 
 /** What `attempt` gives, what it bound undone unless it holds: a failed try binds nothing. */
 export function tried<Outcome extends Answer>(matching: Matching, attempt: () => Outcome): Outcome {
@@ -131,12 +140,7 @@ function allVariablesOf(condition: Condition): readonly OpenKey[] {
     .flatMap(({ variable, condition: own }) => [variable, ...allVariablesOf(own)])
     .concat(
       condition.alternatives.flatMap(({ shape }) =>
-        shape === undefined
-          ? []
-          : [
-              ...shape.entries.map((entry) => entry.condition),
-              ...(shape.others ? [shape.others] : []),
-            ].flatMap(allVariablesOf),
+        shape === undefined ? [] : entryConditionsOf(shape).flatMap(allVariablesOf),
       ),
     );
 }

@@ -79,11 +79,9 @@ export function relatesWithin(
   if (collected.kind !== 'yes') {
     return collected;
   }
-  const settled = settledOf(bounds, matching);
-  if (settled === undefined) {
+  if (settledAndBound(matching, bounds) === undefined) {
     return noAnswer;
   }
-  bindSettled(matching, settled);
   return isWithin(subject, substitute(pattern, matching.bound, rules), rules)
     ? yesAnswer
     : noAnswer;
@@ -114,11 +112,10 @@ export function relatesConstraint(
   if (collected.kind !== 'yes') {
     return collected;
   }
-  const settled = settledOf(bounds, matching);
+  const settled = settledAndBound(matching, bounds);
   if (settled === undefined) {
     return noAnswer;
   }
-  bindSettled(matching, settled);
   return everyAnswer(pairs, ({ first, second, variance }) =>
     holdsAt(composed('given', variance), substitute(first, settled, rules), second, rules)
       ? yesAnswer
@@ -208,23 +205,25 @@ export function bindJoined(
   for (const [variable, type] of members.flatMap((each) => [...each])) {
     bound(found, variable, 'given', type);
   }
-  const settled = settledOf(found, matching);
-  if (settled !== undefined) {
-    bindSettled(matching, settled);
-  }
-  return settled !== undefined;
+  return settledAndBound(matching, found) !== undefined;
 }
 
 /**
- * Binds each variable to what it settled on, but one a union pattern bound already
- * (`relatesExactly`), which the check after it then holds to.
+ * What each variable settles on, `settledOf`, each bound to it but one a union pattern bound
+ * already (`relatesExactly`), which the check after it then holds to; undefined, binding nothing,
+ * where one settles on nothing.
  */
-function bindSettled(matching: Matching, settled: ReadonlyMap<OpenKey, Type>): void {
-  for (const [variable, type] of settled) {
+function settledAndBound(
+  matching: Matching,
+  bounds: ReadonlyMap<OpenKey, Bounds>,
+): ReadonlyMap<OpenKey, Type> | undefined {
+  const settled = settledOf(bounds, matching);
+  for (const [variable, type] of settled ?? []) {
     if (!matching.bound.has(variable)) {
       matching.bound.set(variable, type);
     }
   }
+  return settled;
 }
 
 /** What each variable settles on (the banner); undefined where one settles on nothing. */
@@ -255,7 +254,8 @@ function settledType({ lower, upper, exact }: Bounds, matching: Matching): Type 
     return others.every((other) => sameNormalForm(other, first)) ? first : undefined;
   }
   if (lower.length > 0) {
-    // `Never` joins anything, so bounds all `Never` settle on it.
+    // `Never` joins anything, so bounds all `Never` settle on it. Not `joinOf`'s rule: it joins
+    // the values producers give, and its other callers read producers giving none as no join.
     return lower.every((type) => isPrimitive(type, 'Never'))
       ? lower[0]
       : joinOf(

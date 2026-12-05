@@ -8,7 +8,6 @@
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { RequiredAssociatedType } from '../../../../syntax/declarations/associated-types.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import { substituteCondition } from '../../../types/conditions/condition/index.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import { constraintSubstitution } from '../../../types/traits/constraints/index.ts';
 import { requirementsOf } from '../../../types/traits/trait-record.ts';
@@ -16,6 +15,7 @@ import type { TraitLack } from '../../../types/type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { meets } from '../../meets/index.ts';
 import type { Asking } from '../../meets/matching.ts';
+import { parameterBounds } from '../parameter-bounds.ts';
 
 /**
  * The first associated type `constraint`'s trait requires that `type` lacks, or whose bound it
@@ -62,11 +62,7 @@ function boundShortfall(
   },
   asking: Asking,
 ): TraitLack | undefined {
-  const condition = substituteCondition(
-    checker.conditionOf(requirement.binder),
-    substitution,
-    checker.typeRules,
-  );
+  const { condition } = parameterBounds(checker, requirement.binder, substitution);
   const met = meets(associated, condition, asking);
   if (met.kind === 'yes') {
     return;
