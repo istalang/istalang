@@ -14,7 +14,7 @@ import { diagnosedAt } from '../src/compiler/compile.test-kit.ts';
 import { formattingOf } from '../src/compiler/compile.ts';
 import { programModule } from '../src/compiler/program/modules.ts';
 import { idOf } from '../src/compiler/program/program.test-kit.ts';
-import { formatModule } from '../src/formatter/format.ts';
+import { formatCheckedModule } from '../src/formatter/format.ts';
 import { isError } from '../src/foundation/diagnostics/diagnostic.ts';
 import { lineEndAt } from '../src/foundation/text/line-map.ts';
 import { slowTestTimeout } from './timeouts.ts';
@@ -164,7 +164,7 @@ function refusalsOf(text: string): ReadonlySet<string> {
 function formatted(text: string): string | undefined {
   const program = stdProgramOf({ 'main.ista': text });
   const id = idOf('main.ista');
-  return formatModule(programModule(program, id).tree, formattingOf(program, id));
+  return formatCheckedModule(programModule(program, id).tree, () => formattingOf(program, id));
 }
 
 describe('ista fmt rewriting a condition', () => {

@@ -6,7 +6,7 @@
  * an earlier one's.
  */
 
-import type { BracesSite } from '../../../syntax/types/conditions.ts';
+import type { Site } from '../../../syntax/types/conditions.ts';
 import type { RecursiveType } from '../type/computed-types.ts';
 import type { NominalEntity } from '../type/index.ts';
 import type { SharedNameReading } from './shared-names.ts';
@@ -17,7 +17,7 @@ export interface Printing {
    * `struct`, as a source's sites set it: a bare operand's and a trait argument's a condition, a
    * keyword's a type.
    */
-  readonly site: BracesSite;
+  readonly site: Site;
   /** How the types one message spells together read apart (`typeTextsTogether`). */
   readonly spelling: Spelling | undefined;
   /** The unlabelled recursive types printing as their bodies, each `…` where reached again. */

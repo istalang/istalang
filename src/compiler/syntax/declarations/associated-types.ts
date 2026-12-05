@@ -5,19 +5,10 @@
 
 import type { Annotatable } from '../items.ts';
 import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
-import type { FieldDeclaration } from '../types/structs.ts';
 import type { TypeBinder } from './binders.ts';
 import type { DeclaredField } from './fields.ts';
-import type { FunctionDeclaration } from './functions.ts';
 import type { DeclaredStruct, ExternStructDeclaration } from './structs.ts';
-import type {
-  AliasBody,
-  EnumDeclaration,
-  ShapeDeclaration,
-  TraitDeclaration,
-  TypeAliasDeclaration,
-  Variant,
-} from './type-declarations.ts';
+import type { AliasBody, EnumDeclaration, Variant } from './type-declarations.ts';
 
 /**
  * `type Data = T` in a struct's or an enum's body (§5.2): an alias its type's own type arguments
@@ -37,25 +28,6 @@ export interface AssociatedType extends NodeOf<'AssociatedType'>, Annotatable {
  */
 export interface RequiredAssociatedType extends NodeOf<'RequiredAssociatedType'>, Annotatable {
   readonly binder: TypeBinder;
-}
-
-/** What declares a type or a trait's member by name. */
-type NameDeclaring =
-  | AssociatedType
-  | RequiredAssociatedType
-  | DeclaredStruct
-  | ExternStructDeclaration
-  | EnumDeclaration
-  | TraitDeclaration
-  | ShapeDeclaration
-  | TypeAliasDeclaration
-  | TypeBinder
-  | FunctionDeclaration
-  | FieldDeclaration;
-
-/** The name `node` declares: an associated type requirement's is its binder's. */
-export function nameDeclaredBy(node: NameDeclaring): Identifier {
-  return node.kind === 'RequiredAssociatedType' ? node.binder.name : node.name;
 }
 
 /** A declaration whose body may declare associated types (§5.2, §17.2). */

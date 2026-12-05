@@ -27,10 +27,10 @@ import { knownOf } from '../types/traits/conditions/known.ts';
 import { conditionSpelling } from '../types/traits/constraints/spelling.ts';
 import type { Type } from '../types/type/index.ts';
 import { denotationsOf } from './denotations/index.ts';
-import { fieldsReadByName } from './fields-read-by-name.ts';
 import { itemHolding } from './holders.ts';
 import { keyDenotationsOf } from './key-denotations.ts';
 import { accessibleMembers } from './members.ts';
+import { namesReadByName } from './names-read-by-name.ts';
 
 export class Lookup implements LookupQueries {
   readonly #checker: CheckerContext;
@@ -105,8 +105,8 @@ export class Lookup implements LookupQueries {
     );
   }
 
-  fieldsReadByName(module: ModuleId): ReadonlySet<string> {
-    return fieldsReadByName(this.#checker, module, (node) => this.typeOfNode(module, node));
+  namesReadByName(module: ModuleId): ReadonlySet<string> {
+    return namesReadByName(this.#checker, module, (node) => this.typeOfNode(module, node));
   }
 
   holdsShared(type: Type): boolean {

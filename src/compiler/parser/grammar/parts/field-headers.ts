@@ -16,7 +16,7 @@ import type { Identifier } from '../../../syntax/tree/node.ts';
 import { partsOf } from '../../../syntax/types/conditions.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import type { Parser } from '../../parser.ts';
-import { type BinderSite, parseTypeBinder } from './types/conditions.ts';
+import { keySite, parseTypeBinder } from './types/conditions.ts';
 
 /**
  * What follows a loop's `in`, at it; a missing `in` is looked past, so it is reported as one,
@@ -121,7 +121,7 @@ function parseKeysHeader(parser: Parser, targets: readonly Pattern[]): TypeBinde
     span: { ...at, to: at.from },
     text: '',
   };
-  const key = parseTypeBinder(parser, loopKey, name);
+  const key = parseTypeBinder(parser, keySite, name);
   const [keys] = partsOf(key.condition);
   if (keys !== undefined && keys.operand.kind !== 'KeyofType') {
     parser.report(parserDiagnostics.typeLoopKeys(parser.textSpanOf(keys.operand.span)));
@@ -129,12 +129,6 @@ function parseKeysHeader(parser: Parser, targets: readonly Pattern[]): TypeBinde
   refuseCondition(parser);
   return key;
 }
-
-/** A loop's key over a type's keys: a member type binder of `keyof(S)` (§8.1). */
-const loopKey: BinderSite = {
-  kind: 'key',
-  named: "the loop's key",
-};
 
 /** The one name `target` is, written plainly; undefined for any other target. */
 function plainName(target: Pattern): Identifier | undefined {

@@ -230,7 +230,7 @@ export function anyFieldEntry(
       type,
     };
     const meeting = checker.traitObjects.memberFieldMeeting(through, type, getter);
-    code.return(readMetField(code, { value: member, name, result }, meeting, code.span));
+    code.return(readMetField(code, { value: member, result }, meeting, code.span));
   });
   const entryName = `${tableKey(checker, on)}.${name}`;
   return code.entry(tables.headerAt(entryName, site.module, span));

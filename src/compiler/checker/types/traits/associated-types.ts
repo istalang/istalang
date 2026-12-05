@@ -13,7 +13,7 @@ import type {
   AssociatedType,
   RequiredAssociatedType,
 } from '../../../syntax/declarations/associated-types.ts';
-import { nameDeclaredBy } from '../../../syntax/declarations/associated-types.ts';
+import { nameDeclaredBy } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { unionStoodFor } from '../conditions/reading/open-bounds.ts';
 import { typeKeys } from '../identity/type-keys.ts';

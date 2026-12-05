@@ -20,7 +20,7 @@ import type { Part, ValueId } from '../../../checker/surface/flow/flow-ir.ts';
 import type { PartStep } from '../../../checker/surface/patterns/checked-steps.ts';
 import { traitAsAny } from '../../../checker/types/parts/substitution.ts';
 import { unfolded } from '../../../checker/types/type/computed-types.ts';
-import type { FieldMember, Type, UnionType } from '../../../checker/types/type/index.ts';
+import type { FieldMember, Type } from '../../../checker/types/type/index.ts';
 import { isPrimitive } from '../../../checker/types/type/primitives.ts';
 import { tupleElements } from '../../../checker/types/type/tuples.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
@@ -30,7 +30,7 @@ import type { CodeContext, TypedValue } from '../../context.ts';
 import { fittedIn } from '../../functions/fits/index.ts';
 import { constantValue } from '../../tables/constants.ts';
 import { readHeld } from '../../values/members/held-steps.ts';
-import { eachMember, outOfUnion } from '../../values/members/index.ts';
+import { eachMember, eachMemberOrSelf, outOfUnion } from '../../values/members/index.ts';
 import { insideOptional } from '../../values/optionals.ts';
 import { readMetField } from '../../values/required-fields.ts';
 import { rebuiltAs } from '../../values/struct-values.ts';
@@ -60,7 +60,7 @@ export function partRead(
       if (value.type.kind !== 'any') {
         const meeting = context.checker.traitObjects.fieldMeeting(value.type, part.required);
         const result = writer.typeOf(into);
-        return readMetField(context, { value, name: getter.name, result }, meeting, span);
+        return readMetField(context, { value, result }, meeting, span);
       }
       const callee = context.tables.index({
         kind: 'anyField',
@@ -113,14 +113,21 @@ function stepRead(
   }
   switch (step.kind) {
     case 'field': {
+      // A union's members each name the field (proposal 22 decision 35): read from the one it is.
       const of = unfolded(concreteType(context, step.of));
-      const { register } = value;
-      if (of.kind === 'union') {
-        const union = { register, type: of };
-        return membersFieldRead(writer, { value: union, name: step.name, result }, span);
+      const read = (struct: TypedValue) =>
+        readAs(context, structFieldRead(writer, struct, step.name, span), result, span);
+      if (of.kind !== 'union') {
+        return read({ register: value.register, type: of });
       }
-      const field = structFieldRead(writer, { register, type: of }, step.name, span);
-      return readAs(context, field, result, span);
+      const into =
+        result ?? unreachable(`A read of '${step.name}' through a union records its type.`);
+      return eachMember(
+        context,
+        { register: value.register, type: of },
+        { result: into, span },
+        read,
+      );
     }
     case 'variantField': {
       const enumType = unfolded(value.type);
@@ -223,21 +230,13 @@ function readBehind(
   result: Type,
   span: AnchoredSpan,
 ): Register {
-  const laidOut = unfolded(handle.type);
-  const fittedBehind = (one: TypedValue) => {
+  const laidOut = { register: handle.register, type: unfolded(handle.type) };
+  return eachMemberOrSelf(context, laidOut, { result, span }, (one) => {
     const behind =
       context.tables.declared.sharedValueOf(one.type) ?? unreachable('A shared struct.');
     const value = { register: loadBehind(context, one.register, behind, span), type: behind };
     return fittedIn(context, value, result, span);
-  };
-  return laidOut.kind === 'union'
-    ? eachMember(
-        context,
-        { register: handle.register, type: laidOut },
-        { result, span },
-        fittedBehind,
-      )
-    : fittedBehind(handle);
+  });
 }
 
 /** The value in the cell of the handle `register` holds, borrowed as a value of `type`. */
@@ -274,30 +273,6 @@ function structFieldRead(
     span,
   );
   return { register, type };
-}
-
-/**
- * The field `name` every member of the union `value` holds names (proposal 22 decision 35), read
- * from the member it is, as a value of `result`.
- */
-function membersFieldRead(
-  writer: FlowWriter,
-  {
-    value,
-    name,
-    result,
-  }: {
-    readonly value: TypedValue<UnionType>;
-    readonly name: string;
-    readonly result: Type | undefined;
-  },
-  span: AnchoredSpan,
-): Register {
-  const { context } = writer;
-  const into = result ?? unreachable(`A read of '${name}' through a union records its type.`);
-  return eachMember(context, value, { result: into, span }, (struct) =>
-    fittedIn(context, structFieldRead(writer, struct, name, span), into, span),
-  );
 }
 
 /** The field `name` of the struct `type`, at its position in the layout the instantiation made. */

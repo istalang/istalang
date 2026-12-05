@@ -35,7 +35,7 @@ import { parseBody } from '../../layout/bodies.ts';
 import { type ItemRules, parseItemEntries } from '../../layout/index.ts';
 import { parseEnclosed } from '../../layout/lists.ts';
 import { nested } from '../../nesting.ts';
-import { type BinderSite, parseCondition, parseTypeBinder } from './conditions.ts';
+import { keySite, parseCondition, parseTypeBinder } from './conditions.ts';
 
 /**
  * What `parseBraced` parses after an optional `struct`, which must be followed by `{`: a missing
@@ -91,16 +91,10 @@ function variantFieldType(parser: Parser): TypeNode {
   return parser.type();
 }
 
-/** `F in U` inside a mapped entry's brackets: a member type binder of `U` (§8.1). */
-const mappedKey: BinderSite = {
-  kind: 'key',
-  named: 'a type parameter',
-};
-
 /** `[F in U]: T`, at the `[`: a mapped entry of an anonymous struct type (§5.2). */
 function parseMappedField(parser: Parser): MappedField {
   const { start } = parser.cursor.token.span;
-  const parameter = parseEnclosed(parser, '[', () => parseTypeBinder(parser, mappedKey)).value;
+  const parameter = parseEnclosed(parser, '[', () => parseTypeBinder(parser, keySite)).value;
   parser.expect(':');
   const type = parser.type();
   return { kind: 'MappedField', span: parser.spanFrom(start), parameter, type };
@@ -155,9 +149,7 @@ function parseEntryCondition(parser: Parser, start: number): ConditionNode {
   if (parser.cursor.at('=') || parser.expect(':') === undefined) {
     return parseCondition(parser, (each) => each.placeholder());
   }
-  return parseCondition(parser, (each) =>
-    each.cursor.at('lineBreak') ? parseFieldBlock(each, start) : each.type(),
-  );
+  return parseCondition(parser, (each) => structFieldType(each, start));
 }
 
 /** Fields nest through their indented blocks, so each descends a level (nesting.ts). */

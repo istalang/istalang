@@ -15,19 +15,14 @@
  * - The removed `is` (`T is C`, `S in U is C`, `infer V is C`, an entry's `name is C`) is reported
  *   where a part starts or joins one, and what follows read as a bare part, so one mistake costs one
  *   diagnostic and the tree holds what the new spelling would.
- * - `any(…)` reads its traits here too (`parseJoined`): a meet's parts, each kept as written, so the
- *   formatter prints them back; a union of them is reported once, suggesting a union of `any`s.
  * - A mapped or a loop key takes `in U` alone (Rule 2: no condition beyond its `in`).
  * - A variance word is a keyword only before a parameter's name or `...`, so a parameter may still
  *   be named `gives`. Where one may stand is the checker's to judge; two are reported here, as they
  *   contradict each other whatever the declaration.
  */
 
-import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
-import type { Span } from '../../../../../foundation/text/span.ts';
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import { spreadOpener } from '../../../../syntax/expressions/collections.ts';
-import type { ContextualWord } from '../../../../syntax/tokens/words/keywords.ts';
 import {
   conditionRelations,
   type VarianceMarker,
@@ -50,14 +45,6 @@ import { parseDelimited } from '../../layout/lists.ts';
 
 /** How a bare part's operand is read at its site: a type, unless the site says otherwise. */
 export type BareOperand = (parser: Parser) => TypeNode;
-
-/** The report of a union of operands at `span`, its members as written. */
-export type UnionReport = (span: Span, members: readonly string[]) => Diagnostic;
-
-/** The contextual words starting a keyword part, each its relation; `in` is a keyword's token. */
-const relationWords = conditionRelations.filter(
-  (word): word is Exclude<ConditionRelation, 'in'> => word !== 'in',
-) satisfies readonly ContextualWord[];
 
 /**
  * The condition starting here, its bare operands read by `bareOperand`: alternatives joined by
@@ -158,10 +145,10 @@ function eatRemovedIs(parser: Parser): boolean {
 
 /** The keyword part's relation starting here; undefined where none does. */
 function relationAt(parser: Parser): ConditionRelation | undefined {
-  if (parser.cursor.at('in')) {
-    return 'in';
-  }
-  return relationWords.find((word) => parser.atWord(word));
+  // `in` is a keyword's token; the other relations are contextual words.
+  return conditionRelations.find((word) =>
+    word === 'in' ? parser.cursor.at('in') : parser.atWord(word),
+  );
 }
 
 /** Whether a keyword part in a new spelling starts here: a relation's word. */
@@ -183,35 +170,6 @@ function parseMemberPart(parser: Parser): ConditionPartNode {
 }
 
 /**
- * Operands joined by `&`, at least one; a union of them is reported by `unionOf` once, and a
- * placeholder stands for it.
- */
-export function parseJoined(parser: Parser, unionOf: UnionReport): TypeNode[] {
-  const { start } = parser.cursor.token.span;
-  const operands = parseMeet(parser);
-  if (!(continues(parser) && parser.cursor.at('|'))) {
-    return operands;
-  }
-  const members = [parser.textOf({ span: parser.textSpanFrom(start) })];
-  while (eatContinuing(parser, '|') !== undefined) {
-    const member = parser.cursor.token.span.start;
-    parseMeet(parser);
-    members.push(parser.textOf({ span: parser.textSpanFrom(member) }));
-  }
-  parser.report(unionOf(parser.textSpanFrom(start), members));
-  return [parser.placeholder()];
-}
-
-/** Operands `&` joins, each as written, below the meet's level. */
-function parseMeet(parser: Parser): TypeNode[] {
-  const operands = [parser.type('difference')];
-  while (eatContinuing(parser, '&') !== undefined) {
-    operands.push(parser.type('difference'));
-  }
-  return operands;
-}
-
-/**
  * What a site lets its binders write beside a name: a type parameter a variance, `...`, a condition
  * and a default; a key `in U` alone; any other a condition. `named` says what a missing name is.
  */
@@ -219,6 +177,9 @@ export interface BinderSite {
   readonly kind: 'parameter' | 'key' | 'plain';
   readonly named: string;
 }
+
+/** A key's binder, `F in U`: a member type binder of `U` (§8.1), a mapped entry's or a loop's. */
+export const keySite: BinderSite = { kind: 'key', named: 'a type parameter' };
 
 /**
  * A type binder at its start, or after `written`, its name already read as its site's head (an

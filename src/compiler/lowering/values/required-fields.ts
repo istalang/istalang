@@ -21,15 +21,14 @@ import { emitWitnessCallInto } from '../calls/fitted-calls.ts';
 import type { CodeContext, TypedValue } from '../context.ts';
 import { fittedResult } from '../functions/fits/index.ts';
 
-/** What a field read takes: the value read, the field's name, and the type the read gives. */
+/** What a field read takes: the value read, and the type the read gives. */
 interface FieldReadOf {
   readonly value: TypedValue;
-  readonly name: string;
   readonly result: Type;
 }
 
 /**
- * The field `name` read on `value`, a value of a member meeting its trait as `meeting` says (§8.2):
+ * The field `meeting` reads on `value`, a value of a member meeting its trait as it says (§8.2):
  * as the member holds it, then converted into what the read gives where they differ: the trait's
  * field type, or the meet of several traits' requiring it, which a witness meets as a function's
  * result fits another's (proposal 22, Rule 1).
@@ -49,13 +48,18 @@ export function readMetField(
       { passedAs: [read.value.type], wanted: read.result },
     );
   }
-  return fittedResult(context, storedField(context, read, met.field, span), read.result, span);
+  return fittedResult(
+    context,
+    storedField(context, read.value, met.field, span),
+    read.result,
+    span,
+  );
 }
 
 /** The field `field` stored in `value`, typed as it is held. */
 function storedField(
   context: CodeContext,
-  { value, name }: FieldReadOf,
+  value: TypedValue,
   field: string,
   span: AnchoredSpan,
 ): TypedValue {
@@ -65,7 +69,7 @@ function storedField(
   }
   const stored = structFieldOf(context.checker, type, field);
   if (stored?.read.kind !== 'position') {
-    return unreachable(`A type meeting a trait by its field '${name}' stores none of the name.`);
+    return unreachable(`A type meeting a trait by its field '${field}' stores none of the name.`);
   }
   const reference = context.tables.types.reference(stored.member.type);
   return {

@@ -18,7 +18,7 @@
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
 import type { TypeBinder } from '../../syntax/declarations/binders.ts';
 import type { Field } from '../../syntax/declarations/fields.ts';
-import type { AliasBody } from '../../syntax/declarations/type-declarations.ts';
+import type { AliasBody, TraitMember } from '../../syntax/declarations/type-declarations.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier, Invalid } from '../../syntax/tree/node.ts';
 import { fieldChildrenOf } from '../../syntax/tree/traversal.ts';
@@ -33,7 +33,6 @@ import type { TypeNode } from '../../syntax/types/index.ts';
 import { readsAsUnnamed } from '../../syntax/types/nested-positions.ts';
 import type { MappedField } from '../../syntax/types/structs.ts';
 import type { TypeCase } from '../../syntax/types/type-matches.ts';
-import { typeEntity } from '../entities/types.ts';
 import type { LocalBinder } from '../module/local-binder.ts';
 import { Scope } from '../module/scope.ts';
 import { bindAlternatives } from './alternatives.ts';
@@ -126,8 +125,7 @@ function declareInfers(binder: LocalBinder, node: SyntaxNode, into: Scope): void
     return;
   }
   if (node.kind === 'InferType') {
-    const entity = typeEntity(binder.module, node.parameter);
-    binder.declare(into, node.parameter.name, entity, { convention: 'type' });
+    binder.declareType(into, node.parameter);
   }
   for (const child of fieldChildrenOf(node)) {
     declareInfers(binder, child, into);
@@ -152,15 +150,17 @@ function bindMappedField(binder: LocalBinder, node: MappedField, scope: Scope): 
   const { parameter } = node;
   bindTypeBinder(binder, parameter, scope);
   const inner = Scope.nested(scope);
-  binder.declare(inner, parameter.name, typeEntity(binder.module, parameter), {
-    convention: 'type',
-  });
+  binder.declareType(inner, parameter);
   binder.enter(node, inner);
   bindType(binder, node.type, inner);
 }
 
 /** Every operand of `condition`, bound in `scope`. */
-function bindCondition(binder: LocalBinder, condition: ConditionNode, scope: Scope): void {
+function bindCondition(
+  binder: LocalBinder,
+  condition: ConditionNode | undefined,
+  scope: Scope,
+): void {
   bindParts(binder, partsOf(condition), scope);
 }
 
@@ -172,8 +172,10 @@ function bindParts(binder: LocalBinder, parts: readonly ConditionPartNode[], sco
 
 /** `node`'s condition and default, bound in `scope` at once. */
 export function bindTypeBinder(binder: LocalBinder, node: TypeBinder, scope: Scope): void {
-  bindBinderAhead(binder, node, scope);
-  bindBinderBehind(binder, node, scope);
+  bindCondition(binder, node.condition, scope);
+  if (node.defaultType !== undefined) {
+    bindType(binder, node.defaultType, scope);
+  }
 }
 
 /**
@@ -214,18 +216,23 @@ export function bindFields(
  * Checks the names of the fields among a list's `members`, which live in their own namespace: a
  * declared field's, and a braces entry's (a shape's `[_]` names none).
  */
-export function checkFieldNames(
-  binder: LocalBinder,
-  members: readonly { readonly kind: string }[],
-): void {
+export function checkFieldNames(binder: LocalBinder, members: readonly FieldListed[]): void {
   binder.checkMemberNames(members.flatMap(fieldNamesOf), 'value');
 }
 
-function fieldNamesOf(member: { readonly kind: string }): readonly Identifier[] {
-  if (isField(member)) {
-    return [member.name];
+/** What a field list holds: a declaration's fields, a trait's members, or braces' entries. */
+type FieldListed = Field | TraitMember | FieldEntry | MappedField | Invalid;
+
+function fieldNamesOf(member: FieldListed): readonly Identifier[] {
+  switch (member.kind) {
+    case 'FieldDeclaration':
+    case 'DeclaredField':
+      return [member.name];
+    case 'FieldEntry':
+      return member.field.kind === 'Identifier' ? [member.field] : [];
+    default:
+      return [];
   }
-  return isFieldEntry(member) && member.field.kind === 'Identifier' ? [member.field] : [];
 }
 
 /** Binds the type `field` is written with, if any. */
@@ -233,12 +240,4 @@ export function bindFieldType(binder: LocalBinder, field: Field, scope: Scope): 
   if (field.type !== undefined) {
     bindType(binder, field.type, scope);
   }
-}
-
-function isField(member: { readonly kind: string }): member is Field {
-  return member.kind === 'FieldDeclaration' || member.kind === 'DeclaredField';
-}
-
-function isFieldEntry(member: { readonly kind: string }): member is FieldEntry {
-  return member.kind === 'FieldEntry';
 }

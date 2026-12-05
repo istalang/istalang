@@ -1,6 +1,6 @@
 /**
  * Types and conditions (spec §4.1, §5.1, §8.1; proposal 22). Braces print `struct` only where
- * their site doesn't already make them what they are (`bracesSiteOf`): never where a type stands,
+ * their site doesn't already make them what they are (`siteOf`): never where a type stands,
  * since there `struct` before `{` changes nothing (§5.2) and the indented field block under a field
  * is sugar for the same type; where a condition stands, before a struct type, the site read with
  * each part's printed relation. A condition prints in canonical form as checking tells it
@@ -26,12 +26,12 @@ import { modifiersText } from '../compiler/syntax/tokens/words/modifiers.ts';
 import type { AnyType } from '../compiler/syntax/types/any-types.ts';
 import { canonicalRelationOf } from '../compiler/syntax/types/canonical-conditions.ts';
 import {
-  bracesSiteOf,
   type ConditionNode,
   type ConditionPartNode,
   type ConditionRelation,
   type ConditionTerm,
   fieldsKindOf,
+  siteOf,
 } from '../compiler/syntax/types/conditions.ts';
 import type { TypeNode, TypePart } from '../compiler/syntax/types/index.ts';
 import { bindsLooser, type TypeLevel, typeLevelOf } from '../compiler/syntax/types/readings.ts';
@@ -74,7 +74,7 @@ export const typePrinters: Printers<TypeKind> = {
   AnyType: (printer, node) => anyDoc(printer, node),
   Fields: (printer, node) => {
     const entries = fieldList(printer, node, node.entries);
-    const printedSite = bracesSiteOf(printer.tree, node, (part) => printedRelation(printer, part));
+    const printedSite = siteOf(printer.tree, node, (part) => printedRelation(printer, part));
     return fieldsKindOf(printer.tree, node) === 'structType' && printedSite === 'condition'
       ? ['struct ', entries]
       : entries;
@@ -185,7 +185,6 @@ function readsOn(printer: Printer, node: TypeNode): boolean {
     : node.kind === 'AnyType' && takenOperandsOf(printer, node) === undefined;
 }
 
-/** The word each relation is written with. */
 /** The relation `part` prints with: its canonical one, where the facts tell it (the banner). */
 export function printedRelation(
   printer: Printer,
@@ -203,19 +202,12 @@ function conditionDoc(printer: Printer, node: ConditionNode): builders.Doc {
   return join(
     bare ? ' | ' : ' or ',
     node.alternatives.map((terms) => {
-      const [only, ...others] = terms;
-      if (!bare) {
-        return join(
-          ' and ',
-          terms.map((term) => printer.print(term)),
-        );
-      }
-      return only !== undefined && others.length === 0
-        ? termDoc(printer, only, 'union')
-        : join(
-            ' & ',
-            terms.map((term) => termDoc(printer, term, 'meet')),
-          );
+      // A lone term stands in the union; several, in a meet that binds tighter.
+      const level = terms.length === 1 ? 'union' : 'meet';
+      const printed = terms.map((term) =>
+        bare ? termDoc(printer, term, level) : printer.print(term),
+      );
+      return join(bare ? ' & ' : ' and ', printed);
     }),
   );
 }

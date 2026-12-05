@@ -16,12 +16,10 @@
 import type { TypeEntity } from '../../../compiler/binder/entities/types.ts';
 import type { Checker } from '../../../compiler/checker/check.ts';
 import { programModule } from '../../../compiler/program/modules.ts';
-import {
-  membersAsWritten,
-  nameDeclaredBy,
-} from '../../../compiler/syntax/declarations/associated-types.ts';
+import { membersAsWritten } from '../../../compiler/syntax/declarations/associated-types.ts';
 import { typeParametersOf } from '../../../compiler/syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../compiler/syntax/declarations/functions.ts';
+import { nameDeclaredBy } from '../../../compiler/syntax/declarations/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { extentIn } from '../../../compiler/syntax/tree/traversal.ts';
 import { formatTextWithin } from '../../../formatter/format.ts';
@@ -81,13 +79,15 @@ function membersOf(
     case 'SharedStructDeclaration':
     case 'ExternStructDeclaration':
     case 'EnumDeclaration':
-      return membersAsWritten(declaration).flatMap((member) =>
+    case 'ShapeDeclaration': {
+      const members =
+        declaration.kind === 'ShapeDeclaration'
+          ? declaration.fields.entries
+          : membersAsWritten(declaration);
+      return members.flatMap((member) =>
         member.kind === 'Invalid' ? [] : [writtenText(tree, member)],
       );
-    case 'ShapeDeclaration':
-      return declaration.fields.entries.flatMap((entry) =>
-        entry.kind === 'Invalid' ? [] : [writtenText(tree, entry)],
-      );
+    }
     case 'TraitDeclaration':
       return declaration.members.flatMap((member) => {
         if (member.kind === 'Invalid') {

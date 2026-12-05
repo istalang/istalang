@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { parseText } from '../../parser/parse.test-kit.ts';
 import { nodesUnder } from '../tree/traversal.ts';
-import { bracesSiteOf, type FieldsNode } from './conditions.ts';
+import { type FieldsNode, siteOf } from './conditions.ts';
 
 /** What each braces in `text`'s first declaration is by its site, outermost first. */
 function sitesIn(text: string): readonly string[] {
   const tree = parseText(text);
   return nodesUnder(tree, tree.root)
     .filter((node): node is FieldsNode => node.kind === 'Fields')
-    .map((node) => bracesSiteOf(tree, node));
+    .map((node) => siteOf(tree, node));
 }
 
 describe('the kind a site gives braces (decision 32)', () => {

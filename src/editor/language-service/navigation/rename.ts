@@ -30,7 +30,6 @@ import { checkProgram } from '../../../compiler/checker/check.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import { isStdModule, programModule } from '../../../compiler/program/modules.ts';
 import type { Program } from '../../../compiler/program/program.ts';
-import { nameDeclaredBy } from '../../../compiler/syntax/declarations/associated-types.ts';
 import type { Field } from '../../../compiler/syntax/declarations/fields.ts';
 import { formOf } from '../../../compiler/syntax/expressions/indented-values/forms.ts';
 import type { IndentedEntry } from '../../../compiler/syntax/expressions/indented-values/index.ts';
@@ -39,8 +38,8 @@ import { spellsName } from '../../../compiler/syntax/tokens/lexical/characters.t
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import type { Invalid } from '../../../compiler/syntax/tree/node.ts';
 import { childrenOf, parentOf } from '../../../compiler/syntax/tree/traversal.ts';
-import { type FieldsNode, fieldsKindOf } from '../../../compiler/syntax/types/conditions.ts';
-import { type StructTypeField, structTypeFieldOf } from '../../../compiler/syntax/types/structs.ts';
+import { entryBracesKindOf, fieldsKindOf } from '../../../compiler/syntax/types/conditions.ts';
+import { structTypeFieldOf } from '../../../compiler/syntax/types/structs.ts';
 import {
   bindsInPattern,
   type Convention,
@@ -242,16 +241,7 @@ function namesCalledByName(program: Program): ReadonlySet<string> {
       entryFunction,
       ...Object.values(codecFunctions),
       ...Object.values(operatorFunctions),
-      ...[...program.modules.entries()].flatMap(([module, { tree }]) => [
-        ...tree.root.items.flatMap((item) =>
-          item.kind === 'TraitDeclaration'
-            ? item.members.flatMap((member) =>
-                member.kind === 'Invalid' ? [] : [nameDeclaredBy(member).text],
-              )
-            : [],
-        ),
-        ...lookup.fieldsReadByName(module),
-      ]),
+      ...[...program.modules.keys()].flatMap((module) => [...lookup.namesReadByName(module)]),
     ]);
   });
 }
@@ -266,10 +256,10 @@ function namesCalledByName(program: Program): ReadonlySet<string> {
 function sharesAnonymousStruct(program: Program, at: NamePlace): boolean {
   const { tree } = programModule(program, at.module);
   const field = parentOf(tree, at.name);
-  const holder = field === undefined ? undefined : parentOf(tree, field);
-  if (holder?.kind === 'Fields' && fieldsKindOf(tree, holder) === 'structType') {
+  if (field?.kind === 'FieldEntry' && entryBracesKindOf(tree, field) === 'structType') {
     return true;
   }
+  const holder = field === undefined ? undefined : parentOf(tree, field);
   if (holder?.kind !== 'StructDeclaration' && holder?.kind !== 'SharedStructDeclaration') {
     return false;
   }
@@ -323,7 +313,11 @@ function writerOf(tree: SyntaxTree, node: SyntaxNode): Writer | undefined {
       return isMapped || fieldsKindOf(tree, node) !== 'structType'
         ? undefined
         : {
-            key: namesKey(structTypeFieldsOf(node).map(({ name }) => name.text)),
+            key: namesKey(
+              node.entries.flatMap((entry) =>
+                entry.kind === 'FieldEntry' ? (structTypeFieldOf(entry)?.name.text ?? []) : [],
+              ),
+            ),
             kind: 'anonymousStructs',
           };
     }
@@ -383,11 +377,4 @@ function spelledAnew(
     return isField ? `${newName} as ${old}` : `${old} as ${newName}`;
   }
   return newName;
-}
-
-/** The fields `fields`, a struct type, declares; its mapped entry and shape's entries aside. */
-function structTypeFieldsOf(fields: FieldsNode): readonly StructTypeField[] {
-  return fields.entries.flatMap((entry) =>
-    entry.kind === 'FieldEntry' ? (structTypeFieldOf(entry) ?? []) : [],
-  );
 }

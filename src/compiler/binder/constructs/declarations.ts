@@ -25,11 +25,11 @@
 import { selfType } from '../../../foundation/language/well-known/index.ts';
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
 import type { AssociatingDeclaration } from '../../syntax/declarations/associated-types.ts';
-import { nameDeclaredBy } from '../../syntax/declarations/associated-types.ts';
 import { type TypeParameters, typeParametersOf } from '../../syntax/declarations/binders.ts';
 import { fieldsFunctionOf } from '../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { Declaration } from '../../syntax/declarations/index.ts';
+import { nameDeclaredBy } from '../../syntax/declarations/index.ts';
 import type { DeclaredStruct, ExternStructDeclaration } from '../../syntax/declarations/structs.ts';
 import type {
   EnumDeclaration,
@@ -202,7 +202,7 @@ function bindAssociatedTypes(
       binder.checkConvention(name, 'type');
       binder.report(binderDiagnostics.duplicateDeclaration(name.span, name.text));
     } else {
-      binder.declare(scope, name, typeEntity(binder.module, associated), { convention: 'type' });
+      binder.declareType(scope, associated);
     }
   }
   for (const associated of node.associatedTypes) {
@@ -321,9 +321,7 @@ function defineTypeParameters(binder: LocalBinder, parameters: TypeParameters, s
   }
   for (const parameter of declared) {
     bindBinderAhead(binder, parameter, scope);
-    binder.declare(scope, parameter.name, typeEntity(binder.module, parameter), {
-      convention: 'type',
-    });
+    binder.declareType(scope, parameter);
   }
   for (const parameter of declared) {
     bindBinderBehind(binder, parameter, scope);
