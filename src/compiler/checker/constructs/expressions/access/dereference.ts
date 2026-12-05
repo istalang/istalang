@@ -16,8 +16,7 @@ import { chainStepOf } from '../../../../syntax/expressions/access/chains.ts';
 import type { Dereference } from '../../../../syntax/expressions/access/index.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { closedOf } from '../../../types/properties/closed-types.ts';
-import { valuesBehind } from '../../../types/properties/handles.ts';
+import { valuesThroughLink } from '../../../types/properties/handles.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
@@ -42,7 +41,7 @@ function valueBehind(
   isLink: boolean,
 ): Type | undefined {
   const sharedValue = isLink
-    ? valuesThrough(context, handle)
+    ? valuesThroughLink(context.checker, handle)
     : context.checker.sharedValueOf(handle);
   if (sharedValue !== undefined) {
     return sharedValue;
@@ -50,13 +49,4 @@ function valueBehind(
   const inside = isLink ? insideOptional(node.span, handle, '->') : undefined;
   context.report(inside ?? checkerDiagnostics.notShared(node.span, typeText(handle)));
   return undefined;
-}
-
-/**
- * The value behind `handle`, or behind the closed type an open one is within, narrowed or not (the
- * banner); undefined for another type.
- */
-function valuesThrough(context: BodyContext, handle: Type): Type | undefined {
-  const { checker } = context;
-  return valuesBehind(checker, closedOf(handle, checker.typeRules));
 }

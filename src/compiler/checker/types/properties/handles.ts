@@ -15,6 +15,8 @@ import { unionOfEach } from '../algebra/index.ts';
 import { outerLayoutOf } from '../type/computed-types.ts';
 import { identityOf, isHandleDeclaration } from '../type/handle-declarations.ts';
 import type { NominalDeclaration, NominalType, Type } from '../type/index.ts';
+import type { TypeRules } from '../type/type-rules.ts';
+import { closedOf } from './closed-types.ts';
 
 /**
  * Whether `declaration`'s values are handles whose identity stays where they were made, an
@@ -48,4 +50,24 @@ export function valuesBehind(
   return laidOut.kind === 'union'
     ? unionOfEach(laidOut.members, checker.sharedValueOf, checker.typeRules)
     : checker.sharedValueOf(handle);
+}
+
+/**
+ * The value `x->` reads behind `handle` (`valuesBehind`), an open handle behind the closed type it
+ * stands within (`closedOf`), as `.` reads an open type's bound's fields.
+ */
+export function valuesThroughLink(
+  checker: Pick<CheckerContext, 'sharedValueOf' | 'typeRules'>,
+  handle: Type,
+): Type | undefined {
+  return valuesBehind(checker, closedOf(handle, checker.typeRules));
+}
+
+/**
+ * Whether `x->` reads behind `handle` per member, a union of shared structs, as `valuesThroughLink`
+ * does: asked of the handle, never of the value, which is one struct type where the members store
+ * their fields alike, so a field read so is read-only only as this says (decision 38).
+ */
+export function linkReadsPerMember(rules: TypeRules, handle: Type): boolean {
+  return outerLayoutOf(closedOf(handle, rules)).kind === 'union';
 }
