@@ -46,6 +46,7 @@ import {
   named,
   namedValueAt,
 } from './named.ts';
+import { shapeEntryField } from './shape-entries.ts';
 
 /** What `name` of `module` denotes (denotation.ts `denotationsOf`). */
 export function denotationsOf(
@@ -306,7 +307,12 @@ function declaredField(site: NameSite): readonly Denotation[] {
     case 'EnumDeclaration':
     case 'Fields':
     case 'TraitDeclaration':
-      return fieldDenotation(declaredFieldOf(checker, module, declaring, field));
+      return fieldDenotation(
+        declaredFieldOf(checker, module, declaring, field) ??
+          (field.kind === 'FieldEntry'
+            ? shapeEntryField(checker, module, field, holders)
+            : undefined),
+      );
     default:
       return [];
   }

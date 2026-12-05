@@ -4,6 +4,8 @@
  * of its normal form, is ../../conditions/condition/index.ts's, the one constructor.
  */
 
+import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { DeclaringField } from '../../../../syntax/declarations/fields.ts';
 import type { ShapeDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { OpenKey, TraitBound, Type } from '../index.ts';
 
@@ -58,10 +60,23 @@ export interface Shape {
   readonly key: string;
 }
 
-/** A field a shape names, and what its type must meet. */
+/**
+ * A field a shape names, and what its type must meet; `declared`, for tools only, where the field
+ * was declared, never part of what the shape means or its key.
+ */
 export interface ShapeEntry {
   readonly field: string;
   readonly condition: Condition;
+  readonly declared?: FieldSource | undefined;
+}
+
+/**
+ * Where a field a condition reads was declared: the struct type's field a shape was converted from
+ * (proposal 22, Rule 1), or the entry written in braces. Navigation follows it; no rule reads it.
+ */
+export interface FieldSource {
+  readonly node: DeclaringField;
+  readonly module: ModuleId;
 }
 
 /** One relation of a conjunction, as `conditionOf` takes it. */

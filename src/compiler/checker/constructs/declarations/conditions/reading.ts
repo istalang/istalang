@@ -350,7 +350,13 @@ export function resolveShape(reading: Reading, node: FieldsNode): Shape {
   }
   const named = entries.flatMap((entry) =>
     entry.field.kind === 'Identifier' && !isMissingName(entry.field)
-      ? [{ field: entry.field.text, condition: resolveEntryCondition(reading, entry.condition) }]
+      ? [
+          {
+            field: entry.field.text,
+            condition: resolveEntryCondition(reading, entry.condition),
+            declared: { node: entry, module },
+          },
+        ]
       : [],
   );
   const [other] = others;

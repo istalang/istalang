@@ -57,6 +57,30 @@ describe('the declarations a name denotes', () => {
     }
   });
 
+  it('are the field a shape reads, converted from a struct type or written in braces (proposal 22, Rule 1)', () => {
+    const point = 'struct Point { x: Int, y: Int }\ntype Flat = Point\n';
+    for (const reading of [
+      'fn norm<P extends Point>(p: P) -> Int: p.x',
+      'fn norm<P extends Flat>(p: P) -> Int: p.x',
+      'fn norm(p: any(Point)) -> Int: p.x',
+    ]) {
+      const { program, named } = navigable({ main: `${point}${reading}\n` });
+      expect(declaredAt(program, named('main', 'x', 1))).toEqual([
+        placeOf(program, named('main', 'x')),
+      ]);
+    }
+    for (const reading of [
+      'fn norm<P: { x: Int }>(p: P) -> Int: p.x',
+      'shape Pointed { x: Int }\nfn norm<P: Pointed>(p: P) -> Int: p.x',
+      'shape Pointed { x: Int }\nfn norm(p: any(Pointed)) -> Int: p.x',
+    ]) {
+      const { program, named } = navigable({ main: `${reading}\n` });
+      expect(declaredAt(program, named('main', 'x', 1))).toEqual([
+        placeOf(program, named('main', 'x')),
+      ]);
+    }
+  });
+
   it('are a field and a variable for a shorthand', () => {
     const { program, named } = navigable({
       main: `${pair}fn f(first: Int) -> Pair: Pair{first, second: 2}\n`,

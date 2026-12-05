@@ -179,7 +179,7 @@ export function substituteConstraint(
   rules: TypeRules,
 ): TraitBound {
   return {
-    trait: constraint.trait,
+    ...constraint,
     arguments: constraint.arguments.map((argument) => substitute(argument, substitution, rules)),
   };
 }

@@ -57,7 +57,12 @@ export function fieldOf(
       : checker.typeRules.fieldType(type, literalType(name));
   if (stored !== undefined) {
     return {
-      member: { ...declaredFieldAtKey(checker, type, name), name, type: stored },
+      member: {
+        ...(declaredFieldAtKey(checker, type, name) ??
+          shapeEntryDeclaring(checker, type, name, stored)),
+        name,
+        type: stored,
+      },
       read: namedFieldRead(checker, type, name),
     };
   }
@@ -87,24 +92,35 @@ export function fieldOf(
   );
   const { constraint, getter } = read;
   const module = traitModuleOf(checker, constraint.trait);
+  // A converted trait's getter is written by no declaration: its bound says where its field was.
+  const source =
+    getter.declaration === undefined || module === undefined
+      ? constraint.declared
+      : { node: getter.declaration, module };
   return {
     member: {
       name,
       type: meetOfAll(types, checker.typeRules),
-      // A converted trait's getter is written by no declaration.
-      ...(getter.declaration === undefined || module === undefined
+      ...(source === undefined
         ? {}
-        : {
-            declared: {
-              kind: 'structural',
-              node: getter.declaration,
-              module,
-              type: getter.result,
-            },
-          }),
+        : { declared: { kind: 'structural', ...source, type: getter.result } }),
     },
     read: { kind: 'required', on: type, required: { constraint, getter } },
   };
+}
+
+/**
+ * Where the field `name`, of type `stored`, that the shape `type` is known by names was declared
+ * (`ShapeEntry.declared`), as a member's `declared`: structural, as each instantiation lays it out.
+ */
+function shapeEntryDeclaring(
+  checker: CheckerContext,
+  type: Type,
+  name: string,
+  stored: Type,
+): Pick<FieldMember, 'declared'> | undefined {
+  const source = knownShapeOf(checker, type)?.entries.find(({ field }) => field === name)?.declared;
+  return source && { declared: { kind: 'structural', ...source, type: stored } };
 }
 
 /**
