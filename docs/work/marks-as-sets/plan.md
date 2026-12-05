@@ -32,14 +32,15 @@ merge review of `main..marks-as-sets` at the end.
 ## Phase 1: route mark readers into one home
 
 Over today's literal marks, route every reading of a code's mark that survives phases 2 and 3
-into the marks module (design.md §1), so phase 2 changes each reading in one place. What phases 2
-and 3 delete (the orders, `qualifiers.ts`, value-kind lists, sendability literals) is left alone.
+into its two homes (design.md §1: one representation file in `types/type/functions/`, the marks
+module for semantics), so phase 2 changes each reading in one place. What phases 2 and 3 delete
+(the orders, `qualifiers.ts`, value-kind lists, sendability literals) is left alone.
 
 Acceptance:
-- `tsm refs` of `markType`, `simpleMark`, `isSimpleMark` and `persistenceOf` resolve only inside
-  `checker/types/marks/` (and their tests); no code outside it reads a mark literal's `.value`
-  (`lowering/flow/waits`, `function-spellings`, `kindText`) or builds one (`literalType('live')`).
-- Lowering reads a code's run mode through one converter in the marks module.
+- Only the representation file builds a mark (`markType`, `literalType('live')`) or reads a mark
+  literal's `.value` (today also `lowering/flow/waits`, `function-spellings`, `kindText`); callers
+  ask it named questions (`tsm refs` of `markType` resolve only there).
+- Lowering reads a code's run mode through one converter in the representation file.
 - One list of run modes: the TS `Mark` folds into `CodeMode`, derived from one list.
 - `Fn`'s defaults have one home, read by the printer, written-type resolution and lambdas.
 - `kindText` lives with the diagnostics wording it serves.
