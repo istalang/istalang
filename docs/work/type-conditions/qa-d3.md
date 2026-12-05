@@ -43,3 +43,16 @@ None; the behavior tests above cover the change. Added one formatter behavior te
 ## UNCOVERED
 
 - Full `verify` not run (QA runs fast checks only).
+
+# Re-QA at 2f22717a5
+
+VERDICT: pass
+
+- Q199 nested case fixed: the repro now formats to `a: {\n      # inner\n      x: Int\n    }`, idempotent. Also checked a
+  three-level nest with leading comments, a trailing `# last` in a nested type, and a plain struct's own-line comment.
+  B256 (own-line comment in a broken type argument) is filed and out of scope.
+- B255 after the fit rework (`pairedFitParts`, variance-aware): `ista check` still reports 5882 for `Point?`, `Point | Label`,
+  `Array<Point>`, `Box<Point>`, `Map<String, Point>`, `{ x, y }?`, `Box<Point | Label>`, `Box<Array<Point>>`. Literal keeps 5013;
+  `Point3 | Int` and `Point3?` into `Point` stay 5001. The message now says "found Point3, which has more fields" for a whole
+  struct and names the inner pair otherwise.
+- Tests: `fit/` and `formatter/comments` suites, 75 passed.
