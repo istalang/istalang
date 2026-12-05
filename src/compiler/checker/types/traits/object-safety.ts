@@ -9,9 +9,9 @@
  * - No required function is static, since there is no value to take the type from.
  * - No required field mentions `Self`.
  *
- * A constraint is judged as written after `any`, its trait's own `Self` standing for each value's
+ * A trait bound is judged as written after `any`, its trait's own `Self` standing for each value's
  * type, so the trait's parameters count as `Self` where its arguments make them so (`C = Self`).
- * Its fields and functions are read through the constraint as conformance reads them
+ * Its fields and functions are read through the trait bound as conformance reads them
  * (trait-bounds/index.ts).
  */
 
@@ -60,7 +60,7 @@ export function objectUnsafety(
 }
 
 /**
- * How a required function's types read `Self`, its trait's parameters as the constraint maps them.
+ * How a required function's types read `Self`, its trait's parameters as the trait bound maps them.
  */
 interface SelfReading {
   readonly isSelf: (type: Type) => boolean;

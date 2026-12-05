@@ -11,9 +11,9 @@
  *   entry's own struct constraints name included (§9.1, §9.2). Where no trait says their kind,
  *   both hold a `DataKind` of the kinds their struct constraints imply, else `"simple"`
  *   (kind-bounds.ts), as simple is never written, so a type giving one data of another kind fails
- *   where it meets the trait or the constraint, naming the bound to widen; an associated type
+ *   where it meets the trait or the trait bound, naming the bound to widen; an associated type
  *   bounded to members instead is of their kinds, which the members say.
- * - A type known by its constraints is of the marks they allow (../trait-implication.ts); any
+ * - A type known by its trait bounds is of the marks they allow (../trait-implication.ts); any
  *   other is of the kinds its values hold.
  */
 
@@ -30,7 +30,7 @@ import { knownOf } from '../conditions/known.ts';
 import { marksMeeting } from './kind-bounds.ts';
 
 /**
- * The kinds the values of `type`, a type known by its constraints, may hold: the marks its bounds
+ * The kinds the values of `type`, a type known by its trait bounds, may hold: the marks its bounds
  * allow but `"simple"` (`boundMarksOf`); none where none bounds them, as a type parameter's pass
  * through. One bounded to members (`type Mode in Persistence`) is one of them, of their kinds.
  */
@@ -43,7 +43,7 @@ export function boundKindsOf(checker: CheckerContext, type: Type): readonly Type
 }
 
 /**
- * Whether the values of `type`, a type known by its constraints, may be of a kind once it is
+ * Whether the values of `type`, a type known by its trait bounds, may be of a kind once it is
  * instantiated: unless its members, or its bounds, allow simple data alone. An unbounded type
  * parameter's may be of whatever kind its argument is.
  */
@@ -57,7 +57,7 @@ export function mayBeOfKind(checker: CheckerContext, type: Type): boolean {
 }
 
 /**
- * The marks a value of `type`, a type known by its constraints, may be of, `"simple"` among them
+ * The marks a value of `type`, a type known by its trait bounds, may be of, `"simple"` among them
  * where it may be simple; undefined where nothing bounds them.
  */
 function boundMarksOf(checker: CheckerContext, type: Type): readonly Type[] | undefined {

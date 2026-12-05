@@ -4,7 +4,7 @@ import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { AnyType, TraitBound, Type } from '../../types/type/index.ts';
 
 /**
- * Which required function a requirement call calls: one a constraint requires, one a trait
+ * Which required function a requirement call calls: one a trait bound requires, one a trait
  * requires that a union meets through its members, or one a computed type's bound requires.
  */
 export type RequirementOrigin = TraitBoundRequirement | MembersRequirement | ComputedRequirement;

@@ -229,7 +229,7 @@ function mappedStructStep(step: StructStep, substituted: FactSubstitution): Stru
 
 /**
  * `read` as an instantiation reaches it, each type it reads through made `concrete`, a required
- * field's constraint substituted alike.
+ * field's trait bound substituted alike.
  */
 function mappedRead(
   checker: Pick<InstantiationReads, 'fieldNamed' | 'typeRules'>,

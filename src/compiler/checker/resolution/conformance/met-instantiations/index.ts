@@ -1,26 +1,26 @@
 /**
- * The instantiation of a trait a type meets where an `any` type's constraint asks for another
+ * The instantiation of a trait a type meets where an `any` type's trait bound asks for another
  * (§8.3): a value of `IntSource`, which meets `Source<Int>`, goes into an `any(Source<Int?>)` as
  * itself, called through `Source<Int>`'s witnesses, each call converting what it gives and takes
  * (lowering/synthesized/trait-objects.ts).
  *
- * - A type meeting the constraint itself meets it so: a type meets a trait with the same functions
+ * - A type meeting the trait bound itself meets it so: a type meets a trait with the same functions
  *   wherever it is met (coherence), whatever converts around it.
- * - Else instantiations it may meet are proposed, and each must then be met as any constraint is
+ * - Else instantiations it may meet are proposed, and each must then be met as any trait bound is
  *   (../conformance.ts), which has the last word: those it meets by what it is
  *   (types/traits/conditions/known.ts: an `any` type's, a type parameter's, a computed type's),
  *   and those its witness candidates make. A candidate is matched against each requirement as a
  *   witness is chosen (../witnesses/declared-witness.ts), a by-value literal as its base and its
  *   trailing parameters left to their defaults; the trait's invariant parameters, its receiver's
- *   type among them (`C = Self`), are the constraint's own, and one a generic candidate leaves to
+ *   type among them (`C = Self`), are the trait bound's own, and one a generic candidate leaves to
  *   its own type parameters is left open by it. Every combination agreeing across the requirements
- *   and required fields, a parameter none finds taken from the constraint, is proposed.
- * - Of those that fit the constraint as the trait's variance says (types/variance/variance.ts), the
- *   closest is the one: the one every other fits. Several, none closer, are refused at a conversion
- *   showing them, as converting into several members of a union is (§4.2). Where none can be seen,
- *   a value an `any` type took from another, the first proposed stands, its functions declared
- *   first, as C# picks among interfaces a class implements.
- * - With no constraint sought, each of the trait's parameters is found as a varying one is, and a
+ *   and required fields, a parameter none finds taken from the trait bound, is proposed.
+ * - Of those that fit the trait bound as the trait's variance says (types/variance/variance.ts),
+ *   the closest is the one: the one every other fits. Several, none closer, are refused at a
+ *   conversion showing them, as converting into several members of a union is (§4.2). Where none
+ *   can be seen, a value an `any` type took from another, the first proposed stands, its functions
+ *   declared first, as C# picks among interfaces a class implements.
+ * - With no trait bound sought, each of the trait's parameters is found as a varying one is, and a
  *   call through `any` passes nothing where it mentions one: what a type may meet whatever it is
  *   converted into, which inference relates through. A type holding type parameters, inference's
  *   variables among them, can't be asked whether it meets one until they are known, so what its
@@ -94,7 +94,7 @@ export function searchMetInstantiation(
 /**
  * The instantiation a value of `found`, inside an `any` type, is called through for `traitBound`:
  * `Fitting.metInstantiation`'s, or, where none is closest, the first proposed (the banner). A value
- * an `any` type took from another met that one's constraint, which stands for this one, so one
+ * an `any` type took from another met that one's trait bound, which stands for this one, so one
  * fits.
  */
 export function memberTraitBound(
@@ -115,7 +115,9 @@ export function memberTraitBound(
   }
 }
 
-/** The instantiations `found` meets that fit `traitBound`, the constraint itself alone when met. */
+/**
+ * The instantiations `found` meets that fit `traitBound`, the trait bound itself alone when met.
+ */
 function fittingInstantiations(
   checker: CheckerContext,
   found: Type,
@@ -143,7 +145,7 @@ function fittingInstantiations(
  * value through where an `any` type is expected (types/inference/system/relating/relate.ts), each
  * type's answer kept (`kept`). Of a nominal type holding type parameters, inference's variables
  * among them, those its declaration's own instance is proposed, its type arguments put in: whether
- * it meets one is judged once they are known, a witness's own constraints and the instantiation it
+ * it meets one is judged once they are known, a witness's own trait bounds and the instantiation it
  * is declared for among what decides it.
  */
 export function proposedInstantiations(

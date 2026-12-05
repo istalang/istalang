@@ -323,7 +323,7 @@ function keyedFieldTypes(
 }
 
 /**
- * A trait's requirement of an associated type, as a constraint on the type requiring it states it.
+ * A trait's requirement of an associated type, as a trait bound on the type requiring it states it.
  */
 interface DeclaringTraitBound {
   readonly traitBound: TraitBound;
@@ -331,7 +331,7 @@ interface DeclaringTraitBound {
 }
 
 /**
- * Every requirement of an associated type `name` among the constraints `of` meets: `of.name` is
+ * Every requirement of an associated type `name` among the trait bounds `of` meets: `of.name` is
  * one type, meeting each one's condition. Inside a trait, `Self` meets the trait itself, with its
  * own parameters.
  */
@@ -348,7 +348,7 @@ function requirementsDeclaring(
 }
 
 /**
- * The constraints `of` meets, as its associated types are found: inside a trait, `Self` meets it.
+ * The trait bounds `of` meets, as its associated types are found: inside a trait, `Self` meets it.
  */
 function traitBoundsDeclaring(checker: CheckerContext, of: Type): readonly TraitBound[] {
   return of.kind === 'parameter' && isTrait(of.declaration)

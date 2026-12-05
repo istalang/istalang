@@ -1,17 +1,18 @@
 /**
  * Substitution (§8.1): type parameters replaced by the types given for them, through every type
  * they appear in. A type parameter is keyed by its declaration, and a trait's `Self` by the trait's
- * (type/index.ts), so instantiating a generic declaration and applying a constraint are one
+ * (type/index.ts), so instantiating a generic declaration and applying a trait bound are one
  * operation. An `any` type binds its traits' `Self`, so a substitution from outside never reaches
- * it; a constraint it takes is met by a type with that type for `Self`, and maps back the same way,
- * which is how lowering names the one trait a use of an `any` value goes through. A type written
- * through an alias stays written through it, its arguments substituted alike (type/index.ts). One
- * written as an associated type is that associated type of its owner substituted, built by the
- * rules as every one is (§5.2), never its body substituted apart: expanding one that reaches itself
- * then stops alike however it is reached. The types substitution builds are built by the program's
- * rules (type/type-rules.ts), so a union reached through it is normalized as one written with its
- * arguments in place: `T | any(Stringable)` with `T = String` is `any(Stringable)`. A recursive
- * type's graph closes again from its parts substituted (algebra/recursion/closing.ts).
+ * it; a trait bound it takes is met by a type with that type for `Self`, and maps back the same
+ * way, which is how lowering names the one trait a use of an `any` value goes through. A type
+ * written through an alias stays written through it, its arguments substituted alike
+ * (type/index.ts). One written as an associated type is that associated type of its owner
+ * substituted, built by the rules as every one is (§5.2), never its body substituted apart:
+ * expanding one that reaches itself then stops alike however it is reached. The types substitution
+ * builds are built by the program's rules (type/type-rules.ts), so a union reached through it is
+ * normalized as one written with its arguments in place: `T | any(Stringable)` with `T = String` is
+ * `any(Stringable)`. A recursive type's graph closes again from its parts substituted
+ * (algebra/recursion/closing.ts).
  */
 
 import type { Invalid } from '../../../syntax/tree/node.ts';
@@ -113,7 +114,7 @@ export function substituteAny(
     outer.delete(trait);
   }
   const mapped = mapParts(type, (child) => substitute(child, outer, rules));
-  // Built again by its constructor, which drops a constraint the others now imply (§8.3).
+  // Built again by its constructor, which drops a trait bound the others now imply (§8.3).
   return asWritten(
     type,
     mapped === type ? type : anyOf(mapped.traitBounds, rules),

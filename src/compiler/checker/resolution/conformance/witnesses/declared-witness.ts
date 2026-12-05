@@ -60,7 +60,7 @@ import { selfDefaultOf } from './self-defaults.ts';
 
 /**
  * Whether a function declared for `type` meets one that `traitBound` requires, whether or not its
- * own constraints are met: a declared witness, which nothing derived may stand beside.
+ * own trait bounds are met: a declared witness, which nothing derived may stand beside.
  */
 export function declaresWitness(
   checker: CheckerContext,

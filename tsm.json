@@ -377,7 +377,7 @@
       // One rule (§4.3, §8.1) of how fresh literals fill a variable, applied by binding
       // (`loweredTypes`) and by settling (`writtenJoinOf`) alike.
       "src/compiler/checker/types/inference/settling/fillings.ts",
-      // One rule (§8.1, §8.2) of what a constraint is and how its requirements are numbered and
+      // One rule (§8.1, §8.2) of what a trait bound is and how its requirements are numbered and
       // mapped, which calls and witnesses checker-wide meet by.
       "src/compiler/checker/types/traits/trait-bounds/index.ts",
       // Seams and shared layers of the runtime, the std and the tools, each one module.
@@ -437,7 +437,7 @@
       // for finding, reading, serving and listing them.
       "src/compiler/checker/resolution/choosing/members/keyed-indexes.ts",
       // Whether a function takes a value as receiver (§6.2, §8.2): one `self` inference with its
-      // constraints met, for members and indexing alike.
+      // trait bounds met, for members and indexing alike.
       "src/compiler/checker/resolution/choosing/members/receivers.ts",
       // One meaning per name (§5.2): a use (constructs/expressions) and a declaration
       // (constructs/declarations) judge one clash rule, and declarations may not import

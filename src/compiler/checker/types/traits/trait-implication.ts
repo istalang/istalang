@@ -1,6 +1,6 @@
 /**
- * What constraints imply of one another (§8.2): a type meeting some meets another when it is one of
- * them, or Sendable implied by one requiring it of every type meeting it (`Encodable`,
+ * What trait bounds imply of one another (§8.2): a type meeting some meets another when it is one
+ * of them, or Sendable implied by one requiring it of every type meeting it (`Encodable`,
  * `Decodable`), or Inert implied by Sendable, every sendable type being inert, or `DataKind<K>`
  * implied by Sendable where `K` holds `"simple"`, no sendable value holding a kind (proposal 8,
  * Rule 3); one `DataKind` implies another by `K`'s covariance alone (proposal 22, Rule 6), as any
@@ -142,7 +142,9 @@ function marksInEvery(bounds: readonly (readonly Type[])[]): readonly Type[] | u
   return first?.filter(inEvery);
 }
 
-/** The marks of `traitBound`'s argument where it is `DataKind<K>`, `K`'s members; else undefined. */
+/**
+ * The marks of `traitBound`'s argument where it is `DataKind<K>`, `K`'s members; else undefined.
+ */
 function marksOf(checker: CheckerContext, traitBound: TraitBound): readonly Type[] | undefined {
   const [marks] = traitBound.arguments;
   return marks !== undefined && isWellKnownTrait(checker, traitBound.trait, wellKnown.dataKind)

@@ -15,7 +15,7 @@
  *   between a one-element tuple and its element where that type itself is expected, or a member of
  *   the union expected is, so the conversion comes first and at most once, then the value goes into
  *   the union: an `Email` fits `any(Notifier)?`. An `any` type converts into another whose
- *   constraints are among its own. A nominal struct's value converts into the anonymous struct of
+ *   trait bounds are among its own. A nominal struct's value converts into the anonymous struct of
  *   its fields, as the program says (`Fitting.anonymousStructOf`); an anonymous struct never
  *   converts into a nominal struct. A recursive type's value is its body's, one type (§4.6), so it
  *   goes in and out as what it unfolds to.
@@ -31,7 +31,7 @@
  *   one-element tuple and its element, which stays at the top (§4.5).
  * - A member written with a type parameter is tried after the members without one, so inference
  *   binds it only to what the others don't take (§8.1): `T?` given an `Int?` binds `T` to `Int`.
- * - Whether a type meets a constraint is the program's to say (`Fitting`).
+ * - Whether a type meets a trait bound is the program's to say (`Fitting`).
  * - A member parameter's value (`T in U`, §8.1) fits where its own type doesn't as a value of `U`
  *   does: it is one member of `U`, which each instantiation makes concrete.
  * - Why a value doesn't fit is worded once for every place that reports it, a value's own check and
@@ -96,7 +96,7 @@ const exactFit: Fit = { conversion: { kind: 'none' } };
 
 /**
  * What fitting needs of the program: the rules types are built by (../../type/type-rules.ts), the
- * instantiations a type meets an `any` type's constraints by, the anonymous struct a nominal
+ * instantiations a type meets an `any` type's trait bounds by, the anonymous struct a nominal
  * struct's value converts into, if any (§5.2), and the futures an async function's call gives
  * (§6.4).
  */
@@ -104,7 +104,7 @@ export interface Fitting extends TypeRules, Futures, NumericRules {
   readonly anonymousStructOf: StructuralProjection;
   /**
    * The instantiation of `traitBound`'s trait `found` meets in its place, through the trait's
-   * variance (§8.2), the program's one answer per type and constraint.
+   * variance (§8.2), the program's one answer per type and trait bound.
    */
   readonly metInstantiation: (found: Type, traitBound: TraitBound) => MetInstantiation;
   /**
@@ -308,7 +308,7 @@ function hasParts(type: Type): boolean {
 }
 
 /**
- * Whether `found`, a constraint a type meets, stands for `expected` as its trait's variance says
+ * Whether `found`, a trait bound a type meets, stands for `expected` as its trait's variance says
  * (§8.2): `Source<Int>` for `Source<Int?>` where `Source` only gives what it is given for.
  */
 export function traitBoundFits(found: TraitBound, expected: TraitBound, fitting: Fitting): boolean {

@@ -1,12 +1,12 @@
 /**
- * A constraint being met by a type at a use site (../conformance.ts), and what a search found for
+ * A trait bound being met by a type at a use site (../conformance.ts), and what a search found for
  * one of its requirements comes to: the call meeting it, or the failure reported. Each judgment
  * here is pure; finding a witness is the caller's (../conformance.ts), handed in where a judgment
  * needs one, so these sit beside conformance without a cycle.
  *
  * A getter requirement is met by a field of its name the type has (`fieldOf`, which inference
  * proposing instantiations asks alike, met-instantiations/), of its type, or else by a getter giving
- * it (§8.2), chosen as a witness is and a witness of the constraint as its functions' are. This is
+ * it (§8.2), chosen as a witness is and a witness of the trait bound as its functions' are. This is
  * the one place that decides which: code reading the field reads the `Witness`.
  */
 
@@ -35,7 +35,8 @@ import { shortfallText, shortfallWording } from '../shortfalls/wording.ts';
 import { endlessAt, endlessIn, type Search, type WitnessOutcome } from './witness-outcomes.ts';
 
 /**
- * A constraint being met by a type at a use site, `onValues` when only calls on its values need it.
+ * A trait bound being met by a type at a use site, `onValues` when only calls on its values
+ * need it.
  */
 export interface Meeting {
   readonly site: UseSite;
@@ -61,7 +62,7 @@ export function requiredOf(meeting: Meeting, declaration: FunctionDeclaration) {
 }
 
 /**
- * Reports that the type lacks `missing` to meet the constraint, or, where `missing` carries a
+ * Reports that the type lacks `missing` to meet the trait bound, or, where `missing` carries a
  * search that reached its depth bound, that `search` is endless.
  */
 export function lacks(meeting: Meeting, search: Search, missing: Shortfall): Failure {

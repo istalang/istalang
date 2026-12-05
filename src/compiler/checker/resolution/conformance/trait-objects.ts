@@ -1,12 +1,12 @@
 /**
  * How a value becomes an `any` type's (§8.3): a type converts into `any(A & B)` when it meets each
- * constraint, its own type standing for the constraint's `Self`, or an instantiation of its trait
+ * trait bound, its own type standing for the trait bound's `Self`, or an instantiation of its trait
  * that the trait's variance lets stand for it (met-instantiations/index.ts), and an `any` type
- * converts into another whose constraints its own stand for so. A union converts when each of its
+ * converts into another whose trait bounds its own stand for so. A union converts when each of its
  * members does (§8.2), since a value inside an `any` type is a value of its own type, never of a
  * union: one converts as whichever member it is.
  *
- * Meeting is decided once per type and constraint, wherever it is asked (coherence, §8.2), so a
+ * Meeting is decided once per type and trait bound, wherever it is asked (coherence, §8.2), so a
  * conversion records no witnesses: lowering finds them again for each type a value converts from,
  * through the instantiation it meets, with the types what a call takes and gives converts between
  * (`traitObjectsOf`).
@@ -162,7 +162,7 @@ function memberTraitBounds(checker: CheckerContext, asked: Member): CalledAndMet
   return { called, met: memberTraitBound(checker, asked.member, called) };
 }
 
-/** The constraint a call through `through` on a value of `member` is made at. */
+/** The trait bound a call through `through` on a value of `member` is made at. */
 function calledTraitBound(checker: CheckerContext, { through, member }: Member): TraitBound {
   return traitMetBy(through, member, checker.typeRules);
 }

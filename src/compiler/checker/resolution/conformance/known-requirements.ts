@@ -1,5 +1,5 @@
 /**
- * The functions the constraints a type is known by require (§8.1, §8.3;
+ * The functions the trait bounds a type is known by require (§8.1, §8.3;
  * ../../types/traits/conditions/known.ts). On a type parameter or an `any` type each is numbered
  * by trait bound and function (`TraitBoundRequirement`); on a computed type it is the trait as `any`
  * takes it, its witness chosen once an instantiation makes the type known (`ComputedRequirement`);
@@ -25,7 +25,7 @@ import {
 } from '../../types/type/index.ts';
 
 /**
- * Every function the constraints on `on` require: on a type parameter, on an `any` type, where
+ * Every function the trait bounds on `on` require: on a type parameter, on an `any` type, where
  * each is the function its value's own type meets it with (§8.3), or on a type computed from
  * types not known yet or a meet of one, each the function the type an instance makes it meets it
  * with.

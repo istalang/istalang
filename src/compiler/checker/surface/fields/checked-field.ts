@@ -1,7 +1,7 @@
 /**
  * How a field read reaches its field, as the checker finds it and lowering emits it (§5.2, §8.2):
  * lowering reads the record and never looks a field up by name again. A read through a type
- * parameter's constraint can't be resolved by the generic body checked once; each instantiation
+ * parameter's trait bound can't be resolved by the generic body checked once; each instantiation
  * resolves it into one of the others (wiring/body/facts/instantiation.ts), by the reads here.
  *
  * A field is read by its name, `s.name`, or by a key, `s[k]` (§10.2): a key that is one name once
@@ -21,7 +21,7 @@ import { askLaidOut } from '../../types/type/value-guarantees.ts';
 import { fieldsSharedBy, type VariantFieldAt } from './named-variants.ts';
 
 /**
- * A field a trait requires (§8.2): the constraint requiring it, its trait with the arguments the
+ * A field a trait requires (§8.2): the trait bound requiring it, its trait with the arguments the
  * read's type meets it at, and the getter requirement it is.
  */
 export interface RequiredField {

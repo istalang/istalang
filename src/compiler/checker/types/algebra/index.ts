@@ -231,9 +231,9 @@ function metAt(
 }
 
 /**
- * `any(…)` of `traitBounds` (§8.3): a set of them, each once, a constraint the others imply dropped
- * (`traitImplies`), so `any(X & Y)` and `any(Y & X)` are one type; kept in the order written, which
- * of two implying each other stays decided in the listing order (keys.ts).
+ * `any(…)` of `traitBounds` (§8.3): a set of them, each once, a trait bound the others imply
+ * dropped (`traitImplies`), so `any(X & Y)` and `any(Y & X)` are one type; kept in the order
+ * written, which of two implying each other stays decided in the listing order (keys.ts).
  */
 export function anyOf(
   traitBounds: readonly TraitBound[],
@@ -369,7 +369,7 @@ export function sampleOf(type: Type, rules: AlgebraRules): Type | undefined {
 /**
  * Whether a test tells the values of `type` apart now (`isTestable`): one holding a type parameter,
  * as a member or a tuple's item, tests what each instantiation gives it, so takes nothing until
- * then (§11.3). A parameter inside an `any` type's constraints isn't looked for: the walk rules
+ * then (§11.3). A parameter inside an `any` type's trait bounds isn't looked for: the walk rules
  * such a pattern out before it takes anything (B172).
  */
 export function isTestedNow(type: Type): boolean {

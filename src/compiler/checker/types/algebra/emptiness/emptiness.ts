@@ -10,7 +10,7 @@
  *   and a component decides its own (basic-sets.ts, components.ts). An `any` type holds a concrete
  *   atom where the atom's values meet its traits, as the seam says (`meets`), and is never covered
  *   by concrete types, its set staying open (Rule 13).
- * - A type parameter is below only what every instantiation is: itself, and what its constraints
+ * - A type parameter is below only what every instantiation is: itself, and what its bounds
  *   bound it by. So a positive one reads as its bound and a negative one as `Never`, the
  *   instantiation leaving the most values, and one both positive and negative empties the clause.
  *   A computed type not reduced yet reads alike, by its bound. A variable reads alike, but where
@@ -184,14 +184,14 @@ class EmptinessQuestion implements Question {
     const concreteNeg = neg.filter((atom) => !isOpaque(atom));
     // Traits bound an open set (Rule 13), below no concrete type: they decide only against an
     // `any` type or met with a concrete atom, a member parameter's union among them. Unions merging
-    // `T | None` while `T`'s constraints are resolved never ask them.
+    // `T | None` while `T`'s bounds are resolved never ask them.
     const traitsDecide =
       concretePos.length > 0 ||
       neg.some((atom) => atom.kind === 'any') ||
       pos.some(
         (atom) => atom.kind === 'parameter' && unionStoodFor(atom, this.rules) !== undefined,
       );
-    // What every instantiation of an open atom is below, its constraints only where they decide.
+    // What every instantiation of an open atom is below, its bounds only where they decide.
     const boundOf = traitsDecide ? openUpperBoundOf : openTypeBoundOf;
     const bounds = pos.filter(isOpaque).map((atom) => boundOf(atom, this.rules));
     const answer = bounds.some((bound) => bound !== undefined)
@@ -204,7 +204,7 @@ class EmptinessQuestion implements Question {
 
   /**
    * Whether some open atom of `pos` has every value inside a negative `any` type, as the program
-   * says (`meets`): through a witness for every type its constraints allow, or the trait's variance,
+   * says (`meets`): through a witness for every type its bounds allow, or the trait's variance,
    * which its bounds alone don't tell.
    */
   #openWithin(pos: readonly Type[], neg: readonly Type[]): boolean {

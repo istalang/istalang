@@ -46,7 +46,7 @@ import {
   witnessCallAt,
 } from './resolved-call.ts';
 
-/** A function as one instantiation runs it: its type arguments and its constraints' witnesses. */
+/** A function as one instantiation runs it: its type arguments and its trait bounds' witnesses. */
 export interface FunctionInstance {
   readonly declaration: FunctionDeclaration;
   readonly typeArguments: readonly Type[];
@@ -120,7 +120,7 @@ export function closedFunctionCall(
  * `resolved` inside `within`: type arguments substituted, and a requirement on one of the
  * instance's type parameters the witness the instance was given for it, closed inside the
  * requirement's own instance. A requirement on another function's type parameters, such as one a
- * generic required function's own constraints make, stays open until that function's call closes
+ * generic required function's own trait bounds make, stays open until that function's call closes
  * it, so an instance's witnesses may hold one.
  */
 export function closedInside(
@@ -244,7 +244,7 @@ function ownWitness(
 
 /**
  * The witness `within`'s instance was given for `origin`, a requirement on a type parameter: its
- * witnesses are per constraint, in the parameter's order; none where the parameter is another
+ * witnesses are per trait bound, in the parameter's order; none where the parameter is another
  * function's.
  */
 function givenWitness(
@@ -260,7 +260,7 @@ function givenWitness(
     program.typeRules.knownBoundsOf(parameterType(on)),
   ).traits.findIndex((each) => sameTraitBound(each, traitBound));
   return position === -1
-    ? unreachable(`'${on.name.text}' has no constraint ${traitBoundText(traitBound)}.`)
+    ? unreachable(`'${on.name.text}' has no trait bound ${traitBoundText(traitBound)}.`)
     : witnessCallAt(given[position], member);
 }
 

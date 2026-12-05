@@ -1,13 +1,13 @@
 /**
- * `any(A & B)` written as a type (§8.3): a set of constraints, each trait's `Self` its own,
+ * `any(A & B)` written as a type (§8.3): a set of trait bounds, each trait's `Self` its own,
  * standing for the type of the value inside. Each operand is read as `extends` reads one, a trait,
  * a shape or a struct type's shape (reading.ts); the shapes, met into one, are taken as the traits
  * they convert to (proposal 22 Rule 1, shapes/shape-traits.ts). A value of an `any` type is
  * used through its traits with its own type known only when it runs, so every trait must be
  * object safe (types/traits/object-safety.ts), and no declared one may be named twice in one
  * `any(…)`. It is built as every `any` type is (types/algebra/index.ts `anyOf`): a set, a
- * constraint the others imply dropped (§8.3); so a meet of two (`any(Conv<Int>) & any(Conv<String>)`)
- * may hold one trait twice, which no `any(…)` writes.
+ * trait bound the others imply dropped (§8.3); so a meet of two (`any(Conv<Int>) &
+ * any(Conv<String>)`) may hold one trait twice, which no `any(…)` writes.
  */
 
 import type { ModuleId } from '../../../../program/module-ids.ts';

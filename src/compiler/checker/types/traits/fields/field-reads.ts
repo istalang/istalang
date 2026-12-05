@@ -1,7 +1,7 @@
 /**
  * A value's fields and tuple items by what its type is (§4.2, §4.5, §8.1, §8.2; proposal 21, Rule
  * 6): a struct's field, or, on a type known only per instantiation or a meet, one it stores, else
- * one a trait of its constraints requires, and how a read reaches it
+ * one a trait of its trait bounds requires, and how a read reaches it
  * (surface/fields/checked-field.ts `FieldRead`); a tuple's items by position, read off the tuple it
  * is laid out as (../../algebra/layout.ts).
  * Whether one may be written is ../../../resolution/calls/part-writes.ts'. One rule for a read, a
@@ -37,9 +37,9 @@ import { sharedFieldOf, storedFieldOf } from './field-types.ts';
 /**
  * The field `name` of `type`, read on the type its value is laid out as, a difference's left side
  * (proposal 21, Rule 6; §4.2): a struct's, or, on a type known only per instantiation or a meet,
- * one it stores (`storedFieldOf`), else one a trait of its constraints requires (§8.1, §8.2). Where
- * several require it, a value of the type holds a value of each one's field type, so it reads as
- * their meet, through the first (`take` on `any(Takes<Int>) & any(Takes<String>)` is a `fn(Int |
+ * one it stores (`storedFieldOf`), else one a trait of its trait bounds requires (§8.1, §8.2).
+ * Where several require it, a value of the type holds a value of each one's field type, so it reads
+ * as their meet, through the first (`take` on `any(Takes<Int>) & any(Takes<String>)` is a `fn(Int |
  * String) -> Int`); `through`, where they hold it, reads it alone, as conformance asks.
  */
 export function fieldOf(
@@ -87,7 +87,7 @@ export function fieldOf(
   if (read === undefined) {
     return undefined;
   }
-  // A value meeting each constraint holds a value of each one's field type (Rule 6).
+  // A value meeting each trait bound holds a value of each one's field type (Rule 6).
   const types = (own === undefined ? requiring : [own]).map((each) =>
     getterResultFor(checker, each.traitBound, each.getter, type),
   );
@@ -159,7 +159,7 @@ export function namedFieldRead(
   }
   const found = structFieldOf(checker, laidOut, name);
   if (found === undefined) {
-    unreachable(`A type with a field '${name}' its constraints name has none.`);
+    unreachable(`A type with a field '${name}' its trait bounds name has none.`);
   }
   return found.read;
 }
@@ -180,7 +180,7 @@ export function keyedFieldRead(
 
 /**
  * The fields a value of `type` has, as tools list them: the items of the tuple it is laid out as,
- * named by position (§4.5); else each part's (Rule 6), a struct's own and those its constraints
+ * named by position (§4.5); else each part's (Rule 6), a struct's own and those its trait bounds
  * require or its struct constraints name, each read as `fieldOf` reads it. A union has none (§4.2).
  */
 export function fieldMembersOf(checker: CheckerContext, type: Type): readonly FieldMember[] {
