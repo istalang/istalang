@@ -6,31 +6,43 @@
  * type, its struct types written `struct { … }`, since a condition reads bare braces as a shape; a
  * keyword's operand is a type's site, its braces bare.
  *
- * A trait the caller hides (`hidden`) is left out: a bound the toolchain adds, such as the default
- * `DataKind<"simple">`, means what writing nothing means, so a message says only what was written.
+ * How a caller spells its conditions is one seam (`ConditionSpelling`): a trait it hides is left
+ * out, since a bound the toolchain adds, such as the default `DataKind<"simple">`, means what writing
+ * nothing means; and a trait's arguments are those a source writes for the condition's subject,
+ * trailing ones its defaults give left out (`T: Comparable`, not `Comparable<T>`). A shape's entries
+ * have subjects of their own, so their traits keep their arguments.
  */
 
 import type { Condition, Conjunction, Shape } from '../type/conditions/conditions.ts';
-import type { TraitBound } from '../type/index.ts';
+import type { TraitBound, Type } from '../type/index.ts';
 import { constraintText, typeTextAt } from './type-text.ts';
 
-/** Which traits a message leaves out of the conditions it writes. */
-export type HiddenTraits = (bound: TraitBound) => boolean;
+/** How a caller spells the conditions of one subject. */
+export interface ConditionSpelling {
+  /** Whether a trait is left out, as one writing nothing means. */
+  readonly hidden: (bound: TraitBound) => boolean;
+  /** A trait's arguments as a source writes them for the subject. */
+  readonly writtenArguments: (bound: TraitBound) => readonly Type[];
+}
 
 /** `condition` as a message writes it. */
-export function conditionText(condition: Condition, hidden: HiddenTraits): string {
+export function conditionText(condition: Condition, spelling: ConditionSpelling): string {
   return condition.alternatives
-    .map((conjunction) => conjunctionText(conjunction, hidden))
+    .map((conjunction) => conjunctionText(conjunction, spelling))
     .join(' or ');
 }
 
 /** A shape as a message writes it: `{}` where it names no field. */
-export function shapeText(shape: Shape, hidden: HiddenTraits): string {
-  const entries = [
-    ...shape.entries.map(({ field, condition }) => `${field}: ${conditionText(condition, hidden)}`),
-    ...(shape.others === undefined ? [] : [`[_]: ${conditionText(shape.others, hidden)}`]),
+export function shapeText(shape: Shape, spelling: ConditionSpelling): string {
+  // An entry's subject is its field's type, which `spelling`'s subject isn't.
+  const entries = { ...spelling, writtenArguments: storedArguments };
+  const written = [
+    ...shape.entries.map(
+      ({ field, condition }) => `${field}: ${conditionText(condition, entries)}`,
+    ),
+    ...(shape.others === undefined ? [] : [`[_]: ${conditionText(shape.others, entries)}`]),
   ];
-  return entries.length === 0 ? '{}' : `{ ${entries.join(', ')} }`;
+  return written.length === 0 ? '{}' : `{ ${written.join(', ')} }`;
 }
 
 /**
@@ -40,20 +52,21 @@ export function shapeText(shape: Shape, hidden: HiddenTraits): string {
 export function boundText(
   subject: string,
   condition: Condition,
-  hidden: HiddenTraits,
+  spelling: ConditionSpelling,
 ): string | undefined {
-  const text = conditionText(condition, hidden);
+  const text = conditionText(condition, spelling);
   if (text === '') {
     return undefined;
   }
   const [first] = condition.alternatives;
-  const opensWithWord = first !== undefined && conjunctionParts(first, hidden).relations.length > 0;
+  const opensWithWord =
+    first !== undefined && conjunctionParts(first, spelling).relations.length > 0;
   return `${subject}${opensWithWord ? ' ' : ': '}${text}`;
 }
 
 /** One alternative of a condition as a message writes it. */
-export function conjunctionText(conjunction: Conjunction, hidden: HiddenTraits): string {
-  const { relations, bare } = conjunctionParts(conjunction, hidden);
+export function conjunctionText(conjunction: Conjunction, spelling: ConditionSpelling): string {
+  const { relations, bare } = conjunctionParts(conjunction, spelling);
   return [...relations, ...(bare.length === 0 ? [] : [bare.join(' & ')])].join(' and ');
 }
 
@@ -62,11 +75,13 @@ export function conjunctionText(conjunction: Conjunction, hidden: HiddenTraits):
  * the order written. `within U` is bare `U` where it is all the conjunction asks, its struct types
  * written `struct { … }`, since a condition reads bare braces as a shape.
  */
-function conjunctionParts(conjunction: Conjunction, hidden: HiddenTraits) {
+function conjunctionParts(conjunction: Conjunction, spelling: ConditionSpelling) {
   const { memberOf, within, exactly, traits, shape } = conjunction;
   const asked = [
-    ...traits.filter((trait) => !hidden(trait)).map(constraintText),
-    ...(shape === undefined ? [] : [shapeText(shape, hidden)]),
+    ...traits
+      .filter((trait) => !spelling.hidden(trait))
+      .map((trait) => constraintText({ ...trait, arguments: spelling.writtenArguments(trait) })),
+    ...(shape === undefined ? [] : [shapeText(shape, spelling)]),
   ];
   const withinAlone =
     within !== undefined && memberOf === undefined && exactly === undefined && asked.length === 0;
@@ -77,3 +92,6 @@ function conjunctionParts(conjunction: Conjunction, hidden: HiddenTraits) {
   ];
   return { relations, bare: withinAlone ? [typeTextAt('condition', within)] : asked };
 }
+
+/** A trait's arguments as its record holds them, for a spelling with no subject to read them for. */
+export const storedArguments = (bound: TraitBound): readonly Type[] => bound.arguments;

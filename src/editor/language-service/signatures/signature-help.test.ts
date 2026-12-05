@@ -148,7 +148,7 @@ describe('signature help', () => {
       '...children: Array<Node>',
     );
     expect(help('fn f() -> Result<Int>: Ok(‸1)')).toEqual({
-      label: 'fn Result.Ok<T, E>(value: T) -> Result<T, E>',
+      label: 'fn Result.Ok<T, E = Error>(value: T) -> Result<T, E>',
       parameter: 'value: T',
     });
   });

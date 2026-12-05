@@ -85,7 +85,7 @@ export function lacks(meeting: Meeting, search: Search, missing: Shortfall): Fai
   // A converted trait has no declaration for hints to concern.
   const origin = traitOriginOf(constraint.trait);
   const subject = origin === undefined ? undefined : subjectOf(origin, constraint.arguments, type);
-  const needs = shortfallText(missing, shortfallWording(site.checker), type);
+  const needs = shortfallText(missing, shortfallWording(site.checker, type), type);
   site.report((at) =>
     concerning(checkerDiagnostics.notConforming(at, typeText(type), trait, needs), { subject }),
   );

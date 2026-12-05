@@ -8,9 +8,10 @@
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import {
+  type ConditionSpelling,
   conditionText,
   conjunctionText,
-  type HiddenTraits,
+  storedArguments,
 } from '../../../types/text/condition-text.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Condition } from '../../../types/type/conditions/conditions.ts';
@@ -20,9 +21,8 @@ import { literalType } from '../../../types/type/literals.ts';
 import { traitNameOf } from '../../../types/type/traits/trait.ts';
 import { keyedFieldType, type TypeRules } from '../../../types/type/type-rules.ts';
 
-/** How a shortfall's message reads conditions: which traits it hides, and the field types. */
-export interface ShortfallWording {
-  readonly hidden: HiddenTraits;
+/** How a shortfall's message reads conditions: how it spells its subject's, and the field types. */
+export interface ShortfallWording extends ConditionSpelling {
   readonly rules: TypeRules;
 }
 
@@ -51,7 +51,7 @@ const shortfallTexts: Handlers<ShortfallWording, Shortfall, [subject: Type], str
             const stated = saidOfSubject.has(lacks.kind)
               ? `${typeText(subject)} ${clause}`
               : clause;
-            return `against ${conjunctionText(alternative, wording.hidden)}, ${stated}`;
+            return `against ${conjunctionText(alternative, wording)}, ${stated}`;
           })
           .join('; '),
   noStruct: (_, _shortfall, subject) => `${typeText(subject)} is no struct type`,
@@ -92,7 +92,7 @@ const shortfallTexts: Handlers<ShortfallWording, Shortfall, [subject: Type], str
     if (lacks.kind === 'notOneMember') {
       return `${owned} one member of ${typeText(lacks.union)}`;
     }
-    const needed = `${owned} ${conditionText(condition, () => false)}`;
+    const needed = `${owned} ${conditionText(condition, { hidden: () => false, writtenArguments: storedArguments })}`;
     // The kind bound is most often one nobody wrote (§8.2), so the way to widen it is named.
     return lacks.kind === 'unmetTrait' && hidden(lacks.bound)
       ? `${needed}; an associated type holds only simple data unless its bound allows more, as 'DataKind<"live" | "simple">' does`
@@ -129,7 +129,7 @@ function fieldText(field: string, type: Type): string {
   return `field '${field}: ${typeText(type)}'`;
 }
 
-/** What an entry's condition asks, as a message says it. */
+/** What an entry's condition asks, as a message says it: its subject is its field, not the one judged. */
 function askedText(condition: Condition, { hidden }: ShortfallWording): string {
-  return conditionText(condition, hidden);
+  return conditionText(condition, { hidden, writtenArguments: storedArguments });
 }

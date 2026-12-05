@@ -24,10 +24,10 @@ import { guaranteedBy, holdingTypeOf } from '../../types/conditions/reading/guar
 import { openTypeBoundOf } from '../../types/conditions/reading/open-bounds.ts';
 import { reportNotOneMember } from '../../types/fitting/member-arguments.ts';
 import { constraintOn, type Substitution } from '../../types/parts/substitution.ts';
-import { conditionText } from '../../types/text/condition-text.ts';
+import { type ConditionSpelling, conditionText } from '../../types/text/condition-text.ts';
 import { budgetReadingOf, mustHold } from '../../types/type/answers.ts';
 import type { Condition } from '../../types/type/conditions/conditions.ts';
-import type { TraitBound, Type } from '../../types/type/index.ts';
+import type { Type } from '../../types/type/index.ts';
 import { meets } from '../meets/index.ts';
 import { reportUnmetCondition } from './shortfalls/index.ts';
 import type { ArgumentGoals } from './witnesses/root-goals.ts';
@@ -98,7 +98,7 @@ export function argumentWitnesses(
       if (endless !== undefined) {
         return goals.endless(endless);
       }
-      const asked = (hidden: (bound: TraitBound) => boolean) => conditionText(condition, hidden);
+      const asked = (spelling: ConditionSpelling) => conditionText(condition, spelling);
       reportUnmetCondition(site, { argument, shortfall, asked });
       return 'failed';
     }

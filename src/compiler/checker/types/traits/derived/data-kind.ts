@@ -17,7 +17,6 @@
  *   other is of the kinds its values hold.
  */
 
-import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { guaranteedBy } from '../../conditions/reading/guarantees.ts';
 import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
@@ -27,7 +26,6 @@ import type { TraitLack } from '../../type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../../type/index.ts';
 import { membersOf } from '../../type/index.ts';
 import { aboveBottom, simpleMark } from '../../type/mark-orders.ts';
-import { isWellKnownTrait } from '../../type/well-known.ts';
 import { knownOf } from '../conditions/known.ts';
 import { marksMeeting } from './kind-bounds.ts';
 
@@ -64,19 +62,6 @@ export function mayBeOfKind(checker: CheckerContext, type: Type): boolean {
  */
 function boundMarksOf(checker: CheckerContext, type: Type): readonly Type[] | undefined {
   return marksMeeting(checker, guaranteedBy(knownOf(checker, type)));
-}
-
-/**
- * Whether `constraint` is `DataKind<"simple">`, an associated type's or a struct constraint entry's
- * bound where none is written.
- */
-export function isSimpleKindBound(checker: CheckerContext, constraint: TraitBound): boolean {
-  const [marks] = constraint.arguments;
-  return (
-    marks !== undefined &&
-    isSimpleMark(marks) &&
-    isWellKnownTrait(checker, constraint.trait, wellKnown.dataKind)
-  );
 }
 
 /** What `type` lacks to meet `constraint`, a `DataKind<K>`; undefined when nothing. */

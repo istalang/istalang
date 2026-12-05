@@ -6,7 +6,7 @@
  *
  * Types read as messages spell them (checker types/text/type-text.ts). A default value reads as
  * `…`, since its text may span lines; a type parameter reads as its binder writes it, with the
- * condition it is known by (`fn f<T: Cmp>`, proposal 22). A
+ * condition it is known by and its default (`fn f<T: Cmp, K in Keys = "a">`, proposal 22). A
  * parameter's pattern reads as written, on one line, with its `as` name (§6.1); one naming its type
  * (`Point{x, y}`) shows no type beside it, as source writes none.
  */
@@ -49,7 +49,9 @@ export function signatureOf(checker: Checker, declaration: FunctionDeclaration):
   const { qualifiers, typeParameters } = declaration;
   const generics = typeParametersOf(typeParameters).map((parameter) => {
     const bound = checker.lookup.boundTextOf(parameterType(parameter)) ?? parameter.name.text;
-    return `${parameter.isPack ? '...' : ''}${bound}`;
+    const given =
+      parameter.defaultType === undefined ? '' : ` = ${typeText(checker.defaultTypeOf(parameter))}`;
+    return `${parameter.isPack ? '...' : ''}${bound}${given}`;
   });
   const head = [
     modifiersText(
