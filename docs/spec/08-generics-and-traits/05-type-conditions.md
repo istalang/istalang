@@ -70,6 +70,7 @@ Examples use `struct Point { x: Int, y: Int }`, `struct Point3 { x: Int, y: Int,
   - **An alternative without its `in` or `exactly` is an error,** where an `or` has a distributed alternative lacking one: each stands for one type, and a union condition is met member by member, so `S in A or in B` would admit a union, against `in`'s one member, and `T exactly Int or exactly String` would admit `Int | String`. The error suggests `in A | B`. An `or` every distributed alternative of which keeps the `in` is valid: `S: in Status and (Named or Tagged)` is `(in Status and Named) or (in Status and Tagged)`.
   - **Other joins stay as written** where no form met by the same subjects is shorter: `in U and within V` and `exactly T and C` are valid (`&` cuts members, so `in U & V` would differ).
   - **A condition no inhabited type meets is an error,** decided by the emptiness of the types it admits: `T: { x: Int } & { x: String }` (only `struct { x: Never }` stores both) is one. Where one form says what was meant, the error suggests it: `T: struct { x: Int } & struct { y: Int }` suggests the struct type with both fields.
+  - **A condition with more than 256 alternatives once its groups are distributed is an error,** a limit the checker works within, as it budgets other questions: six groups of three `or`ed alternatives joined by `and` make 729.
 - **The same condition follows every subject:**
 
   | Site | Keyword form | Bare form |

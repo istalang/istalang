@@ -179,6 +179,9 @@ Examples use `struct Point { x: Int, y: Int }`, `struct Point3 { x: Int, y: Int,
     algebra: `T: { x: Int } & { x: String }` (only `struct { x: Never }` stores both) is one.
     Where one form says what was meant, the error suggests it:
     `T: struct { x: Int } & struct { y: Int }` suggests the struct type with both fields.
+  - **A condition with more than 256 alternatives once its groups are distributed is an error**
+    (2026-12-05), a limit the checker works within, as proposal 21 budgets a question: six groups
+    of three `or`ed alternatives joined by `and` make 729.
 - **The same condition follows every subject:**
 
   | Site | Keyword form | Bare form |

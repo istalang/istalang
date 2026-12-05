@@ -40,6 +40,7 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
   conditionOf,
   eitherOf,
+  mostAlternatives,
   shapeOf,
   unconstrained,
 } from '../../../types/conditions/condition/index.ts';
@@ -85,6 +86,14 @@ export function resolveCondition(reading: Reading, node: ConditionNode | undefin
   );
   const condition = alternativesOf(reading, node, parts);
   refuseDividedOneTypes(checker, module, parts, condition);
+  if (condition.tooLarge === true) {
+    // Reported here, at the condition written, it reads as any mistake from here on, so no
+    // condition holding it reports it again.
+    if (reading.stage === 'whole') {
+      checker.report(module, checkerDiagnostics.conditionTooLarge(node.span, mostAlternatives));
+    }
+    return conditionOf(mistaken, rules);
+  }
   if (reading.stage === 'whole' && reading.reportsEmpty && isUninhabited(condition, rules)) {
     checker.report(module, checkerDiagnostics.uninhabitedCondition(node.span));
   }
