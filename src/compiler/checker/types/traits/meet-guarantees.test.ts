@@ -22,7 +22,7 @@ import { literalType } from '../type/literals.ts';
 import { intType, noneType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';
 import { knownTraitsOf } from './conditions/known.ts';
-import { wellKnownConstraint } from './constraints/index.ts';
+import { wellKnownTraitBound } from './constraints/index.ts';
 import { isDisposable } from './derived/disposable.ts';
 import { isSendable } from './derived/sendability.ts';
 
@@ -99,7 +99,7 @@ describe('a difference', () => {
     const nonzero = differenceOf(intType, literalType(0n), rules);
     expect(checker.json.formOf(nonzero)).toEqual({ kind: 'difference', type: nonzero });
     for (const trait of Object.values(jsonTraits)) {
-      expect(meetsTraitAt(searchSite(checker), nonzero, wellKnownConstraint(checker, trait))).toBe(
+      expect(meetsTraitAt(searchSite(checker), nonzero, wellKnownTraitBound(checker, trait))).toBe(
         true,
       );
     }

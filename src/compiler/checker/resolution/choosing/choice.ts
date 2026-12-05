@@ -34,7 +34,7 @@ import type { SignatureParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { withinBudget } from '../../types/algebra/emptiness/measures.ts';
 import type { Fitting } from '../../types/fitting/fit/index.ts';
-import { sameConstraint, sameNormalForm } from '../../types/identity/identity.ts';
+import { sameNormalForm, sameTraitBound } from '../../types/identity/identity.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import { kindOfFunction } from '../../types/marks/function-kinds.ts';
 import {
@@ -358,7 +358,7 @@ function meetRequirementAmong(
       (origin) =>
         origin?.kind === 'constraint' &&
         origin.member === first.member &&
-        sameConstraint(origin.constraint, first.constraint),
+        sameTraitBound(origin.constraint, first.constraint),
     );
   if (!oneRequirement) {
     return undefined;

@@ -21,21 +21,21 @@
  * - Heads that differ fail it; a subject or pattern only an instantiation decides waits, as for
  *   `exactly` (./relations.ts).
  * - A trait's arguments relate as its variance says, against an instantiation the subject meets
- *   (`relatesConstraint`), so `Iterable<infer T>` binds through what `Array<Int>` meets.
+ *   (`relatesTraitBound`), so `Iterable<infer T>` binds through what `Array<Int>` meets.
  */
 
 import { meetOfAll } from '../../types/algebra/index.ts';
 import { isWithin } from '../../types/conditions/implication.ts';
 import {
-  pairedConstraint,
   pairedFitParts,
+  pairedTraitBound,
   type TypePair,
 } from '../../types/fitting/fit/paired-parts.ts';
 import { joiningOf, joinOf } from '../../types/fitting/join.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { unaliased } from '../../types/parts/spellings.ts';
-import { substitute, substituteConstraint } from '../../types/parts/substitution.ts';
+import { substitute, substituteTraitBound } from '../../types/parts/substitution.ts';
 import {
   type Answer,
   everyAnswer,
@@ -80,14 +80,14 @@ export function relatesWithin(
  * Whether `met`, an instantiation of `written`'s trait, stands where `written` asks, each argument
  * related by the trait's variance, its variables bound as the banner says.
  */
-export function relatesConstraint(
+export function relatesTraitBound(
   matching: Matching,
   written: TraitBound,
   met: TraitBound,
   rules: TypeRules,
 ): Answer {
-  const pattern = substituteConstraint(written, matching.bound, rules);
-  const pairs = pairedConstraint(pattern, met, () =>
+  const pattern = substituteTraitBound(written, matching.bound, rules);
+  const pairs = pairedTraitBound(pattern, met, () =>
     rules.varianceOf(pattern.trait).map(argumentVariance),
   );
   return pairs === undefined ? noAnswer : relatesPairs(matching, pairs, rules);

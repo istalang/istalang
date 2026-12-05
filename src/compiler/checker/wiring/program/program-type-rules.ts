@@ -43,7 +43,7 @@ import type {
   MetInstantiation,
   ProposedInstantiation,
 } from '../../types/fitting/met-instantiation.ts';
-import { sameConstraint, sameNormalForm } from '../../types/identity/identity.ts';
+import { sameNormalForm, sameTraitBound } from '../../types/identity/identity.ts';
 import { typeKeys } from '../../types/identity/type-keys.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
@@ -301,7 +301,7 @@ function instantiationsIn(
 /** Whether two instantiations proposed are one. */
 function sameProposed(first: ProposedInstantiation, second: ProposedInstantiation): boolean {
   return (
-    sameNormalForm(first.self, second.self) && sameConstraint(first.constraint, second.constraint)
+    sameNormalForm(first.self, second.self) && sameTraitBound(first.constraint, second.constraint)
   );
 }
 
@@ -309,9 +309,9 @@ function sameProposed(first: ProposedInstantiation, second: ProposedInstantiatio
 function sameMet(first: MetInstantiation, second: MetInstantiation): boolean {
   switch (first.kind) {
     case 'met':
-      return second.kind === 'met' && sameConstraint(first.constraint, second.constraint);
+      return second.kind === 'met' && sameTraitBound(first.constraint, second.constraint);
     case 'several':
-      return second.kind === 'several' && sameItems(sameConstraint)(first.fitting, second.fitting);
+      return second.kind === 'several' && sameItems(sameTraitBound)(first.fitting, second.fitting);
     default:
       return second.kind === first.kind;
   }

@@ -12,7 +12,7 @@ import type { Witness } from '../../../surface/calls/resolved-call.ts';
 import { guaranteedBy } from '../../../types/conditions/reading/guarantees.ts';
 import { isOneMember } from '../../../types/fitting/member-arguments.ts';
 import type { Admits } from '../../../types/inference/complete.ts';
-import { substituteConstraint } from '../../../types/parts/substitution.ts';
+import { substituteTraitBound } from '../../../types/parts/substitution.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 
@@ -30,7 +30,7 @@ export function admitting(
         (constraint) =>
           constraint.arguments.some((argument) =>
             openKeysIn(argument).some((key) => key !== parameter),
-          ) || !isFailure(meets(type, substituteConstraint(constraint, own, checker.typeRules))),
+          ) || !isFailure(meets(type, substituteTraitBound(constraint, own, checker.typeRules))),
       )
     );
   };

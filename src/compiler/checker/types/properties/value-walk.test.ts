@@ -16,7 +16,7 @@ import { meetsTraitAt } from '../../resolution/conformance/witnesses/root-goals.
 import { jsonTraits } from '../../surface/declared/json-form.ts';
 import type { ProgramChecker } from '../../wiring/program/program-checker.ts';
 import { typeText } from '../text/type-text.ts';
-import { wellKnownConstraint } from '../traits/constraints/index.ts';
+import { wellKnownTraitBound } from '../traits/constraints/index.ts';
 import { isDisposable } from '../traits/derived/disposable.ts';
 import type { Type } from '../type/index.ts';
 import { heldView, typesHeld } from './value-walk.ts';
@@ -54,7 +54,7 @@ const properties: Readonly<Record<string, (checker: ProgramChecker, type: Type) 
     Object.entries(jsonTraits).map(([direction, trait]) => [
       direction,
       (checker: ProgramChecker, type: Type) =>
-        String(meetsTraitAt(searchSite(checker), type, wellKnownConstraint(checker, trait))),
+        String(meetsTraitAt(searchSite(checker), type, wellKnownTraitBound(checker, trait))),
     ]),
   ),
 };

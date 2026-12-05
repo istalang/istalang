@@ -3,7 +3,7 @@
  * membership, a unique witness per member and constraint, which lowering builds the `any` value from.
  */
 
-import { constraintOn } from '../../../parts/substitution.ts';
+import { traitBoundOn } from '../../../parts/substitution.ts';
 import { type AnyType, membersOf, type Type } from '../../../type/index.ts';
 import type { MetInstantiation } from '../../met-instantiation.ts';
 import type { Fitting } from '../index.ts';
@@ -21,7 +21,7 @@ export function meetsEach(
 ): boolean {
   return membersOf(found).every((member) =>
     target.constraints.every((constraint) =>
-      accepts(fitting.metInstantiation(member, constraintOn(constraint, member, fitting))),
+      accepts(fitting.metInstantiation(member, traitBoundOn(constraint, member, fitting))),
     ),
   );
 }

@@ -173,7 +173,7 @@ function substituteSpelling(part: Type, substitution: Substitution, rules: TypeR
 }
 
 /** `constraint` with `substitution` applied to its trait's arguments. */
-export function substituteConstraint(
+export function substituteTraitBound(
   constraint: TraitBound,
   substitution: Substitution,
   rules: TypeRules,
@@ -185,12 +185,12 @@ export function substituteConstraint(
 }
 
 /** `constraint` of an `any` type as met by `type`: its trait's own `Self` replaced by `type`. */
-export function constraintOn(constraint: TraitBound, type: Type, rules: TypeRules): TraitBound {
-  return substituteConstraint(constraint, new Map([[constraint.trait, type]]), rules);
+export function traitBoundOn(constraint: TraitBound, type: Type, rules: TypeRules): TraitBound {
+  return substituteTraitBound(constraint, new Map([[constraint.trait, type]]), rules);
 }
 
 /**
- * `constraint`, met by `on`, as `any` takes it (§8.3), the way back from `constraintOn`: an
+ * `constraint`, met by `on`, as `any` takes it (§8.3), the way back from `traitBoundOn`: an
  * argument that is `on` itself is the trait's own `Self`, so each type `on` may become reads it
  * alike.
  */

@@ -20,7 +20,7 @@
 
 import { distinctItems } from '../../../../foundation/structures/equality.ts';
 import { folded } from '../identity/folding.ts';
-import { sameConstraint, sameNormalForm } from '../identity/identity.ts';
+import { sameNormalForm, sameTraitBound } from '../identity/identity.ts';
 import { type Answer, mustHold, negatedAnswer } from '../type/answers.ts';
 import { unfolded } from '../type/computed-types.ts';
 import {
@@ -239,7 +239,7 @@ export function anyOf(
   constraints: readonly TraitBound[],
   rules: Pick<TypeRules, 'traitImplies'>,
 ): AnyType {
-  const written = distinctItems(constraints, sameConstraint);
+  const written = distinctItems(constraints, sameTraitBound);
   const listed = [...written].sort((one, other) => byKey(anyOfTrait(one), anyOfTrait(other)));
   const kept = new Set(listed);
   for (const constraint of listed) {

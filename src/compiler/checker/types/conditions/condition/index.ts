@@ -29,7 +29,7 @@
 import { distinctItems } from '../../../../../foundation/structures/equality.ts';
 import type { ShapeDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import { meetOf } from '../../algebra/index.ts';
-import { sameConstraint, sameNormalForm } from '../../identity/identity.ts';
+import { sameNormalForm, sameTraitBound } from '../../identity/identity.ts';
 import { type Substitution, substitute } from '../../parts/substitution.ts';
 import type {
   Condition,
@@ -241,7 +241,7 @@ function joined(
       memberOf: met(left.memberOf, right.memberOf),
       within: met(left.within, right.within),
       exactly,
-      traits: distinctItems([...left.traits, ...(right.traits ?? [])], sameConstraint),
+      traits: distinctItems([...left.traits, ...(right.traits ?? [])], sameTraitBound),
       shape:
         left.shape === undefined || right.shape === undefined
           ? (left.shape ?? right.shape)

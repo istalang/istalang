@@ -33,20 +33,20 @@ import { unreachable } from '../../../../../foundation/structures/unreachable.ts
 import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { searchSite } from '../../../contexts/use-site.ts';
-import { constraintFits } from '../../../types/fitting/fit/index.ts';
+import { traitBoundFits } from '../../../types/fitting/fit/index.ts';
 import type {
   MetInstantiation,
   ProposedInstantiation,
 } from '../../../types/fitting/met-instantiation.ts';
-import { sameConstraint, sameNormalForm } from '../../../types/identity/identity.ts';
+import { sameNormalForm, sameTraitBound } from '../../../types/identity/identity.ts';
 import {
   type Substitution,
   substitute,
-  substituteConstraint,
+  substituteTraitBound,
   substitutionFor,
 } from '../../../types/parts/substitution.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
-import { constraintText, typeText } from '../../../types/text/type-text.ts';
+import { traitBoundText, typeText } from '../../../types/text/type-text.ts';
 import { knownTraitsOf } from '../../../types/traits/conditions/known.ts';
 import { fieldOf } from '../../../types/traits/fields/field-reads.ts';
 import { requiredFunctionsOf, requirementsOf } from '../../../types/traits/trait-record.ts';
@@ -83,7 +83,7 @@ export function searchMetInstantiation(
 ): MetInstantiation {
   const fitting = fittingInstantiations(checker, found, constraint);
   const [closest, ...others] = fitting.filter((candidate) =>
-    fitting.every((other) => constraintFits(other, candidate, checker.fitting)),
+    fitting.every((other) => traitBoundFits(other, candidate, checker.fitting)),
   );
   if (closest !== undefined && others.length === 0) {
     return { kind: 'met', constraint: closest };
@@ -97,7 +97,7 @@ export function searchMetInstantiation(
  * an `any` type took from another met that one's constraint, which stands for this one, so one
  * fits.
  */
-export function memberConstraint(
+export function memberTraitBound(
   checker: CheckerContext,
   found: Type,
   constraint: TraitBound,
@@ -110,7 +110,7 @@ export function memberConstraint(
       return met.fitting[0] ?? unreachable('Several instantiations are some.');
     default:
       return unreachable(
-        `${typeText(found)} went into an any(${constraintText(constraint)}) without meeting it.`,
+        `${typeText(found)} went into an any(${traitBoundText(constraint)}) without meeting it.`,
       );
   }
 }
@@ -131,7 +131,7 @@ function fittingInstantiations(
   }
   const sought = { trait: constraint.trait, arguments: constraint.arguments, variances, free: [] };
   return proposedFor(checker, found, sought).flatMap(({ constraint: each }) =>
-    constraintFits(each, constraint, checker.fitting) && meetsTraitAt(site, found, each)
+    traitBoundFits(each, constraint, checker.fitting) && meetsTraitAt(site, found, each)
       ? [each]
       : [],
   );
@@ -160,7 +160,7 @@ export function proposedInstantiations(
   const rules = checker.typeRules;
   return kept(own).map(({ self, constraint }) => ({
     self: substitute(self, given, rules),
-    constraint: substituteConstraint(constraint, given, rules),
+    constraint: substituteTraitBound(constraint, given, rules),
   }));
 }
 
@@ -208,7 +208,7 @@ function proposedFor(
     ...instantiationsMet(checker, found, sought),
   ];
   const same = (first: ProposedInstantiation, second: ProposedInstantiation) =>
-    sameNormalForm(first.self, second.self) && sameConstraint(first.constraint, second.constraint);
+    sameNormalForm(first.self, second.self) && sameTraitBound(first.constraint, second.constraint);
   return distinctItems(proposed, same);
 }
 

@@ -26,7 +26,7 @@ export function sameNormalForm(first: Type, second: Type): boolean {
 }
 
 /** Whether two constraints are one trait with the same arguments. */
-export function sameConstraint(first: TraitBound, second: TraitBound): boolean {
+export function sameTraitBound(first: TraitBound, second: TraitBound): boolean {
   return (
     first.trait === second.trait && sameItems(sameNormalForm)(first.arguments, second.arguments)
   );

@@ -22,7 +22,7 @@ import { meetsTraitAt } from '../../resolution/conformance/witnesses/root-goals.
 import { isHostExtern } from '../../surface/declared/host-externs.ts';
 import { type JsonDirection, jsonTraits } from '../../surface/declared/json-form.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { wellKnownConstraint } from '../../types/traits/constraints/index.ts';
+import { wellKnownTraitBound } from '../../types/traits/constraints/index.ts';
 import { isSendable } from '../../types/traits/derived/sendability.ts';
 import { outcomeOf } from '../../types/type/functions/futures.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -68,5 +68,5 @@ export function crossesToHost(
   direction: JsonDirection,
 ): boolean {
   const site = hostSite(useSite(checker, module, at.span));
-  return meetsTraitAt(site, type, wellKnownConstraint(checker, jsonTraits[direction]));
+  return meetsTraitAt(site, type, wellKnownTraitBound(checker, jsonTraits[direction]));
 }

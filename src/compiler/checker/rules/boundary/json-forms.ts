@@ -72,7 +72,7 @@ import { sameNormalForm } from '../../types/identity/identity.ts';
 import { unaliased } from '../../types/parts/spellings.ts';
 import { isConfined } from '../../types/properties/handles.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { wellKnownConstraint } from '../../types/traits/constraints/index.ts';
+import { wellKnownTraitBound } from '../../types/traits/constraints/index.ts';
 import { budgetReadingOf, mustHold } from '../../types/type/answers.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
 import type { JsonFormless, TraitLack } from '../../types/type/conditions/shortfalls.ts';
@@ -149,7 +149,7 @@ export class JsonForms implements JsonCodecs {
     if (form.kind === 'none') {
       return { kind: 'lacking', missing: form.reason };
     }
-    const constraint = wellKnownConstraint(this.#seams.checker, jsonTraits[direction]);
+    const constraint = wellKnownTraitBound(this.#seams.checker, jsonTraits[direction]);
     const missing = search.enter(type, constraint, () => partMissing(form, constraint, search));
     if (missing !== undefined) {
       return { kind: 'lacking', missing };
@@ -186,7 +186,7 @@ export class JsonForms implements JsonCodecs {
     if (direction === 'write') {
       return this.#jsonCallAt(site, writeThrough, [type]);
     }
-    const constraint = wellKnownConstraint(checker, jsonTraits[direction]);
+    const constraint = wellKnownTraitBound(checker, jsonTraits[direction]);
     return witnessCallAt(witnessesFor(site, type, constraint), 0);
   }
 
@@ -273,7 +273,7 @@ export class JsonForms implements JsonCodecs {
   #declaresCodecs(type: NominalType): boolean {
     const { checker } = this.#seams;
     return Object.values(jsonTraits).some((trait) =>
-      declaresWitness(checker, type, wellKnownConstraint(checker, trait)),
+      declaresWitness(checker, type, wellKnownTraitBound(checker, trait)),
     );
   }
 

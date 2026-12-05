@@ -15,7 +15,7 @@ import {
 } from '../../../../foundation/language/well-known/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { relatedAt } from '../algebra/questions.ts';
-import { sameConstraint, sameNormalForm } from '../identity/identity.ts';
+import { sameNormalForm, sameTraitBound } from '../identity/identity.ts';
 import { type Answer, everyAnswer, someAnswer, yesAnswer } from '../type/answers.ts';
 import { argumentVariance } from '../type/form-variance.ts';
 import { inertSend, plainSend, sendableSend } from '../type/functions/function-qualifiers.ts';
@@ -28,12 +28,12 @@ import { isWellKnownTrait } from '../type/well-known.ts';
  * Whether a type meeting every one of `given` meets `needed` too, whatever the type: `needed` is
  * one of them, or it is Sendable, Inert or a `DataKind` and they imply it.
  */
-function constraintsImply(
+function traitBoundsImply(
   checker: CheckerContext,
   given: readonly TraitBound[],
   needed: TraitBound,
 ): boolean {
-  if (given.some((each) => sameConstraint(each, needed))) {
+  if (given.some((each) => sameTraitBound(each, needed))) {
     return true;
   }
   const marked = markedSendability(checker, needed);
@@ -49,7 +49,7 @@ function constraintsImply(
 
 /**
  * Whether a type meeting every one of `given` meets `needed` too (`TypeRules.traitImplies`): as
- * `constraintsImply` says, or by meeting one of `given` of `needed`'s trait whose instantiation the
+ * `traitBoundsImply` says, or by meeting one of `given` of `needed`'s trait whose instantiation the
  * trait's variance puts inside `needed`'s, as `any(Source<Int>)` is inside `any(Source<Int?>)`
  * (proposal 21, Rule 6).
  */
@@ -58,7 +58,7 @@ export function traitsImply(
   given: readonly TraitBound[],
   needed: TraitBound,
 ): Answer {
-  if (constraintsImply(checker, given, needed) || witnessedForAll(checker, given, needed)) {
+  if (traitBoundsImply(checker, given, needed) || witnessedForAll(checker, given, needed)) {
     return yesAnswer;
   }
   const { typeRules } = checker;

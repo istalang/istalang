@@ -39,13 +39,13 @@ import { fitsAsIs } from '../../../fitting/as-is.ts';
 import { entersAny } from '../../../fitting/fit/conversions/any-entry.ts';
 import type { Fitting } from '../../../fitting/fit/index.ts';
 import { type Advise, adviseTupleLiterals } from '../../../fitting/fit/literal-advice.ts';
-import { pairedConstraint } from '../../../fitting/fit/paired-parts.ts';
+import { pairedTraitBound } from '../../../fitting/fit/paired-parts.ts';
 import { fitsByParts, type PartsRelation, pairsFit } from '../../../fitting/fit/parts.ts';
 import type { ProposedInstantiation } from '../../../fitting/met-instantiation.ts';
 import { sameNormalForm } from '../../../identity/identity.ts';
 import type { UnfoldingPairs } from '../../../identity/unfolding-pairs.ts';
 import { reducesOnceKnown } from '../../../parts/knowing.ts';
-import { constraintOn } from '../../../parts/substitution.ts';
+import { traitBoundOn } from '../../../parts/substitution.ts';
 import { openKeysIn } from '../../../parts/type-parts.ts';
 import { partitionMembers, remainingMembers } from '../../../parts/union-partition.ts';
 import {
@@ -404,11 +404,11 @@ function relatedThroughProposed(target: AnyType, found: Type, relating: Relating
   const { fitting } = relating;
   return everyAnswer(target.constraints, (constraint) => {
     const variances = fitting.varianceOf(constraint.trait).map(argumentVariance);
-    const sought = constraintOn(constraint, found, fitting);
+    const sought = traitBoundOn(constraint, found, fitting);
     const relates = ({ self, constraint: met }: ProposedInstantiation) =>
       (sameNormalForm(self, found) || relating.equal(self, found)) &&
       pairsFit(
-        pairedConstraint(met, sought, () => variances),
+        pairedTraitBound(met, sought, () => variances),
         partsRelation(relating),
       );
     return throughOne(fitting.proposedInstantiations(found, constraint.trait), relating, (each) =>

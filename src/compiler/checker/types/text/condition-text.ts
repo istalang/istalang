@@ -15,7 +15,7 @@
 
 import type { Condition, Conjunction, Shape } from '../type/conditions/conditions.ts';
 import type { TraitBound, Type } from '../type/index.ts';
-import { constraintText, typeTextAt } from './type-text.ts';
+import { traitBoundText, typeTextAt } from './type-text.ts';
 
 /** How a caller spells the conditions of one subject. */
 export interface ConditionSpelling {
@@ -80,7 +80,7 @@ function conjunctionParts(conjunction: Conjunction, spelling: ConditionSpelling)
   const asked = [
     ...traits
       .filter((trait) => !spelling.hidden(trait))
-      .map((trait) => constraintText({ ...trait, arguments: spelling.writtenArguments(trait) })),
+      .map((trait) => traitBoundText({ ...trait, arguments: spelling.writtenArguments(trait) })),
     ...(shape === undefined ? [] : [shapeText(shape, spelling)]),
   ];
   const withinAlone =

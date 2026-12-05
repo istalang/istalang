@@ -29,18 +29,18 @@ import { instanceOf, substitutionOf } from '../../surface/calls/witness-closing.
 import { isBelow } from '../../types/algebra/questions.ts';
 import { resultFitBetween } from '../../types/fitting/conversion-parts.ts';
 import { meetsEach } from '../../types/fitting/fit/conversions/any-entry.ts';
-import { sameConstraint } from '../../types/identity/identity.ts';
+import { sameTraitBound } from '../../types/identity/identity.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import { type Substitution, substitute, substitutionFor } from '../../types/parts/substitution.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { constraintSubstitution } from '../../types/traits/constraints/index.ts';
+import { traitBoundSubstitution } from '../../types/traits/constraints/index.ts';
 import { positionOf } from '../../types/traits/trait-record.ts';
 import { type Answer, answerFor, mustHold, pendingAnswer } from '../../types/type/answers.ts';
 import type { AnyType, TraitBound, Type } from '../../types/type/index.ts';
-import { soleConstraint } from '../../types/type/index.ts';
+import { soleTraitBound } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/literals.ts';
 import { traitNameOf } from '../../types/type/traits/trait.ts';
-import { memberConstraint } from './met-instantiations/index.ts';
+import { memberTraitBound } from './met-instantiations/index.ts';
 import { traitMetBy } from './union-traits.ts';
 import { witnessesFor } from './witnesses/root-goals.ts';
 
@@ -49,17 +49,17 @@ export function traitObjectsOf(checker: CheckerContext): TraitObjects {
   const memberWitnesses: TraitObjects['memberWitnesses'] = (through, member) => {
     const asked = { through, member };
     if (meetsMember(checker, asked)) {
-      return witnessesFor(searchSite(checker), member, memberConstraints(checker, asked).met);
+      return witnessesFor(searchSite(checker), member, memberTraitBounds(checker, asked).met);
     }
     // A disposable host type meets a codec trait only where it crosses to its host, as every
     // instance closed with one was made.
-    return witnessesFor(hostSite(searchSite(checker)), member, calledConstraint(checker, asked));
+    return witnessesFor(hostSite(searchSite(checker)), member, calledTraitBound(checker, asked));
   };
   return {
     memberWitnesses,
     meetsThroughVariance: (through, member) => {
-      const { called, met } = memberConstraints(checker, { through, member });
-      return !sameConstraint(called, met);
+      const { called, met } = memberTraitBounds(checker, { through, member });
+      return !sameTraitBound(called, met);
     },
     callSubstitution: (through, on, call) =>
       callSubstitution(checker, { through, member: on }, call),
@@ -74,7 +74,7 @@ export function traitObjectsOf(checker: CheckerContext): TraitObjects {
       return resultFitBetween(checker, given, wanted)?.kind === 'resolved';
     },
     memberFieldMeeting: (through, member, getter) => {
-      const { trait } = soleConstraint(through);
+      const { trait } = soleTraitBound(through);
       const position = positionOf(checker.traitRecordOf(trait), 'getter', getter.name);
       return {
         witness: () =>
@@ -124,7 +124,7 @@ function canHold(checker: CheckerContext, type: Type, target: AnyType): boolean 
 
 /**
  * How a call of `required`, with its own `typeArguments`, through `met`, a constraint on `self`
- * (`constraintOn`), on a value of `self` maps the required function's types: the trait's parameters
+ * (`traitBoundOn`), on a value of `self` maps the required function's types: the trait's parameters
  * and `Self`, then its own.
  */
 function requiredSubstitution(
@@ -136,7 +136,7 @@ function requiredSubstitution(
   }: { readonly required: FunctionDeclaration; readonly typeArguments: readonly Type[] },
 ): Substitution {
   return new Map([
-    ...constraintSubstitution(met, self),
+    ...traitBoundSubstitution(met, self),
     ...substitutionFor(typeParametersOf(required.typeParameters), typeArguments),
   ]);
 }
@@ -157,13 +157,13 @@ interface MemberConstraints {
  * The constraint a call through `through` on a value of `member` is made at (`called`), its trait
  * with `member` as its `Self`, and the instantiation `member` meets in its place.
  */
-function memberConstraints(checker: CheckerContext, asked: Member): MemberConstraints {
-  const called = calledConstraint(checker, asked);
-  return { called, met: memberConstraint(checker, asked.member, called) };
+function memberTraitBounds(checker: CheckerContext, asked: Member): MemberConstraints {
+  const called = calledTraitBound(checker, asked);
+  return { called, met: memberTraitBound(checker, asked.member, called) };
 }
 
 /** The constraint a call through `through` on a value of `member` is made at. */
-function calledConstraint(checker: CheckerContext, { through, member }: Member): TraitBound {
+function calledTraitBound(checker: CheckerContext, { through, member }: Member): TraitBound {
   return traitMetBy(through, member, checker.typeRules);
 }
 
@@ -173,11 +173,11 @@ function callSubstitution(
   asked: Member,
   call: { readonly required: FunctionDeclaration; readonly typeArguments: readonly Type[] },
 ): Substitution {
-  return requiredSubstitution(calledConstraint(checker, asked), asked.member, call);
+  return requiredSubstitution(calledTraitBound(checker, asked), asked.member, call);
 }
 
 /** Whether `member` meets the one trait of `through`: not where a mistake put it in. */
 function meetsMember(checker: CheckerContext, asked: Member): boolean {
-  const called = calledConstraint(checker, asked);
+  const called = calledTraitBound(checker, asked);
   return checker.fitting.metInstantiation(asked.member, called).kind !== 'none';
 }

@@ -29,7 +29,7 @@ import { meets } from '../../resolution/meets/index.ts';
 import { ProgramChecker } from '../../wiring/program/program-checker.ts';
 import { unionOf } from '../algebra/index.ts';
 import { sameNormalForm } from '../identity/identity.ts';
-import { type Substitution, substitute, substituteConstraint } from '../parts/substitution.ts';
+import { type Substitution, substitute, substituteTraitBound } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import { rootImplying } from '../traits/conditions/implying.ts';
 import { knownOf } from '../traits/conditions/known.ts';
@@ -115,7 +115,7 @@ function substitutedRelations(relations: Relations, substitution: Substitution):
     memberOf: changed(relations.memberOf),
     within: changed(relations.within),
     traits: (relations.traits ?? []).map((bound) =>
-      substituteConstraint(bound, substitution, rules),
+      substituteTraitBound(bound, substitution, rules),
     ),
   };
 }

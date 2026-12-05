@@ -115,7 +115,7 @@ export function anyOfTrait(constraint: TraitBound): AnyType {
 }
 
 /** The one trait of `through`, an `any` type of one trait as `traitAsAny` makes it. */
-export function soleConstraint(through: AnyType): TraitBound {
+export function soleTraitBound(through: AnyType): TraitBound {
   const [constraint, ...others] = through.constraints;
   return constraint !== undefined && others.length === 0
     ? constraint

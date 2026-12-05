@@ -24,7 +24,7 @@ import { substituteCondition } from '../../types/conditions/condition/index.ts';
 import { guaranteedBy, holdingTypeOf } from '../../types/conditions/reading/guarantees.ts';
 import { openTypeBoundOf } from '../../types/conditions/reading/open-bounds.ts';
 import { reportNotOneMember } from '../../types/fitting/member-arguments.ts';
-import { constraintOn, type Substitution } from '../../types/parts/substitution.ts';
+import { type Substitution, traitBoundOn } from '../../types/parts/substitution.ts';
 import { conditionText } from '../../types/text/condition-text.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { budgetReadingOf, mustHold } from '../../types/type/answers.ts';
@@ -93,7 +93,7 @@ export function argumentWitnesses(
       // The goals' search, asked again, reports it by the trait's message. The judge searched a
       // level deeper, so near the depth bound the two can disagree: an answer depending on how
       // deep it was searched is endless.
-      const constraint = constraintOn(shortfall.bound, argument, site.checker.typeRules);
+      const constraint = traitBoundOn(shortfall.bound, argument, site.checker.typeRules);
       const found = goals.witnesses(argument, constraint);
       return isFailure(found)
         ? found

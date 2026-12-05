@@ -33,7 +33,7 @@ import type { Operand } from '../../written/names/operand-kinds.ts';
 import { noteChecks, typeArgumentsFor } from '../../written/type-arguments.ts';
 
 /** The well-known trait `declaration` names, as a constraint with no type arguments. */
-export function wellKnownConstraint(
+export function wellKnownTraitBound(
   checker: CheckerContext,
   declaration: WellKnownDeclaration,
 ): TraitBound {
@@ -63,7 +63,7 @@ export interface Requirement {
  * arguments resolve there: as the checker resolves type nodes, unless a closing body's resolution
  * (types/written/resolve-type.ts) gives its own.
  */
-export interface ConstraintSite {
+export interface TraitBoundSite {
   readonly selfOf: (trait: Trait) => Type;
   readonly argumentType?: (argument: TypeNode) => Type;
 }
@@ -73,14 +73,14 @@ export interface ConstraintSite {
  * arguments for `Self`, each noted for its parameter's bounds as a type's are (§8.1); undefined
  * after a report.
  */
-export function resolveConstraint(
+export function resolveTraitBound(
   checker: CheckerContext,
   module: ModuleId,
   { declaration: trait, node }: Extract<Operand, { kind: 'trait' }>,
   {
     selfOf,
     argumentType = (argument: TypeNode): Type => checker.resolveType(module, argument),
-  }: ConstraintSite,
+  }: TraitBoundSite,
 ): TraitBound | undefined {
   const self = selfOf(trait);
   const written = node.typeArguments.map(argumentType);
@@ -98,13 +98,13 @@ export function resolveConstraint(
     return undefined;
   }
   const resolved = { trait, arguments: typeArguments };
-  const substitution = constraintSubstitution(resolved, self);
+  const substitution = traitBoundSubstitution(resolved, self);
   noteChecks(checker, module, { at: node.span, declaration: trait, substitution });
   return resolved;
 }
 
 /** How a constraint maps its trait's parameters, and `Self` to `constrained`. */
-export function constraintSubstitution(constraint: TraitBound, constrained: Type): Substitution {
+export function traitBoundSubstitution(constraint: TraitBound, constrained: Type): Substitution {
   return new Map<OpenKey, Type>([
     [constraint.trait, constrained],
     ...substitutionFor(traitParametersOf(constraint.trait), constraint.arguments),

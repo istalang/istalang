@@ -4,7 +4,7 @@
  * there asks the same answers its constructor (../condition/index.ts) folds.
  */
 
-import { sameConstraint, sameNormalForm } from '../../identity/identity.ts';
+import { sameNormalForm, sameTraitBound } from '../../identity/identity.ts';
 import {
   type Condition,
   type Conjunction,
@@ -42,7 +42,7 @@ export function guaranteedBy(condition: Condition): Conjunction {
     within: shared((each) => each.within),
     exactly: shared((each) => each.exactly),
     traits: first.traits.filter((trait) =>
-      others.every((each) => each.traits.some((other) => sameConstraint(other, trait))),
+      others.every((each) => each.traits.some((other) => sameTraitBound(other, trait))),
     ),
     variables: [],
   };

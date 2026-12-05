@@ -16,7 +16,7 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { typesNamedBy } from '../../../types/conditions/reading/guarantees.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
-import { constraintText, typeText } from '../../../types/text/type-text.ts';
+import { traitBoundText, typeText } from '../../../types/text/type-text.ts';
 import type { Condition } from '../../../types/type/conditions/conditions.ts';
 import type { AnyType, Type } from '../../../types/type/index.ts';
 
@@ -39,7 +39,7 @@ export function hintTraitsForAny(
         others.map((other) => checker.conditionOf(other)),
       )
     ) {
-      const traits = any.constraints.map(constraintText).join(' & ');
+      const traits = any.constraints.map(traitBoundText).join(' & ');
       checker.report(
         module,
         checkerDiagnostics.traitsForAny(
