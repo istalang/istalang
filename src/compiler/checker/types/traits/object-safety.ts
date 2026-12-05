@@ -26,22 +26,6 @@ import { parameterType } from '../type/index.ts';
 import { traitBoundSubstitution } from './constraints/index.ts';
 import { getterResultFor, requiredFunctionsOf, requirementsOf } from './trait-record.ts';
 
-/** The words for each `Unsafety`, as a report gives it after the function or field it names. */
-const unsafetyWords = {
-  static: 'is static',
-  notSelfFirst: "doesn't take Self first",
-  selfAfterReceiver: 'takes Self after its receiver',
-  selfResult: 'gives a type built from Self',
-  selfMark: 'is of a mark built from Self',
-} as const satisfies Record<FunctionUnsafety, string>;
-
-/** `unsafety` in words, as the reports naming it give it. */
-export function unsafetyText(unsafety: Unsafety): string {
-  return unsafety.kind === 'selfField'
-    ? `its field '${unsafety.field}' has a type built from Self`
-    : `'${unsafety.function}' ${unsafetyWords[unsafety.kind]}`;
-}
-
 /**
  * Why `constraint`, written with its trait's own `Self` (as after `any`), can't be met through
  * values whose type is known only when they run; undefined when it is object safe.
