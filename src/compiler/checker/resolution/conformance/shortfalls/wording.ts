@@ -14,7 +14,7 @@ import {
   conjunctionText,
   storedArguments,
 } from '../../../types/text/condition-text.ts';
-import { typeText } from '../../../types/text/type-text.ts';
+import { traitBoundText, typeText } from '../../../types/text/type-text.ts';
 import { conditionSpelling } from '../../../types/traits/constraints/spelling.ts';
 import { unsafetyText } from '../../../types/traits/object-safety.ts';
 import type { Condition } from '../../../types/type/conditions/conditions.ts';
@@ -48,19 +48,16 @@ const shortfallTexts: Handlers<ShortfallWording, Shortfall, [subject: Type], str
   notOneMember: (_, { union }) => `isn't one member of ${typeText(union)}`,
   notExactly: (_, { exactly }) => `isn't ${typeText(exactly)}`,
   notWithin: (_, { within }) => `isn't within ${typeText(within)}`,
-  unmetTrait: (_, { bound }) => `doesn't meet ${traitNameOf(bound.trait)}`,
+  unmetTrait: (_, { bound }) => `doesn't meet ${traitBoundText(bound)}`,
   // Each alternative named beside what the subject lacks for it, the subject named in each clause.
   noAlternative: (wording, { each }, subject) =>
     each.length === 0
       ? 'a condition no type meets'
       : each
-          .map(({ alternative, lacks }) => {
-            const clause = shortfallText(lacks, wording, subject);
-            const stated = saidOfSubject.has(lacks.kind)
-              ? `${typeText(subject)} ${clause}`
-              : clause;
-            return `against ${conjunctionText(alternative, wording)}, ${stated}`;
-          })
+          .map(
+            ({ alternative, lacks }) =>
+              `against ${conjunctionText(alternative, wording)}, ${subjectClause(lacks, wording, subject)}`,
+          )
           .join('; '),
   noStruct: (_, _shortfall, subject) => `${typeText(subject)} is no struct type`,
   noField: (_, { field, inEveryPart }, subject) =>
@@ -95,14 +92,10 @@ const shortfallTexts: Handlers<ShortfallWording, Shortfall, [subject: Type], str
     subject.kind === 'union'
       ? `an associated type '${name}', which a union never has, each member having its own`
       : `an associated type '${name}'`,
-  associated: ({ hidden }, { name, type, condition, lacks }) => {
-    const owned = `its associated type '${name}' (${typeText(type)}) to be`;
-    if (lacks.kind === 'notOneMember') {
-      return `${owned} one member of ${typeText(lacks.union)}`;
-    }
-    const needed = `${owned} ${conditionText(condition, { hidden: () => false, writtenArguments: storedArguments })}`;
+  associated: (wording, { name, type, lacks }) => {
+    const needed = `its associated type '${name}' to meet its bound, but ${subjectClause(lacks, wording, type)}`;
     // The kind bound is most often one nobody wrote (§8.2), so the way to widen it is named.
-    return lacks.kind === 'unmetTrait' && hidden(lacks.bound)
+    return lacks.kind === 'unmetTrait' && wording.hidden(lacks.bound)
       ? `${needed}; an associated type holds only simple data unless its bound allows more, as 'DataKind<"live" | "simple">' does`
       : needed;
   },
@@ -124,6 +117,12 @@ const noJsonFormBecause = {
   handle: 'which no handle has: it stays in its instance',
   host: 'which a host handle has only when a `dispose` makes it a resource',
 } as const satisfies Record<JsonFormless, string>;
+
+/** `lacks`, what `subject` lacks, as a clause naming it. */
+function subjectClause(lacks: Shortfall, wording: ShortfallWording, subject: Type): string {
+  const clause = shortfallText(lacks, wording, subject);
+  return saidOfSubject.has(lacks.kind) ? `${typeText(subject)} ${clause}` : clause;
+}
 
 /** The shortfalls whose clause is said of their subject, unnamed, rather than naming a struct. */
 const saidOfSubject: ReadonlySet<Shortfall['kind']> = new Set([

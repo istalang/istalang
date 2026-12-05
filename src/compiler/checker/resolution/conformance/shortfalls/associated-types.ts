@@ -39,7 +39,7 @@ export function associatedShortfall(
     const met = associated.kind === 'error' ? undefined : meets(associated, condition, asking);
     if (met !== undefined && met.kind !== 'yes') {
       const lacks = met.shortfall ?? unreachable('A requirement names no variable.');
-      return { kind: 'associated', name, type: associated, condition, lacks };
+      return { kind: 'associated', name, type: associated, lacks };
     }
   }
   return undefined;
