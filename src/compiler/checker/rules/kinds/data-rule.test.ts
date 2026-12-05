@@ -8,7 +8,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { Mark } from '../../../../foundation/language/well-known/marks.ts';
+import { type CodeMode, codeModes } from '../../../../foundation/language/well-known/marks.ts';
 import { lines } from '../../../parser/parse.test-kit.ts';
 import { reported } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
@@ -28,13 +28,13 @@ type Handled =
   | 'number';
 
 interface Generated {
-  readonly mark: Mark;
+  readonly mark: CodeMode;
   readonly handles: readonly Handled[];
   /** The functions declared before it that it calls. */
   readonly calls: readonly number[];
 }
 
-const kindOf: Record<Handled, Mark> = {
+const kindOf: Record<Handled, CodeMode> = {
   liveFuture: 'live',
   istaFuture: 'ista',
   socket: 'live',
@@ -63,10 +63,10 @@ const written: Record<Handled, string> = {
   number: '  _ = 1 + 2',
 };
 
-const head: Record<Mark, string> = { simple: 'fn', live: 'live fn', ista: 'ista fn' };
+const head: Record<CodeMode, string> = { simple: 'fn', live: 'live fn', ista: 'ista fn' };
 
 /** Whether code of mark `code` may handle data, or call code, of mark `other`. */
-function admits(code: Mark, other: Mark): boolean {
+function admits(code: CodeMode, other: CodeMode): boolean {
   return other === 'simple' || other === code;
 }
 
@@ -102,7 +102,7 @@ function sourceOf(program: readonly Generated[]): string {
   );
 }
 
-const markArbitrary = fc.constantFrom<Mark>('simple', 'live', 'ista');
+const markArbitrary = fc.constantFrom(...codeModes);
 const handledArbitrary = fc.constantFrom<Handled>(
   'liveFuture',
   'istaFuture',

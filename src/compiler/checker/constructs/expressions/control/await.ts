@@ -21,7 +21,7 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { callerName, kindText } from '../../../resolution/applying/call-kinds.ts';
+import { callerName } from '../../../resolution/applying/call-kinds.ts';
 import {
   applyImplicitCall,
   type ImplicitRequest,
@@ -29,8 +29,9 @@ import {
 } from '../../../resolution/applying/implicit.ts';
 import { topLevelCandidates } from '../../../resolution/choosing/candidates.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
-import { isSimpleMark } from '../../../types/marks/marks.ts';
+import { kindText } from '../../../types/text/kind-text.ts';
 import { typeText } from '../../../types/text/type-text.ts';
+import { isSimpleKind, persistenceOf } from '../../../types/type/functions/code-kinds.ts';
 import type { AwaitedType } from '../../../types/type/functions/futures.ts';
 import { futureOf, resolvedThrough } from '../../../types/type/functions/futures.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -125,7 +126,7 @@ function checkWaitKind(context: BodyContext, at: AnchoredSpan, found: Type, open
     return true;
   }
   context.report(
-    isSimpleMark(codeKind) && mode.kind === 'literal'
+    isSimpleKind(codeKind) && persistenceOf(mode) !== undefined
       ? checkerDiagnostics.unmarkedWaits(
           at,
           callerName(context.functions.current),

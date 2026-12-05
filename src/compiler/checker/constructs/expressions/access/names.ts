@@ -24,9 +24,9 @@ import { openTypeBoundOf, unionStoodFor } from '../../../types/conditions/readin
 import type { Admits } from '../../../types/fitting/expected.ts';
 import { expectedNominal } from '../../../types/fitting/expected.ts';
 import { typeText } from '../../../types/text/type-text.ts';
+import { kindType } from '../../../types/type/functions/code-kinds.ts';
 import { isNominalEntity, membersOf, parameterType, type Type } from '../../../types/type/index.ts';
 import { isLiteralLike } from '../../../types/type/literals.ts';
-import { markType } from '../../../types/type/mark-orders.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { fieldlessStructOf } from '../../../types/written/names/named-types.ts';
 import { stops } from '../stopped-operations.ts';
@@ -144,7 +144,7 @@ function contextConstantRead(
     checkCallKind(context, {
       at: node.span,
       frame,
-      calleeKind: markType('ista'),
+      calleeKind: kindType('ista'),
       callee: `'${node.text}'`,
     });
   }

@@ -21,8 +21,9 @@ import { isWithin } from '../conditions/implication.ts';
 import { memberUnionOf } from '../conditions/reading/guarantees.ts';
 import { unionStoodFor } from '../conditions/reading/open-bounds.ts';
 import { hasMember } from '../identity/identity.ts';
-import { isSimpleMark, standsForOneKind } from '../marks/marks.ts';
+import { standsForOneKind } from '../marks/marks.ts';
 import { typeText } from '../text/type-text.ts';
+import { isSimpleKind } from '../type/functions/code-kinds.ts';
 import type { Type, TypeParameterType, VariableType } from '../type/index.ts';
 import { membersOf, standingTypeParameterOf } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
@@ -55,7 +56,7 @@ export function reportNotOneMember(
   const { checker } = site;
   const [name, unionText, found] = [parameter.name.text, typeText(union), typeText(argument)];
   site.report((at) => {
-    if (standsForOneKind(checker, parameter) && isSimpleMark(argument)) {
+    if (standsForOneKind(checker, parameter) && isSimpleKind(argument)) {
       return checkerDiagnostics.oneKindOfEither(at, kindHolderName(checker, parameter));
     }
     // Several members are one type within the union, which `within` takes (Rule 6).

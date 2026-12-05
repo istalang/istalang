@@ -21,11 +21,11 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { guaranteedBy } from '../../conditions/reading/guarantees.ts';
 import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { sameNormalForm } from '../../identity/identity.ts';
-import { isSimpleMark } from '../../marks/marks.ts';
 import type { TraitLack } from '../../type/conditions/shortfalls.ts';
+import { isSimpleKind, simpleKind } from '../../type/functions/code-kinds.ts';
 import type { TraitBound, Type } from '../../type/index.ts';
 import { membersOf } from '../../type/index.ts';
-import { aboveBottom, simpleMark } from '../../type/mark-orders.ts';
+import { aboveBottom } from '../../type/mark-orders.ts';
 import { knownOf } from '../conditions/known.ts';
 import { marksMeeting } from './kind-bounds.ts';
 
@@ -39,7 +39,7 @@ export function boundKindsOf(checker: CheckerContext, type: Type): readonly Type
   if (members !== undefined) {
     return checker.valueKindsOf(members);
   }
-  return aboveBottom(boundMarksOf(checker, type) ?? [], simpleMark, sameNormalForm);
+  return aboveBottom(boundMarksOf(checker, type) ?? [], simpleKind, sameNormalForm);
 }
 
 /**
@@ -53,7 +53,7 @@ export function mayBeOfKind(checker: CheckerContext, type: Type): boolean {
     return checker.valueKindsOf(members).length > 0;
   }
   const marks = boundMarksOf(checker, type);
-  return marks === undefined || marks.some((mark) => !isSimpleMark(mark));
+  return marks === undefined || marks.some((mark) => !isSimpleKind(mark));
 }
 
 /**
@@ -76,7 +76,7 @@ export function lackedKind(
   }
   const allowed = membersOf(wanted);
   const held = checker.valueKindsOf(type);
-  const marks = boundMarksOf(checker, type) ?? (held.length === 0 ? [simpleMark] : held);
+  const marks = boundMarksOf(checker, type) ?? (held.length === 0 ? [simpleKind] : held);
   return marks.every((mark) => allowed.some((each) => sameNormalForm(each, mark)))
     ? undefined
     : { kind: 'kindNotAmong', wanted, held: marks };

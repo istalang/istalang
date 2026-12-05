@@ -28,6 +28,7 @@ import { folded } from '../../../checker/types/identity/folding.ts';
 import { optionalInner } from '../../../checker/types/identity/identity.ts';
 import { typeText } from '../../../checker/types/text/type-text.ts';
 import type { DeclaredAliasUse } from '../../../checker/types/type/alias-uses.ts';
+import { persistenceOf } from '../../../checker/types/type/functions/code-kinds.ts';
 import type {
   AnonymousStructType,
   FunctionType,
@@ -36,7 +37,6 @@ import type {
   UnionType,
 } from '../../../checker/types/type/index.ts';
 import { literalText } from '../../../checker/types/type/literals.ts';
-import { persistenceOf } from '../../../checker/types/type/mark-orders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Parameter } from '../../../syntax/expressions/closures/parameters.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';

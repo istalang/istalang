@@ -18,7 +18,7 @@
  */
 
 import { mayCall } from '../../foundation/language/call-rule.ts';
-import type { Mark } from '../../foundation/language/well-known/marks.ts';
+import type { CodeMode } from '../../foundation/language/well-known/marks.ts';
 import { endsBlock, type Instruction, operandsOf } from '../instructions/instruction.ts';
 import type { CodeFunction } from '../tables/functions.ts';
 import type { Definition, Purpose } from '../tables/index.ts';
@@ -115,10 +115,10 @@ function keyIssues({ functions, functionKeys }: Definition): readonly string[] {
   ];
 }
 
-/** The entries `purpose` names, each with the mark of the code calling it and where it is named. */
+/** The entries `purpose` names, each with the mode of the code calling it and where it is named. */
 function purposeCalls(
   purpose: Purpose,
-): readonly { readonly function: number; readonly caller: Mark; readonly where: string }[] {
+): readonly { readonly function: number; readonly caller: CodeMode; readonly where: string }[] {
   if (purpose.kind === 'program') {
     const { jobServer } = purpose;
     return jobServer === undefined

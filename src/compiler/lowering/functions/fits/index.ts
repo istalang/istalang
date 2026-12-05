@@ -42,7 +42,7 @@ import { parameterTypeOf } from '../../tables/parameter-types.ts';
 import { convertedIntoAny } from '../../values/into-any.ts';
 import { asBase, intoUnion } from '../../values/members/index.ts';
 import { rebuiltAs, tupleOf } from '../../values/struct-values.ts';
-import { codeModeOf } from '../modes.ts';
+import { entryModeOf } from '../modes.ts';
 import { changesLayout, convertedFuture, partRulesOf, type Rebuilding, rebuilt } from './parts.ts';
 import { splitInto } from './split.ts';
 
@@ -311,7 +311,7 @@ export function wrappingEntry(
     parameters: to.parameters.map((parameter) => parameterTypeOf(tables.types, parameter)),
     captures: [tables.types.reference(from)],
     result: tables.types.reference(resolves ? resultFit.to : to.result),
-    mode: codeModeOf(resolves, builtKindOf(checker, entry.to)),
+    mode: entryModeOf(resolves, builtKindOf(checker, entry.to)),
   });
   const [original] = code.captures;
   if (original === undefined) {

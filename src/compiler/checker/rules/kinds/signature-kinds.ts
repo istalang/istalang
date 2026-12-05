@@ -30,14 +30,14 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { namedTypeText } from '../../../syntax/types/readings.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { kindText } from '../../resolution/applying/call-kinds.ts';
 import { isHostExtern } from '../../surface/declared/host-externs.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { kindOfFunction, namedMarkOf } from '../../types/marks/function-kinds.ts';
-import { isOneKind, isSimpleMark } from '../../types/marks/marks.ts';
+import { isOneKind } from '../../types/marks/marks.ts';
+import { kindText } from '../../types/text/kind-text.ts';
 import { typeText } from '../../types/text/type-text.ts';
+import { isSimpleKind, persistenceOf } from '../../types/type/functions/code-kinds.ts';
 import type { Type } from '../../types/type/index.ts';
-import { persistenceOf } from '../../types/type/mark-orders.ts';
 
 /** A type a signature holds, and where it is written. */
 interface HeldInSignature {
@@ -54,7 +54,7 @@ export function checkSignatureKind(
   module: ModuleId,
   declaration: FunctionDeclaration,
 ): void {
-  if (awaits(declaration.qualifiers) && isSimpleMark(kindOfFunction(checker, declaration))) {
+  if (awaits(declaration.qualifiers) && isSimpleKind(kindOfFunction(checker, declaration))) {
     checker.report(module, checkerDiagnostics.unkindedFuture(declaration.name.span));
   }
   checkNamedMark(checker, module, declaration);
@@ -99,7 +99,7 @@ export function signatureRefusal(
  * nothing of a kind but live, or live.
  */
 function isHostKind(checker: CheckerContext, own: Type, held: readonly HeldInSignature[]): boolean {
-  if (!isSimpleMark(own)) {
+  if (!isSimpleKind(own)) {
     return persistenceOf(own) === 'live';
   }
   return held.every(({ type }) =>
@@ -145,7 +145,7 @@ function refusalOf(
   kind: string,
   held: string,
 ): Diagnostic<AnchoredSpan> {
-  if (!isSimpleMark(own)) {
+  if (!isSimpleKind(own)) {
     return checkerDiagnostics.kindsHeld(at, holder, kindText(own), held);
   }
   return remedy === undefined

@@ -8,14 +8,16 @@
  * in memory, as live code, which is what a host starting such code runs it as.
  */
 
-import type { CodeMode } from '../../../definition/tables/functions.ts';
+import type { CodeMode } from '../../../foundation/language/well-known/marks.ts';
+import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import { concreteModeOf } from '../../checker/types/type/functions/code-kinds.ts';
 import type { Type } from '../../checker/types/type/index.ts';
-import { persistenceOf } from '../../checker/types/type/mark-orders.ts';
 
 /** The mode of an entry whose body may wait when `isAsync`, of a function of kind `kind`. */
-export function codeModeOf(isAsync: boolean, kind: Type): CodeMode {
+export function entryModeOf(isAsync: boolean, kind: Type): CodeMode {
   if (!isAsync) {
     return 'simple';
   }
-  return persistenceOf(kind) ?? 'live';
+  const mode = concreteModeOf(kind) ?? unreachable('A kind variable is left in an instance.');
+  return mode === 'simple' ? 'live' : mode;
 }

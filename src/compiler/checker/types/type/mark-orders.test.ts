@@ -8,14 +8,9 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { sameNormalForm } from '../identity/identity.ts';
+import { kindType, simpleKind } from './functions/code-kinds.ts';
 import type { Type } from './index.ts';
-import {
-  markOrder,
-  markType,
-  type QualifierOrder,
-  sendabilityOrder,
-  sendType,
-} from './mark-orders.ts';
+import { markOrder, type QualifierOrder, sendabilityOrder, sendType } from './mark-orders.ts';
 
 /** A mark parameter fixed around the code, as `K` is in a `K async fn`. */
 const variable: Type = {
@@ -24,7 +19,7 @@ const variable: Type = {
 };
 
 const orders: readonly (readonly [string, QualifierOrder, readonly Type[]])[] = [
-  ['Mark', markOrder, [markType('simple'), markType('live'), markType('ista'), variable]],
+  ['Mark', markOrder, [simpleKind, kindType('live'), kindType('ista'), variable]],
   [
     'Sendability',
     sendabilityOrder,

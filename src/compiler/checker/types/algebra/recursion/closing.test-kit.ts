@@ -22,11 +22,11 @@ import type {
 } from '../../../../syntax/declarations/type-declarations.ts';
 import { handMadeSpan } from '../../../../syntax/tree/tree.test-kit.ts';
 import { answerFor } from '../../type/answers.ts';
+import { simpleKind } from '../../type/functions/code-kinds.ts';
 import { plainSend } from '../../type/functions/function-qualifiers.ts';
 import { functionType } from '../../type/functions/function-types.ts';
 import type { Type } from '../../type/index.ts';
 import { baseOf } from '../../type/literals.ts';
-import { simpleMark } from '../../type/mark-orders.ts';
 import { boolType, intType, neverType, stringType } from '../../type/primitives.ts';
 import { noProgramRules } from '../../type/type-rules.test-kit.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
@@ -280,7 +280,7 @@ export function bodiesOf(
       case 'function':
         return functionType({
           send: plainSend,
-          mark: simpleMark,
+          mark: simpleKind,
           parameters: [{ type: slot(each.parameter), reference: false }],
           result: slot(each.result),
         });

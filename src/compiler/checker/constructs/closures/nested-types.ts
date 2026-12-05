@@ -19,18 +19,18 @@ import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { NestedFunction } from '../../surface/body/checked-function.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
-import { writtenKindOf } from '../../types/marks/function-kinds.ts';
 import { isMarkVariable } from '../../types/marks/marks.ts';
 import { capturedSend } from '../../types/traits/derived/sendability.ts';
+import { isConcreteKind, simpleKind } from '../../types/type/functions/code-kinds.ts';
+import { writtenKindOf } from '../../types/type/functions/function-qualifiers.ts';
 import { functionType, headResult } from '../../types/type/functions/function-types.ts';
 import type { FunctionType, Type } from '../../types/type/index.ts';
-import { simpleMark } from '../../types/type/mark-orders.ts';
 import { cellTypeOf } from '../../types/type/well-known.ts';
 import { capturesOf, type FunctionScope } from './function-scope.ts';
 
 /**
  * The kind a nested function's head or position gives it, checked in `context`: its head's, else
- * `expected`, the kind of the function type expected of it, where that is a literal mark or a mark
+ * `expected`, the kind of the function type expected of it, where that is a concrete kind or a mark
  * parameter fixed around it (`logged`'s `M` in its own body); never a call's variable its scopes
  * still hold, which its body infers. Undefined where neither does.
  */
@@ -41,7 +41,7 @@ export function givenKindOf(
 ): Type | undefined {
   const known =
     expected !== undefined &&
-    (expected.kind === 'literal' ||
+    (isConcreteKind(expected) ||
       (isMarkVariable(context.checker, expected) && !context.scopes.holds(expected)))
       ? expected
       : undefined;
@@ -106,7 +106,7 @@ function nestedValueKind(
   if (given !== undefined) {
     return given;
   }
-  return awaits(node.qualifiers) || scope.reliesOnKind ? scope.codeKind : simpleMark;
+  return awaits(node.qualifiers) || scope.reliesOnKind ? scope.codeKind : simpleKind;
 }
 
 /**

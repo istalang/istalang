@@ -23,11 +23,10 @@ import { isStartable, type StartShape } from '../../../../foundation/language/st
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { noSubstitution } from '../../../checker/types/parts/substitution.ts';
+import { kindType, persistenceOf } from '../../../checker/types/type/functions/code-kinds.ts';
 import { isSendableFunction } from '../../../checker/types/type/functions/function-qualifiers.ts';
 import { outcomeOf } from '../../../checker/types/type/functions/futures.ts';
 import type { FunctionType, Type } from '../../../checker/types/type/index.ts';
-import { literalType } from '../../../checker/types/type/literals.ts';
-import { persistenceOf } from '../../../checker/types/type/mark-orders.ts';
 import { startShapeOf } from '../../../syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { ConstantDeclaration, Declaration } from '../../../syntax/declarations/index.ts';
@@ -159,7 +158,7 @@ export function startEntry(lowering: Lowering, startable: Startable): CodeFuncti
   const { target, parameters, key, outcome } = startable;
   const json = jsonOf(checker);
   const header = tables.declarationHeader(target);
-  const future = checker.wellKnownType(wellKnown.future, [outcome, literalType('live')]);
+  const future = checker.wellKnownType(wellKnown.future, [outcome, kindType('live')]);
   // A start takes no type parameters: the empty substitution is its one instance's.
   const given = tables.declared.concreteIn(
     noSubstitution,

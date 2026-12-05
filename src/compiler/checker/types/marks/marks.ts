@@ -6,17 +6,12 @@
  * (types/properties/qualifiers.ts).
  */
 
-import { marks, persistences } from '../../../../foundation/language/well-known/marks.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { unionStoodFor } from '../conditions/reading/open-bounds.ts';
+import { isConcreteKind, persistenceOf } from '../type/functions/code-kinds.ts';
 import { membersOf, standingTypeParameterOf, type Type } from '../type/index.ts';
-import { markOrder, persistenceOf } from '../type/mark-orders.ts';
+import { markOrder } from '../type/mark-orders.ts';
 import type { TypeRules } from '../type/type-rules.ts';
-
-/** Whether `mark` is `"simple"`, which code of every mark may call. */
-export function isSimpleMark(mark: Type): boolean {
-  return mark.kind === 'literal' && mark.value === 'simple';
-}
 
 /**
  * Whether a function of kind `callee` may be called, or fit, where code of kind `code` calls it
@@ -37,9 +32,9 @@ export function kindAdmits(
  */
 export function isOneKind(lookup: QualifierLookup, kind: Type): boolean {
   return (
-    persistenceOf(kind) !== undefined ||
+    isPersistence(kind) ||
     standsForOneKindOf(lookup, standingTypeParameterOf(kind)) ||
-    isBoundTo(lookup, kind, persistences)
+    isBoundTo(lookup, kind, isPersistence)
   );
 }
 
@@ -48,19 +43,19 @@ export function isOneKind(lookup: QualifierLookup, kind: Type): boolean {
  * associated type bounded to marks, `type Mode in Persistence` (§8.2).
  */
 export function isMarkVariable(lookup: QualifierLookup, type: Type): boolean {
-  return isMarkParameterOf(lookup, standingTypeParameterOf(type)) || isBoundTo(lookup, type, marks);
-}
-
-/** Whether `type` is an associated type bounded to one member of `members` (§8.2). */
-function isBoundTo(lookup: QualifierLookup, type: Type, members: readonly string[]): boolean {
-  const union = type.kind === 'associated' ? unionStoodFor(type, lookup.typeRules) : undefined;
   return (
-    union !== undefined &&
-    membersOf(union).every(
-      (member) => member.kind === 'literal' && members.some((each) => each === member.value),
-    )
+    isMarkParameterOf(lookup, standingTypeParameterOf(type)) ||
+    isBoundTo(lookup, type, isConcreteKind)
   );
 }
+
+/** Whether `type` is an associated type bounded to kinds that each pass `holds` (§8.2). */
+function isBoundTo(lookup: QualifierLookup, type: Type, holds: (kind: Type) => boolean): boolean {
+  const union = type.kind === 'associated' ? unionStoodFor(type, lookup.typeRules) : undefined;
+  return union !== undefined && membersOf(union).every(holds);
+}
+
+const isPersistence = (kind: Type): boolean => persistenceOf(kind) !== undefined;
 
 /** What knowing a qualifier parameter asks of the checker, which keeps each answer. */
 export interface QualifierLookup {

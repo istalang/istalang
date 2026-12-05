@@ -20,14 +20,14 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import { checkedApart, reported } from '../../../check.test-kit.ts';
 import { heldTypes } from '../../../types/properties/value-walk.ts';
 import { typeText } from '../../../types/text/type-text.ts';
+import { kindType } from '../../../types/type/functions/code-kinds.ts';
 import type { NominalType, Type } from '../../../types/type/index.ts';
-import { literalType } from '../../../types/type/literals.ts';
 import { intType } from '../../../types/type/primitives.ts';
 import { tupleType } from '../../../types/type/tuples.ts';
 
 const checker = checkedApart(stdProgramOf({ 'main.ista': '' }));
 
-const ista = literalType('ista');
+const ista = kindType('ista');
 
 function preludeType(name: keyof typeof wellKnown, ...typeArguments: Type[]): NominalType {
   const type = checker.wellKnownType(wellKnown[name], typeArguments);

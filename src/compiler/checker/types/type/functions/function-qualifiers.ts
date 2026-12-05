@@ -1,7 +1,11 @@
 /**
  * A function type's qualifiers (proposal 8, Rule 4): its mark and sendability are type slots, each
- * a `Mark` or `Sendability` member or a variable, `"simple"` and `"plain"` where its head writes
- * none (`sendOf`), and its text and key print the head's words for them (`modifiersOf`).
+ * a `Mark` or `Sendability` member or a variable, `Fn`'s defaults where nothing writes them
+ * (`fnDefaults`), and its text and key print the head's words for them (`modifiersOf`).
+ *
+ * `fnDefaults` restates the defaults the prelude's `Fn` declares, which a written `Fn<…>` takes as
+ * any declaration's: the printer and function types sit beneath the program that declaration is
+ * read from, so a test holds the two equal (function-qualifiers.test.ts).
  */
 
 import {
@@ -11,7 +15,8 @@ import {
 import type { Modifiers } from '../../../../syntax/tokens/words/modifiers.ts';
 import type { FunctionQualifiers } from '../../../../syntax/tokens/words/qualifiers.ts';
 import type { FunctionType, Type } from '../index.ts';
-import { persistenceOf, sendType } from '../mark-orders.ts';
+import { sendType } from '../mark-orders.ts';
+import { kindType, persistenceOf, simpleKind } from './code-kinds.ts';
 
 export const plainSend: Type = sendType('plain');
 
@@ -19,9 +24,15 @@ export const inertSend: Type = sendType('inert');
 
 export const sendableSend: Type = sendType('sendable');
 
-/** The `Send` slot a head's `qualifiers` write: the member they name, or `plain` for none. */
-export function sendOf(qualifiers: FunctionQualifiers): Type {
-  return qualifiers.send === undefined ? plainSend : sendType(qualifiers.send);
+/** The kind and `Send` slots of a function type nothing writes them of: simple and plain. */
+export const fnDefaults: Pick<FunctionType, 'mark' | 'send'> = {
+  mark: simpleKind,
+  send: plainSend,
+};
+
+/** The `Send` slot a head's `qualifiers` write: the member they name, else `Fn`'s default. */
+export function sendSlotOf(qualifiers: FunctionQualifiers): Type {
+  return qualifiers.send === undefined ? fnDefaults.send : sendType(qualifiers.send);
 }
 
 /** Which sendability the `Send` slot `send` holds; undefined for a variable. */
@@ -45,4 +56,14 @@ export function modifiersOf({ send, mark }: FunctionType): Modifiers {
     send: sendability === 'plain' ? undefined : sendability,
     kind: persistenceOf(mark),
   };
+}
+
+/** The kind a head writes; undefined where it writes none. */
+export function writtenKindOf(qualifiers: FunctionQualifiers): Type | undefined {
+  return qualifiers.kind === undefined ? undefined : kindType(qualifiers.kind);
+}
+
+/** The kind slot a head's `qualifiers` give a function type: the kind they write, else `Fn`'s default. */
+export function kindSlotOf(qualifiers: FunctionQualifiers): Type {
+  return writtenKindOf(qualifiers) ?? fnDefaults.mark;
 }

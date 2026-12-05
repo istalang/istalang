@@ -16,10 +16,10 @@ import type { VariantMember } from '../../../../compiler/checker/surface/declare
 import { expectedFunction } from '../../../../compiler/checker/types/fitting/expected.ts';
 import { sameNormalForm } from '../../../../compiler/checker/types/identity/identity.ts';
 import { kindOfFunction } from '../../../../compiler/checker/types/marks/function-kinds.ts';
+import { simpleKind } from '../../../../compiler/checker/types/type/functions/code-kinds.ts';
 import { sendableSend } from '../../../../compiler/checker/types/type/functions/function-qualifiers.ts';
 import { functionType } from '../../../../compiler/checker/types/type/functions/function-types.ts';
 import type { Type } from '../../../../compiler/checker/types/type/index.ts';
-import { simpleMark } from '../../../../compiler/checker/types/type/mark-orders.ts';
 import { errorType } from '../../../../compiler/checker/types/type/primitives.ts';
 import { typeParametersOf } from '../../../../compiler/syntax/declarations/binders.ts';
 import {
@@ -133,7 +133,7 @@ export function variantGivenAsValue(
   }
   const making = constructorOf(variant, enumType);
   const mark =
-    making === undefined ? simpleMark : kindOfFunction(presenting.cursor.checker, making);
+    making === undefined ? simpleKind : kindOfFunction(presenting.cursor.checker, making);
   return givenAsValue(presenting, { parameters, result: enumType, mark });
 }
 
