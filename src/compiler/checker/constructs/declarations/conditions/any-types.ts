@@ -18,11 +18,12 @@ import { anyOf } from '../../../types/algebra/index.ts';
 import { conditionOf } from '../../../types/conditions/condition/index.ts';
 import { objectUnsafety } from '../../../types/traits/object-safety.ts';
 import type { Shape } from '../../../types/type/conditions/conditions.ts';
-import { parameterType, type TraitBound, type Type } from '../../../types/type/index.ts';
+import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { traitNameOf } from '../../../types/type/traits/trait.ts';
-import { noVariables, type Reading, resolveAnyOperand } from './reading.ts';
+import { resolveAnyOperand } from './reading.ts';
 import { type ShapeConversion, shapeTraits } from './shapes/shape-traits.ts';
+import { readingIn } from './site-reading.ts';
 
 /**
  * The type `any` followed by `operands` denotes in `module`, their type arguments resolved by
@@ -34,16 +35,7 @@ export function resolveAnyType(
   operands: readonly TypeNode[],
   argumentType: (argument: TypeNode) => Type,
 ): Type {
-  const reading: Reading = {
-    checker,
-    module,
-    stage: 'whole',
-    selfOf: parameterType,
-    resolve: argumentType,
-    memberUnion: argumentType,
-    variablesOf: noVariables,
-    reportsEmpty: true,
-  };
+  const reading = readingIn(checker, module, { resolve: argumentType });
   const declared: TraitBound[] = [];
   const shapes: { readonly shape: Shape; readonly node: TypeNode }[] = [];
   for (const node of operands) {

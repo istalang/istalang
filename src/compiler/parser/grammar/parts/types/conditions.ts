@@ -34,12 +34,13 @@ import {
   varianceMarkers,
 } from '../../../../syntax/tokens/words/type-words.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
-import type {
-  ConditionGroup,
-  ConditionNode,
-  ConditionPartNode,
-  ConditionRelation,
-  ConditionTerm,
+import {
+  bareOperandOf,
+  type ConditionGroup,
+  type ConditionNode,
+  type ConditionPartNode,
+  type ConditionRelation,
+  type ConditionTerm,
 } from '../../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import { parserDiagnostics } from '../../../diagnostics.ts';
@@ -82,13 +83,7 @@ export function parseCondition(
  */
 export function parseConditionType(parser: Parser): TypeNode {
   const condition = parseCondition(parser);
-  const [[only, ...terms] = [], ...alternatives] = condition.alternatives;
-  return only?.kind === 'ConditionPart' &&
-    only.relation === undefined &&
-    terms.length === 0 &&
-    alternatives.length === 0
-    ? only.operand
-    : { kind: 'ConditionType', span: condition.span, condition };
+  return bareOperandOf(condition) ?? { kind: 'ConditionType', span: condition.span, condition };
 }
 
 /** Terms joined by `and`, or by the removed `is`, reported (`eatRemovedIs`). */

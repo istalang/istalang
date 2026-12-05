@@ -42,14 +42,8 @@ import { emptyConjunction } from '../../../types/type/conditions/conditions.ts';
 import { type NestedCondition, parameterType, type Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { inferVariableOf } from '../../../types/written/matches/written-matches.ts';
-import {
-  bareCondition,
-  nestedVariablesOf,
-  noVariables,
-  type Reading,
-  resolveCondition,
-  resolveShape,
-} from './reading.ts';
+import { bareCondition, nestedVariablesOf, resolveCondition, resolveShape } from './reading.ts';
+import { readingIn } from './site-reading.ts';
 
 /**
  * What `binder` is declared to meet, resolved in `module` to `stage`, its
@@ -71,16 +65,13 @@ export function resolveBinderCondition(
   const site = parentOf(checker.inputs.treeOf(module), binder);
   const written: Written = { checker, module, binder, site };
   const condition = resolveCondition(
-    {
-      checker,
-      module,
+    readingIn(checker, module, {
       stage,
       selfOf: () => subject,
       resolve,
       memberUnion: (operand) => memberUnionWritten(written, operand, resolve(operand)),
-      variablesOf: noVariables,
       reportsEmpty: site?.kind !== 'MappedField',
-    },
+    }),
     binder.condition,
   );
   if (stage === 'whole' && site?.kind !== 'InferType') {
@@ -138,7 +129,6 @@ export function resolveCaseCondition(
       checkerDiagnostics.inferredOnOneSide(infer.parameter.name.span, infer.parameter.name.text),
     );
   }
-  const resolve = (operand: TypeNode) => checker.resolveType(module, operand);
   const variablesOf = (parts: readonly ConditionPartNode[]): readonly ConditionPart[] =>
     firstOfEachVariable(variableOf, parts.flatMap(inferTypesIn)).map((infer) => ({
       kind: 'variable',
@@ -148,19 +138,7 @@ export function resolveCaseCondition(
         condition: checker.conditionOf(infer.parameter),
       },
     }));
-  return resolveCondition(
-    {
-      checker,
-      module,
-      stage: 'whole',
-      selfOf: parameterType,
-      resolve,
-      memberUnion: resolve,
-      variablesOf,
-      reportsEmpty: true,
-    },
-    pattern,
-  );
+  return resolveCondition(readingIn(checker, module, { variablesOf }), pattern);
 }
 
 /**
@@ -172,20 +150,7 @@ export function resolveDeclaredShape(
   module: ModuleId,
   declaration: ShapeDeclaration,
 ): Shape {
-  const resolve = (operand: TypeNode) => checker.resolveType(module, operand);
-  return resolveShape(
-    {
-      checker,
-      module,
-      stage: 'whole',
-      selfOf: parameterType,
-      resolve,
-      memberUnion: resolve,
-      variablesOf: noVariables,
-      reportsEmpty: true,
-    },
-    declaration.fields,
-  );
+  return resolveShape(readingIn(checker, module), declaration.fields);
 }
 
 /**
@@ -200,17 +165,7 @@ export function resolveNestedCondition(
   stage: ConditionStage,
 ): Condition {
   const { node, module } = key;
-  const resolve = (operand: TypeNode) => checker.resolveType(module, operand);
-  const reading: Reading = {
-    checker,
-    module,
-    stage,
-    selfOf: () => parameterType(key),
-    resolve,
-    memberUnion: resolve,
-    variablesOf: noVariables,
-    reportsEmpty: true,
-  };
+  const reading = readingIn(checker, module, { stage, selfOf: () => parameterType(key) });
   switch (node.kind) {
     case 'Condition':
       return resolveCondition(reading, node);
