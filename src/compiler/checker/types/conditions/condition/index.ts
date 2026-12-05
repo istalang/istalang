@@ -22,8 +22,8 @@
  * - Traits are kept once each in the order written, which is the order their witnesses are found
  *   and indexed in (surface/calls/call-requirements.ts); the key sorts them, as `A & B` and `B & A`
  *   are one condition.
- * - A key is meaning, its types keyed in normal form (`byMeaning`); a spelled key (`asSpelled`)
- *   keeps aliases and written order where reuse and messages need the spelling.
+ * - A key is meaning, its types keyed in normal form (`byMeaning`); a spelled key
+ *   (`sameConditionSpelled`, `spelledSorted`) keeps aliases where reuse and messages need them.
  */
 
 import { distinctItems } from '../../../../../foundation/structures/equality.ts';
