@@ -1,8 +1,10 @@
 /**
  * Reading written types: their levels, the one home of the grammar's precedence for a printer
- * deciding parentheses, a type without its parentheses, and which kinds are written types.
+ * deciding parentheses, a type without its parentheses, which kinds are written types, and which
+ * types a node lists in `<…>`.
  */
 
+import type { SyntaxNode } from '../tree/index.ts';
 import type { Invalid, Missing } from '../tree/node.ts';
 import type { NamedType, RestType, TypeNode } from './index.ts';
 
@@ -72,4 +74,15 @@ export function isWrittenType(node: { readonly kind: string }): node is WrittenT
 /** A named type's path as written, its names joined by `.`: `Self.Mode`. */
 export function namedTypeText({ path }: Pick<NamedType, 'path'>): string {
   return path.map((name) => name.text).join('.');
+}
+
+/**
+ * The types `node` lists between `<` and `>`: its type parameters, or its type arguments. Only the
+ * tree tells that `<` from a comparison's.
+ */
+export function typeListOf(node: SyntaxNode): readonly SyntaxNode[] {
+  if ('typeParameters' in node) {
+    return node.typeParameters;
+  }
+  return 'typeArguments' in node ? node.typeArguments : [];
 }

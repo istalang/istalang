@@ -4,8 +4,8 @@
  * the innermost node enclosing the comment, and that node's children just before and after it.
  *
  * A comment printed before a node needs a line to start there when it is own-line, and the printer
- * starts lines only between items: after `,`, `;`, an opening bracket, a header's `:` before its
- * body, or an item before. So an own-line comment:
+ * starts lines only between items: after `,`, `;`, an opening bracket (a type list's `<` among them,
+ * told from a comparison's by the tree), a header's `:` before its body, or an item before. So an own-line comment:
  * - leads the following child when a line may start before it and nothing but comments stands
  *   between them, and it stands no deeper than that child's line;
  * - otherwise closes the deepest list of items ending just before it that it lines up with (a body,
@@ -23,14 +23,15 @@
  * left to that body, which prints it before the line break, so it stays on the header's line
  * instead of trailing a parameter list and breaking it.
  *
- * A child counts as preceding a comment only with no opening bracket between them: `g( # note`
- * belongs to the call's arguments, not to `g`, or whether the arguments break would depend on
- * where the comment went.
+ * A child counts as preceding a comment only with no opening bracket, `<` included, between them:
+ * `g( # note` belongs to the call's arguments, not to `g`, or whether the arguments break would
+ * depend on where the comment went.
  */
 
 import type { Comment } from '../../compiler/syntax/tokens/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { childrenOf, extentIn } from '../../compiler/syntax/tree/traversal.ts';
+import { typeListOf } from '../../compiler/syntax/types/readings.ts';
 import { encloses } from '../../foundation/text/span.ts';
 import {
   type CommentsOf,
@@ -99,15 +100,17 @@ function surroundingsOf(tree: SyntaxTree, comment: PlacedComment): Surroundings 
   const enclosing = path.at(-1) ?? tree.root;
   const children = childrenOf(tree, enclosing);
   const before = children.findLast((child) => extentIn(tree, child).end <= comment.span.start);
+  const following = children.find((child) => extentIn(tree, child).start >= comment.span.end);
   const opened =
     before !== undefined &&
-    opensBetween(tree.source.text, extentIn(tree, before).end, comment.span.start);
-  return {
-    path,
-    enclosing,
-    preceding: opened ? undefined : before,
-    following: children.find((child) => extentIn(tree, child).start >= comment.span.end),
-  };
+    (opensBetween(tree.source.text, extentIn(tree, before).end, comment.span.start) ||
+      opensAngled(enclosing, following));
+  return { path, enclosing, preceding: opened ? undefined : before, following };
+}
+
+/** Whether `following`, a child of `enclosing`, is the first in `<…>`: a comment before it follows `<`. */
+function opensAngled(enclosing: SyntaxNode, following: SyntaxNode | undefined): boolean {
+  return following !== undefined && typeListOf(enclosing)[0] === following;
 }
 
 /** Whether a node of `tree` holds `comment` in the text it and its descendants cover. */
@@ -226,7 +229,8 @@ function firstItemOf(tree: SyntaxTree, node: SyntaxNode): SyntaxNode {
 
 /**
  * The fields in braces' indented layout that `node` opens with, if any: a field's condition is
- * the braces themselves, a condition of one part, all starting where `node` does.
+ * the braces themselves, a condition of one part, all starting where `node` does. Braces written
+ * as `{` or `struct {` are no indented layout.
  */
 function indentedFieldsOpening(tree: SyntaxTree, node: SyntaxNode): SyntaxNode | undefined {
   const { start } = extentIn(tree, node);
@@ -236,7 +240,7 @@ function indentedFieldsOpening(tree: SyntaxTree, node: SyntaxNode): SyntaxNode |
     [each] = childrenOf(tree, each)
   ) {
     if (each.kind === 'Fields') {
-      return opener.test(tree.source.text[start] ?? '') ? undefined : each;
+      return each.isStruct || opener.test(tree.source.text[start] ?? '') ? undefined : each;
     }
   }
   return undefined;
@@ -246,8 +250,8 @@ const itemSeparators: ReadonlySet<string> = new Set([',', ';', '(', '[', '{']);
 
 /**
  * Whether the printer may start a line before `following`, a child of `enclosing`, at `offset`:
- * after a separator or an opening bracket, after a `:` opening a body or a list of items, or after
- * an item.
+ * after a separator or an opening bracket, `<` among them, after a `:` opening a body or a list of
+ * items, or after an item.
  */
 function lineMayStartBefore(
   context: Source,
@@ -257,6 +261,9 @@ function lineMayStartBefore(
 ): boolean {
   const previous = previousTokenEnd(context, offset);
   if (previous <= extentIn(context.tree, enclosing).start) {
+    return true;
+  }
+  if (opensAngled(enclosing, following)) {
     return true;
   }
   const token = tokenBefore(context, offset);
