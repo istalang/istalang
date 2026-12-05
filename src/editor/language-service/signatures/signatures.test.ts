@@ -27,3 +27,23 @@ it("prints every std function's head as the formatter does", () => {
   expect(heads.some(({ head }) => head.includes('async '))).toBe(true);
   expect(heads.filter(({ formatted, head }) => !formatted.includes(head))).toEqual([]);
 });
+
+it('prints each type parameter as its binder writes it, with its condition (proposal 22)', () => {
+  const { program } = mainProgram(
+    [
+      'trait Cmp { fn cmp(self: Self, other: Self) -> Int }',
+      'fn f<T: Cmp, S, U exactly S, V in "a" | "b", W: { x: Int }>(t: T, u: U, v: V, w: W) -> T: t',
+    ].join('\n'),
+  );
+  const checker = checkProgram(program);
+  const declaration = [...program.modules.values()]
+    .filter(({ isStd }) => isStd !== true)
+    .flatMap(({ tree }) => nodesUnder(tree, tree.root))
+    .find(
+      (node): node is FunctionDeclaration =>
+        node.kind === 'FunctionDeclaration' && node.name.text === 'f',
+    );
+  expect(declaration && signatureOf(checker, declaration).label).toBe(
+    'fn f<T: Cmp, S, U exactly S, V in "a" | "b", W: { x: Int }>(t: T, u: U, v: V, w: W) -> T',
+  );
+});
