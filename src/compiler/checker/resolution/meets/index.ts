@@ -16,6 +16,8 @@
  *   exact type (`exactJudged`): `exactly Int | String and (Int or Named)` asks `exactly` of the
  *   union whole, once. A member takes no alternative of an exact type, which asks of the subject
  *   whole (./members.ts).
+ * - A subject known only per instantiation, meeting no alternative alone, meets a condition what
+ *   it is known to meet implies (`byKnown`): a type parameter proves its own `or`.
  * - The subject asked is undecided while it isn't known: a relation it doesn't meet yet, but for
  *   `exactly`, which decides that itself, is "not yet", as what it becomes might meet it. An entry
  *   binding nothing is decided, as a bound on the field it holds.
@@ -28,6 +30,7 @@ import type { Asking } from '../../contexts/goals.ts';
 import { isFailure } from '../../contexts/goals.ts';
 import type { Witness } from '../../surface/calls/resolved-call.ts';
 import { substituteCondition } from '../../types/conditions/condition/index.ts';
+import { implies } from '../../types/conditions/implication.ts';
 import { distributedOf } from '../../types/conditions/reading/distributed.ts';
 import { guaranteedBy } from '../../types/conditions/reading/guarantees.ts';
 import { traitBoundFits } from '../../types/fitting/fit/index.ts';
@@ -35,6 +38,8 @@ import { isOneMember } from '../../types/fitting/member-arguments.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { unaliased } from '../../types/parts/spellings.ts';
 import { substituteTraitBound, traitBoundOn } from '../../types/parts/substitution.ts';
+import { implyingThrough } from '../../types/traits/conditions/implying.ts';
+import { knownOf } from '../../types/traits/conditions/known.ts';
 import {
   type Answer,
   everyAsked,
@@ -44,6 +49,7 @@ import {
   type YesAnswer,
   yesAnswer,
 } from '../../types/type/answers.ts';
+import { isOpaque } from '../../types/type/computed-types.ts';
 import type {
   Alternative,
   Condition,
@@ -103,7 +109,42 @@ function memberwiseJudged(
   standing: Standing,
 ): Held | Exclude<Judged, YesAnswer> {
   const judged = conditionJudged(matching, type, condition, standing);
-  return judged.kind === 'no' ? (byMembers(matching, type, condition, standing) ?? judged) : judged;
+  if (judged.kind === 'yes') {
+    return judged;
+  }
+  const apart = judged.kind === 'no' ? byMembers(matching, type, condition, standing) : undefined;
+  return apart ?? byKnown(matching, type, condition, standing) ?? judged;
+}
+
+/**
+ * A subject known only per instantiation meeting a condition as what it is known to meet implies it
+ * (Rule 3, "Implication"), where that is an `or`: it meets no alternative alone, as what it becomes
+ * may meet any of its own, so `T: None or extends Point` meets `None or extends Point`. One
+ * alternative is judged relation by relation (`conjunctionJudged`), and a question finding
+ * variables binds from the subject itself. Held, it has the witnesses of the traits every
+ * alternative asks; undefined where it isn't held so.
+ */
+function byKnown(
+  matching: Matching,
+  subject: Type,
+  condition: Condition,
+  standing: Standing,
+): Held | undefined {
+  const { checker } = matching.asking;
+  if (matching.variables.size > 0 || !isOpaque(unaliased(subject))) {
+    return undefined;
+  }
+  const known = knownOf(checker, subject);
+  const implying = implyingThrough(
+    checker.typeRules,
+    (exact, asked) => memberwiseJudged(matching, exact, asked, standing).kind === 'yes',
+  );
+  if (known.alternatives.length < 2 || !implies(known, condition, implying)) {
+    return undefined;
+  }
+  const alternative = guaranteedBy(condition);
+  const held = traitsJudged(matching, alternative.traits, subject, false);
+  return held.kind === 'yes' ? { ...held, alternative } : undefined;
 }
 
 /**
