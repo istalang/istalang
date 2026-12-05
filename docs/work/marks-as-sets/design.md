@@ -26,10 +26,18 @@ File-level evidence: `research-raw/scout-marks.md` (S1) and `research-raw/scout-
   describe concrete runs (definition, runtime). The TS `Mark` folds into `CodeMode` (one list of
   run modes; the language deletes the word `Mark`); the TS `Persistence` is a run's kind, the same
   concept as the prelude's at run level. One converter from a checker kind to a run mode, in the
-  marks module, which lowering calls. It asserts (`unreachable`) on both kinds.
-- **The marks module** (`checker/types/marks/`) is the one home for reading kinds: building the
-  atoms, simple-ness, a code's kind to its run mode, a kind's text for diagnostics, the one-kind
-  predicate (§3), the mark-parameter predicates (§4). Nothing else reads a mark's representation.
+  representation file below, which lowering calls. It asserts (`unreachable`) on both kinds.
+- **Two homes, split by layer.** The printer (`types/text`) and `modifiersOf`/`fnType`
+  (`types/type`) sit beneath `types/marks` and must read a kind, so the *representation* (building
+  the atoms, simple-ness, which kind a type is, the run-mode converter, `Fn`'s defaults) has one
+  file in `types/type/functions/` (today's `mark-orders.ts` minus its orders, renamed for what it
+  holds). The *semantics* (a function's kind, the one-kind predicate §3, the mark-parameter
+  predicates §4) stay in the marks module (`checker/types/marks/`). Nothing else reads a mark's
+  representation. Beneath the checker-backed layers the atoms are recognized as the printer
+  recognizes `Future` (`text/function-spellings.ts` `ownFutureValue`): a prelude declaration's
+  reserved name (§13.1); above them, by `checker.wellKnownType`.
+- **Run modes**: foundation's `marks` list becomes `codeModes` (type `CodeMode`); `definition`'s
+  `codeMode` enum and `call-rule.ts` derive from it.
 - **`Fn`'s defaults** (`Never`, `Captures`) live in its prelude declaration; the printer,
   written-type resolution and lambdas read them through one helper.
 
