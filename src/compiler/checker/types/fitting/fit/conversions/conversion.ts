@@ -1,29 +1,29 @@
 /**
  * What a fit converts a value by before it goes into a union, and the value a conversion leaves,
- * which a difference known now tests against what it takes out (index.ts `convertedInto`); one over
- * a type not known yet converts nothing. Lowering reads the conversion; checking reads the value it
- * leaves.
+ * which a difference known now tests against what it takes out (../index.ts `convertedInto`); one
+ * over a type not known yet converts nothing. Lowering reads the conversion; checking reads the
+ * value it leaves.
  */
 
-import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import { areDisjoint } from '../../algebra/questions.ts';
-import { reducesOnceKnown } from '../../parts/knowing.ts';
+import { unreachable } from '../../../../../../foundation/structures/unreachable.ts';
+import { areDisjoint } from '../../../algebra/questions.ts';
+import { reducesOnceKnown } from '../../../parts/knowing.ts';
 import type {
   AnonymousStructType,
   AnyType,
   FunctionType,
   Type,
   UnionType,
-} from '../../type/index.ts';
-import { membersOf } from '../../type/index.ts';
-import { baseOf } from '../../type/literals.ts';
-import { singleElement, tupleType } from '../../type/tuples.ts';
-import type { Matching } from './index.ts';
-import { adviseTupleLiterals } from './literal-advice.ts';
+} from '../../../type/index.ts';
+import { membersOf } from '../../../type/index.ts';
+import { baseOf } from '../../../type/literals.ts';
+import { singleElement, tupleType } from '../../../type/tuples.ts';
+import type { Matching } from '../index.ts';
+import { adviseTupleLiterals } from '../literal-advice.ts';
+import type { NumericValue } from '../numeric/index.ts';
+import { fitsByParts } from '../parts.ts';
 import { asyncFitOf } from './made-async.ts';
-import type { NumericValue } from './numeric/index.ts';
 import { singleConversion } from './one-element-tuples.ts';
-import { fitsByParts } from './parts.ts';
 
 /**
  * What converts a value itself, before it goes into a union: nothing, the conversion into an `any`
@@ -36,7 +36,7 @@ import { fitsByParts } from './parts.ts';
  * decides, of a meet or a difference over a type not known yet (`layoutDecided`), converts as each
  * instantiation's two types fit (`undecided`): the body as checked can't tell how, only that it
  * may. A product whose part is a union goes into the union `to` as each of its products does
- * (`split`, ../conversion-parts.ts), told apart by the member that part holds.
+ * (`split`, ../../conversion-parts.ts), told apart by the member that part holds.
  */
 export type Conversion =
   | { readonly kind: 'numeric'; readonly value: NumericValue }

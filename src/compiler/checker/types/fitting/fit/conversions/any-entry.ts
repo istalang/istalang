@@ -3,10 +3,10 @@
  * membership, a unique witness per member and constraint, which lowering builds the `any` value from.
  */
 
-import { constraintOn } from '../../parts/substitution.ts';
-import { type AnyType, membersOf, type Type } from '../../type/index.ts';
-import type { MetInstantiation } from '../met-instantiation.ts';
-import type { Fitting } from './index.ts';
+import { constraintOn } from '../../../parts/substitution.ts';
+import { type AnyType, membersOf, type Type } from '../../../type/index.ts';
+import type { MetInstantiation } from '../../met-instantiation.ts';
+import type { Fitting } from '../index.ts';
 
 /**
  * Whether each member of `found` meets every constraint of `target` by the instantiation the
