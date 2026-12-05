@@ -46,7 +46,7 @@ import { literalTypeWhileInferring } from '../parts/literal-types.ts';
 import { noSubstitution, type Substitution, substitute } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import type { LiteralType, LiteralValue, OpenKey, Type } from '../type/index.ts';
-import type { InferenceSite, Matching, MatchKind, Written } from './matching.ts';
+import type { InferenceSite, Matching, Written } from './matching.ts';
 import { numericLeaves } from './numeric-preferences.ts';
 import { type Settling, type SettlingOf, settlesFreely } from './settling/settle.ts';
 import { ConstraintSystem } from './system/index.ts';
@@ -77,8 +77,8 @@ export class Inference {
   readonly #variables: CallVariables;
   readonly #fitting: Fitting;
   #system: ConstraintSystem;
-  /** What the match being made is, a receiver's matching as an argument's does otherwise. */
-  #kind: MatchKind = 'argument';
+  /** Whether the match being made is a receiver's, which matches as an argument's does otherwise. */
+  #isReceiver = false;
 
   /**
    * `written` gives the type arguments written for some of `parameters`, taken as given (§8.1).
@@ -183,7 +183,7 @@ export class Inference {
     exactType: boolean,
     matchExact: ExactMatch = (one, other) => this.matchExactly(one, other),
   ): boolean {
-    this.#kind = 'receiver';
+    this.#isReceiver = true;
     try {
       const matched = exactType ? matchExact(declared, given) : this.match(declared, given);
       if (matched) {
@@ -197,7 +197,7 @@ export class Inference {
       }
       return matched;
     } finally {
-      this.#kind = 'argument';
+      this.#isReceiver = false;
     }
   }
 
@@ -493,7 +493,7 @@ export class Inference {
 
   /** The match this inference makes now, its given type as `written` reads it. */
   #matching(written?: Written, site = this.#variables.site): Matching {
-    return { kind: this.#kind, by: this.#variables, written, site };
+    return { source: 'match', isReceiver: this.#isReceiver, by: this.#variables, written, site };
   }
 
   /** The types given, by parameter. */

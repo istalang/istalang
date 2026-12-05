@@ -20,20 +20,12 @@ import type { OpenKey, Type } from '../../../type/index.ts';
 import { openKeyType } from '../../../type/index.ts';
 import { baseOf } from '../../../type/literals.ts';
 import { isPrimitive } from '../../../type/primitives.ts';
-import type { Matching, MatchKind } from '../../matching.ts';
+import type { Matching } from '../../matching.ts';
 import { fillingOf, loweredTypes, sameMember } from '../../settling/fillings.ts';
-import type { Bound, BoundSource, BoundUse, LowerBound } from '../../variable-bounds.ts';
+import type { Bound, BoundUse, LowerBound } from '../../variable-bounds.ts';
 import type { CallVariables } from '../../variables.ts';
 import type { BoundStore } from './bounds/index.ts';
 import type { MatchNotes } from './notes.ts';
-
-/** What gave a bound a match of each kind makes (`BoundSource`). */
-const sourceOfMatch = {
-  argument: 'match',
-  receiver: 'match',
-  expected: 'expected',
-  related: 'related',
-} as const satisfies Record<MatchKind, BoundSource>;
 
 /** What bounding a system's variables reads and writes of it. */
 interface BindingTarget {
@@ -70,8 +62,8 @@ export class VariableBinding {
     if (filling === undefined) {
       return false;
     }
-    const { kind, written, numeric } = this.#target.match();
-    if (kind === 'receiver') {
+    const { isReceiver, written, numeric } = this.#target.match();
+    if (isReceiver === true) {
       const bound = this.#bound(filling);
       return this.#add(variable, { role: 'equal', bound });
     }
@@ -104,9 +96,9 @@ export class VariableBinding {
       return false;
     }
     const bound = this.#bound(expected);
-    const { kind, by } = this.#target.match();
+    const { isReceiver, by } = this.#target.match();
     const own = by !== undefined && this.#target.callOf(variable) === by;
-    const role = kind === 'receiver' && own ? 'equal' : 'upper';
+    const role = isReceiver === true && own ? 'equal' : 'upper';
     return this.#add(variable, { role, bound });
   }
 
@@ -118,9 +110,9 @@ export class VariableBinding {
    * `includes(xs, a)` are one call).
    */
   between(lower: OpenKey, upper: OpenKey): boolean {
-    const { kind, by } = this.#target.match();
+    const { isReceiver, by } = this.#target.match();
     const own = by !== undefined && this.#target.callOf(upper) === by;
-    if (kind === 'receiver' || (own && this.#target.isHeldOpen(lower))) {
+    if (isReceiver === true || (own && this.#target.isHeldOpen(lower))) {
       return this.equal(upper, openKeyType(lower));
     }
     return this.#added(upper, this.#target.store.relate(lower, upper));
@@ -161,15 +153,10 @@ export class VariableBinding {
     return joinOf(types, joining);
   }
 
-  /** A bound of `type` from the match being made: advice for the expected type's, made by its construct. */
+  /** A bound of `type` from the match being made, as its source and its construct give it. */
   #bound(type: Type): Bound {
-    const { kind, by, site } = this.#target.match();
-    return {
-      type,
-      source: sourceOfMatch[kind],
-      by,
-      site: kind === 'expected' ? undefined : site,
-    };
+    const { source, by, site } = this.#target.match();
+    return { type, source, by, site };
   }
 
   #add(variable: OpenKey, use: BoundUse): boolean {

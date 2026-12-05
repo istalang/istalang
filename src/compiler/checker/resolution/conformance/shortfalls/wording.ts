@@ -16,6 +16,7 @@ import {
 } from '../../../types/text/condition-text.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { conditionSpelling } from '../../../types/traits/constraints/spelling.ts';
+import { unsafetyText } from '../../../types/traits/object-safety.ts';
 import type { Condition } from '../../../types/type/conditions/conditions.ts';
 import type { JsonFormless, Shortfall } from '../../../types/type/conditions/shortfalls.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -108,7 +109,7 @@ const shortfallTexts: Handlers<ShortfallWording, Shortfall, [subject: Type], str
   memberUnmet: (_, { member, bound }) =>
     `its member ${typeText(member)} to satisfy ${traitNameOf(bound.trait)} too`,
   notThroughMembers: (_, { name, bound, unsafety }) =>
-    `'${name}' declared for it, as ${traitNameOf(bound.trait)} can't be met through its members: ${unsafety}`,
+    `'${name}' declared for it, as ${traitNameOf(bound.trait)} can't be met through its members: ${unsafetyText(unsafety)}`,
   partUnmet: (_, { part, bound }) => `its ${part} to be ${traitNameOf(bound.trait)}`,
   noJsonForm: (_, { of }) => `a JSON form, ${noJsonFormBecause[of]}`,
   tagTaken: (_, { tag, field }) =>

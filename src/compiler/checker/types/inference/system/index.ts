@@ -85,7 +85,7 @@ export class ConstraintSystem {
   #solution: Solution | undefined;
   readonly #notes: MatchNotes;
   readonly #equal: SystemOperations['equal'];
-  #matching: Matching = { kind: 'argument', by: undefined, written: undefined };
+  #matching: Matching = { source: 'match', by: undefined, written: undefined };
   readonly #rules: ConversionRules;
   readonly #fixed = new RevisionMemo<OpenKey, Type | undefined>();
   /** What reading the variables needs of this system (../system-reading.ts). */

@@ -9,6 +9,7 @@ import type { NumericSource } from '../../../syntax/expressions/literals/numbers
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { LiteralType } from '../type/index.ts';
 import type { Inference } from './infer.ts';
+import type { BoundSource } from './variable-bounds.ts';
 import type { CallVariables } from './variables.ts';
 
 /** Where an inference stands: its call's site, and the system it infers in. */
@@ -27,18 +28,18 @@ export interface InferenceSite {
 }
 
 /**
- * What a match is: an argument's, the expected type's, a method's receiver's, or one relating two
- * bounds a condition's relation handed on (`related`, variable-bounds.ts `BoundSource`).
- */
-export type MatchKind = 'argument' | 'expected' | 'receiver' | 'related';
-
-/**
- * The match being made: what it is, the construct making it, whose own variables it gives what
- * they are given and the others what consumes them (variable-bounds.ts `BoundRole`), and what its
- * given type was written as, if it reads as more.
+ * The match being made: what gives the bounds it makes, the construct making it, whose own
+ * variables it gives what they are given and the others what consumes them (variable-bounds.ts
+ * `BoundRole`), and what its given type was written as, if it reads as more.
  */
 export interface Matching {
-  readonly kind: MatchKind;
+  /**
+   * A construct's `match`, the expected type's advice, or one relating two bounds a condition's
+   * relation handed on (`related`).
+   */
+  readonly source: Extract<BoundSource, 'match' | 'expected' | 'related'>;
+  /** Whether it is a method's receiver's, which gives the callee's own variables exactly. */
+  readonly isReceiver?: boolean | undefined;
   readonly by: CallVariables | undefined;
   readonly written: Written | undefined;
   readonly numeric?: NumericSource | undefined;
@@ -47,7 +48,7 @@ export interface Matching {
 }
 
 /** The expected type's match, which advises whatever construct it bounds. */
-export const expectedMatch: Matching = { kind: 'expected', by: undefined, written: undefined };
+export const expectedMatch: Matching = { source: 'expected', by: undefined, written: undefined };
 
 /** What a given type was written as, which settling reads it by (§4.2, §5.2). */
 export type Written =
