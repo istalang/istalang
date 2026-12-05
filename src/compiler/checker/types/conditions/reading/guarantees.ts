@@ -10,6 +10,7 @@ import {
   type Conjunction,
   emptyConjunction,
   type Shape,
+  type ShapeEntry,
 } from '../../type/conditions/conditions.ts';
 import type { Type } from '../../type/index.ts';
 import { entryConditionsOf } from './entry-rows.ts';
@@ -61,9 +62,15 @@ export function admitsUnion(condition: Condition): boolean {
   return memberOf === undefined && shape === undefined;
 }
 
-/** The condition `shape`'s `field` must meet; undefined for a field it names none of. */
-export function entryOf(shape: Shape, field: string): Condition | undefined {
-  return shape.entries.find((entry) => entry.field === field)?.condition;
+/**
+ * `shape`'s entry for `field`: its own; for any field of a mistaken shape (`isMistaken`), its `[_]`,
+ * since it establishes every field; else undefined.
+ */
+export function shapeEntryOf(shape: Shape, field: string): ShapeEntry | undefined {
+  const named = shape.entries.find((entry) => entry.field === field);
+  return named !== undefined || shape.others === undefined || !isMistaken(shape)
+    ? named
+    : { field, condition: shape.others };
 }
 
 /**

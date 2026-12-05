@@ -25,7 +25,6 @@ import type {
   AssociatedType,
   RequiredAssociatedType,
 } from '../../../../syntax/declarations/associated-types.ts';
-import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import { nameDeclaredBy } from '../../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import {
@@ -39,9 +38,9 @@ import {
 } from '../../conditions/condition/index.ts';
 import { implies } from '../../conditions/implication.ts';
 import {
-  entryOf,
   guaranteedBy,
   isMistaken,
+  shapeEntryOf,
   typeBoundOf,
 } from '../../conditions/reading/guarantees.ts';
 import { sameConstraint, sameNormalForm } from '../../identity/identity.ts';
@@ -190,7 +189,7 @@ export function fieldConditionOf(
   const shape = knownShapeOf(checker, of);
   if (shape !== undefined) {
     const name = keyName(key);
-    const named = name === undefined || isMistaken(shape) || entryOf(shape, name) !== undefined;
+    const named = name === undefined || shapeEntryOf(shape, name) !== undefined;
     return named ? entryAt(checker, shape, key) : undefined;
   }
   const entries = alternativesOf(knownOf(checker, of)).map((alternative) =>
@@ -210,7 +209,7 @@ function alternativeEntryAt(
   const { shape } = guaranteedBy(alternative);
   const name = keyName(key);
   if (shape !== undefined) {
-    return name === undefined ? undefined : entryOf(shape, name);
+    return name === undefined ? undefined : shapeEntryOf(shape, name)?.condition;
   }
   const bound = typeBoundOf(alternative);
   const field = bound === undefined ? undefined : checker.typeRules.fieldType(bound, key);
@@ -229,7 +228,7 @@ function entryAt(checker: CheckerContext, shape: Shape, key: Type): Condition {
   }
   const name = keyName(key);
   if (name !== undefined) {
-    return entryOf(shape, name) ?? unconstrained;
+    return shapeEntryOf(shape, name)?.condition ?? unconstrained;
   }
   if (key.kind === 'keys') {
     return shape.others ?? unconstrained;

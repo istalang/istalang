@@ -7,14 +7,11 @@
 import { openKeysIn } from '../../../../parts/type-parts.ts';
 import type { OpenKey, Type } from '../../../../type/index.ts';
 import {
-  atLeast,
   type Bound,
   type BoundRole,
   type BoundSource,
-  type LowerBound,
   strengthOf,
   strengths,
-  type VariableBounds,
 } from '../../../variable-bounds.ts';
 
 /**

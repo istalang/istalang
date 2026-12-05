@@ -21,6 +21,7 @@ import {
 } from '../../../surface/fields/checked-field.ts';
 import { meetOfAll } from '../../algebra/index.ts';
 import { laidOutElementsOf } from '../../algebra/layout.ts';
+import { shapeEntryOf } from '../../conditions/reading/guarantees.ts';
 import { openTypeBoundOf } from '../../conditions/reading/open-bounds.ts';
 import { sameConstraint } from '../../identity/identity.ts';
 import { isOpaque, outerLayoutOf } from '../../type/computed-types.ts';
@@ -119,7 +120,8 @@ function shapeEntryDeclaring(
   name: string,
   stored: Type,
 ): Pick<FieldMember, 'declared'> | undefined {
-  const source = knownShapeOf(checker, type)?.entries.find(({ field }) => field === name)?.declared;
+  const shape = knownShapeOf(checker, type);
+  const source = shape && shapeEntryOf(shape, name)?.declared;
   return source && { declared: { kind: 'structural', ...source, type: stored } };
 }
 

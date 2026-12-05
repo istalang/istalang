@@ -36,6 +36,7 @@ import { TypeMatchReductions } from '../../resolution/type-matches/type-matches.
 import { differenceOf, unionOf } from '../../types/algebra/index.ts';
 import { algebraTables } from '../../types/algebra/questions.ts';
 import { alternativesOf, conditionOf } from '../../types/conditions/condition/index.ts';
+import { asSpelled } from '../../types/conditions/condition/keys.ts';
 import { typesNamedBy } from '../../types/conditions/reading/guarantees.ts';
 import type { Fitting } from '../../types/fitting/fit/index.ts';
 import type {
@@ -292,13 +293,10 @@ function instantiationsIn(
   const { typeKeys: keys } = checker;
   return {
     metInstantiation: (found, constraint) =>
-      met.get(
-        goalKey(keys, found, constraint, (each) => keys.spelledKey(each)),
-        {
-          found,
-          constraint,
-        },
-      ),
+      met.get(goalKey(keys, found, constraint, asSpelled), {
+        found,
+        constraint,
+      }),
     proposedInstantiations: (found, trait) =>
       proposedInstantiations(checker, found, (type) =>
         proposed.get(`${keys.spelledKey(type)} ${keys.identityOf(trait)}`, { type, trait }),

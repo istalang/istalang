@@ -68,35 +68,43 @@ function changedRelations(
   });
 }
 
-/** `part`'s relation in canonical form. */
+/** `part`'s relation in canonical form: bare where the bare form reads as the keyword written. */
 function canonicalRelation(
   written: WrittenIn,
   part: ConditionPartNode,
 ): ConditionRelation | 'bare' {
   const { relation = 'bare', operand } = part;
-  const namesOnly = (accepts: (kind: OperandKind) => boolean) =>
-    namesOnlyOf(written, operand, relation === 'extends' ? boundJoins : bareJoins, accepts);
-  const goes =
-    (relation === 'extends' && namesOnly(isConditionKind)) ||
-    (relation === 'within' && !isUnnamedType(operand) && namesOnly(isTypeKind));
-  return goes ? 'bare' : relation;
+  return (relation === 'extends' || relation === 'within') &&
+    readsBareAs(written, operand, relation)
+    ? 'bare'
+    : relation;
 }
 
 /** A part of an `infer` variable's condition with the keyword its bare form reads as. */
 function inferRelation(written: WrittenIn, part: ConditionPartNode): ConditionRelation | 'bare' {
   const { relation, operand } = part;
-  if (relation !== undefined) {
-    return relation;
-  }
-  if (!isUnnamedType(operand)) {
-    if (namesOnlyOf(written, operand, boundJoins, isConditionKind)) {
-      return 'extends';
-    }
-    if (namesOnlyOf(written, operand, bareJoins, isTypeKind)) {
-      return 'within';
-    }
-  }
-  return 'bare';
+  return (
+    relation ?? bareKeywords.find((keyword) => readsBareAs(written, operand, keyword)) ?? 'bare'
+  );
+}
+
+const bareKeywords = ['extends', 'within'] as const;
+
+/**
+ * Whether `operand` written bare reads as `keyword`: `extends` where it names only traits and
+ * shapes, `within` where only types; never `_`.
+ */
+function readsBareAs(
+  written: WrittenIn,
+  operand: TypeNode,
+  keyword: (typeof bareKeywords)[number],
+): boolean {
+  return (
+    !isUnnamedType(operand) &&
+    (keyword === 'extends'
+      ? namesOnlyOf(written, operand, boundJoins, (kind) => kind !== 'type')
+      : namesOnlyOf(written, operand, bareJoins, (kind) => kind === 'type'))
+  );
 }
 
 /** Whether every name `node` holds through `joins` names a kind `accepts` takes; nothing is none. */
@@ -107,14 +115,6 @@ function namesOnlyOf(
   accepts: (kind: OperandKind) => boolean,
 ): boolean {
   return namedKindsOf(written, node, joins).every((kind) => kind !== undefined && accepts(kind));
-}
-
-function isConditionKind(kind: OperandKind): boolean {
-  return kind !== 'type';
-}
-
-function isTypeKind(kind: OperandKind): boolean {
-  return kind === 'type';
 }
 
 function isAnyKind(): boolean {

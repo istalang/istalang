@@ -25,7 +25,7 @@ import { type Failure, isFailure } from '../../../contexts/goals.ts';
 import type { UseSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { ResolvedCall, Witness } from '../../../surface/calls/resolved-call.ts';
-import { shapeKeyedBy } from '../../../types/conditions/condition/keys.ts';
+import { byMeaning, type KeyStyle, shapeKey } from '../../../types/conditions/condition/keys.ts';
 import { boundKeyOf, type TypeKeys } from '../../../types/identity/type-keys.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Shape } from '../../../types/type/conditions/conditions.ts';
@@ -297,18 +297,18 @@ export function askingWith(
 }
 
 /**
- * The key of `type` meeting `goal`, a trait or a shape, each type in it keyed by `key`:
- * its key by default, its spelled key where what is kept is spelled through it (root-goals.ts).
+ * The key of `type` meeting `goal`, a trait or a shape, in `style`: by meaning by default, as
+ * spelled where what is kept is spelled through it (root-goals.ts).
  */
 export function goalKey(
   keys: TypeKeys,
   type: Type,
   goal: TraitBound | Shape,
-  key: (type: Type) => string = (each) => keys.typeKey(each),
+  style: KeyStyle = byMeaning,
 ): string {
   const goalText =
-    'trait' in goal ? boundKeyOf(goal, keys.identityOf, key) : shapeKeyedBy(goal, key);
-  return `${key(type)}:${goalText}`;
+    'trait' in goal ? boundKeyOf(goal, keys.identityOf, style.type) : shapeKey(goal, style);
+  return `${style.type(type)}:${goalText}`;
 }
 
 /**

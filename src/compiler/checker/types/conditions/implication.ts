@@ -25,7 +25,7 @@ import type { Shortfall } from '../type/conditions/shortfalls.ts';
 import { membersOf, type TraitBound, type Type } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { rowEntries } from './reading/entry-rows.ts';
-import { entryOf, isMistaken } from './reading/guarantees.ts';
+import { shapeEntryOf } from './reading/guarantees.ts';
 import { openTypeBoundOf } from './reading/open-bounds.ts';
 
 /** What implication asks beyond the record: its asker's judgment. */
@@ -106,7 +106,7 @@ function shapeImpliesField(
   const entry =
     shape === undefined || trait.kind !== 'ConvertedTrait'
       ? undefined
-      : entryOf(shape, trait.field);
+      : shapeEntryOf(shape, trait.field)?.condition;
   const asked = { within: result, traits: [], variables: [] };
   return (
     entry !== undefined &&
@@ -194,8 +194,7 @@ export function exactRelations(
  * doesn't, or a field whose entry in `given` doesn't imply its entry in `needed`.
  */
 export function shapeGap(given: Shape, needed: Shape, implying: Implying): Shortfall | undefined {
-  const field = (name: string) =>
-    entryOf(given, name) ?? (isMistaken(given) ? given.others : undefined);
+  const field = (name: string) => shapeEntryOf(given, name)?.condition;
   const row = {
     field,
     entries: () => given.entries.map(({ field: name, condition }) => [name, condition] as const),

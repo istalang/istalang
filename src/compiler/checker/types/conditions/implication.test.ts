@@ -34,7 +34,7 @@ import { openKeysIn } from '../parts/type-parts.ts';
 import { rootImplying } from '../traits/conditions/implying.ts';
 import { knownOf } from '../traits/conditions/known.ts';
 import type { Condition, Relations } from '../type/conditions/conditions.ts';
-import type { OpenKey, TraitBound, Type } from '../type/index.ts';
+import type { OpenKey, Type } from '../type/index.ts';
 import { floatType, intType, noneType, stringType } from '../type/primitives.ts';
 import { conditionOf, eitherOf, shapeOf, substituteCondition } from './condition/index.ts';
 import { implies, recordImplying } from './implication.ts';

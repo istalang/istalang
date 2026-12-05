@@ -44,11 +44,11 @@ import type { QualifierOrder } from '../../../../type/mark-orders.ts';
 import {
   asLower,
   atLeast,
-  givenFromBelow,
   type Bound,
   type BoundRole,
   type BoundSource,
   type BoundUse,
+  givenFromBelow,
   handedAcross,
   isAdvice,
   isAnonymousStruct,
