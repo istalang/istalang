@@ -89,7 +89,7 @@ function checkPack(
   }
   // A pack takes no condition at all (proposal 22, Rule 2), until proposal 12 replaces packs.
   if (pack.condition !== undefined) {
-    checker.report(module, checkerDiagnostics.packConstrained(name.span, name.text, 'constraint'));
+    checker.report(module, checkerDiagnostics.packConstrained(name.span, name.text, 'condition'));
   }
   if (pack.defaultType !== undefined) {
     checker.report(module, checkerDiagnostics.packConstrained(name.span, name.text, 'default'));

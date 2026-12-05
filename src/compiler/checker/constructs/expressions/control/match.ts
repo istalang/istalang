@@ -239,13 +239,14 @@ function reportCoverage(
   cases: readonly CoveringCase[],
 ): void {
   const { checker } = context;
-  const covered = literalsOnly(node)
-    ? subject
-    : (openTypeBoundOf(subject, checker.typeRules) ?? subject);
+  // Rule 6: literal cases cover an open subject only were it declared `in` its bound.
+  const bound = openTypeBoundOf(subject, checker.typeRules);
+  const literals = literalsOnly(node);
+  const covered = literals ? subject : (bound ?? subject);
   const { missing, unreachable, ruledOut } = analyzedCases(checker, covered, cases, possible);
   if (missing.length > 0 && !refused) {
     const { span } = node.subject;
-    const union = literalsCoverBound(context, node, subject, cases);
+    const union = literals ? coveredBound(checker, bound, cases) : undefined;
     context.report(
       union === undefined
         ? checkerDiagnostics.nonExhaustiveMatch(
@@ -270,23 +271,14 @@ function reportCoverage(
   }
 }
 
-/**
- * The type an open `subject` is within, where `node`'s cases are literals covering it: literal
- * cases covering a `within` bound are exhaustive only were the subject declared `in` it (Rule 6);
- * else undefined.
- */
-function literalsCoverBound(
-  context: BodyContext,
-  node: Match,
-  subject: Type,
+/** `bound` where `cases` cover it, which a `within` subject's literal cases name; else undefined. */
+function coveredBound(
+  checker: BodyContext['checker'],
+  bound: Type | undefined,
   cases: readonly CoveringCase[],
 ): Type | undefined {
-  const { checker } = context;
-  const union = openTypeBoundOf(subject, checker.typeRules);
-  return union !== undefined &&
-    literalsOnly(node) &&
-    analyzedCases(checker, union, cases).missing.length === 0
-    ? union
+  return bound !== undefined && analyzedCases(checker, bound, cases).missing.length === 0
+    ? bound
     : undefined;
 }
 

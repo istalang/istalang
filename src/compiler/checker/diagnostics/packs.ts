@@ -22,7 +22,7 @@ export const packTemplates = {
   },
   packConstrained: {
     code: 5082,
-    message: (name: string, form: string) =>
+    message: (name: string, form: 'condition' | 'default') =>
       `The pack '${name}' takes no ${form}: its types are only passed through (§8.1).`,
   },
   packNamed: {
