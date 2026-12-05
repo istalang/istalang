@@ -91,6 +91,14 @@
           }
         },
         {
+          "comment": "`shape` is a word only before a declaration's name (spec §8.6), the name then followed by its entries, its type parameters or the line's end: `fn f(shape: Figure)` and `for shape in shapes:` keep it a name.",
+          "match": "\\b(shape)\\s+([A-Za-z_][A-Za-z0-9_]*)(?=\\s*(?:[{:<]|$))",
+          "captures": {
+            "1": { "name": "storage.type.ista" },
+            "2": { "name": "entity.name.type.ista" }
+          }
+        },
+        {
           "comment": "Only `fn name(` and `fn name<` declare: `fn x: x > 0` is a lambda. `get` before a name makes a getter (spec §5.2): `fn get(` names a function `get`.",
           "match": "\\b(fn)\\s+(?:(get)\\s+(?=[A-Za-z_]))?(?:([A-Za-z_][A-Za-z0-9_]*)(\\.))?([A-Za-z_][A-Za-z0-9_]*)(?=\\s*[(<])",
           "captures": {
