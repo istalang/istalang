@@ -17,14 +17,15 @@ File-level evidence: `research-raw/scout-marks.md` (S1) and `research-raw/scout-
 
 - **A set of kinds is one checker `Type` within `Persistence`**, everywhere in the checker: a code's
   mark, a value's kinds, a `DataKind` argument, a future's mode. Simple is `Never`. Lists of kinds
-  (S1 R8a/R8b) and their converters go. Phase 1 does this over the literal atoms; phase 2 swaps the
-  atoms, touching only the marks module's constructors.
+  (S1 R8a/R8b) and their converters go in phase 2: today's lists encode `DataKind`'s exact reading,
+  which Rule 8 changes, so this is behaviour, not structure. Phase 1 only routes readers.
 - **The atoms** `Live`, `Ista` (phase 2), `Confined`, `Disposing` (phase 3) are prelude unit types
   found as well-known declarations (`foundation/language/well-known/`, `checker.wellKnownType`), by
   entity, never by name. All four declared the same way; no value is needed of them.
-- **Run modes stay their own vocabulary**: `Persistence`/`Mark`/`CodeMode` strings in
-  `foundation/language/well-known/marks.ts` describe concrete runs (definition, runtime). One list
-  of them (CodeMode derives from it), and one converter from a checker kind to a run mode, in the
+- **Run modes stay their own vocabulary**: the strings in `foundation/language/well-known/marks.ts`
+  describe concrete runs (definition, runtime). The TS `Mark` folds into `CodeMode` (one list of
+  run modes; the language deletes the word `Mark`); the TS `Persistence` is a run's kind, the same
+  concept as the prelude's at run level. One converter from a checker kind to a run mode, in the
   marks module, which lowering calls. It asserts (`unreachable`) on both kinds.
 - **The marks module** (`checker/types/marks/`) is the one home for reading kinds: building the
   atoms, simple-ness, a code's kind to its run mode, a kind's text for diagnostics, the one-kind
@@ -40,20 +41,26 @@ the rule-2 suppression for marks go; `kindAdmits` becomes `within`; `markMaking`
 ordinary union, Rule 3 judging it. Phase 2 removes the mark half; the machinery then serves
 sendability only, and phase 3 deletes it with `properties/qualifiers.ts` and `TypeRules.qualifierOf`.
 
-`Fn`'s variances are read from its prelude declaration (`takes Args, gives Result, gives Kind,
-gives Send`); `form-variance.ts` keeps no second table of them.
+`Fn`'s variances are written in its prelude declaration (`takes Args, gives Result, gives Kind,
+gives Send`), the language's statement of them. The implementation's one home stays
+`form-variance.ts`, beneath the algebra, which has no program to read a declaration from; `Fn` is
+never nominal (`fnType` builds a `FunctionType`). A test pins the declaration to the table.
 
 ## 3. The one-kind rule (Rule 3)
 
-One predicate in the marks module: whether a type may hold a function type whose `Kind` holds both
-kinds, walking held parts through declared fields (`typesHeld`/`foldValue`, with a view that keeps
-function types; S1 §4). In generic code a `Kind` "holds both" when it unites two kind sources not
-provably within one kind (`M | Live`, `M | N`); a lone mark parameter stands for one kind.
+The rule is about declarations, not values: which of a declaration's type parameters reach a
+`Kind` slot, through fields and nested declarations (`Box<M>` holding `Fn<(), Int, M>`, `Outer<T>`
+holding `Box<T>`). Derive that once per declaration, memoised, reusing variance's walk
+(`types/variance/variance.ts` `reach`/`derivedHeld`), which already walks exactly this structure.
+Then one predicate in the marks module, "this kind type holds both kinds" (`Persistence`,
+`M | Live`, `M | N`: two kind sources not provably within one kind; a lone mark parameter stands
+for one kind), is asked of the argument at each such parameter and of a written `Kind`.
 
 Its callers, each an existing seam: `resolution/conformance/parameter-bounds.ts` (the one place a
 type argument is judged: written, instantiated, probed), written `Fn` arguments in
 `written/resolve-type.ts`, settling's Rule 4 choice (`settle.ts` `upperChoice`/`admits`: skip a
-bound holding both), and a lambda's inferred mark (`call-kinds.ts`). Wording reuses 5607/5615.
+bound holding both), joins forming a type (`[liveBox, istaBox]`, an unbounded `pick<T>`), and a
+lambda's inferred mark (`call-kinds.ts`). No new value walk. Wording reuses 5607/5615.
 
 ## 4. Mark parameters (Rule 4)
 
@@ -65,20 +72,21 @@ bound holding both), and a lambda's inferred mark (`call-kinds.ts`). Wording reu
 
 - `kind-settling.ts` keeps only its head branch: a `K in Persistence` head defaults to the calling
   code's kind. A mark parameter with no lower bound settles by its written default, else 5100; std
-  mark parameters that can lack one write `= Never` (`mock`, `calls`, `holder`, …), sendability ones
-  in phase 3.
+  mark parameters that can lack one write `= Never` (found by 5100 under verify: `mock`, `calls`,
+  `holder` today), sendability ones in phase 3.
 - Lowering's `rootInstance` reads the written default.
 - Rule 7 is one general rule in relating/binding: a `Never` lower bound bounds no member parameter.
 
 ## 6. Sendability (Rule 5, phase 3)
 
-- `Send` normalises in `functionType`, the one constructor every path takes, substitution included
-  (S2 A4). It is a pure constructor beneath the checker, so the rule comes in through a seam
-  (AGENTS.md "Normalize at construction"); never split between it and its callers.
+- `Send` normalisation: open, the human's (see the plan's status). `functionType` is the one
+  constructor every path takes, substitution included (S2 A4), but it and `withTypeChildren` sit
+  beneath the algebra with no rules; normalising there threads a rule through about 24 call sites.
+  Hiding `Disposing` doesn't avoid it: `Captures - Confined` names it (probed).
 - `sendability.ts`'s level becomes the set; its join is the union, so the `?? plainSend` fallbacks
   (both copies) go. Relevance (`'no'|'depends'|'yes'`) keeps its meaning for lifetimes.
 - The `Sendable`/`Inert` bridge is "`Send` is `Never`" / "within `Confined`"; `Sendable` implies
-  every `DataKind<K>` by `Never` being within every `K`.
+  `DataKind<Never>`, and trait covariance gives every `DataKind<K>`.
 - `let` widening (§4.3, §7.1) widens a `Send` to `Captures`, as today's to plain.
 
 ## 7. Migration
