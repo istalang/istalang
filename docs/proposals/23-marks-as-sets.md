@@ -172,7 +172,7 @@ today `DataKind<"live">` means exactly live. The two forms used today, `DataKind
 | sync mark whose result an expected `live fn` bounds | simple | `Live` (type only; same run) |
 | `DataKind<Live>` met by a simple type | no | yes |
 | `Array<Never>` given to `f<S in Status>(xs: Array<S>)` | 5131 (`S = Never`) | `S` takes nothing from it (Rule 7): settled by other bounds, its default, else 5100 |
-| `Future<T, "ista">`, `"simple"`, `in Mark`, `"plain"` spelled in code | accepted | errors naming the new spelling |
+| `Future<T, "ista">`, `"simple"`, `in Mark`, `"plain"` spelled in code | accepted | compile errors (no hint: nothing reads the old strings) |
 
 ## What changes in power
 
