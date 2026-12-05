@@ -26,6 +26,7 @@ import type { Alternative, Condition, Conjunction, Shape } from '../type/conditi
 import type { Shortfall } from '../type/conditions/shortfalls.ts';
 import { membersOf, type TraitBound, type Type } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
+import { keyedCondition } from './condition/keys.ts';
 import { besideExact } from './reading/distributed.ts';
 import { rowEntries } from './reading/entry-rows.ts';
 import { asksWitnesses, shapeEntryOf } from './reading/guarantees.ts';
@@ -35,7 +36,7 @@ import { openTypeBoundOf } from './reading/open-bounds.ts';
 export interface Implying {
   readonly rules: TypeRules;
   /** Whether the exact type `exactly` meets `needed`; undefined where the asker can't tell. */
-  readonly exactMeets: (exactly: Type, needed: Alternative) => boolean | undefined;
+  readonly exactMeets: (exactly: Type, needed: Condition) => boolean | undefined;
 }
 
 /** Whether every type meeting `given` meets `needed`. */
@@ -43,6 +44,9 @@ export function implies(given: Condition, needed: Condition, implying: Implying)
   return given.alternatives.every(
     (known) =>
       needed.alternatives.some((asked) => alternativeImplies(known, asked, implying)) ||
+      // An exact type meets `needed` as any subject does, a union member by member, which no
+      // alternative of `needed` says alone: `exactly Int | String` implies `Int or String`.
+      (known.exactly !== undefined && implying.exactMeets(known.exactly, needed) === true) ||
       // What stands beside an exact type is a condition it meets, whose alternatives may each
       // imply another of `needed`'s: `exactly Int | Label and (Int or Named)` implies
       // `Int or Named`.
@@ -83,17 +87,13 @@ function exactImplies(
 ): boolean {
   const asType = asked.exactly;
   const named = asType === undefined || sameNormalForm(asType, exactly);
+  const meets = (alternative: Alternative) =>
+    implying.exactMeets(exactly, keyedCondition([alternative]));
   const holds = ({ memberOf, within }: Conjunction) =>
-    implying.exactMeets(exactly, {
-      memberOf,
-      within,
-      exactly: asType,
-      traits: [],
-      variables: [],
-    }) === true;
+    meets({ memberOf, within, exactly: asType, traits: [], variables: [] }) === true;
   return (
-    (openKeysIn(exactly).length === 0 && implying.exactMeets(exactly, known) === false) ||
-    implying.exactMeets(exactly, asked) === true ||
+    (openKeysIn(exactly).length === 0 && meets(known) === false) ||
+    meets(asked) === true ||
     besideOf(known).every((given) =>
       besideOf(asked).some((needed) =>
         holds(needed)
@@ -191,9 +191,15 @@ export function recordImplying(rules: TypeRules): Implying {
   return {
     rules: record,
     exactMeets: (exactly, needed) => {
-      const relations = exactRelations(exactly, needed, record);
-      const beyond = 'rest' in needed || asksWitnesses(needed);
-      return relations === true && beyond ? undefined : relations;
+      const met = needed.alternatives.map((alternative) => {
+        const relations = exactRelations(exactly, alternative, record);
+        const beyond = 'rest' in alternative || asksWitnesses(alternative);
+        return relations === true && beyond ? undefined : relations;
+      });
+      if (met.includes(true)) {
+        return true;
+      }
+      return met.every((each) => each === false) ? false : undefined;
     },
   };
 }

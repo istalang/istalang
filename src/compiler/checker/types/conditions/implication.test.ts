@@ -121,6 +121,12 @@ function substitutedRelations(relations: Relations, substitution: Substitution):
   };
 }
 
+/** An open exact type's alternative another implies, which `A` as `Int` joins with `Int`'s. */
+const alternativesJoinedBySubstitution: Relations[] = [
+  { exactly: parameterA, traits: named === undefined ? [] : [named] },
+  { exactly: intType, traits: sized === undefined ? [] : [sized] },
+  { traits: named === undefined ? [] : [named] },
+];
 const alternativesOf = (relations: fc.Arbitrary<Relations>) =>
   fc.array(relations, { minLength: 1, maxLength: 3 });
 const condition$: fc.Arbitrary<Condition> = alternativesOf(relations$).map(eitherOfRelations);
@@ -202,6 +208,7 @@ describe('the condition model', () => {
         );
         expect(substituted.key).toBe(built.key);
       }),
+      { examples: [[alternativesJoinedBySubstitution, intType]] },
     );
   });
 });

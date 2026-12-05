@@ -51,8 +51,8 @@ import type { TypeRules } from '../../type/type-rules.ts';
 import { isWithin } from '../implication.ts';
 import { distributedConjunction, distributedOf } from '../reading/distributed.ts';
 import { guaranteedBy, shapeEntryOf } from '../reading/guarantees.ts';
-import { byMeaning, shapeKey } from './keys.ts';
-import { keyedCondition, normalCondition } from './normal-condition.ts';
+import { byMeaning, keyedCondition, shapeKey } from './keys.ts';
+import { normalCondition } from './normal-condition.ts';
 
 /** Met by every type: nothing asked. */
 export const unconstrained: Condition = keyedCondition([emptyConjunction]);

@@ -85,6 +85,19 @@ describe('exactly a union, beside other relations', () => {
     expect(passing(second, first)).toEqual([]);
   });
 
+  it.each(['exactly Int | String', 'exactly Int | String and (Int or String)'])(
+    '`%s` implies an `or` the union meets member by member',
+    (given) => {
+      const passing = (asked: string) =>
+        codesOf(
+          `fn g<S: { v: ${asked} }>(s: S) -> Int: 0`,
+          `fn f<T: { v: ${given} }>(t: T) -> Int: g(t)`,
+        );
+      expect(passing('Int or String')).toEqual([]);
+      expect(passing('Int or Bool')).toEqual([unmetCondition.code]);
+    },
+  );
+
   it('implies an `or` each alternative beside it implies an alternative of', () => {
     const given = 'fn f<T: { v: exactly Int | Label and (Int or Named) }>(t: T) -> Int: g(t)';
     expect(codesOf('fn g<S: { v: Int or Named }>(s: S) -> Int: 0', given)).toEqual([]);
