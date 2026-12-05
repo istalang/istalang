@@ -22,7 +22,7 @@ import {
   type ConditionNode,
 } from '../../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
-import { isUnnamedType } from '../../../../syntax/types/nested-positions.ts';
+import { readsAsUnnamed } from '../../../../syntax/types/nested-positions.ts';
 import type { NestedCondition } from '../../type/index.ts';
 import { bareJoins, namedKindsOf } from './operand-kinds.ts';
 import type { WrittenIn } from './written-in.ts';
@@ -51,7 +51,7 @@ function writesNestedCondition(written: WrittenIn, node: TypeNode | ConditionNod
 
 /** Whether a type node writes a condition: a keyword one, `_`, or a trait or a shape, through joins. */
 function writesCondition(written: WrittenIn, node: TypeNode): boolean {
-  if (node.kind === 'ConditionType' || isUnnamedType(node)) {
+  if (node.kind === 'ConditionType' || readsAsUnnamed(written.tree, node)) {
     return true;
   }
   return namesCondition(written, node);
