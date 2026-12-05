@@ -75,6 +75,11 @@ function resolveEntryCondition(reading: Reading, node: ConditionNode): Condition
   return resolveCondition({ ...reading, selfOf: parameterType, variablesOf: noVariables }, node);
 }
 
+/** Whether `condition`, as written, has more alternatives than `mostAlternatives` (§8.5). */
+export function isTooLarge(condition: Condition): boolean {
+  return condition.tooLarge === true || condition.alternatives.length > mostAlternatives;
+}
+
 export function resolveCondition(reading: Reading, node: ConditionNode | undefined): Condition {
   if (node === undefined) {
     return unconstrained;
@@ -86,7 +91,7 @@ export function resolveCondition(reading: Reading, node: ConditionNode | undefin
   );
   const condition = alternativesOf(reading, node, parts);
   refuseDividedOneTypes(checker, module, parts, condition);
-  if (condition.tooLarge === true) {
+  if (isTooLarge(condition)) {
     // Reported here, at the condition written, it reads as any mistake from here on, so no
     // condition holding it reports it again.
     if (reading.stage === 'whole') {

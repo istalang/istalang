@@ -1,7 +1,8 @@
 /**
  * A condition's size (Rule 2, as proposal 21 budgets questions): its groups distributed, a
  * condition with more alternatives than the checker works out is reported once, where it is
- * written, and read as the error type, before any of them is built.
+ * written, and read as the error type; one only combined from others past it is known less
+ * precisely, never wrongly.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -77,5 +78,42 @@ describe('a condition too large to distribute, where it is written', () => {
     expect(codesOf(`fn f<T: ${large}>(t: T) -> Int: 0`, 'fn g(p: Point) -> Int: f(p)')).toEqual([
       checkerDiagnostics.conditionTooLarge.code,
     ]);
+  });
+});
+
+describe('a condition past the size only where conditions are combined, none written past it', () => {
+  const ors = (count: number, prefix: string) =>
+    Array.from({ length: count }, (_, at) => `extends {${prefix}${at}: Int}`).join(' or ');
+
+  it('keeps what every alternative of a meet’s parts asks, a correct call kept', () => {
+    expect(
+      codesOf(
+        'fn g<T: Named>(t: T) -> Int: 0',
+        `fn f<A: Named and ${groups(4)}, B: ${groups(4, 'b')}>(x: A & B) -> Int: g(x)`,
+      ),
+    ).toEqual([]);
+  });
+
+  it('keeps what every alternative of a meet’s parts asks, a wrong call reported', () => {
+    expect(
+      codesOf(
+        'fn g<T: Named>(t: T) -> Int: 0',
+        `fn f<A: ${groups(4)}, B: ${groups(4, 'b')}>(x: A & B) -> Int: g(x)`,
+      ),
+    ).toEqual([checkerDiagnostics.notConforming.code]);
+  });
+
+  it('is reported where an `any` type’s shapes meet past it, never taken as what it asks', () => {
+    const shapes = `{ x: ${groups(4)} } & { x: ${groups(4, 'b')} }`;
+    expect(spansOf(`fn f(x: any(${shapes})) -> Int: 0`)).toEqual([`{ x: ${groups(4)} }`]);
+  });
+
+  it('reports a case the earlier cases, together past it, leave unreachable', () => {
+    const cases = [ors(150, 'p'), ors(150, 'q'), 'extends {p0: Int}'];
+    expect(
+      spansOf(
+        `type K<T> = match T:\n${cases.map((each) => `  case ${each}: Int\n`).join('')}  case _: String`,
+      ),
+    ).toEqual(['extends {p0: Int}']);
   });
 });
