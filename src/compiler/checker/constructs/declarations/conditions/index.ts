@@ -5,9 +5,9 @@
  * A case pattern's (bodies/) and an `any(…)` operand's (any-types.ts) resolve through the same
  * readers, held where their sites are.
  *
- * A binder's condition is kept three ways, since three readers ask different questions of it: as
- * written (`#written`, what its spelling says), to its bounds' stage (`#bounds`, what set questions
- * read before a whole condition can be built), and with the kinds it implies (`#conditions`, §9.2).
+ * A binder's condition is kept as written to each stage (`#written`: what its spelling says, and
+ * its bounds, what set questions read before a whole condition can be built), and whole with the
+ * kinds it implies (`#conditions`, §9.2), since readers ask each of these.
  * A condition needing itself to be known stands for `reportedCondition` once reported.
  */
 
@@ -37,10 +37,10 @@ import { resolveBinderCondition, resolveDeclaredShape, resolveNestedCondition } 
 export class Conditions {
   readonly #checker: CheckerContext;
   readonly #moduleOf: (binder: TypeBinder) => ModuleId | undefined;
-  /** What each binder's condition says, with what an `infer` variable carries where it stands. */
-  readonly #written: EntryTable<CheckerNote, TypeBinder, Condition>;
-  /** Each condition to its bounds' stage (`ConditionStage`), what set questions read. */
-  readonly #bounds: EntryTable<CheckerNote, TypeBinder, Condition>;
+  /** What each binder's condition says, to each stage, with what an `infer` variable carries. */
+  readonly #written: Readonly<
+    Record<ConditionStage, EntryTable<CheckerNote, TypeBinder, Condition>>
+  >;
   /**
    * Each written condition with the kinds it implies (§9.2), which may read the binder itself, as
    * `next: Self.Child` does: a kind derived only through itself is `"simple"`, as where none is.
@@ -63,24 +63,31 @@ export class Conditions {
     this.#checker = checker;
     this.#moduleOf = moduleOf;
     const reported = reportedCondition(checker.typeRules);
-    const reportMember = boundCycleReport(checker, moduleOf);
-    this.#written = checker.entries.table({
-      name: 'written conditions',
-      compute: (binder: TypeBinder) => this.#resolved(binder, 'whole'),
-      equal: sameConditionSpelled,
-      cyclic: { standIn: () => reported, reportMember },
-    });
-    this.#bounds = checker.entries.table({
-      name: 'condition bounds',
-      compute: (binder: TypeBinder) => this.#resolved(binder, 'bounds'),
-      equal: sameConditionSpelled,
-      cyclic: { standIn: () => reported, reportMember },
-    });
+    const writtenTable = (stage: ConditionStage) =>
+      checker.entries.table({
+        name: `written conditions to ${stage}`,
+        compute: (binder: TypeBinder) => this.#resolved(binder, stage),
+        equal: sameConditionSpelled,
+        cyclic: {
+          standIn: () => reported,
+          reportMember: (binder: TypeBinder) => {
+            const module = moduleOf(binder);
+            if (module !== undefined) {
+              checker.report(
+                module,
+                checkerDiagnostics.boundCycle(binder.name.span, binder.name.text),
+              );
+            }
+          },
+        },
+      });
+    this.#written = { whole: writtenTable('whole'), bounds: writtenTable('bounds') };
+    const whole = (binder: TypeBinder) => this.#written.whole.get(binder);
     this.#conditions = checker.entries.table({
       name: 'conditions',
-      compute: (binder: TypeBinder) => this.#kinded(binder, this.#written.get(binder)),
+      compute: (binder: TypeBinder) => this.#kinded(binder, whole(binder)),
       equal: sameConditionSpelled,
-      cyclic: { standIn: (binder) => this.#kinded(binder, this.#written.get(binder), 'simple') },
+      cyclic: { standIn: (binder) => this.#kinded(binder, whole(binder), 'simple') },
     });
     this.#shapes = checker.entries.table({
       name: 'declared shapes',
@@ -109,14 +116,19 @@ export class Conditions {
     this.#nested = { whole: nestedTable('whole'), bounds: nestedTable('bounds') };
   }
 
-  conditionOf(binder: TypeBinder, resolve?: (node: TypeNode) => Type): Condition {
+  conditionOf(
+    binder: TypeBinder,
+    stage: ConditionStage = 'whole',
+    resolve?: (node: TypeNode) => Type,
+  ): Condition {
+    if (stage === 'bounds') {
+      return resolve === undefined
+        ? this.#written.bounds.get(binder)
+        : this.#resolved(binder, stage, resolve);
+    }
     return resolve === undefined
       ? this.#conditions.get(binder)
-      : this.#kinded(binder, this.#resolved(binder, 'whole', resolve));
-  }
-
-  boundsConditionOf(binder: TypeBinder): Condition {
-    return this.#bounds.get(binder);
+      : this.#kinded(binder, this.#resolved(binder, stage, resolve));
   }
 
   declaredShapeOf(declaration: ShapeDeclaration): Shape {
@@ -176,22 +188,4 @@ export class Conditions {
 function reportedCondition(rules: TypeRules): Condition {
   const error = conditionOf([{ exactly: errorType }], rules);
   return conditionOf([{ memberOf: errorType }, { shape: shapeOf([], error, rules) }], rules);
-}
-
-/**
- * Reports a bound that needs itself to be known while it resolves (§8.1, §8.2), at the parameter
- * or associated type it bounds: `S: { b: S["a"] }`, `T: Into<any(Into<T>) | T>`,
- * `type Child: { next: Self.Child.Child }`. Each stands for `reportedCondition` once reported.
- */
-function boundCycleReport(
-  checker: CheckerContext,
-  moduleOf: (binder: TypeBinder) => ModuleId | undefined,
-): (binder: TypeBinder) => void {
-  return (binder) => {
-    const module = moduleOf(binder);
-    const { name } = binder;
-    if (module !== undefined) {
-      checker.report(module, checkerDiagnostics.boundCycle(name.span, name.text));
-    }
-  };
 }

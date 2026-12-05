@@ -144,8 +144,9 @@ function mappedKeysWritten(
 ): Type {
   const { checker, pass } = written;
   const keys =
-    memberUnionOf(checker.conditionOf(entry.parameter, pass === undefined ? undefined : resolve)) ??
-    errorType;
+    memberUnionOf(
+      checker.conditionOf(entry.parameter, 'whole', pass === undefined ? undefined : resolve),
+    ) ?? errorType;
   if (keys.kind === 'error') {
     return keys;
   }

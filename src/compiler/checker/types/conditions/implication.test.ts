@@ -114,7 +114,9 @@ function substitutedRelations(relations: Relations, substitution: Substitution):
     exactly: changed(relations.exactly),
     memberOf: changed(relations.memberOf),
     within: changed(relations.within),
-    traits: (relations.traits ?? []).map((bound) => substituteConstraint(bound, substitution, rules)),
+    traits: (relations.traits ?? []).map((bound) =>
+      substituteConstraint(bound, substitution, rules),
+    ),
   };
 }
 

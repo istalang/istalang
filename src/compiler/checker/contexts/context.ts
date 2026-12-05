@@ -245,16 +245,16 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
    * What `binder` is declared to meet (§8.1, §8.2, §4.6): a type parameter's, an associated type
    * requirement's (each trait's `Self` the associated type of the trait's own `Self`), an `infer`
    * variable's with what it carries from where it stands, resolved where it is declared, its
-   * shapes' entries holding the kind they imply (§9.2). Resolved as `resolve` says instead, in a
-   * pass binding a loop's key, it is resolved there, each time.
+   * shapes' entries holding the kind they imply (§9.2). To its `'bounds'` stage, less its shapes
+   * and the kinds they imply, resolved apart, so a shape reading its own subject's union or traits
+   * (`T: { next: T? }`) is no cycle. Resolved as `resolve` says instead, in a pass binding a loop's
+   * key, it is resolved there, each time.
    */
-  readonly conditionOf: (binder: TypeBinder, resolve?: (node: TypeNode) => Type) => Condition;
-  /**
-   * `binder`'s condition less its shapes and the kinds they imply: its union and traits, all a set
-   * question or a member union reads. Resolved apart, so a shape reading its own subject's union
-   * or traits (`T: { next: T? }`) is no cycle, as one reading its fields is.
-   */
-  readonly boundsConditionOf: (binder: TypeBinder) => Condition;
+  readonly conditionOf: (
+    binder: TypeBinder,
+    stage?: ConditionStage,
+    resolve?: (node: TypeNode) => Type,
+  ) => Condition;
   /**
    * What the shape `declaration` asks of a struct's fields, its type parameters standing for
    * themselves; a use substitutes its arguments. One naming itself is reported, standing for none.
