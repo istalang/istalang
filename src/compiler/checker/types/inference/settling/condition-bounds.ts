@@ -58,7 +58,7 @@ interface CallConditions {
 }
 
 /** A type holding others of a call's variables each value `subject` is given is matched against. */
-export interface ConditionMatch {
+interface ConditionMatch {
   readonly subject: OpenKey;
   readonly type: Type;
 }
