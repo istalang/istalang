@@ -11,7 +11,10 @@
 /** The slots items are assigned to (the banner). */
 export interface Slots<Item, Slot, Fit> {
   readonly slots: readonly Slot[];
-  /** What `item` in `slot` gives; undefined where it doesn't fit. */
+  /**
+   * What `item` in `slot` gives; undefined where it doesn't fit. Asked once per pair, so it reads
+   * the two alone and leaves nothing behind.
+   */
   readonly gives: (item: Item, slot: Slot) => Fit | undefined;
   /** Whether one item at most takes `slot`. */
   readonly takesOne: (slot: Slot) => boolean;
