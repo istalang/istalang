@@ -71,7 +71,7 @@ import type { TraitBound, Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive } from '../../types/type/primitives.ts';
 import { callMade } from '../choosing/calls-made.ts';
 import { requirementCandidate } from '../choosing/candidates.ts';
-import { type Application, type Choice, type Signature, signatureOf } from '../choosing/choice.ts';
+import type { Application, Choice, Signature } from '../choosing/choice.ts';
 import type { ChosenInstantiation } from '../chosen-instantiation.ts';
 import type { Asking } from '../meets/matching.ts';
 import { type Derivation, derivationOf } from './derived/derived-traits.ts';
@@ -87,6 +87,7 @@ import {
   chooseWitness,
   chooseWitnessAmong,
   instanceMeetsKind,
+  requiredSignatureOf,
   type WantedWitness,
 } from './witnesses/declared-witness.ts';
 import type { Meeting, RequiredFunction } from './witnesses/meetings.ts';
@@ -373,8 +374,8 @@ function calledThrough(
   const { site, type, constraint } = meeting;
   const { checker } = site;
   const { declaration } = requirement;
-  const signature = signatureOf(checker, declaration, constraintSubstitution(constraint, type));
-  const wanted = { type, signature };
+  const substitution = constraintSubstitution(constraint, type);
+  const wanted = { type, signature: requiredSignatureOf(checker, declaration, substitution) };
   const goals = candidateBoundGoals(site, search);
   const choice = chooseWitnessAmong(checker, [requirementCandidate(requirement)], wanted, goals);
   const witness = witnessChosen(site, choice, wanted, search);
@@ -434,7 +435,7 @@ function witnessOf(
   if (search.depth >= maximumDepth) {
     return boundReached(search);
   }
-  const signature = signatureOf(site.checker, required.declaration, required.substitution);
+  const signature = requiredSignatureOf(site.checker, required.declaration, required.substitution);
   const choice = chooseWitness(site.checker, type, signature, candidateBoundGoals(site, search));
   return witnessChosen(site, choice, { type, signature }, search);
 }

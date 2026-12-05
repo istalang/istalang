@@ -16,7 +16,6 @@ import { baseOf } from '../../../types/type/literals.ts';
 import type { SignatureSlot } from '../../choosing/binding/call-arguments.ts';
 import { type Candidate, witnessCandidates } from '../../choosing/candidates.ts';
 import { candidateSignature, type Signature } from '../../choosing/choice.ts';
-import type { RequiredSignature } from '../witnesses/declared-witness.ts';
 
 /** What each witness candidate of a required function finds its trait's open parameters to be. */
 export function candidateBindings(
@@ -86,12 +85,15 @@ export function agreed(first: Binding, second: Binding): Binding | undefined {
  * witness is declared for one instantiation of it.
  */
 interface Requirement {
-  readonly required: RequiredSignature;
-  readonly called: RequiredSignature;
+  readonly required: SignatureShape;
+  readonly called: SignatureShape;
   readonly open: readonly OpenKey[];
   readonly unsought: readonly OpenKey[];
   readonly free: readonly OpenKey[];
 }
+
+/** What a requirement's witness is bound by: the types it takes and gives, not whose it is. */
+type SignatureShape = Pick<Signature, 'typeParameters' | 'parameters' | 'result'>;
 
 /** What the trait's parameters, and the type's own where a witness says, were found to be. */
 export type Binding = ReadonlyMap<OpenKey, Type>;

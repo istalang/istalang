@@ -24,10 +24,10 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { searchSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { visibleTraits } from '../../../resolution/choosing/candidates.ts';
-import { signatureOf } from '../../../resolution/choosing/choice.ts';
 import {
   chooseWitness,
   coveredUnion,
+  requiredSignatureOf,
 } from '../../../resolution/conformance/witnesses/declared-witness.ts';
 import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -96,7 +96,7 @@ function overlapBefore(
   if (required === undefined) {
     return undefined;
   }
-  const signature = signatureOf(
+  const signature = requiredSignatureOf(
     checker,
     required,
     constraintSubstitution(selfBoundOf(trait), member),

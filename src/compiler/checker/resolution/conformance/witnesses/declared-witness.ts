@@ -31,6 +31,7 @@ import type { RequiredField } from '../../../surface/fields/checked-field.ts';
 import { equivalent } from '../../../types/algebra/questions.ts';
 import { memberHolding } from '../../../types/identity/identity.ts';
 import { isMarkVariable, isSimpleMark } from '../../../types/marks/marks.ts';
+import type { Substitution } from '../../../types/parts/substitution.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import { constraintSubstitution } from '../../../types/traits/constraints/index.ts';
 import { getterResultFor, requiredFunctionsOf } from '../../../types/traits/trait-record.ts';
@@ -69,7 +70,7 @@ export function declaresWitness(
   const substitution = constraintSubstitution(constraint, type);
   const goals = rootGoalsAt(searchSite(checker));
   return requiredFunctionsOf(checker, constraint.trait).some((declaration) => {
-    const required = signatureOf(checker, declaration, substitution);
+    const required = requiredSignatureOf(checker, declaration, substitution);
     return chooseWitness(checker, type, required, goals).kind !== 'none';
   });
 }
@@ -85,7 +86,7 @@ export function declaresWitness(
 export function chooseWitness(
   checker: CheckerContext,
   type: Type,
-  required: Signature,
+  required: Signature & RequiredSignature,
   goals: ArgumentGoals,
 ): Choice {
   const parameterTypes = required.parameters.map((parameter) => parameter.type);
@@ -149,13 +150,25 @@ function receivedUnion(
 }
 
 /**
- * What a witness is chosen and judged by: a required function's signature, or a required field's
- * read as a getter's call (`fieldGetterSignature`), which has no declaration.
+ * What a witness is chosen and judged by: a required function's signature
+ * (`requiredSignatureOf`), or a required field's read as a getter's call (`fieldGetterSignature`),
+ * with the parameter saying whose function a witness is (`owner`, taken exactly; none where no
+ * parameter says it).
  */
 export type RequiredSignature = Pick<
   Signature,
   'typeParameters' | 'parameters' | 'result' | 'kind'
-> & { readonly declaration: FunctionDeclaration | undefined };
+> & { readonly owner: number | undefined };
+
+/** The required function `declaration` mapped by `substitution`, as a witness is chosen by. */
+export function requiredSignatureOf(
+  checker: CheckerContext,
+  declaration: FunctionDeclaration,
+  substitution: Substitution,
+): Signature & RequiredSignature {
+  const signature = signatureOf(checker, declaration, substitution);
+  return { ...signature, owner: ownerSlotOf(checker, declaration) };
+}
 
 /**
  * A witness wanted: of `type`, meeting `signature`, a requirement mapped for it; `asMember` where
@@ -174,7 +187,7 @@ export interface WantedWitness {
 export function fieldGetterSignature(self: Type, fieldType: () => Type): RequiredSignature {
   const receiver = { name: undefined, type: self, reference: false, isReceiver: true };
   return {
-    declaration: undefined,
+    owner: 0,
     typeParameters: [],
     parameters: [{ ...receiver, hasDefault: false, rest: undefined }],
     result: fieldType,
@@ -219,10 +232,9 @@ export function chooseWitnessAmong(
     const kind = candidateSignature(checker, candidate).kind();
     return isMarkVariable(checker, kind) || meetsRequirementKind(checker, required, kind, type);
   });
-  const owner = ownerSlotOf(checker, required);
   const callArguments = required.parameters.map((slot, index): CallArgument => {
     const { type: each, reference, isReceiver } = slot;
-    const exact = reference || index === owner;
+    const exact = reference || index === required.owner;
     return {
       type: exact && !reference && each.kind === 'literal' ? baseOf(each) : each,
       passing: reference ? 'reference' : 'value',
@@ -233,16 +245,15 @@ export function chooseWitnessAmong(
 }
 
 /**
- * Which of `required`'s parameters says whose function a witness is: the receiver, or else the
+ * Which of `declaration`'s parameters says whose function a witness is: the receiver, or else the
  * first declared as the type meeting the trait before its mapping, `Self` or a trait parameter
- * defaulting to it (`Addable<T = Self>`); none where no parameter is either. A getter, which no
- * function declares, has its receiver.
+ * defaulting to it (`Addable<T = Self>`); none where no parameter is either.
  */
-function ownerSlotOf(checker: CheckerContext, required: RequiredSignature): number | undefined {
-  if (required.declaration === undefined) {
-    return 0;
-  }
-  const index = signatureOf(checker, required.declaration).parameters.findIndex(
+function ownerSlotOf(
+  checker: CheckerContext,
+  declaration: FunctionDeclaration,
+): number | undefined {
+  const index = signatureOf(checker, declaration).parameters.findIndex(
     ({ type, isReceiver }) =>
       isReceiver ||
       (type.kind === 'parameter' &&
