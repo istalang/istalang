@@ -15,6 +15,12 @@ export interface Condition {
   readonly alternatives: readonly Conjunction[];
   /** Identity: two conditions with one key mean one thing. */
   readonly key: string;
+  /**
+   * Set where its groups distribute to more alternatives than the checker works out (§8.5): none
+   * is built, and it reads as the error type. A condition holding one is one too, until the site
+   * writing it reports it, which reads it as a mistake from there on.
+   */
+  readonly tooLarge?: true;
 }
 
 /** `and` of relations on the subject. An empty one is met by every type. */

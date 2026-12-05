@@ -1,11 +1,11 @@
 /**
  * The checker's diagnostics of written conditions, codes 5830–5899 (§8.1, proposal 22): an operand
- * of the wrong kind for its relation, a condition no inhabited type meets, `in` and `exactly`
- * beside `or`, a shape where a type stands, entries braces of the other kind can't hold, a value
- * given to a field an entry leaves open, a type parameter only one type meets, a condition where no
- * condition's position is, `within` and `in` mistaken for each other (Rule 6), the hint where a
- * literal settles a parameter on its union bound (Rule 4), and a type `match`'s cases as a whole
- * (Rule 7). A part of the checker's one catalog (index.ts).
+ * of the wrong kind for its relation, a condition no inhabited type meets or one too large, `in`
+ * and `exactly` beside `or`, a shape where a type stands, entries braces of the other kind can't
+ * hold, a value given to a field an entry leaves open, a type parameter only one type meets, a
+ * condition where no condition's position is, `within` and `in` mistaken for each other (Rule 6),
+ * the hint where a literal settles a parameter on its union bound (Rule 4), and a type `match`'s
+ * cases as a whole (Rule 7). A part of the checker's one catalog (index.ts).
  */
 
 export const conditionTemplates = {
@@ -39,6 +39,11 @@ export const conditionTemplates = {
     code: 5834,
     message: () =>
       'No type with values meets this condition: what it joins asks for types that share none (§8.1).',
+  },
+  conditionTooLarge: {
+    code: 5842,
+    message: (most: number) =>
+      `This condition has more than ${most} alternatives once its groups are distributed, more than the checker works out (§8.5); write it with fewer.`,
   },
   shapeAsType: {
     code: 5835,

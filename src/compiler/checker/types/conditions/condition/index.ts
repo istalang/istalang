@@ -43,6 +43,7 @@ import type {
 import { emptyConjunction } from '../../type/conditions/conditions.ts';
 import { inFieldOrder } from '../../type/fields/field-order.ts';
 import { parameterType, type Type } from '../../type/index.ts';
+import { errorType } from '../../type/primitives.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import { exactRelations, isWithin } from '../implication.ts';
 import { shapeEntryOf } from '../reading/guarantees.ts';
@@ -52,26 +53,52 @@ import { keyedCondition, normalCondition } from './normal-condition.ts';
 /** Met by every type: nothing asked. */
 export const unconstrained: Condition = keyedCondition([emptyConjunction]);
 
-/** `parts` joined by `and`, in normal form. */
+/**
+ * How many alternatives a condition may have, its groups distributed (§8.5): their product grows
+ * exponentially in the groups, so a larger one is never built, as proposal 21 budgets a question.
+ */
+export const mostAlternatives = 256;
+
+/** A condition past `mostAlternatives`: it reads as the error type, which its site reports. */
+const tooLargeCondition: Condition = {
+  ...keyedCondition([{ ...emptyConjunction, within: errorType }]),
+  tooLarge: true,
+};
+
+/** `parts` joined by `and`, in normal form; `tooLargeCondition` past `mostAlternatives`. */
 export function conditionOf(parts: readonly ConditionPart[], rules: TypeRules): Condition {
   let alternatives: readonly (Conjunction | undefined)[] = [emptyConjunction];
   for (const part of parts) {
     const rights: readonly Relations[] = 'alternatives' in part ? part.alternatives : [part];
+    if (
+      ('tooLarge' in part && part.tooLarge) ||
+      alternatives.length * rights.length > mostAlternatives
+    ) {
+      return tooLargeCondition;
+    }
     alternatives = alternatives.flatMap((left) =>
       rights.map((right) => joined(left, right, rules)),
     );
   }
-  return normalCondition(
-    alternatives.filter((each) => each !== undefined),
-    rules,
-  );
+  const built = alternatives.filter((each) => each !== undefined);
+  return built.some(holdsTooLarge) ? tooLargeCondition : normalCondition(built, rules);
 }
 
-/** `conditions` joined by `or`: met where any is. */
+/** `conditions` joined by `or`: met where any is; `tooLargeCondition` past `mostAlternatives`. */
 export function eitherOf(conditions: readonly Condition[], rules: TypeRules): Condition {
-  return normalCondition(
-    conditions.flatMap((each) => each.alternatives),
-    rules,
+  const alternatives = conditions.flatMap((each) => each.alternatives);
+  return conditions.some((each) => each.tooLarge) || alternatives.length > mostAlternatives
+    ? tooLargeCondition
+    : normalCondition(alternatives, rules);
+}
+
+/** Whether a shape `conjunction` asks met another into an entry past `mostAlternatives`. */
+function holdsTooLarge({ shape }: Conjunction): boolean {
+  return (
+    shape !== undefined &&
+    [...shape.entries.map((entry) => entry.condition), shape.others].some(
+      (condition) => condition?.tooLarge === true,
+    )
   );
 }
 
