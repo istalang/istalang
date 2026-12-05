@@ -77,3 +77,6 @@ export type ConditionPart =
  * resolved before its shapes, so a set question asked while a shape resolves reads them; or whole.
  */
 export type ConditionStage = 'bounds' | 'whole';
+
+/** The conjunction asking nothing, an alternative every subject meets. */
+export const emptyConjunction: Conjunction = { traits: [], variables: [] };

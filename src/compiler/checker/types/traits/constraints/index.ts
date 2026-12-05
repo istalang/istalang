@@ -19,7 +19,6 @@ import { namesTrait } from '../../../../binder/entities/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import { isMissingName } from '../../../../syntax/tree/node.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { RequirementOrigin } from '../../../surface/calls/call-requirements.ts';
@@ -30,8 +29,7 @@ import { functionType } from '../../type/functions/function-types.ts';
 import type { FunctionType, OpenKey, TraitBound, Type } from '../../type/index.ts';
 import { parameterType } from '../../type/index.ts';
 import { type Trait, traitParametersOf } from '../../type/traits/trait.ts';
-import { namedPathOf } from '../../written/names/named-paths.ts';
-import { namedOperandOf } from '../../written/names/operand-kinds.ts';
+import type { Operand } from '../../written/names/operand-kinds.ts';
 import { noteChecks, typeArgumentsFor } from '../../written/type-arguments.ts';
 
 /** The well-known trait `declaration` names, as a constraint with no type arguments. */
@@ -71,32 +69,19 @@ export interface ConstraintSite {
 }
 
 /**
- * The trait `node`, a name a condition's reader found naming one (`operandKindOf`), names, with
- * its arguments for `Self`, each noted for its parameter's bounds as a type's are (§8.1); undefined
+ * The trait `operand`, a name a condition's reader found naming one (`operandOf`), names, with its
+ * arguments for `Self`, each noted for its parameter's bounds as a type's are (§8.1); undefined
  * after a report.
  */
 export function resolveConstraint(
   checker: CheckerContext,
   module: ModuleId,
-  node: TypeNode,
+  { declaration: trait, node }: Extract<Operand, { kind: 'trait' }>,
   {
     selfOf,
     argumentType = (argument: TypeNode): Type => checker.resolveType(module, argument),
   }: ConstraintSite,
 ): TraitBound | undefined {
-  if (node.kind !== 'NamedType') {
-    return unreachable('A constraint is read off a name naming a trait.');
-  }
-  // A name naming nothing, or cut short, was reported where it is written.
-  const path = namedPathOf(checker.bindings, module, node);
-  const operand = namedOperandOf(path);
-  if (operand === undefined || path.members.some(isMissingName)) {
-    return undefined;
-  }
-  if (operand.kind !== 'trait') {
-    return unreachable('A constraint is read off a name naming a trait.');
-  }
-  const trait = operand.declaration;
   const self = selfOf(trait);
   const written = node.typeArguments.map(argumentType);
   const typeArguments = typeArgumentsFor(

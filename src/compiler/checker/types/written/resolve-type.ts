@@ -383,9 +383,7 @@ function writtenMeet(resolution: Resolution, parts: readonly Type[]): Type {
 function writtenAny(resolution: Resolution, node: AnyTypeNode): Type {
   const { checker, module } = resolution;
   const taken =
-    node.form === 'bare'
-      ? anyGroupingOf(checker.bindings, checker.inputs.treeOf(module), module, node)
-      : node.operands.length;
+    node.form === 'bare' ? anyGroupingOf(writtenInOf(checker, module), node) : node.operands.length;
   const operands = node.operands.slice(0, taken);
   const any = checker.anyTypeOf(module, operands, (argument) => resolve(resolution, argument));
   const met = node.operands.slice(operands.length).map((part) => resolve(resolution, part));

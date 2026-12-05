@@ -1,5 +1,5 @@
 /**
- * Field order (§5.2 "Field order", §17.4): every struct's fields, nominal or anonymous struct, are
+ * Field order (§5.2 "Field order", §17.4): every struct's fields, nominal or anonymous, are
  * laid out by name, as JSON orders keys, and values given field by field in another order take that
  * layout by name. One home, so layout, literals, conversions and the computed forms that visit a
  * struct's fields (keys, mapped types, field loops) agree on it.
@@ -9,7 +9,7 @@ import { compareOrdered } from '../../../../../foundation/language/values/order.
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 
 /**
- * `fields` in the one order every struct lays its fields out in, nominal or anonymous struct: by
+ * `fields` in the one order every struct lays its fields out in, nominal or anonymous: by
  * name, as JSON orders keys (§5.2 "Field order", §17.4). Declaration order is what evaluation
  * follows, and only it: a default sees the fields declared before it, and a literal evaluates its
  * fields as written.

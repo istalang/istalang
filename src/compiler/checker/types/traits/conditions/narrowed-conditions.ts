@@ -45,14 +45,13 @@ export function conditionNarrowed(
           rules,
         )
       : undefined;
+  const implying = rootImplying(checker);
   const takenOut = (alternative: Condition) => {
     const bound = typeBoundOf(alternative);
     if (bound !== undefined) {
       return mustHold(isBelow(bound, minus, rules), 'fails');
     }
-    return (
-      traitsTakenOut !== undefined && implies(alternative, traitsTakenOut, rootImplying(checker))
-    );
+    return traitsTakenOut !== undefined && implies(alternative, traitsTakenOut, implying);
   };
   const kept = alternativesOf(condition).filter((alternative) => !takenOut(alternative));
   return conditionChanged(

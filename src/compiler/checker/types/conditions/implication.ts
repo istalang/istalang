@@ -95,8 +95,8 @@ function partsImplied(known: Conjunction, asked: Conjunction, implying: Implying
 /**
  * Whether a struct meeting `shape` meets the converted trait `trait` (proposal 22 Rule 1): the
  * shape's entry for its field asks a type within the getter's result, as a stored field meets it.
- * Rule 1 for converted traits only: a declared trait's getters a shape meets would be the general
- * rule, replacing this one.
+ * The record alone decides it, with no witness search; a declared trait whose getters a shape's
+ * field meets is the checker's judge's, through its witness search on the stored field.
  */
 function shapeImpliesField(
   shape: Shape | undefined,

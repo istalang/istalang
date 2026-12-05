@@ -1,7 +1,7 @@
 /**
  * The fields a declaration or a `{…}` type writes, resolved where written (`declaredField`,
  * `structTypeMembers`), and the field a field's declaring node declares (§5.2, §8.2, §5.3), as its
- * owner's layout has it: a struct's, an enum variant's, an anonymous struct's `{…}` type's, or a
+ * owner's layout has it: a struct's, an enum variant's, a `{…}` type's, or a
  * trait's required field, typed where it is written. Annotations, which read a field's declared
  * type, and the tools' denotations, which show it, read fields here, each finding the owner its own
  * way: one from the module's items, the other from the node's ancestors.

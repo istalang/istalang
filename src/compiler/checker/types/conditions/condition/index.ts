@@ -39,11 +39,11 @@ import type {
   Shape,
   ShapeEntry,
 } from '../../type/conditions/conditions.ts';
+import { emptyConjunction } from '../../type/conditions/conditions.ts';
 import { inFieldOrder } from '../../type/fields/field-order.ts';
 import { parameterType, type Type } from '../../type/index.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import { exactRelations, isWithin } from '../implication.ts';
-import { emptyConjunction } from '../reading/guarantees.ts';
 import { shapeKey } from './keys.ts';
 import { keyedCondition, normalCondition } from './normal-condition.ts';
 

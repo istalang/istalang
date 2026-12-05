@@ -5,7 +5,12 @@
  */
 
 import { sameConstraint, sameNormalForm } from '../../identity/identity.ts';
-import type { Condition, Conjunction, Shape } from '../../type/conditions/conditions.ts';
+import {
+  type Condition,
+  type Conjunction,
+  emptyConjunction,
+  type Shape,
+} from '../../type/conditions/conditions.ts';
 import type { Type } from '../../type/index.ts';
 
 /**
@@ -100,12 +105,16 @@ function typesNamedByShape(shape: Shape): readonly Type[] {
 }
 
 /**
- * The type every subject meeting `condition` is below by its relations: the type it must be, else
+ * The type every subject meeting `conjunction` is below by its relations: the type it must be, else
  * the union it is one member of, else the type it is within; undefined where none.
  */
-export function typeBoundOf(condition: Condition): Type | undefined {
-  const { exactly, memberOf, within } = guaranteedBy(condition);
+export function relationBoundOf({ exactly, memberOf, within }: Conjunction): Type | undefined {
   return exactly ?? memberOf ?? within;
+}
+
+/** `relationBoundOf` what every alternative of `condition` guarantees alike. */
+export function typeBoundOf(condition: Condition): Type | undefined {
+  return relationBoundOf(guaranteedBy(condition));
 }
 
 /**
@@ -119,5 +128,3 @@ export function upperBoundOf(condition: Condition): Type | undefined {
     (traits.length === 0 ? undefined : { kind: 'any', constraints: traits })
   );
 }
-
-export const emptyConjunction: Conjunction = { traits: [], variables: [] };
