@@ -8,13 +8,13 @@
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { RequiredAssociatedType } from '../../../../syntax/declarations/associated-types.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
+import type { Asking } from '../../../contexts/goals.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import { constraintSubstitution } from '../../../types/traits/constraints/index.ts';
 import { requirementsOf } from '../../../types/traits/trait-record.ts';
 import type { TraitLack } from '../../../types/type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { meets } from '../../meets/index.ts';
-import type { Asking } from '../../meets/matching.ts';
 import { parameterBounds } from '../parameter-bounds.ts';
 
 /**

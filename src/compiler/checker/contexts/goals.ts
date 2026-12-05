@@ -4,6 +4,7 @@ import type { Witness } from '../surface/calls/resolved-call.ts';
 import type { Condition, Shape } from '../types/type/conditions/conditions.ts';
 import type { Shortfall } from '../types/type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../types/type/index.ts';
+import type { CheckerContext } from './context.ts';
 import type { UseSite } from './use-site.ts';
 
 /** A trait goal asked at the root of a witness search: `type` meeting `constraint`. */
@@ -27,15 +28,16 @@ export interface RootGoals {
   /** Whether `subject` meets `condition`, judged at `site` as a probe does, reporting nothing. */
   readonly meets: (site: UseSite, subject: Type, condition: Condition) => boolean;
   /** How `meets` asks at `site`: traits as the kept goals, active goals in a search of its own. */
-  readonly asking: (site: UseSite) => GoalAsking;
+  readonly asking: (site: UseSite) => Asking;
 }
 
 /**
- * How a search asks what the condition model can't judge alone (resolution/meets/): whether a
- * type meets a trait, failing as `endless` where the search ran into its depth bound, and which
- * goals are active on its stack.
+ * How a search asks what the condition model can't judge alone (resolution/meets/), in its
+ * checker: whether a type meets a trait, failing as `endless` where the search ran into its depth
+ * bound, and which goals are active on its stack.
  */
-export interface GoalAsking {
+export interface Asking {
+  readonly checker: CheckerContext;
   /** The witnesses of `type` meeting the trait `constraint` names, or why it doesn't. */
   readonly trait: (type: Type, constraint: TraitBound) => readonly Witness[] | Failure;
   /**

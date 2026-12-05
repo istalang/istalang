@@ -12,6 +12,7 @@ import {
   type Shape,
 } from '../../type/conditions/conditions.ts';
 import type { Type } from '../../type/index.ts';
+import { entryConditionsOf } from './entry-rows.ts';
 
 /**
  * What every subject meeting `condition` meets under each alternative alike. A shape is kept for a
@@ -58,14 +59,6 @@ export function memberUnionOf(condition: Condition): Type | undefined {
 export function admitsUnion(condition: Condition): boolean {
   const { memberOf, shape } = guaranteedBy(condition);
   return memberOf === undefined && shape === undefined;
-}
-
-/** The conditions `shape` asks of fields: each entry's, then its `[_]`'s. */
-export function entryConditionsOf(shape: Shape): readonly Condition[] {
-  return [
-    ...shape.entries.map((entry) => entry.condition),
-    ...(shape.others ? [shape.others] : []),
-  ];
 }
 
 /** The condition `shape`'s `field` must meet; undefined for a field it names none of. */

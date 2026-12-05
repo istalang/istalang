@@ -24,14 +24,13 @@ import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnosti
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
-import type { RootGoals, TraitGoal } from '../../../contexts/goals.ts';
+import type { Asking, RootGoals, TraitGoal } from '../../../contexts/goals.ts';
 import { type Failure, isFailure } from '../../../contexts/goals.ts';
 import { searchSite, silent, type UseSite } from '../../../contexts/use-site.ts';
 import type { Witness } from '../../../surface/calls/resolved-call.ts';
 import type { EndlessSearch } from '../../../types/type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { meets } from '../../meets/index.ts';
-import type { Asking } from '../../meets/matching.ts';
 import { askingWith, endlessAt, goalKey, startSearch } from './witness-outcomes.ts';
 
 /** How a trait goal is searched from its root at a site (../conformance.ts `rootSearch`). */
@@ -79,7 +78,7 @@ export function rootGoalsAt(site: UseSite): ArgumentGoals {
     site,
     witnesses: (type, constraint) =>
       rootGoals.witnesses(site, { type, constraint, onValues: false }) ?? 'failed',
-    asking: { checker: site.checker, ...rootGoals.asking(site) },
+    asking: rootGoals.asking(site),
     endless: ({ type, bound }) => endlessAt(site, startSearch(), type, bound),
   };
 }

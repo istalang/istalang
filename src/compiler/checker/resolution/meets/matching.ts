@@ -14,10 +14,9 @@
  *   goals' own), so the judge sits beneath conformance without a cycle.
  */
 
-import type { CheckerContext } from '../../contexts/context.ts';
-import type { GoalAsking } from '../../contexts/goals.ts';
+import type { Asking } from '../../contexts/goals.ts';
 import { variablesOf } from '../../types/conditions/condition/index.ts';
-import { entryConditionsOf } from '../../types/conditions/reading/guarantees.ts';
+import { entryConditionsOf } from '../../types/conditions/reading/entry-rows.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
 import { isKnown } from '../../types/parts/knowing.ts';
@@ -114,11 +113,6 @@ export function bindVariable(matching: Matching, variable: OpenKey, type: Type):
     return yesAnswer;
   }
   return isKnown(bound) && isKnown(type) ? noAnswer : pendingAnswer;
-}
-
-/** How a question meets traits and enters goals, in its checker (the banner). */
-export interface Asking extends GoalAsking {
-  readonly checker: CheckerContext;
 }
 
 /** A question of `condition` asked through `asking`, nothing bound yet. */

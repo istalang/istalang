@@ -54,6 +54,7 @@
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { Asking } from '../../contexts/goals.ts';
 import { type Failure, isFailure } from '../../contexts/goals.ts';
 import { meetingEveryBoundAt, silent, type UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
@@ -73,7 +74,6 @@ import { callMade } from '../choosing/calls-made.ts';
 import { requirementCandidate } from '../choosing/candidates.ts';
 import type { Application, Choice, Signature } from '../choosing/choice.ts';
 import type { ChosenInstantiation } from '../chosen-instantiation.ts';
-import type { Asking } from '../meets/matching.ts';
 import { type Derivation, derivationOf } from './derived/derived-traits.ts';
 import { neverRuns } from './derived/never-traits.ts';
 import { computedRequirement, constraintRequirements } from './known-requirements.ts';
