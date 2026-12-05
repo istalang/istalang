@@ -35,3 +35,4 @@
 - [Cheap gates, stalled QA](feedback_cheap-gates-and-stalled-qa.md) — forks run cohesion/knip before ff; nudge idle QA after long runs; compare timeouts vs main
 - [Language issues in text](feedback_language-issues-in-text.md) — language design questions as explained text with examples, no pickers; probe with a must-fail case
 - [Decision explanations](feedback_decision-explanations.md) — explain design decisions in chat (examples, pros/cons, reasons) before writing; no reviewers until asked
+- [Wait for go after plan](feedback_wait-go-after-plan.md) — reviewed plan ≠ go; fork phases only on the human's explicit go
