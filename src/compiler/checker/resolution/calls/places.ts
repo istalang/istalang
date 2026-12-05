@@ -49,7 +49,6 @@ import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { unionStoodFor } from '../../types/conditions/reading/open-bounds.ts';
-import { closedOf } from '../../types/properties/closed-types.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { keyMembers } from '../../types/traits/fields/struct-keys.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -221,8 +220,8 @@ function partWritten(
     case 'MemberAccess': {
       const target = context.typeOf(step.target);
       const read = context.fieldReads.of(step);
-      const behind = handleBehind(context, step.target);
-      const write = fieldWriteOf(checker, { given: target, name: step.member.text, read, behind });
+      const link = linkedHandleOf(context, step.target);
+      const write = fieldWriteOf(checker, { given: target, name: step.member.text, read, link });
       return { span: step.member.span, part: step.member.text, target, write };
     }
     case 'TupleElement': {
@@ -235,11 +234,11 @@ function partWritten(
   }
 }
 
-/** The closed type of the handle `target` reads behind as an `x->` link; undefined for another. */
-function handleBehind(context: BodyContext, target: Expression): Type | undefined {
+/** The handle `target` reads behind as an `x->` link; undefined for another target. */
+function linkedHandleOf(context: BodyContext, target: Expression): Type | undefined {
   const node = unparenthesized(target);
   return node.kind === 'Dereference' && chainStepOf(node) !== undefined
-    ? closedOf(context.typeOf(node.operand), context.checker.typeRules)
+    ? context.typeOf(node.operand)
     : undefined;
 }
 

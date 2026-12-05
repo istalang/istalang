@@ -16,9 +16,8 @@
  *   Rule 3): a variant is no type (§5.3), so its fields are read-only, as a value's are. Which read
  *   reaches a field, the read checking found says, so a write is asked of it too.
  * - For a field every member of a union names, of a union type or a union condition (proposal 22
- *   decision 35): it is read through whichever member the value is, so it is read-only too. Behind
- *   a union of shared structs (`x->id`, decision 38) the handle says so, never the value: the values
- *   behind members storing their fields alike are one struct type, which would read as writable.
+ *   decision 35): it is read through whichever member the value is, so it is read-only too, as is
+ *   one `x->` reads behind a union of shared structs (`linkReadsPerMember`, decision 38).
  *
  * The rule reads how the value is laid out (`valueLayoutOf`) and the field type every instance
  * fixes (`fixedFieldTypeOf`, §8.1), as a struct constraint does
@@ -28,6 +27,7 @@
 
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { FieldRead } from '../../surface/fields/checked-field.ts';
+import { linkReadsPerMember } from '../../types/properties/handles.ts';
 import { fixedFieldTypeOf } from '../../types/traits/fields/field-reads.ts';
 import { sharedFieldOf } from '../../types/traits/fields/field-types.ts';
 import { isOpaque, outerLayoutOf } from '../../types/type/computed-types.ts';
@@ -50,19 +50,19 @@ export function fieldWriteOf(
     given,
     name,
     read,
-    behind,
+    link,
   }: {
     readonly given: Type;
     readonly name: string;
     readonly read?: FieldRead | undefined;
-    /** The closed type of the handle `x->` reads through, where the value is read so. */
-    readonly behind?: Type | undefined;
+    /** The handle an `x->` link reads the value behind, where the value is read so. */
+    readonly link?: Type | undefined;
   },
 ): PartWrite {
   if (read?.kind === 'variant') {
     return { refused: 'variant' };
   }
-  if (behind !== undefined && outerLayoutOf(behind).kind === 'union') {
+  if (link !== undefined && linkReadsPerMember(checker.typeRules, link)) {
     return { refused: 'union' };
   }
   const layout = valueLayoutOf(given);
