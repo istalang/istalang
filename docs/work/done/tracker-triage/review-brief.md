@@ -1,7 +1,7 @@
 ---
 description: brief each quick-fix batch reviewer of 2026-11-30 received — what to review and how to report
 owner: tech-lead
-status: active
+status: archived
 applies_to: docs/work/tracker.md
 last_verified: 2026-11-30
 last_updated: 2026-11-30

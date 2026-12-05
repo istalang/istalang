@@ -1,5 +1,5 @@
 ---
-description: research report on Mark/Sendability/Persistence as string-literal unions with hard-coded orders — inventory, probed problems, peers, three designs, recommendation (marks as sets of kinds over existing union subtyping)
+description: (pre-proposal 22; its placeholder `fits` is P22's `within`; proposal 23 builds on it) research report on Mark/Sendability/Persistence as string-literal unions with hard-coded orders — inventory, probed problems, peers, three designs, recommendation (marks as sets of kinds over existing union subtyping)
 owner: tech-lead
 status: active
 applies_to: docs/spec/06-functions, docs/spec/08-generics-and-traits, docs/spec/09-marks, src/compiler/checker

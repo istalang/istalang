@@ -1,7 +1,7 @@
 ---
 description: brief every quick-fix agent of 2026-11-30 received — rules for fixing a batch of tracker rows in a worktree and merging into `quick-fixes`
 owner: tech-lead
-status: active
+status: archived
 applies_to: docs/work/tracker.md
 last_verified: 2026-11-30
 last_updated: 2026-11-30
@@ -17,7 +17,7 @@ fast. You own one batch of rows; the tech-lead (`rodo`) sent you the row ids and
 ## Per row
 
 1. Read the row in `docs/work/tracker.md`, then its evidence and suggested fix in
-   `docs/work/tracker-triage/research-raw/` (`rg -n '<id>' docs/work/tracker-triage/research-raw/`;
+   `docs/work/done/tracker-triage/research-raw/` (`rg -n '<id>' docs/work/done/tracker-triage/research-raw/`;
    pass 2 is the verified one). Code wins over the research.
 2. Bug: write the failing test first, see it red for the right reason, then fix, then green.
 3. Fix the cause, cleanly (clean-dev, AGENTS.md). A row that turns out not small (> ~80 lines, or a

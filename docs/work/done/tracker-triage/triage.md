@@ -1,7 +1,7 @@
 ---
 description: tracker triage of 2026-11-30 — which open rows are quick fixes, which grow the code, which matter most for the language, and which need a human decision; read before picking a batch of tracker rows to fix
 owner: tech-lead
-status: active
+status: archived
 applies_to: docs/work/tracker.md
 last_verified: 2026-11-30
 last_updated: 2026-11-30

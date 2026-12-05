@@ -29,4 +29,4 @@ runtime.md, docs/reuse/lowering-and-ir.md first):
 Also flag, as a byproduct, duplication or awkward seams you pass in this area (clean-dev B.3).
 
 Write the report to docs/work/exit-outcomes/research-raw/report-internals.md (front-matter as in
-docs/work/tracker-triage/research-raw/*.md), then reply with a 10-line summary.
+docs/work/done/tracker-triage/research-raw/*.md), then reply with a 10-line summary.
