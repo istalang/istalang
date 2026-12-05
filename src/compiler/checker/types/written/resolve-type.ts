@@ -64,7 +64,6 @@ import { type NominalDeclaration, type PackType, parameterType, type Type } from
 import { simpleMark } from '../type/mark-orders.ts';
 import { errorType, noneType, unitType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';
-import { anyGroupingOf } from './any-grouping.ts';
 import { fieldWritten, keysWritten, structWritten } from './keys/key-types.ts';
 import { operatorSpelling, writtenUnion } from './keys/literal-key.ts';
 import {
@@ -78,6 +77,7 @@ import { isFnType, typeOfEntity } from './names/entity-types.ts';
 import { namedPathOf } from './names/named-paths.ts';
 import { nestedConditionAt, writtenInOf } from './names/nested-conditions.ts';
 import { patternCoverOf } from './patterns/pattern-forms.ts';
+import { anyGroupingOf } from './spellings/any-grouping.ts';
 import { constrainArguments, noteConstraints, typeArgumentsFor } from './type-arguments.ts';
 import { type PassResolution, reportWritten, type Written } from './written.ts';
 import { writtenLiteral } from './written-literals.ts';

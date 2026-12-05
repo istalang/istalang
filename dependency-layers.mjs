@@ -243,7 +243,7 @@ export const checkerSurface = [
   'types/type/type-children.ts',
   'types/type/type-rules.ts',
   'types/type/well-known.ts',
-  'types/written/any-grouping.ts',
+  'types/written/spellings/any-grouping.ts',
   'types/written/names/named-types.ts',
   'types/written/names/static-owners.ts',
   'types/written/patterns/pattern-types.ts',
