@@ -102,6 +102,12 @@ export const conditionTemplates = {
     message: (expected: string, found: string, named?: string) =>
       `Expected ${expected}, found ${found}, which has more fields: a struct type takes exactly its fields. To take a wider struct, declare a type parameter ${named === undefined ? '' : `'<S extends ${named}>', or one `}with a shape of the fields it needs (§5.2, §8.6).`,
   },
+  traitsForAny: {
+    code: 5883,
+    severity: 'hint',
+    message: (name: string, any: string, traits: string) =>
+      `'${name}' takes ${any} where '${name}: ${traits}' admits the same calls: a call gives '${name}' one argument's type, so nothing is boxed into ${any}, and '${name}: ${traits}' also lets the body call static requirements (§8.5).`,
+  },
   withinAsValue: {
     code: 5890,
     message: (name: string, union: string) =>
