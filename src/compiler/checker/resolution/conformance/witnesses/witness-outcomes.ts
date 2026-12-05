@@ -18,9 +18,8 @@
  *   how deep it was asked. Otherwise an answer doesn't, so a goal's answer serves it at any depth.
  */
 
-import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import type { Asking } from '../../../contexts/goals.ts';
+import type { Asking, TraitGoal } from '../../../contexts/goals.ts';
 import { type Failure, isFailure } from '../../../contexts/goals.ts';
 import type { UseSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
@@ -48,15 +47,6 @@ export type WitnessOutcome =
   | { readonly kind: 'wrongResult'; readonly required: Type; readonly given: Type }
   | { readonly kind: 'failed' }
   | { readonly kind: 'endless' };
-
-/**
- * What searching for a constraint's witnesses found, distinguishing an undeclared function from a
- * failure.
- */
-export type ConformanceOutcome =
-  | { readonly kind: 'met'; readonly witnesses: readonly Witness[] }
-  | { readonly kind: 'undeclared' }
-  | { readonly kind: 'failed' };
 
 /** The state threaded down one conformance search: how deep it is, and the goals it judges. */
 export interface Search {
@@ -312,46 +302,37 @@ export function goalKey(
 }
 
 /**
+ * The key of a trait goal, `goalKey`'s, apart for one only calls on its values need (`onValues`).
+ */
+export function traitGoalKey(
+  keys: TypeKeys,
+  { type, constraint, onValues }: Omit<TraitGoal, 'onValues'> & { readonly onValues?: boolean },
+  style?: KeyStyle,
+): string {
+  return `${onValues === true ? 'values ' : ''}${goalKey(keys, type, constraint, style)}`;
+}
+
+/**
  * The search `shortfall` ran into its depth bound in, wherever it nests; undefined when it was
  * judged in full. Its tellers report it as such, never as a lack.
  */
 export function endlessIn(shortfall: Shortfall): EndlessSearch | undefined {
-  if (shortfall.kind === 'endless') {
-    return shortfall;
-  }
-  return handlerOf(nestedIn, shortfall)(undefined, shortfall)
-    .map(endlessIn)
-    .find((each) => each !== undefined);
+  return shortfall.kind === 'endless'
+    ? shortfall
+    : nestedShortfalls(shortfall)
+        .map(endlessIn)
+        .find((each) => each !== undefined);
 }
 
-const none = (): readonly Shortfall[] => [];
-
-/** The shortfalls each nests, judged of its alternatives or its parts. */
-const nestedIn: Handlers<undefined, Shortfall, [], readonly Shortfall[]> = {
-  notOneMember: none,
-  notExactly: none,
-  notWithin: none,
-  noAlternative: (_, { each }) => each.map(({ lacks }) => lacks),
-  unmetTrait: none,
-  noStruct: none,
-  noField: none,
-  othersUnknown: none,
-  entryUnknown: none,
-  entry: (_, { lacks }) => [lacks],
-  endless: none,
-  noFunction: none,
-  manyFunctions: none,
-  wrongResult: none,
-  noGetter: none,
-  neverRunsIt: none,
-  unsendable: none,
-  uninert: none,
-  kindNotAmong: none,
-  noAssociated: none,
-  associated: (_, { lacks }) => [lacks],
-  memberUnmet: none,
-  notThroughMembers: none,
-  partUnmet: none,
-  noJsonForm: none,
-  tagTaken: none,
-};
+/** The shortfalls `shortfall` nests, judged of its alternatives or its parts. */
+function nestedShortfalls(shortfall: Shortfall): readonly Shortfall[] {
+  switch (shortfall.kind) {
+    case 'noAlternative':
+      return shortfall.each.map(({ lacks }) => lacks);
+    case 'entry':
+    case 'associated':
+      return [shortfall.lacks];
+    default:
+      return [];
+  }
+}

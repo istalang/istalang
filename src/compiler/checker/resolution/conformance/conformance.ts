@@ -20,7 +20,7 @@
  * - A trait the compiler derives (derived-traits.ts) asks what its rule asks of every type first,
  *   and a required function no function is declared for is met by the witness it derives. On a
  *   union, any other trait's is met through its members (union-traits.ts, §8.2).
- * - Struct-constraint field checks (shortfalls/index.ts), union-member checks (`throughMembers`)
+ * - Struct-constraint field checks (meets/shapes.ts), union-member checks (`throughMembers`)
  *   and a derived codec's parts are coinductive on the active search stack for concrete types: a
  *   `(struct, struct constraint)`, `(union, constraint)` or `(type, codec trait)` goal already
  *   active counts as met (`silentAsking`). A search judges each goal once (witness-outcomes.ts
@@ -92,9 +92,9 @@ import {
 } from './witnesses/declared-witness.ts';
 import type { Meeting, RequiredFunction } from './witnesses/meetings.ts';
 import {
+  callWitness,
   getterRequirementWitness,
   lacks,
-  meetingKey,
   metBy,
   requiredOf,
   requirementWitnesses,
@@ -108,6 +108,7 @@ import {
   maximumDepth,
   type Search,
   startSearch,
+  traitGoalKey,
   type WitnessOutcome,
 } from './witnesses/witness-outcomes.ts';
 
@@ -155,13 +156,26 @@ function instantiateAt(
 function searchGoalsAt(site: UseSite, search: Search): ArgumentGoals {
   return {
     site,
-    witnesses: (type, constraint) => {
-      const meeting = { site, type, constraint };
-      return search.goals.witnessesReported(meetingKey(meeting), () => conform(meeting, search));
-    },
+    witnesses: (type, constraint) =>
+      goalSearch(search, search, 'witnessesReported')({ site, type, constraint }),
     asking: silentAsking(site, search),
     endless: ({ type, bound }) => endlessAt(site, search, type, bound),
   };
+}
+
+/**
+ * How a meeting is searched as a goal of `search` (`SearchGoals`), as `mode` keeps it, its
+ * witnesses found within `within`.
+ */
+function goalSearch(
+  search: Search,
+  within: Search,
+  mode: 'witnesses' | 'witnessesReported' | 'witnessesUnlessRunning',
+): (meeting: Meeting) => readonly Witness[] | Failure {
+  return (meeting) =>
+    search.goals[mode](traitGoalKey(meeting.site.checker.typeKeys, meeting), () =>
+      conform(meeting, within),
+    );
 }
 
 /**
@@ -206,23 +220,19 @@ export function settlingAt(
 
 /** How a trait goal is searched from its root at a site, which root-goals.ts keeps the answer of. */
 export const rootSearch: RootSearch = (site, goal) => {
-  const meeting = { site, ...goal };
   const search = startSearch();
-  return search.goals.witnesses(meetingKey(meeting), () => conform(meeting, search));
+  return goalSearch(search, search, 'witnesses')({ site, ...goal });
 };
 
 /**
  * The witness of every function `constraint` requires of `type`, then of every getter (a field it
- * has, or the getter meeting it), in the trait's order; a function none is declared for is `unmet`'s, by default the one a derived trait derives, else reported missing. `Never`
- * meets it by never-traits.ts's rule alone. A trait no derivation writes is met as the type the
- * value is laid out as meets it (`outerLayoutOf`), through that type's witnesses: a value of `A - P`
- * is an `A` (proposal 21, Rule 6). A derived one, a codec checking its values, is derived for it.
+ * has, or the getter meeting it), in the trait's order; a function none is declared for is met by
+ * the one a derived trait derives, else reported missing. `Never` meets it by never-traits.ts's
+ * rule alone. A trait no derivation writes is met as the type the value is laid out as meets it
+ * (`outerLayoutOf`), through that type's witnesses: a value of `A - P` is an `A` (proposal 21,
+ * Rule 6). A derived one, a codec checking its values, is derived for it.
  */
-export function conform(
-  meeting: Meeting,
-  search: Search,
-  unmet?: (declaration: FunctionDeclaration) => ResolvedCall | Failure,
-): readonly Witness[] | Failure {
+function conform(meeting: Meeting, search: Search): readonly Witness[] | Failure {
   const { site, type, constraint } = meeting;
   if (type.kind === 'error') {
     return 'failed';
@@ -239,7 +249,7 @@ export function conform(
   const never = isPrimitive(type, 'Never');
   const derivation = never ? undefined : derivationOf(checker, constraint.trait);
   if (derivation === undefined && outerLayoutOf(type) !== type) {
-    return conform({ ...meeting, type: outerLayoutOf(type) }, search, unmet);
+    return conform({ ...meeting, type: outerLayoutOf(type) }, search);
   }
   const missing =
     derivation?.lacking(site, type, constraint) ??
@@ -249,7 +259,7 @@ export function conform(
   if (missing !== undefined) {
     return lacks(meeting, search, missing);
   }
-  const undeclared = unmet ?? undeclaredWitness(meeting, derivation, search);
+  const undeclared = undeclaredWitness(meeting, derivation, search);
   return requirementWitnesses(meeting, {
     function: (declaration) => functionWitness(meeting, search, declaration, undeclared),
     getter: (getter) =>
@@ -260,8 +270,7 @@ export function conform(
 }
 
 /**
- * How a search judges traits and active goals (`Asking`, shortfalls/index.ts) without reporting
- * unmet ones.
+ * How a search judges traits and active goals (`Asking`) without reporting unmet ones.
  */
 export function silentAsking(site: UseSite, search: Search = startSearch()): Asking {
   return askingWithin(site, search, deeper(search));
@@ -270,25 +279,21 @@ export function silentAsking(site: UseSite, search: Search = startSearch()): Ask
 /** How a witness's candidates' bounds are judged within `search`, reporting nothing (the banner). */
 function candidateBoundGoals(site: UseSite, search: Search): ArgumentGoals {
   const quiet = silent(site);
-  const witnesses = (type: Type, constraint: TraitBound) => {
-    const meeting = { site: quiet, type, constraint };
-    const find = () => conform(meeting, deeper(search));
-    return search.goals.witnessesUnlessRunning(meetingKey(meeting), find);
-  };
+  const find = goalSearch(search, deeper(search), 'witnessesUnlessRunning');
+  const witnesses = (type: Type, constraint: TraitBound) => find({ site: quiet, type, constraint });
   return {
     site: quiet,
     witnesses,
-    asking: askingWith(site, search, witnesses),
+    asking: askingWith(quiet, search, witnesses),
     endless: ({ type, bound }) => endlessAt(site, search, type, bound),
   };
 }
 
 /** `silentAsking`, each trait searched in `within`, `search` or a level deeper. */
 function askingWithin(site: UseSite, search: Search, within: Search): Asking {
-  return askingWith(site, search, (type, constraint) => {
-    const meeting = { site: silent(site), type, constraint };
-    return search.goals.witnesses(meetingKey(meeting), () => conform(meeting, within));
-  });
+  const quiet = silent(site);
+  const find = goalSearch(search, within, 'witnesses');
+  return askingWith(quiet, search, (type, constraint) => find({ site: quiet, type, constraint }));
 }
 
 /**
@@ -358,11 +363,8 @@ function throughRequirements(
   requirements: readonly Requirement[],
   search: Search,
 ): readonly Witness[] | Failure {
-  const witnesses = requirements.map((each) => calledThrough(meeting, each, search));
-  return (
-    witnesses.find(isFailure) ??
-    witnesses.flatMap((each): Witness[] => (isFailure(each) ? [] : [{ kind: 'call', call: each }]))
-  );
+  const witnesses = requirements.map((each) => callWitness(calledThrough(meeting, each, search)));
+  return witnesses.find(isFailure) ?? witnesses.filter((each): each is Witness => !isFailure(each));
 }
 
 /** The witness calling the function `requirement` names through it, chosen as one would be. */
@@ -406,9 +408,9 @@ function functionWitness(
   const members = () =>
     calledThrough(meeting, membersRequirementFor(site.checker, meeting, declaration), search);
   // `Never` meets one it can't run whatever is declared (derived/never-traits.ts).
-  const met =
-    isPrimitive(type, 'Never') && !neverRuns(site.checker, required) ? members() : searched();
-  return isFailure(met) ? met : { kind: 'call', call: met };
+  return callWitness(
+    isPrimitive(type, 'Never') && !neverRuns(site.checker, required) ? members() : searched(),
+  );
 }
 
 /** The getter meeting `required`'s field for `type`, which stores none of its name (§8.2). */

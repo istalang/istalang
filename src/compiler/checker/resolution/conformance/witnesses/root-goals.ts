@@ -8,7 +8,7 @@
  *
  * - A goal is an entry (structures/entries), so what its search read is logged once and every
  *   site asking reads the goal, which a later revision takes over or searches again as any entry.
- * - It is kept by the spellings of its type and constraint (witness-outcomes.ts `goalKey`, by
+ * - It is kept by the spellings of its type and constraint (witness-outcomes.ts `traitGoalKey`, by
  *   spelled keys), as what it finds and reports is spelled through them, and by what a search
  *   depends on beyond the program (use-site.ts): whether values cross to the host there, and the
  *   type parameters taken there as meeting every bound; a trait goal also by whether only calls on
@@ -32,7 +32,7 @@ import { spelledSorted } from '../../../types/conditions/condition/keys.ts';
 import type { EndlessSearch } from '../../../types/type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { meets } from '../../meets/index.ts';
-import { askingWith, endlessAt, goalKey, startSearch } from './witness-outcomes.ts';
+import { askingWith, endlessAt, startSearch, traitGoalKey } from './witness-outcomes.ts';
 
 /** How a trait goal is searched from its root at a site (../conformance.ts `rootSearch`). */
 export type RootSearch = (site: UseSite, goal: TraitGoal) => readonly Witness[] | Failure;
@@ -40,21 +40,15 @@ export type RootSearch = (site: UseSite, goal: TraitGoal) => readonly Witness[] 
 /** The root goals of `checker`'s program, each kept from what `search` finds for it. */
 export function programRootGoals(checker: CheckerContext, search: RootSearch): RootGoals {
   const { typeKeys } = checker;
-  const traits = new KeptGoals(
-    checker,
-    search,
-    ({ type, constraint, onValues }) =>
-      `${onValues ? 'values ' : ''}${goalKey(typeKeys, type, constraint, spelledSorted)}`,
+  const traits = new KeptGoals(checker, search, (goal) =>
+    traitGoalKey(typeKeys, goal, spelledSorted),
   );
   const asking = (site: UseSite): Asking =>
     askingWith(site, startSearch(), (type, constraint) =>
       traits.found(silent(site), { type, constraint, onValues: false }),
     );
   return {
-    witnesses: (site, goal) => {
-      const found = traits.found(site, goal);
-      return isFailure(found) ? undefined : found;
-    },
+    witnesses: (site, goal) => traits.found(site, goal),
     meets: (site, subject, condition) => meets(subject, condition, asking(site)).kind === 'yes',
     asking,
   };
@@ -77,7 +71,7 @@ export function rootGoalsAt(site: UseSite): ArgumentGoals {
   return {
     site,
     witnesses: (type, constraint) =>
-      rootGoals.witnesses(site, { type, constraint, onValues: false }) ?? 'failed',
+      rootGoals.witnesses(site, { type, constraint, onValues: false }),
     asking: rootGoals.asking(site),
     endless: ({ type, bound }) => endlessAt(site, startSearch(), type, bound),
   };
@@ -160,7 +154,7 @@ export function witnessesFor(
   type: Type,
   constraint: TraitBound,
 ): readonly Witness[] | undefined {
-  return site.checker.rootGoals.witnesses(site, { type, constraint, onValues: false });
+  return witnessesOf(site, { type, constraint, onValues: false });
 }
 
 /**
@@ -173,5 +167,10 @@ export function callWitnessesFor(
   type: Type,
   constraint: TraitBound,
 ): readonly Witness[] | undefined {
-  return site.checker.rootGoals.witnesses(site, { type, constraint, onValues: true });
+  return witnessesOf(site, { type, constraint, onValues: true });
+}
+
+function witnessesOf(site: UseSite, goal: TraitGoal): readonly Witness[] | undefined {
+  const found = site.checker.rootGoals.witnesses(site, goal);
+  return isFailure(found) ? undefined : found;
 }

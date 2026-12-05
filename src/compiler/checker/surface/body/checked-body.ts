@@ -231,9 +231,8 @@ export interface BodyFacts {
   readonly passesOf: (header: FieldLoopHeader) => readonly FieldPass[];
   /**
    * What checking decided of `node`: a test or condition, an optional operand's or an iterating
-   * construct's test, or a branch or case body
-   * (surface/body/decisions.ts `decidedValue`): a body decided false never runs, so nothing of it
-   * was checked and nothing is lowered.
+   * construct's test, or a branch or case body (surface/body/decisions.ts): a body decided false
+   * never runs, so nothing of it was checked and nothing is lowered.
    */
   readonly decisionOf: (node: DecidedNode) => Decision | undefined;
   /**

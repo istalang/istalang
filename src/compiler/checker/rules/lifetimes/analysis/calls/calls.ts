@@ -14,11 +14,10 @@
 import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
 import type { NodeOf } from '../../../../../syntax/tree/node.ts';
 import {
+  allWitnessCalls,
   type FunctionCall,
   type RequirementCall,
   type ResolvedCall,
-  type Witnesses,
-  witnessCalls,
 } from '../../../../surface/calls/resolved-call.ts';
 import type { ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { membersOf, type Type } from '../../../../types/type/index.ts';
@@ -63,7 +62,7 @@ export function applySummary(at: At, made: CallMade, summary: Summary, bindings:
     analysis.violate('instance', made.site, substituted, made.callee);
   }
   if (made.call !== undefined) {
-    checkEscapingCalls(at, witnessesIn(made.call.witnesses), made.site);
+    checkEscapingCalls(at, allWitnessCalls(made.call.witnesses), made.site);
   }
   for (const { to, member } of summary.conversions) {
     const into = substitutedAt(at, made, to);
@@ -327,7 +326,7 @@ export function checkEscapingCalls(
   for (const call of calls) {
     if (call.kind === 'function') {
       checkWitnesses(at, [call], site, kind);
-      checkEscapingCalls(at, witnessesIn(call.witnesses), site);
+      checkEscapingCalls(at, allWitnessCalls(call.witnesses), site);
     } else {
       requiredEscaping(at, call, site);
     }
@@ -348,11 +347,6 @@ export function requiredEscaping(
   if (requirement.kind !== 'constraint') {
     putIntoAny(at, { to: requirement.through, member: requirement.on }, site);
   }
-}
-
-/** Every call `witnesses` holds, for each constraint of each type parameter. */
-function witnessesIn(witnesses: Witnesses): readonly ResolvedCall[] {
-  return [...witnesses.values()].flat().flatMap(witnessCalls);
 }
 
 /**

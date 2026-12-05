@@ -108,6 +108,11 @@ export function witnessCalls(witnesses: readonly Witness[]): readonly ResolvedCa
   return witnesses.flatMap((witness) => (witness.kind === 'call' ? [witness.call] : []));
 }
 
+/** Every call `witnesses` holds, for each constraint of each type parameter. */
+export function allWitnessCalls(witnesses: Witnesses): readonly ResolvedCall[] {
+  return [...witnesses.values()].flat().flatMap(witnessCalls);
+}
+
 /** `witnesses` with each call `map` makes of it in its place; a field stays as it is. */
 export function mapWitnessCalls(
   witnesses: Witnesses,

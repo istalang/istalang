@@ -16,7 +16,7 @@
 
 import type { Asking } from '../../contexts/goals.ts';
 import { variablesOf } from '../../types/conditions/condition/index.ts';
-import { entryConditionsOf } from '../../types/conditions/reading/entry-rows.ts';
+import { conditionsWithin } from '../../types/conditions/reading/entry-rows.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
 import { isKnown } from '../../types/parts/knowing.ts';
@@ -130,11 +130,7 @@ export function matchingOf(condition: Condition, asking: Asking): Matching {
  * condition's: one question binds them all.
  */
 function allVariablesOf(condition: Condition): readonly OpenKey[] {
-  return variablesOf(condition)
-    .flatMap(({ variable, condition: own }) => [variable, ...allVariablesOf(own)])
-    .concat(
-      condition.alternatives.flatMap(({ shape }) =>
-        shape === undefined ? [] : entryConditionsOf(shape).flatMap(allVariablesOf),
-      ),
-    );
+  return conditionsWithin(condition).flatMap((each) =>
+    variablesOf(each).map(({ variable }) => variable),
+  );
 }

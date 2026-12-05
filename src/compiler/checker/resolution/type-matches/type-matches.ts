@@ -63,19 +63,17 @@ import { selfHoldingField } from '../../types/properties/finiteness.ts';
 import type { RecursiveLabel } from '../../types/type/alias-uses.ts';
 import { budgetAnswer, type NotYet, pendingAnswer } from '../../types/type/answers.ts';
 import { type MatchType, unfoldRecursive } from '../../types/type/computed-types.ts';
-import type { Condition } from '../../types/type/conditions/conditions.ts';
-import { nominalType, standingTypeParameterOf, type Type } from '../../types/type/index.ts';
+import {
+  nominalType,
+  type RecursiveUse,
+  standingTypeParameterOf,
+  type Type,
+} from '../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../types/type/primitives.ts';
 import { writtenUnion } from '../../types/written/keys/literal-key.ts';
 import type { CaseForm, TypeMatchForm } from '../../types/written/matches/type-match.ts';
 import { silentAsking } from '../conformance/conformance.ts';
 import { type Met, meets } from '../meets/index.ts';
-
-/** A use of a type `match` alias, by its declaration and arguments. */
-interface MatchUse {
-  readonly declaration: AliasDeclaration;
-  readonly typeArguments: readonly Type[];
-}
 
 /**
  * What reducing one member of a subject found: the type of the case it matched, none it matched,
@@ -95,7 +93,7 @@ const deepestReduction = 256;
  * would be itself, no type.
  */
 type RecursionVerdict =
-  | { readonly kind: 'recursive'; readonly origin: FieldsNode; readonly use: MatchUse }
+  | { readonly kind: 'recursive'; readonly origin: FieldsNode; readonly use: RecursiveUse }
   | { readonly kind: 'itself' };
 
 /** The verdicts finding a use's recursion reached, by type key. */
@@ -107,16 +105,16 @@ type Recursion = ReadonlyMap<string, RecursionVerdict>;
  * uses, the index of each among the bodies closing (`#closed`).
  */
 interface Reducing {
-  readonly underWay: Map<string, MatchUse>;
+  readonly underWay: Map<string, RecursiveUse>;
   readonly found?: Map<string, RecursionVerdict> | undefined;
   readonly closing?: ReadonlyMap<string, number> | undefined;
 }
 
 export class TypeMatchReductions {
   readonly #checker: CheckerContext;
-  readonly #reductions: EntryTable<CheckerNote, string, Type, MatchUse>;
-  readonly #closings: EntryTable<CheckerNote, string, Type, MatchUse>;
-  readonly #recursion: EntryTable<CheckerNote, string, Recursion, MatchUse>;
+  readonly #reductions: EntryTable<CheckerNote, string, Type, RecursiveUse>;
+  readonly #closings: EntryTable<CheckerNote, string, Type, RecursiveUse>;
+  readonly #recursion: EntryTable<CheckerNote, string, Recursion, RecursiveUse>;
   /**
    * The reductions under way, innermost last: a finding or a closing reduces in a scope of its own.
    */
@@ -126,15 +124,15 @@ export class TypeMatchReductions {
     this.#checker = checker;
     this.#reductions = checker.entries.table({
       name: 'type match reductions',
-      compute: (_key, use: MatchUse) => this.#reduced(use),
+      compute: (_key, use: RecursiveUse) => this.#reduced(use),
     });
     this.#closings = checker.entries.table({
       name: 'recursive type match closings',
-      compute: (_key, use: MatchUse) => this.#closed(use),
+      compute: (_key, use: RecursiveUse) => this.#closed(use),
     });
     this.#recursion = checker.entries.table({
       name: 'type match recursion',
-      compute: (key, use: MatchUse) => this.#recursionOf(key, use),
+      compute: (key, use: RecursiveUse) => this.#recursionOf(key, use),
       equal: sameRecursion,
     });
   }
@@ -153,7 +151,7 @@ export class TypeMatchReductions {
     if (failed !== undefined) {
       return failed;
     }
-    const use = { declaration, typeArguments };
+    const use: RecursiveUse = { declaration, arguments: typeArguments };
     const key = typeKeys.typeKey(this.#useOf(declaration, typeArguments));
     const scope = this.#scope();
     if (scope.closing?.has(key) === true) {
@@ -169,7 +167,7 @@ export class TypeMatchReductions {
     const verdict = (found ?? this.#recursion.get(key, use)).get(key);
     const kept = scope === this.#scopes[0];
     if (verdict?.kind === 'itself') {
-      return unreducedUse(use, 'itself');
+      return { kind: 'error', unreduced: { use, cause: 'itself' } };
     }
     if (verdict !== undefined) {
       // Finding verdicts needs none of the types a recursive use closes to.
@@ -191,8 +189,8 @@ export class TypeMatchReductions {
    * use, the placeholder closing replaces; the error type, carrying why, for one whose values would
    * hold themselves.
    */
-  #closed(use: MatchUse): Type {
-    const key = typeKeys.typeKey(this.#useOf(use.declaration, use.typeArguments));
+  #closed(use: RecursiveUse): Type {
+    const key = typeKeys.typeKey(this.#useOf(use.declaration, use.arguments));
     const group = [...this.#recursion.get(key, use)].flatMap(([each, verdict]) =>
       verdict.kind === 'recursive' ? [[each, verdict.use] as const] : [],
     );
@@ -207,7 +205,7 @@ export class TypeMatchReductions {
       bodies,
       placeholderOf: (type) =>
         type.kind === 'match' ? closing.get(typeKeys.typeKey(type)) : undefined,
-      labels: group.map(([, { declaration, typeArguments }]) =>
+      labels: group.map(([, { declaration, arguments: typeArguments }]) =>
         labelOf(this.#useOf(declaration, typeArguments)),
       ),
       rules: this.#checker.typeRules,
@@ -221,10 +219,11 @@ export class TypeMatchReductions {
     const body = unfoldRecursive(closed);
     const fields = body.kind === 'anonymous' ? body.fields : [];
     const holding = selfHoldingField(this.#checker, fields, closed);
-    return holding === undefined ? closed : holdingItself(use, holding.name);
+    return holding === undefined
+      ? closed
+      : { kind: 'error', unreduced: { use, cause: 'holdsItself', field: holding.name } };
   }
 
-  /** The reductions under way now. */
   /** Whether no reduction is under way, so a use reduces as it would asked on its own. */
   isIdle(): boolean {
     const [outermost, ...inner] = this.#scopes;
@@ -239,7 +238,7 @@ export class TypeMatchReductions {
    * Which uses stand for themselves (the banner), found by reducing `use` once in a scope of its
    * own, keeping nothing else.
    */
-  #recursionOf(key: string, use: MatchUse): Recursion {
+  #recursionOf(key: string, use: RecursiveUse): Recursion {
     const found = new Map<string, RecursionVerdict>();
     const scope: Reducing = { underWay: new Map(), found };
     withPushed(this.#scopes, scope, () => reducingWith(scope, key, use, () => this.#reduced(use)));
@@ -253,7 +252,7 @@ export class TypeMatchReductions {
    * type holds any of them on its way back, so each would be itself, no type (§4.6). Each verdict
    * depends on its use alone, so whichever use was entered first, every one is found alike.
    */
-  #reachedAgain(scope: Reducing, key: string, use: MatchUse): Type {
+  #reachedAgain(scope: Reducing, key: string, use: RecursiveUse): Type {
     const { underWay, found } = scope;
     if (found === undefined) {
       return unreachable('A reduction came back to a use whose verdict said it never would.');
@@ -271,56 +270,58 @@ export class TypeMatchReductions {
       }
     }
     return found.get(key)?.kind === 'recursive'
-      ? this.#useOf(use.declaration, use.typeArguments)
-      : unreducedUse(use, 'itself');
+      ? this.#useOf(use.declaration, use.arguments)
+      : { kind: 'error', unreduced: { use, cause: 'itself' } };
   }
 
   /** The struct type the case `use` picks writes, when it writes one and no union distributes. */
-  #structCaseOf({ declaration, typeArguments }: MatchUse): FieldsNode | undefined {
+  #structCaseOf(use: RecursiveUse): FieldsNode | undefined {
+    const instance = this.#instanceOf(use);
+    if (instance === undefined) {
+      return undefined;
+    }
+    const { form, substitution, subject } = instance;
+    const picked = form.cases.find(
+      (each) => caseMet(this.#checker, subject, each, substitution).kind === 'yes',
+    );
+    const written = picked === undefined ? undefined : unparenthesizedType(picked.node.type);
+    return subject.kind !== 'union' && written?.kind === 'Fields' ? written : undefined;
+  }
+
+  /** `use`'s type match, its parameters' arguments, and the subject they give it. */
+  #instanceOf({ declaration, arguments: typeArguments }: RecursiveUse): MatchInstance | undefined {
     const checker = this.#checker;
     const form = checker.typeMatches.typeMatchOf(declaration);
     if (form === undefined) {
       return undefined;
     }
     const substitution = substitutionFor(form.parameters, typeArguments);
-    const subject = instantiated(checker, form.subject, substitution);
-    const picked = form.cases.find(
-      (each) =>
-        caseMet(checker, subject, instantiatedCasePattern(checker, each, substitution)).kind ===
-        'yes',
-    );
-    const written = picked === undefined ? undefined : unparenthesizedType(picked.node.type);
-    return subject.kind !== 'union' && written?.kind === 'Fields' ? written : undefined;
+    return { form, substitution, subject: instantiated(checker, form.subject, substitution) };
   }
 
-  #reduced({ declaration, typeArguments }: MatchUse): Type {
-    const checker = this.#checker;
-    const form = checker.typeMatches.typeMatchOf(declaration);
-    if (form === undefined) {
+  #reduced(use: RecursiveUse): Type {
+    const instance = this.#instanceOf(use);
+    if (instance === undefined || instance.subject.kind === 'error') {
       return errorType;
     }
-    const substitution = substitutionFor(form.parameters, typeArguments);
-    const subject = instantiated(checker, form.subject, substitution);
-    if (subject.kind === 'error') {
-      return errorType;
-    }
+    const { form, substitution, subject } = instance;
     if (isPrimitive(subject, 'Never')) {
       return neverType;
     }
     const members = subject.kind === 'union' ? subject.members : [subject];
     const reduced: Type[] = [];
     for (const member of members) {
-      const each = this.#memberReduced(declaration, form, substitution, member);
+      const each = this.#memberReduced(use.declaration, form, substitution, member);
       // Kept open: a not yet leaves the use unreduced, saying why, rather than deciding it now.
       if (each === budgetAnswer) {
-        return unreducedUse({ declaration, typeArguments }, 'budget');
+        return { kind: 'error', unreduced: { use, cause: 'budget' } };
       }
       if (each.kind === 'notYet') {
-        return this.#useOf(declaration, typeArguments);
+        return this.#useOf(use.declaration, use.arguments);
       }
       reduced.push(each.kind === 'unmatched' ? neverType : each.type);
     }
-    return writtenUnion(reduced, checker.typeRules);
+    return writtenUnion(reduced, this.#checker.typeRules);
   }
 
   /** The type the first case matching `member` gives, or why there is none (the banner). */
@@ -342,7 +343,7 @@ export class TypeMatchReductions {
       inCase.set(form.subjectParameter, member);
     }
     for (const each of form.cases) {
-      const met = caseMet(checker, member, instantiatedCasePattern(checker, each, substitution));
+      const met = caseMet(checker, member, each, substitution);
       // Kept open: a not yet is returned, for the use to stay unreduced until it is decided.
       if (met.kind === 'notYet') {
         return met;
@@ -358,7 +359,7 @@ export class TypeMatchReductions {
 }
 
 /** What `reduce` gives, with `use` under way in `scope` meanwhile. */
-function reducingWith(scope: Reducing, key: string, use: MatchUse, reduce: () => Type): Type {
+function reducingWith(scope: Reducing, key: string, use: RecursiveUse, reduce: () => Type): Type {
   scope.underWay.set(key, use);
   try {
     return reduce();
@@ -384,38 +385,29 @@ function sameRecursion(first: Recursion, second: Recursion): boolean {
   );
 }
 
-/** The error type carrying `use`, which names no type for `cause`. */
-function unreducedUse({ declaration, typeArguments }: MatchUse, cause: 'itself' | 'budget'): Type {
-  return { kind: 'error', unreduced: { use: { declaration, arguments: typeArguments }, cause } };
+/** A use's type match, its parameters' arguments, and the subject they give it. */
+interface MatchInstance {
+  readonly form: TypeMatchForm;
+  readonly substitution: Substitution;
+  readonly subject: Type;
 }
 
 /**
- * The error type carrying the recursive `use`, whose values would hold themselves through `field`.
+ * Whether `subject`, matched whole, meets `form`'s pattern (proposal 22, Rule 7), with its
+ * declaration's parameters given their arguments, each type in it rebuilt as `instantiated` does.
  */
-function holdingItself({ declaration, typeArguments }: MatchUse, field: string): Type {
-  const use = { declaration, arguments: typeArguments };
-  return { kind: 'error', unreduced: { use, cause: 'holdsItself', field } };
-}
-
-/** Whether `subject`, matched whole, meets a case's `pattern` (proposal 22, Rule 7). */
-function caseMet(checker: CheckerContext, subject: Type, pattern: Condition): Met {
-  return meets(subject, pattern, silentAsking(searchSite(checker)));
-}
-
-/**
- * A case's pattern with its declaration's parameters given their arguments, each type in it
- * rebuilt as `instantiated` does.
- */
-function instantiatedCasePattern(
+function caseMet(
   checker: CheckerContext,
+  subject: Type,
   { pattern }: CaseForm,
   substitution: Substitution,
-): Condition {
-  return conditionTypesMapped(
+): Met {
+  const instance = conditionTypesMapped(
     pattern,
     (type) => instantiated(checker, type, substitution),
     checker.typeRules,
   );
+  return meets(subject, instance, silentAsking(searchSite(checker)));
 }
 
 /**

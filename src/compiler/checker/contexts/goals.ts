@@ -23,8 +23,8 @@ export interface TraitGoal {
  * reaches that judge.
  */
 export interface RootGoals {
-  /** The witness of every function `goal`'s trait requires; undefined after reporting why not. */
-  readonly witnesses: (site: UseSite, goal: TraitGoal) => readonly Witness[] | undefined;
+  /** The witness of every function `goal`'s trait requires, or the failure reported. */
+  readonly witnesses: (site: UseSite, goal: TraitGoal) => readonly Witness[] | Failure;
   /** Whether `subject` meets `condition`, judged at `site` as a probe does, reporting nothing. */
   readonly meets: (site: UseSite, subject: Type, condition: Condition) => boolean;
   /** How `meets` asks at `site`: traits as the kept goals, active goals in a search of its own. */

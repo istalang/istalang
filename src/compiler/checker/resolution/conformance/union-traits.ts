@@ -16,7 +16,6 @@
  *   arguments found so, once they are (../applying/trait-calls.ts, ../applying/applied-call.ts).
  */
 
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { NamedFunction } from '../../../binder/bindings.ts';
 import { directFunction } from '../../../binder/function-names.ts';
 import { type TypeBinder, typeParametersOf } from '../../../syntax/declarations/binders.ts';
@@ -35,7 +34,7 @@ import { requiredFunctionsOf } from '../../types/traits/trait-record.ts';
 import { mustHold } from '../../types/type/answers.ts';
 import type { Shortfall } from '../../types/type/conditions/shortfalls.ts';
 import type { AnyType, ParameterKey, TraitBound, Type, UnionType } from '../../types/type/index.ts';
-import { parameterType } from '../../types/type/index.ts';
+import { parameterType, soleConstraint } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { writtenDefaultArgument } from '../../types/written/type-arguments.ts';
 import { type Meeting, requiredOf } from './witnesses/meetings.ts';
@@ -54,10 +53,7 @@ export interface MembersMeeting {
 
 /** The one constraint of `through`, a trait as `any` takes it, as `type` meets it. */
 export function traitMetBy(through: AnyType, type: Type, rules: TypeRules): TraitBound {
-  const [written] = through.constraints;
-  return written === undefined
-    ? unreachable('A trait called through members is one constraint.')
-    : constraintOn(written, type, rules);
+  return constraintOn(soleConstraint(through), type, rules);
 }
 
 /**
@@ -70,10 +66,7 @@ export function membersShortfall(
   { union, through, declaration }: MembersMeeting,
   memberMeets: (member: Type, constraint: TraitBound) => readonly Witness[] | Failure,
 ): Shortfall | undefined {
-  const [written] = through.constraints;
-  if (written === undefined) {
-    return unreachable('A trait called through members is one constraint.');
-  }
+  const written = soleConstraint(through);
   const unsafety = objectUnsafety(checker, written);
   if (unsafety !== undefined) {
     return { kind: 'notThroughMembers', name: declaration.name.text, bound: written, unsafety };

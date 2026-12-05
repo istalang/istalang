@@ -31,15 +31,8 @@ import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { isPrimitive } from '../../../types/type/primitives.ts';
 import { traitNameOf, traitOriginOf } from '../../../types/type/traits/trait.ts';
 import type { GetterRequirement } from '../../../types/type/traits/trait-record.ts';
-import { shortfallWording } from '../shortfalls/index.ts';
-import { shortfallText } from '../shortfalls/wording.ts';
-import {
-  endlessAt,
-  endlessIn,
-  goalKey,
-  type Search,
-  type WitnessOutcome,
-} from './witness-outcomes.ts';
+import { shortfallText, shortfallWording } from '../shortfalls/wording.ts';
+import { endlessAt, endlessIn, type Search, type WitnessOutcome } from './witness-outcomes.ts';
 
 /**
  * A constraint being met by a type at a use site, `onValues` when only calls on its values need it.
@@ -49,11 +42,6 @@ export interface Meeting {
   readonly type: Type;
   readonly constraint: TraitBound;
   readonly onValues?: boolean;
-}
-
-/** The goal `meeting` is, as a search keeps it (`SearchGoals`). */
-export function meetingKey({ site, type, constraint, onValues }: Meeting): string {
-  return `${onValues === true ? 'values ' : ''}${goalKey(site.checker.typeKeys, type, constraint)}`;
 }
 
 /** A function a trait requires, its trait's parameters and `Self` mapped by `substitution`. */
@@ -146,8 +134,14 @@ export function getterRequirementWitness(
       ? lacking()
       : { kind: 'field', field: name };
   }
-  const met = metBy(meeting, search, getterOf({ constraint, getter }), { name, unmet: lacking });
-  return isFailure(met) ? met : { kind: 'call', call: met };
+  return callWitness(
+    metBy(meeting, search, getterOf({ constraint, getter }), { name, unmet: lacking }),
+  );
+}
+
+/** The witness making `call`; a failure as it is. */
+export function callWitness(call: ResolvedCall | Failure): Witness | Failure {
+  return isFailure(call) ? call : { kind: 'call', call };
 }
 
 /**

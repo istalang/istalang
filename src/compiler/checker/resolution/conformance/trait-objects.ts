@@ -31,13 +31,7 @@ import { resultFitBetween } from '../../types/fitting/conversion-parts.ts';
 import { meetsEach } from '../../types/fitting/fit/conversions/any-entry.ts';
 import { sameConstraint } from '../../types/identity/identity.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
-import {
-  constraintOn,
-  type Substitution,
-  substitute,
-  substitutionFor,
-  traitAsAny,
-} from '../../types/parts/substitution.ts';
+import { type Substitution, substitute, substitutionFor } from '../../types/parts/substitution.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { constraintSubstitution, requirementType } from '../../types/traits/constraints/index.ts';
 import { positionOf } from '../../types/traits/trait-record.ts';
@@ -47,6 +41,7 @@ import { soleConstraint } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/literals.ts';
 import { traitNameOf } from '../../types/type/traits/trait.ts';
 import { memberConstraint } from './met-instantiations/index.ts';
+import { traitMetBy } from './union-traits.ts';
 import { witnessesFor } from './witnesses/root-goals.ts';
 
 /** How `checker`'s program calls, reads and takes apart values of `any` types (`TraitObjects`). */
@@ -60,17 +55,6 @@ export function traitObjectsOf(checker: CheckerContext): TraitObjects {
     // instance closed with one was made.
     return witnessesFor(hostSite(searchSite(checker)), member, calledConstraint(checker, asked));
   };
-  const memberFieldMeeting: TraitObjects['memberFieldMeeting'] = (through, member, getter) => {
-    const { trait } = soleConstraint(through);
-    const position = positionOf(checker.traitRecordOf(trait), 'getter', getter.name);
-    return {
-      witness: () =>
-        memberWitnesses(through, member)?.[position] ??
-        unreachable(
-          `${typeText(member)} meets ${traitNameOf(trait)} without its field '${getter.name}'.`,
-        ),
-    };
-  };
   return {
     memberWitnesses,
     memberSignatures: (through, member, call) => {
@@ -83,13 +67,9 @@ export function traitObjectsOf(checker: CheckerContext): TraitObjects {
     },
     callSubstitution: (through, on, call) =>
       callSubstitution(checker, { through, member: on }, call),
-    resolvesFuture: (witness, { through, on, required, typeArguments }) => {
-      const substitution = callSubstitution(
-        checker,
-        { through, member: on },
-        { required, typeArguments },
-      );
-      const wanted = substitute(checker.resultOf(required), substitution, checker.typeRules);
+    resolvesFuture: (witness, through, on, call) => {
+      const substitution = callSubstitution(checker, { through, member: on }, call);
+      const wanted = substitute(checker.resultOf(call.required), substitution, checker.typeRules);
       const given = substitute(
         checker.resultOf(witness.function),
         substitutionOf(instanceOf(witness)),
@@ -97,10 +77,17 @@ export function traitObjectsOf(checker: CheckerContext): TraitObjects {
       );
       return resultFitBetween(checker, given, wanted)?.kind === 'resolved';
     },
-    memberFieldMeeting,
-    // Read as an `any` value of the trait alone reads it, through the instantiation the type meets.
-    fieldMeeting: (type, { constraint, getter }) =>
-      memberFieldMeeting(traitAsAny(constraint, type), type, getter),
+    memberFieldMeeting: (through, member, getter) => {
+      const { trait } = soleConstraint(through);
+      const position = positionOf(checker.traitRecordOf(trait), 'getter', getter.name);
+      return {
+        witness: () =>
+          memberWitnesses(through, member)?.[position] ??
+          unreachable(
+            `${typeText(member)} meets ${traitNameOf(trait)} without its field '${getter.name}'.`,
+          ),
+      };
+    },
     canHold: (type, target) => mustHold(checker.typeRules.meets(type, target), 'fails'),
     holds: (type, target) => holds(checker, type, target),
     holdingMember: (members, type) =>
@@ -175,7 +162,7 @@ function memberConstraints(checker: CheckerContext, asked: Member): MemberConver
 
 /** The constraint a call through `through` on a value of `member` is made at. */
 function calledConstraint(checker: CheckerContext, { through, member }: Member): TraitBound {
-  return constraintOn(soleConstraint(through), member, checker.typeRules);
+  return traitMetBy(through, member, checker.typeRules);
 }
 
 /** What a call of a requirement of `asked.through`'s trait substitutes, made on its member. */

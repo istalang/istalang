@@ -11,7 +11,7 @@ import {
   type WellKnownDeclaration,
   wellKnown,
 } from '../../../../foundation/language/well-known/index.ts';
-import type { Failure } from '../../contexts/goals.ts';
+import type { Asking } from '../../contexts/goals.ts';
 import type { Shortfall } from '../../types/type/conditions/shortfalls.ts';
 import type {
   DifferenceType,
@@ -19,11 +19,10 @@ import type {
   LiteralType,
   NominalType,
   StructValueType,
-  TraitBound,
   TupleType,
   Type,
 } from '../../types/type/index.ts';
-import type { FunctionCall, ResolvedCall, Witness } from '../calls/resolved-call.ts';
+import type { FunctionCall, ResolvedCall } from '../calls/resolved-call.ts';
 
 /** Which way a value crosses as JSON (§17.4): written to it, or read from it. */
 export type JsonDirection = 'write' | 'read';
@@ -125,14 +124,7 @@ export type DerivedCodec =
  * decided (coinductive), so a type holding itself crosses, and nothing found while that holds
  * outlives the type failing.
  */
-export interface CodecSearch {
-  readonly trait: (type: Type, constraint: TraitBound) => readonly Witness[] | Failure;
-  readonly enter: (
-    type: Type,
-    goal: TraitBound,
-    step: () => Shortfall | undefined,
-  ) => Shortfall | undefined;
-}
+export type CodecSearch = Pick<Asking, 'trait' | 'enter'>;
 
 /** What meeting `Encodable` and `Decodable` asks, beside what later phases do. */
 export interface JsonCodecs extends JsonFormQueries {

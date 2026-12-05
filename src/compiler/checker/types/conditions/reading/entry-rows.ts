@@ -3,7 +3,8 @@
  * against its `[_]`. What a field's evidence is, and how a row's answers combine, are the caller's:
  * a known shape implying another (../implication.ts), a struct's fields meeting one
  * (resolution/meets/). Without a row, a shape asks its entries' conditions and its `[_]`'s
- * (`entryConditionsOf`).
+ * (`entryConditionsOf`), which, with its variables', are the conditions within a condition
+ * (`conditionsWithin`).
  */
 
 import type { Condition, Shape } from '../../type/conditions/conditions.ts';
@@ -49,4 +50,15 @@ export function* rowEntries<Evidence>(
       }
     }
   }
+}
+
+/**
+ * `condition` and every condition within it, its shapes' entries' and its variables', at any depth.
+ */
+export function conditionsWithin(condition: Condition): readonly Condition[] {
+  const nested = condition.alternatives.flatMap((each) => [
+    ...(each.shape === undefined ? [] : entryConditionsOf(each.shape)),
+    ...each.variables.map((variable) => variable.condition),
+  ]);
+  return [condition, ...nested.flatMap(conditionsWithin)];
 }

@@ -4,7 +4,7 @@ import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { Type } from '../../types/type/index.ts';
 import type { Binding } from './call-bindings.ts';
 import type { FunctionNaming, ImplicitRole } from './call-sites.ts';
-import { type FunctionCall, type ResolvedCall, witnessCalls } from './resolved-call.ts';
+import { allWitnessCalls, type FunctionCall, type ResolvedCall } from './resolved-call.ts';
 
 /**
  * A call of a function value as checked (§6.4): which of the value's parameters each argument
@@ -34,10 +34,7 @@ export type MadeCall =
  * generic callee calls its constraints' witnesses for its caller (proposal 8, Rule 3).
  */
 export function callsMadeWith(call: ResolvedCall): readonly ResolvedCall[] {
-  return [
-    call,
-    ...[...call.witnesses.values()].flat().flatMap(witnessCalls).flatMap(callsMadeWith),
-  ];
+  return [call, ...allWitnessCalls(call.witnesses).flatMap(callsMadeWith)];
 }
 
 /** The calls of declared functions among those code making `call` makes (`callsMadeWith`). */

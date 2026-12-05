@@ -5,6 +5,9 @@
  * (index.ts).
  */
 
+/** How `any` takes a shape (proposal 22, Rule 1), which each refusal of one starts from. */
+const shapeIntoAny = "'any' takes a shape as the traits of its fields' getters";
+
 export const traitObjectTemplates = {
   notObjectSafe: {
     code: 5150,
@@ -15,18 +18,16 @@ export const traitObjectTemplates = {
     code: 5813,
     message: (field: string, namesSelf: boolean) =>
       namesSelf
-        ? `'any' takes a shape as the traits of its fields' getters, but the entry '${field}' names the shape's 'Self', the struct a value of the 'any' type hides: write the type it stands for instead (proposal 22, Rule 1).`
-        : `'any' takes a shape as the traits of its fields' getters, but the entry '${field}' gives no one type: write it 'within', 'in' or 'exactly' a type, not 'extends' or a trait (proposal 22, Rule 1).`,
+        ? `${shapeIntoAny}, but the entry '${field}' names the shape's 'Self', the struct a value of the 'any' type hides: write the type it stands for instead (proposal 22, Rule 1).`
+        : `${shapeIntoAny}, but the entry '${field}' gives no one type: write it 'within', 'in' or 'exactly' a type, not 'extends' or a trait (proposal 22, Rule 1).`,
   },
   othersNotConverted: {
     code: 5814,
-    message: () =>
-      "'any' takes a shape as the traits of its fields' getters, and '[_]' names no field to read (proposal 22, Rule 1).",
+    message: () => `${shapeIntoAny}, and '[_]' names no field to read (proposal 22, Rule 1).`,
   },
   noFieldConverted: {
     code: 5815,
-    message: () =>
-      "'any' takes a shape as the traits of its fields' getters, and this one has no field to read (proposal 22, Rule 1).",
+    message: () => `${shapeIntoAny}, and this one has no field to read (proposal 22, Rule 1).`,
   },
   repeatedTrait: {
     code: 5151,

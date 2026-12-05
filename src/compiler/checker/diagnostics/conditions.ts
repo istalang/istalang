@@ -1,11 +1,11 @@
 /**
- * The checker's diagnostics of written conditions, codes 5830–5899 (§8.1, proposal
- * 22): an operand of the wrong kind for its relation, a condition no inhabited type meets, `in` and
- * `exactly` beside `or`, a shape where a type stands, entries braces of the other kind can't hold,
- * a value given to a field an entry leaves open, a type parameter only one type meets, a condition
- * where no condition's position is, `within` and `in` mistaken for each other (Rule 6), the hint where a literal settles a parameter
- * on its union bound (Rule 4), and a type
- * `match`'s cases as a whole (Rule 7). A part of the checker's one catalog (index.ts).
+ * The checker's diagnostics of written conditions, codes 5830–5899 (§8.1, proposal 22): an operand
+ * of the wrong kind for its relation, a condition no inhabited type meets, `in` and `exactly`
+ * beside `or`, a shape where a type stands, entries braces of the other kind can't hold, a value
+ * given to a field an entry leaves open, a type parameter only one type meets, a condition where no
+ * condition's position is, `within` and `in` mistaken for each other (Rule 6), the hint where a
+ * literal settles a parameter on its union bound (Rule 4), and a type `match`'s cases as a whole
+ * (Rule 7). A part of the checker's one catalog (index.ts).
  */
 
 export const conditionTemplates = {

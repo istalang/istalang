@@ -42,9 +42,11 @@ import type { Pass, Passes, PassTable } from '../../../contexts/passes/passes.ts
 import { bodySite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { writeElement } from '../../../resolution/calls/collection-functions.ts';
-import { resolveDefault } from '../../../resolution/conformance/witnesses/default-witness.ts';
+import {
+  declaresDefault,
+  defaultWitness,
+} from '../../../resolution/conformance/witnesses/default-witness.ts';
 import type { CollectionForm } from '../../../surface/body/checked-iteration.ts';
-import { witnessCallAt } from '../../../surface/calls/resolved-call.ts';
 import { collectionTarget } from '../../../types/fitting/expected.ts';
 import { isExact } from '../../../types/fitting/fit/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -97,11 +99,11 @@ export function checkDeclaredLiteral(
   const failure = () => checkerDiagnostics.mapLiteralType(node.span, typeText(type));
   // With no default declared the literal says what it needs; one declared that doesn't meet
   // Default is reported by conformance, which says why.
-  const outcome = resolveDefault(bodySite(context, node), type);
-  const made = outcome.kind === 'met' ? witnessCallAt(outcome.witnesses, 0) : undefined;
+  const declared = declaresDefault(context.checker, type);
+  const made = declared ? defaultWitness(bodySite(context, node), type) : undefined;
   if (made !== undefined) {
     context.implicit.record(node, 'default', made);
-  } else if (outcome.kind === 'undeclared') {
+  } else if (!declared) {
     context.report(failure());
   }
   for (const entry of node.kind === 'MapLiteral' ? node.entries : []) {

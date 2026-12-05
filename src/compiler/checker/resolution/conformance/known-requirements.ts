@@ -36,22 +36,15 @@ export function requirementsOn(
 ): readonly Requirement[] {
   const type = on.kind === 'TypeBinder' ? parameterType(on) : on;
   return knownTraitsOf(checker, type).flatMap((constraint) => {
-    if (on.kind !== 'TypeBinder' && on.kind !== 'any' && on.kind !== 'meet') {
-      return requiredFunctionsOf(checker, constraint.trait).map((declaration, member) =>
-        computedRequirement(constraint, on, { declaration, member }),
-      );
+    if (on.kind === 'TypeBinder' || on.kind === 'any') {
+      return constraintRequirements(checker, on, constraint);
     }
-    if (on.kind === 'meet') {
-      // A meet's instance may meet the trait only through its variance, as a union's member may,
-      // so its call converts as theirs does (§8.2, §8.3).
-      const substitution = constraintSubstitution(constraint, type);
-      return requiredFunctionsOf(checker, constraint.trait).map((declaration, member) => ({
-        declaration,
-        substitution,
-        origin: { kind: 'members', on, through: traitAsAny(constraint, type), member } as const,
-      }));
-    }
-    return constraintRequirements(checker, on, constraint);
+    // A meet's instance may meet the trait only through its variance, as a union's member may, so
+    // its call converts as theirs does (§8.2, §8.3).
+    const kind = on.kind === 'meet' ? 'members' : 'computed';
+    return requiredFunctionsOf(checker, constraint.trait).map((declaration, member) =>
+      computedRequirement(constraint, on, { declaration, member }, kind),
+    );
   });
 }
 
@@ -73,16 +66,17 @@ export function constraintRequirements(
 /**
  * The `member`-th function of `constraint`'s trait, `declaration`, required on `on`, a type only an
  * instantiation decides (`awaitsInstantiation`): its witness is the one that type meets the trait
- * with, chosen then.
+ * with, chosen then; through its members (`kind`) where it may meet it only through variance.
  */
 export function computedRequirement(
   constraint: TraitBound,
   on: Type,
   { declaration, member }: { readonly declaration: FunctionDeclaration; readonly member: number },
+  kind: 'computed' | 'members' = 'computed',
 ): Requirement {
   return {
     declaration,
     substitution: constraintSubstitution(constraint, on),
-    origin: { kind: 'computed', on, through: traitAsAny(constraint, on), member },
+    origin: { kind, on, through: traitAsAny(constraint, on), member },
   };
 }

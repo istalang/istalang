@@ -226,7 +226,7 @@ function algebraSeams(
     knownBoundsOf: (type) => knownBoundsOf(checker, type),
     knownOf: (type) => knownOf(checker, type),
     openBoundOf: (type, read) => {
-      const bounds = knownCasesOf(checker, type).map(read);
+      const bounds = knownCasesOf(checker, type).flatMap(alternativesOf).map(read);
       return bounds.every((bound) => bound !== undefined)
         ? unionOf(bounds, checker.typeRules)
         : undefined;
@@ -236,18 +236,12 @@ function algebraSeams(
 }
 
 /**
- * What an open `type` is known by, one condition per case it may be (`TypeRules.openBoundOf`): a
- * field's entry for each key it may name (proposal 21 design 1.2), a struct's keys within any
- * `String` but the names taken apart from them, such as a field loop's earlier passes' (§11.2);
- * any other's bounds; each alternative of one a case of its own, a value meeting one of them
- * (proposal 22 Rule 3).
+ * What an open `type` is known by (`TypeRules.openBoundOf`): a field's entry for each key it may
+ * name (proposal 21 design 1.2), a struct's keys within any `String` but the names taken apart
+ * from them, such as a field loop's earlier passes' (§11.2); any other's bounds. Each alternative
+ * of one is a case of its own, a value meeting one of them (proposal 22 Rule 3).
  */
 function knownCasesOf(checker: CheckerContext, type: Type): readonly Condition[] {
-  return knownOfCases(checker, type).flatMap(alternativesOf);
-}
-
-/** What `knownCasesOf` reads of `type`, before its alternatives are taken apart. */
-function knownOfCases(checker: CheckerContext, type: Type): readonly Condition[] {
   const rules = checker.typeRules;
   switch (type.kind) {
     case 'keys': {

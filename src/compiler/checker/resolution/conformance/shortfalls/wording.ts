@@ -7,6 +7,7 @@
 
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
 import {
   type ConditionSpelling,
   conditionText,
@@ -14,6 +15,7 @@ import {
   storedArguments,
 } from '../../../types/text/condition-text.ts';
 import { typeText } from '../../../types/text/type-text.ts';
+import { conditionSpelling } from '../../../types/traits/constraints/spelling.ts';
 import type { Condition } from '../../../types/type/conditions/conditions.ts';
 import type { JsonFormless, Shortfall } from '../../../types/type/conditions/shortfalls.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -24,6 +26,11 @@ import { keyedFieldType, type TypeRules } from '../../../types/type/type-rules.t
 /** How a shortfall's message reads conditions: how it spells its subject's, and the field types. */
 export interface ShortfallWording extends ConditionSpelling {
   readonly rules: TypeRules;
+}
+
+/** How a message words what `subject` lacks: its conditions as `conditionSpelling` spells them. */
+export function shortfallWording(checker: CheckerContext, subject: Type): ShortfallWording {
+  return { ...conditionSpelling(checker, subject), rules: checker.typeRules };
 }
 
 /** `shortfall`, what `subject` lacks, as the clause a diagnostic finishes. */

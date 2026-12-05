@@ -26,7 +26,11 @@
 
 import { meetOfAll } from '../../types/algebra/index.ts';
 import { isWithin } from '../../types/conditions/implication.ts';
-import { pairedConstraint, pairedFitParts } from '../../types/fitting/fit/paired-parts.ts';
+import {
+  pairedConstraint,
+  pairedFitParts,
+  type TypePair,
+} from '../../types/fitting/fit/paired-parts.ts';
 import { joiningOf, joinOf } from '../../types/fitting/join.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
@@ -43,25 +47,16 @@ import { argumentVariance, type FormVariance } from '../../types/type/form-varia
 import type { OpenKey, TraitBound, Type } from '../../types/type/index.ts';
 import { isPrimitive } from '../../types/type/primitives.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
+import { flipped, type Variance } from '../../types/type/variance-lattice.ts';
 import { type Matching, mentionsVariable, variableOf } from './matching.ts';
 import { relatesExactly } from './relations.ts';
 
-/** How a position orders its part: given (lower bounds), taken (upper bounds), or the very type. */
-type Polarity = 'given' | 'taken' | 'same';
-
-/** What a variable's positions give it, as the banner says. */
-interface Bounds {
-  readonly lower: Type[];
-  readonly upper: Type[];
-  readonly exact: Type[];
-}
-
-/** The bounds a part at a position of each polarity gives its variable. */
-const boundsAt = {
-  given: 'lower',
-  taken: 'upper',
-  same: 'exact',
-} as const satisfies Record<Polarity, keyof Bounds>;
+/**
+ * What a variable's positions give it, as the banner says, by the variance of each: a covariant
+ * position's part is a lower bound, a contravariant one's an upper bound, an invariant one's the
+ * very type.
+ */
+type Bounds = Record<Variance, Type[]>;
 
 /** Whether `subject` is within `pattern`, its variables bound as the banner says. */
 export function relatesWithin(
@@ -74,17 +69,11 @@ export function relatesWithin(
   if (!mentionsVariable(matching, pattern)) {
     return isWithin(subject, pattern, rules) ? yesAnswer : noAnswer;
   }
-  const bounds = new Map<OpenKey, Bounds>();
-  const collected = collect({ matching, rules, bounds }, pattern, subject, 'given');
-  if (collected.kind !== 'yes') {
-    return collected;
-  }
-  if (settledAndBound(matching, bounds) === undefined) {
-    return noAnswer;
-  }
-  return isWithin(subject, substitute(pattern, matching.bound, rules), rules)
-    ? yesAnswer
-    : noAnswer;
+  return relatesPairs(
+    matching,
+    [{ first: pattern, second: subject, variance: { kind: 'covariant' } }],
+    rules,
+  );
 }
 
 /**
@@ -101,34 +90,47 @@ export function relatesConstraint(
   const pairs = pairedConstraint(pattern, met, () =>
     rules.varianceOf(pattern.trait).map(argumentVariance),
   );
-  if (pairs === undefined) {
-    return noAnswer;
-  }
+  return pairs === undefined ? noAnswer : relatesPairs(matching, pairs, rules);
+}
+
+/**
+ * Whether each pair's subject part stands where its pattern part asks, at its variance: the bounds
+ * its variables take collected, settled and bound, then each pair decided by inclusion.
+ */
+function relatesPairs(
+  matching: Matching,
+  pairs: readonly Omit<TypePair, 'role'>[],
+  rules: TypeRules,
+): Answer {
   const bounds = new Map<OpenKey, Bounds>();
   const relating = { matching, rules, bounds };
   const collected = everyAnswer(pairs, ({ first, second, variance }) =>
-    collect(relating, first, second, composed('given', variance)),
+    collect(relating, first, second, composed('covariant', variance)),
   );
   if (collected.kind !== 'yes') {
     return collected;
   }
-  const settled = settledAndBound(matching, bounds);
-  if (settled === undefined) {
+  if (!settledAndBound(matching, bounds)) {
     return noAnswer;
   }
   return everyAnswer(pairs, ({ first, second, variance }) =>
-    holdsAt(composed('given', variance), substitute(first, settled, rules), second, rules)
+    holdsAt(
+      composed('covariant', variance),
+      substitute(first, matching.bound, rules),
+      second,
+      rules,
+    )
       ? yesAnswer
       : noAnswer,
   );
 }
 
-/** Whether `part` stands where `pattern` asks at a position of `polarity`, by inclusion. */
-function holdsAt(polarity: Polarity, pattern: Type, part: Type, rules: TypeRules): boolean {
-  switch (polarity) {
-    case 'given':
+/** Whether `part` stands where `pattern` asks at a position of `variance`, by inclusion. */
+function holdsAt(variance: Variance, pattern: Type, part: Type, rules: TypeRules): boolean {
+  switch (variance) {
+    case 'covariant':
       return isWithin(part, pattern, rules);
-    case 'taken':
+    case 'contravariant':
       return isWithin(pattern, part, rules);
     default:
       return sameNormalForm(pattern, part);
@@ -142,8 +144,10 @@ interface Relating {
   readonly bounds: Map<OpenKey, Bounds>;
 }
 
-/** The bounds `pattern`'s variables take from `subject` at a position of `polarity` (the banner). */
-function collect(relating: Relating, written: Type, given: Type, polarity: Polarity): Answer {
+/**
+ * The bounds `pattern`'s variables take from `subject` at a position of `variance` (the banner).
+ */
+function collect(relating: Relating, written: Type, given: Type, variance: Variance): Answer {
   const { matching } = relating;
   const pattern = unaliased(written);
   const subject = unaliased(given);
@@ -152,7 +156,7 @@ function collect(relating: Relating, written: Type, given: Type, polarity: Polar
   }
   const variable = variableOf(matching, pattern);
   if (variable !== undefined) {
-    bound(relating.bounds, variable, polarity, subject);
+    bound(relating.bounds, variable, variance, subject);
     return yesAnswer;
   }
   if (awaitsInstantiation(subject) || awaitsInstantiation(pattern)) {
@@ -160,37 +164,37 @@ function collect(relating: Relating, written: Type, given: Type, polarity: Polar
   }
   if (subject.kind === 'recursive' || pattern.kind === 'recursive') {
     return matching.unfolding.relate(pattern, subject, yesAnswer, (unfoldedPattern, unfolded) =>
-      collect(relating, unfoldedPattern, unfolded, polarity),
+      collect(relating, unfoldedPattern, unfolded, variance),
     );
   }
   if (pattern.kind === 'union') {
     return relatesExactly(matching, pattern, subject);
   }
-  if (subject.kind === 'union' && polarity === 'given') {
-    return everyAnswer(subject.members, (member) => collect(relating, pattern, member, polarity));
+  if (subject.kind === 'union' && variance === 'covariant') {
+    return everyAnswer(subject.members, (member) => collect(relating, pattern, member, variance));
   }
   const pairs = pairedFitParts(pattern, subject, relating.rules);
   if (pairs === undefined) {
     return noAnswer;
   }
-  return everyAnswer(pairs, ({ first, second, variance }) =>
-    collect(relating, first, second, composed(polarity, variance)),
+  return everyAnswer(pairs, (pair) =>
+    collect(relating, pair.first, pair.second, composed(variance, pair.variance)),
   );
 }
 
-/** `variable` given `type` at a position of `polarity`. */
+/** `variable` given `type` at a position of `variance`. */
 function bound(
   found: Map<OpenKey, Bounds>,
   variable: OpenKey,
-  polarity: Polarity,
+  variance: Variance,
   type: Type,
 ): void {
   let bounds = found.get(variable);
   if (bounds === undefined) {
-    bounds = { lower: [], upper: [], exact: [] };
+    bounds = { covariant: [], contravariant: [], invariant: [] };
     found.set(variable, bounds);
   }
-  bounds[boundsAt[polarity]].push(type);
+  bounds[variance].push(type);
 }
 
 /**
@@ -203,27 +207,24 @@ export function bindJoined(
 ): boolean {
   const found = new Map<OpenKey, Bounds>();
   for (const [variable, type] of members.flatMap((each) => [...each])) {
-    bound(found, variable, 'given', type);
+    bound(found, variable, 'covariant', type);
   }
-  return settledAndBound(matching, found) !== undefined;
+  return settledAndBound(matching, found);
 }
 
 /**
  * What each variable settles on, `settledOf`, each bound to it but one a union pattern bound
- * already (`relatesExactly`), which the check after it then holds to; undefined, binding nothing,
- * where one settles on nothing.
+ * already (`relatesExactly`), which the check after it then holds to; false, binding nothing, where
+ * one settles on nothing.
  */
-function settledAndBound(
-  matching: Matching,
-  bounds: ReadonlyMap<OpenKey, Bounds>,
-): ReadonlyMap<OpenKey, Type> | undefined {
+function settledAndBound(matching: Matching, bounds: ReadonlyMap<OpenKey, Bounds>): boolean {
   const settled = settledOf(bounds, matching);
   for (const [variable, type] of settled ?? []) {
     if (!matching.bound.has(variable)) {
       matching.bound.set(variable, type);
     }
   }
-  return settled;
+  return settled !== undefined;
 }
 
 /** What each variable settles on (the banner); undefined where one settles on nothing. */
@@ -247,7 +248,8 @@ function settledOf(
  * the one join a parameter's bounds take, building no union but `None`'s), else the meet of its
  * upper bounds; undefined where two exact types differ or the lower bounds have no join.
  */
-function settledType({ lower, upper, exact }: Bounds, matching: Matching): Type | undefined {
+function settledType(bounds: Bounds, matching: Matching): Type | undefined {
+  const { covariant: lower, contravariant: upper, invariant: exact } = bounds;
   const { fitting, typeRules } = matching.asking.checker;
   const [first, ...others] = exact;
   if (first !== undefined) {
@@ -266,18 +268,15 @@ function settledType({ lower, upper, exact }: Bounds, matching: Matching): Type 
   return meetOfAll(upper, typeRules);
 }
 
-/** How a part at `variance` orders, inside a position of `polarity`. */
-function composed(polarity: Polarity, variance: FormVariance): Polarity {
-  if (polarity === 'same') {
-    return 'same';
-  }
+/** Where a part at `variance` stands, inside a position at `at`. */
+function composed(at: Variance, variance: FormVariance): Variance {
   switch (variance.kind) {
     case 'covariant':
-      return polarity;
+      return at;
     case 'contravariant':
-      return polarity === 'given' ? 'taken' : 'given';
+      return flipped(at);
     default:
       // Invariant, and the orders of marks and futures, which a variable takes as the very type.
-      return 'same';
+      return 'invariant';
   }
 }

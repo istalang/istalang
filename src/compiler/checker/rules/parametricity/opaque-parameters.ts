@@ -20,8 +20,7 @@
 
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { sameMembers } from '../../../../foundation/structures/equality.ts';
-import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
-import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
+import { type TypeBinder, typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { FlowChecker } from '../../surface/body/checked-body.ts';

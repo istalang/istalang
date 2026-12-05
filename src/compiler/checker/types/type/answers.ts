@@ -101,16 +101,22 @@ export function negatedAnswer(answer: Answer): Answer {
   }
 }
 
-/** Whether every item's answer holds, asking no further once one doesn't. */
-export function everyAnswer<Item>(items: Iterable<Item>, answerOf: (item: Item) => Answer): Answer {
-  let open: NotYet | undefined;
+/**
+ * Whether every item's answer holds, asking no further once one doesn't: that item's own no, else
+ * the most telling not yet, else yes.
+ */
+export function everyAnswer<Item, Found extends Answer = Answer>(
+  items: Iterable<Item>,
+  answerOf: (item: Item) => Found,
+): Found | YesAnswer {
+  let open: (Found & NotYet) | undefined;
   for (const item of items) {
     const answer = answerOf(item);
     if (answer.kind === 'no') {
-      return noAnswer;
+      return answer;
     }
     if (answer.kind === 'notYet') {
-      open = moreTelling(open, answer);
+      open = moreTelling(open, answer as Found & NotYet);
     }
   }
   return open ?? yesAnswer;
@@ -143,7 +149,9 @@ export function firstHolding<Item>(
 }
 
 /** Whether every question `asks` asks holds, asking none after one that doesn't. */
-export function everyAsked(asks: readonly (() => Answer)[]): Answer {
+export function everyAsked<Found extends Answer>(
+  asks: readonly (() => Found)[],
+): Found | YesAnswer {
   return everyAnswer(asks, (ask) => ask());
 }
 
@@ -152,7 +160,12 @@ export function someAsked(asks: readonly (() => Answer)[]): Answer {
   return someAnswer(asks, (ask) => ask());
 }
 
-/** Of two "not yet"s, the one a message should give: running out of budget. */
-function moreTelling(first: NotYet | undefined, second: NotYet): NotYet {
-  return first?.cause === 'budget' ? first : second;
+/**
+ * Of two "not yet"s, the one a message should give: the first, unless only the second ran out of
+ * budget.
+ */
+function moreTelling<Open extends NotYet>(first: Open | undefined, second: Open): Open {
+  return first === undefined || (second.cause === 'budget' && first.cause !== 'budget')
+    ? second
+    : first;
 }

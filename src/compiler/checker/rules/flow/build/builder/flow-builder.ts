@@ -19,6 +19,7 @@ import type { Identifier, Invalid, NodeOf } from '../../../../../syntax/tree/nod
 import type { CheckedBody } from '../../../../surface/body/checked-body.ts';
 import type { FitStep, ValueSite, WrittenFit } from '../../../../surface/body/checked-fit.ts';
 import { entityInBody } from '../../../../surface/body/chosen-names.ts';
+import type { DecidedNode } from '../../../../surface/body/decisions.ts';
 import type { ConstantForm } from '../../../../surface/declared/constant-form.ts';
 import type {
   BlockId,
@@ -109,6 +110,11 @@ export class FlowBuilder {
   /** The body's facts, as the pass being built reads them. */
   get body(): CheckedBody {
     return this.#body;
+  }
+
+  /** The value checking, or the instantiation read, decided `node` always has; else undefined. */
+  decided(node: DecidedNode): boolean | undefined {
+    return this.#body.decisionOf(node)?.value;
   }
 
   /** Runs `build` reading the body as `view`, a field loop's pass, reads it. */

@@ -6,10 +6,8 @@
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import type { RequiredAssociatedType } from '../../../../syntax/declarations/associated-types.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { Asking } from '../../../contexts/goals.ts';
-import type { Substitution } from '../../../types/parts/substitution.ts';
 import { constraintSubstitution } from '../../../types/traits/constraints/index.ts';
 import { requirementsOf } from '../../../types/traits/trait-record.ts';
 import type { TraitLack } from '../../../types/type/conditions/shortfalls.ts';
@@ -37,42 +35,12 @@ export function associatedShortfall(
       return { kind: 'noAssociated', name };
     }
     // One naming no type is the type's own, reported where an instantiation reaching it is written.
-    const unmet =
-      associated.kind === 'error'
-        ? undefined
-        : boundShortfall(checker, { requirement, associated, substitution }, asking);
-    if (unmet !== undefined) {
-      return unmet;
+    const { condition } = parameterBounds(checker, requirement.binder, substitution);
+    const met = associated.kind === 'error' ? undefined : meets(associated, condition, asking);
+    if (met !== undefined && met.kind !== 'yes') {
+      const lacks = met.shortfall ?? unreachable('A requirement names no variable.');
+      return { kind: 'associated', name, type: associated, condition, lacks };
     }
   }
   return undefined;
-}
-
-/** What `associated`, a type's own associated type, lacks to meet the bound of `requirement`. */
-function boundShortfall(
-  checker: CheckerContext,
-  {
-    requirement,
-    associated,
-    substitution,
-  }: {
-    readonly requirement: RequiredAssociatedType;
-    readonly associated: Type;
-    readonly substitution: Substitution;
-  },
-  asking: Asking,
-): TraitLack | undefined {
-  const { condition } = parameterBounds(checker, requirement.binder, substitution);
-  const met = meets(associated, condition, asking);
-  if (met.kind === 'yes') {
-    return;
-  }
-  const lacks = met.shortfall ?? unreachable('A requirement names no variable.');
-  return {
-    kind: 'associated',
-    name: requirement.binder.name.text,
-    type: associated,
-    condition,
-    lacks,
-  };
 }
