@@ -24,7 +24,7 @@ import type { Identifier, Invalid } from '../../syntax/tree/node.ts';
 import { fieldChildrenOf, parentOf } from '../../syntax/tree/traversal.ts';
 import {
   atNestedPosition,
-  bareSiteOf,
+  bareReadingOf,
   type ConditionNode,
   type ConditionPartNode,
   type FieldEntry,
@@ -259,6 +259,6 @@ function readsAsUnnamed(tree: SyntaxTree, node: TypeNode): boolean {
     atNestedPosition(tree, node) ||
     (part?.kind === 'ConditionPart' &&
       part.relation === undefined &&
-      bareSiteOf(tree, part) === 'condition')
+      bareReadingOf(tree, part) !== 'type')
   );
 }

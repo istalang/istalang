@@ -3,7 +3,8 @@
  * source writes (proposal 22): its alternatives joined by `or`, each conjunction's relations by
  * `and`, its traits and shape as one bare meet, a shape as braces with each entry's condition after
  * its field and a colon. A conjunction asking only `within U` is bare `U`, as a site reads a bare
- * type, its struct types written `struct { … }`, since a condition reads bare braces as a shape.
+ * type, its struct types written `struct { … }`, since a condition reads bare braces as a shape; a
+ * keyword's operand is a type's site, its braces bare.
  *
  * A trait the caller hides (`hidden`) is left out: a bound the toolchain adds, such as the default
  * `DataKind<"simple">`, means what writing nothing means, so a message says only what was written.
@@ -11,7 +12,7 @@
 
 import type { Condition, Conjunction, Shape } from '../type/conditions/conditions.ts';
 import type { TraitBound } from '../type/index.ts';
-import { constraintText, typeText, typeTextInCondition } from './type-text.ts';
+import { constraintText, typeTextAt } from './type-text.ts';
 
 /** Which traits a message leaves out of the conditions it writes. */
 export type HiddenTraits = (bound: TraitBound) => boolean;
@@ -70,9 +71,9 @@ function conjunctionParts(conjunction: Conjunction, hidden: HiddenTraits) {
   const withinAlone =
     within !== undefined && memberOf === undefined && exactly === undefined && asked.length === 0;
   const relations = [
-    ...(memberOf === undefined ? [] : [`in ${typeText(memberOf)}`]),
-    ...(within === undefined || withinAlone ? [] : [`within ${typeText(within)}`]),
-    ...(exactly === undefined ? [] : [`exactly ${typeText(exactly)}`]),
+    ...(memberOf === undefined ? [] : [`in ${typeTextAt('type', memberOf)}`]),
+    ...(within === undefined || withinAlone ? [] : [`within ${typeTextAt('type', within)}`]),
+    ...(exactly === undefined ? [] : [`exactly ${typeTextAt('type', exactly)}`]),
   ];
-  return { relations, bare: withinAlone ? [typeTextInCondition(within)] : asked };
+  return { relations, bare: withinAlone ? [typeTextAt('condition', within)] : asked };
 }

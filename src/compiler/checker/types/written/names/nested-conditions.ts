@@ -16,9 +16,6 @@
  */
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
-import type { Bindings } from '../../../../binder/bindings.ts';
-import type { ModuleId } from '../../../../program/module-ids.ts';
-import type { SyntaxTree } from '../../../../syntax/tree/index.ts';
 import {
   atNestedPosition,
   bareOperandOf,
@@ -26,22 +23,9 @@ import {
 } from '../../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import { isUnnamedType } from '../../../../syntax/types/nested-positions.ts';
-import { unparenthesizedType } from '../../../../syntax/types/readings.ts';
-import type { CheckerContext } from '../../../contexts/context.ts';
 import type { NestedCondition } from '../../type/index.ts';
-import { operandKindOf } from './operand-kinds.ts';
-
-/** Where a written node is read: its module, its tree, and what its names are bound to. */
-export interface WrittenIn {
-  readonly bindings: Bindings;
-  readonly tree: SyntaxTree;
-  readonly module: ModuleId;
-}
-
-/** Where `module`'s written nodes are read, for `checker`. */
-export function writtenInOf(checker: CheckerContext, module: ModuleId): WrittenIn {
-  return { bindings: checker.bindings, tree: checker.inputs.treeOf(module), module };
-}
+import { bareJoins, namedKindsOf } from './operand-kinds.ts';
+import type { WrittenIn } from './written-in.ts';
 
 const keys = new WeakMap<TypeNode | ConditionNode, NestedCondition>();
 
@@ -75,17 +59,7 @@ function writesCondition(written: WrittenIn, node: TypeNode): boolean {
 
 /** Whether some part of `node`, through `&`, `|` and `?`, names a trait or a shape. */
 export function namesCondition(written: WrittenIn, node: TypeNode): boolean {
-  const inner = unparenthesizedType(node);
-  switch (inner.kind) {
-    case 'MeetType':
-      return inner.parts.some((part) => namesCondition(written, part));
-    case 'UnionType':
-      return inner.members.some((member) => namesCondition(written, member));
-    case 'OptionalType':
-      return namesCondition(written, inner.inner);
-    default: {
-      const kind = operandKindOf(written.bindings, written.tree, written.module, inner);
-      return kind === 'trait' || kind === 'shape';
-    }
-  }
+  return namedKindsOf(written, node, bareJoins).some(
+    (kind) => kind === 'trait' || kind === 'shape',
+  );
 }

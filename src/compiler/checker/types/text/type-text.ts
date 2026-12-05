@@ -21,6 +21,7 @@ import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { RestPattern } from '../../../syntax/patterns/index.ts';
 import { modifiersText } from '../../../syntax/tokens/words/modifiers.ts';
+import type { BracesSite } from '../../../syntax/types/conditions.ts';
 import { folded } from '../identity/folding.ts';
 import { type AliasUse, namedSpelling } from '../type/alias-uses.ts';
 import { type MappedParts, type RecursiveType, unfoldRecursive } from '../type/computed-types.ts';
@@ -56,12 +57,11 @@ import { type PackagesOf, type SharedNameReading, sharedNameReadings } from './s
 const printing = new Set<RecursiveType>();
 
 /**
- * What the site of the type printing assigns braces (decision 32): a type's braces are a struct
- * type's, and a condition's a shape's, so a struct type printed where a condition stands takes
- * `struct`. The state printing reads beside `printing` and `spelling`, set by
- * `typeTextInCondition`.
+ * What the site of the type printing assigns braces (decision 32), so a struct type printed where a
+ * condition stands takes `struct`: state beside `printing` and `spelling`, set by `typeTextAt` as a
+ * source's sites set it, a bare operand's and a trait argument's a condition, a keyword's a type.
  */
-let bracesSite: 'type' | 'condition' = 'type';
+let bracesSite: BracesSite = 'type';
 
 /**
  * How the types one message spells together read apart (`typeTextsTogether`), while they print;
@@ -99,18 +99,15 @@ export function typeTextsTogether(
   }
 }
 
-/**
- * `type` as `typeText` spells it, standing where a condition does (a trait's argument, a shape's
- * entry, a bare operand): its struct types written `struct { … }`.
- */
-export function typeTextInCondition(type: Type): string {
-  return inCondition(() => typeText(type));
+/** `type` as `typeText` spells it, standing where `site` assigns braces their kind. */
+export function typeTextAt(site: BracesSite, type: Type): string {
+  return printedAt(site, () => typeText(type));
 }
 
-/** What `print` prints where a condition stands. */
-function inCondition(print: () => string): string {
+/** What `print` prints where `site` stands. */
+function printedAt(site: BracesSite, print: () => string): string {
   const outer = bracesSite;
-  bracesSite = 'condition';
+  bracesSite = site;
   try {
     return print();
   } finally {
@@ -189,7 +186,7 @@ function constraintsText(constraints: readonly TraitBound[]): string {
 
 /** A converted trait's field as a shape entry, with the type its argument gives. */
 function convertedEntryText(trait: ConvertedTrait, [given]: readonly Type[]): string {
-  return `${trait.field}: ${given === undefined ? '_' : typeTextInCondition(given)}`;
+  return `${trait.field}: ${given === undefined ? '_' : typeTextAt('condition', given)}`;
 }
 
 /** Whether `type` reads as a meet: a meet, or an `any` type naming a trait twice (`anyText`). */
@@ -309,7 +306,9 @@ export function constraintText({ trait, arguments: typeArguments }: TraitBound):
   while (written > 0 && isOwnSelf(typeArguments[written - 1])) {
     written -= 1;
   }
-  return inCondition(() => parameterizedText(traitNameOf(trait), typeArguments.slice(0, written)));
+  return printedAt('condition', () =>
+    parameterizedText(traitNameOf(trait), typeArguments.slice(0, written)),
+  );
 }
 
 function nominalTypeText(type: NominalType): string {

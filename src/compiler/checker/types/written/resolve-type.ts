@@ -75,7 +75,8 @@ import {
 } from './matches/written-matches.ts';
 import { isFnType, typeOfEntity } from './names/entity-types.ts';
 import { namedPathOf } from './names/named-paths.ts';
-import { nestedConditionAt, writtenInOf } from './names/nested-conditions.ts';
+import { nestedConditionAt } from './names/nested-conditions.ts';
+import { writtenInOf } from './names/written-in.ts';
 import { patternCoverOf } from './patterns/pattern-forms.ts';
 import { anyGroupingOf } from './spellings/any-grouping.ts';
 import { constrainArguments, noteConstraints, typeArgumentsFor } from './type-arguments.ts';

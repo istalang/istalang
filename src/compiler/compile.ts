@@ -39,6 +39,7 @@ import { writtenPart } from './syntax/expressions/literals/written-parts.ts';
 import { topLevelConstant } from './syntax/statements/top-level-constants.ts';
 import { spanIn } from './syntax/tree/positions.ts';
 import type { AnyGroupings } from './syntax/types/any-types.ts';
+import type { CanonicalConditions } from './syntax/types/canonical-conditions.ts';
 
 export interface ModuleDiagnostics {
   readonly source: SourceText;
@@ -91,11 +92,16 @@ export function anyGroupingsOf(program: Program, id: ModuleId): AnyGroupings {
   return anyGroupingsIn(bindProgram(program), id, programModule(program, id).tree);
 }
 
+/** How each condition of module `id` is spelled canonically, where its names resolved (decision 23). */
+function canonicalConditionsOf(program: Program, id: ModuleId): CanonicalConditions {
+  return canonicalConditionsIn(bindProgram(program), id, programModule(program, id).tree);
+}
+
 /** Every spelling decision refers to the original syntax nodes, so comment placement and formatting share one tree. */
 export function formattingOf(program: Program, id: ModuleId) {
   return {
     anyGroupings: anyGroupingsOf(program, id),
-    conditions: canonicalConditionsIn(bindProgram(program), id, programModule(program, id).tree),
+    conditions: canonicalConditionsOf(program, id),
     replacements: aliasReplacementsOf(program, id),
     module: id,
   };

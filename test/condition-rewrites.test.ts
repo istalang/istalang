@@ -38,6 +38,7 @@ const subjects = [
   'User',
   '{ id: Int }',
   'Box<Int>',
+  'Box<Int?>',
   '"a"',
   '1',
   'Status',
@@ -45,34 +46,67 @@ const subjects = [
   'Never',
 ];
 
-const operands = [
-  'Named',
-  'Ranked',
-  'HasId',
-  'Int',
-  'String',
-  'Int?',
-  'Point',
-  'Status',
-  'Box<Int>',
-  '{ id: Int }',
-  'struct { id: Int }',
-  'Named & HasId',
-  'Int | String',
-  '_',
+const keywordsOfTypes = ['', 'within ', 'exactly '];
+const keywordsOfStructs = ['', 'extends ', 'within ', 'exactly '];
+const keywordsOfConditions = ['', 'extends '];
+
+/** Each operand with the relations its kind takes, so most of what is generated checks. */
+const operands: readonly (readonly [string, readonly string[]])[] = [
+  ['Named', keywordsOfConditions],
+  ['Ranked', keywordsOfConditions],
+  ['HasId', keywordsOfConditions],
+  ['Named & HasId', keywordsOfConditions],
+  ['{ id: Int }', keywordsOfConditions],
+  ['Point', keywordsOfStructs],
+  ['struct { id: Int }', keywordsOfStructs],
+  ['Int', keywordsOfTypes],
+  ['String', keywordsOfTypes],
+  ['Int?', keywordsOfTypes],
+  ['Int | String', keywordsOfTypes],
+  ['Box<Int>', keywordsOfTypes],
+  ['Box<struct { id: Int }>', keywordsOfTypes],
+  ['Status', [...keywordsOfTypes, 'in ']],
+  ['_', ['']],
 ];
 
 const part = fc
-  .tuple(fc.constantFrom('', 'extends ', 'within '), fc.constantFrom(...operands))
-  .map(([relation, operand]) => `${relation}${operand}`);
+  .constantFrom(...operands)
+  .chain(([operand, relations]) =>
+    fc.constantFrom(...relations).map((relation) => `${relation}${operand}`),
+  );
 
-const alternative = fc
-  .array(part, { minLength: 1, maxLength: 2 })
-  .map((parts) => parts.join(' and '));
+/** Alternatives of `term`s: `a and b or c`. */
+function conditionOf(term: fc.Arbitrary<string>): fc.Arbitrary<string> {
+  return fc
+    .array(fc.array(term, { minLength: 1, maxLength: 2 }), { minLength: 1, maxLength: 2 })
+    .map((alternatives) => alternatives.map((terms) => terms.join(' and ')).join(' or '));
+}
 
-const condition = fc
-  .array(alternative, { minLength: 1, maxLength: 2 })
-  .map((alternatives) => alternatives.join(' or '));
+/** A condition whose terms are parts, or groups of parts: `(a or b) and c`. */
+const condition = conditionOf(
+  fc.oneof(
+    { weight: 3, arbitrary: part },
+    { weight: 1, arbitrary: conditionOf(part).map((inner) => `(${inner})`) },
+  ),
+);
+
+const startsWithKeyword = /^(?:extends|within|exactly) /u;
+
+/** What a type `match`'s case writes: a condition, a binder-less keyword, a nested one or an `infer`. */
+const casePattern = fc.oneof(
+  condition,
+  part.map((written) => (startsWithKeyword.test(written) ? `_ ${written}` : written)),
+  part.map((written) => `Box<${written}>`),
+  fc
+    .constantFrom(...operands.filter(([operand]) => operand !== '_'))
+    .chain(([operand, relations]) =>
+      fc
+        .constantFrom(...relations)
+        .map((relation) =>
+          relation === '' ? `Box<infer V: ${operand}>` : `Box<infer V ${relation}${operand}>`,
+        ),
+    ),
+);
 
 /** `item` after the declarations, as a formatted module ends. */
 function withDeclarations(item: string): string {
@@ -97,6 +131,15 @@ function programText(written: string): string {
   ].join('\n');
 }
 
+/** A program writing `pattern` as a type `match`'s case, then every subject matched by it. */
+function caseProgramText(pattern: string): string {
+  return [
+    ...declarations,
+    `type Pick<T> = match T:\n  case ${pattern}: 1\n  case _: 0`,
+    ...subjects.map((subject, index) => `fn case${index}(x: Pick<${subject}>) -> 1: x`),
+  ].join('\n');
+}
+
 /**
  * Each subject's diagnostic codes, keyed by the function instantiating it, whose body the formatter
  * may put below its signature; the declarations' under `declarations`.
@@ -107,7 +150,7 @@ function verdictsOf(text: string): ReadonlyMap<string, readonly number[]> {
   for (const { span, code } of diagnostics) {
     const before = source.text.slice(0, lineEndAt(source.text, span.start));
     const name =
-      [...before.matchAll(/^fn (?<name>(?:bound|entry|held)\d+)\(/gmu)].at(-1)?.groups?.name ??
+      [...before.matchAll(/^fn (?<name>(?:bound|entry|held|case)\d+)\(/gmu)].at(-1)?.groups?.name ??
       'declarations';
     verdicts.set(
       name,
@@ -175,7 +218,7 @@ describe('ista fmt rewriting a condition', () => {
   });
 
   it(
-    'keeps the subjects meeting it, and formats again unchanged',
+    'keeps the subjects meeting it',
     () => {
       fc.assert(
         fc.property(condition, (written) => {
@@ -183,11 +226,73 @@ describe('ista fmt rewriting a condition', () => {
           const output = formatted(text);
           fc.pre(output !== undefined);
           expect(verdictsOf(output)).toEqual(verdictsOf(text));
-          expect(formatted(output)).toBe(output);
         }),
-        { numRuns: 40 },
+        { numRuns: 60 },
       );
     },
     slowTestTimeout,
   );
+
+  it(
+    'keeps the subjects a type `match` case meets',
+    () => {
+      fc.assert(
+        fc.property(casePattern, (pattern) => {
+          const text = caseProgramText(pattern);
+          const output = formatted(text);
+          fc.pre(output !== undefined);
+          expect(verdictsOf(output)).toEqual(verdictsOf(text));
+        }),
+        { numRuns: 60 },
+      );
+    },
+    slowTestTimeout,
+  );
+
+  it("writes a trait's field as a getter the same subjects meet", () => {
+    const subjectsOfField = [
+      'User',
+      'Point',
+      'Tagged',
+      '{ name: String }',
+      '{ name: Int }',
+      'String',
+    ];
+    const program = (field: string) =>
+      [
+        field,
+        'struct User { id: Int, name: String }',
+        'struct Point { id: Int, x: Int }',
+        'struct Tagged { id: Int }',
+        'fn get name(self: Tagged) -> String: "tagged"',
+        'fn bound<T: Titled>(t: T) -> Int: 0',
+        ...subjectsOfField.map(
+          (subject, index) => `fn bound${index}(t: ${subject}) -> Int: bound<${subject}>(t)`,
+        ),
+      ].join('\n');
+    const written = program('trait Titled { name: String }');
+    const output = formatted(written);
+    expect(output).toContain('fn get name(self: Self) -> String');
+    expect(verdictsOf(output ?? '')).toEqual(verdictsOf(written));
+    expect(verdictsOf(written).size).toBeGreaterThan(0);
+  });
+
+  it.each(['(Named or Ranked) and HasId', 'Named and (Named)', '(extends Named) and Named'])(
+    'formats %j to a fixed point in one pass',
+    (written) => {
+      const output = formatted(programText(written));
+      expect(formatted(output ?? '')).toBe(output);
+    },
+  );
+
+  it('formats again unchanged', () => {
+    fc.assert(
+      fc.property(condition, (written) => {
+        const output = formatted(programText(written));
+        fc.pre(output !== undefined);
+        expect(formatted(output)).toBe(output);
+      }),
+      { numRuns: 200 },
+    );
+  });
 });

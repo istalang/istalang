@@ -1,6 +1,6 @@
 /**
- * Reading written types: their levels, a type without its parentheses, and which kinds are
- * written types.
+ * Reading written types: their levels, the one home of the grammar's precedence for a printer
+ * deciding parentheses, a type without its parentheses, and which kinds are written types.
  */
 
 import type { Invalid, Missing } from '../tree/node.ts';
@@ -13,6 +13,25 @@ import type { NamedType, RestType, TypeNode } from './index.ts';
 export const typeLevels = ['union', 'meet', 'difference', 'postfix'] as const;
 
 export type TypeLevel = (typeof typeLevels)[number];
+
+/** The level `node`'s own operator binds at as written: a type with none at `postfix`, tightest. */
+export function typeLevelOf(node: TypeNode): TypeLevel {
+  switch (node.kind) {
+    case 'UnionType':
+      return 'union';
+    case 'MeetType':
+      return 'meet';
+    case 'DifferenceType':
+      return 'difference';
+    default:
+      return 'postfix';
+  }
+}
+
+/** Whether an operator of level `own` binds looser than one of `level`, needing parentheses there. */
+export function bindsLooser(own: TypeLevel, level: TypeLevel): boolean {
+  return typeLevels.indexOf(own) < typeLevels.indexOf(level);
+}
 
 /** `node` without the parentheses around it, which only group: `(A)` is `A`. */
 export function unparenthesizedType(node: TypeNode): TypeNode {

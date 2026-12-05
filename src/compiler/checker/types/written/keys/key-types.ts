@@ -45,7 +45,8 @@ import {
   type Type,
 } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
-import { nestedConditionAt, writtenInOf } from '../names/nested-conditions.ts';
+import { nestedConditionAt } from '../names/nested-conditions.ts';
+import { writtenInOf } from '../names/written-in.ts';
 import { reportWritten, type Written } from '../written.ts';
 import { structTypeMembers } from './declared-fields.ts';
 import { checkKeyName } from './field-visibility.ts';

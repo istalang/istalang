@@ -21,6 +21,7 @@
  */
 
 import { builders } from 'prettier/doc';
+import { functionWords } from '../compiler/syntax/declarations/functions.ts';
 import { modifiersText } from '../compiler/syntax/tokens/words/modifiers.ts';
 import type { AnyType } from '../compiler/syntax/types/any-types.ts';
 import { canonicalRelationOf } from '../compiler/syntax/types/canonical-conditions.ts';
@@ -33,6 +34,8 @@ import {
   fieldsKindOf,
 } from '../compiler/syntax/types/conditions.ts';
 import type { TypeNode, TypePart } from '../compiler/syntax/types/index.ts';
+import { bindsLooser, type TypeLevel, typeLevelOf } from '../compiler/syntax/types/readings.ts';
+import { selfType } from '../foundation/language/well-known/index.ts';
 import { annotated, indentedBody } from './layout/bodies.ts';
 import {
   angled,
@@ -90,9 +93,9 @@ export const typePrinters: Printers<TypeKind> = {
   // since the shorter form reads as a stored field, which a trait never asks.
   FieldDeclaration: (printer, node) =>
     annotated(printer, node, [
-      'fn get ',
+      `${functionWords({ isGetter: true })} `,
       printer.print(node.name),
-      '(self: Self) -> ',
+      `(self: ${selfType}) -> `,
       printer.print(node.type),
     ]),
   ReferenceType: (printer, node) => ['&', printer.print(node.referent)],
@@ -157,12 +160,29 @@ function takenOperandsOf(printer: Printer, node: AnyType): number | undefined {
     : printer.facts.anyGroupings.get(node);
 }
 
-/** `node`, in parentheses where it prints as a meet, as a bare `any` split by its grouping does. */
+/** `node`, in parentheses where it prints looser than `-` binds, as a bare `any` split by its grouping does. */
 function tighterThanMeet(printer: Printer, node: TypeNode): builders.Doc {
+  return bindsLooser(printedLevelOf(printer, node), 'difference')
+    ? parenthesized(printer.print(node))
+    : printer.print(node);
+}
+
+/** The level `node` binds at as printed: a bare `any` its grouping splits prints as a meet. */
+function printedLevelOf(printer: Printer, node: TypeNode): TypeLevel {
   const splits =
     node.kind === 'AnyType' &&
     (takenOperandsOf(printer, node) ?? node.operands.length) < node.operands.length;
-  return splits ? parenthesized(printer.print(node)) : printer.print(node);
+  return splits ? 'meet' : typeLevelOf(node);
+}
+
+/**
+ * Whether `node` printed reads on into what follows it: a function type's result takes a whole
+ * type, and a bare `any` printed as written takes every `&`-joined name after it.
+ */
+function readsOn(printer: Printer, node: TypeNode): boolean {
+  return node.kind === 'FunctionType'
+    ? node.returnType !== undefined
+    : node.kind === 'AnyType' && takenOperandsOf(printer, node) === undefined;
 }
 
 /** The word each relation is written with. */
@@ -208,18 +228,16 @@ function conditionDoc(printer: Printer, node: ConditionNode): builders.Doc {
 }
 
 /**
- * A bare term joined by `&` or `|`, in parentheses where its operand binds looser than the join:
- * a union under `&`, a function type's result, a bare `any` whose names would take the next.
+ * A part of a condition joined by `&` or `|`, in parentheses where its operand binds looser than the
+ * join or reads on into the next.
  */
 function termDoc(printer: Printer, term: ConditionTerm, level: 'meet' | 'union'): builders.Doc {
+  // A group prints in its own parentheses.
   if (term.kind !== 'ConditionPart') {
     return printer.print(term);
   }
   const { operand } = term;
-  const looser =
-    (operand.kind === 'FunctionType' && operand.returnType !== undefined) ||
-    (level === 'meet' &&
-      (operand.kind === 'UnionType' ||
-        (operand.kind === 'AnyType' && takenOperandsOf(printer, operand) === undefined)));
-  return looser ? parenthesized(printer.print(term)) : printer.print(term);
+  return bindsLooser(printedLevelOf(printer, operand), level) || readsOn(printer, operand)
+    ? parenthesized(printer.print(term))
+    : printer.print(term);
 }

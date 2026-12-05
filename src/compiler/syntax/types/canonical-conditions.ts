@@ -8,16 +8,17 @@ import type { ConditionNode, ConditionPartNode, ConditionRelation } from './cond
 
 /** Where a module's conditions differ from their canonical form. */
 export interface CanonicalConditions {
-  /** Each part whose canonical relation isn't the one written; undefined for the bare form. */
-  readonly relations: ReadonlyMap<ConditionPartNode, ConditionRelation | undefined>;
-  /** The conditions whose `and` and `or` write as `&` and `|`, each of their parts bare. */
+  /** Each part whose canonical relation isn't the one written: a keyword, or `bare` for none. */
+  readonly relations: ReadonlyMap<ConditionPartNode, ConditionRelation | 'bare'>;
+  /** The conditions whose `and` and `or` write as `&` and `|`, each of their terms bare. */
   readonly joined: ReadonlySet<ConditionNode>;
 }
 
-/** The relation `part` stands with in canonical form: the one `relations` gives it, else its own. */
+/** The relation `part` stands with in canonical form, undefined for none: as written, unless told. */
 export function canonicalRelationOf(
   relations: CanonicalConditions['relations'] | undefined,
   part: ConditionPartNode,
 ): ConditionRelation | undefined {
-  return relations?.has(part) === true ? relations.get(part) : part.relation;
+  const canonical = relations?.get(part) ?? part.relation;
+  return canonical === 'bare' ? undefined : canonical;
 }

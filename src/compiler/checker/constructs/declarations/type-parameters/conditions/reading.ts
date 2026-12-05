@@ -26,7 +26,7 @@ import type { SyntaxNode } from '../../../../../syntax/tree/index.ts';
 import { isMissingName } from '../../../../../syntax/tree/node.ts';
 import { nodesUnder, parentOf } from '../../../../../syntax/tree/traversal.ts';
 import {
-  bareSiteOf,
+  bareReadingOf,
   type ConditionNode,
   type ConditionPartNode,
   type ConditionTerm,
@@ -61,12 +61,13 @@ import { parameterType, type Type } from '../../../../types/type/index.ts';
 import { errorType, noneType } from '../../../../types/type/primitives.ts';
 import type { Trait } from '../../../../types/type/traits/trait.ts';
 import { namedPathOf } from '../../../../types/written/names/named-paths.ts';
-import { namesCondition, writtenInOf } from '../../../../types/written/names/nested-conditions.ts';
+import { namesCondition } from '../../../../types/written/names/nested-conditions.ts';
 import {
   namedOperandOf,
   type OperandKind,
   operandKindOf,
 } from '../../../../types/written/names/operand-kinds.ts';
+import { writtenInOf } from '../../../../types/written/names/written-in.ts';
 import { typeArgumentsFor } from '../../../../types/written/type-arguments.ts';
 import { type ResolvedParts, refuseDividedOneTypes } from './divided-parts.ts';
 import { isUninhabited } from './emptiness.ts';
@@ -187,9 +188,9 @@ function resolvePart(reading: Reading, part: ConditionPartNode): readonly Condit
     case 'extends':
       return [{ kind: 'condition', condition: extendsCondition(reading, part.operand, written) }];
     default:
-      return bareSiteOf(reading.checker.inputs.treeOf(reading.module), part) === 'condition'
-        ? [{ kind: 'condition', condition: bareCondition(reading, part.operand) }]
-        : [{ kind: 'exactly', type: resolve(part.operand) }];
+      return bareReadingOf(reading.checker.inputs.treeOf(reading.module), part) === 'type'
+        ? [{ kind: 'exactly', type: resolve(part.operand) }]
+        : [{ kind: 'condition', condition: bareCondition(reading, part.operand) }];
   }
 }
 
