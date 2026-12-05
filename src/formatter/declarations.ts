@@ -29,7 +29,8 @@ import type { Annotation } from '../compiler/syntax/items.ts';
 import { modifiersAroundMark, modifiersText } from '../compiler/syntax/tokens/words/modifiers.ts';
 import { bodyOf, type SyntaxNode } from '../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../compiler/syntax/tree/node.ts';
-import type { ConditionNode } from '../compiler/syntax/types/conditions.ts';
+import { bareOperandOf, type ConditionNode } from '../compiler/syntax/types/conditions.ts';
+import { isUnnamedType } from '../compiler/syntax/types/nested-positions.ts';
 import { namedTypeText } from '../compiler/syntax/types/readings.ts';
 import { opened } from './expressions/indented-values.ts';
 import { importBlock } from './imports.ts';
@@ -38,6 +39,7 @@ import { bracedOrIndented, compactGroup } from './layout/compact.ts';
 import { itemLines, keepsItsLines, spacedDeclaration } from './layout/item-lines.ts';
 import { angled, bracketed } from './layout/lists.ts';
 import type { Printer, Printers } from './printer.ts';
+import { printedRelation } from './types.ts';
 
 const { hardline, join } = builders;
 
@@ -71,14 +73,15 @@ function typeDeclarationDoc(
 
 /**
  * A binder's condition after its name: after `:` where it starts bare, else after a space, its
- * keyword starting it.
+ * keyword starting it; none for `_`, which asks nothing (proposal 22, decision 23).
  */
 function conditionAfterName(printer: Printer, condition: ConditionNode | undefined): builders.Doc {
-  if (condition === undefined) {
+  const operand = condition && bareOperandOf(condition);
+  if (condition === undefined || (operand !== undefined && isUnnamedType(operand))) {
     return '';
   }
   const [first] = condition.alternatives.flat();
-  const bare = first?.kind !== 'ConditionPart' || first.relation === undefined;
+  const bare = first?.kind !== 'ConditionPart' || printedRelation(printer, first) === undefined;
   return [bare ? ': ' : ' ', printer.print(condition)];
 }
 

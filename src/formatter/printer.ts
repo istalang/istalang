@@ -11,6 +11,7 @@ import type { builders } from 'prettier/doc';
 import type { SyntaxNode, SyntaxTree } from '../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../compiler/syntax/tree/node.ts';
 import type { AnyGroupings } from '../compiler/syntax/types/any-types.ts';
+import type { CanonicalConditions } from '../compiler/syntax/types/canonical-conditions.ts';
 import type { Handlers } from '../foundation/structures/kind-table.ts';
 import type { Span } from '../foundation/text/span.ts';
 import type { PlacedComment } from './comments/comments.ts';
@@ -21,6 +22,8 @@ import type { PlacedComment } from './comments/comments.ts';
  */
 export interface FormattingFacts {
   readonly anyGroupings: AnyGroupings;
+  /** Where conditions differ from their canonical form; written as they are when absent. */
+  readonly conditions?: CanonicalConditions;
   readonly replacements?: ReadonlyMap<Identifier, string>;
   /** The canonical path of the module printed. */
   readonly module?: string;

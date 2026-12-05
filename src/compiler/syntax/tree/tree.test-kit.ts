@@ -72,7 +72,7 @@ function fieldsOf(
   shown: SyntaxNode,
 ): readonly (readonly [string, unknown])[] {
   const fields = Object.entries(shown);
-  if (node.kind !== 'FunctionDeclaration') {
+  if (node.kind !== 'FunctionDeclaration' || shown.kind !== 'FunctionDeclaration') {
     return fields;
   }
   const afterReturnType = fields.findIndex(([name]) => name === 'returnType') + 1;

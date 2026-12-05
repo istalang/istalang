@@ -2,8 +2,12 @@
  * Types and conditions (spec §4.1, §5.1, §8.1; proposal 22). Braces print `struct` only where
  * their site doesn't already make them what they are (`bracesSiteOf`): never where a type stands,
  * since there `struct` before `{` changes nothing (§5.2) and the indented field block under a field
- * is sugar for the same type; where a condition stands, before a struct type. A condition prints
- * its alternatives joined by `or`, its parts by `and`; an entry's condition follows its `:`. A
+ * is sugar for the same type; where a condition stands, before a struct type, the site read with
+ * each part's printed relation. A condition prints in canonical form as checking tells it
+ * (`Printer.facts.conditions`, proposal 22, decision 23): each part's relation, bare where that
+ * reads the same, and its alternatives joined by `|`, its parts by `&` where all are bare (an
+ * operand binding looser parenthesized), else by `or` and `and`; a condition it wasn't told of
+ * prints as written. An entry's condition follows its `:`. A
  * mapped entry prints its key as any type binder does, `[F in keyof(S)]: T` (§5.2). A type
  * `match`'s cases stand on lines of their own, as a `match` expression's do; a case's type follows
  * its colon on the same line while it fits, indented below otherwise (§4.6).
@@ -19,11 +23,14 @@
 import { builders } from 'prettier/doc';
 import { modifiersText } from '../compiler/syntax/tokens/words/modifiers.ts';
 import type { AnyType } from '../compiler/syntax/types/any-types.ts';
+import { canonicalRelationOf } from '../compiler/syntax/types/canonical-conditions.ts';
 import {
   bracesSiteOf,
   type ConditionNode,
+  type ConditionPartNode,
   type ConditionRelation,
   type ConditionTerm,
+  fieldsKindOf,
 } from '../compiler/syntax/types/conditions.ts';
 import type { TypeNode, TypePart } from '../compiler/syntax/types/index.ts';
 import { annotated, indentedBody } from './layout/bodies.ts';
@@ -64,7 +71,8 @@ export const typePrinters: Printers<TypeKind> = {
   AnyType: (printer, node) => anyDoc(printer, node),
   Fields: (printer, node) => {
     const entries = fieldList(printer, node, node.entries);
-    return node.isStruct && bracesSiteOf(printer.tree, node) === 'condition'
+    const printedSite = bracesSiteOf(printer.tree, node, (part) => printedRelation(printer, part));
+    return fieldsKindOf(printer.tree, node) === 'structType' && printedSite === 'condition'
       ? ['struct ', entries]
       : entries;
   },
@@ -72,12 +80,21 @@ export const typePrinters: Printers<TypeKind> = {
     annotated(printer, node, [printer.print(node.field), ': ', printer.print(node.condition)]),
   Condition: (printer, node) => conditionDoc(printer, node),
   ConditionGroup: (printer, node) => parenthesized(printer.print(node.condition)),
-  ConditionPart: (printer, node) =>
-    node.relation === undefined
+  ConditionPart: (printer, node) => {
+    const relation = printedRelation(printer, node);
+    return relation === undefined
       ? printer.print(node.operand)
-      : [relationWords[node.relation], ' ', printer.print(node.operand)],
+      : [relationWords[relation], ' ', printer.print(node.operand)];
+  },
+  // A trait's `x: T` is the getter requirement it reads as (proposal 22, Rule 1), written so,
+  // since the shorter form reads as a stored field, which a trait never asks.
   FieldDeclaration: (printer, node) =>
-    annotated(printer, node, [printer.print(node.name), ': ', printer.print(node.type)]),
+    annotated(printer, node, [
+      'fn get ',
+      printer.print(node.name),
+      '(self: Self) -> ',
+      printer.print(node.type),
+    ]),
   ReferenceType: (printer, node) => ['&', printer.print(node.referent)],
   UnionType: (printer, node) => joined(printer, ' | ', node.members),
   MeetType: (printer, node) => joined(printer, ' & ', node.parts),
@@ -156,18 +173,53 @@ const relationWords: Record<ConditionRelation, string> = {
   exactly: 'exactly',
 };
 
-/** Each alternative of `node`, joined by `or`. */
+/** The relation `part` prints with: its canonical one, where the facts tell it (the banner). */
+export function printedRelation(
+  printer: Printer,
+  part: ConditionPartNode,
+): ConditionRelation | undefined {
+  return canonicalRelationOf(printer.facts.conditions?.relations, part);
+}
+
+/**
+ * Each alternative of `node` joined by `or`, its terms by `and`; or, where the facts join it, the
+ * bare form's `|` and `&` (the banner).
+ */
 function conditionDoc(printer: Printer, node: ConditionNode): builders.Doc {
+  const bare = printer.facts.conditions?.joined.has(node) === true;
   return join(
-    ' or ',
-    node.alternatives.map((parts) => alternativeDoc(printer, parts)),
+    bare ? ' | ' : ' or ',
+    node.alternatives.map((terms) => {
+      const [only, ...others] = terms;
+      if (!bare) {
+        return join(
+          ' and ',
+          terms.map((term) => printer.print(term)),
+        );
+      }
+      return only !== undefined && others.length === 0
+        ? termDoc(printer, only, 'union')
+        : join(
+            ' & ',
+            terms.map((term) => termDoc(printer, term, 'meet')),
+          );
+    }),
   );
 }
 
-/** An alternative's terms, joined by `and`. */
-function alternativeDoc(printer: Printer, terms: readonly ConditionTerm[]): builders.Doc {
-  return join(
-    ' and ',
-    terms.map((term) => printer.print(term)),
-  );
+/**
+ * A bare term joined by `&` or `|`, in parentheses where its operand binds looser than the join:
+ * a union under `&`, a function type's result, a bare `any` whose names would take the next.
+ */
+function termDoc(printer: Printer, term: ConditionTerm, level: 'meet' | 'union'): builders.Doc {
+  if (term.kind !== 'ConditionPart') {
+    return printer.print(term);
+  }
+  const { operand } = term;
+  const looser =
+    (operand.kind === 'FunctionType' && operand.returnType !== undefined) ||
+    (level === 'meet' &&
+      (operand.kind === 'UnionType' ||
+        (operand.kind === 'AnyType' && takenOperandsOf(printer, operand) === undefined)));
+  return looser ? parenthesized(printer.print(term)) : printer.print(term);
 }

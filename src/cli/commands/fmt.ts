@@ -7,8 +7,9 @@
  * recovered from them by guessing, and printing its guesses would rewrite code the user didn't
  * write. Every named file is found before any is written, so a typo in the command line changes
  * nothing. The files load as one program, as `check` loads them, since respelling a bare `any`
- * needs its names resolved (§8.3): the bound program hands the formatter each one's grouping
- * (compiler/compile `formattingOf`), and one whose names don't resolve stays as written.
+ * (§8.3) or a condition (proposal 22, decision 23) needs its names resolved: the bound program
+ * hands the formatter each one's spelling (compiler/compile `formattingOf`), and one whose names
+ * don't resolve stays as written.
  *
  * Exit codes: 0 when every file is formatted (with `--check`, already was), 1 when a file has
  * syntax errors or `--check` found one to change, and 2 when a named file can't be read.
