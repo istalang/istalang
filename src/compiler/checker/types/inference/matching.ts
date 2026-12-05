@@ -32,14 +32,27 @@ export interface InferenceSite {
  * variables it gives what they are given and the others what consumes them (variable-bounds.ts
  * `BoundRole`), and what its given type was written as, if it reads as more.
  */
-export interface Matching {
-  /**
-   * A construct's `match`, the expected type's advice, or one relating two bounds a condition's
-   * relation handed on (`related`).
-   */
-  readonly source: Extract<BoundSource, 'match' | 'expected' | 'related'>;
-  /** Whether it is a method's receiver's, which gives the callee's own variables exactly. */
-  readonly isReceiver?: boolean | undefined;
+export type Matching = MatchingSite &
+  (
+    | {
+        /** A construct's `match`. */
+        readonly source: 'match';
+        /** Whether it is a method's receiver's, which gives the callee's own variables exactly. */
+        readonly isReceiver: boolean;
+      }
+    | {
+        /** The expected type's advice, or one relating two bounds a condition's relation handed on. */
+        readonly source: Extract<BoundSource, 'expected' | 'related'>;
+      }
+  );
+
+/** Whether `matching` is a method's receiver's (`Matching`). */
+export function isReceiverMatch(matching: Matching): boolean {
+  return matching.source === 'match' && matching.isReceiver;
+}
+
+/** What any match carries beside its source. */
+interface MatchingSite {
   readonly by: CallVariables | undefined;
   readonly written: Written | undefined;
   readonly numeric?: NumericSource | undefined;

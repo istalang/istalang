@@ -433,8 +433,8 @@ export class Inference {
   }
 
   /** The upper bound settling's rule 4 chose for each parameter it settled so (`solveJointly`). */
-  get chosenAbove() {
-    return this.#variables.byParameter(this.#system.chosenAbove);
+  get upperChoices() {
+    return this.#variables.byParameter(this.#system.upperChoices);
   }
 
   /**
