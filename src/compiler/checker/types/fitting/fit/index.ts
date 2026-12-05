@@ -72,6 +72,7 @@ import { type NumericRules, numericFit } from './numeric/index.ts';
 import { pairedConstraint } from './paired-parts.ts';
 import { type PartsRelation, pairsFit } from './parts.ts';
 import { intoSeveral, membersConverted, unionFit } from './union-fit.ts';
+import { widerStructMisfit } from './wider-structs.ts';
 
 /**
  * How a value fits: converted first, then, where `into` is given, put into that union, as its
@@ -341,7 +342,10 @@ export function misfitOf(
     return problem;
   }
   if (!intoSeveral(found, expected, matchingWith(fitting))) {
-    return typeMismatchOf(at, expected, found, fitting.packageOf);
+    return (
+      widerStructMisfit(fitting, at, found, expected) ??
+      typeMismatchOf(at, expected, found, fitting.packageOf)
+    );
   }
   const [foundText = '', expectedText = ''] = typeTextsTogether(
     [found, expected],

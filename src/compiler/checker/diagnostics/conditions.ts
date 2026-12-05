@@ -97,6 +97,11 @@ export const conditionTemplates = {
     message: (name: string, union: string) =>
       `'${name}' is some type within ${union}, a union of its members or one, so it names no one value: '${name} in ${union}' stands for one member, which a body reads as its value (§8.1).`,
   },
+  widerStruct: {
+    code: 5882,
+    message: (expected: string, found: string, named?: string) =>
+      `Expected ${expected}, found ${found}, which has more fields: a struct type takes exactly its fields. To take a wider struct, declare a type parameter ${named === undefined ? '' : `'<S extends ${named}>', or one `}with a shape of the fields it needs (§5.2, §8.6).`,
+  },
   withinMatched: {
     code: 5880,
     message: (name: string, union: string) =>
