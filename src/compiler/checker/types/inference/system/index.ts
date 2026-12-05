@@ -124,6 +124,12 @@ export class ConstraintSystem {
       noteNever: (variable) => this.#notes.metNever(variable),
       held: (answer) => this.#notes.held(answer, budgetReadingOf(fitting)),
       freshLiteralsOf: (variable) => freshLiteralsIn(this.#store.of(variable)),
+      matchedAgainst: (variable) => {
+        const call = this.#variables.callOf(variable);
+        return call === undefined
+          ? []
+          : (callConditionsOf(call, fitting).matched.get(variable) ?? []);
+      },
     };
     this.#equal = equalityOf(ops);
     this.#store = new BoundStore(boundRulesOf(ops));
@@ -152,12 +158,8 @@ export class ConstraintSystem {
    */
   add(variables: CallVariables, given: Substitution): void {
     this.#variables.add(variables, given);
-    const { relations, matched } = callConditionsOf(variables, this.reading.fitting);
-    for (const [lower, upper] of relations) {
+    for (const [lower, upper] of callConditionsOf(variables, this.reading.fitting).relations) {
       this.#store.relate(lower, upper, 'related');
-    }
-    for (const { subject, type } of matched) {
-      this.#store.matchEach(subject, type);
     }
   }
 

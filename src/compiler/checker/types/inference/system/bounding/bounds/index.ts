@@ -24,8 +24,9 @@
  *   an equality each way as both, now and as they are added (design.md §4), so a placeholder under
  *   an invariant parameter (`Item{value: Small}`) is told what the parameter is.
  * - A value a variable is given is matched against each type a condition matches it against
- *   (`matchEach`, proposal 22 decision 36), now and as it is added: what that binds it keeps, and
- *   one that doesn't match binds nothing and refuses nothing, its condition judged once settled.
+ *   (`BoundRules.matchedAgainst`, proposal 22 decision 36), as it is added, as a value of it is
+ *   matched where the type is taken: what that binds it keeps, and one that doesn't match binds
+ *   nothing and refuses nothing, its condition judged once settled.
  * - A variable standing for a mark or a sendability (`M in Mark`, `S in Sendability`) has bounds
  *   that agree by its order (types/type/mark-orders.ts), not by fitting: `"simple"` below `"live"`.
  * - A variable may refuse a bound it can't stand under (`admit`): a placeholder's expression can't
@@ -79,6 +80,11 @@ export interface BoundRules {
   /** Whether `type` mentions a parameter still to be found. */
   readonly isOpen: (type: Type) => boolean;
   /**
+   * The types each value `variable` is given is matched against, holding variables, as its call's
+   * conditions say (../../../settling/condition-bounds.ts).
+   */
+  readonly matchedAgainst: (variable: OpenKey) => readonly Type[];
+  /**
    * Whether a value of `found` fits `expected`, either mentioning a parameter still to be found,
    * bounding what they mention as a match of `relating`'s role would; undoing what it bound when
    * not.
@@ -108,8 +114,6 @@ export class BoundStore {
   readonly #bounds = new Map<OpenKey, VariableBounds>();
   /** For each variable, those it is related to (`relate`), each relation kept at both its ends. */
   readonly #related = new Map<OpenKey, Related>();
-  /** For each variable, the types its values are matched against (`matchEach`). */
-  readonly #matched = new Map<OpenKey, readonly Type[]>();
   /** What each variable that refuses some bounds may stand under (`admit`). */
   readonly #admitting = new Map<OpenKey, Admits>();
   /** How to undo each change, newest last. */
@@ -130,7 +134,6 @@ export class BoundStore {
   adopt(other: BoundStore): void {
     copyInto(other.#bounds, this.#bounds);
     copyInto(other.#related, this.#related);
-    copyInto(other.#matched, this.#matched);
     copyInto(other.#admitting, this.#admitting);
     this.#revision += 1;
   }
@@ -207,23 +210,6 @@ export class BoundStore {
       ...related,
       [side]: new Map(related[side]).set(other, source),
     });
-  }
-
-  /**
-   * Matches each value `variable` is given, now and later, against `type`, holding variables, as
-   * a value of it is matched where `type` is taken: binding what it mentions where it matches, and
-   * nothing, refusing nothing, where it doesn't (the banner).
-   */
-  matchEach(variable: OpenKey, type: Type): void {
-    this.#put(this.#matched, variable, [...(this.#matched.get(variable) ?? []), type]);
-    for (const bound of givenFromBelow(this.of(variable))) {
-      this.#matchGiven(variable, bound, type);
-    }
-  }
-
-  /** Matches `given`, a value `variable` is given, against `type` (`matchEach`). */
-  #matchGiven(variable: OpenKey, given: Bound, type: Type): void {
-    this.#agree(variable, given, { type, source: 'entry', by: undefined });
   }
 
   /**
@@ -324,8 +310,8 @@ export class BoundStore {
       return true;
     }
     const lower = role === 'lower' ? bound : asLower(bound);
-    for (const type of this.#matched.get(parameter) ?? []) {
-      this.#matchGiven(parameter, lower, type);
+    for (const type of this.#rules.matchedAgainst(parameter)) {
+      this.#agree(parameter, lower, { type, source: 'entry', by: undefined });
     }
     return [...this.relatedOf(parameter).above.keys()].every((upper) =>
       this.#hand(parameter, upper, { role: 'lower', bound: lower }),

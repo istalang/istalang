@@ -13,7 +13,7 @@
  * - An entry naming a type that holds others of the call's parameters deeper (`value: Array<V>`,
  *   decision 36) is matched against each value its subject is given, as a parameter's type is
  *   against an argument's: the subject is related to `any({ value }<Array<V>>)`, the entry as a
- *   type, by the bound store (system/bounding/bounds/index.ts `matchEach`), so `Wrap{value: [1]}`
+ *   type, by the bound store (system/bounding/bounds/index.ts `BoundRules.matchedAgainst`), so `Wrap{value: [1]}`
  *   gives `V` an `Int`. A within naming such a type (`S: Array<V>`) is matched alike, as itself.
  *
  * Settling reads the own and entry bounds beside those matching found (`BoundSource`,
@@ -53,8 +53,8 @@ interface CallConditions {
   readonly bounds: ReadonlyMap<OpenKey, VariableBounds>;
   /** The pairs related in the bound store. */
   readonly relations: readonly Relation[];
-  /** The types each value a subject is given is matched against. */
-  readonly matched: readonly ConditionMatch[];
+  /** The types each value a subject is given is matched against, by subject. */
+  readonly matched: ReadonlyMap<OpenKey, readonly Type[]>;
 }
 
 /** A type holding others of a call's variables each value `subject` is given is matched against. */
@@ -72,8 +72,9 @@ interface ConditionBound {
 }
 
 /** What one variable's conditions give, its bounds not yet gathered by the variable they bound. */
-type VariableConditions = Omit<CallConditions, 'bounds'> & {
+type VariableConditions = Omit<CallConditions, 'bounds' | 'matched'> & {
   readonly bounds: readonly ConditionBound[];
+  readonly matched: readonly ConditionMatch[];
 };
 
 /** Each call's conditions, read once per inference of it. */
@@ -91,9 +92,18 @@ export function callConditionsOf(call: CallVariables, rules: ConditionRules): Ca
     return {
       bounds: gathered(read.flatMap(({ bounds }) => bounds)),
       relations: read.flatMap(({ relations }) => relations),
-      matched: read.flatMap(({ matched }) => matched),
+      matched: bySubject(read.flatMap(({ matched }) => matched)),
     };
   });
+}
+
+/** `matches` as the types each subject's values are matched against. */
+function bySubject(matches: readonly ConditionMatch[]): ReadonlyMap<OpenKey, readonly Type[]> {
+  const types = new Map<OpenKey, readonly Type[]>();
+  for (const { subject, type } of matches) {
+    types.set(subject, [...(types.get(subject) ?? []), type]);
+  }
+  return types;
 }
 
 /**
