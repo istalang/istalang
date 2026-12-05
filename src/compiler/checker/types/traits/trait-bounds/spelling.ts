@@ -52,14 +52,14 @@ function writtenArgumentsOf(
 }
 
 /**
- * Whether `constraint` is `DataKind<"simple">`, an associated type's or a shape entry's
+ * Whether `traitBound` is `DataKind<"simple">`, an associated type's or a shape entry's
  * bound where none is written.
  */
-function isSimpleKindBound(checker: CheckerContext, constraint: TraitBound): boolean {
-  const [marks] = constraint.arguments;
+function isSimpleKindBound(checker: CheckerContext, traitBound: TraitBound): boolean {
+  const [marks] = traitBound.arguments;
   return (
     marks !== undefined &&
     isSimpleMark(marks) &&
-    isWellKnownTrait(checker, constraint.trait, wellKnown.dataKind)
+    isWellKnownTrait(checker, traitBound.trait, wellKnown.dataKind)
   );
 }

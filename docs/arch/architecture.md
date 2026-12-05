@@ -180,11 +180,11 @@ src/
                                                                  (settling/), in one system for the calls and literals one expression joins
                                                                  (system/index.ts, which reads itself through system/reading.ts); a mark or
                                                                  sendability variable's bounds agree and join by its order
-        traits/                                                  above inference: constraints (constraints/), a trait's record (trait-record.ts:
+        traits/                                                  above inference: constraints (trait-bounds/), a trait's record (trait-record.ts:
                                                                  its requirements in one order, functions, getters, associated types, which a witness's
                                                                  position follows; kept once per trait, `traitRecordOf`, and the one reader of a trait's members: a bound names its trait by identity, `Trait`, read otherwise only by its identity readers, types/type/traits/trait.ts), the derived `Sendable`, `Inert` and `DataKind`
                                                                  and whether a type is disposable (derived/), the kinds a condition implies
-                                                                 (derived/kind-bounds.ts), a constraint as written (constraints/spelling.ts), struct keys and
+                                                                 (derived/kind-bounds.ts), a constraint as written (trait-bounds/spelling.ts), struct keys and
                                                                  fields (fields/), the object safety `any` types
                                                                  need (object-safety.ts), and what a
                                                                  type meets by what it is, computed types `T.Data` and `S["meta"]` among them, with their

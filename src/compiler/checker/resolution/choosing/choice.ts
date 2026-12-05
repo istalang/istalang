@@ -61,7 +61,7 @@ import {
 
 /**
  * What a candidate takes and gives, with a requirement's trait mapped
- * (types/traits/constraints/index.ts). Choosing never looks at results (§6.3), and a result may
+ * (types/traits/trait-bounds/index.ts). Choosing never looks at results (§6.3), and a result may
  * only be known by checking a body, so `result` is computed only when asked, for the function
  * chosen.
  */
@@ -92,7 +92,7 @@ export type Choice =
 /**
  * The signature of `declaration`, with a requirement's trait mapped by `substitution`; a trait's
  * parameters it leaves `inferred` are found as the function's own are, after them, so type
- * arguments written at the call give the function's own (types/traits/constraints/index.ts
+ * arguments written at the call give the function's own (types/traits/trait-bounds/index.ts
  * `Requirement`).
  */
 export function signatureOf(
@@ -353,12 +353,12 @@ function meetRequirementAmong(
   const origins = tied.map(({ candidate }) => candidate.requirement?.origin);
   const [first] = origins;
   const oneRequirement =
-    first?.kind === 'constraint' &&
+    first?.kind === 'traitBound' &&
     origins.every(
       (origin) =>
-        origin?.kind === 'constraint' &&
+        origin?.kind === 'traitBound' &&
         origin.member === first.member &&
-        sameTraitBound(origin.constraint, first.constraint),
+        sameTraitBound(origin.traitBound, first.traitBound),
     );
   if (!oneRequirement) {
     return undefined;
@@ -368,7 +368,7 @@ function meetRequirementAmong(
     return (
       members?.on.kind === 'meet' &&
       members.member === first.member &&
-      sameNormalForm(members.through, traitAsAny(first.constraint, members.on))
+      sameNormalForm(members.through, traitAsAny(first.traitBound, members.on))
     );
   });
 }

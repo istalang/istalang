@@ -64,13 +64,13 @@ function boundMarksOf(checker: CheckerContext, type: Type): readonly Type[] | un
   return marksMeeting(checker, guaranteedBy(knownOf(checker, type)));
 }
 
-/** What `type` lacks to meet `constraint`, a `DataKind<K>`; undefined when nothing. */
+/** What `type` lacks to meet `traitBound`, a `DataKind<K>`; undefined when nothing. */
 export function lackedKind(
   checker: CheckerContext,
   type: Type,
-  constraint: TraitBound,
+  traitBound: TraitBound,
 ): TraitLack | undefined {
-  const [wanted] = constraint.arguments;
+  const [wanted] = traitBound.arguments;
   if (wanted === undefined) {
     return undefined;
   }

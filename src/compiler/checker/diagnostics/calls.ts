@@ -18,8 +18,8 @@ export const callTemplates = {
   },
   unmetCondition: {
     code: 5134,
-    message: (reason: string, type: string, constraint: string) =>
-      `${reason[0]?.toUpperCase() ?? ''}${reason.slice(1)}, so ${type} doesn't meet ${constraint} (§8.1).`,
+    message: (reason: string, type: string, condition: string) =>
+      `${reason[0]?.toUpperCase() ?? ''}${reason.slice(1)}, so ${type} doesn't meet ${condition} (§8.1).`,
   },
   untestedDifference: {
     code: 5140,

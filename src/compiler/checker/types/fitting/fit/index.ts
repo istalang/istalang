@@ -103,10 +103,10 @@ const exactFit: Fit = { conversion: { kind: 'none' } };
 export interface Fitting extends TypeRules, Futures, NumericRules {
   readonly anonymousStructOf: StructuralProjection;
   /**
-   * The instantiation of `constraint`'s trait `found` meets in its place, through the trait's
+   * The instantiation of `traitBound`'s trait `found` meets in its place, through the trait's
    * variance (§8.2), the program's one answer per type and constraint.
    */
-  readonly metInstantiation: (found: Type, constraint: TraitBound) => MetInstantiation;
+  readonly metInstantiation: (found: Type, traitBound: TraitBound) => MetInstantiation;
   /**
    * The instantiations of `trait` a value of `found` may meet, each of its parameters found, none
    * sought (§8.2): what inference relates a value through where an `any` type is expected, those

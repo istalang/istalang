@@ -117,8 +117,8 @@ describe('a value converted into an `any` type holding a variable', () => {
     const fitting = {
       ...noProgramRules,
       proposedInstantiations: () => [
-        { self: intType, constraint: conv(intType) },
-        { self: intType, constraint: conv(stringType) },
+        { self: intType, traitBound: conv(intType) },
+        { self: intType, traitBound: conv(stringType) },
       ],
     } as unknown as Fitting;
     const target = anyOf([conv(open)], noProgramRules);

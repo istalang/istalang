@@ -13,7 +13,7 @@ import { programModule } from '../../../program/modules.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import { type Checker, checkProgram } from '../../check.ts';
-import type { ConstraintRequirement } from './call-requirements.ts';
+import type { TraitBoundRequirement } from './call-requirements.ts';
 import type { ResolvedCall } from './resolved-call.ts';
 import { closedInside } from './witness-closing.ts';
 
@@ -30,7 +30,7 @@ const declarations = [
 function requirementMadeBy(
   checker: Checker,
   name: string,
-): { readonly call: ResolvedCall; readonly origin: ConstraintRequirement } {
+): { readonly call: ResolvedCall; readonly origin: TraitBoundRequirement } {
   const declaration = programModule(checker.program, idOf('main.ista')).tree.root.items.find(
     (item): item is FunctionDeclaration =>
       item.kind === 'FunctionDeclaration' && item.name.text === name,
@@ -38,7 +38,7 @@ function requirementMadeBy(
   const [made] =
     (declaration === undefined ? undefined : checker.bodyOf(declaration))?.madeCalls() ?? [];
   const call = made?.call;
-  return call?.kind === 'requirement' && call.requirement.kind === 'constraint'
+  return call?.kind === 'requirement' && call.requirement.kind === 'traitBound'
     ? { call, origin: call.requirement }
     : unreachable(`${name} makes a call through its parameter's constraint`);
 }
@@ -60,7 +60,7 @@ describe('closing a requirement on a type parameter', () => {
   it('throws where the instance holds witnesses for the parameter but none for the constraint', () => {
     const elsewhere = {
       ...shown.call,
-      requirement: { ...shown.origin, constraint: counted.origin.constraint },
+      requirement: { ...shown.origin, traitBound: counted.origin.traitBound },
     };
     const within = {
       substitution: new Map(),

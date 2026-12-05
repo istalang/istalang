@@ -77,9 +77,9 @@ function pairedTraits(
   }
   const rest = [...second];
   const pairs: TypePair[] = [];
-  for (const constraint of first) {
-    const index = rest.findIndex((other) => sameTrait(constraint, other));
-    const paired = index < 0 ? undefined : pairedTraitBound(constraint, rest[index] as TraitBound);
+  for (const traitBound of first) {
+    const index = rest.findIndex((other) => sameTrait(traitBound, other));
+    const paired = index < 0 ? undefined : pairedTraitBound(traitBound, rest[index] as TraitBound);
     if (paired === undefined) {
       return;
     }
@@ -112,7 +112,7 @@ export function pairedParts(first: Type, second: Type): readonly TypePair[] | un
         : undefined;
     case 'any':
       return second.kind === 'any'
-        ? pairedTraits(first.constraints, second.constraints)
+        ? pairedTraits(first.traitBounds, second.traitBounds)
         : undefined;
     case 'function':
       return second.kind === 'function' ? fixedFunctionPairs(first, second) : undefined;

@@ -18,7 +18,7 @@ import { convertedTrait } from '../../../../types/type/traits/trait.ts';
  * type or one naming its `Self`, or no field at all.
  */
 export type ShapeConversion =
-  | { readonly kind: 'converted'; readonly constraints: readonly TraitBound[] }
+  | { readonly kind: 'converted'; readonly traitBounds: readonly TraitBound[] }
   | { readonly kind: 'others' }
   | { readonly kind: 'entry'; readonly field: string; readonly namesSelf: boolean }
   | { readonly kind: 'empty' };
@@ -31,7 +31,7 @@ export function shapeTraits(shape: Shape): ShapeConversion {
   if (shape.entries.length === 0) {
     return { kind: 'empty' };
   }
-  const constraints: TraitBound[] = [];
+  const traitBounds: TraitBound[] = [];
   for (const { field, condition, declared } of shape.entries) {
     const given = givenType(condition);
     const namesSelf =
@@ -39,9 +39,9 @@ export function shapeTraits(shape: Shape): ShapeConversion {
     if (given === undefined || namesSelf) {
       return { kind: 'entry', field, namesSelf };
     }
-    constraints.push({ trait: convertedTrait(field), arguments: [given], declared });
+    traitBounds.push({ trait: convertedTrait(field), arguments: [given], declared });
   }
-  return { kind: 'converted', constraints };
+  return { kind: 'converted', traitBounds };
 }
 
 /**

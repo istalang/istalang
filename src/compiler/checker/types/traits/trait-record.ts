@@ -18,7 +18,7 @@ import type {
   TraitRecord,
   TraitRequirement,
 } from '../type/traits/trait-record.ts';
-import { traitBoundSubstitution } from './constraints/index.ts';
+import { traitBoundSubstitution } from './trait-bounds/index.ts';
 
 /** Each trait's record, kept once per trait among the checker's entries (`traitRecordOf`). */
 export function traitRecordsOf(checker: CheckerContext): (trait: Trait) => TraitRecord {
@@ -126,16 +126,16 @@ export function getterNamed(record: TraitRecord, name: string): GetterRequiremen
   return requirementsOf(record, 'getter').find((getter) => getter.name === name);
 }
 
-/** What `constraint` requires its getter `getter` to give, for the type `constrained`. */
+/** What `traitBound` requires its getter `getter` to give, for the type `constrained`. */
 export function getterResultFor(
   checker: Pick<CheckerContext, 'typeRules'>,
-  constraint: TraitBound,
+  traitBound: TraitBound,
   getter: GetterRequirement,
   constrained: Type,
 ): Type {
   return substitute(
     getter.result,
-    traitBoundSubstitution(constraint, constrained),
+    traitBoundSubstitution(traitBound, constrained),
     checker.typeRules,
   );
 }

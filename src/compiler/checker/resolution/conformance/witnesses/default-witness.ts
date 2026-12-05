@@ -8,7 +8,7 @@ import { wellKnown } from '../../../../../foundation/language/well-known/index.t
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { UseSite } from '../../../contexts/use-site.ts';
 import { type ResolvedCall, witnessCallAt } from '../../../surface/calls/resolved-call.ts';
-import { wellKnownTraitBound } from '../../../types/traits/constraints/index.ts';
+import { wellKnownTraitBound } from '../../../types/traits/trait-bounds/index.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { declaresWitness } from './declared-witness.ts';
 import { witnessesFor } from './root-goals.ts';

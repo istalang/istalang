@@ -8,7 +8,7 @@
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { Asking } from '../../../contexts/goals.ts';
-import { traitBoundSubstitution } from '../../../types/traits/constraints/index.ts';
+import { traitBoundSubstitution } from '../../../types/traits/trait-bounds/index.ts';
 import { requirementsOf } from '../../../types/traits/trait-record.ts';
 import type { TraitLack } from '../../../types/type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
@@ -16,18 +16,18 @@ import { meets } from '../../meets/index.ts';
 import { parameterBounds } from '../parameter-bounds.ts';
 
 /**
- * The first associated type `constraint`'s trait requires that `type` lacks, or whose bound it
+ * The first associated type `traitBound`'s trait requires that `type` lacks, or whose bound it
  * doesn't meet. A union has none of its own (§5.2), so it never meets such a trait as a type; a
  * call on its values runs its members' functions (`callWitnessesFor`).
  */
 export function associatedShortfall(
   checker: CheckerContext,
   type: Type,
-  constraint: TraitBound,
+  traitBound: TraitBound,
   asking: Asking,
 ): TraitLack | undefined {
-  const substitution = traitBoundSubstitution(constraint, type);
-  const record = checker.traitRecordOf(constraint.trait);
+  const substitution = traitBoundSubstitution(traitBound, type);
+  const record = checker.traitRecordOf(traitBound.trait);
   for (const { name, declaration: requirement } of requirementsOf(record, 'associated')) {
     const associated =
       type.kind === 'union' ? undefined : checker.typeRules.associatedType(type, name);

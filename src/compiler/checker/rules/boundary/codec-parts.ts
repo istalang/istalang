@@ -11,19 +11,19 @@ interface Part {
   readonly type: Type;
 }
 
-/** What `form` lacks: its first part that doesn't meet `constraint` within `search`. */
+/** What `form` lacks: its first part that doesn't meet `traitBound` within `search`. */
 export function partMissing(
   form: DerivedForm,
-  constraint: TraitBound,
+  traitBound: TraitBound,
   search: CodecSearch,
 ): Shortfall | undefined {
   for (const { name, type } of partsOf(form)) {
-    const met = search.trait(type, constraint);
+    const met = search.trait(type, traitBound);
     if (met === 'endless') {
-      return { kind: 'endless', type, bound: constraint };
+      return { kind: 'endless', type, bound: traitBound };
     }
     if (met === 'failed') {
-      return { kind: 'partUnmet', part: name, bound: constraint };
+      return { kind: 'partUnmet', part: name, bound: traitBound };
     }
   }
   return undefined;

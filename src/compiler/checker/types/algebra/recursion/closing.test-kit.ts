@@ -10,7 +10,7 @@
  *   (`showingRules`) say.
  * - The open slot is the alias's type parameter `T`; substituting it may merge members anew.
  * - A trait object part (`any(Holds<…> & Pairs<…, …>)`) holds slots as its traits' arguments, or
- *   a trait's own `Self`, which the trait object binds, its constraints written in either order:
+ *   a trait's own `Self`, which the trait object binds, its trait bounds written in either order:
  *   they are a set.
  */
 
@@ -53,11 +53,11 @@ type Leaf = 'Int' | 'String' | 'Bool' | 1 | 'a' | true | false | 'Never' | 'Show
 type Part =
   | { readonly kind: 'tuple'; readonly elements: readonly Slot[] }
   | { readonly kind: 'function'; readonly parameter: Slot; readonly result: Slot }
-  | { readonly kind: 'traits'; readonly constraints: readonly TraitPart[] }
+  | { readonly kind: 'traits'; readonly traitBounds: readonly TraitPart[] }
   | { readonly kind: 'unguarded'; readonly body: number };
 
 /**
- * A trait object's constraint: `Holds` takes one argument, `Pairs` two, either maybe its `Self`.
+ * A trait object's trait bound: `Holds` takes one argument, `Pairs` two, either maybe its `Self`.
  */
 interface TraitPart {
   readonly trait: 'holds' | 'pairs';
@@ -104,7 +104,7 @@ export const showingRules: TypeRules = {
   meets: (member, target) => {
     const base = baseOf(member);
     return answerFor(
-      target.constraints.some((constraint) => constraint.trait === shows) &&
+      target.traitBounds.some((traitBound) => traitBound.trait === shows) &&
         base.kind === 'primitive' &&
         ['Int', 'String', 'Bool'].includes(base.name),
     );
@@ -132,7 +132,7 @@ function partArbitrary(size: number, index: number): fc.Arbitrary<Part> {
     fc.record({ kind: fc.constant('function' as const), parameter: slot, result: slot }),
     fc.record({
       kind: fc.constant('traits' as const),
-      constraints: fc
+      traitBounds: fc
         .shuffledSubarray(['holds', 'pairs'] as const, { minLength: 1 })
         .chain((names) =>
           fc.tuple(
@@ -187,9 +187,9 @@ function respecified(
       case 'traits':
         return {
           ...each,
-          constraints: each.constraints.map((constraint) => ({
-            ...constraint,
-            arguments: constraint.arguments.map((argument) =>
+          traitBounds: each.traitBounds.map((traitBound) => ({
+            ...traitBound,
+            arguments: traitBound.arguments.map((argument) =>
               argument.kind === 'self' ? argument : slot(argument),
             ),
           })),
@@ -250,7 +250,7 @@ function leafType(leaf: Leaf, given: Type): Type {
     case 'Never':
       return neverType;
     case 'Shows':
-      return { kind: 'any', constraints: [{ trait: shows, arguments: [] }] };
+      return { kind: 'any', traitBounds: [{ trait: shows, arguments: [] }] };
     case 'open':
       return given;
     default:
@@ -287,10 +287,10 @@ export function bodiesOf(
       case 'traits':
         return {
           kind: 'any',
-          constraints: each.constraints.map((constraint) => ({
-            trait: traits[constraint.trait],
-            arguments: constraint.arguments.map((argument) =>
-              argument.kind === 'self' ? selfOf(constraint.trait) : slot(argument),
+          traitBounds: each.traitBounds.map((traitBound) => ({
+            trait: traits[traitBound.trait],
+            arguments: traitBound.arguments.map((argument) =>
+              argument.kind === 'self' ? selfOf(traitBound.trait) : slot(argument),
             ),
           })),
         };

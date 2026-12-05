@@ -47,7 +47,7 @@ function typeIn(checker: CheckerContext, holder: SyntaxNode, entry: FieldEntry):
       const type = checker.resolvedTypeOf(holder);
       const bound =
         type?.kind === 'any'
-          ? type.constraints.find(({ declared }) => declared?.node === entry)
+          ? type.traitBounds.find(({ declared }) => declared?.node === entry)
           : undefined;
       return bound?.arguments[0];
     }

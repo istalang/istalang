@@ -73,26 +73,26 @@ import {
 } from './witness-bindings.ts';
 
 /**
- * The instantiation of `constraint`'s trait `found` meets in its place (the banner), searched: the
+ * The instantiation of `traitBound`'s trait `found` meets in its place (the banner), searched: the
  * program keeps each answer (`Fitting.metInstantiation`), which every other reader asks.
  */
 export function searchMetInstantiation(
   checker: CheckerContext,
   found: Type,
-  constraint: TraitBound,
+  traitBound: TraitBound,
 ): MetInstantiation {
-  const fitting = fittingInstantiations(checker, found, constraint);
+  const fitting = fittingInstantiations(checker, found, traitBound);
   const [closest, ...others] = fitting.filter((candidate) =>
     fitting.every((other) => traitBoundFits(other, candidate, checker.fitting)),
   );
   if (closest !== undefined && others.length === 0) {
-    return { kind: 'met', constraint: closest };
+    return { kind: 'met', traitBound: closest };
   }
   return fitting.length === 0 ? { kind: 'none' } : { kind: 'several', fitting };
 }
 
 /**
- * The instantiation a value of `found`, inside an `any` type, is called through for `constraint`:
+ * The instantiation a value of `found`, inside an `any` type, is called through for `traitBound`:
  * `Fitting.metInstantiation`'s, or, where none is closest, the first proposed (the banner). A value
  * an `any` type took from another met that one's constraint, which stands for this one, so one
  * fits.
@@ -100,38 +100,38 @@ export function searchMetInstantiation(
 export function memberTraitBound(
   checker: CheckerContext,
   found: Type,
-  constraint: TraitBound,
+  traitBound: TraitBound,
 ): TraitBound {
-  const met = checker.fitting.metInstantiation(found, constraint);
+  const met = checker.fitting.metInstantiation(found, traitBound);
   switch (met.kind) {
     case 'met':
-      return met.constraint;
+      return met.traitBound;
     case 'several':
       return met.fitting[0] ?? unreachable('Several instantiations are some.');
     default:
       return unreachable(
-        `${typeText(found)} went into an any(${traitBoundText(constraint)}) without meeting it.`,
+        `${typeText(found)} went into an any(${traitBoundText(traitBound)}) without meeting it.`,
       );
   }
 }
 
-/** The instantiations `found` meets that fit `constraint`, the constraint itself alone when met. */
+/** The instantiations `found` meets that fit `traitBound`, the constraint itself alone when met. */
 function fittingInstantiations(
   checker: CheckerContext,
   found: Type,
-  constraint: TraitBound,
+  traitBound: TraitBound,
 ): readonly TraitBound[] {
   const site = searchSite(checker);
-  if (meetsTraitAt(site, found, constraint)) {
-    return [constraint];
+  if (meetsTraitAt(site, found, traitBound)) {
+    return [traitBound];
   }
-  const variances = checker.fitting.varianceOf(constraint.trait);
+  const variances = checker.fitting.varianceOf(traitBound.trait);
   if (variances.every((each) => each === 'invariant')) {
     return [];
   }
-  const sought = { trait: constraint.trait, arguments: constraint.arguments, variances, free: [] };
-  return proposedFor(checker, found, sought).flatMap(({ constraint: each }) =>
-    traitBoundFits(each, constraint, checker.fitting) && meetsTraitAt(site, found, each)
+  const sought = { trait: traitBound.trait, arguments: traitBound.arguments, variances, free: [] };
+  return proposedFor(checker, found, sought).flatMap(({ traitBound: each }) =>
+    traitBoundFits(each, traitBound, checker.fitting) && meetsTraitAt(site, found, each)
       ? [each]
       : [],
   );
@@ -158,9 +158,9 @@ export function proposedInstantiations(
   const own = nominalType(found.entity, typeParametersOf(typeParameters).map(parameterType));
   const given = substitutionFor(typeParameters, found.arguments);
   const rules = checker.typeRules;
-  return kept(own).map(({ self, constraint }) => ({
+  return kept(own).map(({ self, traitBound }) => ({
     self: substitute(self, given, rules),
-    constraint: substituteTraitBound(constraint, given, rules),
+    traitBound: substituteTraitBound(traitBound, given, rules),
   }));
 }
 
@@ -189,7 +189,7 @@ export function instantiationsOf(
     return proposed;
   }
   const site = searchSite(checker);
-  return proposed.filter(({ constraint }) => meetsTraitAt(site, found, constraint));
+  return proposed.filter(({ traitBound }) => meetsTraitAt(site, found, traitBound));
 }
 
 /**
@@ -204,11 +204,11 @@ function proposedFor(
   const proposed = [
     ...knownTraitsOf(checker, found)
       .filter((each) => each.trait === sought.trait)
-      .map((constraint) => ({ self: found, constraint })),
+      .map((traitBound) => ({ self: found, traitBound })),
     ...instantiationsMet(checker, found, sought),
   ];
   const same = (first: ProposedInstantiation, second: ProposedInstantiation) =>
-    sameNormalForm(first.self, second.self) && sameTraitBound(first.constraint, second.constraint);
+    sameNormalForm(first.self, second.self) && sameTraitBound(first.traitBound, second.traitBound);
   return distinctItems(proposed, same);
 }
 
@@ -308,7 +308,7 @@ function proposalOf(
   }
   const receiver = new Map(free.flatMap((key) => receiverEntry(binding, key)));
   const meeting = receiver.size === 0 ? found : substitute(found, receiver, checker.typeRules);
-  return [{ self: meeting, constraint: { trait, arguments: instantiated } }];
+  return [{ self: meeting, traitBound: { trait, arguments: instantiated } }];
 }
 
 /** What `binding` found the type's own parameter `key` to be, as an entry; none if nothing. */

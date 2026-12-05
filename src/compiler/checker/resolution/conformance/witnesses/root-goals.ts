@@ -44,8 +44,8 @@ export function programRootGoals(checker: CheckerContext, search: RootSearch): R
     traitGoalKey(typeKeys, goal, spelledSorted),
   );
   const asking = (site: UseSite): Asking =>
-    askingWith(site, startSearch(), (type, constraint) =>
-      traits.found(silent(site), { type, constraint, onValues: false }),
+    askingWith(site, startSearch(), (type, traitBound) =>
+      traits.found(silent(site), { type, traitBound, onValues: false }),
     );
   return {
     witnesses: (site, goal) => traits.found(site, goal),
@@ -58,7 +58,7 @@ export function programRootGoals(checker: CheckerContext, search: RootSearch): R
 export interface ArgumentGoals {
   /** Where the goals are asked, which an unmet member union reports at. */
   readonly site: UseSite;
-  readonly witnesses: (type: Type, constraint: TraitBound) => readonly Witness[] | Failure;
+  readonly witnesses: (type: Type, traitBound: TraitBound) => readonly Witness[] | Failure;
   /** How the goals' search judges a condition, reporting nothing (`meets`). */
   readonly asking: Asking;
   /** What a condition judged endless fails as, reported where its search is the root. */
@@ -70,8 +70,8 @@ export function rootGoalsAt(site: UseSite): ArgumentGoals {
   const { rootGoals } = site.checker;
   return {
     site,
-    witnesses: (type, constraint) =>
-      rootGoals.witnesses(site, { type, constraint, onValues: false }),
+    witnesses: (type, traitBound) =>
+      rootGoals.witnesses(site, { type, traitBound, onValues: false }),
     asking: rootGoals.asking(site),
     endless: ({ type, bound }) => endlessAt(site, startSearch(), type, bound),
   };
@@ -143,31 +143,31 @@ class KeptGoals {
   }
 }
 
-/** Whether `type` meets `constraint` at the use site, reporting there when it doesn't. */
-export function meetsTraitAt(site: UseSite, type: Type, constraint: TraitBound): boolean {
-  return witnessesFor(site, type, constraint) !== undefined;
+/** Whether `type` meets `traitBound` at the use site, reporting there when it doesn't. */
+export function meetsTraitAt(site: UseSite, type: Type, traitBound: TraitBound): boolean {
+  return witnessesFor(site, type, traitBound) !== undefined;
 }
 
-/** The witness of every function `constraint` requires of `type` at `site`, or undefined. */
+/** The witness of every function `traitBound` requires of `type` at `site`, or undefined. */
 export function witnessesFor(
   site: UseSite,
   type: Type,
-  constraint: TraitBound,
+  traitBound: TraitBound,
 ): readonly Witness[] | undefined {
-  return witnessesOf(site, { type, constraint, onValues: false });
+  return witnessesOf(site, { type, traitBound, onValues: false });
 }
 
 /**
- * The witnesses a call through `constraint`'s trait on a value of `type`, a union, runs (§8.2): its
+ * The witnesses a call through `traitBound`'s trait on a value of `type`, a union, runs (§8.2): its
  * required functions, through its members or declared for it whole, with no associated type of the
  * union itself. Undefined after reporting at `site` why it can't be called so.
  */
 export function callWitnessesFor(
   site: UseSite,
   type: Type,
-  constraint: TraitBound,
+  traitBound: TraitBound,
 ): readonly Witness[] | undefined {
-  return witnessesOf(site, { type, constraint, onValues: true });
+  return witnessesOf(site, { type, traitBound, onValues: true });
 }
 
 function witnessesOf(site: UseSite, goal: TraitGoal): readonly Witness[] | undefined {

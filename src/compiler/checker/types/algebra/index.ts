@@ -164,7 +164,7 @@ export function meetOfAll(parts: readonly Type[], rules: AlgebraRules): Type {
  */
 function reducedMeet(first: Type, second: Type, rules: AlgebraRules): Type | undefined {
   if (first.kind === 'any' && second.kind === 'any') {
-    return anyOf([...first.constraints, ...second.constraints], rules);
+    return anyOf([...first.traitBounds, ...second.traitBounds], rules);
   }
   if (first.kind !== second.kind || componentOf(first) !== componentOf(second)) {
     return undefined;
@@ -231,24 +231,24 @@ function metAt(
 }
 
 /**
- * `any(…)` of `constraints` (§8.3): a set of them, each once, a constraint the others imply dropped
+ * `any(…)` of `traitBounds` (§8.3): a set of them, each once, a constraint the others imply dropped
  * (`traitImplies`), so `any(X & Y)` and `any(Y & X)` are one type; kept in the order written, which
  * of two implying each other stays decided in the listing order (keys.ts).
  */
 export function anyOf(
-  constraints: readonly TraitBound[],
+  traitBounds: readonly TraitBound[],
   rules: Pick<TypeRules, 'traitImplies'>,
 ): AnyType {
-  const written = distinctItems(constraints, sameTraitBound);
+  const written = distinctItems(traitBounds, sameTraitBound);
   const listed = [...written].sort((one, other) => byKey(anyOfTrait(one), anyOfTrait(other)));
   const kept = new Set(listed);
-  for (const constraint of listed) {
-    const others = [...kept].filter((each) => each !== constraint);
-    if (others.length > 0 && mustHold(rules.traitImplies(others, constraint), 'fails')) {
-      kept.delete(constraint);
+  for (const traitBound of listed) {
+    const others = [...kept].filter((each) => each !== traitBound);
+    if (others.length > 0 && mustHold(rules.traitImplies(others, traitBound), 'fails')) {
+      kept.delete(traitBound);
     }
   }
-  return { kind: 'any', constraints: written.filter((constraint) => kept.has(constraint)) };
+  return { kind: 'any', traitBounds: written.filter((traitBound) => kept.has(traitBound)) };
 }
 
 /**

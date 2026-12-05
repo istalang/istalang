@@ -33,7 +33,7 @@ import { memberHolding } from '../../../types/identity/identity.ts';
 import { isMarkVariable, isSimpleMark } from '../../../types/marks/marks.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
-import { traitBoundSubstitution } from '../../../types/traits/constraints/index.ts';
+import { traitBoundSubstitution } from '../../../types/traits/trait-bounds/index.ts';
 import { getterResultFor, requiredFunctionsOf } from '../../../types/traits/trait-record.ts';
 import { mustHold } from '../../../types/type/answers.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
@@ -59,17 +59,17 @@ import { type ArgumentGoals, rootGoalsAt } from './root-goals.ts';
 import { selfDefaultOf } from './self-defaults.ts';
 
 /**
- * Whether a function declared for `type` meets one that `constraint` requires, whether or not its
+ * Whether a function declared for `type` meets one that `traitBound` requires, whether or not its
  * own constraints are met: a declared witness, which nothing derived may stand beside.
  */
 export function declaresWitness(
   checker: CheckerContext,
   type: Type,
-  constraint: TraitBound,
+  traitBound: TraitBound,
 ): boolean {
-  const substitution = traitBoundSubstitution(constraint, type);
+  const substitution = traitBoundSubstitution(traitBound, type);
   const goals = rootGoalsAt(searchSite(checker));
-  return requiredFunctionsOf(checker, constraint.trait).some((declaration) => {
+  return requiredFunctionsOf(checker, traitBound.trait).some((declaration) => {
     const required = requiredSignatureOf(checker, declaration, substitution);
     return chooseWitness(checker, type, required, goals).kind !== 'none';
   });
@@ -202,14 +202,14 @@ export function fieldGetterSignature(self: Type, fieldType: () => Type): Require
 export function chooseFieldGetter(
   checker: CheckerContext,
   type: Type,
-  { constraint, getter }: RequiredField,
+  { traitBound, getter }: RequiredField,
   goals: ArgumentGoals,
 ): { readonly choice: Choice; readonly signature: RequiredSignature } {
   const signature = fieldGetterSignature(type, () =>
-    getterResultFor(checker, constraint, getter, type),
+    getterResultFor(checker, traitBound, getter, type),
   );
   const candidates = fieldGetterCandidates(checker, type, {
-    trait: constraint.trait,
+    trait: traitBound.trait,
     name: getter.name,
   });
   const choice = chooseWitnessAmong(checker, candidates, { type, signature }, goals);

@@ -185,11 +185,11 @@ describe('an any type', () => {
     if (show.kind !== 'any' || stringable.kind !== 'any') {
       throw new Error('The universe writes any types.');
     }
-    const both = [...show.constraints, ...stringable.constraints];
+    const both = [...show.traitBounds, ...stringable.traitBounds];
     const reversed = anyOf([...both].reverse(), rules);
     expect(sameNormalForm(anyOf(both, rules), reversed)).toBe(true);
     expect(typeText(reversed)).toBe('any(Stringable & Show)');
-    expect(anyOf([...both, ...both], rules).constraints).toHaveLength(2);
+    expect(anyOf([...both, ...both], rules).traitBounds).toHaveLength(2);
   });
 });
 

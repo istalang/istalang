@@ -40,7 +40,7 @@ import { endlessAt, endlessIn, type Search, type WitnessOutcome } from './witnes
 export interface Meeting {
   readonly site: UseSite;
   readonly type: Type;
-  readonly constraint: TraitBound;
+  readonly traitBound: TraitBound;
   readonly onValues?: boolean;
 }
 
@@ -54,7 +54,7 @@ export interface RequiredFunction {
 export function requiredOf(meeting: Meeting, declaration: FunctionDeclaration) {
   return {
     declaration,
-    member: requiredFunctionsOf(meeting.site.checker, meeting.constraint.trait).indexOf(
+    member: requiredFunctionsOf(meeting.site.checker, meeting.traitBound.trait).indexOf(
       declaration,
     ),
   };
@@ -65,14 +65,14 @@ export function requiredOf(meeting: Meeting, declaration: FunctionDeclaration) {
  * search that reached its depth bound, that `search` is endless.
  */
 export function lacks(meeting: Meeting, search: Search, missing: Shortfall): Failure {
-  const { site, type, constraint } = meeting;
+  const { site, type, traitBound } = meeting;
   if (endlessIn(missing) !== undefined) {
-    return endlessAt(site, search, type, constraint);
+    return endlessAt(site, search, type, traitBound);
   }
-  const trait = traitNameOf(constraint.trait);
+  const trait = traitNameOf(traitBound.trait);
   // A converted trait has no declaration for hints to concern.
-  const origin = traitOriginOf(constraint.trait);
-  const subject = origin === undefined ? undefined : subjectOf(origin, constraint.arguments, type);
+  const origin = traitOriginOf(traitBound.trait);
+  const subject = origin === undefined ? undefined : subjectOf(origin, traitBound.arguments, type);
   const needs = shortfallText(missing, shortfallWording(site.checker, type), type);
   site.report((at) =>
     concerning(checkerDiagnostics.notConforming(at, typeText(type), trait, needs), { subject }),
@@ -94,7 +94,7 @@ export function requirementWitnesses(
   meeting: Meeting,
   meet: RequirementMeetings,
 ): readonly Witness[] | Failure {
-  const record = meeting.site.checker.traitRecordOf(meeting.constraint.trait);
+  const record = meeting.site.checker.traitRecordOf(meeting.traitBound.trait);
   const witnesses: Witness[] = [];
   for (const requirement of witnessedRequirements(record)) {
     const witness =
@@ -120,22 +120,22 @@ export function getterRequirementWitness(
   getter: GetterRequirement,
   getterOf: (required: RequiredField) => WitnessOutcome,
 ): Witness | Failure {
-  const { site, type, constraint } = meeting;
+  const { site, type, traitBound } = meeting;
   const { checker } = site;
   const { name } = getter;
   if (isPrimitive(type, 'Never')) {
     return { kind: 'field', field: name };
   }
-  const result = getterResultFor(checker, constraint, getter, type);
+  const result = getterResultFor(checker, traitBound, getter, type);
   const lacking = () => lacks(meeting, search, { kind: 'noGetter', name, type: result });
-  const held = fieldOf(checker, type, name, constraint);
+  const held = fieldOf(checker, type, name, traitBound);
   if (held !== undefined) {
     return resultFitBetween(checker, held.member.type, result) === undefined
       ? lacking()
       : { kind: 'field', field: name };
   }
   return callWitness(
-    metBy(meeting, search, getterOf({ constraint, getter }), { name, unmet: lacking }),
+    metBy(meeting, search, getterOf({ traitBound, getter }), { name, unmet: lacking }),
   );
 }
 
@@ -154,14 +154,14 @@ export function metBy(
   witness: WitnessOutcome,
   { name, unmet }: { readonly name: string; readonly unmet: () => ResolvedCall | Failure },
 ): ResolvedCall | Failure {
-  const { site, type, constraint } = meeting;
+  const { site, type, traitBound } = meeting;
   switch (witness.kind) {
     case 'call':
       return witness.call;
     case 'none':
       return unmet();
     case 'ambiguous':
-      return lacks(meeting, search, { kind: 'manyFunctions', name, bound: constraint });
+      return lacks(meeting, search, { kind: 'manyFunctions', name, bound: traitBound });
     case 'wrongResult':
       return lacks(meeting, search, {
         kind: 'wrongResult',
@@ -170,7 +170,7 @@ export function metBy(
         given: witness.given,
       });
     case 'endless':
-      return endlessAt(site, search, type, constraint);
+      return endlessAt(site, search, type, traitBound);
     case 'failed':
       return 'failed';
     default: {

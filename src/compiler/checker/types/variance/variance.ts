@@ -275,7 +275,7 @@ function reach(solving: Solving, declaration: DerivedDeclaration, reading: Varia
  */
 function derivedHeld(type: Type): readonly DerivedDeclaration[] {
   if (type.kind === 'any') {
-    return type.constraints.flatMap(({ trait, arguments: given }) =>
+    return type.traitBounds.flatMap(({ trait, arguments: given }) =>
       given.length > 0 ? [trait] : [],
     );
   }

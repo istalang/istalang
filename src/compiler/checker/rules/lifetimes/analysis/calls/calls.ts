@@ -344,7 +344,7 @@ export function requiredEscaping(
   { requirement }: RequirementCall,
   site: NodeOf<string>,
 ): void {
-  if (requirement.kind !== 'constraint') {
+  if (requirement.kind !== 'traitBound') {
     putIntoAny(at, { to: requirement.through, member: requirement.on }, site);
   }
 }

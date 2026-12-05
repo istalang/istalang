@@ -116,8 +116,8 @@ function reportUnmet(site: UseSite, found: Type, target: AnyType): boolean {
   if (found.kind === 'union') {
     return found.members.some((member) => reportUnmet(site, member, target));
   }
-  return target.constraints.some((constraint) => {
-    const own = traitBoundOn(constraint, found, site.checker.typeRules);
+  return target.traitBounds.some((traitBound) => {
+    const own = traitBoundOn(traitBound, found, site.checker.typeRules);
     const met = site.checker.fitting.metInstantiation(found, own);
     switch (met.kind) {
       case 'met':

@@ -72,7 +72,7 @@ import { sameNormalForm } from '../../types/identity/identity.ts';
 import { unaliased } from '../../types/parts/spellings.ts';
 import { isConfined } from '../../types/properties/handles.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { wellKnownTraitBound } from '../../types/traits/constraints/index.ts';
+import { wellKnownTraitBound } from '../../types/traits/trait-bounds/index.ts';
 import { budgetReadingOf, mustHold } from '../../types/type/answers.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
 import type { JsonFormless, TraitLack } from '../../types/type/conditions/shortfalls.ts';
@@ -149,8 +149,8 @@ export class JsonForms implements JsonCodecs {
     if (form.kind === 'none') {
       return { kind: 'lacking', missing: form.reason };
     }
-    const constraint = wellKnownTraitBound(this.#seams.checker, jsonTraits[direction]);
-    const missing = search.enter(type, constraint, () => partMissing(form, constraint, search));
+    const traitBound = wellKnownTraitBound(this.#seams.checker, jsonTraits[direction]);
+    const missing = search.enter(type, traitBound, () => partMissing(form, traitBound, search));
     if (missing !== undefined) {
       return { kind: 'lacking', missing };
     }
@@ -186,8 +186,8 @@ export class JsonForms implements JsonCodecs {
     if (direction === 'write') {
       return this.#jsonCallAt(site, writeThrough, [type]);
     }
-    const constraint = wellKnownTraitBound(checker, jsonTraits[direction]);
-    return witnessCallAt(witnessesFor(site, type, constraint), 0);
+    const traitBound = wellKnownTraitBound(checker, jsonTraits[direction]);
+    return witnessCallAt(witnessesFor(site, type, traitBound), 0);
   }
 
   callOf(name: CodecHelper, typeArguments: readonly Type[]): FunctionCall {

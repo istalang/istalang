@@ -43,7 +43,7 @@ function membersOf(side: Side): readonly Side[] {
     return !(type.kind === 'primitive' && type.name === 'Never');
   });
   const views = flat.map(viewOf);
-  if (views.some((type) => type.kind === 'any' && type.constraints[0]?.trait === shows)) {
+  if (views.some((type) => type.kind === 'any' && type.traitBounds[0]?.trait === shows)) {
     return flat.filter((_, index) => {
       const type = views[index];
       return type?.kind !== 'primitive' && type?.kind !== 'literal';
@@ -133,10 +133,10 @@ function sameNode(first: Side, second: Side, inner: ReadonlySet<string>): boolea
   }
   if (x.kind === 'any' && y.kind === 'any') {
     return (
-      x.constraints.length === y.constraints.length &&
-      x.constraints.every((constraint) => {
-        const other = y.constraints.find((each) => each.trait === constraint.trait);
-        return other !== undefined && parts(constraint.arguments, other.arguments);
+      x.traitBounds.length === y.traitBounds.length &&
+      x.traitBounds.every((traitBound) => {
+        const other = y.traitBounds.find((each) => each.trait === traitBound.trait);
+        return other !== undefined && parts(traitBound.arguments, other.arguments);
       })
     );
   }

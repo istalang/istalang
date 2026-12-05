@@ -169,7 +169,7 @@ export function anyConversionEntry(
   to: AnyType,
 ): FunctionDefinition {
   const { checker, tables } = lowering;
-  const [first] = to.constraints;
+  const [first] = to.traitBounds;
   if (first === undefined) {
     unreachable('An any type takes at least one trait.');
   }

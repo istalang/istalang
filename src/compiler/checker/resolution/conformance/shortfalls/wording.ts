@@ -15,7 +15,7 @@ import {
   storedArguments,
 } from '../../../types/text/condition-text.ts';
 import { traitBoundText, typeText } from '../../../types/text/type-text.ts';
-import { conditionSpelling } from '../../../types/traits/constraints/spelling.ts';
+import { conditionSpelling } from '../../../types/traits/trait-bounds/spelling.ts';
 import type { Condition } from '../../../types/type/conditions/conditions.ts';
 import type {
   FunctionUnsafety,

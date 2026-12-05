@@ -12,7 +12,7 @@ import type { TraitBound, Type } from '../type/index.ts';
  * fit, none closer than the others.
  */
 export type MetInstantiation =
-  | { readonly kind: 'met'; readonly constraint: TraitBound }
+  | { readonly kind: 'met'; readonly traitBound: TraitBound }
   | { readonly kind: 'none' }
   | { readonly kind: 'several'; readonly fitting: readonly TraitBound[] };
 
@@ -23,5 +23,5 @@ export type MetInstantiation =
  */
 export interface ProposedInstantiation {
   readonly self: Type;
-  readonly constraint: TraitBound;
+  readonly traitBound: TraitBound;
 }

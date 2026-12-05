@@ -54,7 +54,7 @@ export function witnessesOf(
   call: RequirementCall,
 ): readonly FunctionCall[] | undefined {
   const { requirement } = call;
-  if (requirement.kind === 'constraint') {
+  if (requirement.kind === 'traitBound') {
     return undefined;
   }
   const members = requirement.kind === 'members' ? membersOf(requirement.on) : [requirement.on];
@@ -96,8 +96,8 @@ export function witnessesPutIn(
   if (member.kind === 'any') {
     return [];
   }
-  const calls = to.constraints.flatMap((constraint) =>
-    witnessCalls(rules.traitObjects.memberWitnesses(anyOfTrait(constraint), member) ?? []),
+  const calls = to.traitBounds.flatMap((traitBound) =>
+    witnessCalls(rules.traitObjects.memberWitnesses(anyOfTrait(traitBound), member) ?? []),
   );
   const named =
     calls.every((call) => call.kind === 'function') && (calls.length > 0 || isKnown(member));

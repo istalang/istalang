@@ -77,10 +77,10 @@ export function fieldOf(
   }
   const requiring = knownTraitsOf(checker, type).flatMap((each) => {
     const getter = getterNamed(checker.traitRecordOf(each.trait), name);
-    return getter === undefined ? [] : [{ constraint: each, getter }];
+    return getter === undefined ? [] : [{ traitBound: each, getter }];
   });
   const own = requiring.find(
-    (each) => through !== undefined && sameTraitBound(each.constraint, through),
+    (each) => through !== undefined && sameTraitBound(each.traitBound, through),
   );
   const [first] = requiring;
   const read = own ?? first;
@@ -89,14 +89,14 @@ export function fieldOf(
   }
   // A value meeting each constraint holds a value of each one's field type (Rule 6).
   const types = (own === undefined ? requiring : [own]).map((each) =>
-    getterResultFor(checker, each.constraint, each.getter, type),
+    getterResultFor(checker, each.traitBound, each.getter, type),
   );
-  const { constraint, getter } = read;
-  const module = traitModuleOf(checker, constraint.trait);
+  const { traitBound, getter } = read;
+  const module = traitModuleOf(checker, traitBound.trait);
   // A converted trait's getter is written by no declaration: its bound says where its field was.
   const source =
     getter.declaration === undefined || module === undefined
-      ? constraint.declared
+      ? traitBound.declared
       : { node: getter.declaration, module };
   return {
     member: {
@@ -106,7 +106,7 @@ export function fieldOf(
         ? {}
         : { declared: { kind: 'structural', ...source, type: getter.result } }),
     },
-    read: { kind: 'required', on: type, required: { constraint, getter } },
+    read: { kind: 'required', on: type, required: { traitBound, getter } },
   };
 }
 

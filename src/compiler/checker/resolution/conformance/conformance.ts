@@ -66,7 +66,7 @@ import type { Settling } from '../../types/inference/settling/settle.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { substitute, traitAsAny } from '../../types/parts/substitution.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';
-import { type Requirement, traitBoundSubstitution } from '../../types/traits/constraints/index.ts';
+import { type Requirement, traitBoundSubstitution } from '../../types/traits/trait-bounds/index.ts';
 import { outerLayoutOf } from '../../types/type/computed-types.ts';
 import type { TraitBound, Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive } from '../../types/type/primitives.ts';
@@ -156,8 +156,8 @@ function instantiateAt(
 function searchGoalsAt(site: UseSite, search: Search): ArgumentGoals {
   return {
     site,
-    witnesses: (type, constraint) =>
-      goalSearch(search, search, 'witnessesReported')({ site, type, constraint }),
+    witnesses: (type, traitBound) =>
+      goalSearch(search, search, 'witnessesReported')({ site, type, traitBound }),
     asking: silentAsking(site, search),
     endless: ({ type, bound }) => endlessAt(site, search, type, bound),
   };
@@ -225,7 +225,7 @@ export const rootSearch: RootSearch = (site, goal) => {
 };
 
 /**
- * The witness of every function `constraint` requires of `type`, then of every getter (a field it
+ * The witness of every function `traitBound` requires of `type`, then of every getter (a field it
  * has, or the getter meeting it), in the trait's order; a function none is declared for is met by
  * the one a derived trait derives, else reported missing. `Never` meets it by never-traits.ts's
  * rule alone. A trait no derivation writes is met as the type the value is laid out as meets it
@@ -233,7 +233,7 @@ export const rootSearch: RootSearch = (site, goal) => {
  * Rule 6). A derived one, a codec checking its values, is derived for it.
  */
 function conform(meeting: Meeting, search: Search): readonly Witness[] | Failure {
-  const { site, type, constraint } = meeting;
+  const { site, type, traitBound } = meeting;
   if (type.kind === 'error') {
     return 'failed';
   }
@@ -241,21 +241,21 @@ function conform(meeting: Meeting, search: Search): readonly Witness[] | Failure
   if (meetingAny !== undefined) {
     return throughRequirements(
       meeting,
-      traitBoundRequirements(site.checker, meetingAny, constraint),
+      traitBoundRequirements(site.checker, meetingAny, traitBound),
       search,
     );
   }
   const { checker } = site;
   const never = isPrimitive(type, 'Never');
-  const derivation = never ? undefined : derivationOf(checker, constraint.trait);
+  const derivation = never ? undefined : derivationOf(checker, traitBound.trait);
   if (derivation === undefined && outerLayoutOf(type) !== type) {
     return conform({ ...meeting, type: outerLayoutOf(type) }, search);
   }
   const missing =
-    derivation?.lacking(site, type, constraint) ??
+    derivation?.lacking(site, type, traitBound) ??
     (meeting.onValues === true
       ? undefined
-      : associatedShortfall(checker, type, constraint, silentAsking(site, search)));
+      : associatedShortfall(checker, type, traitBound, silentAsking(site, search)));
   if (missing !== undefined) {
     return lacks(meeting, search, missing);
   }
@@ -280,7 +280,7 @@ export function silentAsking(site: UseSite, search: Search = startSearch()): Ask
 function candidateBoundGoals(site: UseSite, search: Search): ArgumentGoals {
   const quiet = silent(site);
   const find = goalSearch(search, deeper(search), 'witnessesUnlessRunning');
-  const witnesses = (type: Type, constraint: TraitBound) => find({ site: quiet, type, constraint });
+  const witnesses = (type: Type, traitBound: TraitBound) => find({ site: quiet, type, traitBound });
   return {
     site: quiet,
     witnesses,
@@ -293,7 +293,7 @@ function candidateBoundGoals(site: UseSite, search: Search): ArgumentGoals {
 function askingWithin(site: UseSite, search: Search, within: Search): Asking {
   const quiet = silent(site);
   const find = goalSearch(search, within, 'witnesses');
-  return askingWith(quiet, search, (type, constraint) => find({ site: quiet, type, constraint }));
+  return askingWith(quiet, search, (type, traitBound) => find({ site: quiet, type, traitBound }));
 }
 
 /**
@@ -305,13 +305,13 @@ function undeclaredWitness(
   derivation: Derivation | undefined,
   search: Search,
 ): (declaration: FunctionDeclaration) => ResolvedCall | Failure {
-  const { site, type, constraint } = meeting;
+  const { site, type, traitBound } = meeting;
   return (declaration) => {
     if (isPrimitive(type, 'Never')) {
       return lacks(meeting, search, { kind: 'neverRunsIt', name: declaration.name.text });
     }
     if (type.kind === 'union' && derivation?.derive === undefined) {
-      const through = traitAsAny(constraint, type);
+      const through = traitAsAny(traitBound, type);
       return throughMembers(meeting, { union: type, through, declaration }, search);
     }
     // A derived codec's parts are judged within the search at its own depth: each is smaller than
@@ -322,13 +322,13 @@ function undeclaredWitness(
       // `T = Int`), so the witness is chosen then.
       const required = requiredOf(meeting, declaration);
       return awaitsInstantiation(type)
-        ? calledThrough(meeting, computedRequirement(constraint, type, required), search)
+        ? calledThrough(meeting, computedRequirement(traitBound, type, required), search)
         : derived.call;
     }
     return lacks(
       meeting,
       search,
-      derived?.missing ?? { kind: 'noFunction', name: declaration.name.text, bound: constraint },
+      derived?.missing ?? { kind: 'noFunction', name: declaration.name.text, bound: traitBound },
     );
   };
 }
@@ -341,9 +341,9 @@ function throughMembers(
   members: MembersMeeting,
   search: Search,
 ): ResolvedCall | Failure {
-  const { site, constraint } = meeting;
+  const { site, traitBound } = meeting;
   const memberMeets = silentAsking(site, search);
-  const shortfall = memberMeets.enter(members.union, constraint, () =>
+  const shortfall = memberMeets.enter(members.union, traitBound, () =>
     membersShortfall(site.checker, members, memberMeets.trait),
   );
   if (shortfall !== undefined) {
@@ -373,10 +373,10 @@ function calledThrough(
   requirement: Requirement,
   search: Search,
 ): ResolvedCall | Failure {
-  const { site, type, constraint } = meeting;
+  const { site, type, traitBound } = meeting;
   const { checker } = site;
   const { declaration } = requirement;
-  const substitution = traitBoundSubstitution(constraint, type);
+  const substitution = traitBoundSubstitution(traitBound, type);
   const wanted = { type, signature: requiredSignatureOf(checker, declaration, substitution) };
   const goals = candidateBoundGoals(site, search);
   const choice = chooseWitnessAmong(checker, [requirementCandidate(requirement)], wanted, goals);
@@ -385,7 +385,7 @@ function calledThrough(
     case 'call':
       return witness.call;
     case 'endless':
-      return endlessAt(site, search, type, constraint);
+      return endlessAt(site, search, type, traitBound);
     default:
       return 'failed';
   }
@@ -398,8 +398,8 @@ function functionWitness(
   declaration: FunctionDeclaration,
   unmet: (declaration: FunctionDeclaration) => ResolvedCall | Failure,
 ): Witness | Failure {
-  const { site, type, constraint } = meeting;
-  const required = { declaration, substitution: traitBoundSubstitution(constraint, type) };
+  const { site, type, traitBound } = meeting;
+  const required = { declaration, substitution: traitBoundSubstitution(traitBound, type) };
   const searched = () =>
     metBy(meeting, search, witnessOf(site, type, required, search), {
       name: declaration.name.text,

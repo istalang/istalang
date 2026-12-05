@@ -294,7 +294,7 @@ function boundThroughMet(matching: Matching, written: TraitBound, subject: Type)
   const sought = traitBoundOn(bound, subject, rules);
   const relating = checker.fitting
     .proposedInstantiations(subject, bound.trait)
-    .map(({ constraint }) => constraint)
+    .map(({ traitBound }) => traitBound)
     .filter(
       (met) =>
         probed(matching, () => relatesTraitBound(matching, sought, met, rules)).kind === 'yes',

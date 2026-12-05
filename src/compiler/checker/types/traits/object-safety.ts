@@ -12,7 +12,7 @@
  * A constraint is judged as written after `any`, its trait's own `Self` standing for each value's
  * type, so the trait's parameters count as `Self` where its arguments make them so (`C = Self`).
  * Its fields and functions are read through the constraint as conformance reads them
- * (constraints/index.ts).
+ * (trait-bounds/index.ts).
  */
 
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
@@ -23,23 +23,23 @@ import { openKeysIn } from '../parts/type-parts.ts';
 import type { FunctionUnsafety, Unsafety } from '../type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../type/index.ts';
 import { parameterType } from '../type/index.ts';
-import { traitBoundSubstitution } from './constraints/index.ts';
+import { traitBoundSubstitution } from './trait-bounds/index.ts';
 import { getterResultFor, requiredFunctionsOf, requirementsOf } from './trait-record.ts';
 
 /**
- * Why `constraint`, written with its trait's own `Self` (as after `any`), can't be met through
+ * Why `traitBound`, written with its trait's own `Self` (as after `any`), can't be met through
  * values whose type is known only when they run; undefined when it is object safe.
  */
 export function objectUnsafety(
   checker: CheckerContext,
-  constraint: TraitBound,
+  traitBound: TraitBound,
 ): Unsafety | undefined {
-  const { trait } = constraint;
+  const { trait } = traitBound;
   const self = parameterType(trait);
   const mentionsSelf = (type: Type) => openKeysIn(type).includes(trait);
-  const substitution = traitBoundSubstitution(constraint, self);
+  const substitution = traitBoundSubstitution(traitBound, self);
   for (const getter of requirementsOf(checker.traitRecordOf(trait), 'getter')) {
-    if (mentionsSelf(getterResultFor(checker, constraint, getter, self))) {
+    if (mentionsSelf(getterResultFor(checker, traitBound, getter, self))) {
       return { kind: 'selfField', field: getter.name };
     }
   }

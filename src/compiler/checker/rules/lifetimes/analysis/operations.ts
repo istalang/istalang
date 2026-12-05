@@ -265,7 +265,7 @@ function requiredRead(
 ): void {
   unknownCall(at, into, nodesGiven(at, [{ kind: 'value', value: from }]));
   if (at.analysis.recording && isComputed(on)) {
-    putIntoAny(at, { to: traitAsAny(required.constraint, on), member: on }, site);
+    putIntoAny(at, { to: traitAsAny(required.traitBound, on), member: on }, site);
   }
 }
 

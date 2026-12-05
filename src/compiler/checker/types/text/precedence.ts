@@ -14,7 +14,7 @@ export type OperandSide = 'meet' | 'of' | 'minus';
 /** Whether `type` reads as a meet: a meet, or an `any` type naming a trait twice. */
 export function printsAsMeet(type: Type): boolean {
   return type.kind === 'any'
-    ? new Set(type.constraints.map(({ trait }) => trait)).size < type.constraints.length
+    ? new Set(type.traitBounds.map(({ trait }) => trait)).size < type.traitBounds.length
     : type.kind === 'meet';
 }
 

@@ -22,9 +22,9 @@ import { literalType } from '../type/literals.ts';
 import { intType, noneType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';
 import { knownTraitsOf } from './conditions/known.ts';
-import { wellKnownTraitBound } from './constraints/index.ts';
 import { isDisposable } from './derived/disposable.ts';
 import { isSendable } from './derived/sendability.ts';
+import { wellKnownTraitBound } from './trait-bounds/index.ts';
 
 const program = stdProgramOf({
   'main.ista': [

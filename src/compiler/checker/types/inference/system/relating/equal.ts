@@ -253,9 +253,9 @@ function equalTraitBounds(
   given: AnyType,
   all: (pairs: readonly TypePair[] | undefined) => Answer,
 ): Answer {
-  return given.constraints.length === declared.constraints.length
-    ? everyAnswer(declared.constraints, (constraint) =>
-        someAnswer(given.constraints, (other) => all(pairedTraitBound(constraint, other))),
+  return given.traitBounds.length === declared.traitBounds.length
+    ? everyAnswer(declared.traitBounds, (traitBound) =>
+        someAnswer(given.traitBounds, (other) => all(pairedTraitBound(traitBound, other))),
       )
     : noAnswer;
 }
