@@ -18,7 +18,7 @@ no module homes, and several straddling units owned by nobody. Parallel implemen
 ```
 
 This is a second witness, not an instruction. Validate each finding against the code and decide.
-P22 = `docs/proposals/22-type-conditions.md`; paths without a root are under
+P22 = `docs/proposals/done/22-type-conditions.md`; paths without a root are under
 `src/compiler/checker/`. The research reports were spot-checked against the code (the four checks,
 the records, the syntax nodes, `Answer`, `Search`, `Witnesses`, `knownConstraints`, emptiness
 `#boundOf`, `mayBecomeUnion`, `matchCase`); they hold, except that `admits.ts` is at

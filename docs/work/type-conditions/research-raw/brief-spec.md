@@ -1,6 +1,6 @@
 # Brief: spec inventory of type conditions
 
-Why: proposal 22 (docs/proposals/22-type-conditions.md, not written yet) designs one consistent set of
+Why: proposal 22 (docs/proposals/done/22-type-conditions.md, not written yet) designs one consistent set of
 type conditions for Istalang, starting from a new subtype bound `T extends U` ("any type fitting U").
 The design must be available the same way everywhere a type condition appears and must be sound. The
 author needs every place the spec states, tests or binds a type condition, with its exceptions.

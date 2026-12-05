@@ -16,7 +16,7 @@ Question: a struct value fits a struct type today only with exactly its fields. 
 - **S→S**: shape into a shape (`{ x, y, z }` where `{ x, y }` is expected).
 - **D→D**: declared struct into another declared struct (`Pixel3` where `Pixel` is expected).
 
-Sources: `docs/spec/` and `src/` on the type-conditions worktree, plus `docs/proposals/22-type-conditions.md`. The report gives evidence and trade-offs, not a decision.
+Sources: `docs/spec/` and `src/` on the type-conditions worktree, plus `docs/proposals/done/22-type-conditions.md`. The report gives evidence and trade-offs, not a decision.
 
 ## 0. What exists today (the baseline)
 

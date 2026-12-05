@@ -10,7 +10,7 @@ tags: [type-conditions, plan, proposal-22]
 
 # Plan: type conditions (proposal 22)
 
-Spec: `docs/proposals/22-type-conditions.md` (approved, amended by decision 32). The model, homes and
+Spec: `docs/proposals/done/22-type-conditions.md` (approved, amended by decision 32). The model, homes and
 ownership: `contract.md` (fixed). Scope and acceptance: `phases.md`. Reviews: `plan-review.md`,
 `plan-review-2.md`. Evidence: `research-raw/report-{code,checker,syntax-fmt,migration}.md`.
 

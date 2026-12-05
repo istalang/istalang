@@ -25,7 +25,7 @@ The model under consideration:
 6. `extends Point` reads Point's stored fields as a shape.
 7. Planned beside the model: `x as { … }`, a projection by copy (see width-subtyping.md, option C). `some({ … })` is left for later.
 
-Sources: `docs/spec/`, `docs/proposals/22-type-conditions.md` ("P22"), `docs/work/type-conditions/proposal-review-ruvoge.md` ("ruvoge"), `research-raw/report-code.md`, and `src/` on the type-conditions worktree. The report gives evidence and trade-offs, not a decision.
+Sources: `docs/spec/`, `docs/proposals/done/22-type-conditions.md` ("P22"), `docs/work/type-conditions/proposal-review-ruvoge.md` ("ruvoge"), `research-raw/report-code.md`, and `src/` on the type-conditions worktree. The report gives evidence and trade-offs, not a decision.
 
 ## 0. Baseline: what is merged already, what is not
 

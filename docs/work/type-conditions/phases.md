@@ -10,7 +10,7 @@ tags: [type-conditions, plan, phases, proposal-22]
 
 # Type conditions: phases
 
-P22 = `docs/proposals/22-type-conditions.md`; the model, homes and owners: `contract.md` (§ below). Every
+P22 = `docs/proposals/done/22-type-conditions.md`; the model, homes and owners: `contract.md` (§ below). Every
 phase deletes what it replaces in the same phase, keeps the files it touches under 400 lines, and leaves
 the area cleaner. Any unit that answers a question about a condition outside `contract.md`'s functions is
 a defect to fix, not a variant to keep.

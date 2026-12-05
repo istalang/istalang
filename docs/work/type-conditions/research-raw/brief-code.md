@@ -1,6 +1,6 @@
 # Brief: compiler and corpus inventory of type conditions
 
-Why: proposal 22 (docs/proposals/22-type-conditions.md, not written yet) designs one consistent set of
+Why: proposal 22 (docs/proposals/done/22-type-conditions.md, not written yet) designs one consistent set of
 type conditions for Istalang (a new subtype bound `T extends U`, and the existing `T is Trait`,
 `S is struct {…}`, `S in U`, `infer T is C`, associated-type bounds `type K is C` / `type M in U`,
 packs, type `match` cases). Its implementation plan needs to know how the compiler represents and
