@@ -16,7 +16,7 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { anyOf } from '../../../types/algebra/index.ts';
 import { conditionOf } from '../../../types/conditions/condition/index.ts';
-import { objectUnsafety } from '../../../types/traits/object-safety.ts';
+import { objectUnsafety, unsafetyText } from '../../../types/traits/object-safety.ts';
 import type { Shape } from '../../../types/type/conditions/conditions.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
@@ -81,7 +81,10 @@ function admitted(
   }
   const unsafety = objectUnsafety(checker, constraint);
   if (unsafety !== undefined) {
-    checker.report(module, checkerDiagnostics.notObjectSafe(node.span, name, unsafety));
+    checker.report(
+      module,
+      checkerDiagnostics.notObjectSafe(node.span, name, unsafetyText(unsafety)),
+    );
     return false;
   }
   return true;

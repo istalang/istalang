@@ -100,14 +100,14 @@ export interface BoundRules {
 /** How deep relating bounds that mention parameters goes before it leaves them to settling. */
 const maximumDepth = 16;
 
+/** What a variable related to no other is related to. */
+const unrelated: Related = { below: [], above: [], byCondition: [] };
+
 export class BoundStore {
   readonly #rules: BoundRules;
   readonly #bounds = new Map<OpenKey, VariableBounds>();
-  /** For each variable, those it is bounded below by (`relate`), and those it bounds above. */
-  readonly #below = new Map<OpenKey, readonly OpenKey[]>();
-  readonly #above = new Map<OpenKey, readonly OpenKey[]>();
-  /** For each variable, those a condition relates it to, below or above (`relate`). */
-  readonly #byCondition = new Map<OpenKey, readonly OpenKey[]>();
+  /** For each variable, those it is related to (`relate`), each relation kept at both its ends. */
+  readonly #related = new Map<OpenKey, Related>();
   /** For each variable, the types its values are matched against (`matchEach`). */
   readonly #matched = new Map<OpenKey, readonly Type[]>();
   /** What each variable that refuses some bounds may stand under (`admit`). */
@@ -129,9 +129,7 @@ export class BoundStore {
    */
   adopt(other: BoundStore): void {
     copyInto(other.#bounds, this.#bounds);
-    copyInto(other.#below, this.#below);
-    copyInto(other.#above, this.#above);
-    copyInto(other.#byCondition, this.#byCondition);
+    copyInto(other.#related, this.#related);
     copyInto(other.#matched, this.#matched);
     copyInto(other.#admitting, this.#admitting);
     this.#revision += 1;
@@ -155,11 +153,7 @@ export class BoundStore {
 
   /** The variables `parameter` is related to (`relate`): those below it, and those above it. */
   relatedOf(parameter: OpenKey): Related {
-    return {
-      below: this.#below.get(parameter) ?? [],
-      above: this.#above.get(parameter) ?? [],
-      byCondition: this.#byCondition.get(parameter) ?? [],
-    };
+    return this.#related.get(parameter) ?? unrelated;
   }
 
   /** The store's state as a key: a new one after every change (`logged`), rollbacks included. */
@@ -188,23 +182,35 @@ export class BoundStore {
    * refuse, as advice never does.
    */
   relate(lower: OpenKey, upper: OpenKey, source: BoundSource = 'match'): boolean {
-    if (lower === upper || (this.#above.get(lower) ?? []).includes(upper)) {
+    if (lower === upper) {
       return true;
     }
-    this.#put(this.#above, lower, [...(this.#above.get(lower) ?? []), upper]);
-    this.#put(this.#below, upper, [...(this.#below.get(upper) ?? []), lower]);
-    if (source === 'related') {
-      this.#put(this.#byCondition, lower, [...(this.#byCondition.get(lower) ?? []), upper]);
-      this.#put(this.#byCondition, upper, [...(this.#byCondition.get(upper) ?? []), lower]);
+    const byCondition = source === 'related';
+    if (this.relatedOf(lower).above.includes(upper)) {
+      return true;
     }
-    const below = this.of(lower);
-    const above = this.of(upper);
+    this.#link(lower, 'above', upper, byCondition);
+    this.#link(upper, 'below', lower, byCondition);
+    const { upper: uppers, equal } = this.of(upper);
     return (
-      givenFromBelow(below).every((bound) => this.#hand(lower, upper, { role: 'lower', bound })) &&
-      [...above.upper, ...(above.equal === undefined ? [] : [above.equal])].every((bound) =>
+      givenFromBelow(this.of(lower)).every((bound) =>
+        this.#hand(lower, upper, { role: 'lower', bound }),
+      ) &&
+      [...uppers, ...(equal === undefined ? [] : [equal])].every((bound) =>
         this.#hand(lower, upper, { role: 'upper', bound }),
       )
     );
+  }
+
+  /** Relates `variable` to `other` on its `side`, made by a condition or not (`relate`). */
+  #link(variable: OpenKey, side: 'below' | 'above', other: OpenKey, byCondition: boolean): void {
+    const related = this.relatedOf(variable);
+    const others = related.byCondition.filter((key) => key !== other);
+    this.#put(this.#related, variable, {
+      ...related,
+      [side]: related[side].includes(other) ? related[side] : [...related[side], other],
+      byCondition: byCondition ? [...others, other] : others,
+    });
   }
 
   /**
@@ -312,7 +318,7 @@ export class BoundStore {
   #propagate(parameter: OpenKey, { role, bound }: BoundUse): boolean {
     if (
       role !== 'lower' &&
-      !(this.#below.get(parameter) ?? []).every((neighbor) =>
+      !this.relatedOf(parameter).below.every((neighbor) =>
         this.#hand(neighbor, parameter, { role: 'upper', bound }),
       )
     ) {
@@ -325,7 +331,7 @@ export class BoundStore {
     for (const type of this.#matched.get(parameter) ?? []) {
       this.#matchGiven(parameter, lower, type);
     }
-    return (this.#above.get(parameter) ?? []).every((upper) =>
+    return this.relatedOf(parameter).above.every((upper) =>
       this.#hand(parameter, upper, { role: 'lower', bound: lower }),
     );
   }

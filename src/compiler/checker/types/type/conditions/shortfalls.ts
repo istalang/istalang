@@ -93,7 +93,7 @@ export type TraitLack =
       readonly kind: 'notThroughMembers';
       readonly name: string;
       readonly bound: TraitBound;
-      readonly unsafety: string;
+      readonly unsafety: Unsafety;
     }
   /** A part `part` a derived codec reads doesn't meet `bound`. */
   | { readonly kind: 'partUnmet'; readonly part: string; readonly bound: TraitBound }
@@ -107,3 +107,21 @@ export interface AlternativeLack {
   readonly alternative: Conjunction;
   readonly lacks: Shortfall;
 }
+
+/** Why a trait can't be met through values whose type is known only when they run (§8.3). */
+export type Unsafety =
+  /** A required field's type is built from `Self`. */
+  | { readonly kind: 'selfField'; readonly field: string }
+  /** A required function `any` can't call. */
+  | { readonly kind: FunctionUnsafety; readonly function: string };
+
+/**
+ * Why a required function can't be called through `any`: it is static, doesn't take `Self` first,
+ * takes `Self` after its receiver, or gives or is of a mark built from `Self`.
+ */
+export type FunctionUnsafety =
+  | 'static'
+  | 'notSelfFirst'
+  | 'selfAfterReceiver'
+  | 'selfResult'
+  | 'selfMark';

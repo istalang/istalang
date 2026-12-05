@@ -20,10 +20,27 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { kindOfFunction } from '../marks/function-kinds.ts';
 import { substitute } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
+import type { FunctionUnsafety, Unsafety } from '../type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../type/index.ts';
 import { parameterType } from '../type/index.ts';
 import { constraintSubstitution } from './constraints/index.ts';
 import { getterResultFor, requiredFunctionsOf, requirementsOf } from './trait-record.ts';
+
+/** The words for each `Unsafety`, as a report gives it after the function or field it names. */
+const unsafetyWords = {
+  static: 'is static',
+  notSelfFirst: "doesn't take Self first",
+  selfAfterReceiver: 'takes Self after its receiver',
+  selfResult: 'gives a type built from Self',
+  selfMark: 'is of a mark built from Self',
+} as const satisfies Record<FunctionUnsafety, string>;
+
+/** `unsafety` in words, as the reports naming it give it. */
+export function unsafetyText(unsafety: Unsafety): string {
+  return unsafety.kind === 'selfField'
+    ? `its field '${unsafety.field}' has a type built from Self`
+    : `'${unsafety.function}' ${unsafetyWords[unsafety.kind]}`;
+}
 
 /**
  * Why `constraint`, written with its trait's own `Self` (as after `any`), can't be met through
@@ -32,14 +49,14 @@ import { getterResultFor, requiredFunctionsOf, requirementsOf } from './trait-re
 export function objectUnsafety(
   checker: CheckerContext,
   constraint: TraitBound,
-): string | undefined {
+): Unsafety | undefined {
   const { trait } = constraint;
   const self = parameterType(trait);
   const mentionsSelf = (type: Type) => openKeysIn(type).includes(trait);
   const substitution = constraintSubstitution(constraint, self);
   for (const getter of requirementsOf(checker.traitRecordOf(trait), 'getter')) {
     if (mentionsSelf(getterResultFor(checker, constraint, getter, self))) {
-      return `its field '${getter.name}' has a type built from Self`;
+      return { kind: 'selfField', field: getter.name };
     }
   }
   const reading: SelfReading = {
@@ -52,7 +69,7 @@ export function objectUnsafety(
   for (const required of requiredFunctionsOf(checker, trait)) {
     const unsafe = functionUnsafety(checker, required, reading);
     if (unsafe !== undefined) {
-      return `'${required.name.text}' ${unsafe}`;
+      return { kind: unsafe, function: required.name.text };
     }
   }
   return undefined;
@@ -71,22 +88,22 @@ function functionUnsafety(
   checker: CheckerContext,
   required: FunctionDeclaration,
   { isSelf, mentionsSelf }: SelfReading,
-): string | undefined {
+): FunctionUnsafety | undefined {
   if (required.owner !== undefined) {
-    return 'is static';
+    return 'static';
   }
   const [receiver, ...others] = checker.parametersOf(required);
   if (receiver === undefined || !isSelf(receiver.type)) {
-    return "doesn't take Self first";
+    return 'notSelfFirst';
   }
   if (others.some((parameter) => mentionsSelf(parameter.type))) {
-    return 'takes Self after its receiver';
+    return 'selfAfterReceiver';
   }
   if (mentionsSelf(checker.resultOf(required))) {
-    return 'gives a type built from Self';
+    return 'selfResult';
   }
   if (mentionsSelf(kindOfFunction(checker, required))) {
-    return 'is of a mark built from Self';
+    return 'selfMark';
   }
   return undefined;
 }
