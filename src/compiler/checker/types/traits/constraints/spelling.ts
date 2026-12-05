@@ -32,19 +32,19 @@ function writtenArgumentsOf(
 ): readonly Type[] {
   const parameters = traitParametersOf(trait);
   // A default reads `Self` and the parameters before its own; the later ones are never read.
-  const given = new Map<OpenKey, Type>([[trait, subject]]);
+  const byParameter = new Map<OpenKey, Type>([[trait, subject]]);
   for (const [index, parameter] of parameters.entries()) {
     const argument = typeArguments[index];
     if (argument !== undefined) {
-      given.set(parameter, argument);
+      byParameter.set(parameter, argument);
     }
   }
   let written = typeArguments.length;
   for (; written > 0; written -= 1) {
     const parameter = parameters[written - 1];
     const argument = typeArguments[written - 1];
-    const given = parameter && writtenDefaultArgument(checker, parameter, given);
-    if (given === undefined || argument === undefined || !sameNormalForm(given, argument)) {
+    const defaulted = parameter && writtenDefaultArgument(checker, parameter, byParameter);
+    if (defaulted === undefined || argument === undefined || !sameNormalForm(defaulted, argument)) {
       break;
     }
   }
