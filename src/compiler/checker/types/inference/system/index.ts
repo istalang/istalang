@@ -34,11 +34,11 @@ import { errorType, isPrimitive } from '../../type/primitives.ts';
 import { expectedMatch, type Matching } from '../matching.ts';
 import { callConditionsOf } from '../settling/condition-bounds.ts';
 import {
-  type ChosenAbove,
   type Settling,
   type SettlingOf,
   type SettlingView,
   settleAll,
+  type UpperChoice,
 } from '../settling/settle.ts';
 import { type SystemReading, settlingViewOf } from '../system-reading.ts';
 import {
@@ -86,7 +86,7 @@ export class ConstraintSystem {
   #solution: Solution | undefined;
   readonly #notes: MatchNotes;
   readonly #equal: SystemOperations['equal'];
-  #matching: Matching = { source: 'match', by: undefined, written: undefined };
+  #matching: Matching = { source: 'match', isReceiver: false, by: undefined, written: undefined };
   readonly #rules: ConversionRules;
   readonly #fixed = new RevisionMemo<OpenKey, Type | undefined>();
   /** What reading the variables needs of this system (../system-reading.ts). */
@@ -290,8 +290,8 @@ export class ConstraintSystem {
   }
 
   /** The upper bound settling's rule 4 chose for each variable it settled so in solving (`solve`). */
-  get chosenAbove(): ReadonlyMap<OpenKey, ChosenAbove> {
-    return this.#solution?.chosenAbove ?? new Map();
+  get upperChoices(): ReadonlyMap<OpenKey, UpperChoice> {
+    return this.#solution?.upperChoices ?? new Map();
   }
 
   /** The variables solving couldn't settle (`solve`), neither left open nor settled. */

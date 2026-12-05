@@ -133,6 +133,7 @@ function relatingMatch(role: BoundRole): Matching {
   if (isAdvice(role)) {
     return expectedMatch;
   }
-  const source = strengthOf(role) === 'condition' ? 'related' : 'match';
-  return { source, by: role.by, written: undefined };
+  return strengthOf(role) === 'condition'
+    ? { source: 'related', by: role.by, written: undefined }
+    : { source: 'match', isReceiver: false, by: role.by, written: undefined };
 }

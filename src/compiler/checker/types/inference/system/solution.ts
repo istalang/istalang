@@ -8,10 +8,10 @@ import type { Substitution } from '../../parts/substitution.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
 import { openKeyType } from '../../type/index.ts';
 import {
-  type ChosenAbove,
   type SettlingOf,
   type SettlingView,
   settleAll,
+  type UpperChoice,
 } from '../settling/settle.ts';
 import type { SystemReading } from '../system-reading.ts';
 import { settledAmong, solvedIn } from './reading.ts';
@@ -20,8 +20,8 @@ export class Solution {
   readonly #settled: ReadonlyMap<OpenKey, Type>;
   /** The variables left open, which stand for themselves. */
   readonly open: ReadonlySet<OpenKey>;
-  /** The upper bound Rule 4 settled each variable it settled on (settle.ts `ChosenAbove`). */
-  readonly chosenAbove: ReadonlyMap<OpenKey, ChosenAbove>;
+  /** The upper bound Rule 4 settled each variable it settled on (settle.ts `UpperChoice`). */
+  readonly upperChoices: ReadonlyMap<OpenKey, UpperChoice>;
 
   /**
    * Settles `variables` together but those of `open`, `given` taken as they are, each as
@@ -37,7 +37,7 @@ export class Solution {
     open: ReadonlySet<OpenKey>,
   ) {
     const own = [...variables].filter((variable) => !open.has(variable));
-    const { settled, chosenAbove } = settleAll(own, given, view, {
+    const { settled, upperChoices } = settleAll(own, given, view, {
       admits: (variable, type) => settlingOf(variable).admits(variable, type),
       widenJoin: (variable, type) => settlingOf(variable).widenJoin?.(variable, type) ?? type,
       defaultOf: (variable, found) => settlingOf(variable).defaultOf(variable, found),
@@ -47,7 +47,7 @@ export class Solution {
     }
     this.#settled = settled;
     this.open = open;
-    this.chosenAbove = chosenAbove;
+    this.upperChoices = upperChoices;
   }
 
   /** What each of `variables` settled to; one left out couldn't be. */

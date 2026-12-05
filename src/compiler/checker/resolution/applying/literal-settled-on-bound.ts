@@ -5,7 +5,7 @@
  * The call is correct, so this is a hint, never a warning (contract §7).
  *
  * Settling says which bound settled the parameter and over which lower bounds
- * (types/inference/settling/settle.ts `ChosenAbove`): the hint is given where Rule 4 chose the
+ * (types/inference/settling/settle.ts `UpperChoice`): the hint is given where Rule 4 chose the
  * parameter's own condition over one literal it was given whole and nothing else, so `in` would
  * keep it; never where the type the call is to give chose the bound, nor where it is the literal.
  */
@@ -13,7 +13,7 @@
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
-import type { ChosenAbove } from '../../types/inference/settling/settle.ts';
+import type { UpperChoice } from '../../types/inference/settling/settle.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { LiteralType, ParameterKey, Type } from '../../types/type/index.ts';
 import type { Application } from '../choosing/choice.ts';
@@ -45,7 +45,7 @@ function hintAt(
     return;
   }
   const parameter = declared.declaration;
-  const chosen = inference.chosenAbove.get(parameter);
+  const chosen = inference.upperChoices.get(parameter);
   if (chosen === undefined || !isOverLiteral(chosen, literal)) {
     return;
   }
@@ -54,7 +54,7 @@ function hintAt(
 }
 
 /** Whether Rule 4 chose the parameter's own condition over `literal` alone, `in` keeping it. */
-function isOverLiteral({ bound, over }: ChosenAbove, literal: LiteralType): boolean {
+function isOverLiteral({ bound, over }: UpperChoice, literal: LiteralType): boolean {
   return (
     bound.source === 'own' &&
     !sameNormalForm(bound.type, literal) &&

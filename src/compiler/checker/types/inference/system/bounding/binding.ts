@@ -20,7 +20,7 @@ import type { OpenKey, Type } from '../../../type/index.ts';
 import { openKeyType } from '../../../type/index.ts';
 import { baseOf } from '../../../type/literals.ts';
 import { isPrimitive } from '../../../type/primitives.ts';
-import type { Matching } from '../../matching.ts';
+import { isReceiverMatch, type Matching } from '../../matching.ts';
 import { fillingOf, loweredTypes, sameMember } from '../../settling/fillings.ts';
 import type { Bound, BoundUse, LowerBound } from '../../variable-bounds.ts';
 import type { CallVariables } from '../../variables.ts';
@@ -62,8 +62,9 @@ export class VariableBinding {
     if (filling === undefined) {
       return false;
     }
-    const { isReceiver, written, numeric } = this.#target.match();
-    if (isReceiver === true) {
+    const match = this.#target.match();
+    const { written, numeric } = match;
+    if (isReceiverMatch(match)) {
       const bound = this.#bound(filling);
       return this.#add(variable, { role: 'equal', bound });
     }
@@ -96,9 +97,9 @@ export class VariableBinding {
       return false;
     }
     const bound = this.#bound(expected);
-    const { isReceiver, by } = this.#target.match();
-    const own = by !== undefined && this.#target.callOf(variable) === by;
-    const role = isReceiver === true && own ? 'equal' : 'upper';
+    const match = this.#target.match();
+    const own = match.by !== undefined && this.#target.callOf(variable) === match.by;
+    const role = isReceiverMatch(match) && own ? 'equal' : 'upper';
     return this.#add(variable, { role, bound });
   }
 
@@ -110,9 +111,9 @@ export class VariableBinding {
    * `includes(xs, a)` are one call).
    */
   between(lower: OpenKey, upper: OpenKey): boolean {
-    const { isReceiver, by } = this.#target.match();
-    const own = by !== undefined && this.#target.callOf(upper) === by;
-    if (isReceiver === true || (own && this.#target.isHeldOpen(lower))) {
+    const match = this.#target.match();
+    const own = match.by !== undefined && this.#target.callOf(upper) === match.by;
+    if (isReceiverMatch(match) || (own && this.#target.isHeldOpen(lower))) {
       return this.equal(upper, openKeyType(lower));
     }
     return this.#added(upper, this.#target.store.relate(lower, upper));

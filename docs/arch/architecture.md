@@ -212,7 +212,7 @@ src/
                                                                  (applied-call.ts), completed once the constraint scope it joins settles
                                                                  (wiring/body/scopes/constraint-scope.ts), its arguments fitted (argument-fit.ts), the calls the language makes
                                                                  (implicit.ts) and the toolchain makes on its own (silent-choice.ts), calls on a union through
-                                                                 a trait (trait-calls.ts), the hint at a literal a union bound forgets
+                                                                 a trait (trait-calls.ts), the hint at a literal settling chose a bound over
                                                                  (literal-settled-on-bound.ts); the call rule
                                                                  (call-kinds.ts), the one seam every recorded call goes through, written or made for a construct
         calls/                                                   above the rest: a call in a body, its arguments checked against the chosen function,
