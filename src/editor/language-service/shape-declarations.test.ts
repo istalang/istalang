@@ -13,13 +13,13 @@ import { foldingRangesOf } from './outline/folding.ts';
 import { semanticTokensOf } from './semantic-tokens/semantic-tokens.ts';
 
 describe.each([['struct'], ['shape']] as const)('a %s declaration in the editor', (kind) => {
-  it('highlights its name where it is declared as a type, as its uses are', () => {
+  it('highlights its declared name as what it declares: a shape as a condition, as a trait is', () => {
     const tree = treeOf(`${kind} Pair:`, '  first: Int', 'fn f<S: Pair>(s: S) -> Int: 0');
     const tokens = semanticTokensOf(tree).map(({ span, type }) => [
       textOf(tree.source, span),
       type,
     ]);
-    expect(tokens).toContainEqual(['Pair', 'struct']);
+    expect(tokens).toContainEqual(['Pair', kind === 'shape' ? 'interface' : 'struct']);
   });
 
   it('folds from the line naming it', () => {

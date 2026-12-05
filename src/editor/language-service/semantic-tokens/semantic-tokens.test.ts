@@ -31,6 +31,16 @@ describe('highlighting', () => {
     ]);
   });
 
+  it('shows a shape and a trait alike, as the conditions they are (§8.6)', () => {
+    const names = highlighted('shape Priced { price: Int }', 'trait Sized { size: Int }').filter(
+      ([text]) => text === 'Priced' || text === 'Sized',
+    );
+    expect(names).toEqual([
+      ['Priced', 'interface'],
+      ['Sized', 'interface'],
+    ]);
+  });
+
   it("shows a getter's `get` as a keyword, and a function named `get` as a method", () => {
     expect(highlighted('fn get get(self: Box) -> Int: 1', 'fn get(self: Box) -> Int: 2')).toEqual([
       ['fn', 'keyword'],
