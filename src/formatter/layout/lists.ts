@@ -6,12 +6,15 @@
  *   operator-shaped item. A line break
  *   between two items separates them as `,` does (spec §2.1). Every item starts with a token that
  *   starts an item on a new line, so the broken list reads back as the one printed.
+ * - type arguments and parameters in `<>`: on one line, else one item per line, broken only by an
+ *   own-line comment inside (`angled`).
  * Everywhere else a line break would end the construct, so nothing else here breaks a line.
  */
 
 import { builders, utils } from 'prettier/doc';
 import { needsLeadingComma } from '../../compiler/parser/parse.ts';
 import type { SyntaxNode } from '../../compiler/syntax/tree/index.ts';
+import { extentIn } from '../../compiler/syntax/tree/traversal.ts';
 import type { Printer } from '../printer.ts';
 import { firstCodeText } from './printed-text.ts';
 
@@ -27,7 +30,8 @@ export function bracketed(
   [open, close]: readonly [string, string],
   items: readonly SyntaxNode[],
 ): builders.Doc {
-  return commaList(printer, owner, items, { open, close, trailingComma: '' });
+  const inside = printer.dangling(owner);
+  return commaList(printer, items, { open, close, inside, trailingComma: '' });
 }
 
 /**
@@ -40,7 +44,8 @@ export function tupleList(
   elements: readonly SyntaxNode[],
 ): builders.Doc {
   const trailingComma = elements.length === 1 ? ',' : '';
-  return commaList(printer, owner, elements, { open: '(', close: ')', trailingComma });
+  const inside = printer.dangling(owner);
+  return commaList(printer, elements, { open: '(', close: ')', inside, trailingComma });
 }
 
 /** A broken list keeps a comma before an operator-shaped item that would read as a continuation with a space. */
@@ -56,20 +61,22 @@ function commaItems(printer: Printer, items: readonly SyntaxNode[]): builders.Do
   });
 }
 
-/** What a comma list stands between, and what follows its last item. */
+/**
+ * What a comma list stands between, the comments printed right after `open`, and what follows its
+ * last item.
+ */
 interface ListEnds {
   readonly open: builders.Doc;
   readonly close: builders.Doc;
+  readonly inside: builders.Doc;
   readonly trailingComma: string;
 }
 
 function commaList(
   printer: Printer,
-  owner: SyntaxNode,
   items: readonly SyntaxNode[],
-  { open, close, trailingComma }: ListEnds,
+  { open, close, inside, trailingComma }: ListEnds,
 ): builders.Doc {
-  const inside = printer.dangling(owner);
   if (items.length === 0) {
     return inside === '' ? [open, close] : group([open, indent(inside), softline, close]);
   }
@@ -137,18 +144,38 @@ export function fieldList(
   return group(['{', indent([inside, line, commaItems(printer, fields)]), line, '}']);
 }
 
-/** Type arguments or parameters, `<A, B>`: `<` is no bracket (spec §2.1), so they never break. */
+/**
+ * Type arguments or parameters, `<A, B>`, on one line however long, broken only by an own-line
+ * comment before or after an item. None is left to their owner (../comments/comment-placement.ts).
+ */
 export function angled(printer: Printer, items: readonly SyntaxNode[]): builders.Doc {
-  return items.length === 0
-    ? ''
-    : [
-        '<',
-        join(
-          ', ',
-          items.map((item) => printer.print(item)),
-        ),
-        '>',
-      ];
+  if (items.length === 0) {
+    return '';
+  }
+  if (items.some((item) => hasOwnLineCommentAround(printer, item))) {
+    return commaList(printer, items, { open: '<', close: '>', inside: '', trailingComma: '' });
+  }
+  return [
+    '<',
+    join(
+      ', ',
+      items.map((item) => printer.print(item)),
+    ),
+    '>',
+  ];
+}
+
+/**
+ * Whether an own-line comment is placed before or after `item`, outside it: one inside it breaks
+ * the brackets holding it there, if any.
+ */
+function hasOwnLineCommentAround(printer: Printer, item: SyntaxNode): boolean {
+  const around = printer.extentOf(item);
+  const own = extentIn(printer.tree, item);
+  return [
+    { start: around.start, end: own.start },
+    { start: own.end, end: around.end },
+  ].some((span) => printer.commentsIn(span).some((comment) => comment.ownLine));
 }
 
 /**

@@ -84,3 +84,47 @@ describe('a comment among the fields of an indented struct type', () => {
     expect(formatText(input)).toBe(expected);
   });
 });
+
+describe('a comment in angle brackets broken over lines', () => {
+  it.each([
+    [
+      'before a type argument',
+      'type A = Array<\n  # c\n  { a: Int }\n>\n',
+      'type A = Array<\n  # c\n  { a: Int }\n>\n',
+    ],
+    [
+      'before a nested type argument of a condition',
+      'fn f<T: Box<\n  # c\n  struct { x: Int }\n>>(t: T) -> Int: 0\n',
+      'fn f<T: Box<\n  # c\n  struct { x: Int }\n>>(t: T) -> Int:\n  0\n',
+    ],
+    [
+      'deeper than the type argument it precedes',
+      'fn g(x: Array<\n      # c\n  Int\n>) -> Int: 0\n',
+      'fn g(\n  x: Array<\n    # c\n    Int\n  >\n) -> Int:\n  0\n',
+    ],
+    [
+      'between type arguments',
+      'type M = Map<String,\n  # c\n  Int>\n',
+      'type M = Map<\n  String\n  # c\n  Int\n>\n',
+    ],
+    [
+      'before a type parameter',
+      'struct Box<\n  # c\n  T\n>:\n  value: T\n',
+      'struct Box<\n  # c\n  T\n>:\n  value: T\n',
+    ],
+    [
+      'at the end of the opening line, which it waits for the end of',
+      'const x = f< # c\n  Int>(1)\n',
+      'const x = f<Int>(1) # c\n',
+    ],
+    [
+      'inside braces they hold, which break alone',
+      'type A = Array<{\n  # c\n  a: Int\n}>\n',
+      'type A = Array<{\n  # c\n  a: Int\n}>\n',
+    ],
+  ])('%s stays inside them', (_, input, expected) => {
+    expect(formatText(input)).toBe(expected);
+    const { actual, expected: kept } = roundTripOf(input);
+    expect(actual).toEqual(kept);
+  });
+});

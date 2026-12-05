@@ -9,6 +9,7 @@ import type { Token } from '../../../compiler/syntax/tokens/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
+import { typeListOf } from '../../../compiler/syntax/types/readings.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import { lastIndexAtMost } from '../../../foundation/structures/sorted.ts';
 import { codeTokensOf } from '../reading/tokens.ts';
@@ -29,14 +30,6 @@ export function angleBracketsOf(tree: SyntaxTree): ReadonlySet<Token> {
     }
     return found;
   });
-}
-
-/** The types a node lists between `<` and `>`: its type parameters, or its type arguments. */
-function typeListOf(node: SyntaxNode): readonly SyntaxNode[] {
-  if ('typeParameters' in node) {
-    return node.typeParameters;
-  }
-  return 'typeArguments' in node ? node.typeArguments : [];
 }
 
 /** The tokens opening and closing a list of `types`, among `tokens` ordered by their ends. */
