@@ -34,8 +34,9 @@ import type {
 import type { NestedCondition, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import type { TypeRules } from '../../../types/type/type-rules.ts';
-import { impliedCondition } from './implied.ts';
-import { resolveBinderCondition, resolveDeclaredShape, resolveNestedCondition } from './resolve.ts';
+import { resolveShape } from './reading.ts';
+import { resolveBinderCondition, resolveNestedCondition } from './resolve.ts';
+import { readingIn } from './site-reading.ts';
 
 export class Conditions {
   readonly #checker: CheckerContext;
@@ -95,7 +96,7 @@ export class Conditions {
     this.#shapes = checker.entries.table({
       name: 'declared shapes',
       compute: (declaration: ShapeDeclaration) =>
-        resolveDeclaredShape(checker, checker.moduleOf(declaration), declaration),
+        resolveShape(readingIn(checker, checker.moduleOf(declaration)), declaration.fields),
       equal: (first, second) => shapeKey(first, asSpelled) === shapeKey(second, asSpelled),
       cyclic: {
         standIn: () => shapeOf([], undefined, checker.typeRules),
@@ -154,14 +155,7 @@ export class Conditions {
     if (module === undefined) {
       return unconstrained;
     }
-    const checker = this.#checker;
-    return conditionOf(
-      [
-        resolveBinderCondition(checker, module, binder, { stage, resolve }),
-        impliedCondition(checker, module, binder, stage),
-      ],
-      checker.typeRules,
-    );
+    return resolveBinderCondition(this.#checker, module, binder, { stage, resolve });
   }
 
   /**

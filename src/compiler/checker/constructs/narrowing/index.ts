@@ -281,7 +281,7 @@ export class BodyNarrowing implements NarrowingRoutes, NarrowingChanges, Narrowi
     check();
     const last = this.#noted();
     const facts = this.#current;
-    return last?.node === checkedCondition(condition, this.#reads.coreOf)
+    return last?.node === checkedCondition(condition, this.#reads)
       ? last.outcomes
       : { whenTrue: facts, whenFalse: facts };
   }
@@ -379,20 +379,20 @@ export function decidedBy({ whenTrue, whenFalse }: Outcomes): boolean | undefine
  */
 export function checkedCondition(
   condition: Expression,
-  coreOf: (node: Expression) => CoreExpression | undefined,
+  sugars: { coreOf: (node: Expression) => CoreExpression | undefined },
 ): Expression {
   switch (condition.kind) {
     case 'Parenthesized':
-      return checkedCondition(condition.expression, coreOf);
+      return checkedCondition(condition.expression, sugars);
     case 'BlockExpression': {
       const last = condition.block.statements.at(-1);
       return last?.kind === 'ExpressionStatement'
-        ? checkedCondition(last.expression, coreOf)
+        ? checkedCondition(last.expression, sugars)
         : condition;
     }
     default: {
-      const core = coreOf(condition);
-      return core === undefined ? condition : checkedCondition(core, coreOf);
+      const core = sugars.coreOf(condition);
+      return core === undefined ? condition : checkedCondition(core, sugars);
     }
   }
 }

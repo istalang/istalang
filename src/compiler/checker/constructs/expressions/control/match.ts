@@ -241,7 +241,8 @@ function reportCoverage(
   const { checker } = context;
   // Rule 6: literal cases cover an open subject only were it declared `in` its bound.
   const bound = openTypeBoundOf(subject, checker.typeRules);
-  const literals = literalsOnly(node);
+  // Rule 6 leaves a match of literals only to `in`.
+  const literals = casesOf(node).every(({ pattern }) => matchesLiteralsOnly(pattern));
   const covered = literals ? subject : (bound ?? subject);
   const { missing, unreachable, ruledOut } = analyzedCases(checker, covered, cases, possible);
   if (missing.length > 0 && !refused) {
@@ -280,9 +281,4 @@ function coveredBound(
   return bound !== undefined && analyzedCases(checker, bound, cases).missing.length === 0
     ? bound
     : undefined;
-}
-
-/** Whether every case of `node` matches literals only, which Rule 6 leaves to `in`. */
-function literalsOnly(node: Match): boolean {
-  return casesOf(node).every(({ pattern }) => matchesLiteralsOnly(pattern));
 }

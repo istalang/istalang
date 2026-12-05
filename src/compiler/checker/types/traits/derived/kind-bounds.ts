@@ -9,7 +9,11 @@ import { wellKnown } from '../../../../../foundation/language/well-known/index.t
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { unionOf } from '../../algebra/index.ts';
 import { conditionChanged, shapeConditionsMapped } from '../../conditions/condition/index.ts';
-import { guaranteedBy, holdingTypeOf } from '../../conditions/reading/guarantees.ts';
+import {
+  guaranteedBy,
+  holdingTypeOf,
+  relationBoundOf,
+} from '../../conditions/reading/guarantees.ts';
 import { sameNormalForm } from '../../identity/identity.ts';
 import { isSimpleMark } from '../../marks/marks.ts';
 import type { Condition, Conjunction } from '../../type/conditions/conditions.ts';
@@ -94,8 +98,7 @@ function kindBoundOf(
   conjunction: Conjunction,
 ): TraitBound | undefined {
   if (
-    holdingTypeOf(conjunction) !== undefined ||
-    conjunction.memberOf !== undefined ||
+    relationBoundOf(conjunction) !== undefined ||
     marksAllowedBy(checker, conjunction.traits) !== undefined
   ) {
     return undefined;

@@ -26,7 +26,7 @@ import { type Handlers, handlerOf } from '../../../../foundation/structures/kind
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { folded } from '../../../checker/types/identity/folding.ts';
 import { optionalInner } from '../../../checker/types/identity/identity.ts';
-import { parameterText } from '../../../checker/types/text/type-text.ts';
+import { typeText } from '../../../checker/types/text/type-text.ts';
 import type { DeclaredAliasUse } from '../../../checker/types/type/alias-uses.ts';
 import type {
   AnonymousStructType,
@@ -166,7 +166,7 @@ const computedAlready = (): never => unreachable('An instantiated type is comput
 /** The structure of a type of each kind as keys spell it (`ownKeyType`). */
 const ownKeyTypes: Handlers<KeySpelling, Type, [], KeyType> = {
   primitive: (_, type) => ({ kind: 'primitive', name: type.name }),
-  parameter: (_, type) => ({ kind: 'parameter', name: parameterText(type) }),
+  parameter: (_, type) => ({ kind: 'parameter', name: typeText(type) }),
   variable: () => unreachable('A variable of an open system reached lowering.'),
   any: ({ checker, part }, type) => ({
     kind: 'any',

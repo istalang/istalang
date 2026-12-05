@@ -90,7 +90,7 @@ export function typeChildrenOf(
     case 'AnyType':
       return guarded(node.operands);
     case 'ConditionType':
-      return guarded(partsOf(node.condition).map((part) => part.operand));
+      return guarded(writtenOperands(node.condition));
     case 'LiteralType':
     case 'InferType':
     case 'Missing':

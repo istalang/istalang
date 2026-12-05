@@ -9,18 +9,15 @@
 import { describe, expect, it } from 'vitest';
 import { mainGives } from '../../../../../stdlib/prelude/prelude.test-kit.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { codesOf } from './conditions.test-kit.ts';
+import { codesOf, kindLayouts } from './conditions.test-kit.ts';
 
 const { typeMismatch, unknownField } = checkerDiagnostics;
 
 // `kind` sits first, second and third, `Arc` may hold a `"circle"` too, and `Mixed`'s `tag` is a String.
 const shapes = [
-  'struct Circle { kind: "circle", r: Float }',
-  'struct Rect { w: Float, kind: "rect" }',
-  'struct Arc { h: Float, n: Int, kind: "arc" | "circle" }',
   'struct Tagged { tag: Int, v: Int }',
   'struct Mixed { v: Int, tag: String }',
-  'struct Frame { shape: Circle | Rect }',
+  ...kindLayouts,
   'struct Bag<T> { v: T }',
   'struct Wrap { value: Array<Int> }',
 ].join('\n');

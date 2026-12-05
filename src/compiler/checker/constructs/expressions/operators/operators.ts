@@ -80,11 +80,7 @@ export function checkUnary(context: BodyContext, node: Unary, expected?: Type): 
     const { narrowing } = context;
     const operand = narrowing.outcomes(node.operand, () => context.expect(node.operand, boolType));
     narrowing.recordOutcomes(node, { whenTrue: operand.whenFalse, whenFalse: operand.whenTrue });
-    context.decisions.testAs(
-      node,
-      checkedCondition(node.operand, (inner) => context.sugars.coreOf(inner)),
-      true,
-    );
+    context.decisions.testAs(node, checkedCondition(node.operand, context.sugars), true);
     return boolType;
   }
   const operands = [{ node: node.operand, type: context.expression(node.operand) }];
@@ -118,9 +114,11 @@ function checkLogic(context: BodyContext, node: Binary, all: boolean): void {
       ? { whenTrue: right.whenTrue, whenFalse: narrowing.join([left.whenFalse, right.whenFalse]) }
       : { whenTrue: narrowing.join([left.whenTrue, right.whenTrue]), whenFalse: right.whenFalse },
   );
-  const checked = (side: Expression) =>
-    checkedCondition(side, (inner) => context.sugars.coreOf(inner));
-  context.decisions.testJoined(node, [checked(node.left), checked(node.right)], all);
+  context.decisions.testJoined(
+    node,
+    [checkedCondition(node.left, context.sugars), checkedCondition(node.right, context.sugars)],
+    all,
+  );
 }
 
 /**

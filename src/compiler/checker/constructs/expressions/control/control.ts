@@ -92,7 +92,7 @@ function checkCondition(context: BodyContext, condition: Expression): CheckedCon
     context.expectSettled(condition, boolType),
   );
   const decided = decidedBy(outcomes);
-  const checked = checkedCondition(condition, (node) => context.sugars.coreOf(node));
+  const checked = checkedCondition(condition, context.sugars);
   if (checked !== condition) {
     context.decisions.testAs(condition, checked, false);
   }

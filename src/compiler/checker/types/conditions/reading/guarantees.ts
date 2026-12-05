@@ -105,6 +105,11 @@ export function typesNamedBy(condition: Condition): readonly Type[] {
   ];
 }
 
+/** Whether a subject meets `conjunction` by witnesses: a trait's, or a shape's fields'. */
+export function asksWitnesses({ traits, shape }: Conjunction): boolean {
+  return traits.length > 0 || shape !== undefined;
+}
+
 /**
  * The type every subject meeting `conjunction` is below by its relations: the type it must be, else
  * the union it is one member of, else the type it is within; undefined where none.

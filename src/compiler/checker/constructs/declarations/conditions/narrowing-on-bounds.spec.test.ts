@@ -7,8 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { mainGives } from '../../../../../stdlib/prelude/prelude.test-kit.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { codesOf } from './conditions.test-kit.ts';
-import { reduction } from './nested-conditions.test-kit.ts';
+import { codesOf, reduction } from './conditions.test-kit.ts';
 
 const { boundToOneType, nonExhaustiveMatch, unknownField, withinMatched } = checkerDiagnostics;
 
