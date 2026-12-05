@@ -4,7 +4,8 @@
  *
  * - Identity is by form: the pattern's and the subject's are one, part by part, after aliases
  *   resolve, with no conversion into a union and no one-element tuple: `Box<"a">` is no
- *   `Box<String>`.
+ *   `Box<String>`. Two known types are one normal form (`sameNormalForm`); only a part holding a
+ *   variable or a type not known yet is related by its parts.
  * - A union pattern's members holding no variable are each among the subject's members. Each member
  *   holding variables, but no variable standing whole, takes the first of the others it matches
  *   (`List<infer T>?`, or the members `Tree<infer T>` unfolds to); one variable standing whole
@@ -46,6 +47,9 @@ function exactly(matching: Matching, pattern: Type, type: Type): Answer {
   if (type.kind === 'error' || pattern.kind === 'error') {
     return yesAnswer;
   }
+  if (isKnown(pattern) && isKnown(type)) {
+    return sameOrFails(pattern, type);
+  }
   const variable = variableOf(matching, pattern);
   if (variable !== undefined) {
     return bindVariable(matching, variable, type);
@@ -69,21 +73,12 @@ function exactly(matching: Matching, pattern: Type, type: Type): Answer {
 
 function exactlyByParts(matching: Matching, pattern: Type, type: Type): Answer {
   const pairs = pairedParts(pattern, type);
-  if (pairs !== undefined) {
-    return everyAnswer(pairs, ({ first, second }) => exactly(matching, first, second));
-  }
-  switch (pattern.kind) {
-    case 'nominal':
-    case 'anonymous':
-    case 'tuple':
-    case 'function':
-      return noAnswer;
-    default:
-      return sameOrFails(pattern, type);
-  }
+  return pairs === undefined
+    ? sameOrFails(pattern, type)
+    : everyAnswer(pairs, ({ first, second }) => exactly(matching, first, second));
 }
 
-/** Yes where two types are one; else no, the types being known. */
+/** Yes where two types are one normal form, else no. */
 function sameOrFails(pattern: Type, type: Type): Answer {
   return sameNormalForm(pattern, type) ? yesAnswer : noAnswer;
 }
