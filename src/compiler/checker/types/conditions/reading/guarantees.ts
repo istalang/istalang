@@ -97,10 +97,14 @@ export function isMistaken(shape: Shape): boolean {
 /** Every type `condition` names, at any depth: its relations' types and its traits' arguments. */
 export function typesNamedBy(condition: Condition): readonly Type[] {
   return conditionsWithin(condition).flatMap(({ alternatives }) =>
-    alternatives.flatMap((each) => [
-      ...[each.memberOf, each.within, each.exactly].filter((type) => type !== undefined),
-      ...each.traits.flatMap((trait) => trait.arguments),
-    ]),
+    alternatives.flatMap((each) =>
+      'rest' in each
+        ? [each.exactly]
+        : [
+            ...[each.memberOf, each.within, each.exactly].filter((type) => type !== undefined),
+            ...each.traits.flatMap((trait) => trait.arguments),
+          ],
+    ),
   );
 }
 

@@ -9,9 +9,9 @@ import { type Handlers, handlerOf } from '../../../../../foundation/structures/k
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import {
+  alternativeText,
   type ConditionSpelling,
   conditionText,
-  conjunctionText,
   storedArguments,
 } from '../../../types/text/condition-text.ts';
 import { traitBoundText, typeText } from '../../../types/text/type-text.ts';
@@ -60,7 +60,7 @@ const shortfallTexts: Handlers<ShortfallWording, Shortfall, [subject: Type], str
       : each
           .map(
             ({ alternative, lacks }) =>
-              `against ${conjunctionText(alternative, wording)}, ${subjectClause(lacks, wording, subject)}`,
+              `against ${alternativeText(alternative, wording)}, ${subjectClause(lacks, wording, subject)}`,
           )
           .join('; '),
   noStruct: (_, _shortfall, subject) => `${typeText(subject)} is no struct type`,

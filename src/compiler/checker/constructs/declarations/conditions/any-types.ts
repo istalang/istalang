@@ -17,6 +17,7 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { unsafetyText } from '../../../resolution/conformance/shortfalls/wording.ts';
 import { anyOf } from '../../../types/algebra/index.ts';
 import { conditionOf, mostAlternatives } from '../../../types/conditions/condition/index.ts';
+import { distributedOf } from '../../../types/conditions/reading/distributed.ts';
 import { objectUnsafety } from '../../../types/traits/object-safety.ts';
 import type { Shape } from '../../../types/type/conditions/conditions.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
@@ -41,7 +42,7 @@ export function resolveAnyType(
   const shapes: { readonly shape: Shape; readonly node: TypeNode }[] = [];
   for (const node of operands) {
     // `any` takes no `|`, so its operand is one conjunction; none where its report was made.
-    const [read] = resolveAnyOperand(reading, node).alternatives;
+    const [read] = distributedOf(resolveAnyOperand(reading, node));
     if (read === undefined || (read.traits.length === 0 && read.shape === undefined)) {
       return errorType;
     }
@@ -113,7 +114,7 @@ function convertedTraitBounds(
     checker.report(module, checkerDiagnostics.conditionTooLarge(first.node.span, mostAlternatives));
     return undefined;
   }
-  const [metShape] = met.alternatives;
+  const [metShape] = distributedOf(met);
   const converted =
     metShape?.shape === undefined ? ({ kind: 'empty' } as const) : shapeTraits(metShape.shape);
   if (converted.kind === 'converted') {

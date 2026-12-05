@@ -57,10 +57,13 @@ export function* rowEntries<Evidence>(
  * variables', at any depth.
  */
 export function conditionsWithin(condition: Condition): readonly Condition[] {
-  const nested = condition.alternatives.flatMap((each) => [
-    ...(each.rest === undefined ? [] : [each.rest]),
-    ...(each.shape === undefined ? [] : entryConditionsOf(each.shape)),
-    ...each.variables.map((variable) => variable.condition),
-  ]);
+  const nested = condition.alternatives.flatMap((each) =>
+    'rest' in each
+      ? [each.rest]
+      : [
+          ...(each.shape === undefined ? [] : entryConditionsOf(each.shape)),
+          ...each.variables.map((variable) => variable.condition),
+        ],
+  );
   return [condition, ...nested.flatMap(conditionsWithin)];
 }

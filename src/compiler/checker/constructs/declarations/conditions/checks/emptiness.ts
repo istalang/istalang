@@ -4,8 +4,8 @@
  * two struct types meeting in `Never`), or one of its shape's entries asks for none, since a struct
  * storing that field has no value. A condition with no alternative left, two `exactly`s that
  * differ, asks for none too, and so does a union fixed whole one member of which no alternative
- * beside it takes (`leavesMemberOut`). What the algebra leaves undecided counts as met, so only a sure case
- * is an error.
+ * beside it takes (`leavesMemberOut`). What the algebra leaves undecided counts as met, so only a
+ * sure case is an error.
  */
 
 import { isEmpty } from '../../../../types/algebra/questions.ts';

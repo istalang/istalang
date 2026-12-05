@@ -14,6 +14,7 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type { SignatureParameter } from '../../../check.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { distributedOf } from '../../../types/conditions/reading/distributed.ts';
 import { typesNamedBy } from '../../../types/conditions/reading/guarantees.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import { traitBoundText, typeText } from '../../../types/text/type-text.ts';
@@ -55,7 +56,7 @@ export function hintTraitsForAny(
 
 /** The `any` of declared traits that is all `condition` asks, if it is. */
 function anyOfTraits(condition: Condition): AnyType | undefined {
-  const [only, ...more] = condition.alternatives;
+  const [only, ...more] = distributedOf(condition);
   if (only === undefined || more.length > 0) {
     return undefined;
   }

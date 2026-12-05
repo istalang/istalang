@@ -3,9 +3,8 @@
  * type `match` case (§4.6), which reads what each `infer` variable is bound to, and for every bound
  * a subject is held to, which words what it lacks (`Shortfall`, types/text/condition-text.ts).
  *
- * - An alternative holds when its relations do, in a fixed order (`memberOf`, `exactly` and the
- *   `rest` the exact type meets further, `within`, the shape, the traits), then each variable
- *   meets its own condition with what every variable
+ * - An alternative holds when its relations do, in a fixed order (`memberOf`, `exactly`, `within`,
+ *   the shape, the traits), then each variable meets its own condition with what every variable
  *   was bound to substituted; the first alternative holding wins, what a failed one bound undone
  *   (./matching.ts `tried`). Meeting none, the subject lacks what it lacks for each.
  * - `exactly` relates a pattern (./relations.ts), `within` one by inclusion (./inclusion.ts), each
@@ -14,7 +13,9 @@
  *   variables' own conditions' included, each meeting its own condition where it is found.
  * - A union no alternative takes whole meets a condition member by member (Rule 3, `byMembers`),
  *   at the top, at a nested position and as a shape's entry alike, and so the `rest` beside an
- *   exact type: `exactly Int | String and (Int or Named)` asks `exactly` of the union whole, once.
+ *   exact type (`exactJudged`): `exactly Int | String and (Int or Named)` asks `exactly` of the
+ *   union whole, once. A member takes no alternative of an exact type, which asks of the subject
+ *   whole (./members.ts).
  * - The subject asked is undecided while it isn't known: a relation it doesn't meet yet, but for
  *   `exactly`, which decides that itself, is "not yet", as what it becomes might meet it. An entry
  *   binding nothing is decided, as a bound on the field it holds.
@@ -27,6 +28,7 @@ import type { Asking } from '../../contexts/goals.ts';
 import { isFailure } from '../../contexts/goals.ts';
 import type { Witness } from '../../surface/calls/resolved-call.ts';
 import { substituteCondition } from '../../types/conditions/condition/index.ts';
+import { distributedOf } from '../../types/conditions/reading/distributed.ts';
 import { guaranteedBy } from '../../types/conditions/reading/guarantees.ts';
 import { traitBoundFits } from '../../types/fitting/fit/index.ts';
 import { isOneMember } from '../../types/fitting/member-arguments.ts';
@@ -43,9 +45,11 @@ import {
   yesAnswer,
 } from '../../types/type/answers.ts';
 import type {
+  Alternative,
   Condition,
   ConditionVariable,
   Conjunction,
+  ExactAlternative,
 } from '../../types/type/conditions/conditions.ts';
 import type { AlternativeLack, Shortfall } from '../../types/type/conditions/shortfalls.ts';
 import type { OpenKey, TraitBound, Type } from '../../types/type/index.ts';
@@ -76,7 +80,7 @@ export type Met =
 type Witnessed = YesAnswer & { readonly witnesses: readonly (readonly Witness[])[] };
 
 /** A condition held, by the first of its alternatives that holds. */
-type Held = Witnessed & { readonly alternative: Conjunction };
+type Held = Witnessed & { readonly alternative: Alternative };
 
 /** Where a condition stands: on the subject asked, or on a field of it as a shape's entry. */
 type Standing = 'asked' | 'entry';
@@ -122,7 +126,7 @@ function byMembers(
       ? heldApart(
           matching,
           members.members,
-          condition.alternatives,
+          distributedOf(condition),
           (apartMatching, each, member) => alternativeJudged(apartMatching, each, member, standing),
         )
       : undefined;
@@ -182,10 +186,13 @@ function conditionJudged(
  */
 function alternativeJudged(
   matching: Matching,
-  alternative: Conjunction,
+  alternative: Alternative,
   subject: Type,
   standing: Standing,
 ): Witnessed | Exclude<Judged, YesAnswer> {
+  if ('rest' in alternative) {
+    return tried(matching, () => exactJudged(matching, alternative, subject, standing));
+  }
   return tried(matching, (): Witnessed | Exclude<Judged, YesAnswer> => {
     const held = conjunctionJudged(matching, alternative, subject, standing);
     if (held.kind === 'no') {
@@ -198,10 +205,32 @@ function alternativeJudged(
   });
 }
 
+/**
+ * Whether `subject` is the exact type `exactly`, asked of it whole and once, and meets the `rest`
+ * beside it as any condition is met, a union member by member (§8.5).
+ */
+function exactJudged(
+  matching: Matching,
+  { exactly, rest }: ExactAlternative,
+  subject: Type,
+  standing: Standing,
+): Witnessed | Exclude<Judged, YesAnswer> {
+  const whole = exactlyJudged(matching, exactly, subject);
+  return whole.kind === 'yes' ? memberwiseJudged(matching, subject, rest, standing) : whole;
+}
+
+/** Whether `subject` is exactly `exactly`, lacking it where it isn't. */
+function exactlyJudged(matching: Matching, exactly: Type, subject: Type): Judged {
+  return judgedAs(relatesExactly(matching, exactly, subject), () => ({
+    kind: 'notExactly',
+    exactly,
+  }));
+}
+
 /** Whether `subject` meets `conjunction`, in the order the banner gives, and its witnesses. */
 function conjunctionJudged(
   matching: Matching,
-  { memberOf, exactly, rest, within, shape, traits }: Conjunction,
+  { memberOf, exactly, within, shape, traits }: Conjunction,
   subject: Type,
   standing: Standing,
 ): Witnessed | Exclude<Judged, YesAnswer> {
@@ -224,16 +253,7 @@ function conjunctionJudged(
               union: memberOf,
             }),
         ]),
-    ...(exactly === undefined
-      ? []
-      : [
-          () =>
-            judgedAs(relatesExactly(matching, exactly, subject), () => ({
-              kind: 'notExactly',
-              exactly,
-            })),
-        ]),
-    ...(rest === undefined ? [] : [() => memberwiseJudged(matching, subject, rest, standing)]),
+    ...(exactly === undefined ? [] : [() => exactlyJudged(matching, exactly, subject)]),
     ...(within === undefined
       ? []
       : [

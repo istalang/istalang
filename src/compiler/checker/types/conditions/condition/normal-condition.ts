@@ -9,48 +9,46 @@
  * `or` of what each asks beside as its `rest`: `exactly` is asked of the subject whole, so it is
  * said once, outside the `or` (§8.5). That alternative is where a known exact type settles what
  * the record can say of it, the one place: it meets what stands beside it member by member, as
- * any union does, so what its relations as a type decide is folded here, and nothing downstream
- * reads an alternative of its `or` alone.
+ * any union does, so what its relations as a type decide is folded here.
  */
 
 import { unaliased } from '../../parts/spellings.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
 import {
+  type Alternative,
   type Condition,
   type Conjunction,
   emptyConjunction,
 } from '../../type/conditions/conditions.ts';
 import type { Type } from '../../type/index.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
-import { conjunctionImplies, exactRelations, recordImplying } from '../implication.ts';
-import { distributedConjunction } from '../reading/distributed.ts';
+import { alternativeImplies, exactRelations, recordImplying } from '../implication.ts';
+import { besideExact, distributedConjunction } from '../reading/distributed.ts';
 import { asksWitnesses } from '../reading/guarantees.ts';
-import { byMeaning, conditionKey, conjunctionKey } from './keys.ts';
+import { alternativeKey, byMeaning, conditionKey } from './keys.ts';
 
 /**
  * A condition of `alternatives`, each kept once by key, in the order written, with its key; the
  * ones fixing the subject to one type settled as one (`exactTypesOnce`); one another implies from
  * the record alone adds no type beside it and goes: `A & B or A` is `A`.
  */
-export function normalCondition(alternatives: readonly Conjunction[], rules: TypeRules): Condition {
-  const byKey = new Map<string, Conjunction>();
+export function normalCondition(alternatives: readonly Alternative[], rules: TypeRules): Condition {
+  const byKey = new Map<string, Alternative>();
   for (const alternative of exactTypesOnce(distinct(alternatives), rules)) {
-    byKey.set(conjunctionKey(alternative, byMeaning), alternative);
+    byKey.set(alternativeKey(alternative, byMeaning), alternative);
   }
   if (byKey.size < 2) {
     return keyedCondition([...byKey.values()]);
   }
   const implying = recordImplying(rules);
   // An alternative finding variables binds them, which one absorbing it wouldn't: it stays.
-  const implies = (first: Conjunction, second: Conjunction) =>
-    first.variables.length === 0 &&
-    second.variables.length === 0 &&
-    conjunctionImplies(first, second, implying);
+  const implies = (first: Alternative, second: Alternative) =>
+    !(binds(first) || binds(second)) && alternativeImplies(first, second, implying);
   // Of two alternatives implying each other, the one first by key stays. One key per meaning holds
   // but for traits: the record takes a trait to imply only itself (`recordImplying`), as every rule
   // relating traits (Sendable implying Inert, a trait's variance, a generic witness) reads the
   // checker, which may read the binder whose condition is being built.
-  const absorbed = ([key, alternative]: readonly [string, Conjunction]) =>
+  const absorbed = ([key, alternative]: readonly [string, Alternative]) =>
     [...byKey].some(
       ([other, general]) =>
         other !== key &&
@@ -61,11 +59,17 @@ export function normalCondition(alternatives: readonly Conjunction[], rules: Typ
   return keyedCondition(kept.map(([, alternative]) => alternative));
 }
 
+/** Whether `alternative` finds variables, its own or those beside its exact type. */
+function binds(alternative: Alternative): boolean {
+  const asked = 'rest' in alternative ? besideExact(alternative) : [alternative];
+  return asked.some(({ variables }) => variables.length > 0);
+}
+
 /** `alternatives` distributed, each kept once by key, in the order written. */
-function distinct(alternatives: readonly Conjunction[]): readonly Conjunction[] {
+function distinct(alternatives: readonly Alternative[]): readonly Conjunction[] {
   const byKey = new Map<string, Conjunction>();
   for (const alternative of alternatives.flatMap(distributedConjunction)) {
-    const key = conjunctionKey(alternative, byMeaning);
+    const key = alternativeKey(alternative, byMeaning);
     if (!byKey.has(key)) {
       byKey.set(key, alternative);
     }
@@ -80,7 +84,7 @@ function distinct(alternatives: readonly Conjunction[]): readonly Conjunction[] 
 function exactTypesOnce(
   alternatives: readonly Conjunction[],
   rules: TypeRules,
-): readonly Conjunction[] {
+): readonly Alternative[] {
   const fixing = new Map<string, Conjunction[]>();
   for (const alternative of alternatives) {
     if (alternative.exactly !== undefined) {
@@ -88,7 +92,7 @@ function exactTypesOnce(
       fixing.set(key, [...(fixing.get(key) ?? []), alternative]);
     }
   }
-  return alternatives.flatMap((alternative): readonly Conjunction[] => {
+  return alternatives.flatMap((alternative): readonly Alternative[] => {
     const { exactly } = alternative;
     const group = exactly === undefined ? undefined : fixing.get(byMeaning.type(exactly));
     if (exactly === undefined || group === undefined) {
@@ -107,17 +111,15 @@ function exactAlternative(
   exactly: Type,
   fixing: readonly Conjunction[],
   rules: TypeRules,
-): readonly Conjunction[] {
+): readonly Alternative[] {
   const beside = fixing.map(({ exactly: _, ...own }) => own);
   const asked = settles(exactly) ? askedOfExact(exactly, beside, rules) : beside;
-  const rest = normalCondition(asked, rules);
-  const [only, ...others] = rest.alternatives;
+  const alternative = { exactly, rest: normalCondition(asked, rules) };
+  const [only, ...others] = besideExact(alternative);
   if (only === undefined) {
     return [];
   }
-  return [
-    others.length === 0 ? { ...only, exactly } : { exactly, traits: [], variables: [], rest },
-  ];
+  return [others.length === 0 ? { ...only, exactly } : alternative];
 }
 
 /**
@@ -138,10 +140,10 @@ function askedOfExact(
   rules: TypeRules,
 ): readonly Conjunction[] {
   const taken = takenOf(exactly, beside, rules);
-  const binds = beside.some((alternative) => alternative.variables.length > 0);
+  const finds = beside.some((alternative) => alternative.variables.length > 0);
   const settled = (index: number) =>
     taken.some(({ alternative, by }) => by[index] === true && !asksWitnesses(alternative));
-  if (!binds && taken[0]?.by.every((_, index) => settled(index))) {
+  if (!finds && taken[0]?.by.every((_, index) => settled(index))) {
     return [emptyConjunction];
   }
   return taken
@@ -174,15 +176,17 @@ function takenOf(exactly: Type, beside: readonly Conjunction[], rules: TypeRules
 }
 
 /**
- * Whether `conjunction` fixes its subject to a known union one member of which none of the
+ * Whether `alternative` fixes its subject to a known union one member of which none of the
  * alternatives beside it takes, so that no type meets it: `exactly Int | String and Int`.
  */
-export function leavesMemberOut(conjunction: Conjunction, rules: TypeRules): boolean {
-  const { exactly, rest, ...own } = conjunction;
+export function leavesMemberOut(alternative: Alternative, rules: TypeRules): boolean {
+  const { exactly } = alternative;
   if (exactly === undefined || !settles(exactly)) {
     return false;
   }
-  const taken = takenOf(exactly, rest?.alternatives ?? [own], rules);
+  const beside =
+    'rest' in alternative ? besideExact(alternative) : [{ ...alternative, exactly: undefined }];
+  const taken = takenOf(exactly, beside, rules);
   return taken[0]?.by.some((_, index) => taken.every(({ by }) => by[index] === false)) ?? false;
 }
 
@@ -192,7 +196,7 @@ function settles(exactly: Type): boolean {
 }
 
 /** A condition of `normal`, alternatives already in normal form. */
-export function keyedCondition(normal: readonly Conjunction[]): Condition {
+export function keyedCondition(normal: readonly Alternative[]): Condition {
   let key: string | undefined;
   return {
     alternatives: normal,

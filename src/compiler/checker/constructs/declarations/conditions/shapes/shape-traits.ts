@@ -7,6 +7,7 @@
  * (§8.3) for a shape: what refuses it names the entry.
  */
 
+import { distributedOf } from '../../../../types/conditions/reading/distributed.ts';
 import { relationBoundOf } from '../../../../types/conditions/reading/guarantees.ts';
 import { openKeysIn } from '../../../../types/parts/type-parts.ts';
 import type { Condition, Shape } from '../../../../types/type/conditions/conditions.ts';
@@ -48,8 +49,8 @@ export function shapeTraits(shape: Shape): ShapeConversion {
  * The one type `condition` gives a value meeting it, its relations' bound (`relationBoundOf`); none
  * where it asks more, or has alternatives.
  */
-function givenType({ alternatives }: Condition): Type | undefined {
-  const [only, ...more] = alternatives;
+function givenType(condition: Condition): Type | undefined {
+  const [only, ...more] = distributedOf(condition);
   if (
     only === undefined ||
     more.length > 0 ||

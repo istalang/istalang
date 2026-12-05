@@ -17,7 +17,7 @@ VERDICT: changes required
 
 This is a second opinion, not an instruction: check each finding against the code yourself and decide.
 
-**What is good.** Shortfalls are now structured values, worded in one place (`shortfallText`, a `Handlers` table). One implication rule (`conjunctionImplies`) replaces `entailed` and adds the missing `in`/`within` cases. The `Implying` judge is the right seam: the constructor uses the record alone, and the checker adds witnesses. Moving the keys into `condition/keys.ts` is clean. No expectation was re-baselined.
+**What is good.** Shortfalls are now structured values, worded in one place (`shortfallText`, a `Handlers` table). One implication rule (`alternativeImplies`) replaces `entailed` and adds the missing `in`/`within` cases. The `Implying` judge is the right seam: the constructor uses the record alone, and the checker adds witnesses. Moving the keys into `condition/keys.ts` is clean. No expectation was re-baselined.
 
 ## QUALITY — must fix
 

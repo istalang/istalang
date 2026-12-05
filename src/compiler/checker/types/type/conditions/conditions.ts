@@ -15,7 +15,7 @@ export interface Condition {
    * Met when any alternative is (`or`). None: no type meets it. A reader of every alternative's
    * relations reads them distributed (../../conditions/reading/distributed.ts `distributedOf`).
    */
-  readonly alternatives: readonly Conjunction[];
+  readonly alternatives: readonly Alternative[];
   /** Identity: two conditions with one key mean one thing. */
   readonly key: string;
   /**
@@ -27,6 +27,21 @@ export interface Condition {
   readonly tooLarge?: true;
 }
 
+/** One alternative of a condition: relations on the subject, or an exact type and an `or` beside. */
+export type Alternative = Conjunction | ExactAlternative;
+
+/**
+ * An exact type and the `or` it meets further: two alternatives or more, none an exact type's,
+ * kept whole beside `exactly`, which they don't distribute over: `exactly` is asked of the subject
+ * whole, and a union meets what stands beside it member by member (§8.5). An exact type with one
+ * alternative beside it is a `Conjunction`, its relations asked of it whole, which is the same
+ * question: a union is within a type, or meets a trait, as each of its members does.
+ */
+export interface ExactAlternative {
+  readonly exactly: Type;
+  readonly rest: Condition;
+}
+
 /** `and` of relations on the subject. An empty one is met by every type. */
 export interface Conjunction {
   /** `in U`: exactly one member of `U`. */
@@ -35,13 +50,6 @@ export interface Conjunction {
   readonly within?: Type | undefined;
   /** Identity with a type. */
   readonly exactly?: Type | undefined;
-  /**
-   * What the exact type meets further where that is an `or`: two alternatives or more, none with
-   * an `exactly` or a `rest` of its own, kept whole beside `exactly`, which they don't distribute
-   * over (§8.5). The conjunction then holds no other relation, and no variable: they are the
-   * rest's alternatives'. One alternative's relations are the conjunction's own, with no `rest`.
-   */
-  readonly rest?: Condition | undefined;
   /** Traits to meet, once each, in the order written. */
   readonly traits: readonly TraitBound[];
   /** The fields a struct must store, several shapes met into one. */
