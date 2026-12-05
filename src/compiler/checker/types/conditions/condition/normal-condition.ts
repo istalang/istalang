@@ -6,11 +6,10 @@
  * as `A or B` and `B or A` are one condition.
  */
 
-import { typeKeys } from '../../identity/type-keys.ts';
 import type { Condition, Conjunction } from '../../type/conditions/conditions.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import { conjunctionImplies, recordImplying } from '../implication.ts';
-import { conditionKey, conjunctionKey } from './keys.ts';
+import { byMeaning, conditionKey, conjunctionKey } from './keys.ts';
 
 /**
  * A condition of `alternatives`, each kept once by key, in the order written, with its key; one
@@ -22,7 +21,7 @@ export function normalCondition(alternatives: readonly Conjunction[], rules: Typ
   }
   const byKey = new Map<string, Conjunction>();
   for (const alternative of alternatives) {
-    const key = conjunctionKey(alternative, typeKeys.typeKey, true);
+    const key = conjunctionKey(alternative, byMeaning);
     if (!byKey.has(key)) {
       byKey.set(key, alternative);
     }
@@ -53,7 +52,7 @@ export function keyedCondition(normal: readonly Conjunction[]): Condition {
     alternatives: normal,
     // Keyed once asked: most conditions are read, never compared.
     get key() {
-      key ??= conditionKey({ alternatives: normal }, typeKeys.typeKey, true);
+      key ??= conditionKey({ alternatives: normal }, byMeaning);
       return key;
     },
   };

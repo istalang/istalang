@@ -7,7 +7,7 @@
 import { compareOrdered } from '../../../../../foundation/language/values/order.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { meetOfAll, unionOf, unionOfEach } from '../../algebra/index.ts';
-import { entryOf, guaranteedBy, isMistaken } from '../../conditions/reading/guarantees.ts';
+import { guaranteedBy, isMistaken, shapeEntryOf } from '../../conditions/reading/guarantees.ts';
 import { aliasedAs } from '../../type/alias-uses.ts';
 import { isOpaque, outerLayoutOf } from '../../type/computed-types.ts';
 import type { FieldMember, Type } from '../../type/index.ts';
@@ -94,7 +94,7 @@ function shapeSource(checker: CheckerContext, of: Type): FieldSource | undefined
     keys,
     provided: (key) => {
       const name = keyName(key);
-      const entry = name === undefined ? undefined : entryOf(shape, name);
+      const entry = name === undefined ? undefined : shapeEntryOf(shape, name)?.condition;
       if (!mistaken && entry === undefined) {
         return;
       }

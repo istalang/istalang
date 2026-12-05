@@ -20,8 +20,11 @@ import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { conditionOf, shapeOf, unconstrained } from '../../../types/conditions/condition/index.ts';
-import { sameConditionSpelled, shapeKeyedBy } from '../../../types/conditions/condition/keys.ts';
-import { typeKeys } from '../../../types/identity/type-keys.ts';
+import {
+  asSpelled,
+  sameConditionSpelled,
+  shapeKey,
+} from '../../../types/conditions/condition/keys.ts';
 import { type KindBounding, withKindBounds } from '../../../types/traits/derived/kind-bounds.ts';
 import type {
   Condition,
@@ -93,8 +96,7 @@ export class Conditions {
       name: 'declared shapes',
       compute: (declaration: ShapeDeclaration) =>
         resolveDeclaredShape(checker, checker.moduleOf(declaration), declaration),
-      equal: (first, second) =>
-        shapeKeyedBy(first, typeKeys.spelledKey) === shapeKeyedBy(second, typeKeys.spelledKey),
+      equal: (first, second) => shapeKey(first, asSpelled) === shapeKey(second, asSpelled),
       cyclic: {
         standIn: () => shapeOf([], undefined, checker.typeRules),
         reportMember: (declaration) => {

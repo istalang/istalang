@@ -28,6 +28,7 @@ import type { Asking, RootGoals, TraitGoal } from '../../../contexts/goals.ts';
 import { type Failure, isFailure } from '../../../contexts/goals.ts';
 import { searchSite, silent, type UseSite } from '../../../contexts/use-site.ts';
 import type { Witness } from '../../../surface/calls/resolved-call.ts';
+import { asSpelled } from '../../../types/conditions/condition/keys.ts';
 import type { EndlessSearch } from '../../../types/type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { meets } from '../../meets/index.ts';
@@ -39,12 +40,11 @@ export type RootSearch = (site: UseSite, goal: TraitGoal) => readonly Witness[] 
 /** The root goals of `checker`'s program, each kept from what `search` finds for it. */
 export function programRootGoals(checker: CheckerContext, search: RootSearch): RootGoals {
   const { typeKeys } = checker;
-  const key = (type: Type) => typeKeys.spelledKey(type);
   const traits = new KeptGoals(
     checker,
     search,
     ({ type, constraint, onValues }) =>
-      `${onValues ? 'values ' : ''}${goalKey(typeKeys, type, constraint, key)}`,
+      `${onValues ? 'values ' : ''}${goalKey(typeKeys, type, constraint, asSpelled)}`,
   );
   const asking = (site: UseSite): Asking =>
     askingWith(site, startSearch(), (type, constraint) =>

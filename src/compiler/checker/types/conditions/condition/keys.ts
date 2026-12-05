@@ -8,69 +8,61 @@
 import { boundKeyOf, typeKeys } from '../../identity/type-keys.ts';
 import type {
   Condition,
+  ConditionVariable,
   Conjunction,
   Shape,
-  ShapeEntry,
 } from '../../type/conditions/conditions.ts';
 import type { Type } from '../../type/index.ts';
 
-/** How a type is keyed in a key: by meaning, or as spelled. */
-type TypeKey = (type: Type) => string;
-
-/** `condition`'s key with its types spelled, aliases and the order traits are written in kept. */
-function spelledKey(condition: Condition): string {
-  return conditionKey(condition, typeKeys.spelledKey, false);
+/** How a key keys each type in it, and whether it sorts traits and alternatives. */
+export interface KeyStyle {
+  readonly type: (type: Type) => string;
+  readonly sorted: boolean;
 }
+
+/** A key of meaning: types in normal form, traits and alternatives sorted. */
+export const byMeaning: KeyStyle = { type: typeKeys.typeKey, sorted: true };
+
+/** A key as spelled: aliases and the order traits and alternatives are written in kept. */
+export const asSpelled: KeyStyle = { type: typeKeys.spelledKey, sorted: false };
 
 /** Whether two conditions are the same as spelled, for an entry's reuse across revisions. */
 export function sameConditionSpelled(first: Condition, second: Condition): boolean {
-  return spelledKey(first) === spelledKey(second);
+  return conditionKey(first, asSpelled) === conditionKey(second, asSpelled);
 }
 
 export function conditionKey(
   { alternatives }: Pick<Condition, 'alternatives'>,
-  key: TypeKey,
-  sortTraits: boolean,
+  style: KeyStyle,
 ): string {
-  const keys = alternatives.map((each) => conjunctionKey(each, key, sortTraits));
-  return `(${(sortTraits ? keys.toSorted() : keys).join('|')})`;
+  const keys = alternatives.map((each) => conjunctionKey(each, style));
+  return `(${(style.sorted ? keys.toSorted() : keys).join('|')})`;
 }
 
-export function conjunctionKey(
-  conjunction: Conjunction,
-  key: TypeKey,
-  sortTraits: boolean,
-): string {
+export function conjunctionKey(conjunction: Conjunction, style: KeyStyle): string {
   const relation = (word: string, type: Type | undefined) =>
-    type === undefined ? '' : `${word} ${key(type)};`;
-  const traits = conjunction.traits.map((bound) => boundKeyOf(bound, typeKeys.identityOf, key));
-  const { shape } = conjunction;
+    type === undefined ? '' : `${word} ${style.type(type)};`;
+  const traits = conjunction.traits.map((bound) =>
+    boundKeyOf(bound, typeKeys.identityOf, style.type),
+  );
+  const variable = (each: ConditionVariable) =>
+    `$${typeKeys.identityOf(each.variable)}:${conditionKey(each.condition, style)}`;
   return [
     relation('in', conjunction.memberOf),
     relation('within', conjunction.within),
     relation('exactly', conjunction.exactly),
-    `[${(sortTraits ? traits.toSorted() : traits).join('&')}]`,
-    shape === undefined ? '' : shapeKey(shape.entries, shape.others, key, sortTraits),
-    ...conjunction.variables.map(
-      (each) =>
-        `$${typeKeys.identityOf(each.variable)}:${conditionKey(each.condition, key, sortTraits)}`,
-    ),
+    `[${(style.sorted ? traits.toSorted() : traits).join('&')}]`,
+    conjunction.shape === undefined ? '' : shapeKey(conjunction.shape, style),
+    ...conjunction.variables.map(variable),
   ].join('');
 }
 
-/** `shape`'s key, each type in it keyed by `key`: its spelled key where what is kept is spelled. */
-export function shapeKeyedBy(shape: Shape, key: TypeKey): string {
-  return shapeKey(shape.entries, shape.others, key);
-}
-
 export function shapeKey(
-  entries: readonly ShapeEntry[],
-  others: Condition | undefined,
-  key: TypeKey,
-  sortTraits = true,
+  { entries, others }: Pick<Shape, 'entries' | 'others'>,
+  style: KeyStyle,
 ): string {
   const entry = (field: string, condition: Condition) =>
-    `${field}:${conditionKey(condition, key, sortTraits)}`;
+    `${field}:${conditionKey(condition, style)}`;
   return `{${[
     ...entries.map((each) => entry(each.field, each.condition)),
     ...(others === undefined ? [] : [entry('[_]', others)]),
