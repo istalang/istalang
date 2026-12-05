@@ -97,8 +97,9 @@ export function fieldsKindOf(tree: SyntaxTree, node: FieldsNode): FieldsKind {
  * `extends` operand, an `any` one, and a bare part after a binder, an `infer`, a case or a shape's
  * entry are conditions; a `within`, `exactly` or `in` operand,
  * and braces anywhere else, are types. A site's kind reaches braces nested in its operand, type
- * arguments included, since a type argument is no site. Each part stands with `relationOf`'s
- * relation: the one written, or the one a rewrite prints.
+ * arguments included, since a type argument is no site; but for `any`'s, whose traits' arguments
+ * are the types its values meet them at (§8.3), so `any(Holds<{ b: Int }>)` holds a struct type.
+ * Each part stands with `relationOf`'s relation: the one written, or the one a rewrite prints.
  */
 export function bracesSiteOf(
   tree: SyntaxTree,
@@ -106,11 +107,16 @@ export function bracesSiteOf(
   relationOf: RelationOf = writtenRelation,
 ): BracesSite {
   let held: SyntaxNode = node;
+  let inArgument = false;
   for (let holder = parentOf(tree, held); holder !== undefined; holder = parentOf(tree, held)) {
-    // `any` takes its operand as `extends` does (§8.3).
-    if (holder.kind === 'ShapeDeclaration' || holder.kind === 'AnyType') {
+    if (holder.kind === 'ShapeDeclaration') {
       return 'condition';
     }
+    // `any` takes its operand as `extends` does (§8.3), its traits' arguments as types.
+    if (holder.kind === 'AnyType') {
+      return inArgument ? 'type' : 'condition';
+    }
+    inArgument ||= holder.kind === 'NamedType';
     if (holder.kind === 'ConditionPart' && holder.operand === held) {
       return partSiteOf(tree, holder, relationOf(holder));
     }
