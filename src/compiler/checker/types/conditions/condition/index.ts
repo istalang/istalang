@@ -142,6 +142,7 @@ export function conditionTypesMapped(
 /**
  * A shape of `entries` and `others`, in normal form: one entry per field, in name order, and no
  * `[_]` where it asks nothing; its entries naming `self`'s `Self` for the type meeting it, if given.
+ * A field's entries met into one keep the first one's `declared`.
  */
 export function shapeOf(
   entries: readonly ShapeEntry[],
@@ -149,24 +150,28 @@ export function shapeOf(
   rules: TypeRules,
   self?: ShapeDeclaration,
 ): Shape {
-  const byField = new Map<string, Condition>();
-  for (const { field, condition } of entries) {
-    const before = byField.get(field);
+  const byField = new Map<string, ShapeEntry>();
+  for (const entry of entries) {
+    const before = byField.get(entry.field);
     byField.set(
-      field,
+      entry.field,
       before === undefined
-        ? condition
-        : conditionOf(
-            [
-              { kind: 'condition', condition: before },
-              { kind: 'condition', condition },
-            ],
-            rules,
-          ),
+        ? entry
+        : {
+            ...before,
+            condition: conditionOf(
+              [
+                { kind: 'condition', condition: before.condition },
+                { kind: 'condition', condition: entry.condition },
+              ],
+              rules,
+            ),
+            declared: before.declared ?? entry.declared,
+          },
     );
   }
-  const normal = inFieldOrder([...byField].map(([name, condition]) => ({ name, condition }))).map(
-    ({ name, condition }) => ({ field: name, condition }),
+  const normal = inFieldOrder([...byField].map(([name, entry]) => ({ name, entry }))).map(
+    ({ entry }) => entry,
   );
   // `[_]` asking nothing is no `[_]`: one spelling, one key.
   const asked = others?.key === unconstrained.key ? undefined : others;
@@ -319,8 +324,10 @@ function bothShapes(first: Shape, oneOf: Shape, rules: TypeRules): Shape {
   // Both are met by one subject, so the second's `Self` is the first's.
   const second =
     first.self === undefined ? oneOf : shapeOnSubject(oneOf, parameterType(first.self), rules);
+  const entryOf = (shape: Shape, field: string) =>
+    shape.entries.find((each) => each.field === field);
   const asked = (shape: Shape, field: string): readonly Condition[] => {
-    const entry = shape.entries.find((each) => each.field === field);
+    const entry = entryOf(shape, field);
     if (entry !== undefined) {
       return [entry.condition];
     }
@@ -335,6 +342,7 @@ function bothShapes(first: Shape, oneOf: Shape, rules: TypeRules): Shape {
   const entries = fields.map((field) => ({
     field,
     condition: both([...asked(first, field), ...asked(second, field)]),
+    declared: (entryOf(first, field) ?? entryOf(second, field))?.declared,
   }));
   const others =
     first.others === undefined || second.others === undefined
@@ -354,7 +362,7 @@ export function shapeConditionsMapped(
   self: ShapeDeclaration | undefined = shape.self,
 ): Shape {
   return shapeOf(
-    shape.entries.map(({ field, condition }) => ({ field, condition: change(condition) })),
+    shape.entries.map((entry) => ({ ...entry, condition: change(entry.condition) })),
     shape.others && change(shape.others),
     rules,
     self,

@@ -1,0 +1,80 @@
+/**
+ * The field a shape's entry written in braces declares (proposal 22, Rule 1). A shape is no type,
+ * so no type's fields list it: it is found by its own `declared` link (`FieldSource`) in what the
+ * condition holding the braces resolved to, a shape declaration's shape, a binder's condition or
+ * an `any` type's converted bounds. Its type is what a read through it gives.
+ */
+
+import type { ModuleId } from '../../../program/module-ids.ts';
+import type { SyntaxNode } from '../../../syntax/tree/index.ts';
+import type { FieldEntry } from '../../../syntax/types/conditions.ts';
+import type { CheckerContext } from '../../contexts/context.ts';
+import { upperBoundOf } from '../../types/conditions/reading/guarantees.ts';
+import type { Condition, ShapeEntry } from '../../types/type/conditions/conditions.ts';
+import type { FieldMember, Type } from '../../types/type/index.ts';
+
+/** The field `entry` of `module`, a shape's, declares; `holders` hold it, innermost first. */
+export function shapeEntryField(
+  checker: CheckerContext,
+  module: ModuleId,
+  entry: FieldEntry,
+  holders: readonly SyntaxNode[],
+): FieldMember | undefined {
+  if (entry.field.kind !== 'Identifier') {
+    return undefined;
+  }
+  for (const holder of holders) {
+    const type = typeIn(checker, holder, entry);
+    if (type !== undefined) {
+      return {
+        name: entry.field.text,
+        type,
+        declared: { kind: 'structural', node: entry, module, type },
+      };
+    }
+  }
+  return undefined;
+}
+
+/** The type a read through `entry` gives, found in what `holder` resolved to. */
+function typeIn(checker: CheckerContext, holder: SyntaxNode, entry: FieldEntry): Type | undefined {
+  switch (holder.kind) {
+    case 'ShapeDeclaration':
+      return typeInEntries(checker.declaredShapeOf(holder).entries, entry);
+    case 'TypeBinder':
+      return typeInCondition(checker.conditionOf(holder), entry);
+    case 'AnyType': {
+      const type = checker.resolvedTypeOf(holder);
+      const bound =
+        type?.kind === 'any'
+          ? type.constraints.find(({ declared }) => declared?.node === entry)
+          : undefined;
+      return bound?.arguments[0];
+    }
+    default:
+      return undefined;
+  }
+}
+
+/** The type a read through `entry` gives, in `condition`'s shapes at any depth. */
+function typeInCondition(condition: Condition, entry: FieldEntry): Type | undefined {
+  for (const { shape } of condition.alternatives) {
+    const found = shape === undefined ? undefined : typeInEntries(shape.entries, entry);
+    if (found !== undefined) {
+      return found;
+    }
+  }
+  return undefined;
+}
+
+/** The type a read through `entry` gives, among `entries` or the shapes their conditions hold. */
+function typeInEntries(entries: readonly ShapeEntry[], entry: FieldEntry): Type | undefined {
+  for (const { condition, declared } of entries) {
+    const found =
+      declared?.node === entry ? upperBoundOf(condition) : typeInCondition(condition, entry);
+    if (found !== undefined) {
+      return found;
+    }
+  }
+  return undefined;
+}

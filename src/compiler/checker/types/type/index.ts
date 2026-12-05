@@ -76,7 +76,7 @@ import type {
   MatchType,
   RecursiveType,
 } from './computed-types.ts';
-import type { Condition } from './conditions/conditions.ts';
+import type { Condition, FieldSource } from './conditions/conditions.ts';
 import { inFieldOrder } from './fields/field-order.ts';
 import type { ConvertedParameter, Trait } from './traits/trait.ts';
 
@@ -100,6 +100,8 @@ export type NominalEntity = TypeEntity & { readonly declaration: NominalDeclarat
 export interface TraitBound {
   readonly trait: Trait;
   readonly arguments: readonly Type[];
+  /** A converted trait's: where the field it reads was declared, for tools only (`FieldSource`). */
+  readonly declared?: FieldSource | undefined;
 }
 
 /** `any(A & B)`: a value of any type meeting every constraint, a set (§8.3). */

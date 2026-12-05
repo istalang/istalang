@@ -32,14 +32,14 @@ export function shapeTraits(shape: Shape): ShapeConversion {
     return { kind: 'empty' };
   }
   const constraints: TraitBound[] = [];
-  for (const { field, condition } of shape.entries) {
+  for (const { field, condition, declared } of shape.entries) {
     const given = givenType(condition);
     const namesSelf =
       given !== undefined && shape.self !== undefined && openKeysIn(given).includes(shape.self);
     if (given === undefined || namesSelf) {
       return { kind: 'entry', field, namesSelf };
     }
-    constraints.push({ trait: convertedTrait(field), arguments: [given] });
+    constraints.push({ trait: convertedTrait(field), arguments: [given], declared });
   }
   return { kind: 'converted', constraints };
 }
