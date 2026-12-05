@@ -8,13 +8,14 @@
  */
 
 import { isEmpty } from '../../../../types/algebra/questions.ts';
+import { distributedOf } from '../../../../types/conditions/reading/distributed.ts';
 import { mustHold } from '../../../../types/type/answers.ts';
 import type { Condition, Conjunction } from '../../../../types/type/conditions/conditions.ts';
 import type { TypeRules } from '../../../../types/type/type-rules.ts';
 
 /** Whether no type with values meets `condition` (the banner). */
 export function isUninhabited(condition: Condition, rules: TypeRules): boolean {
-  return condition.alternatives.every((conjunction) => asksForNone(conjunction, rules));
+  return distributedOf(condition).every((conjunction) => asksForNone(conjunction, rules));
 }
 
 function asksForNone(conjunction: Conjunction, rules: TypeRules): boolean {

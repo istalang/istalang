@@ -65,6 +65,7 @@ export function conjunctionKey(conjunction: Conjunction, style: KeyStyle): strin
     relation('exactly', conjunction.exactly),
     `[${(style.sorted ? traits.toSorted() : traits).join('&')}]`,
     conjunction.shape === undefined ? '' : shapeKey(conjunction.shape, style),
+    conjunction.rest === undefined ? '' : conditionKey(conjunction.rest, style),
     ...conjunction.variables.map(variable),
   ].join('');
 }
