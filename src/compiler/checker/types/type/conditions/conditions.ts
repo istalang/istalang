@@ -79,13 +79,11 @@ export interface FieldSource {
   readonly module: ModuleId;
 }
 
-/** One relation of a conjunction, as `conditionOf` takes it. */
-export type ConditionPart =
-  | { readonly kind: 'memberOf' | 'within' | 'exactly'; readonly type: Type }
-  | { readonly kind: 'trait'; readonly bound: TraitBound }
-  | { readonly kind: 'shape'; readonly shape: Shape }
-  | { readonly kind: 'variable'; readonly variable: ConditionVariable }
-  | { readonly kind: 'condition'; readonly condition: Condition };
+/** Some of one alternative's relations, as `conditionOf` joins them: `{ exactly: T }`, `{ traits: [b] }`. */
+export type Relations = Partial<Conjunction>;
+
+/** What `conditionOf` joins by `and`: a condition, distributed over its alternatives, or relations. */
+export type ConditionPart = Condition | Relations;
 
 /**
  * How far a binder's condition is resolved: its bounds (`in`, `within`, `exactly` and traits),

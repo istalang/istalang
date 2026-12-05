@@ -33,16 +33,10 @@ import { type Substitution, substitute, substituteConstraint } from '../parts/su
 import { openKeysIn } from '../parts/type-parts.ts';
 import { rootImplying } from '../traits/conditions/implying.ts';
 import { knownOf } from '../traits/conditions/known.ts';
-import type { Condition, ConditionPart } from '../type/conditions/conditions.ts';
+import type { Condition, Relations } from '../type/conditions/conditions.ts';
 import type { OpenKey, TraitBound, Type } from '../type/index.ts';
 import { floatType, intType, noneType, stringType } from '../type/primitives.ts';
-import {
-  conditionOf,
-  conditionOfConjunction,
-  eitherOf,
-  shapeOf,
-  substituteCondition,
-} from './condition/index.ts';
+import { conditionOf, eitherOf, shapeOf, substituteCondition } from './condition/index.ts';
 import { implies, recordImplying } from './implication.ts';
 
 const program = stdProgramOf({
@@ -70,7 +64,7 @@ const [named, sized] = parameters.flatMap((parameter) =>
 const [parameterA] = parameters as [Type];
 const [keyOfA] = openKeysIn(parameterA) as [OpenKey];
 const [point] = parameterTypesOf(checker, program, 'subjects') as [Type];
-const exactInt = conditionOf([{ kind: 'exactly', type: intType }], rules);
+const exactInt = conditionOf([{ exactly: intType }], rules);
 const intOrString = unionOf([intType, stringType], rules);
 const optionalInt = unionOf([intType, noneType], rules);
 const shapes = [
@@ -87,64 +81,46 @@ const shapes = [
 
 const optional = <Part>(part: fc.Arbitrary<Part>) => fc.option(part, { nil: undefined });
 const traits$ = fc.subarray(named === undefined || sized === undefined ? [] : [named, sized]);
-const traitParts = (bounds: readonly TraitBound[]): readonly ConditionPart[] =>
-  bounds.map((bound) => ({ kind: 'trait', bound }));
 
-/** A conjunction's parts: relations to types, traits, and a shape. */
-const conjunctionParts$: fc.Arbitrary<readonly ConditionPart[]> = fc
-  .record({
-    exactly: optional(fc.constantFrom(intType, stringType, noneType, point)),
-    memberOf: optional(fc.constant(intOrString)),
-    within: optional(fc.constant(optionalInt)),
-    traits: traits$,
-    shape: optional(fc.constantFrom(...shapes)),
-  })
-  .map(({ traits, shape, ...types }): readonly ConditionPart[] => [
-    ...typeParts(types),
-    ...traitParts(traits),
-    ...(shape === undefined ? [] : [{ kind: 'shape' as const, shape }]),
-  ]);
+/** One alternative's relations: to types, traits, and a shape. */
+const relations$: fc.Arbitrary<Relations> = fc.record({
+  exactly: optional(fc.constantFrom(intType, stringType, noneType, point)),
+  memberOf: optional(fc.constant(intOrString)),
+  within: optional(fc.constant(optionalInt)),
+  traits: traits$,
+  shape: optional(fc.constantFrom(...shapes)),
+});
 
-/** A conjunction's parts over the type parameter `A`: its exact type, or a union naming it. */
-const openParts$: fc.Arbitrary<readonly ConditionPart[]> = fc
-  .record({
-    exactly: optional(fc.constantFrom(parameterA, intType)),
-    memberOf: optional(fc.constantFrom(unionOf([parameterA, noneType], rules), intOrString)),
-    within: optional(fc.constant(unionOf([parameterA, noneType], rules))),
-    traits: traits$,
-  })
-  .map(({ traits, ...types }) => [...typeParts(types), ...traitParts(traits)]);
+/** One alternative's relations over the type parameter `A`: its exact type, or a union naming it. */
+const openRelations$: fc.Arbitrary<Relations> = fc.record({
+  exactly: optional(fc.constantFrom(parameterA, intType)),
+  memberOf: optional(fc.constantFrom(unionOf([parameterA, noneType], rules), intOrString)),
+  within: optional(fc.constant(unionOf([parameterA, noneType], rules))),
+  traits: traits$,
+});
 
-function typeParts(types: {
-  readonly exactly?: Type | undefined;
-  readonly memberOf?: Type | undefined;
-  readonly within?: Type | undefined;
-}): readonly ConditionPart[] {
-  return (['exactly', 'memberOf', 'within'] as const).flatMap((kind) => {
-    const type = types[kind];
-    return type === undefined ? [] : [{ kind, type }];
-  });
-}
-
-/** The condition met by meeting one of `each`, each built from its parts. */
-function eitherOfParts(each: readonly (readonly ConditionPart[])[]): Condition {
+/** The condition met by meeting one of `each`. */
+function eitherOfRelations(each: readonly Relations[]): Condition {
   return eitherOf(
-    each.map((parts) => conditionOf(parts, rules)),
+    each.map((relations) => conditionOf([relations], rules)),
     rules,
   );
 }
 
-/** `part` with `substitution` applied to the type or bound in it. */
-function substitutedPart(part: ConditionPart, substitution: Substitution): ConditionPart {
-  if (part.kind === 'trait') {
-    return { kind: 'trait', bound: substituteConstraint(part.bound, substitution, rules) };
-  }
-  return 'type' in part ? { ...part, type: substitute(part.type, substitution, rules) } : part;
+/** `relations` with `substitution` applied to each type and bound in them. */
+function substitutedRelations(relations: Relations, substitution: Substitution): Relations {
+  const changed = (type: Type | undefined) => type && substitute(type, substitution, rules);
+  return {
+    exactly: changed(relations.exactly),
+    memberOf: changed(relations.memberOf),
+    within: changed(relations.within),
+    traits: (relations.traits ?? []).map((bound) => substituteConstraint(bound, substitution, rules)),
+  };
 }
 
-const alternativesOf = (parts: fc.Arbitrary<readonly ConditionPart[]>) =>
-  fc.array(parts, { minLength: 1, maxLength: 3 });
-const condition$: fc.Arbitrary<Condition> = alternativesOf(conjunctionParts$).map(eitherOfParts);
+const alternativesOf = (relations: fc.Arbitrary<Relations>) =>
+  fc.array(relations, { minLength: 1, maxLength: 3 });
+const condition$: fc.Arbitrary<Condition> = alternativesOf(relations$).map(eitherOfRelations);
 
 const subject$ = fc.constantFrom<Type>(
   intType,
@@ -184,7 +160,7 @@ describe('the condition model', () => {
     );
     fc.assert(
       fc.property(known$, known$, (pattern, subject) => {
-        const asked = conditionOf([{ kind: 'exactly', type: pattern }], rules);
+        const asked = conditionOf([{ exactly: pattern }], rules);
         expect(meets(subject, asked, asking).kind === 'yes').toBe(sameNormalForm(pattern, subject));
       }),
     );
@@ -205,7 +181,7 @@ describe('the condition model', () => {
     fc.assert(
       fc.property(condition$, (condition) => {
         const rebuilt = eitherOf(
-          condition.alternatives.map((each) => conditionOfConjunction(each, rules)),
+          condition.alternatives.map((each) => conditionOf([each], rules)),
           rules,
         );
         expect(rebuilt.key).toBe(condition.key);
@@ -215,11 +191,11 @@ describe('the condition model', () => {
 
   it('substitutes a condition as the constructor builds its parts substituted', () => {
     fc.assert(
-      fc.property(alternativesOf(openParts$), subject$, (each, argument) => {
+      fc.property(alternativesOf(openRelations$), subject$, (each, argument) => {
         const substitution: Substitution = new Map([[keyOfA, argument]]);
-        const substituted = substituteCondition(eitherOfParts(each), substitution, rules);
-        const built = eitherOfParts(
-          each.map((parts) => parts.map((part) => substitutedPart(part, substitution))),
+        const substituted = substituteCondition(eitherOfRelations(each), substitution, rules);
+        const built = eitherOfRelations(
+          each.map((relations) => substitutedRelations(relations, substitution)),
         );
         expect(substituted.key).toBe(built.key);
       }),

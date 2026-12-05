@@ -16,7 +16,7 @@ import type { AliasDeclaration } from '../../../../../syntax/declarations/type-d
 import type { CheckerContext } from '../../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import {
-  conditionOfConjunction,
+  conditionOf,
   eitherOf,
   variablesOf,
 } from '../../../../types/conditions/condition/index.ts';
@@ -73,7 +73,7 @@ function memberwise(pattern: Condition, rules: TypeRules): Condition {
       : [alternative];
   });
   return eitherOf(
-    split.map((alternative) => conditionOfConjunction(alternative, rules)),
+    split.map((alternative) => conditionOf([alternative], rules)),
     rules,
   );
 }

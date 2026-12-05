@@ -19,6 +19,7 @@
  *   (`commonCondition`), so a key naming any of them reads and calls alike.
  */
 
+import { distinctItems } from '../../../../../foundation/structures/equality.ts';
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import type {
   AssociatedType,
@@ -59,7 +60,7 @@ import { mappedFields } from '../fields/mapped-fields.ts';
 import { keyMembers, keyName } from '../fields/struct-keys.ts';
 import { requirementsOf } from '../trait-record.ts';
 import { rootImplying } from './implying.ts';
-import { conditionNarrowed } from './narrowed-conditions.ts';
+import { anyCondition, conditionNarrowed } from './narrowed-conditions.ts';
 
 /** What `type` meets by what it is, each trait's `Self` the type itself (the banner). */
 export function knownOf(checker: CheckerContext, type: Type): Condition {
@@ -88,10 +89,7 @@ function known(knowing: Knowing, type: Type): Condition {
     (answers) =>
       answers.length === 1 && answers[0] !== undefined
         ? answers[0]
-        : conditionOf(
-            answers.map((condition) => ({ kind: 'condition', condition })),
-            checker.typeRules,
-          ),
+        : conditionOf(answers, checker.typeRules),
   );
 }
 
@@ -133,15 +131,7 @@ function parameterCondition(knowing: Knowing, type: TypeParameterType | Variable
   const ranged =
     type.memberOf === undefined ? declared : ranging(declared, type.memberOf, checker.typeRules);
   const meeting = type.kind === 'parameter' && knowing.stage === 'whole' ? type.meeting : undefined;
-  return meeting === undefined
-    ? ranged
-    : conditionOf(
-        [
-          { kind: 'condition', condition: ranged },
-          { kind: 'condition', condition: meeting },
-        ],
-        checker.typeRules,
-      );
+  return meeting === undefined ? ranged : conditionOf([ranged, meeting], checker.typeRules);
 }
 
 /** What `type`'s parameter is written to meet: its binder's condition, or a nested position's. */
@@ -168,14 +158,7 @@ export function declaredCondition(
 const knownByKind: Handlers<Knowing, Guaranteed, [self: Type], Condition> = {
   difference: (knowing, type) =>
     conditionNarrowed(knowing.checker, known(knowing, type.of), type.minus),
-  any: ({ checker }, type, self) =>
-    conditionOf(
-      type.constraints.map((constraint) => ({
-        kind: 'trait',
-        bound: constraintOn(constraint, self, checker.typeRules),
-      })),
-      checker.typeRules,
-    ),
+  any: ({ checker }, type, self) => anyCondition(type, self, checker.typeRules),
   parameter: parameterCondition,
   variable: parameterCondition,
   associated: associatedCondition,
@@ -185,7 +168,7 @@ const knownByKind: Handlers<Knowing, Guaranteed, [self: Type], Condition> = {
     const shape = mappedFields(checker, type).shape((value) =>
       isOpaque(value)
         ? knownOf(checker, value)
-        : conditionOf([{ kind: 'exactly', type: value }], checker.typeRules),
+        : conditionOf([{ exactly: value }], checker.typeRules),
     );
     return kindedShape(checker, shape);
   },
@@ -240,9 +223,7 @@ function alternativeEntryAt(
   }
   const bound = typeBoundOf(alternative);
   const field = bound === undefined ? undefined : checker.typeRules.fieldType(bound, key);
-  return field === undefined
-    ? undefined
-    : conditionOf([{ kind: 'within', type: field }], checker.typeRules);
+  return field === undefined ? undefined : conditionOf([{ within: field }], checker.typeRules);
 }
 
 /**
@@ -274,7 +255,7 @@ function entryAt(checker: CheckerContext, shape: Shape, key: Type): Condition {
 }
 
 function exactlyError(checker: CheckerContext): Condition {
-  return conditionOf([{ kind: 'exactly', type: errorType }], checker.typeRules);
+  return conditionOf([{ exactly: errorType }], checker.typeRules);
 }
 
 /**
@@ -291,21 +272,16 @@ function commonCondition(checker: CheckerContext, each: readonly Condition[]): C
     shared !== undefined &&
     exact.every((type) => type !== undefined && sameNormalForm(type, shared))
   ) {
-    return conditionOf([{ kind: 'exactly', type: shared }], rules);
+    return conditionOf([{ exactly: shared }], rules);
   }
   const implying = rootImplying(checker);
   const asked = each.flatMap((condition) => guaranteedBy(condition).traits);
-  const traits = asked.filter(
-    (trait, index) =>
-      asked.findIndex((other) => sameConstraint(other, trait)) === index &&
-      each.every((condition) =>
-        implies(condition, conditionOf([{ kind: 'trait', bound: trait }], rules), implying),
-      ),
+  const traits = distinctItems(asked, sameConstraint).filter((trait) =>
+    each.every((condition) =>
+      implies(condition, conditionOf([{ traits: [trait] }], rules), implying),
+    ),
   );
-  return conditionOf(
-    traits.map((bound) => ({ kind: 'trait', bound })),
-    rules,
-  );
+  return conditionOf([{ traits }], rules);
 }
 
 /**
@@ -398,21 +374,20 @@ function associatedCondition(
   const { checker } = knowing;
   const rules = checker.typeRules;
   return conditionOf(
-    requirementsDeclaring(checker, type.of, type.name).map(({ constraint, requirement }) => ({
-      kind: 'condition',
-      condition: substituteCondition(
+    requirementsDeclaring(checker, type.of, type.name).map(({ constraint, requirement }) =>
+      substituteCondition(
         declaredCondition(checker, requirement.binder, knowing.stage),
         constraintSubstitution(constraint, type.of),
         rules,
       ),
-    })),
+    ),
     rules,
   );
 }
 
 /** A condition asking `shape`, its entries' kinds bound, as any shape not a binder's is. */
 function kindedShape(checker: CheckerContext, shape: Shape): Condition {
-  return withKindBounds(checker, conditionOf([{ kind: 'shape', shape }], checker.typeRules), {
+  return withKindBounds(checker, conditionOf([{ shape }], checker.typeRules), {
     subject: 'none',
     kinds: 'implied',
   });

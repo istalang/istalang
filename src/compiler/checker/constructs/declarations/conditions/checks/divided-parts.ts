@@ -22,20 +22,22 @@ export function refuseDividedOneTypes(
   parts: ResolvedParts,
   condition: Condition,
 ): void {
+  const lacking = (part: ConditionPart, relation: 'memberOf' | 'exactly') => {
+    const one = 'alternatives' in part ? undefined : part[relation];
+    return (
+      one !== undefined &&
+      condition.alternatives.some((alternative) => {
+        const kept = alternative[relation];
+        return kept === undefined || !sameNormalForm(kept, one);
+      })
+    );
+  };
   const divided = [...parts].find(
     ([node, resolved]) =>
       (node.relation === 'in' || node.relation === 'exactly') &&
-      resolved.some(
-        (part) =>
-          (part.kind === 'memberOf' || part.kind === 'exactly') &&
-          condition.alternatives.some((alternative) => {
-            const kept = alternative[part.kind];
-            return kept === undefined || !sameNormalForm(kept, part.type);
-          }),
-      ),
-  );
-  const relation = divided?.[0].relation;
-  if (divided !== undefined && relation !== undefined) {
-    checker.report(module, checkerDiagnostics.alternativeOfOneType(divided[0].span, relation));
+      resolved.some((part) => lacking(part, node.relation === 'in' ? 'memberOf' : 'exactly')),
+  )?.[0];
+  if (divided?.relation !== undefined) {
+    checker.report(module, checkerDiagnostics.alternativeOfOneType(divided.span, divided.relation));
   }
 }

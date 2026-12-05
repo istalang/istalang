@@ -143,11 +143,8 @@ export class Conditions {
     const checker = this.#checker;
     return conditionOf(
       [
-        {
-          kind: 'condition',
-          condition: resolveBinderCondition(checker, module, binder, { stage, resolve }),
-        },
-        { kind: 'condition', condition: impliedCondition(checker, module, binder, stage) },
+        resolveBinderCondition(checker, module, binder, { stage, resolve }),
+        impliedCondition(checker, module, binder, stage),
       ],
       checker.typeRules,
     );
@@ -177,14 +174,8 @@ export class Conditions {
  * type, with fields of it, so what is read through it is the error type (known.ts).
  */
 function reportedCondition(rules: TypeRules): Condition {
-  const error = conditionOf([{ kind: 'exactly', type: errorType }], rules);
-  return conditionOf(
-    [
-      { kind: 'memberOf', type: errorType },
-      { kind: 'shape', shape: shapeOf([], error, rules) },
-    ],
-    rules,
-  );
+  const error = conditionOf([{ exactly: errorType }], rules);
+  return conditionOf([{ memberOf: errorType }, { shape: shapeOf([], error, rules) }], rules);
 }
 
 /**

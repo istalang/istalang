@@ -10,8 +10,8 @@
  *   condition none; no condition is ever undefined.
  * - Built only here (`conditionOf`, `eitherOf`, `conditionChanged` and what builds on them), so every invariant holds
  *   wherever a condition comes from: resolved, substituted, or read off what a type is known to
- *   meet. A part that is itself a condition is distributed, so `and` of conditions is `conditionOf`
- *   too.
+ *   meet. `conditionOf` joins conditions, distributed, and relations given in part, so `and` of
+ *   conditions, one relation and a conjunction breaking the normal form all build through it.
  * - Folding: several `memberOf` or `within` meet into one; several shapes meet into one, an entry
  *   asking what each shape asks of its field (its own entry, or its `[_]` where it names none); the
  *   error type absorbs an `exactly`, since a mistake says nothing more; two different `exactly` are
@@ -28,6 +28,7 @@
 
 import type { ShapeDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import { meetOf } from '../../algebra/index.ts';
+import { distinctItems } from '../../../../../foundation/structures/equality.ts';
 import { sameConstraint, sameNormalForm } from '../../identity/identity.ts';
 import { typeKeys } from '../../identity/type-keys.ts';
 import { type Substitution, substitute } from '../../parts/substitution.ts';
@@ -36,6 +37,7 @@ import type {
   ConditionPart,
   ConditionVariable,
   Conjunction,
+  Relations,
   Shape,
   ShapeEntry,
 } from '../../type/conditions/conditions.ts';
@@ -54,13 +56,10 @@ export const unconstrained: Condition = keyedCondition([emptyConjunction]);
 export function conditionOf(parts: readonly ConditionPart[], rules: TypeRules): Condition {
   let alternatives: readonly (Conjunction | undefined)[] = [emptyConjunction];
   for (const part of parts) {
-    if (part.kind === 'condition') {
-      alternatives = alternatives.flatMap((left) =>
-        part.condition.alternatives.map((right) => joined(left, right, rules)),
-      );
-    } else {
-      alternatives = alternatives.map((left) => joined(left, conjunctionOf(part), rules));
-    }
+    const rights: readonly Relations[] = 'alternatives' in part ? part.alternatives : [part];
+    alternatives = alternatives.flatMap((left) =>
+      rights.map((right) => joined(left, right, rules)),
+    );
   }
   return normalCondition(
     alternatives.filter((each) => each !== undefined),
@@ -159,13 +158,7 @@ export function shapeOf(
         ? entry
         : {
             ...before,
-            condition: conditionOf(
-              [
-                { kind: 'condition', condition: before.condition },
-                { kind: 'condition', condition: entry.condition },
-              ],
-              rules,
-            ),
+            condition: conditionOf([before.condition, entry.condition], rules),
             declared: before.declared ?? entry.declared,
           },
     );
@@ -195,59 +188,16 @@ export function conditionChanged(
 ): Condition {
   return normalCondition(
     condition.alternatives.flatMap(
-      (conjunction) => conditionOfConjunction(change(conjunction), rules).alternatives,
+      (conjunction) => conditionOf([change(conjunction)], rules).alternatives,
     ),
     rules,
   );
 }
 
-/** `conjunction`, which may break the normal form, as a condition in it. */
-export function conditionOfConjunction(conjunction: Conjunction, rules: TypeRules): Condition {
-  return conditionOf(conjunctionParts(conjunction), rules);
-}
-
-/** The parts `conjunction` joins, as `conditionOf` takes them. */
-function conjunctionParts(conjunction: Conjunction): readonly ConditionPart[] {
-  return [
-    ...typeParts('memberOf', conjunction.memberOf),
-    ...typeParts('within', conjunction.within),
-    ...typeParts('exactly', conjunction.exactly),
-    ...conjunction.traits.map((bound) => ({ kind: 'trait' as const, bound })),
-    ...(conjunction.shape === undefined
-      ? []
-      : [{ kind: 'shape' as const, shape: conjunction.shape }]),
-    ...conjunction.variables.map((variable) => ({ kind: 'variable' as const, variable })),
-  ];
-}
-
-function typeParts(
-  kind: 'memberOf' | 'within' | 'exactly',
-  type: Type | undefined,
-): readonly ConditionPart[] {
-  return type === undefined ? [] : [{ kind, type }];
-}
-
-function conjunctionOf(part: Exclude<ConditionPart, { kind: 'condition' }>): Conjunction {
-  switch (part.kind) {
-    case 'memberOf':
-      return { ...emptyConjunction, memberOf: part.type };
-    case 'within':
-      return { ...emptyConjunction, within: part.type };
-    case 'exactly':
-      return { ...emptyConjunction, exactly: part.type };
-    case 'trait':
-      return { ...emptyConjunction, traits: [part.bound] };
-    case 'variable':
-      return { ...emptyConjunction, variables: [part.variable] };
-    default:
-      return { ...emptyConjunction, shape: part.shape };
-  }
-}
-
-/** Both conjunctions at once; undefined where no type meets both. */
+/** `left` and `right` at once; undefined where no type meets both. */
 function joined(
   left: Conjunction | undefined,
-  right: Conjunction,
+  right: Relations,
   rules: TypeRules,
 ): Conjunction | undefined {
   if (left === undefined) {
@@ -264,20 +214,15 @@ function joined(
       memberOf: met(left.memberOf, right.memberOf),
       within: met(left.within, right.within),
       exactly,
-      traits: [
-        ...left.traits,
-        ...right.traits.filter((trait) => !left.traits.some((each) => sameConstraint(each, trait))),
-      ],
+      traits: distinctItems([...left.traits, ...(right.traits ?? [])], sameConstraint),
       shape:
         left.shape === undefined || right.shape === undefined
           ? (left.shape ?? right.shape)
           : bothShapes(left.shape, right.shape, rules),
-      variables: [
-        ...left.variables,
-        ...right.variables.filter(
-          (variable) => !left.variables.some((each) => each.variable === variable.variable),
-        ),
-      ],
+      variables: distinctItems(
+        [...left.variables, ...(right.variables ?? [])],
+        (first, second) => first.variable === second.variable,
+      ),
     },
     rules,
   );
@@ -334,20 +279,15 @@ function bothShapes(first: Shape, oneOf: Shape, rules: TypeRules): Shape {
     return shape.others === undefined ? [] : [shape.others];
   };
   const fields = [...new Set([...first.entries, ...second.entries].map((each) => each.field))];
-  const both = (conditions: readonly Condition[]) =>
-    conditionOf(
-      conditions.map((condition) => ({ kind: 'condition' as const, condition })),
-      rules,
-    );
   const entries = fields.map((field) => ({
     field,
-    condition: both([...asked(first, field), ...asked(second, field)]),
+    condition: conditionOf([...asked(first, field), ...asked(second, field)], rules),
     declared: (entryOf(first, field) ?? entryOf(second, field))?.declared,
   }));
   const others =
     first.others === undefined || second.others === undefined
       ? (first.others ?? second.others)
-      : both([first.others, second.others]);
+      : conditionOf([first.others, second.others], rules);
   return shapeOf(entries, others, rules, first.self ?? second.self);
 }
 

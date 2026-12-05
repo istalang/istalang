@@ -97,7 +97,7 @@ function warnBoundToOneType({ checker, module, binder }: Written, condition: Con
     isStructType(within) &&
     within.kind === 'nominal' &&
     within.arguments.length === 0 &&
-    condition.key === conditionOf([{ kind: 'within', type: within }], checker.typeRules).key;
+    condition.key === conditionOf([{ within: within }], checker.typeRules).key;
   if (only && binder.condition !== undefined) {
     const diagnostic = checkerDiagnostics.boundToOneType(
       binder.condition.span,
@@ -129,15 +129,15 @@ export function resolveCaseCondition(
       checkerDiagnostics.inferredOnOneSide(infer.parameter.name.span, infer.parameter.name.text),
     );
   }
-  const variablesOf = (parts: readonly ConditionPartNode[]): readonly ConditionPart[] =>
-    firstOfEachVariable(variableOf, parts.flatMap(inferTypesIn)).map((infer) => ({
-      kind: 'variable',
-      variable: {
+  const variablesOf = (parts: readonly ConditionPartNode[]): readonly ConditionPart[] => [
+    {
+      variables: firstOfEachVariable(variableOf, parts.flatMap(inferTypesIn)).map((infer) => ({
         variable: variableOf(infer),
         name: infer.parameter.name.text,
         condition: checker.conditionOf(infer.parameter),
-      },
-    }));
+      })),
+    },
+  ];
   return resolveCondition(readingIn(checker, module, { variablesOf }), pattern);
 }
 
@@ -173,10 +173,7 @@ export function resolveNestedCondition(
       return resolveCondition(reading, node.condition);
     default:
       return conditionOf(
-        [
-          { kind: 'condition', condition: bareCondition(reading, node) },
-          ...nestedVariablesOf(reading, [node]),
-        ],
+        [bareCondition(reading, node), ...nestedVariablesOf(reading, [node])],
         checker.typeRules,
       );
   }

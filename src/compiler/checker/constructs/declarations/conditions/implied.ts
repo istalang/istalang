@@ -49,14 +49,7 @@ export function impliedCondition(
   }
   return conditionOf(
     nodesUnder(tree, pattern).flatMap((node) =>
-      node.kind === 'NamedType'
-        ? [
-            {
-              kind: 'condition' as const,
-              condition: conditionAt({ checker, module, parameter, stage }, node),
-            },
-          ]
-        : [],
+      node.kind === 'NamedType' ? [conditionAt({ checker, module, parameter, stage }, node)] : [],
     ),
     checker.typeRules,
   );
@@ -92,14 +85,9 @@ function conditionAt({ checker, module, parameter, stage }: Standing, node: Name
     stands(node.typeArguments[index]),
   );
   return conditionOf(
-    standing.map((declared) => ({
-      kind: 'condition' as const,
-      condition: substituteCondition(
-        declaredCondition(checker, declared, stage),
-        substitution,
-        rules,
-      ),
-    })),
+    standing.map((declared) =>
+      substituteCondition(declaredCondition(checker, declared, stage), substitution, rules),
+    ),
     rules,
   );
 }
