@@ -93,9 +93,12 @@ Acceptance:
   unchanged).
 - The spec's sendability sentences and fences rewritten; `npm run verify` green.
 
-## Open decisions (gate phase 3)
+## Decisions (tech-lead, 2026-12-06, human delegated)
 
-1. **A `Send` naming `Disposing` alone** (`Fn<…, Disposing>`, also reachable as `Captures - Confined`):
+1. **A `Send` naming `Disposing` alone**: (c) chosen, least code; phase 3's acceptance row "A `Send`
+   holding `Disposing` … is `Captures`" becomes "is a legal type, neither sendable nor inert, which
+   only sendable functions fit".
+   Options were: (`Fn<…, Disposing>`, also reachable as `Captures - Confined`):
    (a) normalise it to `Captures` (decision 6) by threading a rule through `functionType` and
    `withTypeChildren`/`withChildrenAsWritten`, about 24 call sites, a root signature change;
    (b) refuse it where written or substituted (no constructor rule, still a seam in substitution);

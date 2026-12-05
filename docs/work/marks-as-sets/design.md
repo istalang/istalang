@@ -87,7 +87,7 @@ have no join (`fitting/join.ts` builds no new union), so `[liveBox, istaBox]` is
 
 ## 6. Sendability (Rule 5, phase 3)
 
-- `Send` normalisation: open, the human's (plan.md "Open decisions" gates phase 3). `functionType` is the one
+- `Send` normalisation: none (plan.md "Decisions" 1, option c). `functionType` is the one
   constructor every path takes, substitution included (S2 A4), but it and `withTypeChildren` sit
   beneath the algebra with no rules; normalising there threads a rule through about 24 call sites.
   Hiding `Disposing` doesn't avoid it: `Captures - Confined` names it (probed).
