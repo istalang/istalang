@@ -1,8 +1,8 @@
 /**
  * A condition's and a shape's keys (./index.ts): meaning, each type keyed in normal form, or as
- * spelled where reuse across revisions and messages need the spelling. Traits and alternatives sort
- * in a key of meaning, as `A & B` and `B & A` are one condition, and keep their written order as
- * spelled.
+ * spelled where reuse across revisions and messages need the spelling, the nodes it names among it,
+ * so an entry taken over never keeps an earlier tree's. Traits and alternatives sort in a key of
+ * meaning, as `A & B` and `B & A` are one condition, and keep their written order as spelled.
  */
 
 import { boundKeyOf, typeKeys } from '../../identity/type-keys.ts';
@@ -10,24 +10,33 @@ import type {
   Condition,
   ConditionVariable,
   Conjunction,
+  FieldSource,
   Shape,
 } from '../../type/conditions/conditions.ts';
 import type { Type } from '../../type/index.ts';
 
-/** How a key keys each type in it, and whether it sorts traits and alternatives. */
+/**
+ * How a key keys each type in it, where each field it reads was declared (`source`), and whether it
+ * sorts traits and alternatives.
+ */
 export interface KeyStyle {
   readonly type: (type: Type) => string;
+  readonly source: (declared: FieldSource | undefined) => string;
   readonly sorted: boolean;
 }
 
-/** A key of meaning: types in normal form, traits and alternatives sorted. */
-export const byMeaning: KeyStyle = { type: typeKeys.typeKey, sorted: true };
+/** A key of meaning: types in normal form, no field's declaration, traits and alternatives sorted. */
+export const byMeaning: KeyStyle = { type: typeKeys.typeKey, source: () => '', sorted: true };
 
-/** A key as spelled: aliases and the order traits and alternatives are written in kept. */
-const asSpelled: KeyStyle = { type: typeKeys.spelledKey, sorted: false };
+/** A key as spelled: aliases, fields' declarations and the written order of traits and alternatives. */
+const asSpelled: KeyStyle = {
+  type: typeKeys.spelledKey,
+  source: typeKeys.sourceKey,
+  sorted: false,
+};
 
-/** A shape's or a goal's key for reuse: its types spelled, traits and alternatives sorted. */
-export const spelledSorted: KeyStyle = { type: typeKeys.spelledKey, sorted: true };
+/** A shape's or a goal's key for reuse: everything spelled, traits and alternatives sorted. */
+export const spelledSorted: KeyStyle = { ...asSpelled, sorted: true };
 
 /** Whether two conditions are the same as spelled, for an entry's reuse across revisions. */
 export function sameConditionSpelled(first: Condition, second: Condition): boolean {
@@ -46,7 +55,7 @@ export function conjunctionKey(conjunction: Conjunction, style: KeyStyle): strin
   const relation = (word: string, type: Type | undefined) =>
     type === undefined ? '' : `${word} ${style.type(type)};`;
   const traits = conjunction.traits.map((bound) =>
-    boundKeyOf(bound, typeKeys.identityOf, style.type),
+    boundKeyOf(bound, typeKeys.identityOf, style.type, style.source),
   );
   const variable = (each: ConditionVariable) =>
     `$${typeKeys.identityOf(each.variable)}:${conditionKey(each.condition, style)}`;
@@ -64,10 +73,10 @@ export function shapeKey(
   { entries, others }: Pick<Shape, 'entries' | 'others'>,
   style: KeyStyle,
 ): string {
-  const entry = (field: string, condition: Condition) =>
-    `${field}:${conditionKey(condition, style)}`;
+  const entry = (field: string, condition: Condition, declared?: FieldSource) =>
+    `${field}${style.source(declared)}:${conditionKey(condition, style)}`;
   return `{${[
-    ...entries.map((each) => entry(each.field, each.condition)),
+    ...entries.map((each) => entry(each.field, each.condition, each.declared)),
     ...(others === undefined ? [] : [entry('[_]', others)]),
   ].join(',')}}`;
 }

@@ -56,6 +56,7 @@ import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { AliasUse } from '../type/alias-uses.ts';
 import type { MappedParts, MappedType, MatchType, RecursiveGraph } from '../type/computed-types.ts';
+import type { FieldSource } from '../type/conditions/conditions.ts';
 import type {
   AnonymousStructType,
   FieldMember,
@@ -114,6 +115,8 @@ export interface TypeKeys {
   ) => string;
   /** The key of `type` with everything it is spelled with (the banner). */
   readonly spelledKey: (type: Type) => string;
+  /** Where a field a spelled key names was declared, by its node's identity; empty for none. */
+  readonly sourceKey: (source: FieldSource | undefined) => string;
 }
 
 /** An anonymous struct's key (`TypeKeys.anonymousStructKey`), or a recursive type's. */
@@ -240,13 +243,17 @@ const structureKeys: Handlers<KeyWalk, Type, [], string> = {
   keys: ({ key }, type) => `keyof(${key(type.of)})-${JSON.stringify(type.without)}`,
 };
 
-/** A trait bound's key: its trait as `spelledTrait` spells it, then its arguments by `key`. */
+/**
+ * A trait bound's key: its trait as `spelledTrait` spells it, then its arguments by `key`, then
+ * where a converted trait's field was declared, as `source` spells it, where a key spells that.
+ */
 export function boundKeyOf(
-  { trait, arguments: typeArguments }: TraitBound,
+  { trait, arguments: typeArguments, declared }: TraitBound,
   spelledTrait: (trait: Trait) => string | number,
   key: (part: Type) => string,
+  source: (declared: FieldSource | undefined) => string = () => '',
 ): string {
-  return `${spelledTrait(trait)}<${typeArguments.map((each) => key(each)).join(',')}>`;
+  return `${spelledTrait(trait)}<${typeArguments.map((each) => key(each)).join(',')}>${source(declared)}`;
 }
 
 /**
@@ -390,7 +397,7 @@ const spelledKindKeys: Handlers<(part: Type) => string, Type, [], string> = {
   anonymous: (key, type) =>
     `{@${identityOf(type.origin)}:${type.fields.map((field) => spelledFieldKey(field, key)).join(',')}}`,
   any: (key, type) =>
-    `any{${type.constraints.map((bound) => boundKeyOf(bound, identityOf, key)).join('&')}}`,
+    `any{${type.constraints.map((bound) => boundKeyOf(bound, identityOf, key, sourceKey)).join('&')}}`,
   union: (key, type) => unionKeyOf(type.members.map(key)),
   meet: (key, type) => `meet{${type.parts.map(key).join('&')}}`,
   difference: (key, type) => `minus{${key(type.of)},${key(type.minus)}}`,
@@ -423,11 +430,12 @@ function spelledKindKey(type: Type, key: (part: Type) => string): string {
 /** A field's spelled key: its name and type, and where it is declared, with its type there. */
 function spelledFieldKey(field: FieldMember, key: (part: Type) => string): string {
   const { declared } = field;
-  const where =
-    declared === undefined
-      ? ''
-      : `@${identityOf(declared.node)}/${declared.module}:${key(declared.type)}`;
+  const where = declared === undefined ? '' : `${sourceKey(declared)}:${key(declared.type)}`;
   return `${field.name}${where}:${key(field.type)}`;
+}
+
+function sourceKey(source: FieldSource | undefined): string {
+  return source === undefined ? '' : `@${identityOf(source.node)}/${source.module}`;
 }
 
 /**
@@ -462,4 +470,5 @@ export const typeKeys: TypeKeys = {
   structureKey: (type, partKey) => structureKeyOf(type, numberedIdentities, partKey),
   keyWith,
   spelledKey,
+  sourceKey,
 };

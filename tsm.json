@@ -302,8 +302,6 @@
       // One rule of implication (proposal 22 Rule 3), asked by the constructor's normal form and by
       // the checker's judge alike.
       "src/compiler/checker/types/conditions/implication.ts",
-      // A condition's keys, by meaning and as spelled: the one home of a condition's identity.
-      "src/compiler/checker/types/conditions/condition/keys.ts",
       // What a condition guarantees, read without building one: the one home of its readers,
       // below the algebra, whatever folder asks.
       "src/compiler/checker/types/conditions/reading/guarantees.ts",
