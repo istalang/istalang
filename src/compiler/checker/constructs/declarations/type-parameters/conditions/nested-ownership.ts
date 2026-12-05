@@ -10,10 +10,8 @@ import { type ConditionNode, fieldsKindOf } from '../../../../../syntax/types/co
 import type { TypeNode } from '../../../../../syntax/types/index.ts';
 import { isWrittenType } from '../../../../../syntax/types/readings.ts';
 import type { NestedCondition } from '../../../../types/type/index.ts';
-import {
-  nestedConditionAt,
-  type WrittenIn,
-} from '../../../../types/written/names/nested-conditions.ts';
+import { nestedConditionAt } from '../../../../types/written/names/nested-conditions.ts';
+import type { WrittenIn } from '../../../../types/written/names/written-in.ts';
 
 /** The nested conditions `node` holds that its own condition owns (the banner), in written order. */
 export function nestedConditionsIn(

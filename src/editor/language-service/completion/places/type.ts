@@ -22,7 +22,7 @@ import {
 import type { SyntaxNode } from '../../../../compiler/syntax/tree/index.ts';
 import {
   atNestedPosition,
-  bareSiteOf,
+  bareReadingOf,
   isBoundPart,
 } from '../../../../compiler/syntax/types/conditions.ts';
 import { matchPlaceOf } from '../../../../compiler/syntax/types/type-matches.ts';
@@ -104,7 +104,7 @@ function askedAt({ chain, tree }: ParsedPlace['parsed']): 'condition' | 'operand
   if (holder.kind !== 'ConditionPart' || holder.operand !== written) {
     return 'type';
   }
-  if (holder.relation !== undefined || bareSiteOf(tree, holder) !== 'condition') {
+  if (holder.relation !== undefined || bareReadingOf(tree, holder) === 'type') {
     return 'type';
   }
   return inMeet ? 'operand' : 'condition';

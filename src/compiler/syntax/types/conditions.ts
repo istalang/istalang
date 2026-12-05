@@ -147,58 +147,40 @@ function partSiteOf(
     case 'extends':
       return 'condition';
     case undefined:
-      return bareSiteOf(tree, holder);
+      return bareReadingOf(tree, holder) === 'type' ? 'type' : 'condition';
     default:
       return 'type';
   }
 }
 
 /**
- * What a bare part's site makes of it: a condition after a binder, an `infer` variable, a case, a
- * shape's entry or a keyword at a nested position (`atNestedPosition`), read by what its operand
- * names; a type anywhere else, a struct type's entry's.
+ * How a bare type standing in `node` reads at its site (Rule 3), the one home of that rule for the
+ * checker and for canonical spelling alike: `within`, where a condition stands whole (after a
+ * binder or an `infer` variable, as a case's pattern, as a shape's entry), the subject within it
+ * and a trait or a shape read as `extends`; `byVariance` at a nested position (a keyword type, a
+ * struct type's entry inside a condition), the type there compared by its position's variance;
+ * `type` anywhere else, a struct type's entry's, the type itself.
  */
-export function bareSiteOf(tree: SyntaxTree, part: ConditionPartNode): BracesSite {
-  const site = conditionSiteOf(tree, part);
-  switch (site?.kind) {
-    case 'TypeBinder':
-    case 'TypeCase':
-    case 'ConditionType':
-      return 'condition';
-    case 'FieldEntry': {
-      const braces = parentOf(tree, site);
-      const ofShape = braces?.kind === 'Fields' && fieldsKindOf(tree, braces) === 'shape';
-      return ofShape || atNestedPosition(tree, site.condition) ? 'condition' : 'type';
-    }
-    default:
-      return 'type';
-  }
-}
-
-/**
- * Whether a bare type standing in `node` reads as `within` (Rule 3): where a condition stands
- * whole, after a binder, as a case's pattern or as a shape's entry. At a nested position a bare type
- * reads by its position's variance instead, and where a type stands it is the type itself.
- */
-export function readsBareTypeWithin(
+export function bareReadingOf(
   tree: SyntaxTree,
   node: ConditionPartNode | ConditionNode,
-): boolean {
+): 'within' | 'byVariance' | 'type' {
   const site = conditionSiteOf(tree, node);
   switch (site?.kind) {
     case 'TypeBinder':
     case 'TypeCase':
-      return true;
+      return 'within';
+    case 'ConditionType':
+      return 'byVariance';
     case 'FieldEntry': {
       const braces = parentOf(tree, site);
-      return (
-        braces?.kind === 'Fields' &&
-        fieldsKindOf(tree, braces) === 'shape' &&
-        !atNestedPosition(tree, site.condition)
-      );
+      if (braces?.kind === 'Fields' && fieldsKindOf(tree, braces) === 'shape') {
+        return 'within';
+      }
+      return atNestedPosition(tree, site.condition) ? 'byVariance' : 'type';
     }
     default:
-      return false;
+      return 'type';
   }
 }
 
@@ -209,6 +191,24 @@ export function inInferCondition(
 ): boolean {
   const site = conditionSiteOf(tree, node);
   return site?.kind === 'TypeBinder' && parentOf(tree, site)?.kind === 'InferType';
+}
+
+/**
+ * Whether `condition` is an entry of a shape an `any` takes (§8.3, Rule 1), nested shapes included:
+ * each such entry gives one type, so its `or` and `and` are no union's or meet's.
+ */
+export function inAnyShapeEntry(tree: SyntaxTree, condition: ConditionNode): boolean {
+  let held: SyntaxNode = condition;
+  for (let holder = parentOf(tree, held); holder !== undefined; holder = parentOf(tree, held)) {
+    if (holder.kind === 'AnyType') {
+      return true;
+    }
+    if (!conditionPassingKinds.has(holder.kind)) {
+      return false;
+    }
+    held = holder;
+  }
+  return false;
 }
 
 /** The node holding the whole condition `node` stands in, past any groups around it. */
