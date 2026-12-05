@@ -146,10 +146,8 @@ function parseAssociatedType(parser: Parser): AssociatedType {
 
 /** A trait's associated type requirement: a type binder, conditioned as a type parameter is. */
 const requiredAssociatedType: BinderSite = {
+  kind: 'plain',
   named: 'an associated type name',
-  isParameter: false,
-  isKey: false,
-  takesColon: true,
 };
 
 /** `type Key`, `type Key: C & D` or `type Mode in Persistence`, at `type`, in a trait. */

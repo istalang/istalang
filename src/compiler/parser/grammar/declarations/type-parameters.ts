@@ -13,10 +13,8 @@ import { parseDelimited } from '../layout/lists.ts';
 import { type BinderSite, parseTypeBinder } from '../parts/types/conditions.ts';
 
 const typeParameter: BinderSite = {
+  kind: 'parameter',
   named: 'a type parameter',
-  isParameter: true,
-  isKey: false,
-  takesColon: true,
 };
 
 /** `<…>` after a declaration's name, or none. */

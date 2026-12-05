@@ -245,10 +245,8 @@ function parseKeyofType(parser: Parser): TypeNode {
 
 /** `infer T`'s variable: a type binder, conditioned as a type parameter is. */
 const inferVariable: BinderSite = {
+  kind: 'plain',
   named: 'a type variable',
-  isParameter: false,
-  isKey: false,
-  takesColon: true,
 };
 
 /**

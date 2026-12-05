@@ -20,11 +20,7 @@ import {
   typeWords,
 } from '../../../../compiler/syntax/tokens/words/type-words.ts';
 import type { SyntaxNode } from '../../../../compiler/syntax/tree/index.ts';
-import {
-  atNestedPosition,
-  bareReadingOf,
-  isBoundPart,
-} from '../../../../compiler/syntax/types/conditions.ts';
+import { atNestedPosition, bareReadingOf } from '../../../../compiler/syntax/types/conditions.ts';
 import { matchPlaceOf } from '../../../../compiler/syntax/types/type-matches.ts';
 import type { Candidate } from '../candidate.ts';
 import type { Cursor } from '../cursor.ts';
@@ -98,7 +94,10 @@ function askedAt({ chain, tree }: ParsedPlace['parsed']): 'condition' | 'operand
   if (holder === undefined) {
     return 'type';
   }
-  if (holder.kind === 'AnyType' || (holder.kind === 'ConditionPart' && isBoundPart(holder))) {
+  if (
+    holder.kind === 'AnyType' ||
+    (holder.kind === 'ConditionPart' && holder.relation === 'extends')
+  ) {
     return holder.kind === 'AnyType' || holder.operand === written ? 'operand' : 'type';
   }
   if (holder.kind !== 'ConditionPart' || holder.operand !== written) {

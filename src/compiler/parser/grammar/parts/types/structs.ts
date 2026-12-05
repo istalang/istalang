@@ -93,10 +93,8 @@ function variantFieldType(parser: Parser): TypeNode {
 
 /** `F in U` inside a mapped entry's brackets: a member type binder of `U` (§8.1). */
 const mappedKey: BinderSite = {
+  kind: 'key',
   named: 'a type parameter',
-  isParameter: false,
-  isKey: true,
-  takesColon: false,
 };
 
 /** `[F in U]: T`, at the `[`: a mapped entry of an anonymous struct type (§5.2). */

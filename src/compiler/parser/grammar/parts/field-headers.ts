@@ -132,10 +132,8 @@ function parseKeysHeader(parser: Parser, targets: readonly Pattern[]): TypeBinde
 
 /** A loop's key over a type's keys: a member type binder of `keyof(S)` (§8.1). */
 const loopKey: BinderSite = {
+  kind: 'key',
   named: "the loop's key",
-  isParameter: false,
-  isKey: true,
-  takesColon: false,
 };
 
 /** The one name `target` is, written plainly; undefined for any other target. */

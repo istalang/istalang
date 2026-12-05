@@ -212,16 +212,12 @@ function parseMeet(parser: Parser): TypeNode[] {
 }
 
 /**
- * What a site lets its binders write beside a name and a condition: `named` says what a missing
- * name is; only a type parameter takes a variance, `...` and a default.
+ * What a site lets its binders write beside a name: a type parameter a variance, `...`, a condition
+ * and a default; a key `in U` alone; any other a condition. `named` says what a missing name is.
  */
 export interface BinderSite {
+  readonly kind: 'parameter' | 'key' | 'plain';
   readonly named: string;
-  readonly isParameter: boolean;
-  /** A key's binder takes `in U` alone; every other a condition. */
-  readonly isKey: boolean;
-  /** Whether a bare condition may follow a `:`; a case's whole `infer` leaves it to the case. */
-  readonly takesColon: boolean;
 }
 
 /**
@@ -235,15 +231,16 @@ export function parseTypeBinder(
 ): TypeBinder {
   const { cursor } = parser;
   const opening = cursor.token.span.start;
-  const variance = site.isParameter ? eatVariance(parser) : undefined;
+  const isParameter = site.kind === 'parameter';
+  const variance = isParameter ? eatVariance(parser) : undefined;
   if (variance !== undefined && eatVariance(parser) !== undefined) {
     parser.report(parserDiagnostics.twoVariances(parser.textSpanFrom(opening)));
   }
-  const pack = site.isParameter ? cursor.eat(spreadOpener) : undefined;
+  const pack = isParameter ? cursor.eat(spreadOpener) : undefined;
   const name = written ?? parser.identifier(site.named);
   const start = variance === undefined ? (pack?.span.start ?? parser.startOf(name)) : opening;
   const condition = parseBinderCondition(parser, site);
-  const defaultType = site.isParameter && cursor.eat('=') !== undefined ? parser.type() : undefined;
+  const defaultType = isParameter && cursor.eat('=') !== undefined ? parser.type() : undefined;
   return {
     kind: 'TypeBinder',
     span: parser.spanFrom(start),
@@ -260,11 +257,11 @@ export function parseTypeBinder(
  * `:` that is a clause of the construct holding the binder (a type `match` case's) is that clause.
  */
 function parseBinderCondition(parser: Parser, site: BinderSite): ConditionNode | undefined {
-  if (site.isKey) {
+  if (site.kind === 'key') {
     const part = parseMemberPart(parser);
     return { kind: 'Condition', span: part.span, alternatives: [[part]] };
   }
-  if (site.takesColon && !parser.cursor.atFollowingClause && parser.cursor.eat(':') !== undefined) {
+  if (!parser.cursor.atFollowingClause && parser.cursor.eat(':') !== undefined) {
     return parseCondition(parser);
   }
   return atKeywordPart(parser) ? parseCondition(parser) : undefined;
