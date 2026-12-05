@@ -34,7 +34,7 @@ import type { Condition, ConditionStage } from '../../../types/type/conditions/c
 import { parameterType } from '../../../types/type/index.ts';
 import { namedPathOf, namesBare } from '../../../types/written/names/named-paths.ts';
 
-/** What `parameter`, an `infer` variable, carries from where it stands; else nothing. */
+/** What `parameter`, an `infer` variable, carries from where it stands. */
 export function impliedCondition(
   checker: CheckerContext,
   module: ModuleId,
@@ -93,9 +93,6 @@ function conditionAt({ checker, module, parameter, stage }: Standing, node: Name
 
 /** The pattern of the case whose pattern declares `parameter`; undefined elsewhere. */
 function casePatternOf(tree: SyntaxTree, parameter: TypeBinder): SyntaxNode | undefined {
-  if (parentOf(tree, parameter)?.kind !== 'InferType') {
-    return;
-  }
   let node: SyntaxNode | undefined = parameter;
   while (node !== undefined && node.kind !== 'TypeCase') {
     node = parentOf(tree, node);

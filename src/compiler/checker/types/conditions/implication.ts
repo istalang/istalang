@@ -25,7 +25,7 @@ import type { Shortfall } from '../type/conditions/shortfalls.ts';
 import { membersOf, type TraitBound, type Type } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { rowEntries } from './reading/entry-rows.ts';
-import { shapeEntryOf } from './reading/guarantees.ts';
+import { asksWitnesses, shapeEntryOf } from './reading/guarantees.ts';
 import { openTypeBoundOf } from './reading/open-bounds.ts';
 
 /** What implication asks beyond the record: its asker's judgment. */
@@ -150,9 +150,7 @@ export function recordImplying(rules: TypeRules): Implying {
     rules: record,
     exactMeets: (exactly, needed) => {
       const relations = exactRelations(exactly, needed, record);
-      return relations === true && (needed.traits.length > 0 || needed.shape !== undefined)
-        ? undefined
-        : relations;
+      return relations === true && asksWitnesses(needed) ? undefined : relations;
     },
   };
 }

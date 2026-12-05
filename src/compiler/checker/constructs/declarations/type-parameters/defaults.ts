@@ -26,10 +26,10 @@ export function checkDefault(
   const module = checker.moduleOf(declaration);
   checkFiniteBody(checker, parameter);
   const resolved = checker.resolveType(module, written);
-  checkWrittenKeys({ checker, module, report: (d) => checker.report(module, d) }, written, () =>
-    memberUnionOf(checker.conditionOf(parameter)),
-  );
   const condition = checker.conditionOf(parameter);
+  checkWrittenKeys({ checker, module, report: (d) => checker.report(module, d) }, written, () =>
+    memberUnionOf(condition),
+  );
   const namesOthers = (type: Type) => openKeysIn(type).some((key) => key !== parameter);
   if (namesOthers(resolved) || typesNamedBy(condition).some(namesOthers)) {
     return;

@@ -8,15 +8,12 @@
 import { describe, expect, it } from 'vitest';
 import { mainGives } from '../../../../../stdlib/prelude/prelude.test-kit.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { codesOf, spansOf } from './conditions.test-kit.ts';
+import { codesOf, kindLayouts, spansOf } from './conditions.test-kit.ts';
 
 const { letNeverReassigned, typeMismatch, unknownField } = checkerDiagnostics;
 
 const shapes = [
-  'struct Circle { kind: "circle", r: Float }',
-  'struct Rect { w: Float, kind: "rect" }',
-  'struct Arc { h: Float, n: Int, kind: "arc" | "circle" }',
-  'struct Frame { shape: Circle | Rect }',
+  ...kindLayouts,
   'type St = "a" | "b" | "c"',
   'shared struct Acc { id: Int, owner: String }',
   'shared struct Dev { model: String, id: Int }',

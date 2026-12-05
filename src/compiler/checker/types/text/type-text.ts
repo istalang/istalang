@@ -38,7 +38,6 @@ import {
   standingParameter,
   type TraitBound,
   type Type,
-  type TypeParameterType,
   type UnionType,
   type VariableType,
 } from '../type/index.ts';
@@ -376,15 +375,6 @@ function parameterizedText(
   return typeArguments.length === 0
     ? name
     : `${name}<${textsIn(printing, typeArguments).join(', ')}>`;
-}
-
-/**
- * A type parameter's name: its own, `Self` for a trait's or a shape's; a field loop's key for the fields a
- * struct constraint leaves unnamed reads as the keys it ranges over (§11.2); a placeholder, which
- * settling replaces before any type is shown, as `_`.
- */
-export function parameterText(type: TypeParameterType): string {
-  return textIn(alone, type);
 }
 
 /**

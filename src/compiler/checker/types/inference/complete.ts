@@ -6,8 +6,8 @@
 
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import { asksWitnesses } from '../conditions/reading/guarantees.ts';
 import { type Substitution, substitute } from '../parts/substitution.ts';
-import type { Condition } from '../type/conditions/conditions.ts';
 import type { OpenKey, Type } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
 import { writtenDefaultArgument } from '../written/type-arguments.ts';
@@ -78,13 +78,6 @@ export function completeInference(
   return settledWhereConstrained(checker, completion, parameters, settling.chosenNow);
 }
 
-/** Whether a subject meeting `condition` is asked for witnesses: a trait, or a shape's fields. */
-function asksWitnesses(condition: Condition): boolean {
-  return condition.alternatives.some(
-    ({ traits, shape }) => traits.length > 0 || shape !== undefined,
-  );
-}
-
 /**
  * `completion` with the type arguments of `parameters` whose conditions choose witnesses now
  * (`asksWitnesses`) settled through `settled` (proposal 21, Rule 2), as a body's use site settles
@@ -100,7 +93,9 @@ function settledWhereConstrained(
     return completion;
   }
   const constrained = new Set<OpenKey>(
-    parameters.filter((parameter) => asksWitnesses(checker.conditionOf(parameter))),
+    parameters.filter((parameter) =>
+      checker.conditionOf(parameter).alternatives.some(asksWitnesses),
+    ),
   );
   if (constrained.size === 0) {
     return completion;

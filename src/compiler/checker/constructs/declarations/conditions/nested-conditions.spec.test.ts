@@ -6,8 +6,12 @@
 
 import { describe, expect, it } from 'vitest';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { codesOf, spansOf } from './conditions.test-kit.ts';
-import { nestedDeclarations as declarations, takes } from './nested-conditions.test-kit.ts';
+import {
+  codesOf,
+  nestedDeclarations as declarations,
+  spansOf,
+  takes,
+} from './conditions.test-kit.ts';
 
 const { conditionOutsideCondition } = checkerDiagnostics;
 

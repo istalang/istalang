@@ -19,8 +19,7 @@
 
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
-import type { ShapeDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
-import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../../../../syntax/tree/index.ts';
 import { fieldChildrenOf, parentOf } from '../../../../syntax/tree/traversal.ts';
 import { type ConditionPartNode, partsOf } from '../../../../syntax/types/conditions.ts';
 import type { InferType, TypeNode } from '../../../../syntax/types/index.ts';
@@ -36,13 +35,13 @@ import type {
   Condition,
   ConditionPart,
   ConditionStage,
-  Shape,
 } from '../../../types/type/conditions/conditions.ts';
 import { emptyConjunction } from '../../../types/type/conditions/conditions.ts';
 import { type NestedCondition, parameterType, type Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { inferVariableOf } from '../../../types/written/matches/written-matches.ts';
-import { bareCondition, nestedVariablesOf, resolveCondition, resolveShape } from './reading.ts';
+import { impliedCondition } from './implied.ts';
+import { bareCondition, nestedVariablesOf, resolveCondition } from './reading.ts';
 import { readingIn } from './site-reading.ts';
 
 /**
@@ -58,11 +57,12 @@ export function resolveBinderCondition(
     resolve = (node) => checker.resolveType(module, node),
   }: { readonly stage: ConditionStage; readonly resolve?: ((node: TypeNode) => Type) | undefined },
 ): Condition {
-  const subject = subjectOf(checker, module, binder);
+  const tree = checker.inputs.treeOf(module);
+  const site = parentOf(tree, binder);
+  const subject = subjectOf(tree, binder, site);
   if (subject === undefined) {
     return unconstrained;
   }
-  const site = parentOf(checker.inputs.treeOf(module), binder);
   const written: Written = { checker, module, binder, site };
   const condition = resolveCondition(
     readingIn(checker, module, {
@@ -74,7 +74,13 @@ export function resolveBinderCondition(
     }),
     binder.condition,
   );
-  if (stage === 'whole' && site?.kind !== 'InferType') {
+  if (site?.kind === 'InferType') {
+    return conditionOf(
+      [condition, impliedCondition(checker, module, binder, stage)],
+      checker.typeRules,
+    );
+  }
+  if (stage === 'whole') {
     refuseExactly(written);
     warnBoundToOneType(written, condition);
   }
@@ -142,18 +148,6 @@ export function resolveCaseCondition(
 }
 
 /**
- * What the shape `declaration`, declared in `module`, asks of a struct's fields, its type
- * parameters standing for themselves; each entry's trait's `Self` its own.
- */
-export function resolveDeclaredShape(
-  checker: CheckerContext,
-  module: ModuleId,
-  declaration: ShapeDeclaration,
-): Shape {
-  return resolveShape(readingIn(checker, module), declaration.fields);
-}
-
-/**
  * What the condition written at a nested position (types/written/names/nested-conditions.ts) asks
  * of the type standing there, to `stage`: a keyword condition as written, a struct type's entry
  * with its bare parts read by what they name, `_` nothing, and a trait, a shape or a join of them
@@ -185,16 +179,14 @@ export function resolveNestedCondition(
  * requirement no trait holds, which nothing reads.
  */
 function subjectOf(
-  checker: CheckerContext,
-  module: ModuleId,
+  tree: SyntaxTree,
   binder: TypeBinder,
+  site: SyntaxNode | undefined,
 ): Type | undefined {
-  const tree = checker.inputs.treeOf(module);
-  const requirement = parentOf(tree, binder);
-  if (requirement?.kind !== 'RequiredAssociatedType') {
+  if (site?.kind !== 'RequiredAssociatedType') {
     return parameterType(binder);
   }
-  const trait = parentOf(tree, requirement);
+  const trait = parentOf(tree, site);
   return trait?.kind === 'TraitDeclaration'
     ? { kind: 'associated', of: parameterType(trait), name: binder.name.text }
     : undefined;
