@@ -280,7 +280,7 @@ function bothShapes(first: Shape, oneOf: Shape, rules: TypeRules): Shape {
   const entries = fields.map((field) => ({
     field,
     condition: conditionOf([...asked(first, field), ...asked(second, field)], rules),
-    declared: (shapeEntryOf(first, field) ?? shapeEntryOf(second, field))?.declared,
+    declared: shapeEntryOf(first, field)?.declared ?? shapeEntryOf(second, field)?.declared,
   }));
   const others =
     first.others === undefined || second.others === undefined

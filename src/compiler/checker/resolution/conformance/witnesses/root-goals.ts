@@ -28,7 +28,7 @@ import type { Asking, RootGoals, TraitGoal } from '../../../contexts/goals.ts';
 import { type Failure, isFailure } from '../../../contexts/goals.ts';
 import { searchSite, silent, type UseSite } from '../../../contexts/use-site.ts';
 import type { Witness } from '../../../surface/calls/resolved-call.ts';
-import { asSpelled } from '../../../types/conditions/condition/keys.ts';
+import { spelledSorted } from '../../../types/conditions/condition/keys.ts';
 import type { EndlessSearch } from '../../../types/type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { meets } from '../../meets/index.ts';
@@ -44,7 +44,7 @@ export function programRootGoals(checker: CheckerContext, search: RootSearch): R
     checker,
     search,
     ({ type, constraint, onValues }) =>
-      `${onValues ? 'values ' : ''}${goalKey(typeKeys, type, constraint, asSpelled)}`,
+      `${onValues ? 'values ' : ''}${goalKey(typeKeys, type, constraint, spelledSorted)}`,
   );
   const asking = (site: UseSite): Asking =>
     askingWith(site, startSearch(), (type, constraint) =>
