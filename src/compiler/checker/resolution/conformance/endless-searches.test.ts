@@ -1,6 +1,7 @@
 /**
  * A witness search reaching its depth bound (5114) is reported as endless wherever the bound is
- * carried up: through a union's member meeting a trait, and through a derived codec's part.
+ * carried up: through a union's member meeting a trait, and through a derived codec's part. A
+ * candidate whose bound is endless, passed over for another, reports nothing.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -39,5 +40,18 @@ describe('an endless search carried up', () => {
       'fn main() -> Int: writes<Wrap>()',
     ].join('\n');
     expect(reported(source).codes).toEqual([endlessConformance.code]);
+  });
+
+  it('is not reported for a candidate passed over, whose bound is endless', () => {
+    const source = [
+      ...endlessBad,
+      'trait Show { fn show(self: Self) -> String }',
+      'struct P { x: Int }',
+      'fn show<V: { x: Bad }>(self: Box<V>) -> String: "b"',
+      'fn show<T>(self: T) -> String: "t"',
+      'fn shows<T: Show>(of: T) -> Int: 1',
+      'fn main() -> Int: shows(Box{value: P{x: 1}})',
+    ].join('\n');
+    expect(reported(source).codes).toEqual([]);
   });
 });

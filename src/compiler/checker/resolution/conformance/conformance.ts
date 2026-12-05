@@ -285,7 +285,7 @@ function candidateBoundGoals(site: UseSite, search: Search): ArgumentGoals {
     site: quiet,
     witnesses,
     asking: askingWith(quiet, search, witnesses),
-    endless: ({ type, bound }) => endlessAt(site, search, type, bound),
+    endless: ({ type, bound }) => endlessAt(quiet, search, type, bound),
   };
 }
 
