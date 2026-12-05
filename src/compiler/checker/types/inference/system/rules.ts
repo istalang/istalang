@@ -44,6 +44,8 @@ export interface SystemOperations {
   readonly held: (answer: Answer) => boolean;
   /** The literals written open `variable` holds, fresh (bounds/index.ts). */
   readonly freshLiteralsOf: (variable: OpenKey) => readonly LiteralType[];
+  /** The types each value `variable` is given is matched against (bounds/index.ts). */
+  readonly matchedAgainst: (variable: OpenKey) => readonly Type[];
 }
 
 /** Match exact types under the same recursion, binding and budget rules as the system's conversions. */
@@ -112,6 +114,7 @@ export function boundRulesOf(ops: SystemOperations): BoundRules {
       takesAnonymousStruct(target, anonymousStruct, fitting),
     same: sameNormalForm,
     isOpen: ops.isOpen,
+    matchedAgainst: ops.matchedAgainst,
     constrain: (found, expected, relating) =>
       under(relatingMatch(relating), () => atomic(() => ops.constrain(found, expected))),
     equate: (first, second, relating) =>
