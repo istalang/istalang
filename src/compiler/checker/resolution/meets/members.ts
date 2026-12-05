@@ -7,6 +7,8 @@
  * both, by `Yy` taking `{ y: Int }`.
  */
 
+import { assignedApart } from '../../../../foundation/structures/assignment.ts';
+import { asksWhole, takesOneMember } from '../../types/conditions/reading/member-taking.ts';
 import type { ConditionVariable, Conjunction } from '../../types/type/conditions/conditions.ts';
 import type { OpenKey, Type } from '../../types/type/index.ts';
 import type { Judged, Matching } from './matching.ts';
@@ -31,56 +33,25 @@ export function heldApart(
   alternatives: readonly Conjunction[],
   judge: AlternativeJudge,
 ): HeldApart | undefined {
-  // What the members from `index` on find depends only on `index` and the shape alternatives
-  // `taken`, since each member judges into a copy of `matching`: one search per pair, or the
-  // backtracking is exponential in the members where a late one meets nothing.
-  const searched = new Map<string, HeldApart | undefined>();
-  const assigned = (index: number, taken: ReadonlySet<Conjunction>): HeldApart | undefined => {
-    const key = `${index}:${alternatives.map((each) => (taken.has(each) ? 1 : 0)).join('')}`;
-    if (!searched.has(key)) {
-      searched.set(key, searchedFrom(index, taken));
+  const found = assignedApart(members, {
+    slots: alternatives.filter((each) => !asksWhole(each)),
+    // Each member judges into a copy of `matching`, so what it binds is its own.
+    gives: (member, alternative) => {
+      const apart: Matching = { ...matching, bound: new Map(matching.bound) };
+      return judge(apart, alternative, member).kind === 'yes' ? apart.bound : undefined;
+    },
+    takesOne: takesOneMember,
+  });
+  return (
+    found && {
+      bindings: found.map(([, bound]) => new Map([...bound].filter(([key]) => isNamed(key)))),
+      variables: [
+        ...new Set(
+          found.flatMap(([{ variables }]) => variables.filter(({ variable }) => isNamed(variable))),
+        ),
+      ],
     }
-    return searched.get(key);
-  };
-  // The members from `index` on, each meeting an alternative `taken` leaves.
-  const searchedFrom = (index: number, taken: ReadonlySet<Conjunction>): HeldApart | undefined => {
-    const member = members[index];
-    if (member === undefined) {
-      return { bindings: [], variables: [] };
-    }
-    const open = alternatives.filter((each) => !(taken.has(each) || asksWhole(each)));
-    for (const alternative of open) {
-      const found = meeting(index, member, { alternative, taken });
-      if (found !== undefined) {
-        return found;
-      }
-    }
-    return undefined;
-  };
-  // `member` meeting `alternative`, and the members after it assigned around it.
-  const meeting = (
-    index: number,
-    member: Type,
-    { alternative, taken }: { alternative: Conjunction; taken: ReadonlySet<Conjunction> },
-  ): HeldApart | undefined => {
-    const apart: Matching = { ...matching, bound: new Map(matching.bound) };
-    if (judge(apart, alternative, member).kind !== 'yes') {
-      return undefined;
-    }
-    const rest = assigned(
-      index + 1,
-      alternative.shape === undefined ? taken : new Set([...taken, alternative]),
-    );
-    if (rest === undefined) {
-      return undefined;
-    }
-    const named = alternative.variables.filter(({ variable }) => isNamed(variable));
-    return {
-      bindings: [new Map([...apart.bound].filter(([key]) => isNamed(key))), ...rest.bindings],
-      variables: [...new Set([...named, ...rest.variables])],
-    };
-  };
-  return assigned(0, new Set());
+  );
 }
 
 /**
@@ -89,9 +60,4 @@ export function heldApart(
  */
 function isNamed(variable: OpenKey): boolean {
   return variable.kind !== 'NestedCondition';
-}
-
-/** Whether `alternative` asks of its subject whole, `in U` or `exactly`, which no member answers. */
-function asksWhole({ memberOf, exactly }: Conjunction): boolean {
-  return memberOf !== undefined || exactly !== undefined;
 }
