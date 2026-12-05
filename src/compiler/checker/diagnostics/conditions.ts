@@ -99,8 +99,20 @@ export const conditionTemplates = {
   },
   widerStruct: {
     code: 5882,
-    message: (expected: string, found: string, named?: string) =>
-      `Expected ${expected}, found ${found}, which has more fields: a struct type takes exactly its fields. To take a wider struct, declare a type parameter ${named === undefined ? '' : `'<S extends ${named}>', or one `}with a shape of the fields it needs (§5.2, §8.6).`,
+    message: ({
+      expected,
+      found,
+      inside,
+      named,
+    }: {
+      readonly expected: string;
+      readonly found: string;
+      /** The wider struct and the struct type it stands for, where they are parts of the two. */
+      readonly inside?: { readonly wider: string; readonly narrower: string } | undefined;
+      /** The narrower struct type's name, where it is a declared one. */
+      readonly named?: string | undefined;
+    }) =>
+      `Expected ${expected}, found ${found}${inside === undefined ? ', which has more fields' : `: ${inside.wider} has more fields than ${inside.narrower}`}, and a struct type takes exactly its fields. To take a wider struct, declare a type parameter ${named === undefined ? '' : `'<S extends ${named}>', or one `}with a shape of the fields it needs (§5.2, §8.6).`,
   },
   traitsForAny: {
     code: 5883,
