@@ -32,8 +32,10 @@ export function normalCondition(alternatives: readonly Conjunction[], rules: Typ
     first.variables.length === 0 &&
     second.variables.length === 0 &&
     conjunctionImplies(first, second, implying);
-  // Of two alternatives implying each other, the one first by key stays: one key per meaning holds
-  // but for traits one implies of another, as a supertrait (tracker Q182).
+  // Of two alternatives implying each other, the one first by key stays. One key per meaning holds
+  // but for traits: the record takes a trait to imply only itself (`recordImplying`), as every rule
+  // relating traits (Sendable implying Inert, a trait's variance, a generic witness) reads the
+  // checker, which may read the binder whose condition is being built.
   const absorbed = ([key, alternative]: readonly [string, Conjunction]) =>
     [...byKey].some(
       ([other, general]) =>
