@@ -59,8 +59,8 @@ for one kind), is asked of the argument at each such parameter and of a written 
 Its callers, each an existing seam: `resolution/conformance/parameter-bounds.ts` (the one place a
 type argument is judged: written, instantiated, probed), written `Fn` arguments in
 `written/resolve-type.ts`, settling's Rule 4 choice (`settle.ts` `upperChoice`/`admits`: skip a
-bound holding both), joins forming a type (`[liveBox, istaBox]`, an unbounded `pick<T>`), and a
-lambda's inferred mark (`call-kinds.ts`). No new value walk. Wording reuses 5607/5615.
+bound holding both), and a lambda's inferred mark (`call-kinds.ts`). No new value walk. Wording reuses 5607/5615. Joins need no check: `Box<Live>` and `Box<Ista>`
+have no join (`fitting/join.ts` builds no new union), so `[liveBox, istaBox]` is already 5301.
 
 ## 4. Mark parameters (Rule 4)
 
@@ -79,7 +79,7 @@ lambda's inferred mark (`call-kinds.ts`). No new value walk. Wording reuses 5607
 
 ## 6. Sendability (Rule 5, phase 3)
 
-- `Send` normalisation: open, the human's (see the plan's status). `functionType` is the one
+- `Send` normalisation: open, the human's (plan.md "Open decisions" gates phase 3). `functionType` is the one
   constructor every path takes, substitution included (S2 A4), but it and `withTypeChildren` sit
   beneath the algebra with no rules; normalising there threads a rule through about 24 call sites.
   Hiding `Disposing` doesn't avoid it: `Captures - Confined` names it (probed).

@@ -92,6 +92,15 @@ Acceptance:
   unchanged).
 - The spec's sendability sentences and fences rewritten; `npm run verify` green.
 
+## Open decisions (gate phase 3)
+
+1. **A `Send` naming `Disposing` alone** (`Fn<…, Disposing>`, also reachable as `Captures - Confined`):
+   (a) normalise it to `Captures` (decision 6) by threading a rule through `functionType` and
+   `withTypeChildren`/`withChildrenAsWritten`, about 24 call sites, a root signature change;
+   (b) refuse it where written or substituted (no constructor rule, still a seam in substitution);
+   (c) leave it a legal type: no closure has it, only sendable functions fit it, it is neither
+   sendable nor inert, so every check stays sound; no code. Recommended: (c).
+
 ## After the last merge
 
 Cold merge review of `main..marks-as-sets`; triage; lead verify; reconcile
