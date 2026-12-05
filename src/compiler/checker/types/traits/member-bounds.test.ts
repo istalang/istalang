@@ -51,7 +51,9 @@ describe('an associated type bounded to members', () => {
     ];
     const { codes, messages } = reportedMessages(...waits, ...plain, 'fn main(): need(Plain)');
     expect(codes).toEqual([notConforming.code]);
-    expect(messages[0]).toContain("its associated type 'Mode' (Plain.Mode) to be one member");
+    expect(messages[0]).toContain(
+      "its associated type 'Mode' to meet its bound, but Plain.Mode isn't one member",
+    );
   });
 
   it("is met by an extern struct's own, of either kind", () => {

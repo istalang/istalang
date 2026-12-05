@@ -78,12 +78,11 @@ export type TraitLack =
   | { readonly kind: 'kindNotAmong'; readonly wanted: Type; readonly held: readonly Type[] }
   /** No associated type `name`, which a union never has, each member having its own. */
   | { readonly kind: 'noAssociated'; readonly name: string }
-  /** Its associated type `name`, `type`, lacks `lacks` to meet the requirement's `condition`. */
+  /** Its associated type `name`, `type`, lacks `lacks` to meet the requirement's bound. */
   | {
       readonly kind: 'associated';
       readonly name: string;
       readonly type: Type;
-      readonly condition: Condition;
       readonly lacks: Shortfall;
     }
   /** A union whose member `member` doesn't meet `bound`, which it meets through its members. */
