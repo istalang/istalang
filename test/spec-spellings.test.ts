@@ -1,27 +1,26 @@
 /**
  * The live docs (the spec, the guide, `docs/arch/`, `docs/reuse/`) hold no spelling or word
  * proposal 22 removed, nor does what a user reads from the toolchain (the diagnostic catalogs and
- * the editor's code, whose messages are written beside it), and every
- * diagnostic code the spec cites is one a catalog declares.
+ * the editor's code, whose messages are written beside it).
  *
  * Proposal 22's grep checklist, as a test: the next edit that brings back `T is Stringable`,
  * `is struct { … }`, a bare `case struct:`, "struct constraint" or the old example trait `Shape`
- * fails here, naming the file and line, instead of waiting for a reader. Only code (fences and
- * inline spans) is searched for spellings, since `x is Int` is a value test and stays; the
- * vocabulary checks read the prose too. History (`docs/work/`, `docs/audit/`, `docs/review/`,
+ * fails here, naming the file and line, instead of waiting for a reader. Only inline code spans are
+ * searched for spellings, since `x is Int` is a value test and stays, and a fenced example that
+ * spells one is refused already, as the spec examples' tests parse and check each; the vocabulary
+ * checks read the prose too. History (`docs/work/`, `docs/audit/`, `docs/review/`,
  * `docs/proposals/`) describes what was, so it is out of scope.
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { documentPaths } from './corpus/spec-examples.ts';
+import { catalogPaths } from './diagnostic-catalogs.ts';
 
 const root = new URL('../', import.meta.url);
 
-const codeSpans = /```[^\n]*\n(?<fence>[\s\S]*?)```|`(?<span>[^`\n]+)`/gu;
-const catalogFile = /(?:^|\/)diagnostics(?:\/[^/]+)?\.ts$/u;
-const declaredCode = /\bcode: (?<code>\d{4})\b/gu;
-const citedCode = /\((?:\w+ )?(?<code>[1-5]\d{3})\)/gu;
+/** A fence, skipped whole so its backticks never pair up as spans, or an inline span. */
+const codeSpans = /```[\s\S]*?```|`(?<span>[^`\n]+)`/gu;
 
 /** The markdown files under `folder` (relative to the repository's root, ending in `/`). */
 function markdownUnder(folder: string): readonly string[] {
@@ -37,12 +36,6 @@ const liveDocuments = [
   ...markdownUnder('docs/reuse/'),
 ];
 
-/** Every phase's diagnostic catalog, relative to the repository's root. */
-const catalogs = readdirSync(new URL('src/', root), { recursive: true, encoding: 'utf8' })
-  .filter((path) => catalogFile.test(path) && !path.includes('.test'))
-  .map((path) => `src/${path}`)
-  .sort();
-
 /** The editor's code, whose messages (a rename's refusal, a hover) a user reads. */
 const editorSources = readdirSync(new URL('src/editor/', root), {
   recursive: true,
@@ -57,25 +50,22 @@ interface Hit {
   readonly text: string;
 }
 
-/** Each line of `pattern` found in the code of every live document, as `path:line`. */
+/** Each inline code span of every live document `pattern` is found in, as `path:line`. */
 function foundInCode(pattern: RegExp): readonly Hit[] {
   return liveDocuments.flatMap((path) => {
     const markdown = readFileSync(new URL(path, root), 'utf8');
-    return [...markdown.matchAll(codeSpans)].flatMap((span) => {
-      const code = span.groups?.fence ?? span.groups?.span ?? '';
-      const lineAt = markdown.slice(0, span.index).split('\n').length;
-      return code
-        .split('\n')
-        .flatMap((line, offset) =>
-          pattern.test(line) ? [{ where: `${path}:${lineAt + offset}`, text: line.trim() }] : [],
-        );
+    return [...markdown.matchAll(codeSpans)].flatMap(({ groups, index }) => {
+      const code = groups?.span;
+      return code !== undefined && pattern.test(code)
+        ? [{ where: `${path}:${markdown.slice(0, index).split('\n').length}`, text: code }]
+        : [];
     });
   });
 }
 
 /** Each line of `pattern` found anywhere in the live documents' text, a catalog's or the editor's. */
 function foundInText(pattern: RegExp): readonly Hit[] {
-  return [...liveDocuments, ...catalogs, ...editorSources].flatMap((path) =>
+  return [...liveDocuments, ...catalogPaths, ...editorSources].flatMap((path) =>
     readFileSync(new URL(path, root), 'utf8')
       .split('\n')
       .flatMap((line, index) =>
@@ -111,32 +101,5 @@ describe('the live docs, catalogs and editor keep none of the spellings proposal
 
   it.each(removedWords)('in text: %s', (_name, pattern) => {
     expect(foundInText(pattern)).toEqual([]);
-  });
-});
-
-describe('the spec cites diagnostic codes that exist', () => {
-  /** Every `code: NNNN` any phase's catalog declares. */
-  const declared = new Set(
-    catalogs.flatMap((path) =>
-      [...readFileSync(new URL(path, root), 'utf8').matchAll(declaredCode)].map((match) =>
-        Number(match.groups?.code),
-      ),
-    ),
-  );
-
-  const cited = documentPaths.flatMap((path) =>
-    [...readFileSync(new URL(path, root), 'utf8').matchAll(citedCode)].map((match) => ({
-      path,
-      code: Number(match.groups?.code),
-    })),
-  );
-
-  it('finds the catalogs and the citations it checks', () => {
-    expect(declared.size).toBeGreaterThan(100);
-    expect(cited.length).toBeGreaterThan(5);
-  });
-
-  it('declares every code the spec cites', () => {
-    expect(cited.filter(({ code }) => !declared.has(code))).toEqual([]);
   });
 });
