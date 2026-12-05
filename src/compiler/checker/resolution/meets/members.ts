@@ -5,20 +5,24 @@
  * and one asking of the subject whole (`in U`, `exactly`) by none. A search, not the first
  * alternative each member meets: `{ y: Int } | { x: Int }` takes `Point | Yy` though `Point` meets
  * both, by `Yy` taking `{ y: Int }`.
+ *
+ * What takes an alternative is the asker's: a member of the union, or a share of one known only
+ * per instantiation (./index.ts `sharesOf`).
  */
 
 import { assignedApart } from '../../../../foundation/structures/assignment.ts';
 import { asksWhole, takesOneMember } from '../../types/conditions/reading/member-taking.ts';
+import type { Answer } from '../../types/type/answers.ts';
 import type { ConditionVariable, Conjunction } from '../../types/type/conditions/conditions.ts';
 import type { OpenKey, Type } from '../../types/type/index.ts';
-import type { Judged, Matching } from './matching.ts';
+import type { Matching } from './matching.ts';
 
-/** Whether `member` meets `alternative`, binding into `matching` (./index.ts `alternativeJudged`). */
-export type AlternativeJudge = (
+/** Whether `member` meets `alternative`, binding into `matching` (./index.ts `byMembers`). */
+export type AlternativeJudge<Member> = (
   matching: Matching,
   alternative: Conjunction,
-  member: Type,
-) => Judged;
+  member: Member,
+) => Answer;
 
 /** What the members bind apart, and the named variables the alternatives they meet find. */
 export interface HeldApart {
@@ -27,11 +31,11 @@ export interface HeldApart {
 }
 
 /** The banner's assignment of `members` to `alternatives`; undefined where none exists. */
-export function heldApart(
+export function heldApart<Member>(
   matching: Matching,
-  members: readonly Type[],
+  members: readonly Member[],
   alternatives: readonly Conjunction[],
-  judge: AlternativeJudge,
+  judge: AlternativeJudge<Member>,
 ): HeldApart | undefined {
   const found = assignedApart(members, {
     slots: alternatives.filter((each) => !asksWhole(each)),

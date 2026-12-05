@@ -16,8 +16,9 @@
  *   exact type (`exactJudged`): `exactly Int | String and (Int or Named)` asks `exactly` of the
  *   union whole, once. A member takes no alternative of an exact type, which asks of the subject
  *   whole (./members.ts).
- * - A subject known only per instantiation, meeting no alternative alone, meets a condition what
- *   it is known to meet implies (`byKnown`): a type parameter proves its own `or`.
+ * - A subject known only per instantiation by an `or` takes the alternatives as that `or`'s do,
+ *   by implication, alone or as a member of a union (`sharesOf`): a type parameter proves its own
+ *   `or`.
  * - The subject asked is undecided while it isn't known: a relation it doesn't meet yet, but for
  *   `exactly`, which decides that itself, is "not yet", as what it becomes might meet it. An entry
  *   binding nothing is decided, as a bound on the field it holds.
@@ -28,7 +29,7 @@
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Asking } from '../../contexts/goals.ts';
 import { substituteCondition, variablesOf } from '../../types/conditions/condition/index.ts';
-import { implies } from '../../types/conditions/implication.ts';
+import { alternativeImplies } from '../../types/conditions/implication.ts';
 import { distributedOf } from '../../types/conditions/reading/distributed.ts';
 import { guaranteedBy } from '../../types/conditions/reading/guarantees.ts';
 import { isOneMember } from '../../types/fitting/member-arguments.ts';
@@ -38,6 +39,7 @@ import { implyingThrough } from '../../types/traits/conditions/implying.ts';
 import { knownOf } from '../../types/traits/conditions/known.ts';
 import {
   type Answer,
+  answerFor,
   everyAsked,
   type NotYet,
   noAnswer,
@@ -98,44 +100,48 @@ function memberwiseJudged(
   if (judged.kind === 'yes') {
     return judged;
   }
-  const apart = judged.kind === 'no' ? byMembers(matching, type, condition, standing) : undefined;
-  return apart ?? byKnown(matching, type, condition, standing) ?? judged;
+  return byMembers(matching, type, condition, standing) ?? judged;
 }
 
 /**
- * A subject known only per instantiation meeting a condition as what it is known to meet implies it
- * (Rule 3, "Implication"), where that is an `or`: it meets no alternative alone, as what it becomes
- * may meet any of its own, so `T: None or extends Point` meets `None or extends Point`. One
- * alternative is judged relation by relation (`conjunctionJudged`), and a condition finding
- * variables binds from the subject itself. Held, it has the witnesses of the traits every
- * alternative asks; undefined where it isn't held so.
+ * What takes an alternative of a condition for a subject (./members.ts): each member of a union,
+ * and for one known only per instantiation by an `or`, each alternative of that `or`, which takes
+ * an alternative it implies (Rule 3, "Implication"). Such a member meets no alternative alone, as
+ * what it becomes may meet any of its own, so `T: None or extends Point` meets
+ * `None or extends Point`; each shape it is known by is one member of what it becomes at most, so
+ * it takes a shape asked as a member does.
  */
-function byKnown(
+type Share =
+  | { readonly kind: 'member'; readonly type: Type }
+  | { readonly kind: 'known'; readonly alternative: Conjunction };
+
+/**
+ * The shares of `subject` that take `condition`'s alternatives apart; undefined where it is taken
+ * whole only, no union and known by no `or`. A condition finding variables binds from the members
+ * themselves, so none is read by what it is known to meet.
+ */
+function sharesOf(
   matching: Matching,
   subject: Type,
   condition: Condition,
-  standing: Standing,
-): Held | undefined {
-  const { checker } = matching.asking;
+): readonly Share[] | undefined {
+  const whole = unaliased(subject);
+  const members = whole.kind === 'union' ? whole.members : [subject];
   const binds = variablesOf(condition).length > 0 || conditionBinds(matching, condition);
-  if (binds || !isOpaque(unaliased(subject))) {
-    return undefined;
-  }
-  const known = knownOf(checker, subject);
-  const implying = implyingThrough(
-    checker.typeRules,
-    (exact, asked) => memberwiseJudged(matching, exact, asked, standing).kind === 'yes',
-  );
-  if (known.alternatives.length < 2 || !implies(known, condition, implying)) {
-    return undefined;
-  }
-  const alternative = guaranteedBy(condition);
-  const held = traitsJudged(matching, alternative.traits, subject, false);
-  return held.kind === 'yes' ? { ...held, alternative } : undefined;
+  const shares = members.flatMap((type): readonly Share[] => {
+    const known =
+      binds || !isOpaque(unaliased(type))
+        ? []
+        : distributedOf(knownOf(matching.asking.checker, type));
+    return known.length < 2
+      ? [{ kind: 'member', type }]
+      : known.map((alternative) => ({ kind: 'known', alternative }));
+  });
+  return whole.kind === 'union' || shares.length > 1 ? shares : undefined;
 }
 
 /**
- * A union subject meeting a condition member by member (Rule 3): each member meets one of its
+ * A subject meeting a condition by its shares (Rule 3, `sharesOf`): each meets one of its
  * alternatives, each binding apart (`T: Cell<_>` takes `Cell<Int> | Cell<String>`), what they bind
  * to named variables joined as bounds (./inclusion.ts `bindJoined`) and held to their own
  * conditions, which alternative each meets searched (./members.ts). Held, it has the witnesses
@@ -148,16 +154,23 @@ function byMembers(
   condition: Condition,
   standing: Standing,
 ): Held | undefined {
-  const members = unaliased(subject);
-  const apart =
-    members.kind === 'union'
-      ? heldApart(
-          matching,
-          members.members,
-          distributedOf(condition),
-          (apartMatching, each, member) => alternativeJudged(apartMatching, each, member, standing),
-        )
-      : undefined;
+  const shares = sharesOf(matching, subject, condition);
+  if (shares === undefined) {
+    return undefined;
+  }
+  const implying = implyingThrough(
+    matching.asking.checker.typeRules,
+    (exact, asked) => memberwiseJudged(matching, exact, asked, standing).kind === 'yes',
+  );
+  const apart = heldApart(
+    matching,
+    shares,
+    distributedOf(condition),
+    (apartMatching, each, share) =>
+      share.kind === 'member'
+        ? alternativeJudged(apartMatching, each, share.type, standing)
+        : answerFor(alternativeImplies(share.alternative, each, implying)),
+  );
   if (apart === undefined) {
     return undefined;
   }
