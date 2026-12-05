@@ -145,3 +145,36 @@ Needs these updates:
 - **The `Shape` model keeps `others` apart from `entries`.** So every walker over a shape's
   conditions re-spells the join of the two. One reader for it is the cheap fix. Unifying them in
   the model isn't worth the churn now.
+
+## Re-review (worktree-tc-m2, c43629a67..375e32dcc)
+
+```
+VERDICT: approve
+```
+
+Every finding is closed. As before, check this yourself rather than taking it as authoritative.
+
+- **Correctness 1, exponential union matching**: fixed. `heldApart` caches each result by
+  `(index, taken shapes)`. `members.test.ts` checks the bound with a property: each member is
+  asked at most `count × alternatives` times.
+- **Correctness 2, re-asking a trait at another depth**: closed by a stated decision. A trait the
+  silent judge finds unmet but the reporting search meets now fails as `endless`, since the answer
+  depends on depth. The reason is written next to the code and a test covers it. The `unreachable`
+  is gone.
+- **Must-fix 1, punning**: fixed. `RequiredSignature.owner` is set where each signature is built
+  (`requiredSignatureOf`, `fieldGetterSignature`). `witness-bindings.ts` now takes a narrower
+  `SignatureShape`, which is right.
+- **Must-fix 2, DRY**: all five closed. `meets()` now goes through `memberwiseJudged`; one
+  `settledAndBound`; one `entryConditionsOf`, used in matching, shapes and guarantees; associated
+  types use `parameterBounds`; one `lacking()` constructor.
+- **Debt**: `meets/` now has tests beside it (`matching.test.ts`: a probe binds nothing, a try
+  keeps its bindings only on success; `members.test.ts`). `selfDefaultOf` has its own module,
+  `witnesses/self-defaults.ts`. The all-`Never` case stays in `settledType`, with the reason
+  written beside it (`joinOf`'s other callers read "no producers" as no join), which was one of
+  the two options offered.
+- **Integration**: `Asking` is now one interface in `contexts/goals.ts`, carrying its checker, so
+  the redundant spread is gone.
+- **Docs**: `architecture.md` lists `meets/`, `found-bounds.ts` and the literal hint. The reuse docs
+  name `neverRuns` and the moved `reading/entry-rows.ts`.
+
+The tests in `meets/` and `parameter-bounds.test.ts` pass (18/18).
