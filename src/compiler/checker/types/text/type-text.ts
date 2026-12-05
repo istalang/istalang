@@ -5,7 +5,8 @@
  * Nominal types print their declared name without a module: inside a message the source location
  * already says where. A type written through an alias reads as the alias, with its arguments
  * (§4.6), as the programmer wrote it; any other anonymous struct reads as its fields, never as a
- * key. A recursive type reads as the alias it was written through, else as its node's label. A
+ * key, in braces, which take `struct` only where a condition stands, as a source writes them there
+ * (proposal 22, decision 32). A recursive type reads as the alias it was written through, else as its node's label. A
  * function type reads as its head would write it, `sendable live fn(Int) -> Bool`, or as `Fn<(T,),
  * U, M>` where its mark or sendability is a variable no head's word spells. Types one message
  * spells together tell apart distinct type parameters of one name, and distinct nominal types of
@@ -55,6 +56,14 @@ import { type PackagesOf, type SharedNameReading, sharedNameReadings } from './s
 const printing = new Set<RecursiveType>();
 
 /**
+ * What the site of the type printing assigns braces (decision 32): a type's braces are a struct
+ * type's, and a condition's a shape's, so a struct type printed where a condition stands takes
+ * `struct`. The state printing reads beside `printing` and `spelling`, set by
+ * `typeTextInCondition`.
+ */
+let bracesSite: 'type' | 'condition' = 'type';
+
+/**
  * How the types one message spells together read apart (`typeTextsTogether`), while they print;
  * undefined while a type is spelled alone. The one state printing reads beside the recursive types
  * under way.
@@ -87,6 +96,25 @@ export function typeTextsTogether(
     return types.map(typeText);
   } finally {
     spelling = undefined;
+  }
+}
+
+/**
+ * `type` as `typeText` spells it, standing where a condition does (a trait's argument, a shape's
+ * entry, a bare operand): its struct types written `struct { … }`.
+ */
+export function typeTextInCondition(type: Type): string {
+  return inCondition(() => typeText(type));
+}
+
+/** What `print` prints where a condition stands. */
+function inCondition(print: () => string): string {
+  const outer = bracesSite;
+  bracesSite = 'condition';
+  try {
+    return print();
+  } finally {
+    bracesSite = outer;
   }
 }
 
@@ -161,7 +189,7 @@ function constraintsText(constraints: readonly TraitBound[]): string {
 
 /** A converted trait's field as a shape entry, with the type its argument gives. */
 function convertedEntryText(trait: ConvertedTrait, [given]: readonly Type[]): string {
-  return `${trait.field}: ${given === undefined ? '_' : typeText(given)}`;
+  return `${trait.field}: ${given === undefined ? '_' : typeTextInCondition(given)}`;
 }
 
 /** Whether `type` reads as a meet: a meet, or an `any` type naming a trait twice (`anyText`). */
@@ -281,7 +309,7 @@ export function constraintText({ trait, arguments: typeArguments }: TraitBound):
   while (written > 0 && isOwnSelf(typeArguments[written - 1])) {
     written -= 1;
   }
-  return parameterizedText(traitNameOf(trait), typeArguments.slice(0, written));
+  return inCondition(() => parameterizedText(traitNameOf(trait), typeArguments.slice(0, written)));
 }
 
 function nominalTypeText(type: NominalType): string {
@@ -336,7 +364,6 @@ function operandText(type: Type, side: 'meet' | 'of' | 'minus'): string {
   return loose ? `(${text})` : text;
 }
 
-/** An anonymous struct as written, its fields in the name order it keeps them in (§5.2). */
 /**
  * The keys of a struct type not known yet that its constraints don't name: `keyof(S)`, less the
  * names also left out, as a mapped entry's or a rest's (§5.2): `keyof(S) - ("a" | "b")`.
@@ -354,11 +381,17 @@ function keysText(of: Type, without: readonly string[]): string {
 function mappedText(type: MappedParts): string {
   const named = type.named.map((field) => `${field.name}: ${typeText(field.type)}`);
   const mapped = `[${boundName(type.parameter)} in ${typeText(type.keys)}]: ${typeText(type.value)}`;
-  return `{ ${[...named, mapped].join(', ')} }`;
+  return bracesText([...named, mapped]);
 }
 
+/** An anonymous struct as written, its fields in the name order it keeps them in (§5.2). */
 function anonymousText(type: AnonymousStructType): string {
-  return `struct { ${type.fields.map((field) => `${field.name}: ${typeText(field.type)}`).join(', ')} }`;
+  return bracesText(type.fields.map((field) => `${field.name}: ${typeText(field.type)}`));
+}
+
+/** A struct type's braces around `entries`, `struct` before them where a condition stands. */
+function bracesText(entries: readonly string[]): string {
+  return `${bracesSite === 'condition' ? 'struct ' : ''}{ ${entries.join(', ')} }`;
 }
 
 function parameterizedText(name: string, typeArguments: readonly Type[]): string {
