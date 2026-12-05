@@ -16,13 +16,13 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { unsafetyText } from '../../../resolution/conformance/shortfalls/wording.ts';
 import { anyOf } from '../../../types/algebra/index.ts';
-import { conditionOf } from '../../../types/conditions/condition/index.ts';
+import { conditionOf, mostAlternatives } from '../../../types/conditions/condition/index.ts';
 import { objectUnsafety } from '../../../types/traits/object-safety.ts';
 import type { Shape } from '../../../types/type/conditions/conditions.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { traitNameOf } from '../../../types/type/traits/trait.ts';
-import { resolveAnyOperand } from './reading.ts';
+import { isTooLarge, resolveAnyOperand } from './reading.ts';
 import { type ShapeConversion, shapeTraits } from './shapes/shape-traits.ts';
 import { readingIn } from './site-reading.ts';
 
@@ -108,8 +108,14 @@ function convertedTraitBounds(
   const met = conditionOf(
     shapes.map(({ shape }) => ({ shape })),
     rules,
-  ).alternatives[0]?.shape;
-  const converted = met === undefined ? ({ kind: 'empty' } as const) : shapeTraits(met);
+  );
+  if (isTooLarge(met)) {
+    checker.report(module, checkerDiagnostics.conditionTooLarge(first.node.span, mostAlternatives));
+    return undefined;
+  }
+  const [metShape] = met.alternatives;
+  const converted =
+    metShape?.shape === undefined ? ({ kind: 'empty' } as const) : shapeTraits(metShape.shape);
   if (converted.kind === 'converted') {
     return converted.constraints;
   }

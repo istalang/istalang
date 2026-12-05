@@ -16,9 +16,10 @@ export interface Condition {
   /** Identity: two conditions with one key mean one thing. */
   readonly key: string;
   /**
-   * Set where its groups distribute to more alternatives than the checker works out (§8.5): none
-   * is built, and it reads as the error type. A condition holding one is one too, until the site
-   * writing it reports it, which reads it as a mistake from there on.
+   * Set where an `and` would distribute to more alternatives than the checker works out (§8.5),
+   * which met a part by what it guarantees instead, so the alternatives ask less than written. A
+   * condition holding one is one too, until the site writing it reports it, which reads it as a
+   * mistake from there on.
    */
   readonly tooLarge?: true;
 }
