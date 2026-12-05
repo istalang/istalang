@@ -5,6 +5,8 @@
  * `or` case binds from the first alternative matching (proposal 22 decision 33); the key sorts it,
  * as `A or B` and `B or A` are one condition.
  *
+ * An `or` of known types is their union, said one way (`inclusionsOnce`), as `ista fmt` writes it.
+ *
  * The alternatives fixing the subject to one type become one, at the first's place, holding the
  * `or` of what each asks beside as its `rest`: `exactly` is asked of the subject whole, so it is
  * said once, outside the `or` (§8.5). That alternative is where a known exact type settles what
@@ -12,6 +14,7 @@
  * any union does, so what its relations as a type decide is folded here.
  */
 
+import { unionOf } from '../../algebra/index.ts';
 import { unaliased } from '../../parts/spellings.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
 import {
@@ -25,6 +28,7 @@ import type { TypeRules } from '../../type/type-rules.ts';
 import { alternativeImplies, exactRelations, recordImplying } from '../implication.ts';
 import { besideExact, distributedConjunction } from '../reading/distributed.ts';
 import { asksWitnesses } from '../reading/guarantees.ts';
+import { takesOneMember } from '../reading/member-taking.ts';
 import { alternativeKey, byMeaning, keyedCondition } from './keys.ts';
 
 /**
@@ -33,13 +37,59 @@ import { alternativeKey, byMeaning, keyedCondition } from './keys.ts';
  * ones left fixing the subject to one type settled as one (`exactTypesOnce`).
  */
 export function normalCondition(alternatives: readonly Alternative[], rules: TypeRules): Condition {
-  return keyedCondition(exactTypesOnce(unimplied(distinct(alternatives), rules), rules));
+  return keyedCondition(
+    exactTypesOnce(unimplied(distinct(inclusionsOnce(alternatives, rules)), rules), rules),
+  );
+}
+
+/**
+ * `alternatives` distributed, those asking only that the subject be within a type as one, at the
+ * first's place, within the union of their types: a subject is within `A | B` as its members are
+ * each within `A` or `B`, so `Int or String` is `Int | String`, one condition said one way.
+ */
+function inclusionsOnce(
+  alternatives: readonly Alternative[],
+  rules: TypeRules,
+): readonly Conjunction[] {
+  const distributed = alternatives.flatMap(distributedConjunction);
+  const inclusions = distributed.filter(asksOnlyWithin);
+  const [first] = inclusions;
+  if (first === undefined || inclusions.length < 2) {
+    return distributed;
+  }
+  const within = unionOf(
+    inclusions.flatMap((each) => each.within ?? []),
+    rules,
+  );
+  const merged: Conjunction = { ...emptyConjunction, within };
+  return distributed.flatMap((each) => {
+    if (!asksOnlyWithin(each)) {
+      return [each];
+    }
+    return each === first ? [merged] : [];
+  });
+}
+
+/**
+ * Whether `alternative` asks only that the subject be within a known type. One left open stays
+ * apart: it may name a variable a case finds, which binds from the first alternative matching.
+ */
+function asksOnlyWithin({ within, memberOf, exactly, shape, traits, variables }: Conjunction) {
+  return (
+    within !== undefined &&
+    openKeysIn(within).length === 0 &&
+    memberOf === undefined &&
+    exactly === undefined &&
+    shape === undefined &&
+    traits.length === 0 &&
+    variables.length === 0
+  );
 }
 
 /** `alternatives` distributed, each kept once by key, in the order written. */
-function distinct(alternatives: readonly Alternative[]): ReadonlyMap<string, Conjunction> {
+function distinct(alternatives: readonly Conjunction[]): ReadonlyMap<string, Conjunction> {
   const byKey = new Map<string, Conjunction>();
-  for (const alternative of alternatives.flatMap(distributedConjunction)) {
+  for (const alternative of alternatives) {
     const key = alternativeKey(alternative, byMeaning);
     if (!byKey.has(key)) {
       byKey.set(key, alternative);
@@ -54,8 +104,11 @@ function unimplied(byKey: ReadonlyMap<string, Conjunction>, rules: TypeRules): C
     return [...byKey.values()];
   }
   const implying = recordImplying(rules);
+  // One a single member of a union takes absorbs none: the members that took the other apart
+  // wouldn't all take it. `extends Point or extends Yy` keeps both.
   const implies = (first: Conjunction, second: Conjunction) =>
-    !(stays(first) || second.variables.length > 0) && alternativeImplies(first, second, implying);
+    !(stays(first) || second.variables.length > 0 || takesOneMember(second)) &&
+    alternativeImplies(first, second, implying);
   // Of two alternatives implying each other, the one first by key stays. One key per meaning holds
   // but for traits: the record takes a trait to imply only itself (`recordImplying`), as every rule
   // relating traits (Sendable implying Inert, a trait's variance, a generic witness) reads the
