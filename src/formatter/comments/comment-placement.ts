@@ -30,7 +30,7 @@
 
 import type { Comment } from '../../compiler/syntax/tokens/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../compiler/syntax/tree/index.ts';
-import { childrenOf, extentIn, parentOf } from '../../compiler/syntax/tree/traversal.ts';
+import { childrenOf, extentIn } from '../../compiler/syntax/tree/traversal.ts';
 import { encloses } from '../../foundation/text/span.ts';
 import {
   type CommentsOf,
@@ -153,7 +153,7 @@ function ownLinePlace(context: Source, around: Surroundings, comment: PlacedComm
     onlyCommentsBetween(source.text, comment.span.end, extentIn(tree, following).start) &&
     lineMayStartBefore(context, enclosing, comment.span.start, following);
   if (leads && column <= columnOf(source, extentIn(tree, following).start)) {
-    return [following, 'leading'];
+    return [firstItemOf(tree, following), 'leading'];
   }
   if (preceding !== undefined) {
     return [closedItem(tree, preceding, column) ?? preceding, 'trailing'];
@@ -207,14 +207,39 @@ const itemLists: ReadonlySet<SyntaxNode['kind']> = new Set([
 ]);
 
 /**
- * Whether `node`'s items stand one per line at one column: an item list's, or a shape declaration's
- * entries, which its own braces hold as a struct declaration holds its fields.
+ * Whether `node`'s items stand one per line at one column: an item list's, or the entries of braces
+ * broken over lines, held as a struct declaration holds its fields.
  */
-function holdsItemList(tree: SyntaxTree, node: SyntaxNode): boolean {
-  return (
-    itemLists.has(node.kind) ||
-    (node.kind === 'Fields' && parentOf(tree, node)?.kind === 'ShapeDeclaration')
-  );
+function holdsItemList(node: SyntaxNode): boolean {
+  return itemLists.has(node.kind) || node.kind === 'Fields';
+}
+
+/**
+ * What a comment before `node` leads: braces' indented layout (`data:` over its fields) has no
+ * opening bracket to print the comment after, so it leads the first field, inside the braces the
+ * printer writes.
+ */
+function firstItemOf(tree: SyntaxTree, node: SyntaxNode): SyntaxNode {
+  const fields = indentedFieldsOpening(tree, node);
+  return (fields === undefined ? undefined : childrenOf(tree, fields)[0]) ?? node;
+}
+
+/**
+ * The fields in braces' indented layout that `node` opens with, if any: a field's condition is
+ * the braces themselves, a condition of one part, all starting where `node` does.
+ */
+function indentedFieldsOpening(tree: SyntaxTree, node: SyntaxNode): SyntaxNode | undefined {
+  const { start } = extentIn(tree, node);
+  for (
+    let each: SyntaxNode | undefined = node;
+    each !== undefined && extentIn(tree, each).start === start;
+    [each] = childrenOf(tree, each)
+  ) {
+    if (each.kind === 'Fields') {
+      return opener.test(tree.source.text[start] ?? '') ? undefined : each;
+    }
+  }
+  return undefined;
 }
 
 const itemSeparators: ReadonlySet<string> = new Set([',', ';', '(', '[', '{']);
@@ -239,7 +264,8 @@ function lineMayStartBefore(
     return (
       following.kind === 'Block' ||
       following.kind === 'Docstring' ||
-      holdsItemList(context.tree, enclosing)
+      indentedFieldsOpening(context.tree, following) !== undefined ||
+      holdsItemList(enclosing)
     );
   }
   return (
@@ -280,7 +306,7 @@ function closedItem(tree: SyntaxTree, node: SyntaxNode, column: number): SyntaxN
     const offset = extentIn(tree, last).start;
     const start = columnOf(source, offset);
     const startsLine = source.text.slice(offset - start, offset).trim() === '';
-    if (holdsItemList(tree, owner) && startsLine && start <= column) {
+    if (holdsItemList(owner) && startsLine && start <= column) {
       found = last;
     }
   }

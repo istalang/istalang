@@ -8,6 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseText } from '../../compiler/parser/parse.test-kit.ts';
 import { roundTripOf } from '../format.test-kit.ts';
+import { formatText } from '../format.ts';
 
 const inputs = [
   'fn f(): g(# c\n)\n',
@@ -54,5 +55,27 @@ describe('a comment in an unusual place', () => {
     expect(parseText(input).diagnostics).toEqual([]);
     const { actual, expected } = roundTripOf(input);
     expect(actual).toEqual(expected);
+  });
+});
+
+describe('a comment among the fields of an indented struct type', () => {
+  it.each([
+    [
+      'before the first field',
+      'struct A:\n  data:\n    # lead\n    a: Int\n    b: Int\n',
+      'struct A:\n  data: {\n    # lead\n    a: Int\n    b: Int\n  }\n',
+    ],
+    [
+      'between fields',
+      'struct A:\n  data:\n    a: Int\n    # mid\n    b: Int\n',
+      'struct A:\n  data: {\n    a: Int\n    # mid\n    b: Int\n  }\n',
+    ],
+    [
+      'after the last field',
+      'struct A:\n  data:\n    a: Int\n    # last\n  b: Int\n',
+      'struct A:\n  data: {\n    a: Int\n    # last\n  }\n  b: Int\n',
+    ],
+  ])('%s stays there, inside the braces it prints with', (_, input, expected) => {
+    expect(formatText(input)).toBe(expected);
   });
 });
