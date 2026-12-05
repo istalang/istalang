@@ -44,52 +44,35 @@ export function canonicalConditionsIn(
   tree: SyntaxTree,
 ): CanonicalConditions {
   const written: WrittenIn = { bindings, tree, module };
-  const canonical = {
-    relations: new Map(),
-    joined: new Set(),
-    bare: new Set(),
-  } satisfies CanonicalForms;
-  // A group's condition is decided before the one holding it, which joins only bare groups.
-  for (const node of nodesUnder(tree, tree.root).toReversed()) {
-    if (node.kind === 'Condition' && bareReadingOf(tree, node) === 'within') {
-      addCanonicalForm(written, node, canonical);
-    }
-  }
-  return { relations: canonical.relations, joined: canonical.joined };
+  const conditions = nodesUnder(tree, tree.root).filter(
+    (node): node is ConditionNode =>
+      node.kind === 'Condition' && bareReadingOf(tree, node) === 'within',
+  );
+  const relations = new Map(
+    conditions.flatMap((condition) => changedRelations(written, condition)),
+  );
+  const joined = new Set(
+    conditions.filter(
+      (condition) =>
+        condition.alternatives.flat().length > 1 && termsBare(written, condition, relations),
+    ),
+  );
+  return { relations, joined };
 }
 
-/** What `canonicalConditionsIn` gathers, as it gathers it. */
-interface CanonicalForms {
-  readonly relations: Map<ConditionPartNode, ConditionRelation | 'bare'>;
-  readonly joined: Set<ConditionNode>;
-  /** The conditions every term of which is bare in canonical form, a group's whole condition too. */
-  readonly bare: Set<ConditionNode>;
-}
-
-/** Where `condition`, standing where a bare type reads as `within`, differs from its canonical form. */
-function addCanonicalForm(
+/** The parts of `condition` whose canonical relation isn't the one written, with that relation. */
+function changedRelations(
   written: WrittenIn,
   condition: ConditionNode,
-  { relations, joined, bare }: CanonicalForms,
-): void {
+): readonly [ConditionPartNode, ConditionRelation | 'bare'][] {
   const infer = inInferCondition(written.tree, condition);
-  for (const term of condition.alternatives.flat()) {
-    if (term.kind === 'ConditionPart') {
-      const relation = infer ? inferRelation(written, term) : canonicalRelation(written, term);
-      if (relation !== (term.relation ?? 'bare')) {
-        relations.set(term, relation);
-      }
+  return condition.alternatives.flat().flatMap((term) => {
+    if (term.kind !== 'ConditionPart') {
+      return [];
     }
-  }
-  if (
-    !(infer || inAnyShapeEntry(written.tree, condition)) &&
-    termsBare(written, condition, relations, bare)
-  ) {
-    bare.add(condition);
-    if (condition.alternatives.flat().length > 1) {
-      joined.add(condition);
-    }
-  }
+    const relation = infer ? inferRelation(written, term) : canonicalRelation(written, term);
+    return relation === (term.relation ?? 'bare') ? [] : [[term, relation] as const];
+  });
 }
 
 /** `part`'s relation in canonical form. */
@@ -146,20 +129,23 @@ function isAnyKind(): boolean {
 }
 
 /**
- * Whether every term of `condition` is bare in canonical form: a part whose names all resolve, `_`
- * none, or a group whose condition is.
+ * Whether every term of `condition` is bare in canonical form, so its `and` and `or` may write as `&`
+ * and `|`: a part whose names all resolve, `_` none, or a group whose condition is. Never in an
+ * `infer` variable's condition, which keeps its keywords, nor in a shape `any` takes.
  */
 function termsBare(
   written: WrittenIn,
   condition: ConditionNode,
   relations: CanonicalConditions['relations'],
-  bare: ReadonlySet<ConditionNode>,
 ): boolean {
+  if (inInferCondition(written.tree, condition) || inAnyShapeEntry(written.tree, condition)) {
+    return false;
+  }
   return condition.alternatives
     .flat()
     .every((term) =>
       term.kind === 'ConditionGroup'
-        ? bare.has(term.condition)
+        ? termsBare(written, term.condition, relations)
         : canonicalRelationOf(relations, term) === undefined &&
           !isUnnamedType(term.operand) &&
           namesOnlyOf(written, term.operand, bareJoins, isAnyKind),

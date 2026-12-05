@@ -61,7 +61,7 @@ export const typePrinters: Printers<TypeKind> = {
     ),
     angled(printer, node.typeArguments),
   ],
-  OptionalType: (printer, node) => [tighterThanMeet(printer, node.inner), '?'],
+  OptionalType: (printer, node) => [operandTighterThanDifference(printer, node.inner), '?'],
   TupleType: (printer, node) => tupleList(printer, node, node.elements),
   ParenthesizedType: (printer, node) => enclosed(printer, node, ['(', ')'], node.inner),
   FunctionType: (printer, node) => [
@@ -102,9 +102,9 @@ export const typePrinters: Printers<TypeKind> = {
   UnionType: (printer, node) => joined(printer, ' | ', node.members),
   MeetType: (printer, node) => joined(printer, ' & ', node.parts),
   DifferenceType: (printer, node) => [
-    tighterThanMeet(printer, node.of),
+    operandTighterThanDifference(printer, node.of),
     ' - ',
-    tighterThanMeet(printer, node.minus),
+    operandTighterThanDifference(printer, node.minus),
   ],
   LiteralType: (printer, node) => printer.print(node.value),
   MemberType: (printer, node) => [printer.print(node.owner), '.', printer.print(node.name)],
@@ -161,7 +161,7 @@ function takenOperandsOf(printer: Printer, node: AnyType): number | undefined {
 }
 
 /** `node`, in parentheses where it prints looser than `-` binds, as a bare `any` split by its grouping does. */
-function tighterThanMeet(printer: Printer, node: TypeNode): builders.Doc {
+function operandTighterThanDifference(printer: Printer, node: TypeNode): builders.Doc {
   return bindsLooser(printedLevelOf(printer, node), 'difference')
     ? parenthesized(printer.print(node))
     : printer.print(node);

@@ -227,7 +227,7 @@ describe('ista fmt rewriting a condition', () => {
           fc.pre(output !== undefined);
           expect(verdictsOf(output)).toEqual(verdictsOf(text));
         }),
-        { numRuns: 60 },
+        { numRuns: 500 },
       );
     },
     slowTestTimeout,
@@ -243,7 +243,7 @@ describe('ista fmt rewriting a condition', () => {
           fc.pre(output !== undefined);
           expect(verdictsOf(output)).toEqual(verdictsOf(text));
         }),
-        { numRuns: 60 },
+        { numRuns: 500 },
       );
     },
     slowTestTimeout,
