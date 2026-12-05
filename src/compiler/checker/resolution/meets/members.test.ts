@@ -10,13 +10,13 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { reportedCodes } from '../../check.test-kit.ts';
 import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
-import { noAnswer, yesAnswer } from '../../types/type/answers.ts';
+import { yesAnswer } from '../../types/type/answers.ts';
 import type { Conjunction, Shape } from '../../types/type/conditions/conditions.ts';
 import { literalType } from '../../types/type/literals.ts';
-import type { Asking, Judged, Matching } from './matching.ts';
+import { type Asking, type Judged, lacking, type Matching } from './matching.ts';
 import { type AlternativeJudge, heldApart } from './members.ts';
 
-const lacking: Judged = { ...noAnswer, shortfall: { kind: 'noStruct' } };
+const unmet: Judged = lacking({ kind: 'noStruct' });
 
 /** An alternative asking nothing of the subject whole; a shape one is met by one member at most. */
 function alternativeOf(key: string, holdsShape: boolean): Conjunction {
@@ -43,7 +43,7 @@ function tableJudge(
   const judge: AlternativeJudge = (_matching, alternative, member) => {
     asked += 1;
     const row = member.kind === 'literal' ? meets[Number(member.value)] : undefined;
-    return row?.[alternatives.indexOf(alternative)] ? yesAnswer : lacking;
+    return row?.[alternatives.indexOf(alternative)] ? yesAnswer : unmet;
   };
   return { judge, asked: () => asked };
 }

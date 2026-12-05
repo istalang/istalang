@@ -60,6 +60,14 @@ export function admitsUnion(condition: Condition): boolean {
   return memberOf === undefined && shape === undefined;
 }
 
+/** The conditions `shape` asks of fields: each entry's, then its `[_]`'s. */
+export function entryConditionsOf(shape: Shape): readonly Condition[] {
+  return [
+    ...shape.entries.map((entry) => entry.condition),
+    ...(shape.others ? [shape.others] : []),
+  ];
+}
+
 /** The condition `shape`'s `field` must meet; undefined for a field it names none of. */
 export function entryOf(shape: Shape, field: string): Condition | undefined {
   return shape.entries.find((entry) => entry.field === field)?.condition;
@@ -91,16 +99,9 @@ export function typesNamedBy(condition: Condition): readonly Type[] {
     ...condition.alternatives.flatMap((each) => [
       ...[each.memberOf, each.within, each.exactly].filter((type) => type !== undefined),
       ...each.traits.flatMap((trait) => trait.arguments),
-      ...(each.shape === undefined ? [] : typesNamedByShape(each.shape)),
+      ...(each.shape === undefined ? [] : entryConditionsOf(each.shape).flatMap(typesNamedBy)),
       ...each.variables.flatMap((variable) => typesNamedBy(variable.condition)),
     ]),
-  ];
-}
-
-function typesNamedByShape(shape: Shape): readonly Type[] {
-  return [
-    ...shape.entries.flatMap((entry) => typesNamedBy(entry.condition)),
-    ...(shape.others === undefined ? [] : typesNamedBy(shape.others)),
   ];
 }
 
