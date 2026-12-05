@@ -83,6 +83,16 @@ describe('the bare form reads by what it names (Rule 3)', () => {
       'fn f<T: Label & Named>(t: T) -> String: t.name()',
       'f(Label{title: "a"})',
     ],
+    [
+      'a trait taking Self by default, beside braces, by the braces',
+      'fn f<T: Comparable or { y: Int }>(t: T) -> Int: 0',
+      'f(Point{x: 1, y: 2})',
+    ],
+    [
+      'a trait taking Self by default, beside braces, by the trait',
+      'fn f<T: Comparable or { y: Int }>(t: T) -> Int: 0',
+      'f(1)',
+    ],
   ])('reads %s', (_, declaration, call) => {
     expect(codesOf(declaration, `fn main() -> Int:\n  ${call}\n  0`)).toEqual([]);
   });
