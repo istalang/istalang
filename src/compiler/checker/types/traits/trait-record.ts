@@ -18,7 +18,7 @@ import type {
   TraitRecord,
   TraitRequirement,
 } from '../type/traits/trait-record.ts';
-import { constraintSubstitution } from './constraints/index.ts';
+import { traitBoundSubstitution } from './constraints/index.ts';
 
 /** Each trait's record, kept once per trait among the checker's entries (`traitRecordOf`). */
 export function traitRecordsOf(checker: CheckerContext): (trait: Trait) => TraitRecord {
@@ -135,7 +135,7 @@ export function getterResultFor(
 ): Type {
   return substitute(
     getter.result,
-    constraintSubstitution(constraint, constrained),
+    traitBoundSubstitution(constraint, constrained),
     checker.typeRules,
   );
 }

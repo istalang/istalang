@@ -25,8 +25,8 @@ import { unionOf } from '../../../algebra/index.ts';
 import { type AsIsRules, standsAsIs } from '../../../fitting/as-is.ts';
 import {
   matchFunctionParts,
-  pairedConstraint,
   pairedParts,
+  pairedTraitBound,
   type TypePair,
 } from '../../../fitting/fit/paired-parts.ts';
 import { sameNormalForm } from '../../../identity/identity.ts';
@@ -135,7 +135,7 @@ function equalParts(declared: Type, given: Type, equating: Equating): Answer {
     case 'function':
       return given.kind === 'function' ? equalFunctions(declared, given, equating) : noAnswer;
     case 'any':
-      return given.kind === 'any' ? equalConstraints(declared, given, all) : noAnswer;
+      return given.kind === 'any' ? equalTraitBounds(declared, given, all) : noAnswer;
     default:
       return answerFor(sameNormalForm(declared, given) || declared.kind === 'error');
   }
@@ -248,14 +248,14 @@ function couldEqual(declared: Type, given: Type, equating: Equating): boolean {
 }
 
 /** Each of `declared`'s constraints matched by one of `given`'s, a set like it (§8.2). */
-function equalConstraints(
+function equalTraitBounds(
   declared: AnyType,
   given: AnyType,
   all: (pairs: readonly TypePair[] | undefined) => Answer,
 ): Answer {
   return given.constraints.length === declared.constraints.length
     ? everyAnswer(declared.constraints, (constraint) =>
-        someAnswer(given.constraints, (other) => all(pairedConstraint(constraint, other))),
+        someAnswer(given.constraints, (other) => all(pairedTraitBound(constraint, other))),
       )
     : noAnswer;
 }

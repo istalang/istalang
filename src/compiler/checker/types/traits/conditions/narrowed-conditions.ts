@@ -17,7 +17,7 @@ import {
 } from '../../conditions/condition/index.ts';
 import { implies } from '../../conditions/implication.ts';
 import { typeBoundOf } from '../../conditions/reading/guarantees.ts';
-import { constraintOn } from '../../parts/substitution.ts';
+import { traitBoundOn } from '../../parts/substitution.ts';
 import { mustHold } from '../../type/answers.ts';
 import type { Condition } from '../../type/conditions/conditions.ts';
 import type { AnyType, Type } from '../../type/index.ts';
@@ -27,7 +27,7 @@ import { rootImplying } from './implying.ts';
 /** What `type`, an `any` that `self` stands for, asks: each of its traits on `self`. */
 export function anyCondition(type: AnyType, self: Type, rules: TypeRules): Condition {
   return conditionOf(
-    [{ traits: type.constraints.map((constraint) => constraintOn(constraint, self, rules)) }],
+    [{ traits: type.constraints.map((constraint) => traitBoundOn(constraint, self, rules)) }],
     rules,
   );
 }

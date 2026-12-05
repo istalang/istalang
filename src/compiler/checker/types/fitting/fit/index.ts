@@ -45,7 +45,7 @@ import { concerning } from '../../../contexts/diagnostic-about.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { holdsNoValue } from '../../algebra/questions.ts';
 import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
-import { hasMember, sameConstraint, sameNormalForm } from '../../identity/identity.ts';
+import { hasMember, sameNormalForm, sameTraitBound } from '../../identity/identity.ts';
 import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
 import { literalOrBase } from '../../parts/literal-types.ts';
 import type { PackagesOf } from '../../text/shared-names.ts';
@@ -69,7 +69,7 @@ import { type Conversion, convertedInto } from './conversions/conversion.ts';
 import type { Advise } from './literal-advice.ts';
 import { numericMisfit } from './numeric/diagnostics.ts';
 import { type NumericRules, numericFit } from './numeric/index.ts';
-import { pairedConstraint } from './paired-parts.ts';
+import { pairedTraitBound } from './paired-parts.ts';
 import { type PartsRelation, pairsFit } from './parts.ts';
 import { intoSeveral, membersConverted, unionFit } from './union-fit.ts';
 import { widerStructMisfit } from './wider-structs.ts';
@@ -311,12 +311,12 @@ function hasParts(type: Type): boolean {
  * Whether `found`, a constraint a type meets, stands for `expected` as its trait's variance says
  * (§8.2): `Source<Int>` for `Source<Int?>` where `Source` only gives what it is given for.
  */
-export function constraintFits(found: TraitBound, expected: TraitBound, fitting: Fitting): boolean {
+export function traitBoundFits(found: TraitBound, expected: TraitBound, fitting: Fitting): boolean {
   const rules = matchingWith(fitting);
   return (
-    sameConstraint(found, expected) ||
+    sameTraitBound(found, expected) ||
     pairsFit(
-      pairedConstraint(found, expected, () =>
+      pairedTraitBound(found, expected, () =>
         fitting.varianceOf(found.trait).map(argumentVariance),
       ),
       rules,

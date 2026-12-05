@@ -27,14 +27,14 @@ import type { MembersRequirement } from '../../surface/calls/call-requirements.t
 import type { Witness } from '../../surface/calls/resolved-call.ts';
 import { anyOf } from '../../types/algebra/index.ts';
 import { equivalent } from '../../types/algebra/questions.ts';
-import { constraintOn, substitute, traitAsAny } from '../../types/parts/substitution.ts';
-import { constraintSubstitution, type Requirement } from '../../types/traits/constraints/index.ts';
+import { substitute, traitAsAny, traitBoundOn } from '../../types/parts/substitution.ts';
+import { type Requirement, traitBoundSubstitution } from '../../types/traits/constraints/index.ts';
 import { objectUnsafety } from '../../types/traits/object-safety.ts';
 import { requiredFunctionsOf } from '../../types/traits/trait-record.ts';
 import { mustHold } from '../../types/type/answers.ts';
 import type { Shortfall } from '../../types/type/conditions/shortfalls.ts';
 import type { AnyType, ParameterKey, TraitBound, Type, UnionType } from '../../types/type/index.ts';
-import { parameterType, soleConstraint } from '../../types/type/index.ts';
+import { parameterType, soleTraitBound } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { writtenDefaultArgument } from '../../types/written/type-arguments.ts';
 import { type Meeting, requiredOf } from './witnesses/meetings.ts';
@@ -53,7 +53,7 @@ export interface MembersMeeting {
 
 /** The one constraint of `through`, a trait as `any` takes it, as `type` meets it. */
 export function traitMetBy(through: AnyType, type: Type, rules: TypeRules): TraitBound {
-  return constraintOn(soleConstraint(through), type, rules);
+  return traitBoundOn(soleTraitBound(through), type, rules);
 }
 
 /**
@@ -66,7 +66,7 @@ export function membersShortfall(
   { union, through, declaration }: MembersMeeting,
   memberMeets: (member: Type, constraint: TraitBound) => readonly Witness[] | Failure,
 ): Shortfall | undefined {
-  const written = soleConstraint(through);
+  const written = soleTraitBound(through);
   const unsafety = objectUnsafety(checker, written);
   if (unsafety !== undefined) {
     return { kind: 'notThroughMembers', name: declaration.name.text, bound: written, unsafety };
@@ -117,7 +117,7 @@ function membersCall(
 ): MembersCall {
   const { declaration, member, inferred = [] } = call;
   const origin: MembersRequirement = { kind: 'members', on, through, member };
-  const substitution = constraintSubstitution(traitMetBy(through, on, rules), on);
+  const substitution = traitBoundSubstitution(traitMetBy(through, on, rules), on);
   return {
     ...directFunction(declaration),
     requirement: {
@@ -194,6 +194,6 @@ function takesSelfFirst(
   }
   const self = parameterType(written.trait);
   const rules = checker.typeRules;
-  const taken = substitute(receiver.type, constraintSubstitution(written, self), rules);
+  const taken = substitute(receiver.type, traitBoundSubstitution(written, self), rules);
   return mustHold(equivalent(taken, self, rules), 'fails');
 }

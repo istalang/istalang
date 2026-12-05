@@ -33,7 +33,7 @@ import { memberHolding } from '../../../types/identity/identity.ts';
 import { isMarkVariable, isSimpleMark } from '../../../types/marks/marks.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
-import { constraintSubstitution } from '../../../types/traits/constraints/index.ts';
+import { traitBoundSubstitution } from '../../../types/traits/constraints/index.ts';
 import { getterResultFor, requiredFunctionsOf } from '../../../types/traits/trait-record.ts';
 import { mustHold } from '../../../types/type/answers.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
@@ -67,7 +67,7 @@ export function declaresWitness(
   type: Type,
   constraint: TraitBound,
 ): boolean {
-  const substitution = constraintSubstitution(constraint, type);
+  const substitution = traitBoundSubstitution(constraint, type);
   const goals = rootGoalsAt(searchSite(checker));
   return requiredFunctionsOf(checker, constraint.trait).some((declaration) => {
     const required = requiredSignatureOf(checker, declaration, substitution);

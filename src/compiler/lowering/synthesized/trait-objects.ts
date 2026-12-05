@@ -38,7 +38,7 @@ import { type ResolvedCall, witnessCallAt } from '../../checker/surface/calls/re
 import { kindOfFunction } from '../../checker/types/marks/function-kinds.ts';
 import { awaitedOf, outcomeOf } from '../../checker/types/type/functions/futures.ts';
 import type { AnyType, Type } from '../../checker/types/type/index.ts';
-import { soleConstraint } from '../../checker/types/type/index.ts';
+import { soleTraitBound } from '../../checker/types/type/index.ts';
 import { isLiteralOrNone } from '../../checker/types/type/literals.ts';
 import { isPrimitive } from '../../checker/types/type/primitives.ts';
 import {
@@ -206,7 +206,7 @@ export function anyFieldEntry(
   { on, through, getter, result }: Omit<EntryOf<'anyField'>, 'kind'>,
 ): FunctionDefinition {
   const { checker, tables } = lowering;
-  const { trait } = soleConstraint(through);
+  const { trait } = soleTraitBound(through);
   const { name } = getter;
   const site = traitSite(lowering, trait);
   // A converted trait's getter is written nowhere, so its read stands where the trait does.

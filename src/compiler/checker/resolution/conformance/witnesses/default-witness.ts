@@ -8,21 +8,21 @@ import { wellKnown } from '../../../../../foundation/language/well-known/index.t
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { UseSite } from '../../../contexts/use-site.ts';
 import { type ResolvedCall, witnessCallAt } from '../../../surface/calls/resolved-call.ts';
-import { wellKnownConstraint } from '../../../types/traits/constraints/index.ts';
+import { wellKnownTraitBound } from '../../../types/traits/constraints/index.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { declaresWitness } from './declared-witness.ts';
 import { witnessesFor } from './root-goals.ts';
 
 /** The call giving `type`'s default, Default's witness; undefined after `site` reports why not. */
 export function defaultWitness(site: UseSite, type: Type): ResolvedCall | undefined {
-  return witnessCallAt(witnessesFor(site, type, defaultConstraint(site.checker)), 0);
+  return witnessCallAt(witnessesFor(site, type, defaultTraitBound(site.checker)), 0);
 }
 
 /** Whether a `default()` is declared for `type`, met or not (`declaresWitness`). */
 export function declaresDefault(checker: CheckerContext, type: Type): boolean {
-  return declaresWitness(checker, type, defaultConstraint(checker));
+  return declaresWitness(checker, type, defaultTraitBound(checker));
 }
 
-function defaultConstraint(checker: CheckerContext): TraitBound {
-  return wellKnownConstraint(checker, wellKnown.default);
+function defaultTraitBound(checker: CheckerContext): TraitBound {
+  return wellKnownTraitBound(checker, wellKnown.default);
 }

@@ -26,11 +26,11 @@ import { isFailure } from '../../contexts/goals.ts';
 import type { Witness } from '../../surface/calls/resolved-call.ts';
 import { substituteCondition } from '../../types/conditions/condition/index.ts';
 import { guaranteedBy } from '../../types/conditions/reading/guarantees.ts';
-import { constraintFits } from '../../types/fitting/fit/index.ts';
+import { traitBoundFits } from '../../types/fitting/fit/index.ts';
 import { isOneMember } from '../../types/fitting/member-arguments.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { unaliased } from '../../types/parts/spellings.ts';
-import { constraintOn, substituteConstraint } from '../../types/parts/substitution.ts';
+import { substituteTraitBound, traitBoundOn } from '../../types/parts/substitution.ts';
 import {
   type Answer,
   everyAsked,
@@ -47,7 +47,7 @@ import type {
 } from '../../types/type/conditions/conditions.ts';
 import type { AlternativeLack, Shortfall } from '../../types/type/conditions/shortfalls.ts';
 import type { OpenKey, TraitBound, Type } from '../../types/type/index.ts';
-import { bindJoined, relatesConstraint, relatesWithin } from './inclusion.ts';
+import { bindJoined, relatesTraitBound, relatesWithin } from './inclusion.ts';
 import {
   type Judged,
   lacking,
@@ -265,7 +265,7 @@ function traitsJudged(
   const witnesses: (readonly Witness[])[] = [];
   for (const written of traits) {
     const bound = boundThroughMet(matching, written, subject);
-    const found = matching.asking.trait(subject, constraintOn(bound, subject, rules));
+    const found = matching.asking.trait(subject, traitBoundOn(bound, subject, rules));
     if (isFailure(found)) {
       const shortfall: Shortfall =
         found === 'endless'
@@ -287,27 +287,27 @@ function traitsJudged(
 function boundThroughMet(matching: Matching, written: TraitBound, subject: Type): TraitBound {
   const { checker } = matching.asking;
   const rules = checker.typeRules;
-  const bound = substituteConstraint(written, matching.bound, rules);
+  const bound = substituteTraitBound(written, matching.bound, rules);
   if (!bound.arguments.some((argument) => mentionsVariable(matching, argument))) {
     return bound;
   }
-  const sought = constraintOn(bound, subject, rules);
+  const sought = traitBoundOn(bound, subject, rules);
   const relating = checker.fitting
     .proposedInstantiations(subject, bound.trait)
     .map(({ constraint }) => constraint)
     .filter(
       (met) =>
-        probed(matching, () => relatesConstraint(matching, sought, met, rules)).kind === 'yes',
+        probed(matching, () => relatesTraitBound(matching, sought, met, rules)).kind === 'yes',
     );
   const closest = relating.find((met) =>
-    relating.every((other) => constraintFits(met, other, checker.fitting)),
+    relating.every((other) => traitBoundFits(met, other, checker.fitting)),
   );
   if (closest === undefined) {
     return bound;
   }
   // It held as a probe, so binding it holds the same.
-  relatesConstraint(matching, sought, closest, rules);
-  return substituteConstraint(bound, matching.bound, rules);
+  relatesTraitBound(matching, sought, closest, rules);
+  return substituteTraitBound(bound, matching.bound, rules);
 }
 
 /**

@@ -17,7 +17,7 @@
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { meetOf } from '../algebra/index.ts';
-import { hasMember, sameConstraint, sameNormalForm } from '../identity/identity.ts';
+import { hasMember, sameNormalForm, sameTraitBound } from '../identity/identity.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import { answerFor, mustHold } from '../type/answers.ts';
 import type { Condition, Conjunction, Shape } from '../type/conditions/conditions.ts';
@@ -161,7 +161,7 @@ const recordRulesOf = new WeakMap<TypeRules, TypeRules>();
 function recordRules(rules: TypeRules): TypeRules {
   return memo(recordRulesOf, rules, () => ({
     ...rules,
-    traitImplies: (given, needed) => answerFor(given.some((each) => sameConstraint(each, needed))),
+    traitImplies: (given, needed) => answerFor(given.some((each) => sameTraitBound(each, needed))),
   }));
 }
 

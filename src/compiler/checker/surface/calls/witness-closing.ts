@@ -23,17 +23,17 @@ import { type TypeBinder, typeParametersOf } from '../../../syntax/declarations/
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Checker } from '../../check.ts';
 import { guaranteedBy } from '../../types/conditions/reading/guarantees.ts';
-import { sameConstraint } from '../../types/identity/identity.ts';
+import { sameTraitBound } from '../../types/identity/identity.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import {
   type Substitution,
   substitute,
   substituteAny,
-  substituteConstraint,
+  substituteTraitBound,
   substitutionFor,
   traitAsAny,
 } from '../../types/parts/substitution.ts';
-import { constraintText, typeText } from '../../types/text/type-text.ts';
+import { traitBoundText, typeText } from '../../types/text/type-text.ts';
 import { parameterType, type Type } from '../../types/type/index.ts';
 import type { Binding, RestItem } from './call-bindings.ts';
 import type { ConstraintRequirement, MembersRequirement } from './call-requirements.ts';
@@ -166,7 +166,7 @@ export function closedInside(
     const closed = {
       ...origin,
       on: substituteAny(on, substitution, program.typeRules),
-      constraint: substituteConstraint(constraint, substitution, program.typeRules),
+      constraint: substituteTraitBound(constraint, substitution, program.typeRules),
     };
     return { ...resolved, requirement: closed, typeArguments, witnesses };
   }
@@ -196,7 +196,7 @@ function closedGiven(
 ): ResolvedCall {
   const type = substitute(parameterType(origin.on), substitution, program.typeRules);
   const through = traitAsAny(
-    substituteConstraint(origin.constraint, substitution, program.typeRules),
+    substituteTraitBound(origin.constraint, substitution, program.typeRules),
     type,
   );
   const resolves =
@@ -258,9 +258,9 @@ function givenWitness(
   }
   const position = guaranteedBy(
     program.typeRules.knownBoundsOf(parameterType(on)),
-  ).traits.findIndex((each) => sameConstraint(each, constraint));
+  ).traits.findIndex((each) => sameTraitBound(each, constraint));
   return position === -1
-    ? unreachable(`'${on.name.text}' has no constraint ${constraintText(constraint)}.`)
+    ? unreachable(`'${on.name.text}' has no constraint ${traitBoundText(constraint)}.`)
     : witnessCallAt(given[position], member);
 }
 

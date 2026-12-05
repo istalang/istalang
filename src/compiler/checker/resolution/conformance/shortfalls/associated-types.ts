@@ -8,7 +8,7 @@
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { Asking } from '../../../contexts/goals.ts';
-import { constraintSubstitution } from '../../../types/traits/constraints/index.ts';
+import { traitBoundSubstitution } from '../../../types/traits/constraints/index.ts';
 import { requirementsOf } from '../../../types/traits/trait-record.ts';
 import type { TraitLack } from '../../../types/type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
@@ -26,7 +26,7 @@ export function associatedShortfall(
   constraint: TraitBound,
   asking: Asking,
 ): TraitLack | undefined {
-  const substitution = constraintSubstitution(constraint, type);
+  const substitution = traitBoundSubstitution(constraint, type);
   const record = checker.traitRecordOf(constraint.trait);
   for (const { name, declaration: requirement } of requirementsOf(record, 'associated')) {
     const associated =

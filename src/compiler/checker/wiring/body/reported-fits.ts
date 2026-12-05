@@ -23,8 +23,8 @@ import { isValueExpression } from '../../surface/body/checked-fit.ts';
 import { guaranteedBy } from '../../types/conditions/reading/guarantees.ts';
 import { matchConversion, misfitOf, producedAgainst } from '../../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
-import { constraintOn } from '../../types/parts/substitution.ts';
-import { constraintText, typeText, typeTextsTogether } from '../../types/text/type-text.ts';
+import { traitBoundOn } from '../../types/parts/substitution.ts';
+import { traitBoundText, typeText, typeTextsTogether } from '../../types/text/type-text.ts';
 import { entryConditionOf } from '../../types/traits/conditions/known.ts';
 import { keyName } from '../../types/traits/fields/struct-keys.ts';
 import type { AnyType, Type } from '../../types/type/index.ts';
@@ -117,7 +117,7 @@ function reportUnmet(site: UseSite, found: Type, target: AnyType): boolean {
     return found.members.some((member) => reportUnmet(site, member, target));
   }
   return target.constraints.some((constraint) => {
-    const own = constraintOn(constraint, found, site.checker.typeRules);
+    const own = traitBoundOn(constraint, found, site.checker.typeRules);
     const met = site.checker.fitting.metInstantiation(found, own);
     switch (met.kind) {
       case 'met':
@@ -127,8 +127,8 @@ function reportUnmet(site: UseSite, found: Type, target: AnyType): boolean {
           checkerDiagnostics.severalInstantiations(
             at,
             typeText(found),
-            met.fitting.map(constraintText),
-            constraintText(own),
+            met.fitting.map(traitBoundText),
+            traitBoundText(own),
           ),
         );
         return true;

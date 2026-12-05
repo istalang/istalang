@@ -18,8 +18,8 @@ import {
   type Substitution,
   substitute,
   substituteAny,
-  substituteConstraint,
   substituteKept,
+  substituteTraitBound,
 } from '../../../types/parts/substitution.ts';
 import { keyedFieldRead, namedFieldRead } from '../../../types/traits/fields/field-reads.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
@@ -52,7 +52,7 @@ export function factSubstitution(
     any: (type) => layout(substituteAny(type, substitution, rules)) as AnyType,
     functionType: (type) => layout(substituteKept(type, substitution, rules)) as FunctionType,
     constraint: (constraint) => {
-      const applied = substituteConstraint(constraint, substitution, rules);
+      const applied = substituteTraitBound(constraint, substitution, rules);
       return { ...applied, arguments: applied.arguments.map(layout) };
     },
   };

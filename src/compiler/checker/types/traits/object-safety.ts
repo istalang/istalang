@@ -23,7 +23,7 @@ import { openKeysIn } from '../parts/type-parts.ts';
 import type { FunctionUnsafety, Unsafety } from '../type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../type/index.ts';
 import { parameterType } from '../type/index.ts';
-import { constraintSubstitution } from './constraints/index.ts';
+import { traitBoundSubstitution } from './constraints/index.ts';
 import { getterResultFor, requiredFunctionsOf, requirementsOf } from './trait-record.ts';
 
 /** The words for each `Unsafety`, as a report gives it after the function or field it names. */
@@ -53,7 +53,7 @@ export function objectUnsafety(
   const { trait } = constraint;
   const self = parameterType(trait);
   const mentionsSelf = (type: Type) => openKeysIn(type).includes(trait);
-  const substitution = constraintSubstitution(constraint, self);
+  const substitution = traitBoundSubstitution(constraint, self);
   for (const getter of requirementsOf(checker.traitRecordOf(trait), 'getter')) {
     if (mentionsSelf(getterResultFor(checker, constraint, getter, self))) {
       return { kind: 'selfField', field: getter.name };

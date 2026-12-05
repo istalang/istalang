@@ -54,7 +54,7 @@ export function resolveAnyType(
       shapes.push({ shape: read.shape, node });
     }
   }
-  const converted = convertedConstraints(checker, module, shapes);
+  const converted = convertedTraitBounds(checker, module, shapes);
   return converted === undefined
     ? errorType
     : anyOf([...declared, ...converted], checker.typeRules);
@@ -94,7 +94,7 @@ function admitted(
  * The traits the `shapes` written, met into one, convert to; undefined after a report at the first
  * of them, naming what refuses.
  */
-function convertedConstraints(
+function convertedTraitBounds(
   checker: CheckerContext,
   module: ModuleId,
   shapes: readonly { readonly shape: Shape; readonly node: TypeNode }[],

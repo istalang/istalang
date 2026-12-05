@@ -45,7 +45,7 @@ import {
   unconstrained,
 } from '../../../types/conditions/condition/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { resolveConstraint } from '../../../types/traits/constraints/index.ts';
+import { resolveTraitBound } from '../../../types/traits/constraints/index.ts';
 import type { Condition, ConditionPart, Shape } from '../../../types/type/conditions/conditions.ts';
 import { parameterType } from '../../../types/type/index.ts';
 import { errorType, noneType } from '../../../types/type/primitives.ts';
@@ -325,7 +325,7 @@ function traitBound(
   operand: Extract<Operand, { kind: 'trait' }>,
 ): readonly ConditionPart[] {
   const { checker, module, resolve } = reading;
-  const bound = resolveConstraint(checker, module, operand, {
+  const bound = resolveTraitBound(checker, module, operand, {
     selfOf: reading.selfOf,
     argumentType: resolve,
   });

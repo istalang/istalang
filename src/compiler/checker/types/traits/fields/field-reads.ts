@@ -23,7 +23,7 @@ import { meetOfAll } from '../../algebra/index.ts';
 import { laidOutElementsOf } from '../../algebra/layout.ts';
 import { shapeEntryOf } from '../../conditions/reading/guarantees.ts';
 import { openTypeBoundOf } from '../../conditions/reading/open-bounds.ts';
-import { sameConstraint } from '../../identity/identity.ts';
+import { sameTraitBound } from '../../identity/identity.ts';
 import { isOpaque, outerLayoutOf } from '../../type/computed-types.ts';
 import type { FieldMember, TraitBound, Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
@@ -80,7 +80,7 @@ export function fieldOf(
     return getter === undefined ? [] : [{ constraint: each, getter }];
   });
   const own = requiring.find(
-    (each) => through !== undefined && sameConstraint(each.constraint, through),
+    (each) => through !== undefined && sameTraitBound(each.constraint, through),
   );
   const [first] = requiring;
   const read = own ?? first;

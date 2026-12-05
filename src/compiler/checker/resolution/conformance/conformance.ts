@@ -66,7 +66,7 @@ import type { Settling } from '../../types/inference/settling/settle.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { substitute, traitAsAny } from '../../types/parts/substitution.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';
-import { constraintSubstitution, type Requirement } from '../../types/traits/constraints/index.ts';
+import { type Requirement, traitBoundSubstitution } from '../../types/traits/constraints/index.ts';
 import { outerLayoutOf } from '../../types/type/computed-types.ts';
 import type { TraitBound, Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive } from '../../types/type/primitives.ts';
@@ -76,7 +76,7 @@ import type { Application, Choice, Signature } from '../choosing/choice.ts';
 import type { ChosenInstantiation } from '../chosen-instantiation.ts';
 import { type Derivation, derivationOf } from './derived/derived-traits.ts';
 import { neverRuns } from './derived/never-traits.ts';
-import { computedRequirement, constraintRequirements } from './known-requirements.ts';
+import { computedRequirement, traitBoundRequirements } from './known-requirements.ts';
 import { argumentWitnesses, parameterBounds } from './parameter-bounds.ts';
 import { admitting } from './settling/admits.ts';
 import { kindsSettledAt } from './settling/kind-settling.ts';
@@ -241,7 +241,7 @@ function conform(meeting: Meeting, search: Search): readonly Witness[] | Failure
   if (meetingAny !== undefined) {
     return throughRequirements(
       meeting,
-      constraintRequirements(site.checker, meetingAny, constraint),
+      traitBoundRequirements(site.checker, meetingAny, constraint),
       search,
     );
   }
@@ -376,7 +376,7 @@ function calledThrough(
   const { site, type, constraint } = meeting;
   const { checker } = site;
   const { declaration } = requirement;
-  const substitution = constraintSubstitution(constraint, type);
+  const substitution = traitBoundSubstitution(constraint, type);
   const wanted = { type, signature: requiredSignatureOf(checker, declaration, substitution) };
   const goals = candidateBoundGoals(site, search);
   const choice = chooseWitnessAmong(checker, [requirementCandidate(requirement)], wanted, goals);
@@ -399,7 +399,7 @@ function functionWitness(
   unmet: (declaration: FunctionDeclaration) => ResolvedCall | Failure,
 ): Witness | Failure {
   const { site, type, constraint } = meeting;
-  const required = { declaration, substitution: constraintSubstitution(constraint, type) };
+  const required = { declaration, substitution: traitBoundSubstitution(constraint, type) };
   const searched = () =>
     metBy(meeting, search, witnessOf(site, type, required, search), {
       name: declaration.name.text,

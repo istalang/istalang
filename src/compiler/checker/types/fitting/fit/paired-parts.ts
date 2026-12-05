@@ -51,7 +51,7 @@ function pairedArguments(
 const sameTrait = (first: TraitBound, second: TraitBound) => first.trait === second.trait;
 
 /** The child pairs once a trait requirement has been selected by its caller's search. */
-export function pairedConstraint(
+export function pairedTraitBound(
   first: TraitBound,
   second: TraitBound,
   variances?: () => readonly FormVariance[],
@@ -79,7 +79,7 @@ function pairedTraits(
   const pairs: TypePair[] = [];
   for (const constraint of first) {
     const index = rest.findIndex((other) => sameTrait(constraint, other));
-    const paired = index < 0 ? undefined : pairedConstraint(constraint, rest[index] as TraitBound);
+    const paired = index < 0 ? undefined : pairedTraitBound(constraint, rest[index] as TraitBound);
     if (paired === undefined) {
       return;
     }

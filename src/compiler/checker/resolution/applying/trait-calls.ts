@@ -18,7 +18,7 @@ import { searchSite, type UseSite } from '../../contexts/use-site.ts';
 import type { MembersRequirement } from '../../surface/calls/call-requirements.ts';
 import { witnessCallAt } from '../../surface/calls/resolved-call.ts';
 import { type Substitution, substituteAny } from '../../types/parts/substitution.ts';
-import { constraintSubstitution } from '../../types/traits/constraints/index.ts';
+import { traitBoundSubstitution } from '../../types/traits/constraints/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import type { Candidate } from '../choosing/candidates.ts';
 import type { ChosenInstantiation } from '../chosen-instantiation.ts';
@@ -122,7 +122,7 @@ export function closedThroughMembers(
     return reached === undefined ? undefined : { kind: 'declared', declaration: reached };
   }
   const own = instantiation.typeArguments.length - inferred.length;
-  const substitution: Substitution = constraintSubstitution(
+  const substitution: Substitution = traitBoundSubstitution(
     traitMetBy(through, origin.on, typeRules),
     origin.on,
   );
