@@ -13,7 +13,7 @@
  * have subjects of their own, so their traits keep their arguments.
  */
 
-import type { Condition, Conjunction, Shape } from '../type/conditions/conditions.ts';
+import type { Alternative, Condition, Conjunction, Shape } from '../type/conditions/conditions.ts';
 import type { TraitBound, Type } from '../type/index.ts';
 import { traitBoundText, typeTextAt } from './type-text.ts';
 
@@ -28,7 +28,7 @@ export interface ConditionSpelling {
 /** `condition` as a message writes it. */
 export function conditionText(condition: Condition, spelling: ConditionSpelling): string {
   return condition.alternatives
-    .map((conjunction) => conjunctionText(conjunction, spelling))
+    .map((alternative) => alternativeText(alternative, spelling))
     .join(' or ');
 }
 
@@ -60,19 +60,19 @@ export function boundText(
   }
   const [first] = condition.alternatives;
   const opensWithWord =
-    first !== undefined && conjunctionParts(first, spelling).relations.length > 0;
+    first !== undefined &&
+    ('rest' in first || conjunctionParts(first, spelling).relations.length > 0);
   return `${subject}${opensWithWord ? ' ' : ': '}${text}`;
 }
 
 /** One alternative of a condition as a message writes it, an exact type's `rest` a group. */
-export function conjunctionText(conjunction: Conjunction, spelling: ConditionSpelling): string {
-  const { relations, bare } = conjunctionParts(conjunction, spelling);
-  const { rest } = conjunction;
-  return [
-    ...relations,
-    ...(bare.length === 0 ? [] : [bare.join(' & ')]),
-    ...(rest === undefined ? [] : [`(${conditionText(rest, spelling)})`]),
-  ].join(' and ');
+export function alternativeText(alternative: Alternative, spelling: ConditionSpelling): string {
+  if ('rest' in alternative) {
+    const { exactly, rest } = alternative;
+    return `exactly ${typeTextAt('type', exactly)} and (${conditionText(rest, spelling)})`;
+  }
+  const { relations, bare } = conjunctionParts(alternative, spelling);
+  return [...relations, ...(bare.length === 0 ? [] : [bare.join(' & ')])].join(' and ');
 }
 
 /**

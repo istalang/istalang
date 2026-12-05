@@ -7,6 +7,7 @@
 
 import { boundKeyOf, typeKeys } from '../../identity/type-keys.ts';
 import type {
+  Alternative,
   Condition,
   ConditionVariable,
   Conjunction,
@@ -47,11 +48,17 @@ export function conditionKey(
   { alternatives }: Pick<Condition, 'alternatives'>,
   style: KeyStyle,
 ): string {
-  const keys = alternatives.map((each) => conjunctionKey(each, style));
+  const keys = alternatives.map((each) => alternativeKey(each, style));
   return `(${(style.sorted ? keys.toSorted() : keys).join('|')})`;
 }
 
-export function conjunctionKey(conjunction: Conjunction, style: KeyStyle): string {
+export function alternativeKey(alternative: Alternative, style: KeyStyle): string {
+  return 'rest' in alternative
+    ? `exactly ${style.type(alternative.exactly)};${conditionKey(alternative.rest, style)}`
+    : conjunctionKey(alternative, style);
+}
+
+function conjunctionKey(conjunction: Conjunction, style: KeyStyle): string {
   const relation = (word: string, type: Type | undefined) =>
     type === undefined ? '' : `${word} ${style.type(type)};`;
   const traits = conjunction.traits.map((bound) =>
@@ -65,7 +72,6 @@ export function conjunctionKey(conjunction: Conjunction, style: KeyStyle): strin
     relation('exactly', conjunction.exactly),
     `[${(style.sorted ? traits.toSorted() : traits).join('&')}]`,
     conjunction.shape === undefined ? '' : shapeKey(conjunction.shape, style),
-    conjunction.rest === undefined ? '' : conditionKey(conjunction.rest, style),
     ...conjunction.variables.map(variable),
   ].join('');
 }

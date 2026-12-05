@@ -21,6 +21,7 @@ import type { Witness } from '../../surface/calls/resolved-call.ts';
 import { meetOf } from '../../types/algebra/index.ts';
 import { isEmpty } from '../../types/algebra/questions.ts';
 import { substituteCondition } from '../../types/conditions/condition/index.ts';
+import { distributedOf } from '../../types/conditions/reading/distributed.ts';
 import { guaranteedBy, holdingTypeOf } from '../../types/conditions/reading/guarantees.ts';
 import { openTypeBoundOf } from '../../types/conditions/reading/open-bounds.ts';
 import { reportNotOneMember } from '../../types/fitting/member-arguments.ts';
@@ -124,7 +125,7 @@ export function argumentWitnesses(
 function sharesSomeType(checker: CheckerContext, parameter: Type, condition: Condition): boolean {
   const rules = checker.fitting;
   const own = openTypeBoundOf(parameter, rules);
-  return condition.alternatives.some((alternative) => {
+  return distributedOf(condition).some((alternative) => {
     const asked = holdingTypeOf(alternative);
     return (
       own === undefined ||

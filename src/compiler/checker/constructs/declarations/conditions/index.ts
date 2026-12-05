@@ -28,6 +28,7 @@ import {
   shapeKey,
   spelledSorted,
 } from '../../../types/conditions/condition/keys.ts';
+import { distributedOf } from '../../../types/conditions/reading/distributed.ts';
 import { relationBoundOf } from '../../../types/conditions/reading/guarantees.ts';
 import { openTypeBoundOf } from '../../../types/conditions/reading/open-bounds.ts';
 import { type KindBounding, withKindBounds } from '../../../types/traits/derived/kind-bounds.ts';
@@ -219,7 +220,7 @@ function dependOnOpenBounds(condition: Condition, rules: TypeRules): void {
     }
     openTypeBoundOf(type, rules);
   };
-  for (const conjunction of condition.alternatives) {
+  for (const conjunction of distributedOf(condition)) {
     const bound = relationBoundOf(conjunction);
     if (bound !== undefined) {
       read(bound);

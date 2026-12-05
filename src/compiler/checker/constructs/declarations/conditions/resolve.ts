@@ -28,6 +28,7 @@ import { inferTypesIn } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { conditionOf, unconstrained } from '../../../types/conditions/condition/index.ts';
+import { distributedOf } from '../../../types/conditions/reading/distributed.ts';
 import { namesOneType } from '../../../types/fitting/member-arguments.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { isStructType, withoutKeys } from '../../../types/traits/fields/struct-keys.ts';
@@ -97,7 +98,7 @@ function refuseExactly({ checker, module, binder }: Written): void {
 
 /** Warns of `condition`, `binder`'s, asking only `within` a type no other type is within (the banner). */
 function warnBoundToOneType({ checker, module, binder }: Written, condition: Condition): void {
-  const [{ within } = emptyConjunction] = condition.alternatives;
+  const [{ within } = emptyConjunction] = distributedOf(condition);
   const only =
     within !== undefined &&
     isStructType(within) &&

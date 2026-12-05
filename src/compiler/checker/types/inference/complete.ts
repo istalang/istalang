@@ -6,6 +6,7 @@
 
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import { distributedOf } from '../conditions/reading/distributed.ts';
 import { asksWitnesses } from '../conditions/reading/guarantees.ts';
 import { type Substitution, substitute } from '../parts/substitution.ts';
 import type { OpenKey, Type } from '../type/index.ts';
@@ -94,7 +95,7 @@ function settledWhereConstrained(
   }
   const constrained = new Set<OpenKey>(
     parameters.filter((parameter) =>
-      checker.conditionOf(parameter).alternatives.some(asksWitnesses),
+      distributedOf(checker.conditionOf(parameter)).some(asksWitnesses),
     ),
   );
   if (constrained.size === 0) {

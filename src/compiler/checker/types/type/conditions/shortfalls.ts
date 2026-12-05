@@ -5,7 +5,7 @@
  */
 
 import type { TraitBound, Type } from '../index.ts';
-import type { Condition, Conjunction } from './conditions.ts';
+import type { Alternative, Condition } from './conditions.ts';
 
 /**
  * What a subject lacks to meet a condition (resolution/meets/) or a trait
@@ -103,7 +103,7 @@ export type TraitLack =
 
 /** What a subject lacks to meet one alternative of an `or`, the message naming which. */
 export interface AlternativeLack {
-  readonly alternative: Conjunction;
+  readonly alternative: Alternative;
   readonly lacks: Shortfall;
 }
 

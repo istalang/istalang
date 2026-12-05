@@ -38,6 +38,7 @@ import type { OpenKey, Type } from '../type/index.ts';
 import { floatType, intType, noneType, stringType } from '../type/primitives.ts';
 import { conditionOf, eitherOf, shapeOf, substituteCondition } from './condition/index.ts';
 import { implies, recordImplying } from './implication.ts';
+import { distributedOf } from './reading/distributed.ts';
 
 const program = stdProgramOf({
   'main.ista': [
@@ -59,7 +60,7 @@ const byRecord = recordImplying(rules);
 
 const parameters = parameterTypesOf(checker, program, 'traits');
 const [named, sized] = parameters.flatMap((parameter) =>
-  knownOf(checker, parameter).alternatives.flatMap(({ traits }) => traits),
+  distributedOf(knownOf(checker, parameter)).flatMap(({ traits }) => traits),
 );
 const [parameterA] = parameters as [Type];
 const [keyOfA] = openKeysIn(parameterA) as [OpenKey];
