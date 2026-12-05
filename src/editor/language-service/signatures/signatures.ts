@@ -5,7 +5,8 @@
  * completion all show a function through this, so they never disagree on how one reads.
  *
  * Types read as messages spell them (checker types/text/type-text.ts). A default value reads as
- * `…`, since its text may span lines; type parameters read by name, as a call site names them. A
+ * `…`, since its text may span lines; a type parameter reads as its binder writes it, with the
+ * condition it is known by (`fn f<T: Cmp>`, proposal 22). A
  * parameter's pattern reads as written, on one line, with its `as` name (§6.1); one naming its type
  * (`Point{x, y}`) shows no type beside it, as source writes none.
  */
@@ -17,7 +18,7 @@ import {
   typeText,
 } from '../../../compiler/checker/types/text/type-text.ts';
 import { outcomeOf } from '../../../compiler/checker/types/type/functions/futures.ts';
-import type { FunctionType } from '../../../compiler/checker/types/type/index.ts';
+import { type FunctionType, parameterType } from '../../../compiler/checker/types/type/index.ts';
 import { programModule } from '../../../compiler/program/modules.ts';
 import { typeParametersOf } from '../../../compiler/syntax/declarations/binders.ts';
 import { declaredFunctionName } from '../../../compiler/syntax/declarations/field-defaults.ts';
@@ -46,9 +47,10 @@ type ParameterLabel = readonly [start: number, end: number];
 /** The signature `declaration` declares. */
 export function signatureOf(checker: Checker, declaration: FunctionDeclaration): Signature {
   const { qualifiers, typeParameters } = declaration;
-  const generics = typeParametersOf(typeParameters).map(
-    (parameter) => `${parameter.isPack ? '...' : ''}${parameter.name.text}`,
-  );
+  const generics = typeParametersOf(typeParameters).map((parameter) => {
+    const bound = checker.lookup.boundTextOf(parameterType(parameter)) ?? parameter.name.text;
+    return `${parameter.isPack ? '...' : ''}${bound}`;
+  });
   const head = [
     modifiersText(
       qualifiers,

@@ -37,7 +37,7 @@ describe('a keyed member in the editor', () => {
   it('shows the index its read calls when hovered', () => {
     const at = programAt(...scope, 'fn read(d: Reads<Model>) -> Int: d.si‸ze');
     expect(hoverAt(at.program, at.module, at.offset)?.code).toEqual([
-      'fn op_index<S, K>(self: Reads<S>, key: K) -> S[K]',
+      'fn op_index<S: {}, K in keyof(S)>(self: Reads<S>, key: K) -> S[K]',
     ]);
   });
 
