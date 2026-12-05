@@ -20,6 +20,7 @@
 
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import type { Asking } from '../../../contexts/goals.ts';
 import { type Failure, isFailure } from '../../../contexts/goals.ts';
 import type { UseSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
@@ -31,7 +32,6 @@ import type { Shape } from '../../../types/type/conditions/conditions.ts';
 import type { EndlessSearch, Shortfall } from '../../../types/type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { traitNameOf } from '../../../types/type/traits/trait.ts';
-import type { Asking } from '../../meets/matching.ts';
 
 /** How deeply witness searches nest before one counts as endless. */
 export const maximumDepth = 16;

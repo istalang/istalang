@@ -24,7 +24,7 @@ import type { Condition, Conjunction, Shape } from '../type/conditions/condition
 import type { Shortfall } from '../type/conditions/shortfalls.ts';
 import { membersOf, type TraitBound, type Type } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
-import { rowEntries } from './entry-rows.ts';
+import { rowEntries } from './reading/entry-rows.ts';
 import { entryOf, isMistaken } from './reading/guarantees.ts';
 import { openTypeBoundOf } from './reading/open-bounds.ts';
 

@@ -40,8 +40,7 @@ import { unfolded } from '../../../types/type/computed-types.ts';
 import type { TraitBound, Type, UnionType } from '../../../types/type/index.ts';
 import { baseOf } from '../../../types/type/literals.ts';
 import { simpleMark } from '../../../types/type/mark-orders.ts';
-import { isTrait, type Trait, type TraitParameter } from '../../../types/type/traits/trait.ts';
-import { writtenDefaultArgument } from '../../../types/written/type-arguments.ts';
+import { isTrait } from '../../../types/type/traits/trait.ts';
 import { leastMarkMaking } from '../../applying/call-kinds.ts';
 import type { CallArgument } from '../../choosing/binding/call-arguments.ts';
 import {
@@ -57,6 +56,7 @@ import {
   signatureOf,
 } from '../../choosing/choice.ts';
 import { type ArgumentGoals, rootGoalsAt } from './root-goals.ts';
+import { selfDefaultOf } from './self-defaults.ts';
 
 /**
  * Whether a function declared for `type` meets one that `constraint` requires, whether or not its
@@ -305,15 +305,4 @@ function meetsRequirementKind(
     same(given, kind) ||
     (isSimpleMark(kind) && checker.valueKindsOf(self).some((each) => same(each, given)))
   );
-}
-
-/** The trait whose `Self` `parameter` defaults to (`C = Self`); none where it defaults to else. */
-export function selfDefaultOf(
-  checker: CheckerContext,
-  parameter: TraitParameter,
-): Trait | undefined {
-  const written = writtenDefaultArgument(checker, parameter, new Map());
-  return written?.kind === 'parameter' && isTrait(written.declaration)
-    ? written.declaration
-    : undefined;
 }

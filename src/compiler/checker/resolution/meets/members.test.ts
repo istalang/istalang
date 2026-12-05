@@ -9,11 +9,12 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { reportedCodes } from '../../check.test-kit.ts';
+import type { Asking } from '../../contexts/goals.ts';
 import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
 import { yesAnswer } from '../../types/type/answers.ts';
 import type { Conjunction, Shape } from '../../types/type/conditions/conditions.ts';
 import { literalType } from '../../types/type/literals.ts';
-import { type Asking, type Judged, lacking, type Matching } from './matching.ts';
+import { type Judged, lacking, type Matching } from './matching.ts';
 import { type AlternativeJudge, heldApart } from './members.ts';
 
 const unmet: Judged = lacking({ kind: 'noStruct' });

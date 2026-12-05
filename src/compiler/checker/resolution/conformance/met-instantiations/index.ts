@@ -61,8 +61,9 @@ import { type Trait, traitParametersOf } from '../../../types/type/traits/trait.
 import type { Variance } from '../../../types/type/variance-lattice.ts';
 import { fieldGetterCandidates } from '../../choosing/candidates.ts';
 import { signatureOf } from '../../choosing/choice.ts';
-import { fieldGetterSignature, selfDefaultOf } from '../witnesses/declared-witness.ts';
+import { fieldGetterSignature } from '../witnesses/declared-witness.ts';
 import { meetsTraitAt } from '../witnesses/root-goals.ts';
+import { selfDefaultOf } from '../witnesses/self-defaults.ts';
 import {
   agreed,
   type Binding,

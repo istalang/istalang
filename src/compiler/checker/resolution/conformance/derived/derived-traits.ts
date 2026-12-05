@@ -19,6 +19,7 @@ import {
   wellKnown,
 } from '../../../../../foundation/language/well-known/index.ts';
 import type { CheckerContext, ValueSendability } from '../../../contexts/context.ts';
+import type { Asking } from '../../../contexts/goals.ts';
 import { meetingEveryBoundAt, type UseSite } from '../../../contexts/use-site.ts';
 import {
   type DerivedCodec,
@@ -32,7 +33,6 @@ import { inertSend, sendableSend } from '../../../types/type/functions/function-
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import type { Trait } from '../../../types/type/traits/trait.ts';
 import { isWellKnownTrait } from '../../../types/type/well-known.ts';
-import type { Asking } from '../../meets/matching.ts';
 
 /** How a derived trait is met: what it asks of every type, and what it derives for one. */
 export interface Derivation {
