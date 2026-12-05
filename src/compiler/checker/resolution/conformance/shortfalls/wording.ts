@@ -16,9 +16,13 @@ import {
 } from '../../../types/text/condition-text.ts';
 import { traitBoundText, typeText } from '../../../types/text/type-text.ts';
 import { conditionSpelling } from '../../../types/traits/constraints/spelling.ts';
-import { unsafetyText } from '../../../types/traits/object-safety.ts';
 import type { Condition } from '../../../types/type/conditions/conditions.ts';
-import type { JsonFormless, Shortfall } from '../../../types/type/conditions/shortfalls.ts';
+import type {
+  FunctionUnsafety,
+  JsonFormless,
+  Shortfall,
+  Unsafety,
+} from '../../../types/type/conditions/shortfalls.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { literalType } from '../../../types/type/literals.ts';
 import { traitNameOf } from '../../../types/type/traits/trait.ts';
@@ -117,6 +121,22 @@ const noJsonFormBecause = {
   handle: 'which no handle has: it stays in its instance',
   host: 'which a host handle has only when a `dispose` makes it a resource',
 } as const satisfies Record<JsonFormless, string>;
+
+/** The words for each `Unsafety`, as a report gives it after the function or field it names. */
+const unsafetyWords = {
+  static: 'is static',
+  notSelfFirst: "doesn't take Self first",
+  selfAfterReceiver: 'takes Self after its receiver',
+  selfResult: 'gives a type built from Self',
+  selfMark: 'is of a mark built from Self',
+} as const satisfies Record<FunctionUnsafety, string>;
+
+/** `unsafety` in words, as the reports naming it give it. */
+export function unsafetyText(unsafety: Unsafety): string {
+  return unsafety.kind === 'selfField'
+    ? `its field '${unsafety.field}' has a type built from Self`
+    : `'${unsafety.function}' ${unsafetyWords[unsafety.kind]}`;
+}
 
 /** `lacks`, what `subject` lacks, as a clause naming it. */
 function subjectClause(lacks: Shortfall, wording: ShortfallWording, subject: Type): string {
