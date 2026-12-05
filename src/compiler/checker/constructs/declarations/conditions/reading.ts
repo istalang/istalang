@@ -34,19 +34,15 @@ import {
   partsOf,
 } from '../../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
-import { isUnnamedType } from '../../../../syntax/types/nested-positions.ts';
+import { readsAsUnnamed } from '../../../../syntax/types/nested-positions.ts';
 import { namedTypeText, unparenthesizedType } from '../../../../syntax/types/readings.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
   conditionOf,
   eitherOf,
-  shapeConditionsMapped,
   shapeOf,
-  shapeOnSubject,
-  substituteCondition,
   unconstrained,
 } from '../../../types/conditions/condition/index.ts';
-import { substitutionFor } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { resolveConstraint } from '../../../types/traits/constraints/index.ts';
 import type { Condition, ConditionPart, Shape } from '../../../types/type/conditions/conditions.ts';
@@ -59,10 +55,10 @@ import {
   operandOf,
 } from '../../../types/written/names/operand-kinds.ts';
 import { writtenInOf } from '../../../types/written/names/written-in.ts';
-import { typeArgumentsFor } from '../../../types/written/type-arguments.ts';
 import { type ResolvedParts, refuseDividedOneTypes } from './checks/divided-parts.ts';
 import { isUninhabited } from './checks/emptiness.ts';
 import { nestedConditionsIn } from './nested-ownership.ts';
+import { namedShape } from './shapes/named-shapes.ts';
 import { structShapeOf } from './shapes/struct-shapes.ts';
 import { noVariables, type Reading } from './site-reading.ts';
 
@@ -171,35 +167,54 @@ function resolvePart(reading: Reading, part: ConditionPartNode): readonly Condit
  */
 export function bareCondition(reading: Reading, node: TypeNode): Condition {
   const rules = reading.checker.typeRules;
-  if (isUnnamedType(node)) {
+  if (readsAsUnnamed(reading.checker.inputs.treeOf(reading.module), node)) {
     return unconstrained;
   }
   if (!namesCondition(writtenInOf(reading.checker, reading.module), node)) {
     return conditionOf([{ kind: 'within', type: reading.resolve(node) }], rules);
   }
   const inner = unparenthesizedType(node);
+  if (inner.kind === 'OptionalType') {
+    // `X?` is `X | None`, each member read by its kind (Rule 5): `{ id: Int }?` a shape or `None`.
+    return eitherOf(
+      [
+        bareCondition(reading, inner.inner),
+        conditionOf([{ kind: 'within', type: noneType }], rules),
+      ],
+      rules,
+    );
+  }
+  return readJoins(reading, inner, {
+    part: (part) => bareCondition(reading, part),
+    other: (other) => extendsCondition(reading, other, written),
+  });
+}
+
+/**
+ * How `readJoins` reads a node: each part of its `&` or `|` by `part`, told whether it is a `|`'s
+ * alternative; a node joining nothing by `other`.
+ */
+interface JoinReading {
+  readonly part: (part: TypeNode, inUnion: boolean) => Condition;
+  readonly other: (node: TypeNode) => Condition;
+}
+
+/** `node` read through its `&` or `|`, part by part (Rule 2): a meet of its parts, or either. */
+function readJoins(reading: Reading, node: TypeNode, { part, other }: JoinReading): Condition {
+  const inner = unparenthesizedType(node);
   switch (inner.kind) {
     case 'MeetType':
       return joined(
         reading,
-        inner.parts.map((part) => bareCondition(reading, part)),
+        inner.parts.map((each) => part(each, false)),
       );
     case 'UnionType':
       return eitherOf(
-        inner.members.map((member) => bareCondition(reading, member)),
-        rules,
-      );
-    case 'OptionalType':
-      // `X?` is `X | None`, each member read by its kind (Rule 5): `{ id: Int }?` a shape or `None`.
-      return eitherOf(
-        [
-          bareCondition(reading, inner.inner),
-          conditionOf([{ kind: 'within', type: noneType }], rules),
-        ],
-        rules,
+        inner.members.map((member) => part(member, true)),
+        reading.checker.typeRules,
       );
     default:
-      return extendsCondition(reading, inner, written);
+      return other(inner);
   }
 }
 
@@ -227,24 +242,10 @@ export function resolveAnyOperand(reading: Reading, node: TypeNode): Condition {
  * or a struct type's shape; another type is reported, as its `site` says.
  */
 function extendsCondition(reading: Reading, node: TypeNode, site: OperandSite): Condition {
-  const rules = reading.checker.typeRules;
-  const inner = unparenthesizedType(node);
-  switch (inner.kind) {
-    case 'MeetType':
-      return joined(
-        reading,
-        inner.parts.map((part) => extendsCondition(reading, part, site)),
-      );
-    case 'UnionType':
-      return eitherOf(
-        inner.members.map((member) =>
-          extendsCondition(reading, member, { ...site, inUnion: true }),
-        ),
-        rules,
-      );
-    default:
-      return conditionOf(extendsPart(reading, inner, site), rules);
-  }
+  return readJoins(reading, node, {
+    part: (part, inUnion) => extendsCondition(reading, part, inUnion ? { ...site, inUnion } : site),
+    other: (other) => conditionOf(extendsPart(reading, other, site), reading.checker.typeRules),
+  });
 }
 
 function extendsPart(
@@ -332,41 +333,9 @@ function joined(reading: Reading, conditions: readonly Condition[]): Condition {
   );
 }
 
-/**
- * The shape `source` names: braces' own, or its declaration's with the type arguments its name
- * writes and its `Self` the site's; the error type's fields where they don't fit.
- */
+/** The shape `source` names: braces' own, or a shape declaration's (`namedShape`). */
 function shapeNamed(reading: Reading, source: NamedShape | FieldsNode): Shape {
-  if (!('declaration' in source)) {
-    return resolveShape(reading, source);
-  }
-  const { checker, module } = reading;
-  const { declaration, node: named } = source;
-  const typeArguments = typeArgumentsFor(
-    { checker, module },
-    {
-      at: named.span,
-      declaration,
-      types: named.typeArguments.map(reading.resolve),
-      nodes: named.typeArguments,
-    },
-  );
-  const declared = checker.declaredShapeOf(declaration);
-  const rules = checker.typeRules;
-  const applied =
-    typeArguments === undefined
-      ? declared
-      : shapeConditionsMapped(
-          declared,
-          (condition) =>
-            substituteCondition(
-              condition,
-              substitutionFor(declaration.typeParameters, typeArguments),
-              rules,
-            ),
-          rules,
-        );
-  return shapeOnSubject(applied, reading.selfOf(declaration), rules);
+  return 'declaration' in source ? namedShape(reading, source) : resolveShape(reading, source);
 }
 
 export function resolveShape(reading: Reading, node: FieldsNode): Shape {

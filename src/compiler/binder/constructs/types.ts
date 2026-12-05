@@ -19,12 +19,10 @@ import { type Handlers, handlerOf } from '../../../foundation/structures/kind-ta
 import type { TypeBinder } from '../../syntax/declarations/binders.ts';
 import type { Field } from '../../syntax/declarations/fields.ts';
 import type { AliasBody } from '../../syntax/declarations/type-declarations.ts';
-import type { SyntaxNode, SyntaxTree } from '../../syntax/tree/index.ts';
+import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier, Invalid } from '../../syntax/tree/node.ts';
-import { fieldChildrenOf, parentOf } from '../../syntax/tree/traversal.ts';
+import { fieldChildrenOf } from '../../syntax/tree/traversal.ts';
 import {
-  atNestedPosition,
-  bareReadingOf,
   type ConditionNode,
   type ConditionPartNode,
   type FieldEntry,
@@ -32,7 +30,7 @@ import {
   partsOf,
 } from '../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
-import { isUnnamedType } from '../../syntax/types/nested-positions.ts';
+import { readsAsUnnamed } from '../../syntax/types/nested-positions.ts';
 import type { MappedField } from '../../syntax/types/structs.ts';
 import type { TypeCase } from '../../syntax/types/type-matches.ts';
 import { typeEntity } from '../entities/types.ts';
@@ -243,22 +241,4 @@ function isField(member: { readonly kind: string }): member is Field {
 
 function isFieldEntry(member: { readonly kind: string }): member is FieldEntry {
   return member.kind === 'FieldEntry';
-}
-
-/**
- * Whether `node` is `_` read as the unnamed type a condition's judge finds (proposal 22, Rule 2): at
- * a nested position of a condition, or as a bare part a site reads as a condition (`T: _`, a shape's
- * `x: _`, a struct type's `y: _` inside a condition), so no name is read.
- */
-function readsAsUnnamed(tree: SyntaxTree, node: TypeNode): boolean {
-  if (!isUnnamedType(node)) {
-    return false;
-  }
-  const part = parentOf(tree, node);
-  return (
-    atNestedPosition(tree, node) ||
-    (part?.kind === 'ConditionPart' &&
-      part.relation === undefined &&
-      bareReadingOf(tree, part) !== 'type')
-  );
 }
