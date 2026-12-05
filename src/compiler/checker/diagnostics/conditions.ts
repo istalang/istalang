@@ -86,26 +86,26 @@ export const conditionTemplates = {
     message: (name: string) =>
       `'${name}' is inferred on one side of 'or' only: every alternative infers the same names, so the case reads them whichever matched (§4.6).`,
   },
+  withinMatched: {
+    code: 5880,
+    message: (name: string, union: string) =>
+      `'${name}' is some type within ${union}, a union of its members or one, so cases covering ${union} are exhaustive over it only where it is declared 'in ${union}', one member: declare it so, or end with 'case _' (§8.1).`,
+  },
   literalSettledOnBound: {
     code: 5881,
     severity: 'hint',
     message: (name: string, union: string, literal: string) =>
       `'${name}' settles on ${union}, its bound, since ${literal}'s base is not within it: '${name} in ${union}' would keep ${literal}, one member (§8.1).`,
   },
-  withinAsValue: {
-    code: 5890,
-    message: (name: string, union: string) =>
-      `'${name}' is some type within ${union}, a union of its members or one, so it names no one value: '${name} in ${union}' stands for one member, which a body reads as its value (§8.1).`,
-  },
   widerStruct: {
     code: 5882,
     message: (expected: string, found: string, named?: string) =>
       `Expected ${expected}, found ${found}, which has more fields: a struct type takes exactly its fields. To take a wider struct, declare a type parameter ${named === undefined ? '' : `'<S extends ${named}>', or one `}with a shape of the fields it needs (§5.2, §8.6).`,
   },
-  withinMatched: {
-    code: 5880,
+  withinAsValue: {
+    code: 5890,
     message: (name: string, union: string) =>
-      `'${name}' is some type within ${union}, a union of its members or one, so cases covering ${union} are exhaustive over it only where it is declared 'in ${union}', one member: declare it so, or end with 'case _' (§8.1).`,
+      `'${name}' is some type within ${union}, a union of its members or one, so it names no one value: '${name} in ${union}' stands for one member, which a body reads as its value (§8.1).`,
   },
   unionForMember: {
     code: 5891,

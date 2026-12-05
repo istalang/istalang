@@ -74,6 +74,11 @@ export class FlowDecisions implements DecisionRecord {
     }
   }
 
+  /**
+   * `node` joining `sides` by `and` (`all`) or `or`. A route runs only where all its types hold values,
+   * so only the route every side takes is known (`and`'s holding, `or`'s failing); the other records
+   * none, so may always run: `and` is never decided true, nor `or` false.
+   */
   testJoined(node: Expression, sides: readonly Expression[], all: boolean): void {
     const learned = (side: Expression) => this.#decisions.get(side) ?? undecided;
     const types = sides.flatMap((side) => (all ? learned(side).holding : learned(side).failing));
