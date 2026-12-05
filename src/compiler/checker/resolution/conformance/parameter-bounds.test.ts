@@ -107,12 +107,14 @@ describe("a type argument's condition, judged through the record", () => {
   const program = stdProgramOf({
     'main.ista': [
       'fn generic<T>(t: T): ()',
+      'fn shown<T: Stringable>(t: T): ()',
       'fn subjects(a: Int, b: String, c: None, d: struct { x: Int }, e: struct { x: Int? }): ()',
     ].join('\n'),
   });
   const checker = new ProgramChecker(program);
   const rules = checker.typeRules;
   const [parameterT] = parameterTypesOf(checker, program, 'generic');
+  const [shownT] = parameterTypesOf(checker, program, 'shown');
   const [int, string, none, xInt, xOptional] = parameterTypesOf(checker, program, 'subjects');
   const optionalInt = unionOf([intType, noneType], rules);
 
@@ -167,5 +169,22 @@ describe("a type argument's condition, judged through the record", () => {
     expect(judged(xInt, either)).toEqual(met);
     expect(judged(string, either)).toEqual(unmet);
     expect(judged(xOptional, either)).toEqual(unmet);
+  });
+
+  it('fails as endless where the silent judge finds a trait unmet that its reporting search meets', () => {
+    const binder =
+      shownT?.kind === 'parameter' && shownT.declaration.kind === 'TypeBinder'
+        ? shownT.declaration
+        : unreachable('shown declares a type parameter.');
+    const goals = rootGoalsAt(searchSite(checker));
+    // The judge searching a level deeper than the reporting search can fail by depth alone.
+    const failedDeeper = { ...goals, asking: { ...goals.asking, trait: () => 'failed' as const } };
+    const condition = checker.conditionOf(binder);
+    const found = argumentWitnesses(
+      int ?? unreachable('subjects declares every argument.'),
+      { parameter: binder, condition },
+      failedDeeper,
+    );
+    expect(found).toBe('endless');
   });
 });
