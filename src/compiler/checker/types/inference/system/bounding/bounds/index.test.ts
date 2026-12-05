@@ -150,3 +150,17 @@ describe('a relation a condition makes', () => {
     expect(relating.map(strengthOf)).not.toContain('requirement');
   });
 });
+
+describe('a pair related by a condition and by a match', () => {
+  it.each([
+    ['the condition first', ['related', 'match']],
+    ['the match first', ['match', 'related']],
+  ] as const)('hands bounds on as the match does, %s', (_order, sources) => {
+    const [lower, upper, bounds] = [variable('T'), variable('U'), store()];
+    for (const source of sources) {
+      expect(bounds.relate(lower, upper, source)).toBe(true);
+    }
+    expect(bounds.add(lower, lowerBound(intType))).toBe(true);
+    expect(bounds.of(upper).lower.map(strengthOf)).toContain('requirement');
+  });
+});

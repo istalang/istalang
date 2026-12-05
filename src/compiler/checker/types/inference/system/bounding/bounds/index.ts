@@ -179,14 +179,16 @@ export class BoundStore {
    * is one of `upper` too, and each upper bound of `upper` one of `lower`, so an expected type
    * reaches a variable through another; false when their requirements disagree. A relation a
    * condition makes (`source` `related`, proposal 22 Rule 4) hands bounds on as `related`, which never
-   * refuse, as advice never does.
+   * refuse, as advice never does; a pair a match relates too hands them on as the match does,
+   * whichever came first.
    */
   relate(lower: OpenKey, upper: OpenKey, source: BoundSource = 'match'): boolean {
     if (lower === upper) {
       return true;
     }
     const byCondition = source === 'related';
-    if (this.relatedOf(lower).above.includes(upper)) {
+    const { above, byCondition: conditioned } = this.relatedOf(lower);
+    if (above.includes(upper) && (byCondition || !conditioned.includes(upper))) {
       return true;
     }
     this.#link(lower, 'above', upper, byCondition);
