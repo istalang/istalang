@@ -75,6 +75,11 @@ describe('a comment among the fields of an indented struct type', () => {
       'struct A:\n  data:\n    a: Int\n    # last\n  b: Int\n',
       'struct A:\n  data: {\n    a: Int\n    # last\n  }\n  b: Int\n',
     ],
+    [
+      'before the first field of an indented type nested in another',
+      'struct A:\n  data:\n    a:\n      # inner\n      x: Int\n    b: Int\n',
+      'struct A:\n  data: {\n    a: {\n      # inner\n      x: Int\n    }\n    b: Int\n  }\n',
+    ],
   ])('%s stays there, inside the braces it prints with', (_, input, expected) => {
     expect(formatText(input)).toBe(expected);
   });
