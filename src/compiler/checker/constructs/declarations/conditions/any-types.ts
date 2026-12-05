@@ -2,7 +2,7 @@
  * `any(A & B)` written as a type (§8.3): a set of constraints, each trait's `Self` its own,
  * standing for the type of the value inside. Each operand is read as `extends` reads one, a trait,
  * a shape or a struct type's shape (reading.ts); the shapes, met into one, are taken as the traits
- * they convert to (proposal 22 Rule 1, shape-traits.ts). A value of an `any` type is
+ * they convert to (proposal 22 Rule 1, shapes/shape-traits.ts). A value of an `any` type is
  * used through its traits with its own type known only when it runs, so every trait must be
  * object safe (types/traits/object-safety.ts), and no declared one may be named twice in one
  * `any(…)`. It is built as every `any` type is (types/algebra/index.ts `anyOf`): a set, a
@@ -10,19 +10,19 @@
  * may hold one trait twice, which no `any(…)` writes.
  */
 
-import type { ModuleId } from '../../../../../program/module-ids.ts';
-import type { TypeNode } from '../../../../../syntax/types/index.ts';
-import type { CheckerContext } from '../../../../contexts/context.ts';
-import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
-import { anyOf } from '../../../../types/algebra/index.ts';
-import { conditionOf } from '../../../../types/conditions/condition/index.ts';
-import { objectUnsafety } from '../../../../types/traits/object-safety.ts';
-import type { Shape } from '../../../../types/type/conditions/conditions.ts';
-import { parameterType, type TraitBound, type Type } from '../../../../types/type/index.ts';
-import { errorType } from '../../../../types/type/primitives.ts';
-import { traitNameOf } from '../../../../types/type/traits/trait.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { TypeNode } from '../../../../syntax/types/index.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { anyOf } from '../../../types/algebra/index.ts';
+import { conditionOf } from '../../../types/conditions/condition/index.ts';
+import { objectUnsafety } from '../../../types/traits/object-safety.ts';
+import type { Shape } from '../../../types/type/conditions/conditions.ts';
+import { parameterType, type TraitBound, type Type } from '../../../types/type/index.ts';
+import { errorType } from '../../../types/type/primitives.ts';
+import { traitNameOf } from '../../../types/type/traits/trait.ts';
 import { noVariables, type Reading, resolveAnyOperand } from './reading.ts';
-import { type ShapeConversion, shapeTraits } from './shape-traits.ts';
+import { type ShapeConversion, shapeTraits } from './shapes/shape-traits.ts';
 
 /**
  * The type `any` followed by `operands` denotes in `module`, their type arguments resolved by

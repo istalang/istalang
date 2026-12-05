@@ -2,9 +2,10 @@
  * Reading a written condition (proposal 22, Rules 2 and 3): a `ConditionNode` to a `Condition`,
  * wherever it is written, the site's own reading given by its `Reading` (resolve.ts).
  *
- * - Each keyword takes its kind of operand: `in U` one member of `U`; `within` and `exactly` a type,
- *   a trait or a shape reported; `extends` a trait, a shape, named or braces, or a struct type's
- *   shape (struct-shapes.ts), its `&` joining and its `|` giving either, another type reported.
+ * - Each keyword takes its kind of operand: `in U` one member of `U`; `within` and `exactly` a
+ *   type, a trait or a shape reported; `extends` a trait, a shape, named or braces, or a struct
+ *   type's shape (shapes/struct-shapes.ts), its `&` joining and its `|` giving either, another type
+ *   reported.
  * - A bare part where a condition stands reads by what it names (`operandKindOf`): a trait or a
  *   shape as `extends`, a type as `within`, a join part by part but one of types alone as the one
  *   type it writes. Elsewhere, a struct type's entry, it is the type itself, `exactly`.
@@ -19,12 +20,12 @@
  *   none, for `meets` to replace (`shapeOnSubject`).
  */
 
-import { unreachable } from '../../../../../../foundation/structures/unreachable.ts';
-import type { ModuleId } from '../../../../../program/module-ids.ts';
-import type { ShapeDeclaration } from '../../../../../syntax/declarations/type-declarations.ts';
-import type { SyntaxNode } from '../../../../../syntax/tree/index.ts';
-import { isMissingName } from '../../../../../syntax/tree/node.ts';
-import { nodesUnder, parentOf } from '../../../../../syntax/tree/traversal.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { ShapeDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
+import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
+import { isMissingName } from '../../../../syntax/tree/node.ts';
+import { nodesUnder, parentOf } from '../../../../syntax/tree/traversal.ts';
 import {
   bareReadingOf,
   type ConditionNode,
@@ -33,12 +34,12 @@ import {
   type FieldsNode,
   fieldsKindOf,
   partsOf,
-} from '../../../../../syntax/types/conditions.ts';
-import type { TypeNode } from '../../../../../syntax/types/index.ts';
-import { isUnnamedType } from '../../../../../syntax/types/nested-positions.ts';
-import { namedTypeText, unparenthesizedType } from '../../../../../syntax/types/readings.ts';
-import type { CheckerContext } from '../../../../contexts/context.ts';
-import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
+} from '../../../../syntax/types/conditions.ts';
+import type { TypeNode } from '../../../../syntax/types/index.ts';
+import { isUnnamedType } from '../../../../syntax/types/nested-positions.ts';
+import { namedTypeText, unparenthesizedType } from '../../../../syntax/types/readings.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
   conditionOf,
   eitherOf,
@@ -47,32 +48,32 @@ import {
   shapeOnSubject,
   substituteCondition,
   unconstrained,
-} from '../../../../types/conditions/condition/index.ts';
-import { substitutionFor } from '../../../../types/parts/substitution.ts';
-import { typeText } from '../../../../types/text/type-text.ts';
-import { resolveConstraint } from '../../../../types/traits/constraints/index.ts';
+} from '../../../types/conditions/condition/index.ts';
+import { substitutionFor } from '../../../types/parts/substitution.ts';
+import { typeText } from '../../../types/text/type-text.ts';
+import { resolveConstraint } from '../../../types/traits/constraints/index.ts';
 import type {
   Condition,
   ConditionPart,
   ConditionStage,
   Shape,
-} from '../../../../types/type/conditions/conditions.ts';
-import { parameterType, type Type } from '../../../../types/type/index.ts';
-import { errorType, noneType } from '../../../../types/type/primitives.ts';
-import type { Trait } from '../../../../types/type/traits/trait.ts';
-import { namedPathOf } from '../../../../types/written/names/named-paths.ts';
-import { namesCondition } from '../../../../types/written/names/nested-conditions.ts';
+} from '../../../types/type/conditions/conditions.ts';
+import { parameterType, type Type } from '../../../types/type/index.ts';
+import { errorType, noneType } from '../../../types/type/primitives.ts';
+import type { Trait } from '../../../types/type/traits/trait.ts';
+import { namedPathOf } from '../../../types/written/names/named-paths.ts';
+import { namesCondition } from '../../../types/written/names/nested-conditions.ts';
 import {
   namedOperandOf,
   type OperandKind,
   operandKindOf,
-} from '../../../../types/written/names/operand-kinds.ts';
-import { writtenInOf } from '../../../../types/written/names/written-in.ts';
-import { typeArgumentsFor } from '../../../../types/written/type-arguments.ts';
-import { type ResolvedParts, refuseDividedOneTypes } from './divided-parts.ts';
-import { isUninhabited } from './emptiness.ts';
+} from '../../../types/written/names/operand-kinds.ts';
+import { writtenInOf } from '../../../types/written/names/written-in.ts';
+import { typeArgumentsFor } from '../../../types/written/type-arguments.ts';
+import { type ResolvedParts, refuseDividedOneTypes } from './checks/divided-parts.ts';
+import { isUninhabited } from './checks/emptiness.ts';
 import { nestedConditionsIn } from './nested-ownership.ts';
-import { structShapeOf } from './struct-shapes.ts';
+import { structShapeOf } from './shapes/struct-shapes.ts';
 
 /** How one condition is read: where it is written, and how its types resolve there. */
 export interface Reading {

@@ -46,8 +46,10 @@ import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckedConstant, SignatureParameter, TraitObjects } from '../../check.ts';
 import { Bodies } from '../../constructs/declarations/bodies/index.ts';
-import { ConstantChecks } from '../../constructs/declarations/constants.ts';
-import { ContextConstantChecks } from '../../constructs/declarations/context-constants.ts';
+import { resolveAnyType } from '../../constructs/declarations/conditions/any-types.ts';
+import { Conditions } from '../../constructs/declarations/conditions/index.ts';
+import { ConstantChecks } from '../../constructs/declarations/constants/constants.ts';
+import { ContextConstantChecks } from '../../constructs/declarations/constants/context-constants.ts';
 import { Expansion } from '../../constructs/declarations/expansion/functions.ts';
 import { FunctionChecks } from '../../constructs/declarations/functions/functions.ts';
 import {
@@ -57,7 +59,6 @@ import {
 import { StaticFunctions } from '../../constructs/declarations/functions/statics.ts';
 import { Layouts } from '../../constructs/declarations/layout/index.ts';
 import { ModuleChecks } from '../../constructs/declarations/module-checks.ts';
-import { resolveAnyType } from '../../constructs/declarations/type-parameters/conditions/any-types.ts';
 import { TypeParameters } from '../../constructs/declarations/type-parameters/index.ts';
 import { settledChecks } from '../../constructs/narrowing/loop-turns.ts';
 import type {
@@ -173,6 +174,7 @@ export class ProgramChecker implements CheckerContext {
   readonly #parameters: Parameters;
   readonly #bodies: Bodies;
   readonly #statics: StaticFunctions;
+  readonly #conditions: Conditions;
   readonly #typeParameters: TypeParameters;
   readonly #moduleChecks: ModuleChecks;
   readonly annotations: Annotations;
@@ -223,7 +225,8 @@ export class ProgramChecker implements CheckerContext {
       withDefaults: (declaration, check) => this.#withDefaults(declaration, check),
     });
     this.#statics = new StaticFunctions(this);
-    this.#typeParameters = new TypeParameters(this, this.bindings.declarationModuleOf);
+    this.#conditions = new Conditions(this, this.bindings.declarationModuleOf);
+    this.#typeParameters = new TypeParameters(this);
     this.lifetimes = new Lifetimes(this);
     this.#moduleChecks = new ModuleChecks(this, {
       expansion: new Expansion(this),
@@ -353,19 +356,19 @@ export class ProgramChecker implements CheckerContext {
     matchConversion(producer, expected, this.fitting);
 
   conditionOf(binder: TypeBinder, resolve?: (node: TypeNode) => Type): Condition {
-    return this.#typeParameters.conditionOf(binder, resolve);
+    return this.#conditions.conditionOf(binder, resolve);
   }
 
   boundsConditionOf(binder: TypeBinder): Condition {
-    return this.#typeParameters.boundsConditionOf(binder);
+    return this.#conditions.boundsConditionOf(binder);
   }
 
   declaredShapeOf(declaration: ShapeDeclaration): Shape {
-    return this.#typeParameters.declaredShapeOf(declaration);
+    return this.#conditions.declaredShapeOf(declaration);
   }
 
   nestedConditionOf(key: NestedCondition, stage?: ConditionStage): Condition {
-    return this.#typeParameters.nestedConditionOf(key, stage);
+    return this.#conditions.nestedConditionOf(key, stage);
   }
 
   constrainLater(module: ModuleId, check: ConstraintCheck): void {

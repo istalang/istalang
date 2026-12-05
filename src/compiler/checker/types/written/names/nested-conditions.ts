@@ -12,7 +12,7 @@
  *   its condition.
  * - A condition owns the nested ones written in its own operands, none inside another one, an
  *   `infer`'s condition or a shape's entry, each of which owns its own
- *   (type-parameters/conditions/nested-ownership.ts).
+ *   (conditions/nested-ownership.ts).
  */
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';

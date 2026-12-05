@@ -45,8 +45,8 @@ import {
   type TypeMatchForm,
   type TypeMatchQueries,
 } from '../../../types/written/matches/type-match.ts';
+import { resolveCaseCondition } from '../conditions/resolve.ts';
 import { TypeMatchExpansion } from '../expansion/type-matches.ts';
-import { resolveCaseCondition } from '../type-parameters/conditions/resolve.ts';
 import { type BodyHolder, type BodyOwner, moduleOfBody, reportCycle } from './body-owners.ts';
 import { BodyRecursions } from './body-recursion.ts';
 import { RecursiveBodies } from './recursive-bodies.ts';

@@ -16,22 +16,22 @@
  *   (foundation/structures/memo/entries/); their initializers keep their checking.
  */
 
-import { sameItems } from '../../../../foundation/structures/equality.ts';
-import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
-import { targetNames } from '../../../syntax/patterns/readings.ts';
-import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
-import type { Identifier } from '../../../syntax/tree/node.ts';
-import type { CheckedConstant } from '../../check.ts';
-import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { computeConstant } from '../../rules/computation/index.ts';
-import type { CheckedBody } from '../../surface/body/checked-body.ts';
-import { formAt, sameForm } from '../../surface/declared/constant-form.ts';
-import type { TargetBinding } from '../../surface/patterns/checked-pattern.ts';
-import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
-import type { Type } from '../../types/type/index.ts';
-import { errorType } from '../../types/type/primitives.ts';
+import { sameItems } from '../../../../../foundation/structures/equality.ts';
+import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
+import { targetNames } from '../../../../syntax/patterns/readings.ts';
+import type { VariableDeclaration } from '../../../../syntax/statements/index.ts';
+import type { Identifier } from '../../../../syntax/tree/node.ts';
+import type { CheckedConstant } from '../../../check.ts';
+import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { computeConstant } from '../../../rules/computation/index.ts';
+import type { CheckedBody } from '../../../surface/body/checked-body.ts';
+import { formAt, sameForm } from '../../../surface/declared/constant-form.ts';
+import type { TargetBinding } from '../../../surface/patterns/checked-pattern.ts';
+import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
+import type { Type } from '../../../types/type/index.ts';
+import { errorType } from '../../../types/type/primitives.ts';
 
 /** What ProgramChecker gives the unit: how to find a constant's module, and to check a value. */
 interface ConstantSeams {

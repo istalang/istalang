@@ -17,31 +17,31 @@
  *   the binder that type, and was likely meant as the type itself or as `extends`.
  */
 
-import type { ModuleId } from '../../../../../program/module-ids.ts';
-import type { TypeBinder } from '../../../../../syntax/declarations/binders.ts';
-import type { ShapeDeclaration } from '../../../../../syntax/declarations/type-declarations.ts';
-import type { SyntaxNode } from '../../../../../syntax/tree/index.ts';
-import { fieldChildrenOf, parentOf } from '../../../../../syntax/tree/traversal.ts';
-import { type ConditionPartNode, partsOf } from '../../../../../syntax/types/conditions.ts';
-import type { InferType, TypeNode } from '../../../../../syntax/types/index.ts';
-import type { TypeCase } from '../../../../../syntax/types/type-matches.ts';
-import { inferTypesIn } from '../../../../../syntax/types/type-matches.ts';
-import type { CheckerContext } from '../../../../contexts/context.ts';
-import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
-import { conditionOf, unconstrained } from '../../../../types/conditions/condition/index.ts';
-import { emptyConjunction } from '../../../../types/conditions/reading/guarantees.ts';
-import { namesOneType } from '../../../../types/fitting/member-arguments.ts';
-import { typeText } from '../../../../types/text/type-text.ts';
-import { isStructType, withoutKeys } from '../../../../types/traits/fields/struct-keys.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
+import type { ShapeDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
+import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
+import { fieldChildrenOf, parentOf } from '../../../../syntax/tree/traversal.ts';
+import { type ConditionPartNode, partsOf } from '../../../../syntax/types/conditions.ts';
+import type { InferType, TypeNode } from '../../../../syntax/types/index.ts';
+import type { TypeCase } from '../../../../syntax/types/type-matches.ts';
+import { inferTypesIn } from '../../../../syntax/types/type-matches.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { conditionOf, unconstrained } from '../../../types/conditions/condition/index.ts';
+import { emptyConjunction } from '../../../types/conditions/reading/guarantees.ts';
+import { namesOneType } from '../../../types/fitting/member-arguments.ts';
+import { typeText } from '../../../types/text/type-text.ts';
+import { isStructType, withoutKeys } from '../../../types/traits/fields/struct-keys.ts';
 import type {
   Condition,
   ConditionPart,
   ConditionStage,
   Shape,
-} from '../../../../types/type/conditions/conditions.ts';
-import { type NestedCondition, parameterType, type Type } from '../../../../types/type/index.ts';
-import { errorType } from '../../../../types/type/primitives.ts';
-import { inferVariableOf } from '../../../../types/written/matches/written-matches.ts';
+} from '../../../types/type/conditions/conditions.ts';
+import { type NestedCondition, parameterType, type Type } from '../../../types/type/index.ts';
+import { errorType } from '../../../types/type/primitives.ts';
+import { inferVariableOf } from '../../../types/written/matches/written-matches.ts';
 import {
   bareCondition,
   nestedVariablesOf,

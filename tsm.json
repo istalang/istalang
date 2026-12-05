@@ -495,7 +495,7 @@
       "src/compiler/checker/surface/calls/call-sites.ts",
       // The one resolver of written conditions: every site's reading together, though a type
       // match's case is resolved for bodies/ alone.
-      "src/compiler/checker/constructs/declarations/type-parameters/conditions/resolve.ts"
+      "src/compiler/checker/constructs/declarations/conditions/resolve.ts"
     ],
     "max-entries-for": [
       // The representation layer: one file per subject of the type model, functions/ and fields/ grouped.

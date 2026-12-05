@@ -5,8 +5,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { reported } from '../../check.test-kit.ts';
-import { checkerDiagnostics as reports } from '../../diagnostics/index.ts';
+import { reported } from '../../../check.test-kit.ts';
+import { checkerDiagnostics as reports } from '../../../diagnostics/index.ts';
 
 const counter = ['shared struct Count:', '  value: Int', 'ista const count = new Count{value: 0}'];
 
