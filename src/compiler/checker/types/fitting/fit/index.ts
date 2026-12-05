@@ -15,8 +15,8 @@
  *   between a one-element tuple and its element where that type itself is expected, or a member of
  *   the union expected is, so the conversion comes first and at most once, then the value goes into
  *   the union: an `Email` fits `any(Notifier)?`. An `any` type converts into another whose
- *   constraints are among its own. A nominal struct's value converts into an anonymous struct its
- *   fields are, as the program says (`Fitting.anonymousStructOf`); an anonymous struct never
+ *   constraints are among its own. A nominal struct's value converts into the anonymous struct of
+ *   its fields, as the program says (`Fitting.anonymousStructOf`); an anonymous struct never
  *   converts into a nominal struct. A recursive type's value is its body's, one type (§4.6), so it
  *   goes in and out as what it unfolds to.
  * - Into a difference, the conversion is chosen by its left side, which lays it out, and the one
@@ -43,7 +43,7 @@ import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnosti
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import { concerning } from '../../../contexts/diagnostic-about.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { isEmpty } from '../../algebra/questions.ts';
+import { holdsNoValue } from '../../algebra/questions.ts';
 import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { hasMember, sameConstraint, sameNormalForm } from '../../identity/identity.ts';
 import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
@@ -234,7 +234,7 @@ function matched(found: Type, expected: Type, rules: Matching): Fit | undefined 
  * meets any result.
  */
 function uninhabitedFit(found: Type, rules: Matching): Fit | undefined {
-  return mustHold(isEmpty(found, rules), 'fails') ? exactFit : undefined;
+  return holdsNoValue(found, rules) ? exactFit : undefined;
 }
 
 /**

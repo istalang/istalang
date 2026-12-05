@@ -92,7 +92,7 @@ function isPlaceholderKey(key: OpenKey): key is Variable {
 
 /**
  * Whether `key` is an expression's placeholder, standing for a value an expression produces; an
- * expected field anonymous struct (`anonymousStructFields`) guides construction but produces no
+ * expected anonymous struct's fields (`anonymousStructFields`) guides construction but produces no
  * value of its own.
  */
 export function producesValue(key: OpenKey): boolean {

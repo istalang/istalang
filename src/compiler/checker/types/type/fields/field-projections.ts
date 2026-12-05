@@ -49,7 +49,7 @@ export function nominalPartsOf(
   }
 }
 
-/** Select fields of a nominal constructor before projecting its value anonymous struct (§5.2). */
+/** Select fields of a nominal constructor before projecting its value's anonymous struct (§5.2). */
 export type StructuralProjection = (
   found: Type,
   include?: (field: FieldMember) => boolean,

@@ -2,39 +2,63 @@
  * What an operand of a condition names (proposal 22, Rule 3): a trait, a shape or a type, the one
  * derivation the bare form's reading and a bare `any`'s grouping ask. A name is what its declaration
  * makes it, read through `namedPathOf`, so a qualified name is read as what it names; an associated
- * type read past a name is a type. Braces are what their site makes them (`fieldsKindOf`).
+ * type read past a name is a type. Braces are what their site makes them (`fieldsKindOf`). An
+ * operand carries the declaration it names, so a condition's reader resolves a name once and
+ * dispatches on what it found (`operandOf`).
  *
  * It reads one operand; `namedKindsOf` reads every name a join holds, through the joins a reader
  * takes apart (`extends`'s, `boundJoins`; a bare type's, `bareJoins`), the one walk every reader of
  * what a join names shares.
  */
 
-import type { Bindings } from '../../../../binder/bindings.ts';
-import type { ModuleId } from '../../../../program/module-ids.ts';
 import type {
   ShapeDeclaration,
   TraitDeclaration,
 } from '../../../../syntax/declarations/type-declarations.ts';
-import type { SyntaxTree } from '../../../../syntax/tree/index.ts';
-import { fieldsKindOf } from '../../../../syntax/types/conditions.ts';
-import type { TypeNode } from '../../../../syntax/types/index.ts';
+import { type FieldsNode, fieldsKindOf } from '../../../../syntax/types/conditions.ts';
+import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';
 import { type NamedPath, namedPathOf } from './named-paths.ts';
 import type { WrittenIn } from './written-in.ts';
 
 /** What an operand names. */
-export type OperandKind = 'trait' | 'shape' | 'type';
-
-/** What a name names as an operand, with its declaration where it is a condition. */
-export type NamedOperand =
-  | { readonly kind: 'trait'; readonly declaration: TraitDeclaration }
-  | { readonly kind: 'shape'; readonly declaration: ShapeDeclaration }
-  | { readonly kind: 'type' };
+export type OperandKind = Operand['kind'];
 
 /**
- * What `path` names as an operand: a trait or a shape by its declaration, anything else a type, as
- * an associated type read past a name is; undefined where it names nothing.
+ * What an operand names, with what its reader resolves it from: a trait or a shape by its
+ * declaration and the name writing it, a shape written as braces by those, anything else a type.
  */
-export function namedOperandOf({ entity, members }: NamedPath): NamedOperand | undefined {
+export type Operand =
+  | { readonly kind: 'trait'; readonly declaration: TraitDeclaration; readonly node: NamedType }
+  | { readonly kind: 'shape'; readonly written: NamedShape | FieldsNode }
+  | { readonly kind: 'type' };
+
+/** A shape named by its declaration, with the name writing it. */
+export interface NamedShape {
+  readonly declaration: ShapeDeclaration;
+  readonly node: NamedType;
+}
+
+/** What `node`, written where `written` says, names; undefined where its name names nothing. */
+export function operandOf(written: WrittenIn, node: TypeNode): Operand | undefined {
+  switch (node.kind) {
+    case 'ParenthesizedType':
+      return operandOf(written, node.inner);
+    case 'Fields':
+      return fieldsKindOf(written.tree, node) === 'shape'
+        ? { kind: 'shape', written: node }
+        : { kind: 'type' };
+    case 'NamedType':
+      return namedOperandOf(namedPathOf(written.bindings, written.module, node), node);
+    default:
+      return { kind: 'type' };
+  }
+}
+
+/**
+ * What `path`, written by `node`, names as an operand: a trait or a shape by its declaration,
+ * anything else a type, as an associated type read past a name is; undefined where it names nothing.
+ */
+function namedOperandOf({ entity, members }: NamedPath, node: NamedType): Operand | undefined {
   if (entity === undefined) {
     return undefined;
   }
@@ -44,30 +68,11 @@ export function namedOperandOf({ entity, members }: NamedPath): NamedOperand | u
   const { declaration } = entity;
   switch (declaration.kind) {
     case 'TraitDeclaration':
-      return { kind: 'trait', declaration };
+      return { kind: 'trait', declaration, node };
     case 'ShapeDeclaration':
-      return { kind: 'shape', declaration };
+      return { kind: 'shape', written: { declaration, node } };
     default:
       return { kind: 'type' };
-  }
-}
-
-/** What `node`, written in `module`'s `tree`, names; undefined where its name names nothing. */
-export function operandKindOf(
-  bindings: Bindings,
-  tree: SyntaxTree,
-  module: ModuleId,
-  node: TypeNode,
-): OperandKind | undefined {
-  switch (node.kind) {
-    case 'ParenthesizedType':
-      return operandKindOf(bindings, tree, module, node.inner);
-    case 'Fields':
-      return fieldsKindOf(tree, node) === 'shape' ? 'shape' : 'type';
-    case 'NamedType':
-      return namedOperandOf(namedPathOf(bindings, module, node))?.kind;
-    default:
-      return 'type';
   }
 }
 
@@ -87,10 +92,9 @@ export function namedKindsOf(
   node: TypeNode,
   joins: ReadonlySet<TypeNode['kind']>,
 ): readonly (OperandKind | undefined)[] {
-  const { bindings, tree, module } = written;
   return joins.has(node.kind)
     ? joinedOf(node).flatMap((each) => namedKindsOf(written, each, joins))
-    : [operandKindOf(bindings, tree, module, node)];
+    : [operandOf(written, node)?.kind];
 }
 
 /** The types a join holds. */

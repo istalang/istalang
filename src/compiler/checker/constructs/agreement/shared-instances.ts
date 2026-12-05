@@ -1,7 +1,7 @@
 /**
  * What links producers of one generic type while they agree in an open scope (open-agreement.ts):
  * `Result.Ok(1)`, whose `E` only a default would settle, and a `return` of a `Result<Never,
- * String>`. Each producer fits one instance of the shape they share, its arguments variables of
+ * String>`. Each producer fits one instance of the generic type they share, its arguments variables of
  * the scope, so what one gives of an argument bounds what another leaves open before a default
  * settles it, as a call expecting a `Result<T, E>` of them would: they agree on
  * `Result<Int, String>` (§12).
@@ -44,8 +44,8 @@ interface Instance {
   readonly type: Type;
 }
 
-/** Notes each producer agreeing at a node, and links them through their shared shape once it can. */
-export class HeadShape {
+/** Notes each producer agreeing at a node, and links them through one instance of their generic type once it can. */
+export class SharedInstance {
   readonly #context: BodyContext;
   readonly #node: Expression;
   readonly #inScope: InScope;
@@ -77,14 +77,14 @@ export class HeadShape {
     }
   }
 
-  /** Makes the instance of the producers' shared shape, once one is and a producer leaves it open. */
+  /** Makes the instance of the producers' generic type, once they share one and a producer leaves it open. */
   link(): void {
     if (this.#instance === undefined) {
-      this.#inScope(() => this.#shape());
+      this.#inScope(() => this.#makeInstance());
     }
   }
 
-  #shape(): void {
+  #makeInstance(): void {
     const context = this.#context;
     const valued = this.#noted.filter((each) => !givesNothing(each.type, context));
     const heads = valued.flatMap((each) =>

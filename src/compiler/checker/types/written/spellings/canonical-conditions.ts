@@ -16,9 +16,6 @@
  * - A name naming nothing leaves its part as written: no rewrite is decided on a guess.
  */
 
-import type { Bindings } from '../../../../binder/bindings.ts';
-import type { ModuleId } from '../../../../program/module-ids.ts';
-import type { SyntaxTree } from '../../../../syntax/tree/index.ts';
 import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import {
   type CanonicalConditions,
@@ -37,13 +34,9 @@ import { isUnnamedType } from '../../../../syntax/types/nested-positions.ts';
 import { bareJoins, boundJoins, namedKindsOf, type OperandKind } from '../names/operand-kinds.ts';
 import type { WrittenIn } from '../names/written-in.ts';
 
-/** Where the conditions of `tree`, module `module`'s, differ from their canonical form. */
-export function canonicalConditionsIn(
-  bindings: Bindings,
-  module: ModuleId,
-  tree: SyntaxTree,
-): CanonicalConditions {
-  const written: WrittenIn = { bindings, tree, module };
+/** Where the conditions of `written`'s tree differ from their canonical form. */
+export function canonicalConditionsIn(written: WrittenIn): CanonicalConditions {
+  const { tree } = written;
   const conditions = nodesUnder(tree, tree.root).filter(
     (node): node is ConditionNode =>
       node.kind === 'Condition' && bareReadingOf(tree, node) === 'within',

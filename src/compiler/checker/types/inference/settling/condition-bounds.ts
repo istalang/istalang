@@ -25,7 +25,7 @@
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { anyOf } from '../../algebra/index.ts';
-import { guaranteedBy } from '../../conditions/reading/guarantees.ts';
+import { guaranteedBy, holdingTypeOf } from '../../conditions/reading/guarantees.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
 import { type OpenKey, type ParameterKey, parameterType, type Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
@@ -70,6 +70,11 @@ interface ConditionBound {
   readonly type: Type;
   readonly source: Extract<BoundSource, 'own' | 'entry'>;
 }
+
+/** What one variable's conditions give, its bounds not yet gathered by the variable they bound. */
+type VariableConditions = Omit<CallConditions, 'bounds'> & {
+  readonly bounds: readonly ConditionBound[];
+};
 
 /** Each call's conditions, read once per inference of it. */
 const conditionsByCall = new WeakMap<CallVariables, CallConditions>();
@@ -124,88 +129,69 @@ function conditionsOfVariable(
   call: CallVariables,
   variable: OpenKey,
   rules: ConditionRules,
-): Omit<CallConditions, 'bounds'> & { readonly bounds: readonly ConditionBound[] } {
+): VariableConditions {
   const parameter = call.parameterOf(variable);
   if (parameter === undefined || parameter.kind === 'Variable') {
     return { bounds: [], relations: [], matched: [] };
   }
-  const entries = entryBoundsOf(call, parameter, rules);
-  const matchedEntries = entryMatchesOf(call, parameter, rules);
-  const { within, exactly } = guaranteedBy(rules.knownBoundsOf(parameterType(parameter)));
-  const named = exactly ?? within;
+  const { bounds: entries, matched: matchedEntries } = entryReadsOf(call, parameter, rules);
+  const own = guaranteedBy(rules.knownBoundsOf(parameterType(parameter)));
+  const named = holdingTypeOf(own);
   if (named === undefined) {
     return { bounds: entries, relations: [], matched: matchedEntries };
   }
   const type = call.freshened(named);
   const other = variableIn(call, type);
   if (other === undefined) {
-    const role = exactly === undefined ? 'upper' : 'equal';
-    const own = holdsVariables(call, type) ? [{ subject: variable, type }] : [];
+    const role = own.exactly === undefined ? 'upper' : 'equal';
+    const matched = holdsVariables(call, type) ? [{ subject: variable, type }] : [];
     return {
       bounds: [{ variable, role, type, source: 'own' }, ...entries],
       relations: [],
-      matched: [...own, ...matchedEntries],
+      matched: [...matched, ...matchedEntries],
     };
   }
   const below: Relation = [variable, other];
   return {
     bounds: entries,
-    relations: exactly === undefined ? [below] : [below, [other, variable]],
+    relations: own.exactly === undefined ? [below] : [below, [other, variable]],
     matched: matchedEntries,
   };
 }
 
 /**
- * The entries of `parameter`'s shape naming a type that holds others of the call's parameters
- * deeper, each as the type its subject's values are matched against (the banner).
+ * What `parameter`'s shape entries give the call: an entry naming another of its variables bounds
+ * that one by the field's type in the parameter's variable, below or equal to it; an entry naming
+ * a type holding others of them deeper is matched against each value the subject is given (the
+ * banner).
  */
-function entryMatchesOf(
+function entryReadsOf(
   call: CallVariables,
   parameter: ParameterKey,
   rules: Pick<TypeRules, 'knownOf' | 'traitImplies'>,
-): readonly ConditionMatch[] {
-  const subject = call.typeOf(parameter)?.variable;
-  const { shape } = guaranteedBy(rules.knownOf(parameterType(parameter)));
-  if (subject === undefined || shape === undefined) {
-    return [];
-  }
-  return shape.entries.flatMap(({ field, condition }): readonly ConditionMatch[] => {
-    const entry = guaranteedBy(condition);
-    const named = entry.exactly ?? entry.within;
-    const type = named === undefined ? undefined : call.freshened(named);
-    if (type === undefined || variableIn(call, type) !== undefined || !holdsVariables(call, type)) {
-      return [];
-    }
-    const constraint = { trait: convertedTrait(field), arguments: [type] };
-    return [{ subject, type: anyOf([constraint], rules) }];
-  });
-}
-
-/**
- * The bounds `parameter`'s shape gives the call's variables its entries name: each the type of its
- * field in the parameter's variable, below or equal to the named one (the banner).
- */
-function entryBoundsOf(
-  call: CallVariables,
-  parameter: ParameterKey,
-  rules: Pick<TypeRules, 'knownOf'>,
-): readonly ConditionBound[] {
+): Omit<VariableConditions, 'relations'> {
   const self = call.typeOf(parameter);
   const { shape } = guaranteedBy(rules.knownOf(parameterType(parameter)));
   if (self === undefined || shape === undefined) {
-    return [];
+    return { bounds: [], matched: [] };
   }
-  return shape.entries.flatMap(({ field, condition }): readonly ConditionBound[] => {
+  const bounds: ConditionBound[] = [];
+  const matched: ConditionMatch[] = [];
+  for (const { field, condition } of shape.entries) {
     const entry = guaranteedBy(condition);
-    const named = entry.exactly ?? entry.within;
-    const target = named === undefined ? undefined : variableIn(call, call.freshened(named));
-    if (target === undefined) {
-      return [];
+    const named = holdingTypeOf(entry);
+    const type = named === undefined ? undefined : call.freshened(named);
+    const target = type === undefined ? undefined : variableIn(call, type);
+    if (target !== undefined) {
+      const role = entry.exactly === undefined ? 'lower' : 'equal';
+      const fieldType: Type = { kind: 'field', of: self, key: literalType(field) };
+      bounds.push({ variable: target, role, type: fieldType, source: 'entry' });
+    } else if (type !== undefined && holdsVariables(call, type)) {
+      const constraint = { trait: convertedTrait(field), arguments: [type] };
+      matched.push({ subject: self.variable, type: anyOf([constraint], rules) });
     }
-    const type: Type = { kind: 'field', of: self, key: literalType(field) };
-    const role = entry.exactly === undefined ? 'lower' : 'equal';
-    return [{ variable: target, role, type, source: 'entry' }];
-  });
+  }
+  return { bounds, matched };
 }
 
 /** A variable's bounds being gathered, before they are frozen into `VariableBounds`. */

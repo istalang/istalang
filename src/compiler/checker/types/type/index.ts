@@ -176,7 +176,7 @@ export interface FieldMember {
 }
 
 /**
- * A struct without a name, its anonymous struct (§5.2): introduced by a `{…}` type, by a
+ * A struct type without a name (§5.2): introduced by a `{…}` type, by a
  * `struct{…}` literal with nothing to take a type from, by a shared struct as the value behind it
  * (§5.4), by a struct as the anonymous struct its value converts into, or by a struct pattern's
  * rest (§11.3). Its fields are in name order; `origin` is where it was written, which no relation
@@ -325,7 +325,7 @@ export interface FieldExpectations {
 /**
  * Where a call's variable stands: the node of the call, literal or function named as a value
  * inferring it; the node producers agree at, for the generic type they share
- * (../../constructs/agreement/head-anonymous structs.ts), apart from a call's there, as a tail
+ * (../../constructs/agreement/shared-instances.ts), apart from a call's there, as a tail
  * `Ok(1)` is; or, for an inference with no site of its own (a trait requirement's instantiation),
  * none, one variable per parameter.
  */

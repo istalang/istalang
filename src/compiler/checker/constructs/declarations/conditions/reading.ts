@@ -6,7 +6,7 @@
  *   type, a trait or a shape reported; `extends` a trait, a shape, named or braces, or a struct
  *   type's shape (shapes/struct-shapes.ts), its `&` joining and its `|` giving either, another type
  *   reported.
- * - A bare part where a condition stands reads by what it names (`operandKindOf`): a trait or a
+ * - A bare part where a condition stands reads by what it names (`operandOf`): a trait or a
  *   shape as `extends`, a type as `within`, a join part by part but one of types alone as the one
  *   type it writes. Elsewhere, a struct type's entry, it is the type itself, `exactly`.
  * - A group's `or` distributes over the `and` holding it, as the constructor's normal form does.
@@ -32,7 +32,6 @@ import {
   type ConditionPartNode,
   type ConditionTerm,
   type FieldsNode,
-  fieldsKindOf,
   partsOf,
 } from '../../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
@@ -61,12 +60,11 @@ import type {
 import { parameterType, type Type } from '../../../types/type/index.ts';
 import { errorType, noneType } from '../../../types/type/primitives.ts';
 import type { Trait } from '../../../types/type/traits/trait.ts';
-import { namedPathOf } from '../../../types/written/names/named-paths.ts';
 import { namesCondition } from '../../../types/written/names/nested-conditions.ts';
 import {
-  namedOperandOf,
-  type OperandKind,
-  operandKindOf,
+  type NamedShape,
+  type Operand,
+  operandOf,
 } from '../../../types/written/names/operand-kinds.ts';
 import { writtenInOf } from '../../../types/written/names/written-in.ts';
 import { typeArgumentsFor } from '../../../types/written/type-arguments.ts';
@@ -283,11 +281,14 @@ function extendsPart(
   node: TypeNode,
   site: OperandSite,
 ): readonly ConditionPart[] {
-  switch (kindOf(reading, node)) {
+  const operand = operandIn(reading, node);
+  switch (operand?.kind) {
     case 'trait':
-      return traitBound(reading, node);
+      return traitBound(reading, operand);
     case 'shape':
-      return reading.stage === 'whole' ? [{ kind: 'shape', shape: shapeNamed(reading, node) }] : [];
+      return reading.stage === 'whole'
+        ? [{ kind: 'shape', shape: shapeNamed(reading, operand.written) }]
+        : [];
     case 'type':
       return reading.stage === 'whole' ? structShapePart(reading, node, site) : [];
     default:
@@ -323,7 +324,7 @@ function structShapePart(
 
 /** Whether `operand` of `within` or `exactly` is a type, as each takes; reported where it isn't. */
 function takesType(reading: Reading, relation: string, operand: TypeNode): boolean {
-  const kind = kindOf(reading, operand);
+  const kind = operandIn(reading, operand)?.kind;
   if (kind === 'trait' || kind === 'shape') {
     const text = operand.kind === 'NamedType' ? namedTypeText(operand) : relation;
     reading.checker.report(
@@ -335,12 +336,15 @@ function takesType(reading: Reading, relation: string, operand: TypeNode): boole
   return true;
 }
 
-function kindOf(reading: Reading, node: TypeNode): OperandKind | undefined {
-  const { checker, module } = reading;
-  return operandKindOf(checker.bindings, checker.inputs.treeOf(module), module, node);
+/** What `node`, written where `reading` reads, names as an operand (`operandOf`). */
+function operandIn(reading: Reading, node: TypeNode): Operand | undefined {
+  return operandOf(writtenInOf(reading.checker, reading.module), node);
 }
 
-function traitBound(reading: Reading, operand: TypeNode): readonly ConditionPart[] {
+function traitBound(
+  reading: Reading,
+  operand: Extract<Operand, { kind: 'trait' }>,
+): readonly ConditionPart[] {
   const { checker, module, resolve } = reading;
   const bound = resolveConstraint(checker, module, operand, {
     selfOf: reading.selfOf,
@@ -358,24 +362,15 @@ function joined(reading: Reading, conditions: readonly Condition[]): Condition {
 }
 
 /**
- * The shape `node` names, its declaration's with the type arguments `node` writes and its `Self`
- * the site's; the error type's fields where they don't fit.
+ * The shape `source` names: braces' own, or its declaration's with the type arguments its name
+ * writes and its `Self` the site's; the error type's fields where they don't fit.
  */
-function shapeNamed(reading: Reading, node: TypeNode): Shape {
+function shapeNamed(reading: Reading, source: NamedShape | FieldsNode): Shape {
+  if (!('declaration' in source)) {
+    return resolveShape(reading, source);
+  }
   const { checker, module } = reading;
-  const fields = shapeWritten(reading, node);
-  if (fields !== undefined) {
-    return resolveShape(reading, fields);
-  }
-  const named = unparenthesizedType(node);
-  const operand =
-    named.kind === 'NamedType'
-      ? namedOperandOf(namedPathOf(checker.bindings, module, named))
-      : undefined;
-  if (named.kind !== 'NamedType' || operand?.kind !== 'shape') {
-    return unreachable('A shape operand is braces or a name of a shape.');
-  }
-  const { declaration } = operand;
+  const { declaration, node: named } = source;
   const typeArguments = typeArgumentsFor(
     { checker, module },
     {
@@ -401,12 +396,6 @@ function shapeNamed(reading: Reading, node: TypeNode): Shape {
           rules,
         );
   return shapeOnSubject(applied, reading.selfOf(declaration), rules);
-}
-
-/** `node` as a shape where its site reads braces as one; undefined for anything else. */
-function shapeWritten(reading: Reading, node: TypeNode): FieldsNode | undefined {
-  const tree = reading.checker.inputs.treeOf(reading.module);
-  return node.kind === 'Fields' && fieldsKindOf(tree, node) === 'shape' ? node : undefined;
 }
 
 export function resolveShape(reading: Reading, node: FieldsNode): Shape {

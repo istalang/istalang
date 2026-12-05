@@ -7,6 +7,7 @@
  * (§8.3) for a shape: what refuses it names the entry.
  */
 
+import { relationBoundOf } from '../../../../types/conditions/reading/guarantees.ts';
 import { openKeysIn } from '../../../../types/parts/type-parts.ts';
 import type { Condition, Shape } from '../../../../types/type/conditions/conditions.ts';
 import type { TraitBound, Type } from '../../../../types/type/index.ts';
@@ -44,8 +45,8 @@ export function shapeTraits(shape: Shape): ShapeConversion {
 }
 
 /**
- * The one type `condition` gives a value meeting it: what it is `exactly`, else the union it is one
- * member of, else what it is `within`; none where it asks more, or has alternatives.
+ * The one type `condition` gives a value meeting it, its relations' bound (`relationBoundOf`); none
+ * where it asks more, or has alternatives.
  */
 function givenType({ alternatives }: Condition): Type | undefined {
   const [only, ...more] = alternatives;
@@ -58,5 +59,5 @@ function givenType({ alternatives }: Condition): Type | undefined {
   ) {
     return undefined;
   }
-  return only.exactly ?? only.memberOf ?? only.within;
+  return relationBoundOf(only);
 }
