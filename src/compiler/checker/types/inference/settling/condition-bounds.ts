@@ -5,7 +5,7 @@
  * - A parameter's `within U` bounds its variable above by `U`, and `exactly U` gives it `U` as its
  *   equality: its own bounds. A trait or a shape adds none.
  * - One naming another of the call's parameters relates the two in the bound store as a function
- *   type's parameter relates them (§8.1, `relatedByConditions`): `T within U` puts `T` below `U`, so
+ *   type's parameter relates them (§8.1, `callConditionsOf`): `T within U` puts `T` below `U`, so
  *   `U` takes what `T` is given and `T` what bounds `U`; `exactly` relates them both ways.
  * - A shape's entry relating its field to another parameter bounds that one by the field's type,
  *   read once the subject settles: `S: { value: V }` gives `V` the lower bound `S["value"]`, and
