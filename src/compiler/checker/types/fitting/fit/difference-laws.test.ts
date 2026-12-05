@@ -9,7 +9,7 @@ import { differenceOf, isTestable } from '../../algebra/index.ts';
 import { areDisjoint, isEmpty } from '../../algebra/questions.ts';
 import { universe } from '../../algebra/universe.test-kit.ts';
 import { typeText } from '../../text/type-text.ts';
-import { madeValueOf } from './conversion.ts';
+import { madeValueOf } from './conversions/conversion.ts';
 import { fitOf } from './index.ts';
 
 const { fitting, rules, types } = universe();

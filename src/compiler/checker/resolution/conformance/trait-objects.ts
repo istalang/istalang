@@ -28,7 +28,7 @@ import { hostSite, searchSite } from '../../contexts/use-site.ts';
 import { instanceOf, substitutionOf } from '../../surface/calls/witness-closing.ts';
 import { isBelow } from '../../types/algebra/questions.ts';
 import { resultFitBetween } from '../../types/fitting/conversion-parts.ts';
-import { meetsEach } from '../../types/fitting/fit/any-entry.ts';
+import { meetsEach } from '../../types/fitting/fit/conversions/any-entry.ts';
 import { sameConstraint } from '../../types/identity/identity.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import {

@@ -1,12 +1,12 @@
 /**
  * A plain function made async where one giving a future of its result is expected (§6.4), the
- * conversion a fit tries first (index.ts): its call then gives a future already resolved, of the
+ * conversion a fit tries first (../index.ts): its call then gives a future already resolved, of the
  * expected function's kind.
  */
 
-import { functionType } from '../../type/functions/function-types.ts';
-import type { Futures } from '../../type/functions/futures.ts';
-import type { FunctionType, Type } from '../../type/index.ts';
+import { functionType } from '../../../type/functions/function-types.ts';
+import type { Futures } from '../../../type/functions/futures.ts';
+import type { FunctionType, Type } from '../../../type/index.ts';
 
 /** What judging a made-async function reads: the futures, and whether a value fits as it is. */
 type AsyncRules = Pick<Futures, 'futureOf' | 'awaitedOf'> & {

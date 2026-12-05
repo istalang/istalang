@@ -36,7 +36,7 @@
 import { unionOf } from '../../../algebra/index.ts';
 import { openTypeBoundOf } from '../../../conditions/reading/open-bounds.ts';
 import { fitsAsIs } from '../../../fitting/as-is.ts';
-import { entersAny } from '../../../fitting/fit/any-entry.ts';
+import { entersAny } from '../../../fitting/fit/conversions/any-entry.ts';
 import type { Fitting } from '../../../fitting/fit/index.ts';
 import { type Advise, adviseTupleLiterals } from '../../../fitting/fit/literal-advice.ts';
 import { pairedConstraint } from '../../../fitting/fit/paired-parts.ts';

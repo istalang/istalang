@@ -8,7 +8,7 @@ import { budgetReadingOf, mustHold } from '../../type/answers.ts';
 import { unfolded } from '../../type/computed-types.ts';
 import type { AnyType, Type, UnionType } from '../../type/index.ts';
 import { splitProducts } from '../conversion-parts.ts';
-import { convertedInto } from './conversion.ts';
+import { convertedInto } from './conversions/conversion.ts';
 import type { Fit, Matching } from './index.ts';
 
 export function unionFit(found: Type, expected: UnionType, rules: Matching): Fit | undefined {
