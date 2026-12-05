@@ -21,7 +21,6 @@
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { ShapeDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import { isMissingName } from '../../../../syntax/tree/node.ts';
@@ -37,7 +36,6 @@ import {
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import { isUnnamedType } from '../../../../syntax/types/nested-positions.ts';
 import { namedTypeText, unparenthesizedType } from '../../../../syntax/types/readings.ts';
-import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
   conditionOf,
@@ -51,15 +49,9 @@ import {
 import { substitutionFor } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { resolveConstraint } from '../../../types/traits/constraints/index.ts';
-import type {
-  Condition,
-  ConditionPart,
-  ConditionStage,
-  Shape,
-} from '../../../types/type/conditions/conditions.ts';
-import { parameterType, type Type } from '../../../types/type/index.ts';
+import type { Condition, ConditionPart, Shape } from '../../../types/type/conditions/conditions.ts';
+import { parameterType } from '../../../types/type/index.ts';
 import { errorType, noneType } from '../../../types/type/primitives.ts';
-import type { Trait } from '../../../types/type/traits/trait.ts';
 import { namesCondition } from '../../../types/written/names/nested-conditions.ts';
 import {
   type NamedShape,
@@ -72,25 +64,7 @@ import { type ResolvedParts, refuseDividedOneTypes } from './checks/divided-part
 import { isUninhabited } from './checks/emptiness.ts';
 import { nestedConditionsIn } from './nested-ownership.ts';
 import { structShapeOf } from './shapes/struct-shapes.ts';
-
-/** How one condition is read: where it is written, and how its types resolve there. */
-export interface Reading {
-  readonly checker: CheckerContext;
-  readonly module: ModuleId;
-  readonly stage: ConditionStage;
-  /** What a trait's or a shape's `Self` stands for in it. */
-  readonly selfOf: (owner: Trait | ShapeDeclaration) => Type;
-  readonly resolve: (node: TypeNode) => Type;
-  /** The union an `in` part names, as its site reads it. */
-  readonly memberUnion: (operand: TypeNode) => Type;
-  /** The variables an alternative of `parts` finds, as `variable` parts. */
-  readonly variablesOf: (parts: readonly ConditionPartNode[]) => readonly ConditionPart[];
-  /**
-   * Whether a condition no type meets is reported: everywhere but a mapped entry's key, whose empty
-   * union maps no field (§3).
-   */
-  readonly reportsEmpty: boolean;
-}
+import { noVariables, type Reading } from './site-reading.ts';
 
 /**
  * What a part reported as a mistake reads as: within the error type, which carries it, as a written
@@ -98,9 +72,6 @@ export interface Reading {
  * nothing more of it.
  */
 const mistaken: readonly ConditionPart[] = [{ kind: 'within', type: errorType }];
-
-/** No variables: what every site but a type `match`'s case finds. */
-export const noVariables: Reading['variablesOf'] = () => [];
 
 /** A shape entry's condition, resolved in `module`: each trait's `Self` its own. */
 function resolveEntryCondition(reading: Reading, node: ConditionNode): Condition {
