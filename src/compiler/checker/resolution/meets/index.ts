@@ -13,7 +13,8 @@
  *   again (./shapes.ts). The variables are every one the condition finds, its entries' and its
  *   variables' own conditions' included, each meeting its own condition where it is found.
  * - A union no alternative takes whole meets a condition member by member (Rule 3, `byMembers`),
- *   at the top, at a nested position and as a shape's entry alike.
+ *   at the top, at a nested position and as a shape's entry alike, and so the `rest` beside an
+ *   exact type: `exactly Int | String and (Int or Named)` asks `exactly` of the union whole, once.
  * - The subject asked is undecided while it isn't known: a relation it doesn't meet yet, but for
  *   `exactly`, which decides that itself, is "not yet", as what it becomes might meet it. An entry
  *   binding nothing is decided, as a bound on the field it holds.
@@ -232,7 +233,7 @@ function conjunctionJudged(
               exactly,
             })),
         ]),
-    ...(rest === undefined ? [] : [() => conditionJudged(matching, subject, rest, standing)]),
+    ...(rest === undefined ? [] : [() => memberwiseJudged(matching, subject, rest, standing)]),
     ...(within === undefined
       ? []
       : [
