@@ -38,6 +38,7 @@ import { isMarkVariable, isOneKind } from '../marks/marks.ts';
 import { substitute, substitutionFor } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import { isComputed } from '../type/computed-types.ts';
+import { kindType } from '../type/functions/code-kinds.ts';
 import {
   type NominalEntity,
   type NominalType,
@@ -45,7 +46,7 @@ import {
   parameterType,
   type Type,
 } from '../type/index.ts';
-import { aboveBottom, markOrder, markType } from '../type/mark-orders.ts';
+import { aboveBottom, markOrder } from '../type/mark-orders.ts';
 import { isConfined, staysInProcess } from './handles.ts';
 import { handledView, heldPartsOf, typesHeld } from './value-walk.ts';
 
@@ -235,7 +236,7 @@ function ownValueKindsOf(checker: CheckerContext, part: Type): readonly Type[] {
     return [];
   }
   if (staysInProcess(part.entity.declaration)) {
-    return [markType('live')];
+    return [kindType('live')];
   }
   // Only a value with an identity of its own is disposable (rules/disposal/disposal.ts). One of no
   // mark, `Future<Int, Int>`, is refused where it is written; it holds no kind. A mark variable

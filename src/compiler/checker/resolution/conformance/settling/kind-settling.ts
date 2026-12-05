@@ -17,8 +17,9 @@
 
 import type { UseSite } from '../../../contexts/use-site.ts';
 import type { Settling } from '../../../types/inference/settling/settle.ts';
+import { simpleKind } from '../../../types/type/functions/code-kinds.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
-import { markOrder, simpleMark } from '../../../types/type/mark-orders.ts';
+import { markOrder } from '../../../types/type/mark-orders.ts';
 import type { Signature } from '../../choosing/choice.ts';
 
 /**
@@ -41,7 +42,7 @@ export function kindsSettledAt(
         return [[parameter, qualifier.order.bottom]];
       }
       if (qualifier.mayBeBottom) {
-        return [[parameter, simpleMark]];
+        return [[parameter, simpleKind]];
       }
       // The least at or below the bound but `"simple"` is the bound itself, the one other mark there.
       const isHead = head.kind === 'parameter' && head.declaration === parameter;

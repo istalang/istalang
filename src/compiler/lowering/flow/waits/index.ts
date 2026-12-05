@@ -25,6 +25,7 @@ import type {
   Operation,
   ValueId,
 } from '../../../checker/surface/flow/flow-ir.ts';
+import { persistenceOf } from '../../../checker/types/type/functions/code-kinds.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import { intType } from '../../../checker/types/type/primitives.ts';
 import { selectCasesOf } from '../../../syntax/expressions/control/select.ts';
@@ -155,10 +156,11 @@ function resolverArguments(writer: FlowWriter, closed: ClosedCall): readonly [Ty
   const { checker } = writer.context;
   const resolver = calledParameters(writer.context, closed)[1]?.type;
   const waited = resolver === undefined ? undefined : waitCaseOf(checker, resolver);
-  if (waited === undefined || waited.mode.kind !== 'literal') {
+  const persistence = waited === undefined ? undefined : persistenceOf(waited.mode);
+  if (waited === undefined || persistence === undefined) {
     return unreachable(`An onAwait takes no resolver at ${closed.kind}.`);
   }
-  return [waited.value, waited.mode.value === 'ista' ? 'ista' : 'live'];
+  return [waited.value, persistence];
 }
 
 /** An `await` (`suspend` at one): parks until its case decides its wait, then takes its value. */

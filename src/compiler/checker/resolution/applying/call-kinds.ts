@@ -28,11 +28,13 @@ import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-ca
 import { callSubstitution } from '../../surface/calls/witness-closing.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { kindOfFunction } from '../../types/marks/function-kinds.ts';
-import { isSimpleMark, kindAdmits } from '../../types/marks/marks.ts';
+import { kindAdmits } from '../../types/marks/marks.ts';
 import { substitute } from '../../types/parts/substitution.ts';
+import { kindText } from '../../types/text/kind-text.ts';
 import { typeText } from '../../types/text/type-text.ts';
+import { isSimpleKind, simpleKind } from '../../types/type/functions/code-kinds.ts';
 import type { Type } from '../../types/type/index.ts';
-import { markOrder, simpleMark } from '../../types/type/mark-orders.ts';
+import { markOrder } from '../../types/type/mark-orders.ts';
 import { callMade } from '../choosing/calls-made.ts';
 import type { Application } from '../choosing/choice.ts';
 
@@ -41,12 +43,11 @@ import type { Application } from '../choosing/choice.ts';
  * trait's `Self` and type parameters too.
  */
 function kindOfCall(checker: CheckerContext, call: ResolvedCall): Type {
-  const kind = kindOfFunction(checker, call.function);
-  // Most marks are written, `"simple"` most of all, naming no type parameter to instantiate.
-  if (kind.kind === 'literal') {
-    return kind;
-  }
-  return substitute(kind, callSubstitution(call), checker.typeRules);
+  return substitute(
+    kindOfFunction(checker, call.function),
+    callSubstitution(call),
+    checker.typeRules,
+  );
 }
 
 /**
@@ -156,7 +157,7 @@ export function leastMarkMaking(checker: CheckerContext, call: ResolvedCall): Ty
   const refused = () => {
     allowed = false;
   };
-  const least = markMaking(checker, { call, holder: '', report: refused }, simpleMark);
+  const least = markMaking(checker, { call, holder: '', report: refused }, simpleKind);
   return allowed ? least : undefined;
 }
 
@@ -199,22 +200,17 @@ export function checkCallKind(
 function judgeCallKind(context: Pick<BodyContext, 'report'>, call: CallOfKind): void {
   const { at, frame, calleeKind, callee } = call;
   const caller = frame.codeKind;
-  if (!isSimpleMark(calleeKind)) {
+  if (!isSimpleKind(calleeKind)) {
     frame.relyOnKind();
   }
   if (kindAdmits(caller, calleeKind, sameNormalForm)) {
     return;
   }
   context.report(
-    isSimpleMark(caller) && hasHead(frame.function)
+    isSimpleKind(caller) && hasHead(frame.function)
       ? checkerDiagnostics.unmarkedCalls(at, callerName(frame), kindText(calleeKind), callee)
       : checkerDiagnostics.kindsMeet(at, kindText(caller), kindText(calleeKind), callee),
   );
-}
-
-/** How a message names a kind: `live`, `ista`, or the variable or union it is. */
-export function kindText(kind: Type): string {
-  return kind.kind === 'literal' ? String(kind.value) : typeText(kind);
 }
 
 /** How a message names the function `frame` checks. */

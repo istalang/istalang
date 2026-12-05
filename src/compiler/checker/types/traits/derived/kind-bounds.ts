@@ -15,10 +15,10 @@ import {
   relationBoundOf,
 } from '../../conditions/reading/guarantees.ts';
 import { sameNormalForm } from '../../identity/identity.ts';
-import { isSimpleMark } from '../../marks/marks.ts';
 import type { Condition, Conjunction } from '../../type/conditions/conditions.ts';
+import { isSimpleKind, simpleKind } from '../../type/functions/code-kinds.ts';
 import type { TraitBound, Type } from '../../type/index.ts';
-import { aboveBottom, simpleMark } from '../../type/mark-orders.ts';
+import { aboveBottom } from '../../type/mark-orders.ts';
 import type { Trait } from '../../type/traits/trait.ts';
 import { marksAllowedBy } from '../trait-implication.ts';
 
@@ -43,20 +43,20 @@ export function marksMeeting(
   const byTraits = marksAllowedBy(checker, traits);
   const named = shape?.entries.map(({ condition }) => entryMarks(checker, condition)) ?? [];
   const covered = shape?.others === undefined ? [] : entryMarks(checker, shape.others);
-  const maySimple = named.every((marks) => marks.some(isSimpleMark));
+  const maySimple = named.every((marks) => marks.some(isSimpleKind));
   if (byTraits !== undefined) {
-    return maySimple ? byTraits : byTraits.filter((mark) => !isSimpleMark(mark));
+    return maySimple ? byTraits : byTraits.filter((mark) => !isSimpleKind(mark));
   }
   if (shape === undefined) {
     return undefined;
   }
-  const kinds = aboveBottom([...named.flat(), ...covered], simpleMark, sameNormalForm);
-  return maySimple ? [...kinds, simpleMark] : kinds;
+  const kinds = aboveBottom([...named.flat(), ...covered], simpleKind, sameNormalForm);
+  return maySimple ? [...kinds, simpleKind] : kinds;
 }
 
 /** `marks`, or simple where there are none: a value of no kind holds simple data. */
 function orSimple(marks: readonly Type[]): readonly Type[] {
-  return marks.length === 0 ? [simpleMark] : marks;
+  return marks.length === 0 ? [simpleKind] : marks;
 }
 
 /** How kinds are bound: the program's `DataKind`, and whether only `"simple"` is. */
@@ -106,7 +106,7 @@ function kindBoundOf(
   const implied = simpleOnly
     ? undefined
     : marksMeeting(checker, { traits: [], variables: [], shape: conjunction.shape });
-  return { trait: dataKind, arguments: [unionOf(implied ?? [simpleMark], checker.typeRules)] };
+  return { trait: dataKind, arguments: [unionOf(implied ?? [simpleKind], checker.typeRules)] };
 }
 
 /**

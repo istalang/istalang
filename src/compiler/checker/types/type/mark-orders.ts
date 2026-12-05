@@ -10,19 +10,11 @@
  * from every other but the bottom, which is below it; `Sendability`'s top is above it. So a
  * sendability variable and `"inert"` join only at `"plain"`, no member naming the greater of the
  * two: conservative, as joining captures needs (traits/derived/sendability.ts).
- *
- * `"simple"`, `Mark`'s bottom, is the mark of unmarked code (`simpleMark`), and which of the two
- * kinds a mark is (`persistenceOf`) is read here too, beneath function types and the marks of code
- * (../marks/function-kinds.ts) that both need them.
  */
 
-import {
-  type Mark,
-  type Persistence,
-  persistences,
-  type Sendability,
-} from '../../../../foundation/language/well-known/marks.ts';
+import type { Sendability } from '../../../../foundation/language/well-known/marks.ts';
 import { distinctItems } from '../../../../foundation/structures/equality.ts';
+import { simpleKind } from './functions/code-kinds.ts';
 import type { Type } from './index.ts';
 import { literalType } from './literals.ts';
 
@@ -53,9 +45,6 @@ export interface QualifierParameter {
   readonly order: QualifierOrder;
   readonly mayBeBottom: boolean;
 }
-
-/** The mark of unmarked code and function types (proposal 8, Rule 2): `"simple"`. */
-export const simpleMark: Type = markType('simple');
 
 const sendable: Type = sendType('sendable');
 const plain: Type = sendType('plain');
@@ -88,11 +77,11 @@ export function qualifierMeet(order: QualifierOrder, types: readonly Type[], sam
 
 /** `Mark`'s order: `"simple"` below every other mark, the rest apart. */
 export const markOrder: QualifierOrder = {
-  bottom: simpleMark,
+  bottom: simpleKind,
   below: (lower, upper, same) => isLiteral(lower, 'simple') || same(upper, lower),
   join: (types, same) => {
-    const [only, ...others] = aboveBottom(types, simpleMark, same);
-    return others.length > 0 ? undefined : (only ?? simpleMark);
+    const [only, ...others] = aboveBottom(types, simpleKind, same);
+    return others.length > 0 ? undefined : (only ?? simpleKind);
   },
   settlesLeast: true,
 };
@@ -111,16 +100,6 @@ export const sendabilityOrder: QualifierOrder = {
   },
   settlesLeast: false,
 };
-
-/** Which of the two kinds `kind` is; undefined for either, or a kind variable. */
-export function persistenceOf(kind: Type): Persistence | undefined {
-  return persistences.find((each) => kind.kind === 'literal' && kind.value === each);
-}
-
-/** The mark `mark` (proposal 8, Rule 2) as a type: its `Mark` member, a literal. */
-export function markType(mark: Mark): Type {
-  return literalType(mark);
-}
 
 /** The sendability `sendability` (§6.4) as a type: its `Sendability` member, a literal. */
 export function sendType(sendability: Sendability): Type {

@@ -18,10 +18,11 @@ import { relatedAt } from '../algebra/questions.ts';
 import { sameNormalForm, sameTraitBound } from '../identity/identity.ts';
 import { type Answer, everyAnswer, someAnswer, yesAnswer } from '../type/answers.ts';
 import { argumentVariance } from '../type/form-variance.ts';
+import { simpleKind } from '../type/functions/code-kinds.ts';
 import { inertSend, plainSend, sendableSend } from '../type/functions/function-qualifiers.ts';
 import type { AnyType, TraitBound, Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
-import { sendabilityOrder, simpleMark } from '../type/mark-orders.ts';
+import { sendabilityOrder } from '../type/mark-orders.ts';
 import { isWellKnownTrait } from '../type/well-known.ts';
 
 /**
@@ -42,7 +43,7 @@ function traitBoundsImply(
   }
   const wanted = marksOf(checker, needed);
   return (
-    (wanted?.some((mark) => sameNormalForm(mark, simpleMark)) ?? false) &&
+    (wanted?.some((mark) => sameNormalForm(mark, simpleKind)) ?? false) &&
     meetsOneOf(checker, given, sendableTraits)
   );
 }
@@ -124,7 +125,7 @@ export function marksAllowedBy(
   checker: CheckerContext,
   given: readonly TraitBound[],
 ): readonly Type[] | undefined {
-  const sendable = meetsOneOf(checker, given, sendableTraits) ? [[simpleMark]] : [];
+  const sendable = meetsOneOf(checker, given, sendableTraits) ? [[simpleKind]] : [];
   return marksInEvery([
     ...sendable,
     ...given.flatMap((each) => {

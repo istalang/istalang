@@ -28,12 +28,14 @@ import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { Admits } from '../../types/fitting/expected.ts';
 import { expectedFunction } from '../../types/fitting/expected.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
-import { writtenKindOf } from '../../types/marks/function-kinds.ts';
 import { kindAdmits } from '../../types/marks/marks.ts';
-import { sendableSend } from '../../types/type/functions/function-qualifiers.ts';
+import {
+  kindSlotOf,
+  sendableSend,
+  writtenKindOf,
+} from '../../types/type/functions/function-qualifiers.ts';
 import { functionType } from '../../types/type/functions/function-types.ts';
 import type { Type } from '../../types/type/index.ts';
-import { simpleMark } from '../../types/type/mark-orders.ts';
 import { errorType, expectsError, neverType } from '../../types/type/primitives.ts';
 import { blockTail, type Produced, producedBy } from '../agreement/agreement.ts';
 import { declaredBodyResult, wholeWrittenTypeOf } from '../declarations/functions/signatures.ts';
@@ -119,7 +121,7 @@ export function writtenInputs(context: BodyContext, node: Lambda): Type | undefi
   }
   return functionType({
     send: sendableSend,
-    mark: writtenKindOf(node.qualifiers) ?? simpleMark,
+    mark: kindSlotOf(node.qualifiers),
     parameters: types.map((type) => ({ type, reference: false })),
     result: neverType,
   });

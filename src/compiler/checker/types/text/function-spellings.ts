@@ -6,24 +6,23 @@
 
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { sameNormalForm } from '../identity/identity.ts';
+import { isConcreteKind } from '../type/functions/code-kinds.ts';
+import { fnDefaults } from '../type/functions/function-qualifiers.ts';
 import type { FunctionType, Type } from '../type/index.ts';
 
 /** Whether `type` is written as `Fn<…>`. */
 export function spelledAsFn({ mark, send }: FunctionType): boolean {
-  return mark.kind !== 'literal' || send.kind !== 'literal';
+  return !isConcreteKind(mark) || send.kind !== 'literal';
 }
 
 /** The mark and sendability `Fn<…>` writes after the result: up to the last not its default. */
 export function writtenFnSlots(type: FunctionType): readonly Type[] {
-  const slots = [type.mark, type.send];
-  while (slots.length > 0 && isDefaultSlot(slots.at(-1), slots.length === 1 ? 'simple' : 'plain')) {
-    slots.pop();
-  }
-  return slots;
-}
-
-function isDefaultSlot(slot: Type | undefined, value: string): boolean {
-  return slot?.kind === 'literal' && slot.value === value;
+  const slots = [
+    [type.mark, fnDefaults.mark],
+    [type.send, fnDefaults.send],
+  ] as const;
+  const kept = slots.findLastIndex(([slot, fallback]) => !sameNormalForm(slot, fallback));
+  return slots.slice(0, kept + 1).map(([slot]) => slot);
 }
 
 /**

@@ -10,8 +10,8 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { ContextConstantDeclaration } from '../../../syntax/declarations/index.ts';
 import type { OwnScope } from '../../constructs/closures/function-scope.ts';
 import { type KindLookup, kindOfFunction } from '../../types/marks/function-kinds.ts';
+import { kindType, simpleKind } from '../../types/type/functions/code-kinds.ts';
 import type { Type } from '../../types/type/index.ts';
-import { markType, simpleMark } from '../../types/type/mark-orders.ts';
 
 export type BodyKind =
   | {
@@ -40,6 +40,6 @@ export function ownScopeOf(lookup: KindLookup, kind: BodyKind): OwnScope {
   if (within?.kind === 'FunctionDeclaration') {
     return { function: within, isAsync: false, codeKind: kindOfFunction(lookup, within) };
   }
-  const codeKind = within === undefined ? simpleMark : markType('ista');
+  const codeKind = within === undefined ? simpleKind : kindType('ista');
   return { function: undefined, isAsync: false, codeKind };
 }

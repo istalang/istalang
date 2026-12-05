@@ -49,8 +49,8 @@ import { kindAdmits } from '../types/marks/marks.ts';
 import { substitute } from '../types/parts/substitution.ts';
 import { isHandleType } from '../types/properties/handles.ts';
 import { typeText } from '../types/text/type-text.ts';
+import { kindType } from '../types/type/functions/code-kinds.ts';
 import type { Type } from '../types/type/index.ts';
-import { markType } from '../types/type/mark-orders.ts';
 import { arrayElement } from '../types/type/well-known.ts';
 
 /**
@@ -196,7 +196,7 @@ function isWrittenCall(site: NodeOf<string>): site is Call {
 }
 
 /** The mark of the runner calling a suite in each test's instance (testing.ista `_list`). */
-const istaMark = markType('ista');
+const istaMark = kindType('ista');
 
 /** Checks the suite function `declaration` of `module`. */
 export function checkSuite(

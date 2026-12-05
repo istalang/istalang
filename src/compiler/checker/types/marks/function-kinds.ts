@@ -13,13 +13,13 @@
 
 import { isFieldsFunction } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { FunctionQualifiers } from '../../../syntax/tokens/words/qualifiers.ts';
 import { parentOf } from '../../../syntax/tree/traversal.ts';
 import type { Checker } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { sameNormalForm } from '../identity/identity.ts';
+import { simpleKind } from '../type/functions/code-kinds.ts';
+import { writtenKindOf } from '../type/functions/function-qualifiers.ts';
 import type { Type } from '../type/index.ts';
-import { markType, simpleMark } from '../type/mark-orders.ts';
 import { isMarkVariable } from './marks.ts';
 
 /** What reading a kind asks of the checker, which keeps each answer as an entry of its own. */
@@ -45,12 +45,7 @@ function fieldsKindOf(names: KindNames, declaration: FunctionDeclaration): Type 
   const [first] = kinds;
   return first !== undefined && kinds.every((kind) => sameNormalForm(kind, first))
     ? first
-    : simpleMark;
-}
-
-/** The kind a head writes; undefined where it writes none. */
-export function writtenKindOf(qualifiers: FunctionQualifiers): Type | undefined {
-  return qualifiers.kind === undefined ? undefined : markType(qualifiers.kind);
+    : simpleKind;
 }
 
 /** The kind of `declaration`'s code (the banner), as the checker keeps it. */
@@ -72,7 +67,7 @@ export function functionKindOf(names: KindNames, declaration: FunctionDeclaratio
   }
   // A name that is no mark is reported where the signature is (rules/kinds/signature-kinds.ts);
   // its function is then simple, so its calls report nothing more.
-  return namedMarkOf(names, declaration) ?? simpleMark;
+  return namedMarkOf(names, declaration) ?? simpleKind;
 }
 
 /**

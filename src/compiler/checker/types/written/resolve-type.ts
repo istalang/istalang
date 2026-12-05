@@ -53,15 +53,13 @@ import { unparenthesizedType } from '../../../syntax/types/readings.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { differenceOf, meetOfAll } from '../algebra/index.ts';
-import { writtenKindOf } from '../marks/function-kinds.ts';
-import { isSimpleMark } from '../marks/marks.ts';
 import { substitute } from '../parts/substitution.ts';
 import { typeText } from '../text/type-text.ts';
 import { ownAssociatedType } from '../type/computed-types.ts';
-import { sendOf } from '../type/functions/function-qualifiers.ts';
+import { isSimpleKind } from '../type/functions/code-kinds.ts';
+import { kindSlotOf, sendSlotOf } from '../type/functions/function-qualifiers.ts';
 import { functionType, headResult, isPack } from '../type/functions/function-types.ts';
 import { type NominalDeclaration, type PackType, parameterType, type Type } from '../type/index.ts';
-import { simpleMark } from '../type/mark-orders.ts';
 import { errorType, noneType, unitType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';
 import { fieldWritten, keysWritten, structWritten } from './keys/key-types.ts';
@@ -204,12 +202,12 @@ function writtenFunctionType(resolution: Resolution, node: FunctionTypeNode): Ty
   const rest = last?.kind === 'RestType' ? last : undefined;
   const written = node.returnType === undefined ? unitType : resolve(resolution, node.returnType);
   // An unmarked function type is simple (proposal 8, Rule 4), but its future must be of a kind.
-  const kind = writtenKindOf(node.qualifiers) ?? simpleMark;
-  if (awaits(node.qualifiers) && isSimpleMark(kind)) {
+  const kind = kindSlotOf(node.qualifiers);
+  if (awaits(node.qualifiers) && isSimpleKind(kind)) {
     reportWritten(resolution, checkerDiagnostics.unkindedFuture(node.span));
   }
   return functionType({
-    send: sendOf(node.qualifiers),
+    send: sendSlotOf(node.qualifiers),
     mark: kind,
     parameters: fixed.map((parameter) => ({
       type: resolve(resolution, parameter),

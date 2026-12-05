@@ -30,16 +30,16 @@ import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import type { RequiredField } from '../../../surface/fields/checked-field.ts';
 import { equivalent } from '../../../types/algebra/questions.ts';
 import { memberHolding } from '../../../types/identity/identity.ts';
-import { isMarkVariable, isSimpleMark } from '../../../types/marks/marks.ts';
+import { isMarkVariable } from '../../../types/marks/marks.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import { traitBoundSubstitution } from '../../../types/traits/trait-bounds/index.ts';
 import { getterResultFor, requiredFunctionsOf } from '../../../types/traits/trait-record.ts';
 import { mustHold } from '../../../types/type/answers.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
+import { isSimpleKind, simpleKind } from '../../../types/type/functions/code-kinds.ts';
 import type { TraitBound, Type, UnionType } from '../../../types/type/index.ts';
 import { baseOf } from '../../../types/type/literals.ts';
-import { simpleMark } from '../../../types/type/mark-orders.ts';
 import { isTrait } from '../../../types/type/traits/trait.ts';
 import { leastMarkMaking } from '../../applying/call-kinds.ts';
 import type { CallArgument } from '../../choosing/binding/call-arguments.ts';
@@ -191,7 +191,7 @@ export function fieldGetterSignature(self: Type, fieldType: () => Type): Require
     typeParameters: [],
     parameters: [{ ...receiver, hasDefault: false, rest: undefined }],
     result: fieldType,
-    kind: () => simpleMark,
+    kind: () => simpleKind,
   };
 }
 
@@ -295,7 +295,7 @@ function meetsRequirementKind(
   self: Type,
 ): boolean {
   // Most witnesses are simple: only one of a kind needs the requirement's, mapped for its trait.
-  if (isSimpleMark(given)) {
+  if (isSimpleKind(given)) {
     return true;
   }
   const kind = required.kind();
@@ -303,6 +303,6 @@ function meetsRequirementKind(
     mustHold(equivalent(one, other, checker.typeRules), 'fails');
   return (
     same(given, kind) ||
-    (isSimpleMark(kind) && checker.valueKindsOf(self).some((each) => same(each, given)))
+    (isSimpleKind(kind) && checker.valueKindsOf(self).some((each) => same(each, given)))
   );
 }

@@ -9,10 +9,10 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { handMadeSpan } from '../../../syntax/tree/tree.test-kit.ts';
 import type { FieldsNode } from '../../../syntax/types/conditions.ts';
+import { simpleKind } from '../type/functions/code-kinds.ts';
 import { plainSend } from '../type/functions/function-qualifiers.ts';
 import { functionType } from '../type/functions/function-types.ts';
 import { anonymousStructType, type FieldMember, type Type } from '../type/index.ts';
-import { simpleMark } from '../type/mark-orders.ts';
 import { boolType, intType, stringType, unitType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';
 import { sameNormalForm } from './identity.ts';
@@ -35,7 +35,7 @@ const types: fc.Arbitrary<Type> = fc.letrec<{ type: Type }>((tie) => ({
       ({ parameters, result }): Type =>
         functionType({
           send: plainSend,
-          mark: simpleMark,
+          mark: simpleKind,
           parameters: parameters.map((type) => ({ type, reference: false })),
           result,
         }),

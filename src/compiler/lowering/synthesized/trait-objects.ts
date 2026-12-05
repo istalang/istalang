@@ -50,7 +50,7 @@ import {
 import { emitWitnessCall } from '../calls/fitted-calls.ts';
 import type { Lowering, TypedValue } from '../context.ts';
 import { fittedIn } from '../functions/fits/index.ts';
-import { codeModeOf } from '../functions/modes.ts';
+import { entryModeOf } from '../functions/modes.ts';
 import type { EntryOf } from '../tables/entries.ts';
 import { tableKey } from '../tables/keys/names.ts';
 import { parameterTypeOf } from '../tables/parameter-types.ts';
@@ -89,7 +89,7 @@ export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionD
       }),
     ),
     result: tables.types.reference(result),
-    mode: codeModeOf(givesFuture, kindOfDispatch),
+    mode: entryModeOf(givesFuture, kindOfDispatch),
   });
   const [receiver] = code.parameters;
   if (receiver === undefined) {

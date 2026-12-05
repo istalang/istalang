@@ -7,19 +7,13 @@
  * the answer through the checker, which keeps it (types/marks/function-kinds.ts).
  */
 
-import {
-  type Mark,
-  persistences,
-  sendabilities,
-} from '../../../../foundation/language/well-known/marks.ts';
+import { codeModes, sendabilities } from '../../../../foundation/language/well-known/marks.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { memberUnionOf } from '../conditions/reading/guarantees.ts';
 import type { Type } from '../type/index.ts';
 import { membersOf } from '../type/index.ts';
 import { markOrder, type QualifierParameter, sendabilityOrder } from '../type/mark-orders.ts';
-
-const marks: readonly Mark[] = ['simple', ...persistences];
 
 /**
  * What `parameter` qualifies functions by, read from the union its condition ranges over; undefined
@@ -34,7 +28,7 @@ export function qualifierParameterOf(
   if (members === undefined || members.length === 0) {
     return undefined;
   }
-  if (members.every((member) => (marks as readonly string[]).includes(member))) {
+  if (members.every((member) => (codeModes as readonly string[]).includes(member))) {
     return { order: markOrder, mayBeBottom: members.includes('simple') };
   }
   return members.every((member) => (sendabilities as readonly string[]).includes(member))

@@ -6,11 +6,11 @@
 import { describe, expect, it } from 'vitest';
 import { differenceOf, optionalOf, unionOf } from '../algebra/index.ts';
 import { typeText } from '../text/type-text.ts';
+import { simpleKind } from '../type/functions/code-kinds.ts';
 import { sendableSend } from '../type/functions/function-qualifiers.ts';
 import { functionType } from '../type/functions/function-types.ts';
 import type { Type } from '../type/index.ts';
 import { literalType } from '../type/literals.ts';
-import { simpleMark } from '../type/mark-orders.ts';
 import { intType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';
 import { noProgramRules } from '../type/type-rules.test-kit.ts';
@@ -23,7 +23,7 @@ const tag = unionOf([literalType('a'), literalType('b')], rules);
 function sendableFn(parameter: Type, result: Type, reference = false): Type {
   return functionType({
     send: sendableSend,
-    mark: simpleMark,
+    mark: simpleKind,
     parameters: [{ type: parameter, reference }],
     result,
   });

@@ -38,10 +38,10 @@ import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import { isHostExtern, isHostType } from '../../surface/declared/host-externs.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { kindOfFunction } from '../../types/marks/function-kinds.ts';
-import { isSimpleMark } from '../../types/marks/marks.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import { isConfined } from '../../types/properties/handles.ts';
 import { typeText } from '../../types/text/type-text.ts';
+import { isSimpleKind } from '../../types/type/functions/code-kinds.ts';
 import type { NominalType, Type } from '../../types/type/index.ts';
 import { unitType } from '../../types/type/primitives.ts';
 import { summarizedByDeclaration } from '../lifetimes/type-facts/externs.ts';
@@ -77,7 +77,7 @@ export function disposeKindsOf(
   return (found?.candidates ?? []).flatMap((candidate) => {
     const kind = kindOfFunction(checker, candidate.declaration);
     // An unmarked `dispose` adds no kind, whatever it takes.
-    const taken = isSimpleMark(kind) ? undefined : selfInference(checker, candidate, { type });
+    const taken = isSimpleKind(kind) ? undefined : selfInference(checker, candidate, { type });
     return taken === undefined
       ? []
       : [substitute(kind, taken.inference.substitution(), checker.typeRules)];

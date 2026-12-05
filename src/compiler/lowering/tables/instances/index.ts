@@ -22,8 +22,8 @@
 import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing.ts';
 import type { ConstantClosureOwner } from '../../../checker/surface/declared/constant-form.ts';
 import { isMarkParameter, type QualifierLookup } from '../../../checker/types/marks/marks.ts';
+import { simpleKind } from '../../../checker/types/type/functions/code-kinds.ts';
 import type { FunctionType, Type } from '../../../checker/types/type/index.ts';
-import { simpleMark } from '../../../checker/types/type/mark-orders.ts';
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { ContextConstantDeclaration } from '../../../syntax/declarations/index.ts';
@@ -87,7 +87,7 @@ export function rootInstance(
   const rest = typeParametersOf(declaration.typeParameters)
     .slice(written.length)
     .filter((parameter) => isMarkParameter(lookup, parameter))
-    .map(() => simpleMark);
+    .map(() => simpleKind);
   return { declaration, typeArguments: [...written, ...rest], witnesses: new Map() };
 }
 

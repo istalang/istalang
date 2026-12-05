@@ -18,10 +18,11 @@ import { reported } from '../../../check.test-kit.ts';
 import { optionalOf, unionOf } from '../../algebra/index.ts';
 import { shows } from '../../algebra/recursion/closing.test-kit.ts';
 import { optionalInner } from '../../identity/identity.ts';
+import { kindType, simpleKind } from '../../type/functions/code-kinds.ts';
 import { plainSend } from '../../type/functions/function-qualifiers.ts';
 import { functionType } from '../../type/functions/function-types.ts';
 import type { Type } from '../../type/index.ts';
-import { markType, sendType, simpleMark } from '../../type/mark-orders.ts';
+import { sendType } from '../../type/mark-orders.ts';
 import {
   boolType,
   errorType,
@@ -80,7 +81,7 @@ const types: fc.Arbitrary<Type> = fc.letrec<{ type: Type }>((tie) => ({
       ({ parameter, result, reference }): Type =>
         functionType({
           send: plainSend,
-          mark: simpleMark,
+          mark: simpleKind,
           parameters: [{ type: parameter, reference }],
           result,
         }),
@@ -146,9 +147,9 @@ function functionOf(
 ): Type {
   return functionType({
     send: sendType(send),
-    mark: simpleMark,
+    mark: simpleKind,
     parameters: [{ type: parameter, reference: false }],
-    result: isAsync ? fittingApart.futureOf(result, markType('ista')) : result,
+    result: isAsync ? fittingApart.futureOf(result, kindType('ista')) : result,
   });
 }
 

@@ -1,6 +1,6 @@
 /**
- * The marks a function or a value carries, spelled once: a function's persistence mark and a
- * value's sendability.
+ * The run's vocabulary of code, spelled once: the modes code runs in, its persistence among them,
+ * and a value's sendability.
  */
 
 /**
@@ -12,12 +12,12 @@ export const persistences = ['live', 'ista'] as const;
 export type Persistence = (typeof persistences)[number];
 
 /**
- * What data is and what code may handle (proposal 8, Rule 2), the members of the prelude's
- * `Mark`: `simple`, below both kinds, and the two kinds, `Persistence`'s members.
+ * The modes code runs in (docs/arch/definition.md, "Frames"): `simple`, which never waits and code
+ * of either kind may call, and the two kinds, `Persistence`'s members.
  */
-export const marks = ['simple', ...persistences] as const;
+export const codeModes = ['simple', ...persistences] as const;
 
-export type Mark = (typeof marks)[number];
+export type CodeMode = (typeof codeModes)[number];
 
 /**
  * What a function's values may capture (§6.4), the members of the prelude's `Sendability`: only

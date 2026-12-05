@@ -13,7 +13,7 @@
  *   awaiting it first when its host fills a future.
  */
 
-import type { CodeMode } from '../../../definition/tables/functions.ts';
+import type { CodeMode } from '../../../foundation/language/well-known/marks.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { NestedParameter } from '../../checker/check.ts';
 import type { CheckedBody } from '../../checker/surface/body/checked-body.ts';
@@ -24,7 +24,6 @@ import {
 } from '../../checker/surface/calls/witness-closing.ts';
 import { kindOfFunction } from '../../checker/types/marks/function-kinds.ts';
 import type { Type } from '../../checker/types/type/index.ts';
-import { markType } from '../../checker/types/type/mark-orders.ts';
 import type { ContextConstantDeclaration } from '../../syntax/declarations/index.ts';
 import { awaits } from '../../syntax/tokens/words/qualifiers.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
@@ -32,7 +31,7 @@ import type { Lowering } from '../context.ts';
 import type { DeclaredTypes } from '../declared-types.ts';
 import type { BodyOwner, FieldPassStep, NestedInstance } from '../tables/instances/index.ts';
 import type { EntryHeader } from '../tables/tables.ts';
-import { codeModeOf } from './modes.ts';
+import { entryModeOf } from './modes.ts';
 
 /** What lowering an entry starts from: what owns its body, the body read through it, the tables. */
 interface LoweredFunction extends Lowering {
@@ -125,7 +124,7 @@ export function instanceFrame(lowered: LoweredFunction, instance: FunctionInstan
   const { declaration } = instance;
   return {
     header: tables.entryHeader(instance),
-    mode: codeModeOf(awaits(declaration.qualifiers), instanceKind(lowered, instance)),
+    mode: entryModeOf(awaits(declaration.qualifiers), instanceKind(lowered, instance)),
     parameters: tables.declared.parametersOf(declaration, substitutionOf(instance)),
     captures: [],
     function: declaration,
@@ -145,7 +144,7 @@ export function builtFrame(lowering: Lowering, instance: FunctionInstance, await
   const substitution = substitutionOf(instance);
   return {
     header: tables.entryHeader(instance),
-    mode: codeModeOf(awaited !== undefined, instanceKind(lowering, instance)),
+    mode: entryModeOf(awaited !== undefined, instanceKind(lowering, instance)),
     parameters: tables.declared.parametersOf(declaration, substitution),
     captures: [],
     function: declaration,
@@ -168,7 +167,7 @@ export function accessorFrame(
 ): Frame {
   return {
     header: lowering.tables.declarationHeader(declaration),
-    mode: codeModeOf(false, markType('ista')),
+    mode: 'simple',
     parameters: [],
     captures: [],
     function: declaration,
@@ -187,7 +186,7 @@ export function nestedFrame(lowered: LoweredFunction, nested: NestedInstance): F
   const { result, parameters, captures, type } = checked;
   return {
     header: lowered.tables.nestedHeader(nested),
-    mode: codeModeOf(awaits(node.qualifiers), type.mark),
+    mode: entryModeOf(awaits(node.qualifiers), type.mark),
     parameters,
     captures,
     function: node,

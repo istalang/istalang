@@ -4,7 +4,8 @@
  * entry, so the two can't assemble the entry apart.
  */
 
-import type { CodeFunction, CodeMode } from '../../../definition/tables/functions.ts';
+import type { CodeFunction } from '../../../definition/tables/functions.ts';
+import type { CodeMode } from '../../../foundation/language/well-known/marks.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { DefinitionTables, EntryHeader } from '../tables/tables.ts';
 import type { CodeWriter } from './code-writer.ts';

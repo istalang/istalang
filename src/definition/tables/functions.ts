@@ -22,6 +22,7 @@
  */
 
 import { z } from 'zod';
+import { codeModes } from '../../foundation/language/well-known/marks.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { type InstructionOf, instruction } from '../instructions/instruction.ts';
 import { type Label, type Register, span } from '../operands.ts';
@@ -43,9 +44,7 @@ const common = {
   body: functionId.optional(),
 };
 
-const codeMode = z.enum(['simple', 'live', 'ista']);
-
-export type CodeMode = z.output<typeof codeMode>;
+const codeMode = z.enum(codeModes);
 
 const registerEntry = z.strictObject({
   type: typeReference,

@@ -11,10 +11,10 @@ import { handMadeSpan } from '../../../syntax/tree/tree.test-kit.ts';
 import { matchFunctionParts, pairedParts } from '../fitting/fit/paired-parts.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { substitute } from '../parts/substitution.ts';
+import { simpleKind } from './functions/code-kinds.ts';
 import { plainSend } from './functions/function-qualifiers.ts';
 import { functionType } from './functions/function-types.ts';
 import type { FunctionType, Type } from './index.ts';
-import { simpleMark } from './mark-orders.ts';
 import { boolType, intType, stringType, unitType } from './primitives.ts';
 import { tupleType } from './tuples.ts';
 import { noProgramRules } from './type-rules.test-kit.ts';
@@ -37,7 +37,7 @@ const pack = { kind: 'parameter', declaration: packDeclaration } as const;
 function packed(fixed: readonly Type[]): FunctionType {
   return functionType({
     send: plainSend,
-    mark: simpleMark,
+    mark: simpleKind,
     parameters: fixed.map((type) => ({ type, reference: false })),
     pack,
     result: unitType,
