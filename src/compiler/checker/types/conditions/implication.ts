@@ -12,7 +12,9 @@
  * witnesses, the record's knows only that a trait implies itself.
  *
  * Alternatives are judged one by one: `given` implies `needed` when each of its alternatives implies
- * one of `needed`'s. A shape's entries are judged by this rule again (`shapeGap`).
+ * one of `needed`'s. A shape's entries are judged by this rule again (`shapeGap`). An exact type's
+ * alternative is one whole (`Conjunction.rest`), so the type failing it settles that nothing meets
+ * it, a union as any type.
  */
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
@@ -24,7 +26,6 @@ import type { Condition, Conjunction, Shape } from '../type/conditions/condition
 import type { Shortfall } from '../type/conditions/shortfalls.ts';
 import { membersOf, type TraitBound, type Type } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
-import { distributedOf } from './reading/distributed.ts';
 import { rowEntries } from './reading/entry-rows.ts';
 import { asksWitnesses, shapeEntryOf } from './reading/guarantees.ts';
 import { openTypeBoundOf } from './reading/open-bounds.ts';
@@ -38,44 +39,64 @@ export interface Implying {
 
 /** Whether every type meeting `given` meets `needed`. */
 export function implies(given: Condition, needed: Condition, implying: Implying): boolean {
-  return distributedOf(given).every((known) =>
-    distributedOf(needed).some((asked) => conjunctionImplies(known, asked, implying)),
+  return given.alternatives.every((known) =>
+    needed.alternatives.some((asked) => conjunctionImplies(known, asked, implying)),
   );
 }
 
 /**
- * Whether every type meeting `known` meets `asked`. Where `known` is an exact type, the one type
- * that may meet it, as that type fails `known` or meets `asked`, or else meets what `asked` asks of
- * it as a type while `known`'s traits and shape imply `asked`'s; otherwise as each relation `asked`
- * holds is one `known` implies, `in U` implying `within U`.
+ * Whether every type meeting `known` meets `asked`: as its relations imply `asked`'s, `in U`
+ * implying `within U`. Where `known` is an exact type, the one type that may meet it, as one of:
+ *
+ * - that type, known, fails `known`: one a type parameter is left open in may yet meet it;
+ * - it meets `asked`;
+ * - each alternative of what `known` asks beside it implies one of what `asked` asks beside its
+ *   own (`besideExact`), whose relations as a type the exact type may hold itself.
  */
 export function conjunctionImplies(
   known: Conjunction,
   asked: Conjunction,
   implying: Implying,
 ): boolean {
-  const { rules } = implying;
   const { exactly } = known;
-  if (exactly !== undefined) {
-    const { memberOf, within, exactly: asType } = asked;
-    return (
-      implying.exactMeets(exactly, known) === false ||
-      implying.exactMeets(exactly, asked) === true ||
-      (implying.exactMeets(exactly, {
-        memberOf,
-        within,
-        exactly: asType,
-        traits: [],
-        variables: [],
-      }) === true &&
-        partsImplied(known, asked, implying))
-    );
+  if (exactly === undefined) {
+    return asked.exactly === undefined && relationsImplied(known, asked, implying);
   }
+  const asType = asked.exactly;
+  const named = asType === undefined || sameNormalForm(asType, exactly);
+  const holds = ({ memberOf, within }: Conjunction) =>
+    implying.exactMeets(exactly, {
+      memberOf,
+      within,
+      exactly: asType,
+      traits: [],
+      variables: [],
+    }) === true;
   return (
-    asked.exactly === undefined &&
+    (openKeysIn(exactly).length === 0 && implying.exactMeets(exactly, known) === false) ||
+    implying.exactMeets(exactly, asked) === true ||
+    besideExact(known).every((given) =>
+      besideExact(asked).some((needed) =>
+        holds(needed)
+          ? partsImplied(given, needed, implying)
+          : named && relationsImplied(given, needed, implying),
+      ),
+    )
+  );
+}
+
+/** What `conjunction` asks beside its exact type: its `rest`'s alternatives, else its own relations. */
+function besideExact(conjunction: Conjunction): readonly Conjunction[] {
+  return conjunction.rest?.alternatives ?? [conjunction];
+}
+
+/** Whether `known`'s relations but `exactly` imply `asked`'s, its traits and shape `asked`'s. */
+function relationsImplied(known: Conjunction, asked: Conjunction, implying: Implying): boolean {
+  return (
     (asked.memberOf === undefined ||
       (known.memberOf !== undefined && isMemberOfEither(known.memberOf, asked.memberOf))) &&
-    (asked.within === undefined || isWithin(known.within ?? known.memberOf, asked.within, rules)) &&
+    (asked.within === undefined ||
+      isWithin(known.within ?? known.memberOf, asked.within, implying.rules)) &&
     partsImplied(known, asked, implying)
   );
 }
@@ -112,7 +133,7 @@ function shapeImpliesField(
   return (
     entry !== undefined &&
     result !== undefined &&
-    distributedOf(entry).every((each) => conjunctionImplies(each, asked, implying))
+    entry.alternatives.every((each) => conjunctionImplies(each, asked, implying))
   );
 }
 
@@ -140,7 +161,7 @@ function isMemberOfEither(given: Type, asked: Type): boolean {
 /**
  * Implication from the record alone, as the constructor asks it: an exact type meets what holds of
  * it as a type (`in`, `within`, `exactly`); whether it meets a trait or a shape needs its witnesses
- * or fields, which the record can't tell, and a trait implies only itself, as a witness search
+ * or fields, which the record can't tell, as it can't a `rest` the constructor left undecided, and a trait implies only itself, as a witness search
  * would read the binder whose condition is being built (`T: Comparable or { y: Int }`). A member
  * is one as keyed (`hasMember`), more conservative than fitting's (`isOneMember`), which the
  * checker's judgment of a type asks.
@@ -151,7 +172,8 @@ export function recordImplying(rules: TypeRules): Implying {
     rules: record,
     exactMeets: (exactly, needed) => {
       const relations = exactRelations(exactly, needed, record);
-      return relations === true && asksWitnesses(needed) ? undefined : relations;
+      const beyond = asksWitnesses(needed) || needed.rest !== undefined;
+      return relations === true && beyond ? undefined : relations;
     },
   };
 }

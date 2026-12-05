@@ -17,7 +17,9 @@
  * - Folding: several `memberOf` or `within` meet into one; several shapes meet into one, an entry
  *   asking what each shape asks of its field (its own entry, or its `[_]` where it names none); the
  *   error type absorbs an `exactly`, since a mistake says nothing more; two different `exactly` are
- *   unmeetable. Emptiness beyond that is the resolver's to ask of the algebra, never decided here.
+ *   unmeetable, and an exact type settles what its relations as a type ask of it, member by member
+ *   (./normal-condition.ts). Emptiness beyond that is the resolver's to ask of the algebra, never
+ *   decided here.
  * - A shape declaration's entries name its `Self` for the struct type meeting it, kept open in the
  *   shape (`Shape.self`) until a subject replaces it (`shapeOnSubject`); two shapes met into one
  *   share the first's.
@@ -46,7 +48,7 @@ import { emptyConjunction } from '../../type/conditions/conditions.ts';
 import { inFieldOrder } from '../../type/fields/field-order.ts';
 import { parameterType, type Type } from '../../type/index.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
-import { exactRelations, isWithin } from '../implication.ts';
+import { isWithin } from '../implication.ts';
 import { distributedConjunction, distributedOf } from '../reading/distributed.ts';
 import { guaranteedBy, shapeEntryOf } from '../reading/guarantees.ts';
 import { byMeaning, shapeKey } from './keys.ts';
@@ -264,20 +266,16 @@ function joined(
 }
 
 /**
- * `conjunction` without a relation another of its relations implies: `in U` and `within V` beside
- * an exact type that is one of `U`'s members and within `V`, and `within V` beside `in U` where `U`
- * is within `V`. Once all are closed, an exact type outside them meets nothing.
+ * `conjunction` without the `within V` its `in U` implies, `U` being within `V`. What an exact
+ * type makes of its other relations is settled beside the alternatives naming it
+ * (./normal-condition.ts).
  */
-function folded(conjunction: Conjunction, rules: TypeRules): Conjunction | undefined {
+function folded(conjunction: Conjunction, rules: TypeRules): Conjunction {
   const { exactly, memberOf, within } = conjunction;
-  if (exactly !== undefined && exactly.kind !== 'error') {
-    const relations = exactRelations(exactly, { memberOf, within }, rules);
-    if (relations === undefined) {
-      return conjunction;
-    }
-    return relations ? { ...conjunction, memberOf: undefined, within: undefined } : undefined;
-  }
-  return memberOf !== undefined && within !== undefined && isWithin(memberOf, within, rules)
+  return exactly === undefined &&
+    memberOf !== undefined &&
+    within !== undefined &&
+    isWithin(memberOf, within, rules)
     ? { ...conjunction, within: undefined }
     : conjunction;
 }

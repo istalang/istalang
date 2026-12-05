@@ -13,7 +13,6 @@
  * have subjects of their own, so their traits keep their arguments.
  */
 
-import { distributedOf } from '../conditions/reading/distributed.ts';
 import type { Condition, Conjunction, Shape } from '../type/conditions/conditions.ts';
 import type { TraitBound, Type } from '../type/index.ts';
 import { traitBoundText, typeTextAt } from './type-text.ts';
@@ -28,7 +27,7 @@ export interface ConditionSpelling {
 
 /** `condition` as a message writes it. */
 export function conditionText(condition: Condition, spelling: ConditionSpelling): string {
-  return distributedOf(condition)
+  return condition.alternatives
     .map((conjunction) => conjunctionText(conjunction, spelling))
     .join(' or ');
 }
@@ -65,10 +64,15 @@ export function boundText(
   return `${subject}${opensWithWord ? ' ' : ': '}${text}`;
 }
 
-/** One alternative of a condition as a message writes it. */
+/** One alternative of a condition as a message writes it, an exact type's `rest` a group. */
 export function conjunctionText(conjunction: Conjunction, spelling: ConditionSpelling): string {
   const { relations, bare } = conjunctionParts(conjunction, spelling);
-  return [...relations, ...(bare.length === 0 ? [] : [bare.join(' & ')])].join(' and ');
+  const { rest } = conjunction;
+  return [
+    ...relations,
+    ...(bare.length === 0 ? [] : [bare.join(' & ')]),
+    ...(rest === undefined ? [] : [`(${conditionText(rest, spelling)})`]),
+  ].join(' and ');
 }
 
 /**

@@ -3,19 +3,25 @@
  * algebra's emptiness: an alternative asks for none where a type it bounds by is empty (`within`
  * two struct types meeting in `Never`), or one of its shape's entries asks for none, since a struct
  * storing that field has no value. A condition with no alternative left, two `exactly`s that
- * differ, asks for none too. What the algebra leaves undecided counts as met, so only a sure case
+ * differ, asks for none too, and so does a union fixed whole one member of which no alternative
+ * beside it takes (`leavesMemberOut`). What the algebra leaves undecided counts as met, so only a sure case
  * is an error.
  */
 
 import { isEmpty } from '../../../../types/algebra/questions.ts';
-import { distributedOf } from '../../../../types/conditions/reading/distributed.ts';
+import { leavesMemberOut } from '../../../../types/conditions/condition/normal-condition.ts';
+import { distributedConjunction } from '../../../../types/conditions/reading/distributed.ts';
 import { mustHold } from '../../../../types/type/answers.ts';
 import type { Condition, Conjunction } from '../../../../types/type/conditions/conditions.ts';
 import type { TypeRules } from '../../../../types/type/type-rules.ts';
 
 /** Whether no type with values meets `condition` (the banner). */
 export function isUninhabited(condition: Condition, rules: TypeRules): boolean {
-  return distributedOf(condition).every((conjunction) => asksForNone(conjunction, rules));
+  return condition.alternatives.every(
+    (alternative) =>
+      leavesMemberOut(alternative, rules) ||
+      distributedConjunction(alternative).every((conjunction) => asksForNone(conjunction, rules)),
+  );
 }
 
 function asksForNone(conjunction: Conjunction, rules: TypeRules): boolean {

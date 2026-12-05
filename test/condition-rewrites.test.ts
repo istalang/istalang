@@ -217,6 +217,14 @@ describe('ista fmt rewriting a condition', () => {
     expect(formatted(withDeclarations(written))).toBe(withDeclarations(written));
   });
 
+  it.each([
+    '(Int | String or Named) and exactly Int | String or (Named)',
+    'exactly Int | String and (Int or String)',
+  ])('keeps the subjects meeting %j, an `or` beside exactly a union', (written) => {
+    const text = programText(written);
+    expect(refusalsOf(formatted(text) ?? '')).toEqual(refusalsOf(text));
+  });
+
   it(
     'keeps the subjects meeting it',
     () => {
