@@ -140,6 +140,26 @@ describe('exactly a union, beside other relations', () => {
     expect(passing('extends Point', 'extends Yy')).toEqual([]);
   });
 
+  it.each([
+    ['extends Point or None', 'extends Point or None', []],
+    ['extends Point or extends Yy', 'extends Point or extends Yy', []],
+    ['extends Point or extends Yy', 'extends Yy or { x: Int }', []],
+    ['Named or None', 'None or Named', []],
+    ['Named or Int', 'Named or Int or String', []],
+    ['extends Point or None', 'extends Yy or Int?', []],
+    ['extends Point or extends Yy', 'extends Yy', [unmetCondition.code]],
+    ['extends Point or None', 'extends Point', [unmetCondition.code]],
+    ['Named or Int', 'Named', [checkerDiagnostics.notConforming.code]],
+  ])('a type parameter meeting `%s` is passed on to `%s`, or refused', (given, asked, codes) => {
+    expect(
+      codesOf(
+        nestedDeclarations,
+        `fn g<S: ${asked}>(s: S) -> Int: 0`,
+        `fn f<T: ${given}>(t: T) -> Int: g(t)`,
+      ),
+    ).toEqual(codes);
+  });
+
   it('implies an `or` each alternative beside it implies an alternative of', () => {
     const given = 'fn f<T: { v: exactly Int | Label and (Int or Named) }>(t: T) -> Int: g(t)';
     expect(codesOf('fn g<S: { v: Int or Named }>(s: S) -> Int: 0', given)).toEqual([]);
