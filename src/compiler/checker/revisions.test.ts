@@ -12,6 +12,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import namesLib from '../../../test/corpus/names/lib.ista';
 import namesMain from '../../../test/corpus/names/main.ista';
+import traitObjectShapes from '../../../test/corpus/trait-objects/shapes.ista';
 import { slowTestTimeout } from '../../../test/timeouts.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
@@ -258,6 +259,20 @@ describe('a checker made after an earlier one', () => {
     },
   ])('answers $name as a checker made afresh', ({ main, before, after, beside }) => {
     const { incremental, fresh } = afterLibEdit(main, before, after, beside);
+    expect(incremental).toEqual(fresh);
+  });
+
+  it('keeps no earlier tree’s node where a field read through an `any` type was declared', () => {
+    const files = { 'main.test.ista': traitObjectShapes };
+    const first = checkedRevision(stdProgramOf(files), ownModules);
+    const { incremental, fresh } = answeredBothWays(first, {
+      files,
+      edited: 'main.test.ista',
+      edits: [
+        { kind: 'type', at: 0, typed: 0 },
+        { kind: 'type', at: 2_068_820_640, typed: 1 },
+      ],
+    });
     expect(incremental).toEqual(fresh);
   });
 

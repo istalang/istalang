@@ -49,7 +49,6 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { TypeEntity } from '../../../binder/entities/types.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
-import type { DeclaringField } from '../../../syntax/declarations/fields.ts';
 import type {
   DeclaredStruct,
   ExternStructDeclaration,
@@ -165,14 +164,12 @@ export interface FieldMember {
   readonly name: string;
   readonly type: Type;
   /** Where the field is declared, and its type there, before any substitution. */
-  readonly declared?: {
+  readonly declared?: FieldSource & {
     /**
      * Structural projections keep their source for navigation and relinquish nominal field
      * semantics.
      */
     readonly kind: 'nominal' | 'structural';
-    readonly node: DeclaringField;
-    readonly module: ModuleId;
     readonly type: Type;
   };
 }
