@@ -6,8 +6,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { mainGives } from '../../../../../../stdlib/prelude/prelude.test-kit.ts';
-import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
+import { mainGives } from '../../../../../stdlib/prelude/prelude.test-kit.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { codesOf } from './conditions.test-kit.ts';
 
 const { insideOptional, letNeverReassigned, notShared, readOnlyPart, unknownField } =

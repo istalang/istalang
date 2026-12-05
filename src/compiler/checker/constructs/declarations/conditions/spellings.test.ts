@@ -6,8 +6,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { reportedAt } from '../../../../check.test-kit.ts';
-import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
+import { reportedAt } from '../../../check.test-kit.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { codesOf } from './conditions.test-kit.ts';
 
 const {

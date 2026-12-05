@@ -6,9 +6,9 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { binderDiagnostics } from '../../../../../binder/diagnostics.ts';
-import { reported } from '../../../../check.test-kit.ts';
-import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
+import { binderDiagnostics } from '../../../../binder/diagnostics.ts';
+import { reported } from '../../../check.test-kit.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { codesOf } from './conditions.test-kit.ts';
 
 const {

@@ -3,7 +3,7 @@
  * case reads every name it uses here and two files never declare one name two ways.
  */
 
-import { reported, reportedCodes } from '../../../../check.test-kit.ts';
+import { reported, reportedCodes } from '../../../check.test-kit.ts';
 
 const declarations = [
   'trait Named { fn name(self: Self) -> String }',

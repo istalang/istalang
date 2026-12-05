@@ -17,26 +17,23 @@
  *   they entail what the body would imply.
  */
 
-import type { ModuleId } from '../../../../../program/module-ids.ts';
-import type { TypeBinder } from '../../../../../syntax/declarations/binders.ts';
-import {
-  isGenericDeclaration,
-  typeParametersOf,
-} from '../../../../../syntax/declarations/binders.ts';
-import type { SyntaxNode, SyntaxTree } from '../../../../../syntax/tree/index.ts';
-import { nodesUnder, parentOf } from '../../../../../syntax/tree/traversal.ts';
-import type { NamedType, TypeNode } from '../../../../../syntax/types/index.ts';
-import type { CheckerContext } from '../../../../contexts/context.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
+import { isGenericDeclaration, typeParametersOf } from '../../../../syntax/declarations/binders.ts';
+import type { SyntaxNode, SyntaxTree } from '../../../../syntax/tree/index.ts';
+import { nodesUnder, parentOf } from '../../../../syntax/tree/traversal.ts';
+import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
 import {
   conditionOf,
   substituteCondition,
   unconstrained,
-} from '../../../../types/conditions/condition/index.ts';
-import { substitutionFor } from '../../../../types/parts/substitution.ts';
-import { declaredCondition } from '../../../../types/traits/conditions/known.ts';
-import type { Condition, ConditionStage } from '../../../../types/type/conditions/conditions.ts';
-import { parameterType } from '../../../../types/type/index.ts';
-import { namedPathOf, namesBare } from '../../../../types/written/names/named-paths.ts';
+} from '../../../types/conditions/condition/index.ts';
+import { substitutionFor } from '../../../types/parts/substitution.ts';
+import { declaredCondition } from '../../../types/traits/conditions/known.ts';
+import type { Condition, ConditionStage } from '../../../types/type/conditions/conditions.ts';
+import { parameterType } from '../../../types/type/index.ts';
+import { namedPathOf, namesBare } from '../../../types/written/names/named-paths.ts';
 
 /** What `parameter`, an `infer` variable, carries from where it stands; else nothing. */
 export function impliedCondition(

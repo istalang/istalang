@@ -16,7 +16,7 @@
  *   instantiation), or the opaque other keys. Several keys name the union of their fields' types;
  *   a key not known yet names an opaque field, meeting what every field it may name meets.
  * - A mapped struct type's keys are its parameter's union less the names its braces give fields
- *   (constructs/declarations/type-parameters/conditions/resolve.ts), so its value is checked once
+ *   (constructs/declarations/conditions/resolve.ts), so its value is checked once
  *   for those keys, never for a field written beside it. Once they are String literals, it is the
  *   anonymous struct of its named fields and one field per key.
  * - A field loop's body is checked once per key a literal names and once for the keys not known

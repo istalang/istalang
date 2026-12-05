@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { codesOf } from './conditions.test-kit.ts';
 
 const { alternativeOfOneType, boundToOneType, openEntryGiven, unmetCondition, typeMismatch } =

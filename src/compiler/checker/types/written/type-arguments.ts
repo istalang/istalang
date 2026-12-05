@@ -141,7 +141,7 @@ export function constrainArguments(checker: CheckerContext, module: ModuleId, li
 /**
  * Notes every argument of a constrained parameter in a complete list for its constraints: in a
  * type `match` case's pattern too, which must be a well-formed type, its `infer` variables meeting
- * what their places imply (constructs/declarations/type-parameters/conditions/implied.ts).
+ * what their places imply (constructs/declarations/conditions/implied.ts).
  */
 export function noteConstraints(
   checker: CheckerContext,

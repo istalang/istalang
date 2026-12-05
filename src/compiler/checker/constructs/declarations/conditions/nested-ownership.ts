@@ -4,14 +4,14 @@
  * condition or a shape's entry, each of which owns its own.
  */
 
-import type { SyntaxNode, SyntaxTree } from '../../../../../syntax/tree/index.ts';
-import { fieldChildrenOf } from '../../../../../syntax/tree/traversal.ts';
-import { type ConditionNode, fieldsKindOf } from '../../../../../syntax/types/conditions.ts';
-import type { TypeNode } from '../../../../../syntax/types/index.ts';
-import { isWrittenType } from '../../../../../syntax/types/readings.ts';
-import type { NestedCondition } from '../../../../types/type/index.ts';
-import { nestedConditionAt } from '../../../../types/written/names/nested-conditions.ts';
-import type { WrittenIn } from '../../../../types/written/names/written-in.ts';
+import type { SyntaxNode, SyntaxTree } from '../../../../syntax/tree/index.ts';
+import { fieldChildrenOf } from '../../../../syntax/tree/traversal.ts';
+import { type ConditionNode, fieldsKindOf } from '../../../../syntax/types/conditions.ts';
+import type { TypeNode } from '../../../../syntax/types/index.ts';
+import { isWrittenType } from '../../../../syntax/types/readings.ts';
+import type { NestedCondition } from '../../../types/type/index.ts';
+import { nestedConditionAt } from '../../../types/written/names/nested-conditions.ts';
+import type { WrittenIn } from '../../../types/written/names/written-in.ts';
 
 /** The nested conditions `node` holds that its own condition owns (the banner), in written order. */
 export function nestedConditionsIn(

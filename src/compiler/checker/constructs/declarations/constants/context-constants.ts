@@ -9,18 +9,18 @@
  * - A read is an ista call, judged where it is read as any call is (expressions/access/names.ts).
  */
 
-import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { ContextConstantDeclaration } from '../../../syntax/declarations/index.ts';
-import type { Expression } from '../../../syntax/expressions/index.ts';
-import type { ContextConstantQueries } from '../../check.ts';
-import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import type { CheckedBody } from '../../surface/body/checked-body.ts';
-import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
-import type { Type } from '../../types/type/index.ts';
-import { errorType } from '../../types/type/primitives.ts';
+import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import type { ContextConstantDeclaration } from '../../../../syntax/declarations/index.ts';
+import type { Expression } from '../../../../syntax/expressions/index.ts';
+import type { ContextConstantQueries } from '../../../check.ts';
+import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import type { CheckedBody } from '../../../surface/body/checked-body.ts';
+import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
+import type { Type } from '../../../types/type/index.ts';
+import { errorType } from '../../../types/type/primitives.ts';
 
 /** How ProgramChecker checks `value`, a value of its own in `module`, against `declared`, `within` what. */
 type ValueBody = (
