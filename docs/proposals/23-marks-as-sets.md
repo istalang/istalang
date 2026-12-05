@@ -1,7 +1,7 @@
 ---
 description: proposal 23 of docs/proposals, marks as sets of kinds — a code mark is the set of kinds its code may handle (simple is `Never`, `live`/`ista` unit types `Live`/`Ista`), so the mark order is ordinary union inclusion; `Fn`'s `Kind` and `Send` become covariant `within` parameters, the fourth "ordered" variance, the private orders, the string-sniffed mark parameters and "settles least" go; sendability as the set of what a closure's captures confine it by; one rule that a mark holds one kind at most — read before specifying or implementing marks, sendability, `Fn`'s type parameters, `DataKind`, or mark-generic code
 owner: tech-lead
-status: active
+status: approved
 applies_to: istalang
 last_verified: 2026-12-06
 last_updated: 2026-12-06
@@ -47,7 +47,7 @@ struct Live                                   # the kinds: prelude unit types
 struct Ista
 type Persistence = Live | Ista
 
-extern struct Fn<Args, Result, Kind: Persistence = Never, Send: Captures = Captures>
+extern struct Fn<takes Args, gives Result, gives Kind: Persistence = Never, gives Send: Captures = Captures>
 
 struct Box<M: Persistence> { f: Fn<(), Int, M> }       # covariant in M: no special rule
 wantsIstaBox(plainBox)                                 # ok: Box<Never> is a Box<Ista>
@@ -80,9 +80,10 @@ just strings.
 
 ### 2. `Fn`'s `Kind` and `Send` are covariant; three variances
 
-`Fn<Args, Result, Kind: Persistence = Never, Send: Captures = Captures>`: `Kind` and `Send` are
-ordinary covariant parameters, the order being inclusion (Rule 1, Rule 5). The fourth variance,
-"ordered", goes from §8.1, and with it struct derivation's "its mark and sendability keep it as their
+`extern struct Fn<takes Args, gives Result, gives Kind: Persistence = Never, gives Send: Captures =
+Captures>`: `Kind` and `Send` are ordinary covariant parameters, the order being inclusion (Rule 1,
+Rule 5). `Fn`'s variances are written in its declaration like any extern struct's, so §8.1's "`Fn`'s
+are written by the language" goes. The fourth variance, "ordered", goes from §8.1, and with it struct derivation's "its mark and sendability keep it as their
 orders do": a struct holding `Fn<(), Int, M>` derives covariance in `M` as for any given type, so
 `Box<Never>` is a `Box<Ista>`, and so are `Tried`/`Caught` in std `try` (B241 resolves: the try
 call's mark joins the work's and the handler's).
@@ -97,10 +98,19 @@ a `within` parameter's own bound, skips a bound holding both kinds, so `pick(liv
 the error naming the live and the ista function, not a silent `Box<Persistence>` (report §2). This
 replaces the order's undefined join (5607, 5615 keep their codes and wording).
 
+A mark parameter therefore stands for at most one kind: Rule 3 holds every instantiation to that, so
+a generic body may treat `Fn<…, M>` as one kind. A `Kind` built from two different marks, `M | Live`
+or `M | N`, holds both for some instantiation, and is an error where it is written:
+
+```ista
+M fn f<M: Persistence>(g: Fn<(), Int, M>) -> Fn<(), Int, M | Live>   # error: M may be Ista
+```
+
 ### 4. Mark parameters are `within Persistence`
 
-- **A mark parameter** is a type parameter whose conditions imply `within Persistence` (P22's
-  implication), named on a head (`M fn f<M: Persistence>`) or in a `Kind` slot. Nothing reads the
+- **A head's mark parameter** (`M fn f<M: Persistence>`) is a type parameter whose conditions imply
+  `within Persistence` (P22's implication); a head naming any other is 5692. A `Kind` slot needs no
+  rule of its own: its condition already takes anything within `Persistence`. Nothing reads the
   strings of a union (§9.2's "whatever spells it" goes), so `Level` above is just a union.
 - **`K async fn` keeps `K in Persistence`:** a future has exactly one kind (§9.1). `in` and
   `within` now show the distinction the spec draws in words: a mark is at most one kind, a future's
@@ -133,7 +143,8 @@ written default decides, so mark parameters that can lack a lower bound write `=
 `calls`, `holder`). Some sync instantiations now take their consumer's kind where they took simple
 (`const g: live fn() -> String = mk()` gives `mk` `Live`); lowering runs every sync entry the same
 way, so no program behaves differently at run time (report §5). Sendability already settles to its
-consumer's.
+consumer's; a sendability parameter that can lack a lower bound writes `= Never` likewise, where
+today it falls back to sendable.
 
 ### 7. A `Never` lower bound bounds no member parameter
 
@@ -160,6 +171,7 @@ today `DataKind<"live">` means exactly live. The two forms used today, `DataKind
 | sync mark with no lower bound | simple | its written default (`Never`) |
 | sync mark whose result an expected `live fn` bounds | simple | `Live` (type only; same run) |
 | `DataKind<Live>` met by a simple type | no | yes |
+| `Array<Never>` given to `f<S in Status>(xs: Array<S>)` | 5131 (`S = Never`) | `S` takes nothing from it (Rule 7): settled by other bounds, its default, else 5100 |
 | `Future<T, "ista">`, `"simple"`, `in Mark`, `"plain"` spelled in code | accepted | errors naming the new spelling |
 
 ## What changes in power
@@ -199,9 +211,7 @@ Report §3 lists every sentence with file and line. In short:
 - Migration (report §6): `in Mark` 35 `.ista` / 49 `.ts`; `"simple"` as a mark 6 / ~98; `"ista"`,
   `"live"` 205 / 210; `in Sendability` and sendability literals ~30; `DataKind<…>` ~53; spec ~60
   lines. Mechanical; `ista fmt` needn't learn the old spellings (no users to migrate).
-- Suggested phases: (1) the atoms and spellings with the order still in place (no behaviour change);
-  (2) the order out: covariant `Kind`/`Send`, three variances, Rules 3, 4, 6, 7, 8; (3) sendability
-  as sets (Rule 5). Phase 2's acceptance includes B241's programs and the report's probes.
+- Phases: `docs/work/marks-as-sets/plan.md`.
 
 ## Left for later
 
@@ -209,19 +219,18 @@ Report §3 lists every sentence with file and line. In short:
   own question.
 - `Sendable`/`Inert` as one covariant trait `Captured<S: Captures>` needs trait aliases.
 
-## Open decisions (the human's)
+## Decisions (approved 2026-12-06)
 
-1. **Kinds as unit types `Live`/`Ista`** (Rule 1, recommended), or keep `"live"`/`"ista"` literals
-   and change widening in general ("widening never takes a part outside its parameter's condition";
-   would also fix B243, but changes non-mark results and keeps the pun).
-2. **Simple spelled `Never`** (recommended: `DataKind<Never>` reads "holds no kind"), or an alias
-   `type Simple = Never` (a second name for one type).
-3. **Delete `Mark`, keep `Persistence`** (recommended), or rename the kinds' union (`Kinds`), or keep
-   `Mark` as an alias (rejected: `M in Mark` would silently change meaning).
-4. **One-kind rule explicit** (Rule 3, recommended), or derived (both-kinds code is merely
-   uncallable; errors land at calls, far from the cause; lowering must assert).
-5. **Settling by written `= Never` defaults** (Rule 6, recommended), or a general rule that a
-   `within Persistence` parameter with no lower bound settles on `Never`.
-6. **Sendability atoms `Confined`/`Disposing` normalised at construction** (Rule 5, recommended), or
-   reject a `Send` naming `Disposing` alone.
-7. **`DataKind<Live>` admitting simple types** (Rule 8, recommended).
+1. **Kinds are unit types `Live`/`Ista`** (Rule 1). Rejected: keeping `"live"`/`"ista"` and changing
+   widening in general (changes non-mark results, keeps the pun; B243 stays filed on its own).
+2. **Simple is spelled `Never`.** Rejected: an alias `type Simple = Never`, a second name for one type.
+3. **`Mark` is deleted, `Persistence` kept.** Rejected: renaming the union, or `Mark` as an alias
+   (`M in Mark` would silently change meaning).
+4. **The one-kind rule is explicit** (Rule 3). Rejected: derived (both-kinds code merely uncallable;
+   errors land far from the cause; lowering must assert).
+5. **Settling by written `= Never` defaults** (Rule 6). Rejected: a rule that a `within Persistence`
+   parameter with no lower bound settles on `Never`.
+6. **Sendability atoms `Confined`/`Disposing`, normalised at construction** (Rule 5). Rejected:
+   rejecting a `Send` naming `Disposing` alone.
+7. **`DataKind<Live>` admits simple types** (Rule 8).
+8. **`Fn`'s variances are written in its declaration** (Rule 2).
