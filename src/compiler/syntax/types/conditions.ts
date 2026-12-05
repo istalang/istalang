@@ -20,7 +20,7 @@
 
 import type { TypeBinder } from '../declarations/binders.ts';
 import type { Annotatable } from '../items.ts';
-import type { conditionRelations } from '../tokens/words/type-words.ts';
+import { conditionRelations } from '../tokens/words/type-words.ts';
 import type { SyntaxNode, SyntaxTree } from '../tree/index.ts';
 import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
 import { parentOf } from '../tree/traversal.ts';
@@ -222,6 +222,21 @@ export function inInferCondition(
 ): boolean {
   const site = conditionSiteOf(tree, node);
   return site?.kind === 'TypeBinder' && parentOf(tree, site)?.kind === 'InferType';
+}
+
+/**
+ * The relations the condition of `holder`, a binder or a part, may start with: `exactly` everywhere
+ * but a type parameter's or an associated type's own condition, where it would make the binder a
+ * second name (§8.5); an `infer` variable's tests identity.
+ */
+export function relationsAt(
+  tree: SyntaxTree,
+  holder: TypeBinder | ConditionPartNode,
+): readonly ConditionRelation[] {
+  const site = holder.kind === 'TypeBinder' ? holder : conditionSiteOf(tree, holder);
+  return site?.kind === 'TypeBinder' && parentOf(tree, site)?.kind !== 'InferType'
+    ? conditionRelations.filter((relation) => relation !== 'exactly')
+    : conditionRelations;
 }
 
 /**

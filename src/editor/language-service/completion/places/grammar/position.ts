@@ -18,6 +18,7 @@
  *   kind of name: a label, or a place a call's argument passes by reference.
  */
 
+import type { TypeBinder } from '../../../../../compiler/syntax/declarations/binders.ts';
 import { canTakeTrailing } from '../../../../../compiler/syntax/expressions/calls/readings.ts';
 import { moduleItemWords } from '../../../../../compiler/syntax/items.ts';
 import type { Loop } from '../../../../../compiler/syntax/statements/loops.ts';
@@ -34,10 +35,10 @@ import {
 } from '../../../../../compiler/syntax/tokens/words/grammar-words.ts';
 import { isKeyword } from '../../../../../compiler/syntax/tokens/words/keywords.ts';
 import { isModifierWord } from '../../../../../compiler/syntax/tokens/words/modifiers.ts';
-import { conditionRelations } from '../../../../../compiler/syntax/tokens/words/type-words.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../../../compiler/syntax/tree/index.ts';
 import type { Identifier, Invalid } from '../../../../../compiler/syntax/tree/node.ts';
 import { childrenOf, extentIn, nodesAt } from '../../../../../compiler/syntax/tree/traversal.ts';
+import { relationsAt } from '../../../../../compiler/syntax/types/conditions.ts';
 import { codeTokensOf, tokenBefore } from '../../../reading/tokens.ts';
 import { adjoins, adjoinsBefore, type Cursor, touchingBefore, writingStart } from '../../cursor.ts';
 import type { ParsedPlace } from '../../placeholder/index.ts';
@@ -114,8 +115,9 @@ function positionAfter(
   if (iteratesOver(parent, node) && !writesIn(parsed, parent)) {
     return words(['in']);
   }
-  if (followsBinderName(cursor)) {
-    return words(conditionRelations);
+  const binder = binderNamedBefore(cursor);
+  if (binder !== undefined) {
+    return words(relationsAt(cursor.tree, binder));
   }
   if (!endsOperand(cursor.before)) {
     return undefined;
@@ -150,19 +152,19 @@ function followsTrailingHead(cursor: Cursor): boolean {
 }
 
 /**
- * Whether the cursor follows a type parameter's name with no condition yet, where a condition's
+ * The type parameter whose name the cursor follows with no condition yet, where a condition's
  * relation word may follow it (`<T within Int?>`, proposal 22, Rule 7); `:` before a bare part
  * the user writes.
  */
-function followsBinderName({ tree, before }: Cursor): boolean {
-  return (
-    before !== undefined &&
-    nodesAt(tree, before.span.start).some(
-      (node) =>
-        node.kind === 'TypeBinder' &&
-        node.condition === undefined &&
-        extentIn(tree, node.name).end === before.span.end,
-    )
+function binderNamedBefore({ tree, before }: Cursor): TypeBinder | undefined {
+  if (before === undefined) {
+    return undefined;
+  }
+  return nodesAt(tree, before.span.start).find(
+    (node): node is TypeBinder =>
+      node.kind === 'TypeBinder' &&
+      node.condition === undefined &&
+      extentIn(tree, node.name).end === before.span.end,
   );
 }
 

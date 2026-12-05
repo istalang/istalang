@@ -20,7 +20,13 @@ import {
   typeWords,
 } from '../../../../compiler/syntax/tokens/words/type-words.ts';
 import type { SyntaxNode } from '../../../../compiler/syntax/tree/index.ts';
-import { atNestedPosition, bareReadingOf } from '../../../../compiler/syntax/types/conditions.ts';
+import {
+  atNestedPosition,
+  bareReadingOf,
+  type ConditionPartNode,
+  type ConditionRelation,
+  relationsAt,
+} from '../../../../compiler/syntax/types/conditions.ts';
 import { matchPlaceOf } from '../../../../compiler/syntax/types/type-matches.ts';
 import type { Candidate } from '../candidate.ts';
 import type { Cursor } from '../cursor.ts';
@@ -45,28 +51,43 @@ export function offerType(
       cursor,
       (entity) =>
         namesType(entity) &&
-        (nested || asked !== 'type' || !isDeclared(entity, 'TraitDeclaration')),
+        (nested || asked.kind !== 'type' || !isDeclared(entity, 'TraitDeclaration')),
     ),
-    ...wordCandidates(offeredTypeWords(parsed, nested || asked === 'condition')),
+    ...wordCandidates(offeredTypeWords(parsed, relationsStarting(parsed, nested, asked))),
   ];
 }
 
 /**
+ * The relations a condition may start with here: every one at a nested position of a condition,
+ * those its site allows at a bare part's (`relationsAt`), none where no condition starts.
+ */
+function relationsStarting(
+  { tree }: ParsedPlace['parsed'],
+  nested: boolean,
+  asked: Asked,
+): readonly ConditionRelation[] {
+  if (nested) {
+    return conditionRelations;
+  }
+  return asked.kind === 'condition' ? relationsAt(tree, asked.part) : [];
+}
+
+/**
  * The words a type starts with, as written here: `infer` only in a type `match` case's pattern,
- * where its variable is bound (`matchPlaceOf`), and a condition's keywords only where a condition
- * starts (`startsCondition`): at a nested position of a condition, or a bare part's site.
+ * where its variable is bound (`matchPlaceOf`), and of a condition's keywords only `relations`.
  */
 function offeredTypeWords(
   { chain, tree }: ParsedPlace['parsed'],
-  startsCondition: boolean,
+  relations: readonly ConditionRelation[],
 ): readonly TypeWord[] {
   const placeholder = chain.at(-1);
   const inPattern = placeholder !== undefined && matchPlaceOf(tree, placeholder) === 'pattern';
+  const startable = new Set<TypeWord>(relations);
   return typeWords.filter(
     (word) =>
       word !== 'struct' &&
       (word !== 'infer' || inPattern) &&
-      (!conditionWords.has(word) || startsCondition),
+      (!conditionWords.has(word) || startable.has(word)),
   );
 }
 
@@ -79,34 +100,39 @@ function isDeclared(entity: Entity, kind: SyntaxNode['kind']): boolean {
   return entity.kind === 'type' && entity.declaration.kind === kind;
 }
 
+/** What a written type's holder asks for (`askedAt`). */
+type Asked =
+  | { readonly kind: 'condition'; readonly part: ConditionPartNode }
+  | { readonly kind: 'operand' | 'type' };
+
 /**
  * What the written type's holder asks for, through the meets it is a part of: a whole condition,
  * a relation's word included, as a bare part a site reads as a condition (`T: ‸`); a trait, a shape
  * or a type after `any`, as an `extends` operand, or as a meet's part at a condition's site
  * (`T: Shape & ‸`), where no word may start one; else a type.
  */
-function askedAt({ chain, tree }: ParsedPlace['parsed']): 'condition' | 'operand' | 'type' {
+function askedAt({ chain, tree }: ParsedPlace['parsed']): Asked {
   const part = chain.at(-2);
   const { written, holder, inMeet } =
     part === undefined
       ? { written: part, holder: undefined, inMeet: false }
       : outsideMeets(chain, part);
   if (holder === undefined) {
-    return 'type';
+    return { kind: 'type' };
   }
   if (
     holder.kind === 'AnyType' ||
     (holder.kind === 'ConditionPart' && holder.relation === 'extends')
   ) {
-    return holder.kind === 'AnyType' || holder.operand === written ? 'operand' : 'type';
+    return { kind: holder.kind === 'AnyType' || holder.operand === written ? 'operand' : 'type' };
   }
   if (holder.kind !== 'ConditionPart' || holder.operand !== written) {
-    return 'type';
+    return { kind: 'type' };
   }
   if (holder.relation !== undefined || bareReadingOf(tree, holder) === 'type') {
-    return 'type';
+    return { kind: 'type' };
   }
-  return inMeet ? 'operand' : 'condition';
+  return inMeet ? { kind: 'operand' } : { kind: 'condition', part: holder };
 }
 
 /**
