@@ -60,8 +60,7 @@ import {
   unboundVariablesIn,
   waitsOn,
 } from './system-reading.ts';
-import type { BoundUse } from './variable-bounds.ts';
-import { hasBounds } from './variable-bounds.ts';
+import { type BoundUse, hasBounds } from './variable-bounds.ts';
 import { CallVariables, variableSiteOf } from './variables.ts';
 
 /** One equality contributing evidence to the current candidate's argument checks. */
@@ -425,16 +424,17 @@ export class Inference {
 
   /** The parameters whose bounds disagreed. */
   get conflicts(): ReadonlySet<OpenKey> {
-    return new Set(
-      [...this.#system.notes.conflicts].flatMap(
-        (variable) => this.#variables.parameterOf(variable) ?? [],
-      ),
-    );
+    return this.#variables.parametersOf(this.#system.notes.conflicts);
   }
 
   /** The member parameters given a value of several members of their union, by what was given. */
   get severalMembers(): ReadonlyMap<OpenKey, Type> {
     return this.#variables.byParameter(this.#system.notes.severalMembers);
+  }
+
+  /** The upper bound settling's rule 4 chose for each parameter it settled so (`solveJointly`). */
+  get chosenAbove() {
+    return this.#variables.byParameter(this.#system.chosenAbove);
   }
 
   /**
