@@ -252,7 +252,7 @@ describe('meaning by type: maps, arrays, unions, untyped blocks and constants (Â
 
   it('types an untyped indented value as an anonymous struct when its keys are names, a Map<String, V> when they are quoted, and an Array<T> when items', () => {
     expect(constantTypeText(lines('const target =', '  x: 1, y: "two"'))).toBe(
-      'struct { x: Int, y: String }',
+      '{ x: Int, y: String }',
     );
     expect(constantTypeText(lines('const target =', '  "x": 1, "y": 2'))).toBe('Map<String, Int>');
     expect(constantTypeText(lines('const target =', '  - 1', '  - 2'))).toBe('Array<Int>');

@@ -3,15 +3,15 @@
  * source writes (proposal 22): its alternatives joined by `or`, each conjunction's relations by
  * `and`, its traits and shape as one bare meet, a shape as braces with each entry's condition after
  * its field and a colon. A conjunction asking only `within U` is bare `U`, as a site reads a bare
- * type, unless `U` is braces, which a condition reads as a shape.
+ * type, its struct types written `struct { … }`, since a condition reads bare braces as a shape.
  *
  * A trait the caller hides (`hidden`) is left out: a bound the toolchain adds, such as the default
  * `DataKind<"simple">`, means what writing nothing means, so a message says only what was written.
  */
 
 import type { Condition, Conjunction, Shape } from '../type/conditions/conditions.ts';
-import type { TraitBound, Type } from '../type/index.ts';
-import { constraintText, typeText } from './type-text.ts';
+import type { TraitBound } from '../type/index.ts';
+import { constraintText, typeText, typeTextInCondition } from './type-text.ts';
 
 /** Which traits a message leaves out of the conditions it writes. */
 export type HiddenTraits = (bound: TraitBound) => boolean;
@@ -58,8 +58,8 @@ export function conjunctionText(conjunction: Conjunction, hidden: HiddenTraits):
 
 /**
  * A conjunction's relations, each after its word, and what it writes bare (traits, a shape), in
- * the order written. `within U` is bare `U` where it is all the conjunction asks and `U` reads as a
- * type where it stands, which a condition reads as a shape where it is braces.
+ * the order written. `within U` is bare `U` where it is all the conjunction asks, its struct types
+ * written `struct { … }`, since a condition reads bare braces as a shape.
  */
 function conjunctionParts(conjunction: Conjunction, hidden: HiddenTraits) {
   const { memberOf, within, exactly, traits, shape } = conjunction;
@@ -68,18 +68,11 @@ function conjunctionParts(conjunction: Conjunction, hidden: HiddenTraits) {
     ...(shape === undefined ? [] : [shapeText(shape, hidden)]),
   ];
   const withinAlone =
-    within !== undefined &&
-    memberOf === undefined &&
-    exactly === undefined &&
-    asked.length === 0 &&
-    !writtenAsBraces.has(within.kind);
+    within !== undefined && memberOf === undefined && exactly === undefined && asked.length === 0;
   const relations = [
     ...(memberOf === undefined ? [] : [`in ${typeText(memberOf)}`]),
     ...(within === undefined || withinAlone ? [] : [`within ${typeText(within)}`]),
     ...(exactly === undefined ? [] : [`exactly ${typeText(exactly)}`]),
   ];
-  return { relations, bare: withinAlone ? [typeText(within)] : asked };
+  return { relations, bare: withinAlone ? [typeTextInCondition(within)] : asked };
 }
-
-/** The types a message writes as braces. */
-const writtenAsBraces: ReadonlySet<Type['kind']> = new Set(['anonymous', 'mapped']);

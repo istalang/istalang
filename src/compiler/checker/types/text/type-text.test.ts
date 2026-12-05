@@ -69,8 +69,8 @@ describe('typeText', () => {
       const type = declaration && body?.typeOf(declaration.initializer);
       return type && typeText(type);
     };
-    expect(typeAt(a)).toBe('struct { count: Int }');
-    expect(typeAt(d)).toBe('struct { key: Int }');
+    expect(typeAt(a)).toBe('{ count: Int }');
+    expect(typeAt(d)).toBe('{ key: Int }');
   });
 
   describe('a type written through an alias (§4.6)', () => {

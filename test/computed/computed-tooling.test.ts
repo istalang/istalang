@@ -92,7 +92,7 @@ describe('the language service', () => {
     ]);
     expect(
       hover('fn f(s: Settings):', '  const struct{retries, ...re‸st} = s', '  _ = (retries, rest)'),
-    ).toEqual(['(variable) rest: struct { region: String }']);
+    ).toEqual(['(variable) rest: { region: String }']);
     expect(
       hover('fn f<S: { id: Int }>(s: S):', '  const struct{id, ...re‸st} = s', '  _ = (id, rest)'),
     ).toEqual(['(variable) rest: { [F in keyof(S) - "id"]: S[F] }']);
