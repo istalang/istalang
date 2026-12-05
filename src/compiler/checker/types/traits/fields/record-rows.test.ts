@@ -147,13 +147,15 @@ function shortfall(...lines: readonly string[]): string | undefined {
   )?.message;
 }
 
-describe('a struct constraint a row does not meet', () => {
+describe('a shape a row does not meet', () => {
   const needs = [
     'trait Show:',
     '  fn show(self: Self) -> String',
     'fn needOthers<T: { [_]: Int }>(t: T): ()',
     'fn needX<T: { x: Int }>(t: T): ()',
     'fn needY<T: { y: Int }>(t: T): ()',
+    'fn needXOrNone<T: { x: Int } | None>(t: T): ()',
+    'fn needTextXOrInt<T: { x: String } | Int>(t: T): ()',
   ];
 
   it.each([
@@ -191,6 +193,16 @@ describe('a struct constraint a row does not meet', () => {
       'a type with no struct bound',
       ['fn f<S>(s: S): needX(s)'],
       "S is no struct type, so S doesn't meet { x: Int } (§8.1).",
+    ],
+    [
+      'a union meeting no alternative',
+      ['struct Px { x: Int }', 'struct Py { x: Int }', 'fn f(p: Px | Py): needXOrNone(p)'],
+      "Against { x: Int }, Px | Py is no struct type; against None, Px | Py isn't within None, so Px | Py doesn't meet { x: Int } or None (§8.1).",
+    ],
+    [
+      'a struct whose field fails one alternative',
+      ['struct Px { x: Int }', 'fn f(p: Px): needTextXOrInt(p)'],
+      "Against { x: String }, field 'x: Int' isn't within String; against Int, Px isn't within Int, so Px doesn't meet { x: String } or Int (§8.1).",
     ],
   ])('says it of %s', (_, lines, message) => {
     expect(shortfall(...needs, ...lines)).toBe(message);

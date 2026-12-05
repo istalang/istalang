@@ -1,12 +1,17 @@
 /**
  * A shortfall (types/type/conditions/shortfalls.ts) as the clause a diagnostic finishes ("it needs
- * …"), its conditions written by `conditionText`. A field known only by its entry is read for its
+ * …"), its conditions written by `conditionText`; one meeting no alternative of an `or` says,
+ * against each, what the subject lacks for it. A field known only by its entry is read for its
  * type here, where a message needs it, never while judging.
  */
 
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import { conditionText, type HiddenTraits } from '../../../types/text/condition-text.ts';
+import {
+  conditionText,
+  conjunctionText,
+  type HiddenTraits,
+} from '../../../types/text/condition-text.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Condition } from '../../../types/type/conditions/conditions.ts';
 import type { JsonFormless, Shortfall } from '../../../types/type/conditions/shortfalls.ts';
@@ -36,10 +41,19 @@ const shortfallTexts: Handlers<ShortfallWording, Shortfall, [subject: Type], str
   notExactly: (_, { exactly }) => `isn't ${typeText(exactly)}`,
   notWithin: (_, { within }) => `isn't within ${typeText(within)}`,
   unmetTrait: (_, { bound }) => `doesn't meet ${traitNameOf(bound.trait)}`,
+  // Each alternative named beside what the subject lacks for it, the subject named in each clause.
   noAlternative: (wording, { each }, subject) =>
     each.length === 0
       ? 'a condition no type meets'
-      : each.map((lacking) => shortfallText(lacking, wording, subject)).join(', nor '),
+      : each
+          .map(({ alternative, lacks }) => {
+            const clause = shortfallText(lacks, wording, subject);
+            const stated = saidOfSubject.has(lacks.kind)
+              ? `${typeText(subject)} ${clause}`
+              : clause;
+            return `against ${conjunctionText(alternative, wording.hidden)}, ${stated}`;
+          })
+          .join('; '),
   noStruct: (_, _shortfall, subject) => `${typeText(subject)} is no struct type`,
   noField: (_, { field, inEveryPart }, subject) =>
     `${typeText(subject)} has no field '${field}'${inEveryPart ? ' every part names' : ''}`,

@@ -57,6 +57,7 @@ import {
   withSolvedTypes,
 } from './argument-fit.ts';
 import { explainedCaptures } from './captured-sends.ts';
+import { hintLiteralsSettledOnBound } from './literal-settled-on-bound.ts';
 import { closedThroughMembers, metThroughTraits } from './trait-calls.ts';
 
 /** A call to apply: where it stands, how reports name it, what it may call and is given. */
@@ -284,6 +285,7 @@ export function completeCall(
     settled.length,
   );
   fitArguments(context, settled, filled);
+  hintLiteralsSettledOnBound(context, request, application, filled);
   recordArgumentKeys(context, settled, { application, instantiation });
   return {
     application: { ...application, candidate: closed.candidate },

@@ -8,7 +8,11 @@ import { join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { PublishDiagnosticsNotification, ShutdownRequest } from 'vscode-languageserver/node';
+import {
+  DiagnosticSeverity,
+  PublishDiagnosticsNotification,
+  ShutdownRequest,
+} from 'vscode-languageserver/node';
 import { brokenText } from '../../../test/broken.ts';
 import { corpusFiles } from '../../../test/corpus/programs.ts';
 import { slowTestTimeout } from '../../../test/timeouts.ts';
@@ -79,6 +83,30 @@ describe('the diagnostics an open document gets', () => {
     const afterRename = client.nextDiagnostics(main);
     await client.change(lib, 'fn renamed() -> Int: 1\n');
     expect((await afterRename).length).toBeGreaterThan(0);
+  });
+
+  it('give a hint on correct code the hint severity, never a warning (proposal 22, Rule 4)', async () => {
+    const text = [
+      'type Status = "draft" | "sent"',
+      'struct Box<T> { value: T }',
+      'fn tag<T: Status>(s: T) -> Box<T>: Box { value: s }',
+      'fn main():',
+      '  const boxed = tag("draft")',
+      '  _ = boxed',
+      '',
+    ].join('\n');
+    const root = tempProject({ 'main.ista': text });
+    const uri = fileUriOf(join(root, 'main.ista'));
+    const client = await connectedClient(root);
+    const published = client.nextDiagnostics(uri);
+    await client.open(uri, text);
+    expect(await published).toEqual([
+      expect.objectContaining({
+        code: 5881,
+        severity: DiagnosticSeverity.Hint,
+        range: { start: { line: 4, character: 20 }, end: { line: 4, character: 27 } },
+      }),
+    ]);
   });
 
   it('stop once the client shuts the server down, even for a change just made', async () => {

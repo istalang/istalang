@@ -43,7 +43,7 @@ import type {
   ConditionVariable,
   Conjunction,
 } from '../../types/type/conditions/conditions.ts';
-import type { Shortfall } from '../../types/type/conditions/shortfalls.ts';
+import type { AlternativeLack, Shortfall } from '../../types/type/conditions/shortfalls.ts';
 import type { OpenKey, TraitBound, Type } from '../../types/type/index.ts';
 import { bindJoined, relatesConstraint, relatesWithin } from './inclusion.ts';
 import type { Asking } from './matching.ts';
@@ -168,27 +168,28 @@ function conditionJudged(
   condition: Condition,
   standing: Standing,
 ): Held | Exclude<Judged, YesAnswer> {
-  const each: (Shortfall | undefined)[] = [];
+  const known: AlternativeLack[] = [];
   let open: NotYet | undefined;
   for (const alternative of condition.alternatives) {
     const judged = alternativeJudged(matching, alternative, subject, standing);
     if (judged.kind === 'yes') {
       return { ...judged, alternative };
     }
-    each.push(judged.shortfall);
+    if (judged.shortfall !== undefined) {
+      known.push({ alternative, lacks: judged.shortfall });
+    }
     if (judged.kind === 'notYet') {
       open ??= judged;
     }
   }
-  const known = each.filter((lack) => lack !== undefined);
   const [only] = known;
   const shortfall: Shortfall =
-    known.length === 1 && only !== undefined ? only : { kind: 'noAlternative', each: known };
+    known.length === 1 && only !== undefined ? only.lacks : { kind: 'noAlternative', each: known };
   if (open === undefined) {
     return { ...noAnswer, shortfall };
   }
   // A variable bound to nothing leaves what the subject lacks unknown.
-  return known.length === each.length ? { ...open, shortfall } : open;
+  return known.length === condition.alternatives.length ? { ...open, shortfall } : open;
 }
 
 /**

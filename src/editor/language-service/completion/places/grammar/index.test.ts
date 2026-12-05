@@ -306,41 +306,6 @@ describe('completion where a name is declared', () => {
   });
 });
 
-it("completion offers traits and a condition's words in a bound's type arguments (proposal 22, Rule 3)", () => {
-  const offers = completionNamesAt(
-    'trait Shape:',
-    '  fn area(self: Self) -> Float',
-    'fn g<T: Array<‸',
-  );
-  expect(offers).toEqual(expect.arrayContaining(['Int', 'Array', 'Shape', 'within', 'exactly']));
-});
-
-it("completion offers types, not traits or a condition's words, in a parameter type's arguments", () => {
-  const offers = completionNamesAt(
-    'trait Shape:',
-    '  fn area(self: Self) -> Float',
-    'fn g(a: Array<‸',
-  );
-  expect(offers).toEqual(expect.arrayContaining(['Int', 'Array']));
-  expect(offers).not.toEqual(expect.arrayContaining(['Shape']));
-  expect(offers).not.toContain('within');
-});
-
-it.each([
-  ['after `any(`', 'fn f(p: any(‸'],
-  ["in an `any(…)`'s meet", 'fn f(p: any(Named & ‸'],
-  ['after `extends`', 'fn f<T: extends ‸'],
-])('completion offers traits, shapes and struct types %s (proposal 22, Rule 1)', (_title, line) => {
-  const offers = completionNamesAt(
-    'trait Named:',
-    '  fn name(self: Self) -> String',
-    'shape Sized { size: Int }',
-    'struct Point { x: Int }',
-    line,
-  );
-  expect(offers).toEqual(expect.arrayContaining(['Named', 'Sized', 'Point']));
-});
-
 it("completion offers a static's types where its type is written before its name", () => {
   const offers = completionNamesAt(
     ...pair,

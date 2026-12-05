@@ -11,8 +11,8 @@
  * - a declaration some name denotes together with another of that name, as an import names every
  *   overload of a function: renaming one alone would part them;
  * - a function, field or associated type named like a member of a trait, a field named like an
- *   entry of a struct constraint, or like a function the language calls by name (`main`, the JSON
- *   codecs): a type meets a trait or a struct constraint through such names (§8.1, §8.2), so
+ *   entry of a shape, or like a function the language calls by name (`main`, the JSON
+ *   codecs): a type meets a trait or a shape through such names (§8.1, §8.2), so
  *   renaming one could change which it meets; and a parameter named
  *   `self`, which makes its function a method (§6.2). A new name of that kind is refused for the
  *   same reason;
@@ -204,7 +204,7 @@ function declaredConvention(declared: DeclaredAt['declared']): Convention {
 }
 
 function meaningRefusal(name: string): string {
-  return `The language reads \`${name}\` by name: a type may meet a trait or a struct constraint through it (§8.1, §8.2), a function be a method by it (§6.2), or the language call it; renaming could change what the program does.`;
+  return `The language reads \`${name}\` by name: a type may meet a trait or a shape through it (§8.1, §8.2), a function be a method by it (§6.2), or the language call it; renaming could change what the program does.`;
 }
 
 /** A name looked up independently of written uses, through a trait, a constraint or an operator. */
@@ -230,7 +230,7 @@ function meansMore(program: Program, declared: DeclaredAt['declared'], name: str
 const calledByName = new WeakMap<Program, ReadonlySet<string>>();
 
 /**
- * What any trait of `program` requires, the fields any struct constraint names (§8.1: a struct
+ * What any trait of `program` requires, the fields any shape names (§8.1: a struct
  * meets one by its fields' names, in a type `match` case too), and the functions the language
  * calls by name.
  */

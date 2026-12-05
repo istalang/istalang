@@ -34,6 +34,7 @@ import {
 } from '../../../../../compiler/syntax/tokens/words/grammar-words.ts';
 import { isKeyword } from '../../../../../compiler/syntax/tokens/words/keywords.ts';
 import { isModifierWord } from '../../../../../compiler/syntax/tokens/words/modifiers.ts';
+import { conditionRelations } from '../../../../../compiler/syntax/tokens/words/type-words.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../../../compiler/syntax/tree/index.ts';
 import type { Identifier, Invalid } from '../../../../../compiler/syntax/tree/node.ts';
 import { childrenOf, extentIn, nodesAt } from '../../../../../compiler/syntax/tree/traversal.ts';
@@ -113,6 +114,9 @@ function positionAfter(
   if (iteratesOver(parent, node) && !writesIn(parsed, parent)) {
     return words(['in']);
   }
+  if (followsBinderName(cursor)) {
+    return words(conditionRelations);
+  }
   if (!endsOperand(cursor.before)) {
     return undefined;
   }
@@ -142,6 +146,23 @@ function followsTrailingHead(cursor: Cursor): boolean {
         (node.kind === 'Call' &&
           node.trailing !== undefined &&
           extentIn(tree, node.trailing).start === start)),
+  );
+}
+
+/**
+ * Whether the cursor follows a type parameter's name with no condition yet, where a condition's
+ * relation word may follow it (`<T within Int?>`, proposal 22, Rule 7); `:` before a bare part
+ * the user writes.
+ */
+function followsBinderName({ tree, before }: Cursor): boolean {
+  return (
+    before !== undefined &&
+    nodesAt(tree, before.span.start).some(
+      (node) =>
+        node.kind === 'TypeBinder' &&
+        node.condition === undefined &&
+        extentIn(tree, node.name).end === before.span.end,
+    )
   );
 }
 

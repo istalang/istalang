@@ -6,16 +6,16 @@
  * with why, so every command words it alike.
  */
 
-import { isError } from '../foundation/diagnostics/diagnostic.ts';
+import { isError, isProblem } from '../foundation/diagnostics/diagnostic.ts';
 import { type Diagnosed, renderDiagnostics } from '../foundation/diagnostics/render.ts';
 import type { Unloadable } from '../project/project.ts';
-/** Writes every diagnostic of `results`, each module's by its id, through `write`; how many of them are errors. */
+/** Writes every problem of `results`, each module's by its id, through `write`; how many of them are errors. */
 export function reportDiagnostics(
   results: ReadonlyMap<string, Diagnosed>,
   write: (text: string) => void,
 ): number {
-  const reports = renderDiagnostics(results);
-  const all = [...results.values()].flatMap((result) => result.diagnostics);
+  const reports = renderDiagnostics(results, isProblem);
+  const all = [...results.values()].flatMap((result) => result.diagnostics).filter(isProblem);
   const errors = all.filter(isError).length;
   if (reports.length > 0) {
     write(`${reports.join('\n\n')}\n\n${summary(errors, all.length - errors)}\n`);

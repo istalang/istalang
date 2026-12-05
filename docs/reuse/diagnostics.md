@@ -15,10 +15,10 @@ tags: [reuse, diagnostics, errors, testing]
 - declare a phase's diagnostic catalog with typed message factories and code checks → `defineDiagnostics` (`src/foundation/diagnostics/catalog.ts`)
 - read what a diagnostic's message was made from, typed, in a tool acting on it (a rewrite, a quick fix), never parsing its wording → `<factory>.argumentsOf(diagnostic)` (`src/foundation/diagnostics/catalog.ts`)
 - look up a phase's 1000-code block → `codeBlocks`, `codeBlockSize`, `DiagnosticPhase` (`src/foundation/diagnostics/code-blocks.ts`)
-- test whether a `Diagnostic` is an error (stops compilation) vs a warning → `isError`, `Diagnostic`, `Severity` (`src/foundation/diagnostics/diagnostic.ts`)
+- test whether a `Diagnostic` is an error (stops compilation) vs a warning or a hint (advice on correct code, which editors show and the CLI leaves out) → `isError`, `isProblem`, `Diagnostic`, `Severity` (`src/foundation/diagnostics/diagnostic.ts`)
 - list diagnostics in their one order: position, then code and message → `compareDiagnostics` (`src/foundation/diagnostics/diagnostic.ts`)
 - format diagnostics with a `path:line:column` header, source line and caret, each related location as a note, every module's in order → `renderDiagnostics` (`src/foundation/diagnostics/render.ts`)
-- write all module diagnostics with an error and warning summary count → `reportDiagnostics` (`src/cli/report.ts`)
+- write all module diagnostics, hints left out, with an error and warning summary count → `reportDiagnostics` (`src/cli/report.ts`)
 - report command-line paths that name no file → `reportUnreadable` (`src/cli/report.ts`)
 - one module's diagnostics from every phase, sorted (an editor's document) → `diagnoseModule` (`src/compiler/compile.ts`); every module's → `diagnose`
 - the packages' catalog (6000–6999: a manifest's or lockfile's values, and a graph's link errors) → `packageDiagnostics` (`src/packages/schema/diagnostics.ts`)

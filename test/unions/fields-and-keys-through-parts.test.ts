@@ -134,7 +134,7 @@ describe('what completion offers through the parts (bug 2)', () => {
       'fn show(self: Int) -> String: "i"',
     ];
     const code = hoverCodeAt(...shows, 'fn f<T: Shows>(x: T & Int) -> Int: x‸');
-    expect(code).toEqual(['(variable) x: T & Int extends Shows']);
+    expect(code).toEqual(['(variable) x: T & Int: Shows']);
   });
 
   it('offers no field of a union, which reads none (§4.2)', () => {

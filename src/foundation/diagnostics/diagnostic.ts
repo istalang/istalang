@@ -24,7 +24,11 @@
 import { compareOrdered } from '../language/values/order.ts';
 import type { Span } from '../text/span.ts';
 
-export type Severity = 'error' | 'warning';
+/**
+ * A hint is advice on correct code (proposal 22, §7): an editor shows it, and the CLI, whose
+ * reports are the problems a source has, leaves it out.
+ */
+export type Severity = 'error' | 'warning' | 'hint';
 
 export interface Diagnostic<Where = Span, Module extends string = never> {
   readonly code: number;
@@ -63,4 +67,9 @@ export function compareDiagnostics(
 /** Whether `diagnostic` is an error: what fails a check and stops a program from compiling. */
 export function isError(diagnostic: Diagnostic<unknown, string>): boolean {
   return diagnostic.severity === 'error';
+}
+
+/** Whether `diagnostic` is a problem, a report's to list: a hint is advice an editor shows. */
+export function isProblem(diagnostic: Diagnostic<unknown, string>): boolean {
+  return diagnostic.severity !== 'hint';
 }

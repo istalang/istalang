@@ -12,12 +12,16 @@ import { z } from 'zod';
 import { headForms } from '../src/compiler/syntax/tokens/words/head-forms.ts';
 import { isKeyword, keywords } from '../src/compiler/syntax/tokens/words/keywords.ts';
 import { modifierGroups } from '../src/compiler/syntax/tokens/words/modifiers.ts';
+import { conditionRelations } from '../src/compiler/syntax/tokens/words/type-words.ts';
 import { primitiveNames } from '../src/foundation/language/primitives.ts';
 import { compareOrdered } from '../src/foundation/language/values/order.ts';
 
 const grammarShape = z.object({
   repository: z.object({
     regex: z.object({ match: z.string() }),
+    contextual: z.object({
+      patterns: z.array(z.object({ match: z.string(), comment: z.string().optional() })),
+    }),
     modifier: z.object({ match: z.string() }),
     declaration: z.object({ patterns: z.array(z.object({ match: z.string() })) }),
     keyword: z.object({ patterns: z.array(z.object({ match: z.string() })) }),
@@ -119,4 +123,16 @@ it.each([
 ])('scopes the slash literal in %s', (source, literal) => {
   const pattern = new RegExp(grammar.repository.regex.match, 'u');
   expect(pattern.exec(source)?.[1]).toBe(literal);
+});
+
+it("highlights a condition's contextual relation words before what they relate, and the same words elsewhere as names", () => {
+  const relation = grammar.repository.contextual.patterns.find(({ comment }) =>
+    comment?.startsWith("A condition's relation words"),
+  );
+  const pattern = new RegExp(relation?.match ?? '$^', 'gu');
+  const highlighted = (text: string) => [...text.matchAll(pattern)].map(([, word]) => word);
+  for (const word of conditionRelations.filter(isContextual)) {
+    expect(highlighted(`fn f<T ${word} Point, U ${word} { x: Int }>()`)).toEqual([word, word]);
+    expect(highlighted(`${word} = ${word}.call(${word})`)).toEqual([]);
+  }
 });

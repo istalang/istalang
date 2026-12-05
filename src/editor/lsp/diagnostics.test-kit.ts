@@ -23,7 +23,7 @@ export function checked(program: Program, file: string, root: string) {
   const { source, diagnostics } = diagnoseModule(program, moduleIdIn(file, root));
   return diagnostics.map(({ span, severity, code, message, related }) => ({
     range: rangeIn(source, span),
-    severity: severity === 'error' ? 1 : 2,
+    severity: ({ error: 1, warning: 2, hint: 4 } as const)[severity],
     code,
     source: 'ista',
     message,

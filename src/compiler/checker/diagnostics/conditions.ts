@@ -3,7 +3,8 @@
  * 22): an operand of the wrong kind for its relation, a condition no inhabited type meets, `in` and
  * `exactly` beside `or`, a shape where a type stands, entries braces of the other kind can't hold,
  * a value given to a field an entry leaves open, a type parameter only one type meets, a condition
- * where no condition's position is, `within` and `in` mistaken for each other (Rule 6), and a type
+ * where no condition's position is, `within` and `in` mistaken for each other (Rule 6), the hint where a literal settles a parameter
+ * on its union bound (Rule 4), and a type
  * `match`'s cases as a whole (Rule 7). A part of the checker's one catalog (index.ts).
  */
 
@@ -84,6 +85,12 @@ export const conditionTemplates = {
     code: 5871,
     message: (name: string) =>
       `'${name}' is inferred on one side of 'or' only: every alternative infers the same names, so the case reads them whichever matched (§4.6).`,
+  },
+  literalSettledOnBound: {
+    code: 5881,
+    severity: 'hint',
+    message: (name: string, union: string, literal: string) =>
+      `'${name}' settles on ${union}, its bound, since ${literal}'s base is not within it: '${name} in ${union}' would keep ${literal}, one member (§8.1).`,
   },
   withinAsValue: {
     code: 5890,

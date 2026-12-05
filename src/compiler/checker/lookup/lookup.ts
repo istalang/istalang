@@ -21,9 +21,10 @@ import { valuedMember } from '../resolution/choosing/members/member-clashes.ts';
 import { membersNamed, methodsNamed } from '../resolution/choosing/members/member-meaning.ts';
 import type { Denotation, JoinedBody, LookupQueries } from '../surface/denotation.ts';
 import { heldTypes } from '../types/properties/value-walk.ts';
-import { knownTraitsOf } from '../types/traits/conditions/known.ts';
+import { boundText } from '../types/text/condition-text.ts';
+import { knownOf } from '../types/traits/conditions/known.ts';
 import { isSimpleKindBound } from '../types/traits/derived/data-kind.ts';
-import type { TraitBound, Type } from '../types/type/index.ts';
+import type { Type } from '../types/type/index.ts';
 import { readsThroughConstraints } from '../types/type/value-guarantees.ts';
 import { denotationsOf } from './denotations/index.ts';
 import { itemHolding } from './holders.ts';
@@ -92,13 +93,14 @@ export class Lookup implements LookupQueries {
     return [...met, ...unmet].map((candidate) => candidate.declaration);
   }
 
-  shownConstraintsOf(type: Type): readonly TraitBound[] {
-    if (!readsThroughConstraints(type)) {
-      return [];
+  shownBoundOf(type: Type, text: string): string | undefined {
+    // A mapped type's braces already say what it is known by as a struct.
+    if (!readsThroughConstraints(type) || type.kind === 'mapped') {
+      return undefined;
     }
     // Simple is never written (proposal 8, Rule 2), so neither is it shown.
-    return knownTraitsOf(this.#checker, type).filter(
-      (each) => !isSimpleKindBound(this.#checker, each),
+    return boundText(text, knownOf(this.#checker, type), (bound) =>
+      isSimpleKindBound(this.#checker, bound),
     );
   }
 

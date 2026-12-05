@@ -331,7 +331,7 @@ const nestedIn: Handlers<undefined, Shortfall, [], readonly Shortfall[]> = {
   notOneMember: none,
   notExactly: none,
   notWithin: none,
-  noAlternative: (_, { each }) => each,
+  noAlternative: (_, { each }) => each.map(({ lacks }) => lacks),
   unmetTrait: none,
   noStruct: none,
   noField: none,

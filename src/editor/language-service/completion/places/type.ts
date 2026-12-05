@@ -43,30 +43,34 @@ export function offerType(
   // The chain ends at the placeholder's name, inside the type written there.
   const written = parsed.chain.at(-2);
   const nested = written !== undefined && atNestedPosition(parsed.tree, written);
-  const traits = nested || askedAt(parsed) === 'condition';
+  const asked = askedAt(parsed);
   return [
     ...namesWhere(
       cursor,
-      (entity) => namesType(entity) && (traits || !isDeclared(entity, 'TraitDeclaration')),
+      (entity) =>
+        namesType(entity) &&
+        (nested || asked !== 'type' || !isDeclared(entity, 'TraitDeclaration')),
     ),
-    ...wordCandidates(offeredTypeWords(parsed, nested)),
+    ...wordCandidates(offeredTypeWords(parsed, nested || asked === 'condition')),
   ];
 }
 
 /**
  * The words a type starts with, as written here: `infer` only in a type `match` case's pattern,
- * where its variable is bound (`matchPlaceOf`), and a condition's keywords only at a nested position
- * of a condition, the one place each may stand.
+ * where its variable is bound (`matchPlaceOf`), and a condition's keywords only where a condition
+ * starts (`startsCondition`): at a nested position of a condition, or a bare part's site.
  */
 function offeredTypeWords(
   { chain, tree }: ParsedPlace['parsed'],
-  nested: boolean,
+  startsCondition: boolean,
 ): readonly TypeWord[] {
   const placeholder = chain.at(-1);
   const inPattern = placeholder !== undefined && matchPlaceOf(tree, placeholder) === 'pattern';
   return typeWords.filter(
     (word) =>
-      word !== 'struct' && (word !== 'infer' || inPattern) && (!conditionWords.has(word) || nested),
+      word !== 'struct' &&
+      (word !== 'infer' || inPattern) &&
+      (!conditionWords.has(word) || startsCondition),
   );
 }
 
@@ -80,31 +84,46 @@ function isDeclared(entity: Entity, kind: SyntaxNode['kind']): boolean {
 }
 
 /**
- * What the written type's holder asks for, through the meets it is a part of: a condition (a trait,
- * a shape or a type) after `any`, as an `extends` operand, or as a bare part a site reads as a
- * condition; else a type.
+ * What the written type's holder asks for, through the meets it is a part of: a whole condition,
+ * a relation's word included, as a bare part a site reads as a condition (`T: ‸`); a trait, a shape
+ * or a type after `any`, as an `extends` operand, or as a meet's part at a condition's site
+ * (`T: Shape & ‸`), where no word may start one; else a type.
  */
-function askedAt({ chain, tree }: ParsedPlace['parsed']): 'condition' | 'type' {
-  let written = chain.at(-2);
-  let holder = written === undefined ? undefined : holderIn(chain, written);
-  // A meet's part stands where the meet does: `T: Shape & ‸` asks what `T: ‸` asks.
-  while (written !== undefined && holder?.kind === 'MeetType') {
-    written = holder;
-    holder = holderIn(chain, holder);
-  }
-  if (written === undefined || holder === undefined) {
+function askedAt({ chain, tree }: ParsedPlace['parsed']): 'condition' | 'operand' | 'type' {
+  const part = chain.at(-2);
+  const { written, holder, inMeet } =
+    part === undefined
+      ? { written: part, holder: undefined, inMeet: false }
+      : outsideMeets(chain, part);
+  if (holder === undefined) {
     return 'type';
   }
-  if (holder.kind === 'AnyType') {
-    return 'condition';
+  if (holder.kind === 'AnyType' || (holder.kind === 'ConditionPart' && isBoundPart(holder))) {
+    return holder.kind === 'AnyType' || holder.operand === written ? 'operand' : 'type';
   }
   if (holder.kind !== 'ConditionPart' || holder.operand !== written) {
     return 'type';
   }
-  return isBoundPart(holder) ||
-    (holder.relation === undefined && bareSiteOf(tree, holder) === 'condition')
-    ? 'condition'
-    : 'type';
+  if (holder.relation !== undefined || bareSiteOf(tree, holder) !== 'condition') {
+    return 'type';
+  }
+  return inMeet ? 'operand' : 'condition';
+}
+
+/**
+ * `written` and its holder, climbed out of the meets it is a part of, since a meet's part stands
+ * where the meet does: `T: Shape & ‸` asks what `T: ‸` asks.
+ */
+function outsideMeets(chain: ParsedPlace['parsed']['chain'], part: SyntaxNode) {
+  let written = part;
+  let holder = holderIn(chain, written);
+  let inMeet = false;
+  while (holder?.kind === 'MeetType') {
+    written = holder;
+    holder = holderIn(chain, holder);
+    inMeet = true;
+  }
+  return { written, holder, inMeet };
 }
 
 /** The words starting a keyword condition, which stands where a type does (proposal 22, Rule 7). */
