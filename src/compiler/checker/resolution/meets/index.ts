@@ -71,7 +71,7 @@ import {
 } from './matching.ts';
 import { heldApart } from './members.ts';
 import { relatesExactly } from './relations.ts';
-import { shapeJudged } from './shapes.ts';
+import { conditionBinds, shapeJudged } from './shapes.ts';
 
 /**
  * Whether a subject meets a condition: when it does, the alternative it meets, the witnesses of
@@ -120,7 +120,7 @@ function memberwiseJudged(
  * A subject known only per instantiation meeting a condition as what it is known to meet implies it
  * (Rule 3, "Implication"), where that is an `or`: it meets no alternative alone, as what it becomes
  * may meet any of its own, so `T: None or extends Point` meets `None or extends Point`. One
- * alternative is judged relation by relation (`conjunctionJudged`), and a question finding
+ * alternative is judged relation by relation (`conjunctionJudged`), and a condition finding
  * variables binds from the subject itself. Held, it has the witnesses of the traits every
  * alternative asks; undefined where it isn't held so.
  */
@@ -131,7 +131,7 @@ function byKnown(
   standing: Standing,
 ): Held | undefined {
   const { checker } = matching.asking;
-  if (matching.variables.size > 0 || !isOpaque(unaliased(subject))) {
+  if (conditionBinds(matching, condition) || !isOpaque(unaliased(subject))) {
     return undefined;
   }
   const known = knownOf(checker, subject);
