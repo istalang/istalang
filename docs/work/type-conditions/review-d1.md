@@ -190,3 +190,37 @@ VERDICT: approve
 
   `S: A, T: S and B` (meets through bounds, never built by `conditionOf`) reports nothing and returns promptly.
 - **Earlier debt (flag missing from the key): moot.** Written conditions are stored without the flag.
+
+# Re-review 3 — 0dd07af14..da9bc4705 (derived conditions past the limit)
+
+This is still a second witness: validate each point yourself and decide.
+
+```
+REVIEW: phase d1 (debt), re-review 3
+VERDICT: approve (nits only)
+```
+
+The finding is addressed. Past the limit, `conditionOf` meets the part that would cross it by `guaranteedBy`, a
+weaker single conjunction, and keeps building, so a derived condition is known less precisely instead of reading
+as the error type. Only written sites read the flag (`reading.ts`, `any-types.ts`), and they still report the
+condition and read it as a mistake.
+
+I checked whether the weakening could ever loosen a requirement. Substitution and instantiation
+(`conditionTypesMapped` → `conditionChanged`) rebuild one conjunction at a time and never multiply. Kind bounds and
+narrowing go through `conditionChanged` too. Every requirement a caller must meet is a written condition, which is
+reported and never weakened. So "less precise, never wrong" holds as far as I can see.
+
+## Nits (no need to file)
+
+1. **Two measures of one limit.** `and` counts before normalizing (the product of the alternatives built so far),
+   while `or` counts after (`isTooLarge`: `alternatives.length`, deduplicated and absorbed). `or` of 300 copies of
+   `extends {a: Int}` is accepted, but an `and` whose 289-alternative product normalizes to 1 is reported. §8.5
+   says "once its groups are distributed". Pick one measure; pre-normalization matches the spec text and the
+   reason for the limit.
+2. **`eitherOf` no longer bounds its own work.** A written `or` of 2000 alternatives runs `normalCondition`'s
+   pairwise pass (652 ms here) before `isTooLarge` reports it. The cost is quadratic in source size, not
+   exponential, so it is acceptable; an early count check would keep it at a few ms.
+3. **`guaranteedBy(part as Condition)` relies on an unstated invariant.** It is only reached when `written.length >
+   1`, which means `part` is a `Condition`. Narrow on `'alternatives' in part` rather than casting.
+4. **`any-types.ts` reports 5842 at the first shape's span**, while the crossing is made by the whole meet. The
+   operand's span would point at the cause.
