@@ -73,6 +73,19 @@ describe('hover', () => {
     ]);
   });
 
+  it("shows a loop's label, at the loop and at an exit naming it, with the comments above the loop (§11.1)", () => {
+    const lines = [
+      'fn f(xs: Array<Int>):',
+      '  # Each row, until one is empty.',
+      '  rows: for x in xs:',
+    ];
+    const atLoop = hover(...lines.slice(0, 2), '  ro‸ws: for x in xs:', '    break rows');
+    const atExit = hover(...lines, '    break ro‸ws');
+    expect(atLoop?.code).toEqual(['(label) rows']);
+    expect(atExit?.code).toEqual(['(label) rows']);
+    expect(atExit?.doc).toBe('Each row, until one is empty.');
+  });
+
   it("shows a function's signature and its docstring", () => {
     const shown = hover(
       'fn twice(n: Int, by: Int = 2) -> Int:',
