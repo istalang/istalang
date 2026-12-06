@@ -19,10 +19,10 @@
  *   is encoded by the codec its instantiation finds, so the call giving the type arguments reaches
  *   it, as that call instantiates it: only a call whose type arguments name the function's own
  *   type parameters makes it anew per instantiation, so only such a call reads its callee's code.
+ *   A callee leaves its caller the instances its own such calls leave it, at any depth.
  */
 
 import { wellKnown } from '../../../foundation/language/well-known/index.ts';
-import { memo } from '../../../foundation/structures/memo/index.ts';
 import { typeParametersOf } from '../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
@@ -72,26 +72,14 @@ export function reachedCalls(
   declaration: FunctionDeclaration,
 ): readonly ReachedCall[] {
   const own = new Set<OpenKey>(typeParametersOf(declaration.typeParameters));
-  const written = [checker.bodyOf(declaration), checker.defaultsOf(declaration)]
-    .flatMap((body) => body?.madeCalls() ?? [])
-    .flatMap((recorded) => [
-      ...callsMadeWith(recorded.call).map((each) => ({ site: recorded.site, call: each })),
-      ...waitCallsOf(checker, recorded).map((each) => ({ site: recorded.site, call: each })),
-    ]);
+  const written = writtenCallsOf(checker, declaration);
   const left = new Map<FunctionDeclaration, readonly Type[]>();
-  const leftBy = (call: ResolvedCall): readonly Type[] => {
-    const renewed = call.kind === 'function' && call.typeArguments.some((type) => names(type, own));
-    if (!renewed) {
-      return [];
-    }
-    const substitution = substitutionFor(call.function.typeParameters, call.typeArguments);
-    return memo(left, call.function, () => instancesLeftBy(checker, call.function)).map((type) =>
-      substitute(type, substitution, checker.typeRules),
-    );
-  };
   const made = [
     ...written.flatMap(({ site, call }) =>
-      [...instantiatingTypesOf(call), ...leftBy(call)].map((type) => ({ site, type })),
+      [...instantiatingTypesOf(call), ...leftBy(checker, call, own, left)].map((type) => ({
+        site,
+        type,
+      })),
     ),
     ...typesMadeBy(checker, declaration),
   ];
@@ -136,23 +124,69 @@ function typesMadeBy(checker: ReachSeams, declaration: FunctionDeclaration): rea
   ];
 }
 
+/** The calls `declaration`'s body and defaults make, through the witnesses they pass and waits. */
+function writtenCallsOf(
+  checker: ReachSeams,
+  declaration: FunctionDeclaration,
+): readonly ReachedCall[] {
+  return [checker.bodyOf(declaration), checker.defaultsOf(declaration)]
+    .flatMap((body) => body?.madeCalls() ?? [])
+    .flatMap((recorded) =>
+      [...callsMadeWith(recorded.call), ...waitCallsOf(checker, recorded)].map((call) => ({
+        site: recorded.site,
+        call,
+      })),
+    );
+}
+
 /**
- * The instances `callee` makes whose outcome no codec writes for its own type parameters: lowering
- * finds an instance's codec where an instantiation makes its outcome known (§17.4), so the code
- * giving the type arguments reaches it.
+ * The instances `call`'s callee leaves its caller to find the outcome codec of (`instancesLeftBy`),
+ * as the call instantiates them: only a call whose type arguments name the caller's `own` type
+ * parameters makes them anew per instantiation. `left` keeps each callee's, one at a time: a
+ * callee reached again while its own are found leaves none more, its calls being among the others'.
  */
-function instancesLeftBy(checker: ReachSeams, callee: FunctionDeclaration): readonly Type[] {
+function leftBy(
+  checker: ReachSeams,
+  call: ResolvedCall,
+  own: ReadonlySet<OpenKey>,
+  left: Map<FunctionDeclaration, readonly Type[]>,
+): readonly Type[] {
+  if (call.kind !== 'function' || !call.typeArguments.some((type) => names(type, own))) {
+    return [];
+  }
+  const callee = call.function;
+  if (!left.has(callee)) {
+    left.set(callee, []);
+    left.set(callee, instancesLeftBy(checker, callee, left));
+  }
+  const substitution = substitutionFor(callee.typeParameters, call.typeArguments);
+  return (left.get(callee) ?? []).map((type) => substitute(type, substitution, checker.typeRules));
+}
+
+/**
+ * The instances `callee` makes, or leaves its callees' instances unencoded for (`leftBy`), whose
+ * outcome no codec writes for its own type parameters: lowering finds an instance's codec where an
+ * instantiation makes its outcome known (§17.4), so the code giving the type arguments reaches it.
+ */
+function instancesLeftBy(
+  checker: ReachSeams,
+  callee: FunctionDeclaration,
+  left: Map<FunctionDeclaration, readonly Type[]>,
+): readonly Type[] {
   const parameters = new Set<OpenKey>(typeParametersOf(callee.typeParameters));
-  return typesMadeBy(checker, callee)
-    .flatMap(({ type }) => heldTypes(checker, type))
-    .filter((part) => {
-      const outcome = outcomeOf(checker, part);
-      return (
-        outcome !== undefined &&
-        names(outcome, parameters) &&
-        checker.json.codecOf(outcome, 'write') === undefined
-      );
-    });
+  return [
+    ...typesMadeBy(checker, callee).flatMap(({ type }) => heldTypes(checker, type)),
+    ...writtenCallsOf(checker, callee).flatMap(({ call }) =>
+      leftBy(checker, call, parameters, left).flatMap((type) => heldTypes(checker, type)),
+    ),
+  ].filter((part) => {
+    const outcome = outcomeOf(checker, part);
+    return (
+      outcome !== undefined &&
+      names(outcome, parameters) &&
+      checker.json.codecOf(outcome, 'write') === undefined
+    );
+  });
 }
 
 /**
