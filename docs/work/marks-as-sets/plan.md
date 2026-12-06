@@ -86,7 +86,7 @@ Acceptance:
 - `sendable fn` is `Fn<…, Never, Never>`, `inert fn` `Send = Confined`; a sendable function fits
   where an inert and a plain one are expected, never the reverse (5001).
 - A closure capturing a function value of `S` beside an inert capture has `Send = S | Confined`,
-  and stays sendable exactly when `S` is `Never`.
+  sendable for no `S` and inert exactly when `S` is within `Confined`.
 - A `Send` holding `Disposing` alone is a legal type, neither sendable nor inert, which only
   sendable functions fit (Decisions 1).
 - `in Sendability` and the sendability literals are compile errors; none spelled anywhere.
