@@ -22,6 +22,23 @@ describe('separation', () => {
     expect(kinds).toEqual(['separation', 'separation']);
   });
 
+  it('reports one separation of an input whose parts the callee read too', () => {
+    const source = [
+      ...lease,
+      'shared struct Node { lease: Lease, next: Node? = none }',
+      'fn install(target: Node, make: fn() -> Node?):',
+      '  const old = target->next',
+      '  const made = make()',
+      '  target->next = made',
+      'ista fn subject():',
+      '  const target = new Node{lease: new Lease{n: 0}}',
+      '  const child = new Node{lease: new Lease{n: 1}}',
+      '  for _ in 0..2:',
+      '    install(target, fn(): child)',
+    ].join('\n');
+    expect(findingsIn(source)).toEqual(['12:separation']);
+  });
+
   it('requires none of a callee relying on nothing an unknown call may change', () => {
     const source = [
       "import Inbox from '/std/inbox'",
