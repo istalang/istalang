@@ -16,10 +16,10 @@ const lease = ['shared struct Lease { n: Int }', 'fn dispose(self: Lease): ()'];
 const shelf = [...lease, ...shelfOfLinks];
 
 describe('separation', () => {
-  it('reports the separations a relayed callee relies on, apart from its writes', () => {
+  it('reports the separations a relayed callee relies on once, apart from its writes', () => {
     const source = [...lease, ...(relayedRead.extra ?? [])].join('\n');
     const kinds = findingsIn(source).map((finding) => finding.split(':')[1]);
-    expect(kinds).toEqual(['separation', 'separation']);
+    expect(kinds).toEqual(['separation']);
   });
 
   it('reports one separation of an input whose parts the callee read too', () => {
@@ -155,7 +155,25 @@ describe('separation', () => {
       `  ${call}`,
     ].join('\n');
     const line = source.split('\n').length;
-    expect(findingsIn(source)).toContain(`${line}:separation`);
+    expect(findingsIn(source)).toEqual([`${line}:separation`]);
+  });
+
+  it('reports a call both writing what it is given and relying on their separation once', () => {
+    const source = [
+      ...shelf,
+      'ista fn itemOf(shelf: Shelf) -> Link: shelf->item ?? new Link{}',
+      'ista fn handOver(f: ista fn() -> Int, g: ista fn() -> Link, h: Link):',
+      '  _ = f()',
+      '  h->next = g()',
+      'ista fn relayHandOver(f: ista fn() -> Int, g: ista fn() -> Link, h: Link): handOver(f, g, h)',
+      'ista fn subject():',
+      '  const h = new Link{lease: new Lease{n: 5}}',
+      '  const shelf = new Shelf{}',
+      '  handOver(ista fn(): putOn(shelf, h), ista fn(): itemOf(shelf), h)',
+      '  relayHandOver(ista fn(): putOn(shelf, h), ista fn(): itemOf(shelf), h)',
+    ];
+    const line = source.length;
+    expect(findingsIn(source.join('\n'))).toEqual([`${line - 1}:call`, `${line}:call`]);
   });
 
   /** A recursive callee running two callbacks it relies on sharing nothing. */

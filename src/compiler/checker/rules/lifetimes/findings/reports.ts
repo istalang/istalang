@@ -2,6 +2,11 @@
  * How a lifetime finding is reported (design.md §7): where the cycle closes, naming what holds it;
  * a call's or a witness's, with the function whose write would close it as a related location,
  * since the summaries the finding came from hold no positions.
+ *
+ * - **One report per site, kind and holder type**, and one separation per site: a callee's
+ *   separations are required together (unseen/separation.ts), so the pairs a call breaks are
+ *   evidence of one finding, as a call's write is evidence of the cycle a separation it breaks
+ *   could close, which the write's report covers.
  */
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
@@ -11,8 +16,29 @@ import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
+import type { Type } from '../../../types/type/index.ts';
 import { type Input, rootInput } from '../input.ts';
 import type { Violation } from './finding.ts';
+
+/** Which of one declaration's `violations` are reported, `keyOf` telling holder types apart. */
+export function reportedViolations(
+  violations: readonly Violation[],
+  keyOf: (type: Type) => string,
+): readonly Violation[] {
+  const bySite = Map.groupBy(violations, ({ site }) => site);
+  return [...bySite.values()].flatMap((atSite) => {
+    const writes = atSite.some(({ kind }) => kind === 'call');
+    const reported = new Map<string, Violation>();
+    for (const violation of atSite) {
+      if (violation.kind !== 'separation') {
+        reported.set(`${violation.kind}:${keyOf(violation.holderType)}`, violation);
+      } else if (!(writes || reported.has('separation'))) {
+        reported.set('separation', violation);
+      }
+    }
+    return [...reported.values()];
+  });
+}
 
 /** The diagnostic reporting `violation`. */
 export function diagnosticOf(
