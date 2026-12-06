@@ -12,16 +12,17 @@
  * a requirement call leads to the requirement, and where a call chooses a witness, conformance
  * leads from the requirement to it, its type parameters taking the requirement's own. A requirement
  * called on a type only an instantiation decides (a struct condition's field, an associated type, a
- * union) has no witness list: a function carries those its code reaches, through its callees too,
- * and a call making the type known leads to the witness, closed as lowering closes it.
+ * union) has no witness list: a function carries those its code reaches, through its callees too
+ * (`calleeClosure`, rules/reach.ts), and a call making the type known leads to the witness, closed
+ * as lowering closes it.
  *
  * Checking stays lazy. A module's diagnostics follow edges only from its own generic functions,
  * so only the bodies those edges reach are checked. Every cycle through one of the module's calls
  * is among them, since a cycle comes back to where it starts.
  *
- * Three entries keep it incremental (docs/work/done/m6-m7/incremental-checking.md §1): a function's
- * edges apart from where their calls stand, which an edit of its body leaves equal unless it
- * changes what it calls with what; the module's expanding edges, the graph's verdict; and each
+ * Four entries keep it incremental (docs/work/done/m6-m7/incremental-checking.md §1): the
+ * requirement calls a function leaves its instantiation; a function's edges apart from where their
+ * calls stand, which an edit of its body leaves equal unless it changes what it calls with what; the module's expanding edges, the graph's verdict; and each
  * function's reports, which alone read where its calls stand.
  */
 
@@ -34,7 +35,7 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { reachedCalls } from '../../../rules/reach.ts';
+import { calleeClosure } from '../../../rules/reach.ts';
 import {
   type RequirementCall,
   type ResolvedCall,
@@ -72,7 +73,7 @@ export class Expansion {
   /** Each function's edges, apart from their call sites, so an edit moving a call cuts off. */
   readonly #edges: EntryTable<CheckerNote, FunctionDeclaration, readonly Edge[]>;
   /** The requirement calls each function's code reaches, through its callees too, left open. */
-  readonly #requirements: EntryTable<CheckerNote, FunctionDeclaration, readonly RequirementCall[]>;
+  readonly #requirements: (declaration: FunctionDeclaration) => readonly RequirementCall[];
   /** The expanding edges on cycles through a module's generic functions: the graph's verdict. */
   readonly #endless: EntryTable<CheckerNote, ModuleId, readonly Edge[]>;
   /** Each generic function's reports, at the calls making its expanding edges. */
@@ -80,14 +81,7 @@ export class Expansion {
 
   constructor(checker: CheckerContext) {
     this.#checker = checker;
-    this.#requirements = checker.entries.table({
-      name: 'expansion requirement calls',
-      compute: (declaration: FunctionDeclaration) =>
-        openRequirementCalls(checker, declaration, (callee) => this.#requirements.get(callee)),
-      // A function reached again while its requirement calls are found adds none: the cycle's own
-      // calls are among the others'.
-      cyclic: { standIn: () => [] },
-    });
+    this.#requirements = openRequirementCalls(checker);
     this.#edges = checker.entries.table({
       name: 'expansion edges',
       compute: (caller) => this.#sitedEdges(caller).map(({ site: _site, ...edge }) => edge),
@@ -168,17 +162,19 @@ export class Expansion {
    * each witness no witness list chooses that the call runs (`#witnessesRun`).
    */
   #sitedEdges(caller: FunctionDeclaration): readonly SitedEdge[] {
-    return reachedCalls(this.#checker, caller).flatMap(({ site, call }) =>
-      [
-        ...usedBy(caller, call.function, call.typeArguments),
-        ...metEdges(this.#checker, call),
-        ...this.#witnessesRun(call).flatMap((witness) =>
-          witness.kind === 'function'
-            ? usedBy(caller, witness.function, witness.typeArguments)
-            : [],
-        ),
-      ].map((edge) => ({ ...edge, site })),
-    );
+    return this.#checker
+      .reachedCalls(caller)
+      .flatMap(({ site, call }) =>
+        [
+          ...usedBy(caller, call.function, call.typeArguments),
+          ...metEdges(this.#checker, call),
+          ...this.#witnessesRun(call).flatMap((witness) =>
+            witness.kind === 'function'
+              ? usedBy(caller, witness.function, witness.typeArguments)
+              : [],
+          ),
+        ].map((edge) => ({ ...edge, site })),
+      );
   }
 
   /**
@@ -195,7 +191,7 @@ export class Expansion {
       return [];
     }
     const within = closingIn(instanceOf(call));
-    return this.#requirements.get(call.function).flatMap((each) => this.#runBy(each, within));
+    return this.#requirements(call.function).flatMap((each) => this.#runBy(each, within));
   }
 
   /** What `requirement` runs closed inside `within`: its witness, or each member's of a union. */
@@ -243,27 +239,28 @@ function metEdges(checker: CheckerContext, call: ResolvedCall): readonly Edge[] 
 }
 
 /**
- * The requirement calls `declaration`'s code reaches whose witness only its instantiation decides:
- * its own, and those its generic callees reach, closed inside the instance each call makes, that
- * stay open there.
+ * The requirement calls `checker`'s functions' code reaches whose witness only an instantiation
+ * decides: each one's own, and those its generic callees reach, closed inside the instance each
+ * call makes, that stay open there.
  */
-function openRequirementCalls(
-  checker: CheckerContext,
-  declaration: FunctionDeclaration,
-  requirementsOf: (callee: FunctionDeclaration) => readonly RequirementCall[],
-): readonly RequirementCall[] {
-  return reachedCalls(checker, declaration).flatMap(({ call }): readonly RequirementCall[] => {
-    if (call.kind === 'requirement') {
-      return awaitsWitness(call) ? [call] : [];
-    }
-    if (!isGeneric(call.function)) {
-      return [];
-    }
-    const within = closingIn(instanceOf(call));
-    return requirementsOf(call.function).flatMap((requirement) => {
-      const closed = closedInside(requirement, within, checker);
-      return closed.kind === 'requirement' && awaitsWitness(closed) ? [closed] : [];
-    });
+function openRequirementCalls(checker: CheckerContext) {
+  return calleeClosure<RequirementCall>(checker.entries, {
+    name: 'expansion requirement calls',
+    own: (declaration) =>
+      checker
+        .reachedCalls(declaration)
+        .flatMap(({ call }) => (call.kind === 'requirement' && awaitsWitness(call) ? [call] : [])),
+    reached: (declaration, closed) =>
+      checker.reachedCalls(declaration).flatMap(({ call }): readonly RequirementCall[] => {
+        if (call.kind !== 'function' || !isGeneric(call.function)) {
+          return [];
+        }
+        const within = closingIn(instanceOf(call));
+        return closed(call.function).flatMap((requirement) => {
+          const done = closedInside(requirement, within, checker);
+          return done.kind === 'requirement' && awaitsWitness(done) ? [done] : [];
+        });
+      }),
   });
 }
 

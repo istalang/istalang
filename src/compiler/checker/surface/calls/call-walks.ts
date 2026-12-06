@@ -29,6 +29,12 @@ export type MadeCall =
     }
   | { readonly kind: 'value'; readonly site: FunctionNaming; readonly call: ResolvedCall };
 
+/** A call a function's code reaches, at any depth (rules/reach.ts), and the node making it. */
+export interface ReachedCall {
+  readonly site: NodeOf<string>;
+  readonly call: ResolvedCall;
+}
+
 /**
  * `call` and every call its witnesses make, at any depth: what code making `call` makes, since a
  * generic callee calls its constraints' witnesses for its caller (proposal 8, Rule 3).

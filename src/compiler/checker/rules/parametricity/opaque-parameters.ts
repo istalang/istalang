@@ -28,7 +28,6 @@ import { instantiatingTypesOf } from '../../surface/calls/call-walks.ts';
 import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import type { Type } from '../../types/type/index.ts';
-import { reachedCalls } from '../reach.ts';
 import { flowOpaque, type Judge } from './flow-uses.ts';
 import { isConstrained, names, opaquelyNamed } from './opaque-types.ts';
 
@@ -47,6 +46,7 @@ type Reader = FlowChecker &
     | 'conditionOf'
     | 'moduleOf'
     | 'parametersOf'
+    | 'reachedCalls'
     | 'resultOf'
     | 'sharedValueOf'
     | 'typeKeys'
@@ -137,7 +137,7 @@ class Uses {
       return false;
     }
     this.#codeFlows ??= this.#flows();
-    this.#reached ??= reachedCalls(checker, declaration).map(({ call }) => call);
+    this.#reached ??= checker.reachedCalls(declaration).map(({ call }) => call);
     const judge: Judge = {
       parameter,
       laidOut: (type) => opaquelyNamed(checker, type, parameter),
