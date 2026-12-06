@@ -82,11 +82,11 @@ export function writePlace(
   // The checker typed the value as the place; a keyed one is written from its source, per field.
   const target = { location: locate(writer, place, span).location, type: writer.typeOf(value) };
   const source = writer.keyed.get(value);
-  if (source === undefined) {
-    writeAt(writer, target, writer.typed(value), span);
-  } else {
-    writeAt(writer, target, { ...writer.typed(source.from), numeric: source.numeric }, site.span);
-  }
+  const from =
+    source === undefined
+      ? writer.typed(value)
+      : { ...writer.typed(source.from), numeric: source.numeric };
+  writeAt(writer, target, from, span);
 }
 
 /**
