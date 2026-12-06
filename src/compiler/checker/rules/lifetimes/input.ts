@@ -40,6 +40,11 @@ interface InputPath {
   readonly type: Type;
 }
 
+/** The input `input` is or is a part of. */
+export function rootInput(input: Input): Input {
+  return input.kind === 'path' ? rootInput(input.of) : input;
+}
+
 /** Whether two inputs are one, alike in the types a global, an invocation or a part carries. */
 export function sameInput(first: Input, second: Input): boolean {
   return exactInputKey(first) === exactInputKey(second);

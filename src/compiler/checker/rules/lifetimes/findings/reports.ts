@@ -6,17 +6,20 @@
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
+import { type Input, rootInput } from '../input.ts';
 import type { Violation } from './finding.ts';
 
 /** The diagnostic reporting `violation`. */
 export function diagnosticOf(
   checker: Pick<CheckerContext, 'moduleOf'>,
-  { kind, site, holderType, callee }: Violation,
+  violation: Violation,
 ): Diagnostic<AnchoredSpan, ModuleId> {
+  const { site, holderType, callee } = violation;
   const holder = typeText(holderType);
   const related =
     callee === undefined
@@ -28,16 +31,22 @@ export function diagnosticOf(
             span: callee.name.span,
           },
         ];
-  switch (kind) {
+  switch (violation.kind) {
     case 'write':
       return checkerDiagnostics.cycleWrite(site.span, holder);
     case 'call':
       return { ...checkerDiagnostics.cycleCall(site.span, callee?.name.text, holder), related };
-    case 'separation':
+    case 'separation': {
+      const { reached, apart } = violation.separated;
+      const named = (input: Input) => parameterNamed(callee, input);
       return {
-        ...checkerDiagnostics.cycleSeparation(site.span, callee?.name.text, holder),
+        ...checkerDiagnostics.cycleSeparation(site.span, callee?.name.text, holder, {
+          reached: named(reached),
+          apart: named(apart),
+        }),
         related,
       };
+    }
     case 'instance':
       return { ...checkerDiagnostics.cycleInstance(site.span, callee?.name.text, holder), related };
     case 'closure':
@@ -48,8 +57,15 @@ export function diagnosticOf(
         related,
       };
     default: {
-      const unhandled: never = kind;
+      const unhandled: never = violation;
       return unhandled;
     }
   }
+}
+
+/** The name of `callee`'s parameter that `input` is, or is a part of, where it has one. */
+function parameterNamed(callee: FunctionDeclaration | undefined, input: Input): string | undefined {
+  const root = rootInput(input);
+  const parameter = root.kind === 'parameter' ? callee?.parameters[root.index] : undefined;
+  return parameter?.kind === 'Parameter' ? parameter.name?.text : undefined;
 }

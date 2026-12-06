@@ -9,7 +9,7 @@ import {
   relayedRead,
   shelf as shelfOfLinks,
 } from '../../../../../../../test/cyclic-programs/stale-facts.ts';
-import { findingsIn } from '../../lifetimes.test-kit.ts';
+import { cyclesIn, findingsIn } from '../../lifetimes.test-kit.ts';
 
 /** A disposable, which the links of the stale-fact programs may hold. */
 const lease = ['shared struct Lease { n: Int }', 'fn dispose(self: Lease): ()'];
@@ -158,18 +158,26 @@ describe('separation', () => {
     expect(findingsIn(source)).toContain(`${line}:separation`);
   });
 
+  /** A recursive callee running two callbacks it relies on sharing nothing. */
+  const twice = [
+    "import Inbox from '/std/inbox'",
+    'ista fn sent(log: Inbox<String>) -> Int:',
+    '  log.send("sent")',
+    '  1',
+    'ista fn twice(a: ista fn() -> Int, b: ista fn() -> Int, n: Int) -> Int:',
+    '  if n > 0: twice(a, b, n - 1) else: a() + b()',
+    'ista fn subject(log: Inbox<String>) -> Int:',
+    '  twice(ista fn(): sent(log), ista fn(): sent(log), 2)',
+  ].join('\n');
+
   it("keeps a recursive callee's separations whatever its findings", () => {
     // The precision a recursive group gives up (design.md §5.5): analysed alone, `twice` relies on none.
-    const source = [
-      "import Inbox from '/std/inbox'",
-      'ista fn sent(log: Inbox<String>) -> Int:',
-      '  log.send("sent")',
-      '  1',
-      'ista fn twice(a: ista fn() -> Int, b: ista fn() -> Int, n: Int) -> Int:',
-      '  if n > 0: twice(a, b, n - 1) else: a() + b()',
-      'ista fn subject(log: Inbox<String>) -> Int:',
-      '  twice(ista fn(): sent(log), ista fn(): sent(log), 2)',
-    ].join('\n');
-    expect(findingsIn(source)).toEqual(['8:separation']);
+    expect(findingsIn(twice)).toEqual(['8:separation']);
+  });
+
+  it('names the two parameters a separation relies on apart', () => {
+    const [found] = cyclesIn(twice);
+    expect(found?.message).toContain("reaches (its 'a') to share nothing");
+    expect(found?.message).toContain("given here (its 'b')");
   });
 });
