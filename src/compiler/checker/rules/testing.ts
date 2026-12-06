@@ -43,9 +43,8 @@ import type { FunctionNaming, ResolvedSite } from '../surface/calls/call-sites.t
 import type { FunctionCall, ResolvedCall } from '../surface/calls/resolved-call.ts';
 import { callSubstitution } from '../surface/calls/witness-closing.ts';
 import { isHostType } from '../surface/declared/host-externs.ts';
-import { sameNormalForm } from '../types/identity/identity.ts';
+import { isWithin } from '../types/conditions/implication.ts';
 import { kindOfFunction } from '../types/marks/function-kinds.ts';
-import { kindAdmits } from '../types/marks/marks.ts';
 import { substitute } from '../types/parts/substitution.ts';
 import { isHandleType } from '../types/properties/handles.ts';
 import { typeText } from '../types/text/type-text.ts';
@@ -195,9 +194,6 @@ function isWrittenCall(site: NodeOf<string>): site is Call {
   return site.kind === 'Call';
 }
 
-/** The mark of the runner calling a suite in each test's instance (testing.ista `_list`). */
-const istaMark = kindType('ista');
-
 /** Checks the suite function `declaration` of `module`. */
 export function checkSuite(
   checker: CheckerContext,
@@ -209,7 +205,8 @@ export function checkSuite(
     element?.kind === 'nominal' && element.entity === checker.wellKnownEntity(wellKnown.test);
   const plain =
     !(awaits(declaration.qualifiers) || declaration.isExtern) &&
-    kindAdmits(istaMark, kindOfFunction(checker, declaration), sameNormalForm) &&
+    // The runner calls a suite in each test's instance, in ista code (testing.ista `_list`).
+    isWithin(kindOfFunction(checker, declaration), kindType(checker, 'ista'), checker.typeRules) &&
     declaration.typeParameters.length === 0 &&
     declaration.parameters.length === 0 &&
     isSuiteResult;

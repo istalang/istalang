@@ -14,7 +14,7 @@ ista async fn sleeper(id: Int, log: Shared<Array<String>>):
   const cleanup = onExit(fn(): note(log, "stopped " + String(id)))
   await time.delay(1h)
 
-ista fn maybe(id: Int, log: Shared<Array<String>>) -> Future<Unit, "ista">?:
+ista fn maybe(id: Int, log: Shared<Array<String>>) -> Future<Unit, Ista>?:
   sleeper(id, log)
 
 ista async fn bindings(log: Shared<Array<String>>):

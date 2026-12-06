@@ -36,7 +36,7 @@ ista async fn released(log: Shared<Array<String>>):
   drop held
 
 ista async fn shared(log: Shared<Array<String>>):
-  const sub = new Shared<Future<Unit, "ista">?>:
+  const sub = new Shared<Future<Unit, Ista>?>:
     value: sleeper(60, log)
   note(log, "subscribed")
   sub->value = none

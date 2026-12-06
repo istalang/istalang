@@ -80,9 +80,9 @@ ista async fn losingSlotKeeps() -> Int:
   await filling
   got * 10 + left
 
-struct ColdTake { slot: Slot<Int>, type Mode = "ista" }
+struct ColdTake { slot: Slot<Int>, type Mode = Ista }
 
-ista fn onAwait(self: ColdTake, done: Resolver<Int, "ista">):
+ista fn onAwait(self: ColdTake, done: Resolver<Int, Ista>):
   self.slot.take().onAwait(done)
 
 ista async fn fillLosingColdTake(s: Slot<Int>):
@@ -138,7 +138,7 @@ ista async fn timersInSetOrder() -> Int:
     case t1: 1
     case t2: 2
 
-ista async fn watchBoth(d1: Future<Unit, "ista">, d2: Future<Unit, "ista">) -> Int:
+ista async fn watchBoth(d1: Future<Unit, Ista>, d2: Future<Unit, Ista>) -> Int:
   await select:
     case d1: 1
     case d2: 2
@@ -153,7 +153,7 @@ ista async fn casesOnOneWatch() -> Int:
   drop box
   await watching
 
-ista async fn waitOn(timer: Future<Unit, "ista">, log: Inbox<Int>, tag: Int):
+ista async fn waitOn(timer: Future<Unit, Ista>, log: Inbox<Int>, tag: Int):
   await timer
   log.send(tag)
 
@@ -167,11 +167,11 @@ ista async fn readiedInSetOrder() -> Array<Int>:
   await second
   [await log.receive(), await log.receive()]
 
-ista fn takeOf(s: Slot<Int>) -> Future<Int, "ista">: s.take()
+ista fn takeOf(s: Slot<Int>) -> Future<Int, Ista>: s.take()
 
 ista async fn widenedTakeLosing() -> (Int, Int?, Int):
   const s = Slot.create<Int>()
-  const widened: ista fn(Slot<Int>) -> Future<Int?, "ista"> = takeOf
+  const widened: ista fn(Slot<Int>) -> Future<Int?, Ista> = takeOf
   const pending = widened(s)
   await select:
     case pending: ()

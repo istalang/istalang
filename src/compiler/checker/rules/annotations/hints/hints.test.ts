@@ -243,7 +243,7 @@ describe('@MustUse', () => {
   );
 
   it('leaves a future undiscardable', () => {
-    expect(reported('ista fn f(x: Future<Int, "ista">): _ = x')).toEqual({
+    expect(reported('ista fn f(x: Future<Int, Ista>): _ = x')).toEqual({
       codes: [5025],
       spanTexts: ['_'],
     });

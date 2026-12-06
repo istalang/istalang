@@ -27,8 +27,8 @@
  *   (`BoundRules.matchedAgainst`, proposal 22 decision 36), as it is added, as a value of it is
  *   matched where the type is taken: what that binds it keeps, and one that doesn't match binds
  *   nothing and refuses nothing, its condition judged once settled.
- * - A variable standing for a mark or a sendability (`M in Mark`, `S in Sendability`) has bounds
- *   that agree by its order (types/type/mark-orders.ts), not by fitting: `"simple"` below `"live"`.
+ * - A variable standing for a sendability (`S in Sendability`) has bounds that agree by its order
+ *   (types/type/mark-orders.ts), not by fitting: `"sendable"` below `"inert"`.
  * - A variable may refuse a bound it can't stand under (`admit`): a placeholder's expression can't
  *   be a value of every type (i2-scope.md §3), as a lambda of one parameter can't be a function of
  *   two.

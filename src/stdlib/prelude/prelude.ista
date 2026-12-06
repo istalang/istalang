@@ -35,12 +35,13 @@ extern struct Map<K, gives V>
 @Holds<()>
 extern shared struct WeakRef<T: Disposable>
 
-# Data is simple, live or ista, and code is marked with the data it may handle (proposal 8): unmarked
-# code handles simple data, `live` code waits in memory and never commits, `ista` code commits at
-# every wait. `Persistence` is the two kinds, and a future is of the kind of the code waiting on it,
-# its `Mode`.
-type Mark = "simple" | "live" | "ista"
-type Persistence = "live" | "ista"
+# Data is simple, live or ista, and code is marked with the set of kinds it may handle (proposals 8,
+# 23): `live` code waits in memory and never commits, `ista` code commits at every wait, and
+# unmarked code handles neither, `Never`. `Persistence` is the two kinds, a mark is within it and
+# holds one at most, and a future is of the kind of the code waiting on it, its `Mode`.
+extern struct Live
+extern struct Ista
+type Persistence = Live | Ista
 # A future (§15.2) is what an async call, a timer or a host gives: the run's object, which settles
 # once. What waits on it is the prelude's (`_Waiters`), which the run calls as it settles or is
 # disposed first. It holds its value and what waits on it, as a callback's chain is held from its
@@ -553,8 +554,8 @@ type Sendability = "sendable" | "inert" | "plain"
 
 # The one function type (§6.4): `Args` is the tuple of its parameters, `(A,)` for one, a pack, or
 # items written `&T` for parameters taken by reference. Every other spelling is its sugar:
-# `sendable live fn(A) -> R` is `Fn<(A,), R, "live", "sendable">`.
-extern struct Fn<Args, Result, Kind in Mark = "simple", Send in Sendability = "plain">
+# `sendable live fn(A) -> R` is `Fn<(A,), R, Live, "sendable">`.
+extern struct Fn<takes Args, gives Result, gives Kind: Persistence = Never, Send in Sendability = "plain">
 
 # What `spawn` gives (§17.1): a handle to the new instance, compared by identity, which holds nothing.
 # `result()` resolves with its first end: `Ok` of its outcome, or `Err` of its panic.
@@ -569,7 +570,7 @@ extern ista fn _ended<T: Sendable>(self: Instance<T>) -> Future<(
   Array<T>
   String
   String
-), "ista">
+), Ista>
 
 # Starts `f` as a new, independent instance once the caller's segment commits, and goes on at once
 # (§17.1). The instance awaits the future `f` gives and ends with its value, so `spawn purchase(req)`,
@@ -590,16 +591,16 @@ shared struct Slot<T>:
   waiting: Array<_SlotOperation<T>> = []
 
 enum _SlotOperation<T>:
-  Put(future: WeakRef<Future<Unit, "ista">>, offer: WeakRef<_Offer<T>>)
-  Take(future: WeakRef<Future<T, "ista">>)
-  Read(future: WeakRef<Future<T, "ista">>)
+  Put(future: WeakRef<Future<Unit, Ista>>, offer: WeakRef<_Offer<T>>)
+  Take(future: WeakRef<Future<T, Ista>>)
+  Read(future: WeakRef<Future<T, Ista>>)
 
 ista fn Slot.create<T>() -> Slot<T>: new Slot<T>{}
 
 # Fills the slot once it is empty.
 @Keeps{["self": ["value"]]}
-ista fn put<T>(self: Slot<T>, value: T) -> Future<Unit, "ista">:
-  const future = _pendingFuture<Unit, "ista">()
+ista fn put<T>(self: Slot<T>, value: T) -> Future<Unit, Ista>:
+  const future = _pendingFuture<Unit, Ista>()
   if self->contents.length() == 0:
     self->contents = [value]
     _settle(future, ())
@@ -619,14 +620,14 @@ shared struct _Offer<T> { value: T }
 ista fn dispose<T>(self: _Offer<T>): ()
 
 # What keeps `offer` while its put waits; never called.
-ista fn _keeping<T>(offer: _Offer<T>) -> Fn<(), Unit, "ista">:
+ista fn _keeping<T>(offer: _Offer<T>) -> Fn<(), Unit, Ista>:
   ista fn kept(): const retained = offer
   kept
 
 # Empties the slot once it is full, giving its value.
 @Keeps{[:]}
-ista fn take<T>(self: Slot<T>) -> Future<T, "ista">:
-  const future = _pendingFuture<T, "ista">()
+ista fn take<T>(self: Slot<T>) -> Future<T, Ista>:
+  const future = _pendingFuture<T, Ista>()
   if self->contents.length() == 1:
     const value = self->contents[0]
     self->contents = []
@@ -639,8 +640,8 @@ ista fn take<T>(self: Slot<T>) -> Future<T, "ista">:
 
 # Gives the slot's value once it is full, leaving it there.
 @Keeps{[:]}
-ista fn read<T>(self: Slot<T>) -> Future<T, "ista">:
-  const future = _pendingFuture<T, "ista">()
+ista fn read<T>(self: Slot<T>) -> Future<T, Ista>:
+  const future = _pendingFuture<T, Ista>()
   if self->contents.length() == 1:
     _settle(future, self->contents[0])
   else:
@@ -650,7 +651,7 @@ ista fn read<T>(self: Slot<T>) -> Future<T, "ista">:
 
 # What serves `slot`, run as an operation's future is awaited: one given up on is passed over, and
 # awaited again, it is served where it stands.
-ista fn _serving<T>(slot: Slot<T>) -> Fn<(), Unit, "ista">:
+ista fn _serving<T>(slot: Slot<T>) -> Fn<(), Unit, Ista>:
   ista fn served(): _serve(slot)
   served
 
@@ -667,13 +668,13 @@ ista fn _serve<T>(slot: Slot<T>):
 ista fn _servedOnce<T>(slot: Slot<T>) -> Bool:
   const waiting = slot->waiting
   const full = slot->contents.length() == 1
-  let readers: Array<Future<T, "ista">> = []
+  let readers: Array<Future<T, Ista>> = []
   let kept: Array<_SlotOperation<T>> = []
   for index in 0..waiting.length():
     const operation = waiting[index]
     match operation:
       case Read(weak):
-        if _waiting(weak) is Future<T, "ista"> as future:
+        if _waiting(weak) is Future<T, Ista> as future:
           if not full:
             return _readersServed(slot, readers, [...kept, ...waiting[index..]])
           # Not pushed in place: a future pushed into a local it may reach would make the cycle §16
@@ -681,7 +682,7 @@ ista fn _servedOnce<T>(slot: Slot<T>) -> Bool:
           readers = [...readers, future]
         elif weak._held(): kept.push(operation)
       case Take(weak):
-        if _waiting(weak) is Future<T, "ista"> as future:
+        if _waiting(weak) is Future<T, Ista> as future:
           if not full or readers.length() > 0:
             return _readersServed(slot, readers, [...kept, ...waiting[index..]])
           const value = slot->contents[0]
@@ -691,7 +692,7 @@ ista fn _servedOnce<T>(slot: Slot<T>) -> Bool:
           return true
         elif weak._held(): kept.push(operation)
       case Put(weak, offered):
-        if _waiting(weak) is Future<Unit, "ista"> as future:
+        if _waiting(weak) is Future<Unit, Ista> as future:
           if full:
             return _readersServed(slot, readers, [...kept, ...waiting[index..]])
           # A put still waiting keeps its offer.
@@ -705,7 +706,7 @@ ista fn _servedOnce<T>(slot: Slot<T>) -> Bool:
 # Settles `readers` with `slot`'s value as one event, `waiting` then its queue; whether there were any.
 ista fn _readersServed<T>(
   slot: Slot<T>
-  readers: Array<Future<T, "ista">>
+  readers: Array<Future<T, Ista>>
   waiting: Array<_SlotOperation<T>>
 ) -> Bool:
   slot->waiting = waiting
@@ -714,8 +715,8 @@ ista fn _readersServed<T>(
   true
 
 # The future `weak` reaches, while something holds it and a case may still take what it gives.
-ista fn _waiting<U>(weak: WeakRef<Future<U, "ista">>) -> Future<U, "ista">?:
-  if weak.deref() is Future<U, "ista"> as future:
+ista fn _waiting<U>(weak: WeakRef<Future<U, Ista>>) -> Future<U, Ista>?:
+  if weak.deref() is Future<U, Ista> as future:
     if not _givenUp(future): return future
   none
 
@@ -727,7 +728,7 @@ fn deref<T: Disposable>(self: WeakRef<T>) -> T?:
 # Whether something still holds a weak reference's referent, which `_referent` then gives.
 extern fn _held<T: Disposable>(self: WeakRef<T>) -> Bool
 extern fn _referent<T: Disposable>(self: WeakRef<T>) -> T
-extern ista fn disposed<T: Disposable>(self: WeakRef<T>) -> Future<Unit, "ista">
+extern ista fn disposed<T: Disposable>(self: WeakRef<T>) -> Future<Unit, Ista>
 
 # An async call's handle: whose wait a `_Wait` is (§15.2).
 extern shared struct _Call
@@ -914,45 +915,45 @@ extern fn _positionOf(index: Int, length: Int) -> Int
 
 # Methods taking a function (§19.3), with JavaScript's names. Each calls its function on the items in
 # order, a search only until it finds one.
-M fn map<T, U, M in Mark>(self: Array<T>, f: Fn<(T,), U, M>) -> Array<U>: [
+M fn map<T, U, M: Persistence>(self: Array<T>, f: Fn<(T,), U, M>) -> Array<U>: [
   for item in self: f(item)
 ]
 
-M fn filter<T, M in Mark>(self: Array<T>, keep: Fn<(T,), Bool, M>) -> Array<T>: [
+M fn filter<T, M: Persistence>(self: Array<T>, keep: Fn<(T,), Bool, M>) -> Array<T>: [
   for item in self if keep(item): item
 ]
 
-M fn flatMap<T, U, M in Mark>(self: Array<T>, f: Fn<(T,), Array<U>, M>) -> Array<U>:
+M fn flatMap<T, U, M: Persistence>(self: Array<T>, f: Fn<(T,), Array<U>, M>) -> Array<U>:
   self.map(f).flat()
 
-M fn find<T, M in Mark>(self: Array<T>, test: Fn<(T,), Bool, M>) -> T?:
+M fn find<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> T?:
   self._itemAt(self.findIndex(test))
 
-M fn findLast<T, M in Mark>(self: Array<T>, test: Fn<(T,), Bool, M>) -> T?:
+M fn findLast<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> T?:
   self._itemAt(self.findLastIndex(test))
 
-M fn findIndex<T, M in Mark>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Int:
+M fn findIndex<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Int:
   for position in 0..self.length():
     if test(self[position]): return position
   -1
 
-M fn findLastIndex<T, M in Mark>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Int:
+M fn findLastIndex<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Int:
   let position = self.length() - 1
   while position >= 0 and not test(self[position]): position -= 1
   position
 
 @AliasFor{"some"}
-M fn any<T, M in Mark>(self: Array<T>, predicate: Fn<(T,), Bool, M>) -> Bool
+M fn any<T, M: Persistence>(self: Array<T>, predicate: Fn<(T,), Bool, M>) -> Bool
 @AliasFor{"every"}
-M fn all<T, M in Mark>(self: Array<T>, predicate: Fn<(T,), Bool, M>) -> Bool
+M fn all<T, M: Persistence>(self: Array<T>, predicate: Fn<(T,), Bool, M>) -> Bool
 
-M fn some<T, M in Mark>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Bool:
+M fn some<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Bool:
   self.findIndex(test) >= 0
 
-M fn every<T, M in Mark>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Bool:
+M fn every<T, M: Persistence>(self: Array<T>, test: Fn<(T,), Bool, M>) -> Bool:
   not self.some(fn item: not test(item))
 
-M fn reduce<T, A, M in Mark>(self: Array<T>, initial: A, f: Fn<(A, T), A, M>) -> A:
+M fn reduce<T, A, M: Persistence>(self: Array<T>, initial: A, f: Fn<(A, T), A, M>) -> A:
   let result = initial
   for item in self: result = f(result, item)
   result
@@ -962,10 +963,10 @@ M fn reduce<T, A, M in Mark>(self: Array<T>, initial: A, f: Fn<(A, T), A, M>) ->
 fn sort<T: Comparable>(self: &Array<T>):
   self.sort(fn(left, right): op_compare(left, right))
 
-M fn sort<T, M in Mark>(self: &Array<T>, order: Fn<(T, T), Int, M>):
+M fn sort<T, M: Persistence>(self: &Array<T>, order: Fn<(T, T), Int, M>):
   self = _sorted(self, order)
 
-M fn Map.groupBy<K, T, M in Mark>(items: Array<T>, key: Fn<(T,), K, M>) -> Map<K, Array<T>>:
+M fn Map.groupBy<K, T, M: Persistence>(items: Array<T>, key: Fn<(T,), K, M>) -> Map<K, Array<T>>:
   let groups: Map<K, Array<T>> = [:]
   for item in items:
     const group = key(item)
@@ -973,7 +974,7 @@ M fn Map.groupBy<K, T, M in Mark>(items: Array<T>, key: Fn<(T,), K, M>) -> Map<K
   groups
 
 # A map converted part by part (§8.1): each value made what `f` makes of it, its key kept.
-M fn _mapValues<K, V, W, M in Mark>(self: Map<K, V>, f: Fn<(V,), W, M>) -> Map<K, W>:
+M fn _mapValues<K, V, W, M: Persistence>(self: Map<K, V>, f: Fn<(V,), W, M>) -> Map<K, W>:
   let mapped: Map<K, W> = [:]
   for (key, value) in self: mapped[key] = f(value)
   mapped
@@ -982,13 +983,13 @@ M fn _mapValues<K, V, W, M in Mark>(self: Map<K, V>, f: Fn<(V,), W, M>) -> Map<K
 fn _itemAt<T>(self: Array<T>, position: Int) -> T?:
   if position < 0: none else: self[position]
 
-M fn _sorted<T, M in Mark>(items: Array<T>, order: Fn<(T, T), Int, M>) -> Array<T>:
+M fn _sorted<T, M: Persistence>(items: Array<T>, order: Fn<(T, T), Int, M>) -> Array<T>:
   if items.length() <= 1: return items
   const middle = div(items.length(), 2)
   _merged(_sorted(items[..middle], order), _sorted(items[middle..], order), order)
 
 # `left` and `right`, each sorted, merged into one sorted array; `left`'s items go first on a tie.
-M fn _merged<T, M in Mark>(left: Array<T>, right: Array<T>, order: Fn<(T, T), Int, M>) -> Array<T>:
+M fn _merged<T, M: Persistence>(left: Array<T>, right: Array<T>, order: Fn<(T, T), Int, M>) -> Array<T>:
   let merged: Array<T> = []
   let fromLeft = 0
   let fromRight = 0
@@ -1066,7 +1067,7 @@ trait Sendable
 
 trait Inert
 
-trait DataKind<K: Mark>
+trait DataKind<K: Persistence>
 
 trait Disposable { fn dispose(self: Self) }
 

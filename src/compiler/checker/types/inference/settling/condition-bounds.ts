@@ -30,6 +30,7 @@ import { guaranteedBy, holdingTypeOf } from '../../conditions/reading/guarantees
 import { openKeysIn } from '../../parts/type-parts.ts';
 import { type OpenKey, type ParameterKey, parameterType, type Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
+import { isPrimitive } from '../../type/primitives.ts';
 import { convertedTrait } from '../../type/traits/trait.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import {
@@ -247,12 +248,13 @@ export function withConditions(found: VariableBounds, conditions: VariableBounds
 
 /**
  * `bounds` as settling reads them first: none where a variable's own condition is all that bounds
- * it, so that settles it only beside another bound (the banner).
+ * it, so that settles it only beside another bound (the banner); a `Never` below bounds nothing,
+ * any variable's, as it is within every type and joins to what it meets (proposal 23, Rule 7).
  */
 export function discounted(bounds: VariableBounds): VariableBounds {
   const isOwn = (bound: Bound) => bound.source === 'own';
   const onlyOwn =
-    bounds.lower.length === 0 &&
+    bounds.lower.every(({ type }) => isPrimitive(type, 'Never')) &&
     bounds.upper.every(isOwn) &&
     (bounds.equal === undefined || isOwn(bounds.equal));
   return onlyOwn ? noBounds : bounds;

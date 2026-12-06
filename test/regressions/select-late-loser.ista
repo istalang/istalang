@@ -6,14 +6,14 @@ import * as time from '/std/time'
 
 struct Cold { value: Int }
 
-live fn onAwait(self: Cold, done: Resolver<Int, "live">):
+live fn onAwait(self: Cold, done: Resolver<Int, Live>):
   done.resolve(self.value)
 
 struct Keep:
   cancelled: Shared<Int>
-  kept: Shared<Array<Resolver<Int, "live">>>
+  kept: Shared<Array<Resolver<Int, Live>>>
 
-live fn onAwait(self: Keep, done: Resolver<Int, "live">):
+live fn onAwait(self: Keep, done: Resolver<Int, Live>):
   const cancelled = self.cancelled
   fn mark(): cancelled->value = 99
   done.onCancel(mark)
@@ -21,7 +21,7 @@ live fn onAwait(self: Keep, done: Resolver<Int, "live">):
 
 live async fn main() -> Int:
   const cancelled = new Shared{value: 0}
-  const kept: Shared<Array<Resolver<Int, "live">>> = new Shared:
+  const kept: Shared<Array<Resolver<Int, Live>>> = new Shared:
     value: []
   const cold = Cold{value: 4}
   const keep = Keep{cancelled, kept}

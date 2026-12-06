@@ -2,11 +2,10 @@
  * A field a struct constraint names, `S["k"]`, has one data kind, the one its entry allows (§9.2,
  * proposal 21's B134): the data rule judging code holding `s.k` and a `DataKind` bound asked of it
  * give the same answer, and an entry whose struct holds kinded data at any depth is of that kind
- * (§9.1), as the concrete type behind it is. An entry some of whose values are simple is live or
- * simple, however it is written: `DataKind<"live">` is met only by a type all of whose values are
- * live (§8.4). An entry no trait gives a kind is of the kinds its own struct constraints imply,
- * `DataKind<"simple">` where there are none, as an associated type's bounds are (§9.2), every field
- * held to them, those the open constraint doesn't name too.
+ * (§9.1), as the concrete type behind it is. `DataKind<K>` is an upper bound (proposal 23, Rule 8),
+ * so an entry is live or simple however it is written. An entry no trait gives a kind is of the
+ * kinds its own struct constraints imply, `DataKind<Never>` where there are none, as an associated
+ * type's bounds are (§9.2), every field held to them, those the open constraint doesn't name too.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -16,32 +15,28 @@ import { codesOf, socket } from './kinds.test-kit.ts';
 const codes = checkerDiagnostics;
 
 /** The kinds a value of `S["k"]` may be of. */
-type Kinds = 'live' | 'live or simple' | 'simple';
+type Kinds = 'live or simple' | 'simple';
 
 /** Each entry `k` may have, and the kinds a value of `S["k"]` may be of under it. */
 const entries: readonly (readonly [string, Kinds])[] = [
-  ['DataKind<"live">', 'live'],
-  ['DataKind<"live" | "simple">', 'live or simple'],
-  ['DataKind<"simple">', 'simple'],
+  ['DataKind<Live>', 'live or simple'],
+  ['DataKind<Never>', 'simple'],
   ['Sendable', 'simple'],
   ['Tag', 'simple'],
-  ['DataKind<"live"> & { j: DataKind<"live"> }', 'live'],
-  ['DataKind<"live"> & { j: Socket }', 'live'],
+  ['DataKind<Live> & { j: DataKind<Live> }', 'live or simple'],
+  ['DataKind<Live> & { j: Socket }', 'live or simple'],
   // A simple field beside a live one leaves the struct live, as a concrete struct holding both is.
-  ['DataKind<"live"> & { j: Socket, n: Int }', 'live'],
-  ['DataKind<"live" | "simple"> & { j: DataKind<"live" | "simple"> }', 'live or simple'],
+  ['DataKind<Live> & { j: Socket, n: Int }', 'live or simple'],
   // A struct with no field but those the constraint names meets the entry with simple data.
-  ['DataKind<"live" | "simple"> & { [_]: DataKind<"live"> }', 'live or simple'],
+  ['DataKind<Live> & { [_]: DataKind<Live> }', 'live or simple'],
   // An open struct constraint narrows no kind a written DataKind says: its unnamed fields may
   // hold any.
-  ['DataKind<"live"> & { n: Int }', 'live'],
-  ['DataKind<"live" | "simple"> & { n: Int }', 'live or simple'],
+  ['DataKind<Live> & { n: Int }', 'live or simple'],
   // A struct constraint implies the kinds its fields' entries say, as a written DataKind would.
-  ['{ j: DataKind<"live"> }', 'live'],
-  ['{ j: Socket }', 'live'],
-  ['{ j: Socket, n: Int }', 'live'],
-  ['{ j: DataKind<"live" | "simple"> }', 'live or simple'],
-  ['{ [_]: DataKind<"live"> }', 'live or simple'],
+  ['{ j: DataKind<Live> }', 'live or simple'],
+  ['{ j: Socket }', 'live or simple'],
+  ['{ j: Socket, n: Int }', 'live or simple'],
+  ['{ [_]: DataKind<Live> }', 'live or simple'],
   ['{ j: Tag }', 'simple'],
 ];
 
@@ -62,11 +57,11 @@ function heldAsLive(entry: string): boolean {
   return codesOf(...source).includes(codes.unmarkedHolds.code);
 }
 
-/** Whether `s.k` meets `DataKind<marks>` in live code, which may hold either kind. */
-function meets(entry: string, marks: string): boolean {
+/** Whether `s.k` meets `DataKind<kinds>` in live code, which may hold either kind. */
+function meets(entry: string, kinds: string): boolean {
   const source = [
     ...declarations,
-    `fn needs<T: DataKind<${marks}>>(t: T) -> Int: 1`,
+    `fn needs<T: DataKind<${kinds}>>(t: T) -> Int: 1`,
     `live fn f<${bounded(entry)}>(s: S) -> Int: needs(s.k)`,
   ];
   return codesOf(...source).length === 0;
@@ -78,12 +73,12 @@ describe('a field a struct constraint names (B134)', () => {
     (entry, kinds) => {
       expect({
         heldAsLive: heldAsLive(entry),
-        meetsSimple: meets(entry, '"simple"'),
-        meetsLive: meets(entry, '"live"'),
+        meetsSimple: meets(entry, 'Never'),
+        meetsLive: meets(entry, 'Live'),
       }).toEqual({
         heldAsLive: kinds !== 'simple',
         meetsSimple: kinds === 'simple',
-        meetsLive: kinds === 'live',
+        meetsLive: true,
       });
     },
   );
@@ -113,7 +108,7 @@ describe('a struct constraint entry where nothing written implies a kind', () =>
 
   it('is met by a field of simple data, and widened by a written DataKind', () => {
     expect(callingWith('Tag', 'Int')).toEqual([]);
-    expect(callingWith('DataKind<"live"> & Tag', 'Socket')).toEqual([codes.unmarkedHolds.code]);
+    expect(callingWith('DataKind<Live> & Tag', 'Socket')).toEqual([codes.unmarkedHolds.code]);
   });
 });
 

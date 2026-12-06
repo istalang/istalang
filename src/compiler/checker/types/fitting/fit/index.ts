@@ -121,7 +121,7 @@ export interface Fitting extends TypeRules, Futures, NumericRules {
  * How `matchConversion` compares leaf types: `exact` where a value fits as it is (`fitsAsIs`
  * unless given), `same` where a part must be the very set (invariant, or behind `&`; `standsAsIs`
  * unless given), `entersAny` where a value goes into an `any` type (`entersAny` unless given), and
- * `ordered` where a function's mark or sendability must be at or below another's, by its order
+ * `ordered` where a function's sendability must be at or below another's, by its order
  * unless given. A probe that may fail inside a match runs through `attempt`, so rules that keep
  * state (inference's bounds) can leave none behind when it does, and one of several tried to count
  * those that hold through `trial`, which leaves none behind either way.

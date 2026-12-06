@@ -21,8 +21,7 @@
 
 import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing.ts';
 import type { ConstantClosureOwner } from '../../../checker/surface/declared/constant-form.ts';
-import { isMarkParameter, type QualifierLookup } from '../../../checker/types/marks/marks.ts';
-import { simpleKind } from '../../../checker/types/type/functions/code-kinds.ts';
+import { isMarkParameter, type MarkLookup } from '../../../checker/types/marks/marks.ts';
 import type { FunctionType, Type } from '../../../checker/types/type/index.ts';
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
@@ -77,17 +76,18 @@ export function ownerModule(checker: Pick<LoweringChecker, 'moduleOf'>, owner: B
 /**
  * The instance of `declaration` that nothing calls in code of a kind, with its `written` type
  * arguments: a start, which a host runs (§17.3), or a conversion's own function. A mark parameter
- * left unwritten (`M in Mark`) is `"simple"`: a conversion's converter is simple code.
+ * left unwritten takes its written default (`M: Persistence = Never`): a conversion's converter is
+ * simple code.
  */
 export function rootInstance(
-  lookup: QualifierLookup,
+  checker: MarkLookup & Pick<LoweringChecker, 'defaultTypeOf'>,
   declaration: FunctionDeclaration,
   written: readonly Type[] = [],
 ): FunctionInstance {
   const rest = typeParametersOf(declaration.typeParameters)
     .slice(written.length)
-    .filter((parameter) => isMarkParameter(lookup, parameter))
-    .map(() => simpleKind);
+    .filter((parameter) => isMarkParameter(checker, parameter))
+    .map((parameter) => checker.defaultTypeOf(parameter));
   return { declaration, typeArguments: [...written, ...rest], witnesses: new Map() };
 }
 

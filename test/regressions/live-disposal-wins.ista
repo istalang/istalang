@@ -6,9 +6,9 @@
 fn note(log: Shared<Array<String>>, entry: String):
   log->value = [...log->value, entry]
 
-struct Gate { waiting: Shared<Array<Resolver<Int, "live">>> }
+struct Gate { waiting: Shared<Array<Resolver<Int, Live>>> }
 
-live fn onAwait(self: Gate, done: Resolver<Int, "live">):
+live fn onAwait(self: Gate, done: Resolver<Int, Live>):
   self.waiting->value.push(done)
 
 live async fn worker(gate: Gate, log: Shared<Array<String>>) -> Unit:
@@ -20,7 +20,7 @@ live async fn worker(gate: Gate, log: Shared<Array<String>>) -> Unit:
 live async fn main() -> String:
   const empty: Array<String> = []
   const log = new Shared{value: empty}
-  const pending: Array<Resolver<Int, "live">> = []
+  const pending: Array<Resolver<Int, Live>> = []
   const gate = Gate{waiting: new Shared{value: pending}}
   {
     const running = worker(gate, log)

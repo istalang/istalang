@@ -90,8 +90,7 @@ const shortfallTexts: Handlers<ShortfallWording, Shortfall, [subject: Type], str
   neverRunsIt: (_, { name }) => `'${name}' declared for it, as it runs with no value`,
   unsendable: () => 'every value inside it to be sendable',
   uninert: () => 'every value inside it to reach no disposable',
-  kindNotAmong: (_, { wanted, held }) =>
-    `a kind among ${typeText(wanted)}, not ${held.map(typeText).join(' | ')}`,
+  kindNotAmong: (_, { wanted, held }) => `a kind among ${typeText(wanted)}, not ${typeText(held)}`,
   noAssociated: (_, { name }, subject) =>
     subject.kind === 'union'
       ? `an associated type '${name}', which a union never has, each member having its own`
@@ -100,7 +99,7 @@ const shortfallTexts: Handlers<ShortfallWording, Shortfall, [subject: Type], str
     const needed = `its associated type '${name}' to meet its bound, but ${subjectClause(lacks, wording, type)}`;
     // The kind bound is most often one nobody wrote (§8.2), so the way to widen it is named.
     return lacks.kind === 'unmetTrait' && wording.hidden(lacks.bound)
-      ? `${needed}; an associated type holds only simple data unless its bound allows more, as 'DataKind<"live" | "simple">' does`
+      ? `${needed}; an associated type holds only simple data unless its bound allows more, as 'DataKind<Live>' does`
       : needed;
   },
   memberUnmet: (_, { member, bound }) =>

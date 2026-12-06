@@ -314,7 +314,7 @@ describe('member-bounded associated types (§8.2)', () => {
 
 describe('extern struct bodies (§17.2)', () => {
   it('reports a field, the host having fields of its own', () => {
-    expect(reported('module', 'extern struct Zone:\n  name: String\n  type Mode = "live"')).toEqual(
+    expect(reported('module', 'extern struct Zone:\n  name: String\n  type Mode = Live')).toEqual(
       reportedOnce(parserDiagnostics.externStructField.code, 'name: String'),
     );
   });

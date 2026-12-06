@@ -121,7 +121,7 @@ export class ConstraintSystem {
       constrain: (found, expected) => this.#constrain(found, expected),
       equal: (declared, given) => this.#equal(declared, given),
       meetError: (declared) => this.#meetError(declared, errorType),
-      noteNever: (variable) => this.#notes.metNever(variable),
+      noteNever: (variable) => this.#binding.metNever(variable),
       held: (answer) => this.#notes.held(answer, budgetReadingOf(fitting)),
       freshLiteralsOf: (variable) => freshLiteralsIn(this.#store.of(variable)),
       matchedAgainst: (variable) => {
@@ -190,7 +190,7 @@ export class ConstraintSystem {
         declared.kind === 'variable' &&
         this.#variables.has(declared.variable)
       ) {
-        this.#notes.metNever(declared.variable);
+        this.#binding.metNever(declared.variable);
       }
       return this.#notes.made(() => this.#constrain(given, declared, matching.numeric));
     });

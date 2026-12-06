@@ -21,7 +21,7 @@ import { isWithin } from '../conditions/implication.ts';
 import { memberUnionOf } from '../conditions/reading/guarantees.ts';
 import { unionStoodFor } from '../conditions/reading/open-bounds.ts';
 import { hasMember } from '../identity/identity.ts';
-import { standsForOneKind } from '../marks/marks.ts';
+import { holdsOnlyKinds } from '../marks/marks.ts';
 import { typeText } from '../text/type-text.ts';
 import { isSimpleKind } from '../type/functions/code-kinds.ts';
 import type { Type, TypeParameterType, VariableType } from '../type/index.ts';
@@ -43,7 +43,7 @@ export function isOneMember(
 
 /**
  * Reports at `site` that `argument`, given `parameter`, is no one member of `union`. A mark
- * parameter is a member parameter as any (proposal 8, Rule 3): `K in "live"` takes no `"ista"`. The
+ * parameter is a member parameter as any (proposal 8, Rule 3): `K in Live` takes no `Ista`. The
  * bottom given where one of the two kinds is needed is simple code calling what needs a kind, which
  * a mark on that code mends, and is told so.
  */
@@ -56,7 +56,7 @@ export function reportNotOneMember(
   const { checker } = site;
   const [name, unionText, found] = [parameter.name.text, typeText(union), typeText(argument)];
   site.report((at) => {
-    if (standsForOneKind(checker, parameter) && isSimpleKind(argument)) {
+    if (holdsOnlyKinds(union) && isSimpleKind(argument)) {
       return checkerDiagnostics.oneKindOfEither(at, kindHolderName(checker, parameter));
     }
     // Several members are one type within the union, which `within` takes (Rule 6).
@@ -127,7 +127,7 @@ function declaringOf(
  * Whether `type`, written after `in`, names among its members one standing for one type already
  * rather than listing members to choose from (§8.1, §8.2): a member parameter, or an associated
  * type, opaque. A member bound naming one is a mistake, and bounds nothing, so nothing follows it
- * round a cycle (`type Mode in Self.Mode | "live"`).
+ * round a cycle (`type Mode in Self.Mode | Live`).
  */
 export function namesOneType(type: Type, reader: MemberUnionReader): boolean {
   return membersOf(type).some(

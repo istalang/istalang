@@ -153,7 +153,7 @@ export interface Checker {
   /** Who disposes a value of `type` (rules/disposal/disposal.ts). */
   readonly disposalOf: (type: NominalType) => Disposal;
   /** The kinds of the `dispose` functions that may take `type` (rules/disposal/disposal.ts). */
-  readonly disposeKindsOf: (type: NominalType) => readonly Type[];
+  readonly disposeKindsOf: (type: NominalType) => Type;
   /**
    * What a value of an extern type holds one level down, as its `@Holds` says, else its type
    * arguments (rules/lifetimes/type-facts/externs.ts).

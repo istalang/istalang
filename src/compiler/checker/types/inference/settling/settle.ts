@@ -34,7 +34,7 @@ import { sameNormalForm } from '../../identity/identity.ts';
 import { type Substitution, substitute } from '../../parts/substitution.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
-import type { QualifierParameter } from '../../type/mark-orders.ts';
+import type { QualifierOrder } from '../../type/mark-orders.ts';
 import { errorType } from '../../type/primitives.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import {
@@ -90,11 +90,10 @@ export interface SettlingView {
   readonly callOf: (parameter: OpenKey) => CallVariables | undefined;
   readonly fits: (producer: TypedProducer, expected: Type) => boolean;
   /**
-   * What a variable standing for a mark or a sendability qualifies by: the order its bounds fit by
-   * instead (types/type/mark-orders.ts), which `join` joins them by too, and whether it may be the
-   * order's bottom.
+   * The order a variable standing for a sendability qualifies by, which its bounds fit by instead
+   * (types/type/mark-orders.ts), and `join` joins them by too.
    */
-  readonly qualifierOf: (parameter: OpenKey) => QualifierParameter | undefined;
+  readonly qualifierOf: (parameter: OpenKey) => QualifierOrder | undefined;
   /**
    * Whether `target`, a struct its fields give, takes a struct literal of `anonymousStruct` (§5.2).
    */
@@ -199,10 +198,6 @@ export function settleOne(
   const bounds = isTaken
     ? { ...related, lower: related.lower.filter(({ isApart }) => isApart !== true) }
     : related;
-  const qualifier = view.qualifierOf(parameter);
-  // An invariant result position fixes the mark the destination can hold. A covariant position
-  // only bounds it above, so the mark still settles to the least allowed (§8.1, §9.2).
-  const least = qualifier?.order.settlesLeast === true ? qualifier : undefined;
   // Rules 1 to 3, the numeric guide before the join.
   const byFirstRules = (of: VariableBounds) =>
     (of.equal === undefined || isAdvice(of.equal) ? undefined : of.equal.type) ??
@@ -215,10 +210,6 @@ export function settleOne(
     const type = byFirstRules(of);
     if (type !== undefined) {
       return { type };
-    }
-    if (least !== undefined) {
-      const allowed = leastAllowed(of, least, view, (each) => settling.admits(parameter, each));
-      return allowed && { type: allowed };
     }
     const chosen = upperChoice(of, view);
     return chosen && { type: chosen.type, upperChoice: { bound: chosen, over: of.lower } };
@@ -283,30 +274,10 @@ export function expectedChoiceOf(
 
 /** `view` as `parameter`'s bounds are read: fitting by its order where it has one. */
 function viewFor(parameter: OpenKey, view: SettlingView): SettlingView {
-  const order = view.qualifierOf(parameter)?.order;
+  const order = view.qualifierOf(parameter);
   return order === undefined
     ? view
     : { ...view, fits: (found, expected) => order.below(found.type, expected, sameNormalForm) };
-}
-
-/**
- * The least member a mark variable with no lower bound may be below its upper bounds: its order's
- * bottom where it may be that, else what the expected type equates it to, as a function named as a
- * value has its mark fixed where it is used (proposal 8, Rule 3), else an upper bound the others
- * take, as `"ista"` is the only `K in Persistence` at most `"ista"`; undefined where none is.
- */
-function leastAllowed(
-  bounds: VariableBounds,
-  { order, mayBeBottom }: QualifierParameter,
-  view: SettlingView,
-  admits: (type: Type) => boolean,
-): Type | undefined {
-  const candidates = [
-    ...(mayBeBottom ? [order.bottom] : []),
-    ...(bounds.equal === undefined ? [] : [bounds.equal.type]),
-    ...bounds.upper.map(({ type }) => type).filter((type) => !sameNormalForm(type, order.bottom)),
-  ];
-  return candidates.find((candidate) => agreesWith(candidate, bounds, view) && admits(candidate));
 }
 
 /**
@@ -319,8 +290,7 @@ function expectedChoice(
   view: SettlingView,
   settling: Settling,
 ): Type | undefined {
-  const upper = view.qualifierOf(parameter)?.order.settlesLeast === true ? [] : bounds.upper;
-  const given = bounds.equal === undefined ? upper : [bounds.equal, ...upper];
+  const given = bounds.equal === undefined ? bounds.upper : [bounds.equal, ...bounds.upper];
   const call = view.callOf(parameter);
   return given
     .filter((bound) => fromConsumer(bound, call))

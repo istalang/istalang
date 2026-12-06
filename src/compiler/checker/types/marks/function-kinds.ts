@@ -16,19 +16,18 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import { parentOf } from '../../../syntax/tree/traversal.ts';
 import type { Checker } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { sameNormalForm } from '../identity/identity.ts';
 import { simpleKind } from '../type/functions/code-kinds.ts';
 import { writtenKindOf } from '../type/functions/function-qualifiers.ts';
 import type { Type } from '../type/index.ts';
-import { isMarkVariable } from './marks.ts';
+import { isMarkVariable, oneKindHeldBy } from './marks.ts';
 
 /** What reading a kind asks of the checker, which keeps each answer as an entry of its own. */
-export type KindLookup = Pick<Checker, 'kindOf'>;
+export type KindLookup = Pick<Checker, 'kindOf' | 'wellKnownType'>;
 
 /** What finding a function's kind looks up: the mark its head names, or what its fields hold. */
 type KindNames = Pick<
   CheckerContext,
-  'moduleOf' | 'resolveType' | 'valueKindsOf' | 'typeRules' | 'inputs'
+  'moduleOf' | 'resolveType' | 'valueKindsOf' | 'typeRules' | 'inputs' | 'wellKnownType'
 >;
 
 /**
@@ -37,20 +36,17 @@ type KindNames = Pick<
  */
 function fieldsKindOf(names: KindNames, declaration: FunctionDeclaration): Type {
   const module = names.moduleOf(declaration);
-  const kinds = declaration.parameters.flatMap((field) =>
+  const types = declaration.parameters.flatMap((field) =>
     field.kind === 'Parameter' && field.type !== undefined
-      ? names.valueKindsOf(names.resolveType(module, field.type))
+      ? [names.resolveType(module, field.type)]
       : [],
   );
-  const [first] = kinds;
-  return first !== undefined && kinds.every((kind) => sameNormalForm(kind, first))
-    ? first
-    : simpleKind;
+  return oneKindHeldBy(names, types) ?? simpleKind;
 }
 
 /** The kind of `declaration`'s code (the banner), as the checker keeps it. */
 export function kindOfFunction(lookup: KindLookup, declaration: FunctionDeclaration): Type {
-  return writtenKindOf(declaration.qualifiers) ?? lookup.kindOf(declaration);
+  return writtenKindOf(lookup, declaration.qualifiers) ?? lookup.kindOf(declaration);
 }
 
 /**
@@ -58,7 +54,7 @@ export function kindOfFunction(lookup: KindLookup, declaration: FunctionDeclarat
  * simple; what the checker keeps (`kindOfFunction`).
  */
 export function functionKindOf(names: KindNames, declaration: FunctionDeclaration): Type {
-  const written = writtenKindOf(declaration.qualifiers);
+  const written = writtenKindOf(names, declaration.qualifiers);
   if (written !== undefined) {
     return written;
   }

@@ -96,7 +96,7 @@ extern fn _unbind(binding: Int)
 # the replacement records are kept apart from both, so they hold what they recorded with no cycle
 # through them, which the analysis of lifetimes can't tell from its body (§16).
 @Keeps{[:]}
-fn mock<...A, R, M in Mark = "simple">(
+fn mock<...A, R, M: Persistence = Never>(
   target: Fn<A, R, M>
   replacement: Fn<A, R, M>
 ) -> Mock<Fn<A, R, M>>:
@@ -114,7 +114,7 @@ fn mock<...A, R, M in Mark = "simple">(
 
 # The arguments of every call so far, oldest first, a tuple per call: `(x,)` for a function of one
 # parameter, and `()`, the unit, for one of none.
-fn calls<...A, R, M in Mark = "simple">(self: Mock<Fn<A, R, M>>) -> Array<A>:
+fn calls<...A, R, M: Persistence = Never>(self: Mock<Fn<A, R, M>>) -> Array<A>:
   let found: Array<A> = []
   fn met(cell: Shared<Array<A>?>):
     (self->_offer)()
@@ -125,7 +125,7 @@ fn calls<...A, R, M in Mark = "simple">(self: Mock<Fn<A, R, M>>) -> Array<A>:
 
 # Where `calls` meets a mock's offer of its calls: the outermost call makes the cell, an offer of
 # the same signature, nested in it, fills it, and one of another signature fills a cell of its own.
-fn _metCalls<...A, R, M in Mark>(within: fn(Shared<Array<A>?>) -> Unit):
+fn _metCalls<...A, R, M: Persistence>(within: fn(Shared<Array<A>?>) -> Unit):
   transient let met = new Shared<Array<A>?>{value: none}
   within(met)
 
@@ -142,9 +142,9 @@ enum InstanceState:
 extern ista fn spawnCrashingEveryAwait<T>(f: sendable ista async fn() -> T) -> Instance<T>
 
 # Resolves once every execution of the instance is waiting, or it has finished.
-extern ista fn idle<R>(self: Instance<R>) -> Future<Unit, "ista">
+extern ista fn idle<R>(self: Instance<R>) -> Future<Unit, Ista>
 # Resolves once an execution of the instance is suspended at waypoint `label`.
-extern ista fn reaches<R>(self: Instance<R>, label: String) -> Future<Unit, "ista">
+extern ista fn reaches<R>(self: Instance<R>, label: String) -> Future<Unit, Ista>
 # The waypoint of every wait of the instance, or its source location where it has none.
 extern fn waitingAt<R>(self: Instance<R>) -> Array<String>
 fn state<R>(self: Instance<R>) -> InstanceState:
@@ -256,7 +256,7 @@ struct FakeClock:
   _time: Shared<Time> = new Shared<Time>{value: start}
   _state: _Clock = new _Clock{time: _time}
   now: fn() -> Time = fn(): _time->value
-  at: ista fn(Time) -> Future<Unit, "ista"> = fn(deadline: Time): _waitUntil(_state, deadline)
+  at: ista fn(Time) -> Future<Unit, Ista> = fn(deadline: Time): _waitUntil(_state, deadline)
 
 # A fake clock's time, and the deadlines it passes: each a slot every wait for it reads, ordered by
 # deadline, so it passes them earliest first, and the waits due at one instant resolve together, as
@@ -268,7 +268,7 @@ shared struct _Clock:
 
 struct _Deadline { at: Time, passed: Slot<Unit> }
 
-ista fn _waitUntil(clock: _Clock, deadline: Time) -> Future<Unit, "ista">:
+ista fn _waitUntil(clock: _Clock, deadline: Time) -> Future<Unit, Ista>:
   const read = _deadlineAt(clock, deadline).read()
   _passDue(clock)
   read
@@ -327,7 +327,7 @@ struct FakeQueue<Q, T, K = String>:
   send: ista fn(Q, T) -> Unit = fn(queue: Q, message: T): _inboxOf(_inboxes, _opened, queue).send(
     message
   )
-  receive: ista fn(Q) -> Future<T, "ista"> = fn(queue: Q): _inboxOf(
+  receive: ista fn(Q) -> Future<T, Ista> = fn(queue: Q): _inboxOf(
     _inboxes
     _opened
     queue

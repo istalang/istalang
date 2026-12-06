@@ -10,8 +10,10 @@
  * - A function type's parameters, its pack among them, are contravariant and its result covariant:
  *   a function taking any `Int?` serves where one taking an `Int` is called. A parameter taken by
  *   `&` is the same set, since the callee may write a value of its type back.
- * - Its mark and its sendability are ordered by their qualifier orders (mark-orders.ts): a simple
- *   function serves where a live one is called, a sendable one where a plain one is.
+ * - Its mark is covariant (proposal 23, Rule 2): a mark is a set of kinds, so a simple function,
+ *   `Never`, serves where a live one is called. Its sendability is ordered by its qualifier order
+ *   (mark-orders.ts): a sendable one serves where a plain one is. `Fn`'s prelude declaration writes
+ *   the same variances, which a test holds equal (form-variance.test.ts).
  * - A parameter's passing (a reference against a value) and the arity, a pack against fixed
  *   parameters among it, are the same or unrelated: no value serves both ways, so two function
  *   types relate only where they agree on them (`sameArity`).
@@ -23,7 +25,7 @@
 
 import { type FunctionRole, functionSlots, orderedSlots } from './functions/function-slots.ts';
 import type { AnonymousStructType, FunctionType, NominalType, TupleType, Type } from './index.ts';
-import { markOrder, type QualifierOrder, sendabilityOrder } from './mark-orders.ts';
+import { type QualifierOrder, sendabilityOrder } from './mark-orders.ts';
 import { typeChildren } from './type-children.ts';
 import type { TypeRules } from './type-rules.ts';
 import type { Variance } from './variance-lattice.ts';
@@ -50,7 +52,7 @@ const formVariance = {
   reference: same,
   pack: contravariant,
   result: covariant,
-  mark: { kind: 'ordered', order: markOrder },
+  mark: covariant,
   send: { kind: 'ordered', order: sendabilityOrder },
 } as const satisfies Record<FunctionRole | 'item', FormVariance>;
 

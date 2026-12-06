@@ -21,7 +21,7 @@ ista fn tryTake(s: Slot<Int>) -> String:
     case s.read() as value: String(value)
     else: "none"
 
-ista async fn passesBefore(deadline: Future<Unit, "ista">, stop: Slot<Unit>) -> Int:
+ista async fn passesBefore(deadline: Future<Unit, Ista>, stop: Slot<Unit>) -> Int:
   let passes = 0
   while true:
     const done = await select:

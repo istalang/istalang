@@ -80,7 +80,7 @@ describe('what a body handles', () => {
       ...liveResource,
       'trait Action { fn Self.act() -> Int }',
       'live fn LiveResource.act() -> Int: 1',
-      'trait HasActor { type Actor: Action & DataKind<"live" | "simple"> }',
+      'trait HasActor { type Actor: Action & DataKind<Live> }',
     ];
     expect(codesOf(...source, 'fn trigger<X: HasActor>() -> Int: X.Actor.act()')).toEqual([
       codes.unmarkedHolds.code,
@@ -155,7 +155,7 @@ describe('what a body handles', () => {
       codesOf(
         'K async fn work<K in Persistence>(x: Int) -> Int: x',
         'fn queueUp(j: ista async fn() -> Int): _ = j',
-        'fn helper(x: Int): queueUp work<"ista">(x)',
+        'fn helper(x: Int): queueUp work<Ista>(x)',
       ),
     ).toEqual([]);
     expect(
@@ -279,7 +279,7 @@ describe('the data rule beside layouts, passes and instantiations', () => {
   it("gives a short form's function a lambda's mark, the code's around it where its taker's is open", () => {
     const keep = [
       'live fn liveThing(): ()',
-      'fn keep<M in Mark>(f: Fn<(), Unit, M>) -> Fn<(), Unit, M>: f',
+      'fn keep<M: Persistence>(f: Fn<(), Unit, M>) -> Fn<(), Unit, M>: f',
     ];
     expect(codesOf(...keep, 'fn s(): _ = keep liveThing()')).toEqual([codes.kindsMeet.code]);
     expect(codesOf(...keep, 'fn s(): _ = keep(fn(): liveThing())')).toEqual([

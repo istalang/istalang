@@ -38,7 +38,7 @@ The rules:
 **Future reuse.** A future resolves once and stays resolved. Create a deadline once, outside a loop, and every iteration races against the same deadline:
 
 ```ista statements
-const deadline: Future<Unit, "ista"> = time.delay(5d)    # created once
+const deadline: Future<Unit, Ista> = time.delay(5d)    # created once
 while not done:
     await select:
         case work.receive() as w:

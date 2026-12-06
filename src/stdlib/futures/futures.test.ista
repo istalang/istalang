@@ -92,7 +92,7 @@ fn firstSuite() -> Array<Test>: [
   })
   test("panics awaited with no futures", async fn(): {
     assertEq(
-      await expectPanic(async fn(): await futures.first<Int, "ista">([]))
+      await expectPanic(async fn(): await futures.first<Int, Ista>([]))
       "futures.first was given no futures."
     )
   })
@@ -112,7 +112,7 @@ ista async fn allWithOneFailing() -> Result<Array<Int>, String>:
   await all
 
 ista async fn allOfNone() -> Result<Array<Int>, String>:
-  await futures.all<Int, String, "ista">([])
+  await futures.all<Int, String, Ista>([])
 
 @Suite{"futures › all"}
 fn allSuite() -> Array<Test>: [
@@ -156,7 +156,7 @@ fn raceSuite() -> Array<Test>: [
   ...runAndReRun("gives the first value to arrive", raceOfTwo, 2)
   test("panics on no futures", async fn(): {
     assertEq(
-      await expectPanic(async fn(): await futures.race<Int, "ista">([]))
+      await expectPanic(async fn(): await futures.race<Int, Ista>([]))
       "futures.first was given no futures."
     )
   })
@@ -177,7 +177,7 @@ ista async fn anyAllFailing() -> Result<Int, Array<String>>:
   await either
 
 ista async fn anyOfNone() -> Result<Int, Array<String>>:
-  await futures.any<Int, String, "ista">([])
+  await futures.any<Int, String, Ista>([])
 
 @Suite{"futures › any"}
 fn anySuite() -> Array<Test>: [
@@ -218,11 +218,11 @@ fn quorumSuite() -> Array<Test>: [
   )
   ...runAndReRun("of zero is Ok and empty", quorumOfZero, Ok([]))
   test("panics when n is more than the futures", async fn(): {
-    const message = await expectPanic(async fn(): await futures.quorum<Int, String, "ista">(1, []))
+    const message = await expectPanic(async fn(): await futures.quorum<Int, String, Ista>(1, []))
     assertEq(message, "A quorum of 1 can't be reached among 0 futures.")
   })
   test("panics when n is negative", async fn(): {
-    const message = await expectPanic(async fn(): await futures.quorum<Int, String, "ista">(-1, []))
+    const message = await expectPanic(async fn(): await futures.quorum<Int, String, Ista>(-1, []))
     assertEq(message, "A quorum of -1 can't be reached among 0 futures.")
   })
 ]

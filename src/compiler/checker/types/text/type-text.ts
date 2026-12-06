@@ -260,7 +260,7 @@ function parametersText(printing: Printing, type: FunctionType): string[] {
 
 /**
  * `Fn<(A, B), R, Kind, Send>` in parts: the tuple of its parameters, `(A,)` for one, a pack bare,
- * then its result and the slots its defaults don't already give, `"simple"` and `"plain"`.
+ * then its result and the slots its defaults don't already give, `Never` and `"plain"`.
  */
 function fnParts(printing: Printing, type: FunctionType): FunctionTextParts {
   const rest = textsIn(printing, [type.result, ...writtenFnSlots(type)]).join(', ');

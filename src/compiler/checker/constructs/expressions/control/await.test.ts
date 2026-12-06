@@ -11,11 +11,12 @@ import { codesOf } from '../../../rules/kinds/kinds.test-kit.ts';
 const { awaitNeedsFuture, caseNeedsFuture, waitOfOtherKind } = checkerDiagnostics;
 
 /** A type awaited in `mode`, giving an `Int`. */
-function awaitable(mode: string): readonly string[] {
+function awaitable(mode: 'live' | 'ista'): readonly string[] {
+  const kind = mode === 'live' ? 'Live' : 'Ista';
   return [
     'struct Ticket:',
-    `  type Mode = "${mode}"`,
-    `${mode} fn onAwait(self: Ticket, done: Resolver<Int, "${mode}">): done.resolve(1)`,
+    `  type Mode = ${kind}`,
+    `${mode} fn onAwait(self: Ticket, done: Resolver<Int, ${kind}>): done.resolve(1)`,
   ];
 }
 
@@ -62,15 +63,15 @@ describe('an awaited value', () => {
     ).toEqual([awaitNeedsFuture.code]);
     expect(
       codesOf(
-        'struct AsyncOdd { type Mode = "ista" }',
-        'ista async fn onAwait(self: AsyncOdd, done: Resolver<Int, "ista">): done.resolve(1)',
+        'struct AsyncOdd { type Mode = Ista }',
+        'ista async fn onAwait(self: AsyncOdd, done: Resolver<Int, Ista>): done.resolve(1)',
         "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: await AsyncOdd",
       ),
     ).toEqual([awaitNeedsFuture.code]);
     expect(
       codesOf(
-        'struct NonUnitOdd { type Mode = "ista" }',
-        'ista fn onAwait(self: NonUnitOdd, done: Resolver<Int, "ista">) -> Int: 1',
+        'struct NonUnitOdd { type Mode = Ista }',
+        'ista fn onAwait(self: NonUnitOdd, done: Resolver<Int, Ista>) -> Int: 1',
         "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: await NonUnitOdd",
       ),
     ).toEqual([awaitNeedsFuture.code]);
@@ -105,7 +106,7 @@ describe('an awaited value', () => {
         '  type Mode = K',
         'K fn onAwait<T, K in Persistence>(self: Custom<T, K>, done: Resolver<T, K>): done.resolve(self.value)',
         'K async fn waitCustom<T, K in Persistence>(c: Custom<T, K>) -> T: await c',
-        'import * as runtime from \'/std/runtime\'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: await waitCustom(Custom<Int, "ista">{value: 42})',
+        "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: await waitCustom(Custom<Int, Ista>{value: 42})",
       ),
     ).toEqual([]);
   });

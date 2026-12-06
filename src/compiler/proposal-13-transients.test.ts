@@ -122,7 +122,7 @@ describe('transient variables: one value per outermost call', () => {
 
   it('is shared with an async call nested in the outermost one after that has returned', async () => {
     const declarations = lines(
-      'ista fn visit(log: Shared<Array<Int>>, depth: Int) -> Array<Future<Unit, "ista">>:',
+      'ista fn visit(log: Shared<Array<Int>>, depth: Int) -> Array<Future<Unit, Ista>>:',
       '  transient let count = 0',
       '  count += 1',
       '  log->value.push(count)',
@@ -228,7 +228,7 @@ describe('transient variables: one value per outermost call', () => {
       'shared struct Lease:',
       '  log: Shared<Array<String>>',
       'fn dispose(self: Lease): self->log->value.push("disposed")',
-      'ista fn startChain(log: Shared<Array<String>>, step: Int) -> Future<Int, "ista">?:',
+      'ista fn startChain(log: Shared<Array<String>>, step: Int) -> Future<Int, Ista>?:',
       '  transient let lease: Lease? = none',
       '  transient let count = 0',
       '  if lease == none: lease = new Lease{log}',

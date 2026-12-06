@@ -21,7 +21,7 @@
 # a slot's queue drops (§16), in the slot by taking it out. Once received, a message is no longer
 # anywhere, so retracting it changes nothing.
 
-struct Queued { number: Int, put: Future<Unit, "ista"> }
+struct Queued { number: Int, put: Future<Unit, Ista> }
 
 shared struct Inbox<T>:
   slot: Slot<T>
@@ -55,7 +55,7 @@ ista fn sendRevertible<T>(self: Inbox<T>, message: T) -> Revertible<T>:
   const inbox = WeakRef(self)
   new Revertible<T>{retract: fn(): _retract(inbox, number)}
 
-ista fn receive<T>(self: Inbox<T>) -> Future<T, "ista">:
+ista fn receive<T>(self: Inbox<T>) -> Future<T, Ista>:
   self->slot.take()
 
 # The messages waiting, oldest first, without receiving them: taken out of the slot one after
@@ -114,7 +114,7 @@ ista fn _retract<T>(inbox: WeakRef<Inbox<T>>, number: Int):
 
 # Whether `operation` settled. One that didn't is as it was (§15.4), and one let go with the parameter
 # does nothing (§15.2), so a `take` that doesn't settle consumes nothing.
-ista fn _settles<T>(operation: Future<T, "ista">) -> Bool:
+ista fn _settles<T>(operation: Future<T, Ista>) -> Bool:
   select:
     case operation: true
     else: false

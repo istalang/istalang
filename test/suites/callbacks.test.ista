@@ -16,11 +16,11 @@ ista async fn later(value: Int) -> Int:
   await runtime.commit()
   value
 
-shared struct Kept { resolver: Resolver<Int, "ista">? = none }
+shared struct Kept { resolver: Resolver<Int, Ista>? = none }
 
-struct Watched { seen: Seen, kept: Kept, type Mode = "ista" }
+struct Watched { seen: Seen, kept: Kept, type Mode = Ista }
 
-ista fn onAwait(self: Watched, done: Resolver<Int, "ista">):
+ista fn onAwait(self: Watched, done: Resolver<Int, Ista>):
   const seen = self.seen
   done.onCancel(fn(): see(seen, -1))
   self.kept->resolver = done
@@ -44,14 +44,14 @@ ista async fn withoutAwait() -> Int:
   before * 10 + seen->value
 
 struct Either:
-  slow: Future<Int, "ista">
+  slow: Future<Int, Ista>
   seen: Seen
-  type Mode = "ista"
+  type Mode = Ista
 
-ista fn offer(done: Resolver<Int, "ista">, value: Int):
+ista fn offer(done: Resolver<Int, Ista>, value: Int):
   _ = done.tryResolve(value)
 
-ista fn onAwait(self: Either, done: Resolver<Int, "ista">):
+ista fn onAwait(self: Either, done: Resolver<Int, Ista>):
   const watching = Resolver.of(fn(value: Int): offer(done, value))
   const seen = self.seen
   watching.onCancel(fn(): see(seen, -1))

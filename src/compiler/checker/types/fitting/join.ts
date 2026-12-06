@@ -8,8 +8,9 @@
  * (../parts/widening.ts, as values converted into the join). A given type is kept as it is spelled:
  * `Status` for a `Status` and a `"draft"`, `MaybeInt` for a `MaybeInt` and an `Int`. Of types
  * converting into each other the least wrapped in one-element tuples wins, since a conversion applies
- * once: `Int` and `(Int,)` join to `Int`, and `Int`, `(Int,)` and `((Int,),)` to `(Int,)`. Ordered
- * positions, a mark or a sendability, join by their order, as fitting orders them.
+ * once: `Int` and `(Int,)` join to `Int`, and `Int`, `(Int,)` and `((Int,),)` to `(Int,)`. An ordered
+ * position, a sendability, joins by its order, as fitting orders it; a mark joins as any covariant
+ * type.
  *
  * A join builds no new union but §4.2's `None`: values that may be `none` join to the optional of
  * what they hold beside it, so `1` and `none` join to `Int?`, while `1` and `"a"` have no join.

@@ -13,9 +13,9 @@ fn dispose(self: Lease): note(self->log, "disposed")
 
 struct Given { lease: Lease }
 
-struct Box { waiting: Shared<Array<Resolver<Given, "live">>> }
+struct Box { waiting: Shared<Array<Resolver<Given, Live>>> }
 
-live fn onAwait(self: Box, done: Resolver<Given, "live">):
+live fn onAwait(self: Box, done: Resolver<Given, Live>):
   self.waiting->value.push(done)
 
 live async fn giver(box: Box, log: Shared<Array<String>>):
@@ -26,7 +26,7 @@ live async fn giver(box: Box, log: Shared<Array<String>>):
 live async fn main() -> String:
   const empty: Array<String> = []
   const log = new Shared{value: empty}
-  const pending: Array<Resolver<Given, "live">> = []
+  const pending: Array<Resolver<Given, Live>> = []
   const box = Box{waiting: new Shared{value: pending}}
   const giving = giver(box, log)
   const given = await box

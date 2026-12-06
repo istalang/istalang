@@ -59,8 +59,8 @@ describe('a witness of a kind', () => {
         'fn via<T: Runner>(x: T) -> Int: x.run()',
         'ista fn main() -> Int: via(R{n: 1})',
       );
-    expect(runner('K fn run<K in Persistence = "live">(self: R) -> Int: 1')).toContain(unmet);
-    expect(runner('M fn run<M in Mark>(self: R) -> Int: 1')).toEqual([]);
+    expect(runner('K fn run<K in Persistence = Live>(self: R) -> Int: 1')).toContain(unmet);
+    expect(runner('M fn run<M: Persistence = Never>(self: R) -> Int: 1')).toEqual([]);
   });
 
   it('meets a requirement as every call it makes does, its own witnesses among them (Rule 3)', () => {

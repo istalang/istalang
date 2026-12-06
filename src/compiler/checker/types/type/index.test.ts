@@ -94,7 +94,7 @@ describe('a function type ending in a pack', () => {
       ['reference', 'same'],
       ['pack', 'contravariant'],
       ['result', 'covariant'],
-      ['mark', 'ordered'],
+      ['mark', 'covariant'],
       ['send', 'ordered'],
     ]);
     const order: string[] = [];

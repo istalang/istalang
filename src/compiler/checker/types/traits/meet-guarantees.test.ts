@@ -81,9 +81,9 @@ describe('a meet', () => {
   });
 
   it("holds either side itself: a side's own kind and must-use count (B141)", () => {
-    expect(checker.valueKindsOf(session).map(typeText)).toEqual(['"live"']);
-    expect(checker.valueKindsOf(meetOf(session, plain, rules)).map(typeText)).toEqual(['"live"']);
-    expect(checker.valueKindsOf(meetOf(plain, session, rules)).map(typeText)).toEqual(['"live"']);
+    expect(typeText(checker.valueKindsOf(session))).toBe('Live');
+    expect(typeText(checker.valueKindsOf(meetOf(session, plain, rules)))).toBe('Live');
+    expect(typeText(checker.valueKindsOf(meetOf(plain, session, rules)))).toBe('Live');
     const isResult = (part: Type) => part === result;
     expect(heldType(checker, meetOf(plain, result, rules), isResult)).toBe(result);
   });

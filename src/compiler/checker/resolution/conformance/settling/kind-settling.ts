@@ -1,25 +1,21 @@
 /**
- * How a call's mark and sendability parameters settle where no bound does (§9.2; proposal 8,
- * Rule 3): to the least member of their order they may stand for (types/type/mark-orders.ts),
- * `"simple"` for a mark that may be simple, `"sendable"` for a sendability.
+ * How a call's mark and sendability parameters settle where no bound does (§9.2; proposal 23,
+ * Rule 6). A mark parameter settles as any type parameter does, by its bounds, else its written
+ * default; two take a fallback here:
  *
- * - The callee's own mark, the one its head names (`Signature.kind`), is bounded by the mark of the
- *   code making the call (`UseSite.codeKind`), the call-site seam the settling handler reads: it
- *   takes the least it may stand for at or below that, so `time.delay(5s)` is an ista timer in ista
- *   code, `"ista"` being the only kind at or below it, and a `K` timer in `K` code. The bound only
- *   settles what nothing decides: a mark decided above it is the call rule's to report, naming the
- *   call (resolution/applying/call-kinds.ts), and one of the two kinds in simple code, which no kind
- *   is at or below, takes the code's mark, which the member check refuses (member-arguments.ts).
- * - Every other mark parameter is the callee's signature's alone, inferred as any type parameter
- *   is: nothing deciding one of the two kinds leaves it uninferred.
- * - Outside code no bound applies.
+ * - The callee's own kind, the one its head names (`Signature.kind`), where it stands for one of
+ *   the two kinds (`K in Persistence`), is the kind of the code making the call
+ *   (`UseSite.codeKind`), the call-site seam the settling handler reads: `time.delay(5s)` is an
+ *   ista timer in ista code, a `K` timer in `K` code. A kind decided otherwise is the call rule's
+ *   to report, naming the call (resolution/applying/call-kinds.ts), and simple code, which is of
+ *   neither kind, gives one the member check refuses (member-arguments.ts).
+ * - A sendability parameter settles to `"sendable"`, its order's bottom.
  */
 
 import type { UseSite } from '../../../contexts/use-site.ts';
 import type { Settling } from '../../../types/inference/settling/settle.ts';
-import { simpleKind } from '../../../types/type/functions/code-kinds.ts';
+import { isOneKind } from '../../../types/marks/marks.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
-import { markOrder } from '../../../types/type/mark-orders.ts';
 import type { Signature } from '../../choosing/choice.ts';
 
 /**
@@ -32,27 +28,23 @@ export function kindsSettledAt(
   settling: Settling,
 ): Settling {
   const head = signature.kind();
-  const least = new Map<OpenKey, Type | undefined>(
-    signature.typeParameters.flatMap((parameter): [OpenKey, Type | undefined][] => {
-      const qualifier = site.checker.fitting.qualifierOf(parameter);
-      if (qualifier === undefined) {
-        return [];
+  const fallbacks = new Map<OpenKey, Type>(
+    signature.typeParameters.flatMap((parameter): [OpenKey, Type][] => {
+      const order = site.checker.fitting.qualifierOf(parameter);
+      if (order !== undefined) {
+        return [[parameter, order.bottom]];
       }
-      if (qualifier.order !== markOrder) {
-        return [[parameter, qualifier.order.bottom]];
-      }
-      if (qualifier.mayBeBottom) {
-        return [[parameter, simpleKind]];
-      }
-      // The least at or below the bound but `"simple"` is the bound itself, the one other mark there.
       const isHead = head.kind === 'parameter' && head.declaration === parameter;
-      return [[parameter, isHead ? site.codeKind : undefined]];
+      const { codeKind } = site;
+      return isHead && codeKind !== undefined && isOneKind(site.checker, head)
+        ? [[parameter, codeKind]]
+        : [];
     }),
   );
-  return least.size === 0
+  return fallbacks.size === 0
     ? settling
     : {
         ...settling,
-        defaultOf: (key, found) => settling.defaultOf(key, found) ?? least.get(key),
+        defaultOf: (key, found) => settling.defaultOf(key, found) ?? fallbacks.get(key),
       };
 }

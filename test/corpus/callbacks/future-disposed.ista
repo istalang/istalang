@@ -14,9 +14,9 @@ ista async fn later(value: Int) -> Int:
   await runtime.commit()
   value
 
-shared struct Kept { resolver: Resolver<Int, "ista">? = none }
-struct Watched { seen: Seen, kept: Kept, type Mode = "ista" }
-ista fn onAwait(self: Watched, done: Resolver<Int, "ista">):
+shared struct Kept { resolver: Resolver<Int, Ista>? = none }
+struct Watched { seen: Seen, kept: Kept, type Mode = Ista }
+ista fn onAwait(self: Watched, done: Resolver<Int, Ista>):
   const seen = self.seen
   done.onCancel(fn(): see(seen, -1))
   self.kept->resolver = done

@@ -1,6 +1,6 @@
 /**
  * One function type for both spellings of an async one (§6.4): `ista async fn(A) -> R` and
- * `fn(A) -> Future<R, "ista">` resolve to one type, one key and one text, whatever `A` and `R` are.
+ * `fn(A) -> Future<R, Ista>` resolve to one type, one key and one text, whatever `A` and `R` are.
  */
 
 import fc from 'fast-check';
@@ -24,7 +24,7 @@ const written: fc.Arbitrary<string> = fc.letrec<{ type: string }>((tie) => ({
     { depthSize: 'small', withCrossShrink: true },
     fc.constantFrom('Int', 'String', 'Unit', 'Int?', 'Bool'),
     tie('type').map((type) => `Array<${type}>`),
-    tie('type').map((type) => `Future<${type}, "ista">`),
+    tie('type').map((type) => `Future<${type}, Ista>`),
     fc.tuple(tie('type'), tie('type')).map(([first, second]) => `(${first}, ${second})`),
     fc.tuple(tie('type'), tie('type')).map(([taken, given]) => `(fn(${taken}) -> ${given})`),
     fc
@@ -51,7 +51,7 @@ describe('the two spellings of an async function type', () => {
       fc.property(fc.constantFrom('live', 'ista'), written, written, (kind, taken, given) => {
         const { types, diagnostics } = resolved([
           `${kind} async fn(${taken}) -> ${given}`,
-          `${kind} fn(${taken}) -> Future<${given}, "${kind}">`,
+          `${kind} fn(${taken}) -> Future<${given}, ${kind === 'live' ? 'Live' : 'Ista'}>`,
         ]);
         const [async, plain] = types;
         expect(diagnostics).toEqual([]);
@@ -118,7 +118,7 @@ ista async fn later(x: &Int) -> Int:
   x += 1
   x
 
-ista fn starting(x: &Int) -> Future<Int, "ista">: later(&x)
+ista fn starting(x: &Int) -> Future<Int, Ista>: later(&x)
 
 import * as runtime from '/std/runtime'
 live async fn main(): await runtime.run(runtime.id()) _main()
@@ -131,7 +131,7 @@ ista async fn _main():
     expect(
       reported(`
 trait Mutator:
-  ista fn mutate(self: Self, x: &Int) -> Future<Int, "ista">
+  ista fn mutate(self: Self, x: &Int) -> Future<Int, Ista>
 
 struct M {}
 ista async fn mutate(self: M, x: &Int) -> Int:
@@ -159,7 +159,7 @@ fn op_index(self: Bag, key: String) -> Int:
 ista async fn laterSet() -> Unit:
   ()
 
-ista fn op_setIndex(self: &Bag, key: String, value: Int) -> Future<Unit, "ista">:
+ista fn op_setIndex(self: &Bag, key: String, value: Int) -> Future<Unit, Ista>:
   _ = (self, key, value)
   laterSet()
 
@@ -204,8 +204,8 @@ fn main():
       'fn takesIstaOpt(f: ista async fn() -> Int?): ()\nfn main(g: live async fn() -> Int):\n  takesIstaOpt(g)',
     ],
     [
-      'Future<Never, "live"> into Future<Int, "ista">',
-      'ista fn takesIstaFuture(f: Future<Int, "ista">): ()\nlive fn main(g: Future<Never, "live">):\n  takesIstaFuture(g)',
+      'Future<Never, Live> into Future<Int, Ista>',
+      'ista fn takesIstaFuture(f: Future<Int, Ista>): ()\nlive fn main(g: Future<Never, Live>):\n  takesIstaFuture(g)',
     ],
   ])('refuses fitting %s across kinds', (_, source) => {
     expect(reported(source)).toEqual(reportedOnce(checkerDiagnostics.typeMismatch.code, 'g'));
@@ -215,7 +215,7 @@ fn main():
     expect(
       reported(`
 fn inferKind<K in Persistence>(f: Fn<(), Future<Int?, K>, K>): ()
-live fn watchLive(f: Future<Int, "live">) -> WeakRef<Future<Int, "live">>: WeakRef(f)
+live fn watchLive(f: Future<Int, Live>) -> WeakRef<Future<Int, Live>>: WeakRef(f)
 ista fn main(g: ista async fn() -> Int):
   inferKind(g)
 `),

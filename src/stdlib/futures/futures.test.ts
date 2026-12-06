@@ -17,11 +17,11 @@ const scenarios = {
     'same(await futures.all([outcome(2ms, Ok(1)), outcome(1ms, Ok(2))]), Ok([1, 2]))',
   allWithOneFailing:
     'same(await futures.all([outcome(2ms, Ok(1)), outcome(1ms, Err("b"))]), Err("b"))',
-  allOfNone: 'same(await futures.all<Int, String, "live">([]), Ok([]))',
+  allOfNone: 'same(await futures.all<Int, String, Live>([]), Ok([]))',
   allSettledWithOneFailing:
     'same(await futures.allSettled([outcome(2ms, Ok(1)), outcome(1ms, Err("b"))]), [Ok(1), Err("b")])',
   raceOfTwo: 'same(await futures.race([after(2ms, 1), after(1ms, 2)]), 2)',
-  raceOfNone: 'same(await futures.race<Int, "live">([]), 0)',
+  raceOfNone: 'same(await futures.race<Int, Live>([]), 0)',
   firstOfTwo: 'same(await futures.first([after(2ms, 1), after(1ms, 2)]), (1, 2))',
   firstOfTwoResolvedAlready: [
     '  const (a, b) = (after(2ms, 1), after(1ms, 2))',
@@ -42,7 +42,7 @@ const scenarios = {
   anyAfterAnError: 'same(await futures.any([outcome(1ms, Err("a")), outcome(2ms, Ok(2))]), Ok(2))',
   anyAllFailing:
     'same(await futures.any([outcome(2ms, Err("a")), outcome(1ms, Err("b"))]), Err(["a", "b"]))',
-  anyOfNone: 'same(await futures.any<Int, String, "live">([]), Err([]))',
+  anyOfNone: 'same(await futures.any<Int, String, Live>([]), Err([]))',
   quorumReached: [
     '  const two = futures.quorum(2, [outcome(3ms, Ok(2)), outcome(2ms, Err("a")), outcome(1ms, Ok(3))])',
     '  same(await two, Ok([3, 2]))',
@@ -50,7 +50,7 @@ const scenarios = {
   quorumOutOfReach:
     'same(await futures.quorum(2, [outcome(2ms, Err("a")), outcome(9ms, Ok(2)), outcome(1ms, Err("c"))]), Err(["a", "c"]))',
   quorumOfZero: 'same(await futures.quorum(0, [outcome(1ms, Ok(1))]), Ok([]))',
-  quorumOutOfBounds: 'same(await futures.quorum<Int, String, "live">(1, []), Ok([]))',
+  quorumOutOfBounds: 'same(await futures.quorum<Int, String, Live>(1, []), Ok([]))',
   timeoutInTime: 'same(await futures.timeout(after(1ms, 1), 5s), 1)',
   timeoutPassed: 'same(await futures.timeout(after(9s, 1), 5s), none)',
   retrySucceedingThirdTime: [
@@ -101,7 +101,7 @@ async function ran(scenario: Scenario) {
 
 describe('futures over two kinds', () => {
   it('is an inference error, one K taking one kind', () => {
-    const call = 'futures.first([time.delay<"live">(1ms), time.delay<"ista">(1ms)])';
+    const call = 'futures.first([time.delay<Live>(1ms), time.delay<Ista>(1ms)])';
     const mixed = [
       "import * as futures from '/std/futures'",
       "import * as time from '/std/time'",

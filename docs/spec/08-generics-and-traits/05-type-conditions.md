@@ -76,7 +76,7 @@ Examples use `struct Point { x: Int, y: Int }`, `struct Point3 { x: Int, y: Int,
   | Site | Keyword form | Bare form |
   | --- | --- | --- |
   | a type parameter (function, struct, enum, trait, shape, alias, extern struct) | `T extends C`, `T within U` | `T: X` |
-  | an associated type | `type Key within Mark` | `type Key: X` |
+  | an associated type | `type Key within Persistence` | `type Key: X` |
   | an `infer` variable | `infer V within U`, `infer V extends C` | `infer V: X` (accepted) |
   | a shape entry (§8.6) | `x: extends Point`, `x: exactly T` | `x: X` |
   | a type `match` pattern, at its top or nested (§4.6) | `case extends Point:`, `Box<within Int?>` | `case X:`, `Box<X>` |
@@ -96,7 +96,7 @@ Examples use `struct Point { x: Int, y: Int }`, `struct Point3 { x: Int, y: Int,
 - **Member parameters** take conditions beside their union (`<S in Status and Comparable>`), `infer` takes every condition, and an associated type takes them all.
 - **What a condition may name.** A binder's `within` and `in` name only earlier parameters, never their own (§8.1). Anywhere inside an `extends` operand the binder may name itself, in a trait's arguments (`T: Into<T>`) or in an entry (`S: { next: S? }`), but not where its bound must be known to read it: `S: { b: S["a"] }`, `T: { a: keyof(T) }` and `T: Into<any(Into<T>) | T>` are errors.
 - **A default meets its own conditions:** checked where it is declared when neither names another parameter (`<T: Stringable = Socket>` is an error there), and otherwise where an instantiation fills it.
-- **The implicit kind bound** (`DataKind<"simple">` where no `DataKind` is written, §8.2, §9.2) stays on associated types and shape entries; never type parameters or `infer` variables.
+- **The implicit kind bound** (`DataKind<Never>` where no `DataKind` is written, §8.2, §9.2) stays on associated types and shape entries; never type parameters or `infer` variables.
 - **`extends`, `within`, `exactly` and `shape` are contextual words** (§2.2): `extends`, `within` and `exactly` are keywords only where a condition starts, after a binder's name, `infer T`, an entry's `:`, a type `match`'s `case`, a pattern's type position, `and` or `or`, as `gives` and `takes` are before a binder; `shape` only before a declaration's name. A variable may still be named `within`, and a value `match`'s `case within:` binds one; `fn measure(shape: Figure)` stays valid.
 
 ## The relations, and the bare form

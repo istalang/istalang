@@ -119,13 +119,13 @@ describe('transient variables: what checking refuses', () => {
 
   /** A lambda keeping in a transient the future of `worker`, which every async call holds. */
   const keeper =
-    'ista fn(slot: Slot<Unit>): { transient let running: Array<Future<Unit, "ista">> = []; running.push(worker(slot)) }';
+    'ista fn(slot: Slot<Unit>): { transient let running: Array<Future<Unit, Ista>> = []; running.push(worker(slot)) }';
   it.each([
     [
       'a function',
       lines(
         'ista fn launch(slot: Slot<Unit>):',
-        '  transient let running: Array<Future<Unit, "ista">> = []',
+        '  transient let running: Array<Future<Unit, Ista>> = []',
         '  running.push(worker(slot))',
       ),
     ],
@@ -147,7 +147,7 @@ describe('transient variables: what checking refuses', () => {
         'ista fn launch(slot: Slot<Unit>, box: Box):',
         '  for _, _ in ...box:',
         '    ista fn inner():',
-        '      transient let running: Array<Future<Unit, "ista">> = []',
+        '      transient let running: Array<Future<Unit, Ista>> = []',
         '      running.push(worker(slot))',
         '    inner()',
       ),

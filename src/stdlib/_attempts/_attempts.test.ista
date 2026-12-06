@@ -66,7 +66,7 @@ ista async fn guardedBlockCleanup(log: Events, never: Slot<Unit>) -> Int:
   } catch fn e: recorded(log, e)
 
 # Starts each guarded call and drops it at its await, as leaving a scope does (§16).
-ista fn startedAndDropped(log: Events, start: ista fn(Events, Slot<Unit>) -> Future<Int, "ista">):
+ista fn startedAndDropped(log: Events, start: ista fn(Events, Slot<Unit>) -> Future<Int, Ista>):
   const running = start(log, Slot.create<Unit>())
   log->value.push("started")
 

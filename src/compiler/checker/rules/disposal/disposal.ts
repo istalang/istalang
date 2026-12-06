@@ -36,13 +36,16 @@ import { selfInference } from '../../resolution/choosing/members/receivers.ts';
 import { checkedChildrenOf } from '../../surface/body/sugars.ts';
 import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import { isHostExtern, isHostType } from '../../surface/declared/host-externs.ts';
+import { unionOf } from '../../types/algebra/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { kindOfFunction } from '../../types/marks/function-kinds.ts';
+import { isMarkVariable, isOneKind } from '../../types/marks/marks.ts';
 import { substitute } from '../../types/parts/substitution.ts';
+import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { isConfined } from '../../types/properties/handles.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { isSimpleKind } from '../../types/type/functions/code-kinds.ts';
-import type { NominalType, Type } from '../../types/type/index.ts';
+import { isSimpleKind, simpleKind } from '../../types/type/functions/code-kinds.ts';
+import type { NominalType, OpenKey, Type } from '../../types/type/index.ts';
 import { unitType } from '../../types/type/primitives.ts';
 import { summarizedByDeclaration } from '../lifetimes/type-facts/externs.ts';
 
@@ -66,22 +69,33 @@ export function disposalOf(
 
 /**
  * The kinds of the `dispose` functions that may take `type` as `self`, of its candidates `found`,
- * each as `type` instantiates it, whatever its constraints (proposal 8, Rule 2): a type's kinds
- * are read from declarations, never from what meets a trait, which asks them (Rule 4).
+ * each as `type` instantiates it, whatever its constraints (proposal 8, Rule 2), their union: a
+ * type's kinds are read from declarations, never from what meets a trait, which asks them (Rule 4).
  */
 export function disposeKindsOf(
   checker: CheckerContext,
   type: NominalType,
   found: DisposeCandidates | undefined,
-): readonly Type[] {
-  return (found?.candidates ?? []).flatMap((candidate) => {
+): Type {
+  const kinds = (found?.candidates ?? []).map((candidate) => {
     const kind = kindOfFunction(checker, candidate.declaration);
     // An unmarked `dispose` adds no kind, whatever it takes.
     const taken = isSimpleKind(kind) ? undefined : selfInference(checker, candidate, { type });
-    return taken === undefined
-      ? []
-      : [substitute(kind, taken.inference.substitution(), checker.typeRules)];
+    const given =
+      taken === undefined
+        ? undefined
+        : substitute(kind, taken.inference.substitution(), checker.typeRules);
+    // A mark of its own that `type` bounds nothing of, only `Never` met where it stands, is simple.
+    // One of no kind, `Future<Int, Int>`'s, is refused where it is written. A mark variable that
+    // may be simple, `Deferred<M>`'s `M`, is a kind its code takes too: it is one once given.
+    const own = new Set<OpenKey>(taken?.typeParameters);
+    return given === undefined ||
+      openKeysIn(given).some((key) => own.has(key)) ||
+      !(isOneKind(checker, given) || isMarkVariable(checker, given))
+      ? simpleKind
+      : given;
   });
+  return unionOf(kinds, checker.typeRules);
 }
 
 /**

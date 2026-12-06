@@ -11,12 +11,15 @@ import { futuresOf } from '../../type/functions/futures.ts';
 import { noProgramRules } from '../../type/type-rules.test-kit.ts';
 import type { Fitting } from './index.ts';
 
+/** A program declaring nothing beside the std modules, checked. */
+export const checkerApart = checkedApart(stdProgramOf({ 'main.ista': '' }));
+
 /** Fitting in a program declaring nothing beside the std modules, none of whose types it reads. */
 export const fittingApart: Fitting = {
   ...noProgramRules,
   isDecimal: () => false,
   decimalConstant: () => ({ kind: 'outOfRange' }),
-  ...futuresOf(checkedApart(stdProgramOf({ 'main.ista': '' }))),
+  ...futuresOf(checkerApart),
   metInstantiation: () => ({ kind: 'none' }),
   proposedInstantiations: () => [],
   anonymousStructOf: structuralProjection(() => undefined),

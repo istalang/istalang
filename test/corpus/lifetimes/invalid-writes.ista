@@ -26,8 +26,8 @@ fn parent():
   node->next = child
   child->next = node
 
-ista async fn worker(s: Shared<Future<Unit, "ista">?>): ()
+ista async fn worker(s: Shared<Future<Unit, Ista>?>): ()
 
 ista fn holding():
-  const s = new Shared<Future<Unit, "ista">?>{value: none}
+  const s = new Shared<Future<Unit, Ista>?>{value: none}
   s->value = worker(s)

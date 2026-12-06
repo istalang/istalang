@@ -44,5 +44,5 @@ export function knownTypeKey(
 
 /** `Future<T, K>` as a key spells it: what a call of kind `kind` giving `value` gives. */
 export function futureKey(value: WrittenType, kind: Persistence): KeyType {
-  return knownTypeKey(wellKnown.future, value, { kind: 'literal', text: JSON.stringify(kind) });
+  return knownTypeKey(wellKnown.future, value, knownTypeKey(wellKnown[kind]));
 }

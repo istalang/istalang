@@ -25,7 +25,7 @@ export function namedKey(name: string, ...typeArguments: readonly WrittenType[])
 }
 
 /**
- * A function type, as a key spells it: `ista fn() -> prelude.Future<T, "ista">`, its kind where it
+ * A function type, as a key spells it: `ista fn() -> /std/prelude.Future<T, /std/prelude.Ista>`, its kind where it
  * has one, an async one's result as the future it gives; a key doesn't tell sendable apart.
  */
 export function functionKey(

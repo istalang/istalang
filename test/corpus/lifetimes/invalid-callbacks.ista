@@ -20,7 +20,7 @@ fn wire():
   const button = new Button{lease: new Lease{n: 1}}
   button->onClick = fn(): use(button)
 
-ista fn keep(f: Future<Int, "ista">): ()
+ista fn keep(f: Future<Int, Ista>): ()
 
 ista async fn later() -> Int: 1
 
@@ -28,7 +28,7 @@ ista fn watch():
   const f = later()
   f.onAwait(Resolver.of(fn(_: Int): keep(f)))
 
-struct Pending { take: Future<Pending, "ista"> }
+struct Pending { take: Future<Pending, Ista> }
 
 ista fn retake():
   const s = Slot.create<Pending>()

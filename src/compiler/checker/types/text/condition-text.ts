@@ -7,7 +7,7 @@
  * keyword's operand is a type's site, its braces bare.
  *
  * How a caller spells its conditions is one seam (`ConditionSpelling`): a trait it hides is left
- * out, since a bound the toolchain adds, such as the default `DataKind<"simple">`, means what writing
+ * out, since a bound the toolchain adds, such as the default `DataKind<Never>`, means what writing
  * nothing means; and a trait's arguments are those a source writes for the condition's subject,
  * trailing ones its defaults give left out (`T: Comparable`, not `Comparable<T>`). A shape's entries
  * have subjects of their own, so their traits keep their arguments.

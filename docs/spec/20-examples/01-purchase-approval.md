@@ -90,7 +90,7 @@ ista async fn purchase(req: PurchaseRequest) -> String:
         roles.push("cfo")
 
     # read once, for the whole purchase: its job is withdrawn when `purchase` ends (§16)
-    const cancel: Future<Cancel, "ista"> = next(cancels(req.id))
+    const cancel: Future<Cancel, Ista> = next(cancels(req.id))
     const outcome: String = await approve(req, roles, cancel)
     if outcome != "approved":
         return outcome
@@ -122,7 +122,7 @@ fn charge(req: PurchaseRequest) -> ChargeResult:
 **Parallel approval.** Fan-out uses revertible sends into the reviewers' queues, kept in a holder declared in `approve` so they stay revertible until `approve` returns, although they are sent inside loops. Verdicts come back through the host-provided `verdicts` queue, because the reviewers' side runs in separate instances (§15.1). The join is a `select` loop that reuses the cancel, deadline and reminder futures.
 
 ```ista
-ista async fn approve(req: PurchaseRequest, roles: Array<String>, cancel: Future<Cancel, "ista">) -> String:
+ista async fn approve(req: PurchaseRequest, roles: Array<String>, cancel: Future<Cancel, Ista>) -> String:
     const hold = holder()
     for role in roles:
         hold {
@@ -130,8 +130,8 @@ ista async fn approve(req: PurchaseRequest, roles: Array<String>, cancel: Future
                     ReviewRequest{purchaseId: req.id, item: req.item, amount: req.amount})
         }
 
-    const deadline: Future<Unit, "ista"> = time.delay(5d)
-    let reminder: Future<Unit, "ista"> = time.delay(1d)
+    const deadline: Future<Unit, Ista> = time.delay(5d)
+    let reminder: Future<Unit, Ista> = time.delay(1d)
     let answered: Map<String, Verdict> = [:]
 
     while answered.size() < roles.length():

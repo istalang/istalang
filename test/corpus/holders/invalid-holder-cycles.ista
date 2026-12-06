@@ -10,11 +10,11 @@
 import Inbox from '/std/inbox'
 import * as time from '/std/time'
 
-ista async fn child(h: Holder<"ista">) -> Int:
+ista async fn child(h: Holder<Ista>) -> Int:
   await time.delay(1s)
   1
 
-ista async fn later(box: Shared<Holder<"ista">?>) -> Int:
+ista async fn later(box: Shared<Holder<Ista>?>) -> Int:
   await time.delay(1s)
   1
 
@@ -27,7 +27,7 @@ ista async fn viaCapture():
   hold(fn(): hold)
 
 ista async fn viaCellAssignedAfter():
-  let box: Holder<"ista">? = none
+  let box: Holder<Ista>? = none
   const f = ista async fn() -> Int: {
     await time.delay(1s)
     if box is None: 1 else: 2
@@ -37,13 +37,13 @@ ista async fn viaCellAssignedAfter():
   box = hold
 
 ista async fn viaSharedAssignedAfter():
-  const box = new Shared<Holder<"ista">?>{value: none}
+  const box = new Shared<Holder<Ista>?>{value: none}
   const hold = holder()
   hold later(box)
   box->value = hold
 
 ista async fn viaInbox():
-  const box = Inbox.create<Holder<"ista">>()
+  const box = Inbox.create<Holder<Ista>>()
   const hold = holder()
   hold box.receive()
   box.send(hold)

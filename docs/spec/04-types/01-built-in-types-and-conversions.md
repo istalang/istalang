@@ -25,7 +25,7 @@ Every expression has a static type; a value whose type is known only when the pr
 | `Array<T>`, `Map<K, V>` | Generic collections (§19.3). They are values and are copied like structs. |
 | `Range` | A span of integers with a step and an open, exclusive or inclusive `RangeEnd` (§19.3). |
 | `Slot<T>` | Handle to a slot shared by the concurrent executions of one instance: empty or full (§15.1). |
-| `Future<T, K>` | Something to wait on, of kind `K`, `"live"` or `"ista"` (§9.1, §15.2). |
+| `Future<T, K>` | Something to wait on, of kind `K`, `Live` or `Ista` (§9.1, §15.2). |
 | `Instance<T>` | Handle to an instance `spawn` started, whose outcome is a `T` (§17.1). |
 | `Inbox<T>` | Standard-library message queue built on slots (§15.3). |
 | `Shared<T>` | A shared struct of one value in the instance's own memory: every copy sees the same value, read and written as `x->value` (§19.1). |

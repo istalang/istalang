@@ -12,7 +12,7 @@
 # watch holding the map, which holds the watch, would be a cycle, which no disposable may be on
 # (§16). Letting go of the map lets go of the store, so its entries and their watches go with it.
 
-struct _Entry<V> { value: V, watch: Future<Unit, "ista"> }
+struct _Entry<V> { value: V, watch: Future<Unit, Ista> }
 
 shared struct WeakMap<K: Disposable, V>:
   _store: _Store<K, V> = new _Store<K, V>{}

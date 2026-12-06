@@ -17,12 +17,14 @@ extern struct Array<gives T>                # an Array<Int> is an Array<Int?> (�
 extern struct Map<K, gives V>               # keys invariant: widening them would rehash
 extern shared struct Slot<T>                # a handle, not sendable
 extern shared struct WeakRef<T: Disposable>
-type Mark = "simple" | "live" | "ista"   # what data is, and what code may handle (§9.1)
-type Persistence = "live" | "ista"            # the two kinds of code (§14)
+extern struct Live                          # the kinds of data and code (§9.1, §14)
+extern struct Ista
+type Persistence = Live | Ista              # a mark is a type within it (§9.1)
 extern shared struct Future<T, K in Persistence> { type Mode = K }   # waited on in its kind
 extern shared struct Resolver<T, K in Persistence>   # one wait's one-shot resolver (§15.2)
 type Sendability = "sendable" | "inert" | "plain"   # what a function's values may capture (§6.4)
-extern struct Fn<Args, Result, Kind in Mark = "simple", Send in Sendability = "plain">   # Args takes, Result gives, Kind and Send ordered (§6.4, §8.1)
+# Send ordered (§6.4, §8.1)
+extern struct Fn<takes Args, gives Result, gives Kind: Persistence = Never, Send in Sendability = "plain">
 extern sendable struct Instance<T>          # compared by identity, never Encodable (§17.4)
 shared struct Shared<T> { value: T }        # not sendable (§5.4)
 
@@ -37,13 +39,13 @@ extern K fn Resolver.at<T, K in Persistence>(done: Resolver<(Int, T), K>, positi
 extern K fn onCancel<T, K in Persistence>(self: Resolver<T, K>, callback: Fn<(), Unit, K>)   # once cancelled
 
 extern ista fn Slot.create<T>() -> Slot<T>                  # starts empty; a slot is ista data
-extern ista fn put<T>(self: Slot<T>, value: T) -> Future<Unit, "ista">   # waits until empty, then fills
-extern ista fn take<T>(self: Slot<T>) -> Future<T, "ista">               # waits until full, then empties
-extern ista fn read<T>(self: Slot<T>) -> Future<T, "ista">               # waits until full, keeps the value
+extern ista fn put<T>(self: Slot<T>, value: T) -> Future<Unit, Ista>   # waits until empty, then fills
+extern ista fn take<T>(self: Slot<T>) -> Future<T, Ista>               # waits until full, then empties
+extern ista fn read<T>(self: Slot<T>) -> Future<T, Ista>               # waits until full, keeps the value
 extern fn WeakRef.from<T: Disposable>(value: T) -> WeakRef<T>   # WeakRef(x): the one weak handle to x
 extern fn deref<T: Disposable>(self: WeakRef<T>) -> T?
-extern ista fn disposed<T: Disposable>(self: WeakRef<T>) -> Future<Unit, "ista">
-extern ista fn result<T: Sendable>(self: Instance<T>) -> Future<Result<T>, "ista">   # its first end (§17.1)
+extern ista fn disposed<T: Disposable>(self: WeakRef<T>) -> Future<Unit, Ista>
+extern ista fn result<T: Sendable>(self: Instance<T>) -> Future<Result<T>, Ista>   # its first end (§17.1)
 ```
 
 The prelude also contains `type Optional<T> = T?`, whose static functions are every optional's (§4.6), `Result`, `Step` (§8.4), `Error`, the re-exported `try`, `catch` and `Cancelled` (§12), the built-in traits (§8.4, including `Disposable`, `Stringable` and `Parsable`, which `Int`, `Float`, `Bool` and `String` satisfy), the `Warn`, `OnEmpty`, `OnUnmet` and `MustUse` (§5.5) and `Waypoint` (§18) annotations, `panic`, `ista fn spawn<R>(f: sendable ista async fn() -> R) -> Instance<R>`, which starts a new instance running `f` (§17.1), and the re-exported `lifetimes` declarations `Holder`, `holder`, `Deferred`, `onExit` and `start` (§16).

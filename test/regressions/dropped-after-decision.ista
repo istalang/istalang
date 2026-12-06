@@ -5,13 +5,13 @@
 import * as runtime from '/std/runtime'
 
 shared struct Starts { count: Int }
-struct Cold { starts: Starts, value: Int, type Mode = "ista" }
-ista fn onAwait(self: Cold, done: Resolver<Int, "ista">):
+struct Cold { starts: Starts, value: Int, type Mode = Ista }
+ista fn onAwait(self: Cold, done: Resolver<Int, Ista>):
   self.starts->count = self.starts->count + 1
   done.resolve(self.value)
 
-struct Dropped { type Mode = "ista" }
-ista fn onAwait(self: Dropped, done: Resolver<Int, "ista">): ()
+struct Dropped { type Mode = Ista }
+ista fn onAwait(self: Dropped, done: Resolver<Int, Ista>): ()
 live async fn main() -> Int:
   await runtime.run(runtime.id()) _main()
 

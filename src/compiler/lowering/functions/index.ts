@@ -36,8 +36,8 @@ import type { FunctionInstance } from '../../checker/surface/calls/witness-closi
 import { substitutionOf } from '../../checker/surface/calls/witness-closing.ts';
 import type { Fit } from '../../checker/types/fitting/fit/index.ts';
 import { noSubstitution, type Substitution } from '../../checker/types/parts/substitution.ts';
+import { kindType } from '../../checker/types/type/functions/code-kinds.ts';
 import type { Type } from '../../checker/types/type/index.ts';
-import { literalType } from '../../checker/types/type/literals.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { ContextConstantDeclaration } from '../../syntax/declarations/index.ts';
@@ -244,7 +244,7 @@ class FunctionLowering implements EntryContext {
       return;
     }
     const future =
-      this.checker.wellKnownType(wellKnown.future, [result, literalType(mode)]) ??
+      this.checker.wellKnownType(wellKnown.future, [result, kindType(this.checker, mode)]) ??
       unreachable('The prelude has futures.');
     const given = this.tables.types.reference(future);
     this.code.rebound(span, { passed, given }, (answer) =>

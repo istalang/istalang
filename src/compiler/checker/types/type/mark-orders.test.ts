@@ -1,5 +1,5 @@
 /**
- * The two qualifier orders as orders: `below` reflexive, antisymmetric and transitive, the bottom
+ * `Sendability`'s order as an order: `below` reflexive, antisymmetric and transitive, the bottom
  * below every member, and `join` the least member at or above all it joins, over the members and a
  * variable standing among them.
  */
@@ -8,18 +8,16 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { sameNormalForm } from '../identity/identity.ts';
-import { kindType, simpleKind } from './functions/code-kinds.ts';
 import type { Type } from './index.ts';
-import { markOrder, type QualifierOrder, sendabilityOrder, sendType } from './mark-orders.ts';
+import { type QualifierOrder, sendabilityOrder, sendType } from './mark-orders.ts';
 
-/** A mark parameter fixed around the code, as `K` is in a `K async fn`. */
+/** A sendability parameter fixed around the code, as `S` is in a function generic over it. */
 const variable: Type = {
   kind: 'parameter',
-  declaration: { kind: 'TypeBinder', name: { text: 'K' } } as unknown as TypeBinder,
+  declaration: { kind: 'TypeBinder', name: { text: 'S' } } as unknown as TypeBinder,
 };
 
 const orders: readonly (readonly [string, QualifierOrder, readonly Type[]])[] = [
-  ['Mark', markOrder, [simpleKind, kindType('live'), kindType('ista'), variable]],
   [
     'Sendability',
     sendabilityOrder,

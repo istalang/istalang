@@ -24,7 +24,7 @@ const declarations = lines(
   '  n: Int = 0',
   'fn dispose(self: Lease): ()',
   'fn addOne(n: Int) -> Int: n + 1',
-  'fn deferOf<S in Sendability>(f: Fn<(), Int, "simple", S>) -> Fn<(), Int, "simple", S>: f',
+  'fn deferOf<S in Sendability>(f: Fn<(), Int, Never, S>) -> Fn<(), Int, Never, S>: f',
   'fn readCount(m: Model) -> Int: m->count',
   'fn readLease(l: Lease) -> Int: l->n',
   'fn takeInert(f: inert fn(Int) -> Int) -> Int: f(1)',
@@ -67,7 +67,7 @@ describe("a closure's sendability, inferred from its captures", () => {
   });
 
   it.each([
-    ['a Future', '(f: Future<Int, "ista">)', 'n + { const retained = f; 0 }', 'ista '],
+    ['a Future', '(f: Future<Int, Ista>)', 'n + { const retained = f; 0 }', 'ista '],
     ['a plain function', '(g: fn(Int) -> Int)', 'g(n)', ''],
     ['a value of an unconstrained type parameter', '<T>(t: T)', 'n + size(t)', ''],
   ])('is plain capturing %s', (_title, signature, gives, prefix) => {
@@ -87,7 +87,7 @@ describe("a closure's sendability, inferred from its captures", () => {
     const wrapper = (captures: string) =>
       lines(
         declarations,
-        'fn wrapped<S in Sendability>(f: Fn<(Int,), Int, "simple", S>, m: Model) -> Fn<(Int,), Int, "simple", S>:',
+        'fn wrapped<S in Sendability>(f: Fn<(Int,), Int, Never, S>, m: Model) -> Fn<(Int,), Int, Never, S>:',
         `  fn(n: Int) -> Int: f(n) + ${captures}`,
       );
     expect(reported(wrapper('1')).codes).toEqual([]);
@@ -95,7 +95,7 @@ describe("a closure's sendability, inferred from its captures", () => {
     expect(
       bumpType(
         ['fn bump(n: Int) -> Int: f(n) + m->count'],
-        '<S in Sendability>(f: Fn<(Int,), Int, "simple", S>, m: Model)',
+        '<S in Sendability>(f: Fn<(Int,), Int, Never, S>, m: Model)',
       ),
     ).toBe('fn(Int) -> Int');
   });
@@ -122,7 +122,7 @@ describe('a closure where an inert function is taken', () => {
     ['a disposable', 'fn main():', 'const l = new Lease{}\n_ = takeInert(fn(n): n + l->n)', 'l'],
     [
       'a Future',
-      'ista fn main(f: Future<Int, "ista">):',
+      'ista fn main(f: Future<Int, Ista>):',
       '_ = takeInertIsta(fn(n): { const retained = f; n })',
       'f',
     ],
@@ -147,7 +147,7 @@ describe('a closure where an inert function is taken', () => {
     const text = lines(
       declarations,
       'fn size<T>(t: T) -> Int: 1',
-      'ista fn main<T>(f: Future<Int, "ista">, g: fn(Int) -> Int, t: T):',
+      'ista fn main<T>(f: Future<Int, Ista>, g: fn(Int) -> Int, t: T):',
       '  _ = takeInertIsta(fn(n): { const retained = f; g(n) + size(t) })',
     );
     const { checker, module } = checkedMain(text);
@@ -160,7 +160,7 @@ describe('a closure where an inert function is taken', () => {
       spanTexts: ['f', 'g', 't'],
     });
     expect(checker.diagnosticsOf(module).map(({ message }) => message)).toEqual([
-      expect.stringContaining('Future<Int, "ista">'),
+      expect.stringContaining('Future<Int, Ista>'),
       expect.stringContaining('fn(Int) -> Int'),
       expect.stringContaining("T isn't"),
     ]);
@@ -186,7 +186,7 @@ describe('a closure where an inert function is taken', () => {
     const multi = lines(
       declarations,
       'fn size<T>(t: T) -> Int: 1',
-      'ista fn main<T>(f: Future<Int, "ista">, g: fn(Int) -> Int, t: T):',
+      'ista fn main<T>(f: Future<Int, Ista>, g: fn(Int) -> Int, t: T):',
       '  ista fn bump(n: Int) -> Int:',
       '    const retained = f',
       '    g(n) + size(t)',
@@ -256,8 +256,8 @@ describe('Inert', () => {
   ])('takes %s into `any(Inert)` only when it is inert', (_title, value, isInert) => {
     const body = ['const lease = new Lease{}', 'const model = new Model{}', `keep(${value})`];
     expect(
-      reported(inMain(body, '<T>(fut: Future<Int, "ista">, g: fn(Int) -> Int, t: T)', 'ista '))
-        .codes.length === 0,
+      reported(inMain(body, '<T>(fut: Future<Int, Ista>, g: fn(Int) -> Int, t: T)', 'ista ')).codes
+        .length === 0,
     ).toBe(isInert);
   });
 

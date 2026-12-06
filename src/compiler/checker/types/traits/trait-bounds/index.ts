@@ -122,7 +122,7 @@ export function selfBoundOf(trait: Trait): TraitBound {
  * what its call gives, as a function named as a value has it (§6.4).
  */
 export function requirementType(
-  checker: Pick<CheckerContext, 'parametersOf' | 'resultOf' | 'kindOf'>,
+  checker: Pick<CheckerContext, 'parametersOf' | 'resultOf' | 'kindOf' | 'wellKnownType'>,
   required: FunctionDeclaration,
 ): FunctionType {
   return functionType({

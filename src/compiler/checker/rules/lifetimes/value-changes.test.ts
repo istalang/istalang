@@ -9,11 +9,11 @@ import { findingsIn } from './lifetimes.test-kit.ts';
 describe('replacement of tracked values', () => {
   it('finds a holder returned by a callable written through a reference', () => {
     const source = [
-      'type H = Holder<"simple">',
+      'type H = Holder<Never>',
       'fn replace(x: &fn() -> H, y: fn() -> H): x = y',
       'fn run():',
-      '  const keep = holder<"simple">()',
-      '  const child = holder<"simple">()',
+      '  const keep = holder<Never>()',
+      '  const child = holder<Never>()',
       '  let choose: fn() -> H = fn(): child',
       '  replace(&choose, fn(): keep)',
       '  keep(choose)',
@@ -32,10 +32,10 @@ describe('replacement of tracked values', () => {
     'forgets a callback replaced through a reference by a %s function value',
     (_kind, change, found) => {
       const source = [
-        'type H = Holder<"simple">',
+        'type H = Holder<Never>',
         'fn run(flag: Bool):',
-        '  const keep = holder<"simple">()',
-        '  let choose: fn() -> H = fn(): holder<"simple">()',
+        '  const keep = holder<Never>()',
+        '  let choose: fn() -> H = fn(): holder<Never>()',
         `  const change = ${change}`,
         '  change(&choose)',
         '  keep(choose)',
@@ -49,7 +49,7 @@ describe('replacement of tracked values', () => {
       'shared struct Node { next: Node? = none }',
       'fn dispose(self: Node): ()',
       'ista async fn later(value: Node) -> Node: value',
-      'ista fn replace(x: &Future<Node, "ista">, y: Future<Node, "ista">): x = y',
+      'ista fn replace(x: &Future<Node, Ista>, y: Future<Node, Ista>): x = y',
       'ista async fn run():',
       '  const target = new Node{}',
       '  const child = new Node{}',
@@ -89,9 +89,9 @@ describe('replacement of tracked values', () => {
 
   it('observes none in a captured optional until the holder is assigned again', () => {
     const source = [
-      'type H = Holder<"simple">',
+      'type H = Holder<Never>',
       'fn run():',
-      '  const keep = holder<"simple">()',
+      '  const keep = holder<Never>()',
       '  let selected: H? = keep',
       '  const choose = fn(): selected',
       '  selected = none',

@@ -1,6 +1,6 @@
 /**
  * How the checker spells a subject's conditions for a reader (types/text/condition-text.ts
- * `ConditionSpelling`): the implicit `DataKind<"simple">` hidden, since writing nothing means it
+ * `ConditionSpelling`): the implicit `DataKind<Never>` hidden, since writing nothing means it
  * (proposal 8, Rule 2), and a trait's trailing arguments its declared defaults give for the subject
  * left out (`T: Comparable`), the inverse of filling them in where a trait bound is written
  * (../../written/type-arguments.ts), so the two read one rule.
@@ -52,7 +52,7 @@ function writtenArgumentsOf(
 }
 
 /**
- * Whether `traitBound` is `DataKind<"simple">`, an associated type's or a shape entry's
+ * Whether `traitBound` is `DataKind<Never>`, an associated type's or a shape entry's
  * bound where none is written.
  */
 function isSimpleKindBound(checker: CheckerContext, traitBound: TraitBound): boolean {

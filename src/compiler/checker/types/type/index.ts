@@ -228,14 +228,15 @@ declare const builtFunctionType: unique symbol;
  * A function type; a sendable one's values capture only sendable values (§6.4). Its parameters may
  * end in a pack (`fn(Int, ...A) -> R`, §8.1), which stands for the parameters a tuple substituted
  * for it flattens into, so a type with a pack is always generic. An async function's type is one
- * giving a future (`ista async fn(A) -> R` is `ista fn(A) -> Future<R, "ista">`). Only
+ * giving a future (`ista async fn(A) -> R` is `ista fn(A) -> Future<R, Ista>`). Only
  * `functionType` builds one, so that holds of every function type, however it was reached.
  */
 export interface FunctionType extends WrittenThrough {
   readonly kind: 'function';
   /**
-   * `Fn`'s `Kind` (proposal 8, Rules 2–4): the mark of the code its calls run, `"simple"`, `"live"`
-   * or `"ista"`, or a variable. A simple one fits where either kind is expected (`kindAdmits`).
+   * `Fn`'s `Kind` (proposal 23, Rules 1–4): the mark of the code its calls run, a type within
+   * `Persistence`, `Never` for simple code. It is covariant, so a simple one fits where either kind
+   * is expected (`kindAdmits`).
    */
   readonly mark: Type;
   /** `Fn`'s `Send` (§6.4): a `Sendability` member or a variable, ordered by `sendFits`. */

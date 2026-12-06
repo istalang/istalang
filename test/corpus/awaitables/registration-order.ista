@@ -5,11 +5,11 @@
 import * as runtime from '/std/runtime'
 
 struct RaceReads:
-  first: Future<Int, "ista">
-  second: Future<Int, "ista">
-  type Mode = "ista"
+  first: Future<Int, Ista>
+  second: Future<Int, Ista>
+  type Mode = Ista
 
-ista fn onAwait(self: RaceReads, done: Resolver<Int, "ista">):
+ista fn onAwait(self: RaceReads, done: Resolver<Int, Ista>):
   self.first.onAwait(done)
   self.second.onAwait(done)
 

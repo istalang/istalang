@@ -1,7 +1,7 @@
 /**
  * The kinds a condition implies (§9.1, §9.2): a shape's entries say the kinds of the fields they
- * name, and where no trait says a subject's kind, it holds a `DataKind` of those, else `"simple"`,
- * the kind never written. Apart from data-kind.ts, which reads what a type is known to meet
+ * name, and where no trait says a subject's kind, it holds a `DataKind` of those, else `DataKind<Never>`,
+ * simple being never written. Apart from data-kind.ts, which reads what a type is known to meet
  * (../conditions/known.ts), since that reads the kinds bound here.
  */
 
@@ -14,52 +14,36 @@ import {
   holdingTypeOf,
   relationBoundOf,
 } from '../../conditions/reading/guarantees.ts';
-import { sameNormalForm } from '../../identity/identity.ts';
 import type { Condition, Conjunction } from '../../type/conditions/conditions.ts';
-import { isSimpleKind, simpleKind } from '../../type/functions/code-kinds.ts';
+import { simpleKind } from '../../type/functions/code-kinds.ts';
 import type { TraitBound, Type } from '../../type/index.ts';
-import { aboveBottom } from '../../type/mark-orders.ts';
 import type { Trait } from '../../type/traits/trait.ts';
 import { marksAllowedBy } from '../trait-implication.ts';
 
 /**
- * The marks a value meeting `conjunction` may be of; undefined where nothing bounds them. A type it
- * is exactly, or within, says them: a value within a type is a value of it. Else its traits allow
- * some (../trait-implication.ts), and its shape says the kinds of the fields it names or covers, a
- * value holding kinded data at any depth being of its kind (§9.1), so it may be of any of those,
- * and simple only where every field it names may be. A shape is open, though: the fields it doesn't
- * name may hold more, so it never narrows what the traits allow, but takes simple from them where a
- * field it names can't be simple.
+ * The kinds a value meeting `conjunction` may hold, simple data always allowed (proposal 23, Rule
+ * 8); undefined where nothing bounds them. A type it is exactly, or within, says them: a value
+ * within a type is a value of it. Else its traits allow some (../trait-implication.ts), and its
+ * shape says the kinds of the fields it names or covers, a value holding kinded data at any depth
+ * being of its kind (§9.1). A shape is open, though: the fields it doesn't name may hold more, so
+ * it never narrows what the traits allow.
  */
-export function marksMeeting(
-  checker: CheckerContext,
-  conjunction: Conjunction,
-): readonly Type[] | undefined {
+export function marksMeeting(checker: CheckerContext, conjunction: Conjunction): Type | undefined {
   const { traits, shape } = conjunction;
   const typed = holdingTypeOf(conjunction);
   if (typed !== undefined) {
-    return orSimple(checker.valueKindsOf(typed));
+    return checker.valueKindsOf(typed);
   }
   const byTraits = marksAllowedBy(checker, traits);
-  const named = shape?.entries.map(({ condition }) => entryMarks(checker, condition)) ?? [];
-  const covered = shape?.others === undefined ? [] : entryMarks(checker, shape.others);
-  const maySimple = named.every((marks) => marks.some(isSimpleKind));
-  if (byTraits !== undefined) {
-    return maySimple ? byTraits : byTraits.filter((mark) => !isSimpleKind(mark));
+  if (byTraits !== undefined || shape === undefined) {
+    return byTraits;
   }
-  if (shape === undefined) {
-    return undefined;
-  }
-  const kinds = aboveBottom([...named.flat(), ...covered], simpleKind, sameNormalForm);
-  return maySimple ? [...kinds, simpleKind] : kinds;
+  const named = shape.entries.map(({ condition }) => entryMarks(checker, condition));
+  const covered = shape.others === undefined ? [] : [entryMarks(checker, shape.others)];
+  return unionOf([...named, ...covered], checker.typeRules);
 }
 
-/** `marks`, or simple where there are none: a value of no kind holds simple data. */
-function orSimple(marks: readonly Type[]): readonly Type[] {
-  return marks.length === 0 ? [simpleKind] : marks;
-}
-
-/** How kinds are bound: the program's `DataKind`, and whether only `"simple"` is. */
+/** How kinds are bound: the program's `DataKind`, and whether only simple data is. */
 interface KindBinding {
   readonly checker: CheckerContext;
   readonly dataKind: Trait;
@@ -106,27 +90,24 @@ function kindBoundOf(
   const implied = simpleOnly
     ? undefined
     : marksMeeting(checker, { traits: [], variables: [], shape: conjunction.shape });
-  return { trait: dataKind, arguments: [unionOf(implied ?? [simpleKind], checker.typeRules)] };
+  return { trait: dataKind, arguments: [implied ?? simpleKind] };
 }
 
-/**
- * The marks a value of a field a shape's entry asks `condition` of may be of, simple where nothing
- * says more.
- */
-function entryMarks(checker: CheckerContext, condition: Condition): readonly Type[] {
-  return orSimple(marksMeeting(checker, guaranteedBy(condition)) ?? []);
+/** The kinds a value of a field a shape's entry asks `condition` of may hold; none where nothing says. */
+function entryMarks(checker: CheckerContext, condition: Condition): Type {
+  return marksMeeting(checker, guaranteedBy(condition)) ?? simpleKind;
 }
 
 /**
  * `condition` with the kind its subject, and each field its shapes' entries ask of, is of where no
  * trait bounds it (`marksAllowedBy`), as a `DataKind` or Sendable does: a `DataKind` of the marks
- * its shape implies (`marksMeeting`), else `"simple"`, the kind never written. A shape is open, its
+ * its shape implies (`marksMeeting`), else `DataKind<Never>`, simple being never written. A shape is open, its
  * entries saying the kinds only of the fields it names, so the bound holds every other field to
  * those kinds too. Only an associated type requirement's own subject takes one: a type
  * parameter's passes through generic code. An entry asking a type it is exactly or within is that
  * type's kind, and a subject one member of a union of the members' kinds. Kinds are bound inside
  * out, so an outer entry reads the kinds its inner ones are bound to. Kinds `'simple'` binds
- * `"simple"` where no trait says a kind, reading no field's kind, as where the kinds a shape
+ * `DataKind<Never>` where no trait says a kind, reading no field's kind, as where the kinds a shape
  * implies need the bound itself.
  */
 export function withKindBounds(

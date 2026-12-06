@@ -4,8 +4,10 @@
  * (constructs/declarations/type-parameters/index.ts), and probes of what an inference found
  * (choosing/found-bounds.ts).
  *
- * - Its member union first, then its shape, then its traits, whose witnesses an instantiation
- *   calls. The first unmet ends it, so an argument is reported once.
+ * - A mark parameter's argument first: a mark holds one kind at most (proposal 23, Rule 3), so one
+ *   holding both, written or inferred, is refused here, every instantiation judged as one. Then
+ *   its member union, its shape and its traits, whose witnesses an instantiation calls. The first
+ *   unmet ends it, so an argument is reported once.
  * - The goals are the asker's (`ArgumentGoals`): the program's root goals, or a witness search's,
  *   which also says what an unmet bound with no witness fails as. A witness search's probe of its
  *   candidates' bounds asks its own (conformance.ts `candidateBoundGoals`).
@@ -25,6 +27,7 @@ import { distributedOf } from '../../types/conditions/reading/distributed.ts';
 import { guaranteedBy, holdingTypeOf } from '../../types/conditions/reading/guarantees.ts';
 import { openTypeBoundOf } from '../../types/conditions/reading/open-bounds.ts';
 import { reportNotOneMember } from '../../types/fitting/member-arguments.ts';
+import { holdsBothKinds, isMarkParameter } from '../../types/marks/marks.ts';
 import { type Substitution, traitBoundOn } from '../../types/parts/substitution.ts';
 import { conditionText } from '../../types/text/condition-text.ts';
 import { typeText } from '../../types/text/type-text.ts';
@@ -66,20 +69,12 @@ export function argumentWitnesses(
   goals: ArgumentGoals,
 ): readonly (readonly Witness[])[] | Failure {
   const { site } = goals;
+  if (isMarkParameter(site.checker, parameter) && holdsBothKinds(argument)) {
+    site.report((at) => checkerDiagnostics.holdsBothKinds(at, typeText(argument)));
+    return 'failed';
+  }
   if (meetingEveryBoundAt(site, argument) !== undefined) {
-    if (!sharesSomeType(site.checker, argument, condition)) {
-      return 'failed';
-    }
-    // Taken as meeting every bound, it has the witnesses its traits' requirements give.
-    const witnesses: (readonly Witness[])[] = [];
-    for (const trait of guaranteedBy(condition).traits) {
-      const found = goals.witnesses(argument, trait);
-      if (isFailure(found)) {
-        return found;
-      }
-      witnesses.push(found);
-    }
-    return witnesses;
+    return everyBoundWitnesses(argument, condition, goals);
   }
   const met = meets(argument, condition, goals.asking);
   if (met.kind === 'yes') {
@@ -114,6 +109,29 @@ export function argumentWitnesses(
       return 'failed';
     }
   }
+}
+
+/**
+ * The witnesses of `argument`, a type parameter taken as meeting every bound, for `condition`: those
+ * its traits' requirements give, where it shares some type with the condition.
+ */
+function everyBoundWitnesses(
+  argument: Type,
+  condition: Condition,
+  goals: ArgumentGoals,
+): readonly (readonly Witness[])[] | Failure {
+  if (!sharesSomeType(goals.site.checker, argument, condition)) {
+    return 'failed';
+  }
+  const witnesses: (readonly Witness[])[] = [];
+  for (const trait of guaranteedBy(condition).traits) {
+    const found = goals.witnesses(argument, trait);
+    if (isFailure(found)) {
+      return found;
+    }
+    witnesses.push(found);
+  }
+  return witnesses;
 }
 
 /**
