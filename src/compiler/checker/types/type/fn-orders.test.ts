@@ -13,7 +13,7 @@ import { reported } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 
 const logged = `
-fn logged<...A, R, M: Persistence, S in Sendability>(f: Fn<A, R, M, S>) -> Fn<A, R, M, S>:
+fn logged<...A, R, M: Persistence, S: Captures>(f: Fn<A, R, M, S>) -> Fn<A, R, M, S>:
   fn(...args: A) -> R: f(...args)
 fn area(width: Int, height: Int) -> Int: width * height
 `;
@@ -22,7 +22,7 @@ describe("a slot variable, by its slot's order", () => {
   it('joins sendable and plain functions to plain, and takes sendable from sendable ones alone', () => {
     expect(
       reported(`
-fn both<S in Sendability>(f: Fn<(Int,), Int, Never, S>, g: Fn<(Int,), Int, Never, S>) -> Fn<(Int,), Int, Never, S>: f
+fn both<S: Captures>(f: Fn<(Int,), Int, Never, S>, g: Fn<(Int,), Int, Never, S>) -> Fn<(Int,), Int, Never, S>: f
 fn inc(x: Int) -> Int: x + 1
 fn main():
   let n = 1
@@ -57,6 +57,17 @@ fn main() -> Int:
     ).toEqual(reportedNothing);
   });
 
+  it('fits a simple function where a live pack function is expected', () => {
+    expect(
+      reported(`
+live fn call<...A, R>(f: live fn(...A) -> R, ...args: A) -> R: f(...args)
+live fn main() -> Int:
+  const g: fn(Int, Int) -> Int = fn(a: Int, b: Int) -> Int: a + b
+  call(g, 3, 4)
+`),
+    ).toEqual(reportedNothing);
+  });
+
   it("gives a lambda passed to a mark-generic call its code's mark, which fixes the call's", () => {
     expect(
       reported(`${logged}
@@ -73,17 +84,17 @@ describe('a mark or sendability variable, bounded by what its slot is given', ()
   it('settles to the least its bounds allow, a simple argument giving a simple result', () => {
     expect(
       reported(`
-fn logged1<M: Persistence, S in Sendability>(f: Fn<(Int,), Int, M, S>) -> Fn<(Int,), Int, M, S>: f
-struct Envelope<M: Persistence, S in Sendability> { f: Fn<(), Int, M, S> }
+fn logged1<M: Persistence, S: Captures>(f: Fn<(Int,), Int, M, S>) -> Fn<(Int,), Int, M, S>: f
+struct Envelope<M: Persistence, S: Captures> { f: Fn<(), Int, M, S> }
 fn inc(x: Int) -> Int: x + 1
 live fn ping(x: Int) -> Int: x
 ista fn main():
   const kept = logged1(inc)
-  const checkKept: Fn<(Int,), Int, Never, "sendable"> = kept
+  const checkKept: Fn<(Int,), Int, Never, Never> = kept
   const deferred = onExit(fn(): ())
   const checkDeferred: Deferred<Never> = deferred
   const h = Envelope{f: fn() -> Int: 1}
-  const checkH: Envelope<Never, "sendable"> = h
+  const checkH: Envelope<Never, Never> = h
   const checked = (checkKept, checkDeferred, checkH, logged1(ping))
 `),
     ).toEqual(reportedNothing);
@@ -92,25 +103,25 @@ ista fn main():
   it('joins lower bounds by the order, and takes an upper bound where no lower one is', () => {
     expect(
       reported(`
-fn choose<M: Persistence, S in Sendability>(
+fn choose<M: Persistence, S: Captures>(
   first: Bool,
   a: Fn<(Int,), Int, M, S>,
   b: Fn<(Int,), Int, M, S>,
 ) -> Fn<(Int,), Int, M, S>:
   if first: a else: b
-fn wrapConsumer<S in Sendability>(
+fn wrapConsumer<S: Captures>(
   take: Fn<(Fn<(), Int, Never, S>,), Int>,
 ) -> Fn<(Fn<(), Int, Never, S>,), Int>:
   fn(f: Fn<(), Int, Never, S>) -> Int: take(f)
 fn inc(x: Int) -> Int: x + 1
 live fn liveInc(x: Int) -> Int: x + 1
-live fn main(takesPlain: Fn<(Fn<(), Int, Never, "plain">,), Int>):
+live fn main(takesPlain: Fn<(Fn<(), Int, Never, Captures>,), Int>):
   let n = 1
   n += 1
   const c1 = choose(true, inc, fn(x: Int) -> Int: x + n)
-  const checkC1: Fn<(Int,), Int, Never, "plain"> = c1
+  const checkC1: Fn<(Int,), Int, Never, Captures> = c1
   const c2 = choose(false, inc, liveInc)
-  const checkC2: Fn<(Int,), Int, Live, "sendable"> = c2
+  const checkC2: Fn<(Int,), Int, Live, Never> = c2
   const consumer = wrapConsumer(takesPlain)
   _ = (checkC1, checkC2, consumer(fn() -> Int: n))
 `),
@@ -132,7 +143,7 @@ fn main(): _ = choose(true, l, i)
   it("fits a mark-generic call's result where a function of a kind is expected", () => {
     expect(
       reported(`
-fn logged2<R, M: Persistence, S in Sendability>(f: Fn<(Int, Int), R, M, S>) -> Fn<(Int, Int), R, M, S>: f
+fn logged2<R, M: Persistence, S: Captures>(f: Fn<(Int, Int), R, M, S>) -> Fn<(Int, Int), R, M, S>: f
 fn area(width: Int, height: Int) -> Int: width * height
 live fn takesLive(f: live fn(Int, Int) -> Int) -> Int: f(1, 2)
 live fn main() -> Int: takesLive(logged2(area))
@@ -140,7 +151,7 @@ live fn main() -> Int: takesLive(logged2(area))
     ).toEqual(reportedNothing);
     expect(
       reported(`
-M fn loggedHead<M: Persistence, S in Sendability>(f: Fn<(Int,), Int, M, S>) -> Fn<(Int,), Int, M, S>: f
+M fn loggedHead<M: Persistence, S: Captures>(f: Fn<(Int,), Int, M, S>) -> Fn<(Int,), Int, M, S>: f
 fn inc(x: Int) -> Int: x + 1
 ista fn main():
   const kept: ista fn(Int) -> Int = loggedHead(inc)
@@ -170,13 +181,13 @@ ista fn main() -> String: pick(make())
   it('settles a sendability variable bounded only above by plain to plain, what takes it (B62)', () => {
     expect(
       reported(`
-fn wrapConsumer<S in Sendability>(
+fn wrapConsumer<S: Captures>(
   take: Fn<(Fn<(), Int, Never, S>,), Int>,
 ) -> Shared<Fn<(Fn<(), Int, Never, S>,), Int>>:
   new Shared{value: take}
-fn main(takesPlain: Fn<(Fn<(), Int, Never, "plain">,), Int>):
+fn main(takesPlain: Fn<(Fn<(), Int, Never, Captures>,), Int>):
   const c = wrapConsumer(takesPlain)
-  const check: Shared<Fn<(Fn<(), Int, Never, "plain">,), Int>> = c
+  const check: Shared<Fn<(Fn<(), Int, Never, Captures>,), Int>> = c
   _ = check
 `),
     ).toEqual(reportedNothing);

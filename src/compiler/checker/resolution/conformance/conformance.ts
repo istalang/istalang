@@ -79,7 +79,7 @@ import { neverRuns } from './derived/never-traits.ts';
 import { computedRequirement, traitBoundRequirements } from './known-requirements.ts';
 import { argumentWitnesses, parameterBounds } from './parameter-bounds.ts';
 import { admitting } from './settling/admits.ts';
-import { kindsSettledAt } from './settling/kind-settling.ts';
+import { headKindSettledAt } from './settling/kind-settling.ts';
 import { associatedShortfall } from './shortfalls/associated-types.ts';
 import { type MembersMeeting, membersRequirementFor, membersShortfall } from './union-traits.ts';
 import {
@@ -216,7 +216,7 @@ export function settlingAt(
 ): Settling {
   const { typeParameters } = signature;
   const admits = admitting(site.checker, silentAsking(site, search).trait);
-  return kindsSettledAt(site, signature, settlingOf(site.checker, typeParameters, admits));
+  return headKindSettledAt(site, signature, settlingOf(site.checker, typeParameters, admits));
 }
 
 /** How a trait goal is searched from its root at a site, which root-goals.ts keeps the answer of. */

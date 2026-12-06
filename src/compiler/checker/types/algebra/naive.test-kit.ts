@@ -294,19 +294,6 @@ export class NaiveTwin {
     if (pos.some((each) => shape(each) !== shape(first))) {
       return true;
     }
-    const order = (lower: Type, upper: Type, bottom: string, highest: string) => {
-      const text = (type: Type) => (type.kind === 'literal' ? String(type.value) : keyOf(type));
-      return text(lower) === bottom || text(upper) === highest || text(lower) === text(upper);
-    };
-    const lowestSend = (sends: readonly Type[]) => {
-      const texts = sends.map((send) =>
-        send.kind === 'literal' ? String(send.value) : keyOf(send),
-      );
-      const ranked = ['sendable', 'inert', 'plain'].find((each) => texts.includes(each));
-      return new Set(texts).size === 1
-        ? (sends[0] as Type)
-        : ({ kind: 'literal', value: ranked ?? 'sendable' } as Type);
-    };
     return neg
       .filter((upper) => shape(upper) === shape(first))
       .some(
@@ -330,7 +317,10 @@ export class NaiveTwin {
             pos.map((each) => each.mark),
             [upper.mark],
           ) &&
-          order(lowestSend(pos.map((each) => each.send)), upper.send, 'sendable', 'plain'),
+          this.empty(
+            pos.map((each) => each.send),
+            [upper.send],
+          ),
       );
   }
 }

@@ -39,7 +39,7 @@ import { checkNamedMark } from '../../rules/kinds/signature-kinds.ts';
 import type { NestedFunction } from '../../surface/body/checked-function.ts';
 import { kindOfFunction } from '../../types/marks/function-kinds.ts';
 import { isOneKind } from '../../types/marks/marks.ts';
-import { plainSend } from '../../types/type/functions/function-qualifiers.ts';
+import { sendType } from '../../types/type/functions/function-qualifiers.ts';
 import { isPack, packRestSlot, type RestSlot } from '../../types/type/functions/function-types.ts';
 import type { FunctionType, Type } from '../../types/type/index.ts';
 import { errorType, unitType } from '../../types/type/primitives.ts';
@@ -92,7 +92,11 @@ export function checkNested(
   if (name !== undefined && declaredResult !== undefined) {
     context.variables.declare(
       name,
-      nestedTypeOf(context, node, parameters)(declaredResult, plainSend, codeKind),
+      nestedTypeOf(context, node, parameters)(
+        declaredResult,
+        sendType(context.checker.typeRules, 'plain'),
+        codeKind,
+      ),
     );
   }
   const scope = new FunctionScope(node, {

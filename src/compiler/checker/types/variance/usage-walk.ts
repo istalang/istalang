@@ -140,7 +140,6 @@ export class UsageWalk {
 function usageAt(at: Variance, variance: FormVariance | undefined): Variance {
   switch (variance?.kind) {
     case 'covariant':
-    case 'ordered':
       return at;
     case 'contravariant':
       return flipped(at);

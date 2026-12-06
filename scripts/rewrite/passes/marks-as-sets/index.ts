@@ -1,10 +1,11 @@
 /**
- * The pass spelling marks as sets of kinds (proposal 23, Rules 1 and 4): in a type, the kind
- * literals become the prelude's atoms, `"live"` `Live`, `"ista"` `Ista` and `"simple"` `Never`; a
- * union naming `"simple"` beside kinds drops it, since `Never` adds nothing to a union
- * (`DataKind<"live" | "simple">` is `DataKind<Live>`); `Mark` becomes `Persistence`; and a mark
- * parameter's `in Mark`, or `in` a union naming `"simple"`, becomes `: Persistence`, a set of kinds
- * rather than one member of them.
+ * The pass spelling marks and sendabilities as sets (proposal 23, Rules 1, 4 and 5): in a type, the
+ * literals become the prelude's atoms, `"live"` `Live`, `"ista"` `Ista`, `"inert"` `Confined`,
+ * `"plain"` `Captures`, and the bottoms `"simple"` and `"sendable"` `Never`; a union naming a bottom
+ * beside others drops it, since `Never` adds nothing to a union (`DataKind<"live" | "simple">` is
+ * `DataKind<Live>`); `Mark` becomes `Persistence` and `Sendability` `Captures`; and a parameter's
+ * `in Mark`, `in Sendability`, or `in` a union naming a bottom, becomes `: ` the set, a set rather
+ * than one member of it.
  *
  * It reads the tree, rewriting each outermost node that changes whole, so a condition's operand is
  * rewritten once, inside its condition's rewrite; it reads its own output as done.
@@ -19,7 +20,23 @@ import type { TypeNode } from '../../../../src/compiler/syntax/types/index.ts';
 import { applyEdits, type Edit } from '../../../../src/foundation/text/edits.ts';
 import type { IstaSource, Pass } from '../../pass.ts';
 
-const atoms: Readonly<Record<string, string>> = { live: 'Live', ista: 'Ista', simple: 'Never' };
+const atoms: Readonly<Record<string, string>> = {
+  live: 'Live',
+  ista: 'Ista',
+  simple: 'Never',
+  sendable: 'Never',
+  inert: 'Confined',
+  plain: 'Captures',
+};
+
+/** The sets the old member unions became. */
+const sets: ReadonlyMap<string, string> = new Map([
+  ['Mark', 'Persistence'],
+  ['Sendability', 'Captures'],
+]);
+
+/** The literals that became `Never`, which a union drops. */
+const bottoms: readonly string[] = ['simple', 'sendable'];
 
 export const marksAsSets: Pass = (source) =>
   outermostEdits(source, source.tree.root).map((edit) => ({
@@ -48,53 +65,51 @@ function rewrittenAt(source: IstaSource, node: SyntaxNode): string | undefined {
     case 'LiteralType':
       return node.value.kind === 'StringLiteral' ? atoms[node.value.value] : undefined;
     case 'NamedType':
-      return isMark(node) ? 'Persistence' : undefined;
+      return setOf(node);
     case 'UnionType':
-      return namesSimple(node) ? withoutSimple(source, node) : undefined;
+      return namesBottom(node) ? withoutBottoms(source, node) : undefined;
     case 'TypeBinder':
-      return markParameter(source, node);
+      return setParameter(source, node);
     default:
       return undefined;
   }
 }
 
-function isMark(type: TypeNode): boolean {
-  return (
-    type.kind === 'NamedType' &&
-    type.path.length === 1 &&
-    type.path[0].text === 'Mark' &&
-    type.typeArguments.length === 0
-  );
+/** The set `type` names once rewritten, where it is `Mark` or `Sendability`. */
+function setOf(type: TypeNode): string | undefined {
+  return type.kind === 'NamedType' && type.path.length === 1 && type.typeArguments.length === 0
+    ? sets.get(type.path[0].text)
+    : undefined;
 }
 
-function isSimple(type: TypeNode): boolean {
+function isBottom(type: TypeNode): boolean {
   return (
     type.kind === 'LiteralType' &&
     type.value.kind === 'StringLiteral' &&
-    type.value.value === 'simple'
+    bottoms.includes(type.value.value)
   );
 }
 
-function namesSimple(union: UnionType): boolean {
-  return union.members.some(isSimple) && !union.members.every(isSimple);
+function namesBottom(union: UnionType): boolean {
+  return union.members.some(isBottom) && !union.members.every(isBottom);
 }
 
-/** `union` rewritten without its `"simple"`. */
-function withoutSimple(source: IstaSource, union: UnionType): string {
+/** `union` rewritten without its bottoms. */
+function withoutBottoms(source: IstaSource, union: UnionType): string {
   return union.members
-    .filter((member) => !isSimple(member))
+    .filter((member) => !isBottom(member))
     .map((member) => rendered(source, member))
     .join(' | ');
 }
 
-/** The set a binder written `in` `operand` is within once rewritten: `Mark`, or a union naming simple. */
-function markSetOf(source: IstaSource, operand: TypeNode): string | undefined {
-  if (isMark(operand)) {
-    return 'Persistence';
-  }
-  return operand.kind === 'UnionType' && namesSimple(operand)
-    ? withoutSimple(source, operand)
-    : undefined;
+/** The set a binder written `in` `operand` is within once rewritten: a set, or a union naming a bottom. */
+function setWithin(source: IstaSource, operand: TypeNode): string | undefined {
+  return (
+    setOf(operand) ??
+    (operand.kind === 'UnionType' && namesBottom(operand)
+      ? withoutBottoms(source, operand)
+      : undefined)
+  );
 }
 
 /** `node`'s text with the rewrites under it. */
@@ -110,10 +125,11 @@ function rendered(source: IstaSource, node: SyntaxNode): string {
 }
 
 /**
- * `M: Persistence` for a binder written `M in Mark`, or `in` a union naming `"simple"`, keeping its
- * default rewritten; undefined for any other binder.
+ * `M: Persistence` for a binder written `M in Mark`, `S: Captures` for `S in Sendability`, or the
+ * union for one `in` a union naming a bottom, keeping its default rewritten; undefined for any other
+ * binder.
  */
-function markParameter(source: IstaSource, binder: TypeBinder): string | undefined {
+function setParameter(source: IstaSource, binder: TypeBinder): string | undefined {
   const [terms, ...others] = binder.condition?.alternatives ?? [];
   const [part, ...rest] = terms ?? [];
   if (
@@ -124,7 +140,7 @@ function markParameter(source: IstaSource, binder: TypeBinder): string | undefin
   ) {
     return undefined;
   }
-  const set = markSetOf(source, part.operand);
+  const set = setWithin(source, part.operand);
   if (set === undefined) {
     return undefined;
   }

@@ -40,6 +40,6 @@ export function ownScopeOf(lookup: KindLookup, kind: BodyKind): OwnScope {
   if (within?.kind === 'FunctionDeclaration') {
     return { function: within, isAsync: false, codeKind: kindOfFunction(lookup, within) };
   }
-  const codeKind = within === undefined ? simpleKind : kindType(lookup, 'ista');
+  const codeKind = within === undefined ? simpleKind : kindType(lookup.typeRules, 'ista');
   return { function: undefined, isAsync: false, codeKind };
 }

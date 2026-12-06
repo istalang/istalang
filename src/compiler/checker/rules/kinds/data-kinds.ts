@@ -173,7 +173,7 @@ export function checkConstantKinds(
   const body = isContext
     ? checker.contextConstants.bodyOf(declaration)
     : checker.constantBodyOf(declaration);
-  const own = isContext ? kindType(checker, 'ista') : simpleKind;
+  const own = isContext ? kindType(checker.typeRules, 'ista') : simpleKind;
   const holder = isContext ? `'${declaration.name.text}'` : 'a constant';
   if (body !== undefined) {
     judge(judgingOf(checker, module, body), declaration.initializer, {

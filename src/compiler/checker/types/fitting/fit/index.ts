@@ -45,7 +45,7 @@ import { concerning } from '../../../contexts/diagnostic-about.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { holdsNoValue } from '../../algebra/questions.ts';
 import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
-import { hasMember, sameNormalForm, sameTraitBound } from '../../identity/identity.ts';
+import { hasMember, sameTraitBound } from '../../identity/identity.ts';
 import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
 import { literalOrBase } from '../../parts/literal-types.ts';
 import type { PackagesOf } from '../../text/shared-names.ts';
@@ -120,9 +120,8 @@ export interface Fitting extends TypeRules, Futures, NumericRules {
 /**
  * How `matchConversion` compares leaf types: `exact` where a value fits as it is (`fitsAsIs`
  * unless given), `same` where a part must be the very set (invariant, or behind `&`; `standsAsIs`
- * unless given), `entersAny` where a value goes into an `any` type (`entersAny` unless given), and
- * `ordered` where a function's sendability must be at or below another's, by its order
- * unless given. A probe that may fail inside a match runs through `attempt`, so rules that keep
+ * unless given), and `entersAny` where a value goes into an `any` type (`entersAny` unless given).
+ * A probe that may fail inside a match runs through `attempt`, so rules that keep
  * state (inference's bounds) can leave none behind when it does, and one of several tried to count
  * those that hold through `trial`, which leaves none behind either way.
  */
@@ -130,7 +129,6 @@ export interface ConversionRules extends Fitting {
   readonly exact?: ((expected: Type, found: Type) => boolean) | undefined;
   readonly same?: ((expected: Type, found: Type) => boolean) | undefined;
   readonly entersAny?: ((found: Type, target: AnyType) => boolean) | undefined;
-  readonly ordered?: PartsRelation['ordered'] | undefined;
   readonly attempt?: ((probe: () => boolean) => boolean) | undefined;
   readonly trial?: ((probe: () => boolean) => boolean) | undefined;
   /** Whether a question the fit asks holds now: surely; while inferring, not yet holds too. */
@@ -143,10 +141,7 @@ export interface ConversionRules extends Fitting {
  * match itself, which parts are fitted by.
  */
 export interface Matching
-  extends Omit<
-      ConversionRules,
-      'exact' | 'same' | 'entersAny' | 'ordered' | 'attempt' | 'trial' | 'holds'
-    >,
+  extends Omit<ConversionRules, 'exact' | 'same' | 'entersAny' | 'attempt' | 'trial' | 'holds'>,
     PartsRelation {
   readonly exact: (expected: Type, found: Type) => boolean;
   readonly entersAny: (found: Type, target: AnyType) => boolean;
@@ -195,7 +190,6 @@ function matchingWith(rules: ConversionRules): Matching {
     exact,
     same: rules.same ?? ((target, source) => standsAsIs(source, target, rules)),
     entersAny: rules.entersAny ?? ((found, target) => entersAny(found, target, rules)),
-    ordered: rules.ordered ?? ((order, lower, upper) => order.below(lower, upper, sameNormalForm)),
     attempt: rules.attempt ?? ((probe) => probe()),
     trial: rules.trial ?? ((probe) => probe()),
     holds: rules.holds ?? ((answer) => mustHold(answer, budgetReadingOf(rules))),

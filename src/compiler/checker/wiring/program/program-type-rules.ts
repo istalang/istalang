@@ -49,7 +49,6 @@ import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { sameOptionalType } from '../../types/parts/spellings.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';
-import { programQualifiers } from '../../types/properties/kind-entries.ts';
 import { associatedTypeOf, type Expansion } from '../../types/traits/associated-types.ts';
 import { knownBoundsOf, knownOf } from '../../types/traits/conditions/known.ts';
 import { fieldTypeOf, keysOf } from '../../types/traits/fields/field-types.ts';
@@ -68,6 +67,7 @@ import { errorType, stringType } from '../../types/type/primitives.ts';
 import { isTrait, type Trait } from '../../types/type/traits/trait.ts';
 import { knownKeys, type TypeRules } from '../../types/type/type-rules.ts';
 import type { Variance } from '../../types/type/variance-lattice.ts';
+import { wellKnownBareType } from '../../types/type/well-known.ts';
 import {
   type DerivedDeclaration,
   type HeldPart,
@@ -138,7 +138,7 @@ export function programTypeRules(
     matchType: (declaration, typeArguments) =>
       withEmptied(associating, () => reductions.reduce(declaration, typeArguments)),
     isKeyOf: (key, of) => isKeyOf(checker, key, of),
-    qualifierOf: programQualifiers(checker),
+    wellKnownBareType: (declaration) => wellKnownBareType(checker, declaration),
     awaitedOf: futures.awaitedOf,
     // Reached again while derived, through a union its own types build (a trait's `any` member),
     // a variance reads as invariant: what meeting exactly decides, as before it is known.
@@ -337,6 +337,7 @@ function partsOf(
     | 'wellKnownType'
     | 'conditionOf'
     | 'traitRecordOf'
+    | 'typeRules'
   >,
   declaration: DerivedDeclaration,
 ): readonly HeldPart[] {

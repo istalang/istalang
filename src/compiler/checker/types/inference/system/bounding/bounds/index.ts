@@ -27,8 +27,6 @@
  *   (`BoundRules.matchedAgainst`, proposal 22 decision 36), as it is added, as a value of it is
  *   matched where the type is taken: what that binds it keeps, and one that doesn't match binds
  *   nothing and refuses nothing, its condition judged once settled.
- * - A variable standing for a sendability (`S in Sendability`) has bounds that agree by its order
- *   (types/type/mark-orders.ts), not by fitting: `"sendable"` below `"inert"`.
  * - A variable may refuse a bound it can't stand under (`admit`): a placeholder's expression can't
  *   be a value of every type (i2-scope.md §3), as a lambda of one parameter can't be a function of
  *   two.
@@ -41,7 +39,6 @@ import type { Admits } from '../../../../fitting/expected.ts';
 import type { TypedProducer } from '../../../../fitting/producer.ts';
 import { openKeysIn } from '../../../../parts/type-parts.ts';
 import type { OpenKey, Type } from '../../../../type/index.ts';
-import type { QualifierOrder } from '../../../../type/mark-orders.ts';
 import {
   asLower,
   atLeast,
@@ -66,11 +63,6 @@ import { holdsItself, relatingOf, weakerOf } from './bound-pairs.ts';
 export interface BoundRules {
   /** Whether a value of `found` fits where `expected` is. */
   readonly fits: (producer: TypedProducer, expected: Type) => boolean;
-  /**
-   * The order a variable standing for a mark or a sendability is of, by which its bounds agree
-   * instead of by fitting (types/type/mark-orders.ts).
-   */
-  readonly orderOf: (parameter: OpenKey) => QualifierOrder | undefined;
   /**
    * Whether `target`, a struct its fields give, takes a struct literal of `anonymousStruct` (§5.2).
    */
@@ -379,12 +371,8 @@ export class BoundStore {
    * has substituted it, as is one met past `maximumDepth` bounds deep.
    */
   #agree(parameter: OpenKey, below: Bound | LowerBound, above: Bound): boolean {
-    const { isOpen, fits, takesAnonymousStruct, constrain, orderOf, same } = this.#rules;
+    const { isOpen, fits, takesAnonymousStruct, constrain } = this.#rules;
     if (!(isOpen(below.type) || isOpen(above.type))) {
-      const order = orderOf(parameter);
-      if (order !== undefined) {
-        return order.below(below.type, above.type, same);
-      }
       return (
         fits(below, above.type) ||
         (isAnonymousStruct(below) && takesAnonymousStruct(above.type, below.type))

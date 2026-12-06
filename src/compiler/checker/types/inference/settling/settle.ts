@@ -30,11 +30,9 @@
 
 import { isWithin } from '../../conditions/implication.ts';
 import type { TypedProducer } from '../../fitting/producer.ts';
-import { sameNormalForm } from '../../identity/identity.ts';
 import { type Substitution, substitute } from '../../parts/substitution.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
-import type { QualifierOrder } from '../../type/mark-orders.ts';
 import { errorType } from '../../type/primitives.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import {
@@ -89,11 +87,6 @@ export interface SettlingView {
   /** The call `parameter` is one of the variables of, which its bounds are read against. */
   readonly callOf: (parameter: OpenKey) => CallVariables | undefined;
   readonly fits: (producer: TypedProducer, expected: Type) => boolean;
-  /**
-   * The order a variable standing for a sendability qualifies by, which its bounds fit by instead
-   * (types/type/mark-orders.ts), and `join` joins them by too.
-   */
-  readonly qualifierOf: (parameter: OpenKey) => QualifierOrder | undefined;
   /**
    * Whether `target`, a struct its fields give, takes a struct literal of `anonymousStruct` (§5.2).
    */
@@ -181,11 +174,10 @@ export function settleAll(
 export function settleOne(
   parameter: OpenKey,
   settled: Substitution,
-  general: SettlingView,
+  view: SettlingView,
   settling: Settling & { readonly numericGuide?: Type | undefined },
 ): Settlement | undefined {
   const guide = settling.numericGuide;
-  const view = viewFor(parameter, general);
   const related = discounted(
     withRelatives(closedBounds(parameter, settled, view), view.relatedOf(parameter), {
       settled,
@@ -269,15 +261,7 @@ export function expectedChoiceOf(
     return undefined;
   }
   const bounds = closedBounds(parameter, settled, view);
-  return expectedChoice(parameter, bounds, viewFor(parameter, view), settling);
-}
-
-/** `view` as `parameter`'s bounds are read: fitting by its order where it has one. */
-function viewFor(parameter: OpenKey, view: SettlingView): SettlingView {
-  const order = view.qualifierOf(parameter);
-  return order === undefined
-    ? view
-    : { ...view, fits: (found, expected) => order.below(found.type, expected, sameNormalForm) };
+  return expectedChoice(parameter, bounds, view, settling);
 }
 
 /**

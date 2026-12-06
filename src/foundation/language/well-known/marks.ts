@@ -20,9 +20,16 @@ export const codeModes = ['simple', ...persistences] as const;
 export type CodeMode = (typeof codeModes)[number];
 
 /**
- * What a function's values may capture (§6.4), the members of the prelude's `Sendability`: only
- * sendable values, only inert ones (reaching no disposable), or any (`plain`).
+ * What a function's values may capture (§6.4), as a head's word names it: only sendable values,
+ * only inert ones (reaching no disposable), or any (`plain`, what no word names).
  */
 export const sendabilities = ['sendable', 'inert', 'plain'] as const;
 
 export type Sendability = (typeof sendabilities)[number];
+
+/**
+ * What confines a function's values (proposal 23, Rule 5), the members of the prelude's `Captures`,
+ * as `persistences` are `Persistence`'s: `confined` never leaves its instance, `disposing` may reach
+ * a disposable.
+ */
+export const confinements = ['confined', 'disposing'] as const;

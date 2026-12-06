@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { handMadeSpan } from '../../../syntax/tree/tree.test-kit.ts';
 import type { FieldsNode } from '../../../syntax/types/conditions.ts';
 import { simpleKind } from '../type/functions/code-kinds.ts';
-import { plainSend } from '../type/functions/function-qualifiers.ts';
+import { sendableSend } from '../type/functions/function-qualifiers.ts';
 import { functionType } from '../type/functions/function-types.ts';
 import { anonymousStructType, type FieldMember, type Type } from '../type/index.ts';
 import { boolType, intType, stringType, unitType } from '../type/primitives.ts';
@@ -25,7 +25,7 @@ function writtenAt(offset: number): FieldsNode {
 
 const fieldNames = fc.constantFrom('a', 'b', 'x', 'y', 'value');
 
-/** Types built from primitives, tuples, plain functions and anonymous structs, written anywhere. */
+/** Types built from primitives, tuples, sendable functions and anonymous structs, written anywhere. */
 const types: fc.Arbitrary<Type> = fc.letrec<{ type: Type }>((tie) => ({
   type: fc.oneof(
     { depthSize: 'small', withCrossShrink: true },
@@ -34,7 +34,7 @@ const types: fc.Arbitrary<Type> = fc.letrec<{ type: Type }>((tie) => ({
     fc.record({ parameters: fc.array(tie('type'), { maxLength: 2 }), result: tie('type') }).map(
       ({ parameters, result }): Type =>
         functionType({
-          send: plainSend,
+          send: sendableSend,
           mark: simpleKind,
           parameters: parameters.map((type) => ({ type, reference: false })),
           result,

@@ -8,7 +8,6 @@
 import type { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
 import { resultFitOf } from '../../type/functions/futures.ts';
 import type { FunctionType, Type } from '../../type/index.ts';
-import type { QualifierOrder } from '../../type/mark-orders.ts';
 import type { Fitting } from './index.ts';
 import { matchFunctionParts, pairedFitParts, type TypePair } from './paired-parts.ts';
 
@@ -21,11 +20,6 @@ export interface PartsRelation
    * Whether `found` is `expected`, where a part must be the same type: invariant, or behind `&`.
    */
   readonly same: (expected: Type, found: Type) => boolean;
-  /**
-   * Whether `lower` is at or below `upper` by `order`, a function's sendability: as they
-   * are, or bounding the variable either is, where inference finds it.
-   */
-  readonly ordered: (order: QualifierOrder, lower: Type, upper: Type) => boolean;
   /** Whether a value of `found` fits where `expected` is, as the match fits any value. */
   readonly fits: (found: Type, expected: Type) => boolean;
   /** Whether `probe` holds, leaving nothing behind when it doesn't. */
@@ -53,12 +47,20 @@ export function fitsByParts(found: Type, expected: Type, relation: PartsRelation
   });
 }
 
-/** Packs pass values exactly, while an unpacked function may convert its return into a future. */
+/**
+ * A function's kind and `Send` relate as the sets they are; its values pass exactly through a pack,
+ * while an unpacked function may convert its return into a future.
+ */
 function functionFits(value: FunctionType, place: FunctionType, relation: PartsRelation): boolean {
   const packed = value.pack !== undefined || place.pack !== undefined;
-  const parts = packed ? { ...relation, fits: relation.same } : relation;
   return matchFunctionParts(value, place, (part) => {
-    if (part.role === 'result' && !packed) {
+    if (part.role === 'mark' || part.role === 'send') {
+      return fitsPosition(part, relation);
+    }
+    if (packed) {
+      return fitsPosition(part, { ...relation, fits: relation.same });
+    }
+    if (part.role === 'result') {
       return (
         resultFitOf(
           part.first,
@@ -68,7 +70,7 @@ function functionFits(value: FunctionType, place: FunctionType, relation: PartsR
         ) !== undefined
       );
     }
-    return fitsPosition(part, parts);
+    return fitsPosition(part, relation);
   });
 }
 
@@ -83,12 +85,6 @@ function fitsPosition({ first, second, variance }: TypePair, relation: PartsRela
       return relation.fits(first, second);
     case 'contravariant':
       return relation.fits(second, first);
-    case 'ordered':
-      return (
-        first.kind === 'error' ||
-        second.kind === 'error' ||
-        relation.ordered(variance.order, first, second)
-      );
     default:
       return relation.same(second, first);
   }

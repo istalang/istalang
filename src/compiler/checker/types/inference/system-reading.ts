@@ -8,7 +8,6 @@
 
 import type { Fitting } from '../fitting/fit/index.ts';
 import { fitOf, matchConversion } from '../fitting/fit/index.ts';
-import { sameNormalForm } from '../identity/identity.ts';
 import { substitute } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import type { OpenKey, Type } from '../type/index.ts';
@@ -101,11 +100,8 @@ export function tentativeOf(variable: OpenKey, reading: SystemReading): Type | u
     const fixedLower = lower.map((bound) => ({ ...bound, type: fixedIn(bound.type, reading) }));
     return reading.join(variable, fixedLower, upper);
   }
-  const order = reading.fitting.qualifierOf(variable);
   const fits = (found: Type, expected: Type) =>
-    order === undefined
-      ? fitOf(found, expected, reading.fitting) !== undefined
-      : order.below(found, expected, sameNormalForm);
+    fitOf(found, expected, reading.fitting) !== undefined;
   return upper.find((bound) => upper.every((other) => fits(bound.type, other.type)))?.type;
 }
 
@@ -271,7 +267,6 @@ export function settlingViewOf(reading: SystemReading, atTop: ReadonlySet<OpenKe
     isAtTop: (parameter) => atTop.has(parameter),
     callOf: reading.callOf,
     fits: (producer, expected) => matchConversion(producer, expected, fitting) !== undefined,
-    qualifierOf: fitting.qualifierOf,
     takesAnonymousStruct: (target, anonymousStruct) =>
       takesAnonymousStruct(target, anonymousStruct, fitting),
     join: reading.join,

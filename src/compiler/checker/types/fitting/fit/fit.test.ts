@@ -19,10 +19,9 @@ import { optionalOf, unionOf } from '../../algebra/index.ts';
 import { shows } from '../../algebra/recursion/closing.test-kit.ts';
 import { optionalInner } from '../../identity/identity.ts';
 import { kindType, simpleKind } from '../../type/functions/code-kinds.ts';
-import { plainSend } from '../../type/functions/function-qualifiers.ts';
+import { sendableSend, sendType } from '../../type/functions/function-qualifiers.ts';
 import { functionType } from '../../type/functions/function-types.ts';
 import type { Type } from '../../type/index.ts';
-import { sendType } from '../../type/mark-orders.ts';
 import {
   boolType,
   errorType,
@@ -31,7 +30,7 @@ import {
   stringType,
   unitType,
 } from '../../type/primitives.ts';
-import { checkerApart, fittingApart } from './fit.test-kit.ts';
+import { fittingApart } from './fit.test-kit.ts';
 import { type Fit, type Fitting, fitOf } from './index.ts';
 
 /**
@@ -80,7 +79,7 @@ const types: fc.Arbitrary<Type> = fc.letrec<{ type: Type }>((tie) => ({
     fc.record({ parameter: tie('type'), result: tie('type'), reference: fc.boolean() }).map(
       ({ parameter, result, reference }): Type =>
         functionType({
-          send: plainSend,
+          send: sendableSend,
           mark: simpleKind,
           parameters: [{ type: parameter, reference }],
           result,
@@ -146,14 +145,14 @@ function functionOf(
   { isAsync, send }: { readonly isAsync: boolean; readonly send: Sendability },
 ): Type {
   return functionType({
-    send: sendType(send),
+    send: sendType(fittingApart, send),
     mark: simpleKind,
     parameters: [{ type: parameter, reference: false }],
-    result: isAsync ? fittingApart.futureOf(result, kindType(checkerApart, 'ista')) : result,
+    result: isAsync ? fittingApart.futureOf(result, kindType(fittingApart, 'ista')) : result,
   });
 }
 
-/** `Sendability`'s chain (§6.4), each allowing the ones before it. */
+/** The sets the head words name (§6.4), each within the ones after it. */
 const sendabilityRank: Readonly<Record<Sendability, number>> = { sendable: 0, inert: 1, plain: 2 };
 
 const kinds = fc.record({

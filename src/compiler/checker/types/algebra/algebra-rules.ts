@@ -12,7 +12,6 @@ export type AlgebraRules = Pick<
   | 'meets'
   | 'varianceOf'
   | 'awaitedOf'
-  | 'qualifierOf'
   | 'partsOf'
   | 'knownBoundsOf'
   | 'openBoundOf'

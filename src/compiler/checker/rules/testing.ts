@@ -206,7 +206,11 @@ export function checkSuite(
   const plain =
     !(awaits(declaration.qualifiers) || declaration.isExtern) &&
     // The runner calls a suite in each test's instance, in ista code (testing.ista `_list`).
-    isWithin(kindOfFunction(checker, declaration), kindType(checker, 'ista'), checker.typeRules) &&
+    isWithin(
+      kindOfFunction(checker, declaration),
+      kindType(checker.typeRules, 'ista'),
+      checker.typeRules,
+    ) &&
     declaration.typeParameters.length === 0 &&
     declaration.parameters.length === 0 &&
     isSuiteResult;

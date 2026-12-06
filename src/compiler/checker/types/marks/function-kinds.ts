@@ -22,7 +22,7 @@ import type { Type } from '../type/index.ts';
 import { isMarkVariable, oneKindHeldBy } from './marks.ts';
 
 /** What reading a kind asks of the checker, which keeps each answer as an entry of its own. */
-export type KindLookup = Pick<Checker, 'kindOf' | 'wellKnownType'>;
+export type KindLookup = Pick<Checker, 'kindOf' | 'typeRules'>;
 
 /** What finding a function's kind looks up: the mark its head names, or what its fields hold. */
 type KindNames = Pick<
@@ -46,7 +46,7 @@ function fieldsKindOf(names: KindNames, declaration: FunctionDeclaration): Type 
 
 /** The kind of `declaration`'s code (the banner), as the checker keeps it. */
 export function kindOfFunction(lookup: KindLookup, declaration: FunctionDeclaration): Type {
-  return writtenKindOf(lookup, declaration.qualifiers) ?? lookup.kindOf(declaration);
+  return writtenKindOf(lookup.typeRules, declaration.qualifiers) ?? lookup.kindOf(declaration);
 }
 
 /**
@@ -54,7 +54,7 @@ export function kindOfFunction(lookup: KindLookup, declaration: FunctionDeclarat
  * simple; what the checker keeps (`kindOfFunction`).
  */
 export function functionKindOf(names: KindNames, declaration: FunctionDeclaration): Type {
-  const written = writtenKindOf(names, declaration.qualifiers);
+  const written = writtenKindOf(names.typeRules, declaration.qualifiers);
   if (written !== undefined) {
     return written;
   }

@@ -27,7 +27,7 @@ import { differenceOf, optionalOf } from '../algebra/index.ts';
 import { unionStoodFor } from '../conditions/reading/open-bounds.ts';
 import { literalsBase, optionalInner, sameNormalForm } from '../identity/identity.ts';
 import { argumentVariances, childVariances, type FormVariance } from '../type/form-variance.ts';
-import { plainSend } from '../type/functions/function-qualifiers.ts';
+import { sendType } from '../type/functions/function-qualifiers.ts';
 import { functionType } from '../type/functions/function-types.ts';
 import type { Type } from '../type/index.ts';
 import { baseOf } from '../type/literals.ts';
@@ -53,7 +53,7 @@ export function widened(type: Type, origin: WideningOrigin, rules: TypeRules): T
   }
   const held = spelledAs(type, widenedChildren(type, origin, rules));
   return held.kind === 'function' && origin !== 'inferred'
-    ? spelledAs(type, functionType({ ...held, send: plainSend }))
+    ? spelledAs(type, functionType({ ...held, send: sendType(rules, 'plain') }))
     : held;
 }
 

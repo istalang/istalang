@@ -58,7 +58,7 @@ export function lambdaAccepts(context: BodyContext, node: Lambda): Admits | unde
   const { checker } = context;
   const parameters = node.parameters.filter((parameter) => parameter.kind === 'Parameter');
   const written = writtenParameterTypes(context, node);
-  const writtenKind = writtenKindOf(checker, node.qualifiers);
+  const writtenKind = writtenKindOf(checker.typeRules, node.qualifiers);
   const writtenWhole = node.returnType !== undefined && written.every((type) => type !== undefined);
   if (writtenWhole && (writtenKind !== undefined || !awaits(node.qualifiers))) {
     return undefined;
@@ -120,7 +120,7 @@ export function writtenInputs(context: BodyContext, node: Lambda): Type | undefi
   }
   return functionType({
     send: sendableSend,
-    mark: kindSlotOf(context.checker, node.qualifiers),
+    mark: kindSlotOf(context.checker.typeRules, node.qualifiers),
     parameters: types.map((type) => ({ type, reference: false })),
     result: neverType,
   });

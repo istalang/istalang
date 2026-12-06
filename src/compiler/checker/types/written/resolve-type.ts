@@ -202,12 +202,12 @@ function writtenFunctionType(resolution: Resolution, node: FunctionTypeNode): Ty
   const rest = last?.kind === 'RestType' ? last : undefined;
   const written = node.returnType === undefined ? unitType : resolve(resolution, node.returnType);
   // An unmarked function type is simple (proposal 8, Rule 4), but its future must be of a kind.
-  const kind = kindSlotOf(resolution.checker, node.qualifiers);
+  const kind = kindSlotOf(resolution.checker.typeRules, node.qualifiers);
   if (awaits(node.qualifiers) && isSimpleKind(kind)) {
     reportWritten(resolution, checkerDiagnostics.unkindedFuture(node.span));
   }
   return functionType({
-    send: sendSlotOf(node.qualifiers),
+    send: sendSlotOf(resolution.checker.typeRules, node.qualifiers),
     mark: kind,
     parameters: fixed.map((parameter) => ({
       type: resolve(resolution, parameter),

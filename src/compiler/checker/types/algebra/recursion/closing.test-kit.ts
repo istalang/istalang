@@ -23,7 +23,7 @@ import type {
 import { handMadeSpan } from '../../../../syntax/tree/tree.test-kit.ts';
 import { answerFor } from '../../type/answers.ts';
 import { simpleKind } from '../../type/functions/code-kinds.ts';
-import { plainSend } from '../../type/functions/function-qualifiers.ts';
+import { sendableSend } from '../../type/functions/function-qualifiers.ts';
 import { functionType } from '../../type/functions/function-types.ts';
 import type { Type } from '../../type/index.ts';
 import { baseOf } from '../../type/literals.ts';
@@ -279,7 +279,7 @@ export function bodiesOf(
         return { kind: 'tuple', elements: each.elements.map(slot) };
       case 'function':
         return functionType({
-          send: plainSend,
+          send: sendableSend,
           mark: simpleKind,
           parameters: [{ type: slot(each.parameter), reference: false }],
           result: slot(each.result),

@@ -27,6 +27,13 @@ describe('marks-as-sets', () => {
     ['trait T { type Key within Mark }', 'trait T { type Key within Persistence }'],
     ['fn f(x: Box<"live">): x', 'fn f(x: Box<Live>): x'],
     ['const s = "ista"', 'const s = "ista"'],
+    ['fn f(g: Fn<(), Int, Never, "sendable">): g', 'fn f(g: Fn<(), Int, Never, Never>): g'],
+    [
+      'fn f<S in Sendability>(g: Fn<(), Int, Never, S>): g',
+      'fn f<S: Captures>(g: Fn<(), Int, Never, S>): g',
+    ],
+    ['fn f<S in Sendability = "plain">(): 1', 'fn f<S: Captures = Captures>(): 1'],
+    ['fn f<S in "sendable" | "inert">(): 1', 'fn f<S: Confined>(): 1'],
   ])('%j → %j', (source, expected) => {
     expect(rewritten(source)).toBe(expected);
     expect(rewritten(expected)).toBe(expected);

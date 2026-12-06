@@ -3,7 +3,7 @@
  * conditions.ts), with a condition (`T: Sendable & Comparable`, `S in Status`), a default (`E =
  * Error`), a pack of types (`...A`) and a variance written first (`gives T`, `takes T`).
  *
- * A member parameter's default, one of the union's members (`Send in Sendability = "plain"`), is the
+ * A member parameter's default, one of the union's members (`S in Status = Status.Draft`), is the
  * checker's to judge.
  */
 

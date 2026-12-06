@@ -15,13 +15,13 @@ import {
 import type { CheckerContext } from '../../contexts/context.ts';
 import { meetOfAll } from '../algebra/index.ts';
 import { relatedAt } from '../algebra/questions.ts';
-import { sameNormalForm, sameTraitBound } from '../identity/identity.ts';
+import { isWithin } from '../conditions/implication.ts';
+import { sameTraitBound } from '../identity/identity.ts';
 import { type Answer, everyAnswer, someAnswer, yesAnswer } from '../type/answers.ts';
 import { argumentVariance } from '../type/form-variance.ts';
 import { simpleKind } from '../type/functions/code-kinds.ts';
-import { inertSend, plainSend, sendableSend } from '../type/functions/function-qualifiers.ts';
+import { sendableSend, sendType } from '../type/functions/function-qualifiers.ts';
 import type { AnyType, TraitBound, Type } from '../type/index.ts';
-import { sendabilityOrder } from '../type/mark-orders.ts';
 import { isWellKnownTrait } from '../type/well-known.ts';
 
 /**
@@ -38,7 +38,7 @@ function traitBoundsImply(
   }
   const marked = markedSendability(checker, needed);
   if (marked !== undefined) {
-    return sendabilityOrder.below(impliedSendability(checker, given), marked, sameNormalForm);
+    return isWithin(impliedSendability(checker, given), marked, checker.typeRules);
   }
   return marksOf(checker, needed) !== undefined && meetsOneOf(checker, given, sendableTraits);
 }
@@ -92,7 +92,10 @@ export function impliedSendability(checker: CheckerContext, given: readonly Trai
   if (meetsOneOf(checker, given, sendableTraits)) {
     return sendableSend;
   }
-  return meetsOneOf(checker, given, [wellKnown.inert]) ? inertSend : plainSend;
+  return sendType(
+    checker.typeRules,
+    meetsOneOf(checker, given, [wellKnown.inert]) ? 'inert' : 'plain',
+  );
 }
 
 /** The `Send` a marker trait, Sendable or Inert, means where `traitBound` names one. */
@@ -100,7 +103,9 @@ function markedSendability(checker: CheckerContext, traitBound: TraitBound): Typ
   if (isWellKnownTrait(checker, traitBound.trait, wellKnown.sendable)) {
     return sendableSend;
   }
-  return isWellKnownTrait(checker, traitBound.trait, wellKnown.inert) ? inertSend : undefined;
+  return isWellKnownTrait(checker, traitBound.trait, wellKnown.inert)
+    ? sendType(checker.typeRules, 'inert')
+    : undefined;
 }
 
 /** Whether one of `given` is one of `traits`. */

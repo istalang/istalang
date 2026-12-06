@@ -144,7 +144,7 @@ function contextConstantRead(
     checkCallKind(context, {
       at: node.span,
       frame,
-      calleeKind: kindType(context.checker, 'ista'),
+      calleeKind: kindType(context.checker.typeRules, 'ista'),
       callee: `'${node.text}'`,
     });
   }

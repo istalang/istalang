@@ -24,7 +24,7 @@ const declarations = lines(
   '  n: Int = 0',
   'fn dispose(self: Lease): ()',
   'fn addOne(n: Int) -> Int: n + 1',
-  'fn deferOf<S in Sendability>(f: Fn<(), Int, Never, S>) -> Fn<(), Int, Never, S>: f',
+  'fn deferOf<S: Captures>(f: Fn<(), Int, Never, S>) -> Fn<(), Int, Never, S>: f',
   'fn readCount(m: Model) -> Int: m->count',
   'fn readLease(l: Lease) -> Int: l->n',
   'fn takeInert(f: inert fn(Int) -> Int) -> Int: f(1)',
@@ -83,11 +83,11 @@ describe("a closure's sendability, inferred from its captures", () => {
     expect(bumpType([...declared, `const bump = deferOf ${call}`])).toBe(expected);
   });
 
-  it('keeps a sendability variable through a wrapper when every other capture is sendable, and is plain with inert captures', () => {
+  it('keeps a sendability variable through a wrapper, joined with what its other captures confine', () => {
     const wrapper = (captures: string) =>
       lines(
         declarations,
-        'fn wrapped<S in Sendability>(f: Fn<(Int,), Int, Never, S>, m: Model) -> Fn<(Int,), Int, Never, S>:',
+        'fn wrapped<S: Captures>(f: Fn<(Int,), Int, Never, S>, m: Model) -> Fn<(Int,), Int, Never, S>:',
         `  fn(n: Int) -> Int: f(n) + ${captures}`,
       );
     expect(reported(wrapper('1')).codes).toEqual([]);
@@ -95,9 +95,9 @@ describe("a closure's sendability, inferred from its captures", () => {
     expect(
       bumpType(
         ['fn bump(n: Int) -> Int: f(n) + m->count'],
-        '<S in Sendability>(f: Fn<(Int,), Int, Never, S>, m: Model)',
+        '<S: Captures>(f: Fn<(Int,), Int, Never, S>, m: Model)',
       ),
-    ).toBe('fn(Int) -> Int');
+    ).toBe('Fn<(Int,), Int, Never, S | Confined>');
   });
 });
 

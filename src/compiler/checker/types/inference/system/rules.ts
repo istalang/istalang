@@ -20,7 +20,7 @@ import { type BoundRole, isAdvice, strengthOf } from '../variable-bounds.ts';
 import type { VariableBinding } from './bounding/binding.ts';
 import type { BoundRules } from './bounding/bounds/index.ts';
 import { equalTypes } from './relating/equal.ts';
-import { convertsIntoAny, orderedAsIs, type Relating, relatedAsIs } from './relating/relate.ts';
+import { convertsIntoAny, type Relating, relatedAsIs } from './relating/relate.ts';
 
 /** What a system's rules run through: its own operations. */
 export interface SystemOperations {
@@ -94,7 +94,6 @@ export function conversionRulesOf(ops: SystemOperations): ConversionRules {
     ...fitting,
     exact: (expected, found) => atomic(() => held(relatedAsIs(expected, found, relating))),
     same: (expected, found) => atomic(() => ops.equal(expected, found)),
-    ordered: (order, low, high) => atomic(() => orderedAsIs(order, low, high, relating)),
     attempt: atomic,
     trial,
     holds: held,
@@ -109,7 +108,6 @@ export function boundRulesOf(ops: SystemOperations): BoundRules {
   const { fitting, under, atomic } = ops;
   return {
     fits: (producer, expected) => matchConversion(producer, expected, fitting) !== undefined,
-    orderOf: (parameter) => fitting.qualifierOf(parameter),
     takesAnonymousStruct: (target, anonymousStruct) =>
       takesAnonymousStruct(target, anonymousStruct, fitting),
     same: sameNormalForm,

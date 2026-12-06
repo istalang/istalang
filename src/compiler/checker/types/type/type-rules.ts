@@ -23,6 +23,7 @@
  *   answers stay the same either way.
  */
 
+import type { WellKnownDeclaration } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { AliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { Answer } from './answers.ts';
@@ -37,7 +38,6 @@ import type {
   Type,
   VariedDeclaration,
 } from './index.ts';
-import type { QualifierOrder } from './mark-orders.ts';
 import type { Variance } from './variance-lattice.ts';
 
 /** The rules of the program building a type that types/ sits below. */
@@ -88,11 +88,10 @@ export interface TypeRules {
    */
   readonly knownOf: (type: Type) => Condition;
   /**
-   * What a type parameter, or a call's variable inferring one, standing for a mark or a sendability
-   * qualifies functions by (../properties/qualifiers.ts): the order its bounds agree and join by;
-   * undefined for any other.
+   * The type a well-known declaration names (well-known.ts `wellKnownBareType`): what a function
+   * type's kind and `Send` are built from (functions/).
    */
-  readonly qualifierOf: (key: OpenKey) => QualifierOrder | undefined;
+  readonly wellKnownBareType: (declaration: WellKnownDeclaration) => Type;
   /** How each of a declaration's type parameters relates its instantiations (§8.1). */
   readonly varianceOf: (declaration: VariedDeclaration) => readonly Variance[];
   /**
