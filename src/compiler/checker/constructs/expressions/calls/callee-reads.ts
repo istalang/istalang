@@ -15,6 +15,7 @@ import type { WrittenArgument } from '../../../resolution/calls/resolve/index.ts
 import { candidatesOf } from '../../../resolution/choosing/members/keyed-indexes.ts';
 import { callClash, valuedMember } from '../../../resolution/choosing/members/member-clashes.ts';
 import type { NamedMembers } from '../../../resolution/choosing/members/member-meaning.ts';
+import type { WrittenProducer } from '../../../types/fitting/producer.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { accessOwner } from '../../../types/written/names/named-types.ts';
 import { type CalledRead, readGetter, readKeyed } from '../access/getter-reads.ts';
@@ -69,9 +70,9 @@ export function calledValue(context: BodyContext, node: Call): CalledValue | und
     case 'member': {
       const { access } = read;
       const { receiver, argument, members } = readReceiver(context, node, access);
-      const clash = callClash(access.member, receiver, members);
-      const reading = { link: node, access, receiver, expected: undefined };
-      const reads = stops(receiver) || clash !== undefined ? undefined : valuedMember(members);
+      const clash = callClash(access.member, receiver.type, members);
+      const reading = { link: node, access, receiver: receiver.type, expected: undefined };
+      const reads = stops(receiver.type) || clash !== undefined ? undefined : valuedMember(members);
       return {
         type: calledMemberType(context, reading, members, reads),
         member: { receiver, argument, members, clash },
@@ -98,7 +99,8 @@ export interface CalledValue {
 
 /** What `x.f(…)` reads before its arguments: the receiver's type, what `f` means on it, and why two. */
 interface MemberRead {
-  readonly receiver: Type;
+  /** What the receiver is looked up as (method-receivers.ts `readReceiver`). */
+  readonly receiver: WrittenProducer;
   /** The receiver as the call's argument (method-receivers.ts `readReceiver`). */
   readonly argument: WrittenArgument;
   readonly members: NamedMembers;

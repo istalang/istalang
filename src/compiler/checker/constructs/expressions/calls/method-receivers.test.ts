@@ -22,8 +22,11 @@ describe('a receiver written of literals', () => {
     expect(reported(text).codes).toEqual([]);
   });
 
-  it('is no place for a `&self`', () => {
-    const text = ['fn inc(self: &Int) -> Int: 1', 'fn f() -> Int: 1.inc()'].join('\n');
+  it.each([
+    ['&Int', '1'],
+    ['&(Int, Int)', '(1, 2)'],
+  ])('is no place for a `self: %s`, a scalar or a tuple: %s', (self, receiver) => {
+    const text = [`fn inc(self: ${self}) -> Int: 1`, `fn f() -> Int: ${receiver}.inc()`].join('\n');
     expect(reported(text).codes).toEqual([checkerDiagnostics.receiverNotPlace.code]);
   });
 });

@@ -7,11 +7,11 @@
  */
 
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
-import type { NumericSource } from '../../../../syntax/expressions/literals/numbers.ts';
+import type { WrittenProducer } from '../../../types/fitting/producer.ts';
 import type { ExactMatch, Inference } from '../../../types/inference/infer.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import type { RestSlot } from '../../../types/type/functions/function-types.ts';
-import type { LiteralType, Type } from '../../../types/type/index.ts';
+import type { Type } from '../../../types/type/index.ts';
 import type { ArgumentSlot, BindingFailure } from './binding.ts';
 
 /**
@@ -50,10 +50,8 @@ export type Passing = 'value' | 'reference' | 'receiver';
  * the type of its items; and for a literal written in place, its literal type, which it has where a
  * parameter expects one (§4.3, types/inference/infer.ts `literalType`), its type being its base's.
  */
-export interface CallArgument {
-  readonly numeric?: NumericSource | undefined;
+export interface CallArgument extends Omit<WrittenProducer, 'type'> {
   readonly type: Type | undefined;
-  readonly literal?: LiteralType | undefined;
   readonly passing: Passing;
   /**
    * Whether it fits only a parameter of its type exactly, with no conversion: a witness's (§8.2),

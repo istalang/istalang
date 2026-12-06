@@ -14,7 +14,7 @@ import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import type { LiteralType, Type } from '../../types/type/index.ts';
+import type { Type } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { givenKeyType } from '../../types/written/keys/key-types.ts';
 import type { Taken } from '../choosing/binding/applicability.ts';
@@ -23,11 +23,8 @@ import type { Application } from '../choosing/choice.ts';
 import type { ChosenInstantiation } from '../chosen-instantiation.ts';
 
 /** An argument as fitting sees it; its type is undefined when the chosen function decides it. */
-interface FittedArgument {
+interface FittedArgument extends Pick<CallArgument, 'type' | 'literal' | 'isSpread'> {
   readonly node?: Expression | undefined;
-  readonly type: Type | undefined;
-  readonly literal?: LiteralType | undefined;
-  readonly isSpread?: boolean | undefined;
 }
 
 /**

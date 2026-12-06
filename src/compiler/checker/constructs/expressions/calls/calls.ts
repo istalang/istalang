@@ -157,11 +157,12 @@ function callMethod(
   const { checker } = context;
   const receiver = callee.target;
   const {
-    receiver: receiverType,
+    receiver: lookedUp,
     argument,
     members,
     clash,
   } = read?.member ?? unreachable('A method call reads its member before its arguments.');
+  const receiverType = lookedUp.type;
   const stopped = stoppedOperation(context, call.node, [{ node: receiver, type: receiverType }]);
   if (stopped !== undefined) {
     return stopped;
@@ -179,8 +180,7 @@ function callMethod(
     return checkValueCall(context, call, callee, value);
   }
   const name = callee.member.text;
-  const input = { type: receiverType, numeric: argument.numeric, literal: argument.literal };
-  const { methods, receiving } = methodsFor(context, name, input, call);
+  const { methods, receiving } = methodsFor(context, name, lookedUp, call);
   const candidates = callableThrough(checker, callee, methods);
   const insideReceiver = () => insideOptional(receiver.span, receiving, '.');
   if (candidates.length === 0) {

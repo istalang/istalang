@@ -15,7 +15,7 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import type { UpperChoice } from '../../types/inference/settling/settle.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import type { LiteralType, ParameterKey, Type } from '../../types/type/index.ts';
+import type { ParameterKey, Type } from '../../types/type/index.ts';
 import type { Application } from '../choosing/choice.ts';
 import type { CallApplication } from './applied-call.ts';
 
@@ -54,7 +54,7 @@ function hintAt(
 }
 
 /** Whether Rule 4 chose the parameter's own condition over `literal` alone, `in` keeping it. */
-function isOverLiteral({ bound, over }: UpperChoice, literal: LiteralType): boolean {
+function isOverLiteral({ bound, over }: UpperChoice, literal: Type): boolean {
   return (
     bound.source === 'own' &&
     !sameNormalForm(bound.type, literal) &&

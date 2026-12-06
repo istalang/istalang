@@ -2,8 +2,9 @@
  * A method call's receiver (§6.2), as the call reads it: what the member's name means on it, and
  * the argument it is given as. Its methods are found by that argument as the call matches it, so a
  * receiver and its plain call choose alike: `1.m()` beside `m(self: Int)` and `m(self: Int - 0)`
- * takes the second, as `m(1)` does (§4.3). A literal tuple is no place, so its `&self` methods,
- * which its literal type never takes exactly, report it as having none.
+ * takes the second, as `m(1)` does (§4.3). One written of literals, a scalar or a tuple, is looked
+ * up alike: a `self` by value sees its literals, and a `&self` its bases, finding the method its
+ * receiver is no place for.
  */
 
 import type { MemberAccess } from '../../../../syntax/expressions/access/index.ts';
@@ -21,35 +22,36 @@ import {
   type NamedMembers,
 } from '../../../resolution/choosing/members/member-meaning.ts';
 import type { WrittenProducer } from '../../../types/fitting/producer.ts';
+import { widened } from '../../../types/parts/widening.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { tupleType } from '../../../types/type/tuples.ts';
 import { writtenLiteral } from '../../../types/written/written-literals.ts';
 import { writtenArgument } from './call-arguments.ts';
 
 /**
- * The receiver of the method call `link`, `x` of `x.f(…)`: the type it is looked up as (`receiver`),
+ * The receiver of the method call `link`, `x` of `x.f(…)`: what it is looked up as (`receiver`),
  * the argument it is given to the call as and what `f` means on it, found by that argument as the
  * call matches it. One written of literals alone, never a link of a chain, is read open in the
- * call's scope, as an argument is, its literals settling as the `self` chosen says; a scalar is
- * looked up as a literal argument is matched, a `self` by value seeing its literal and `&self` its
- * base, and a tuple as its literals, so `1.m()` chooses as `m(1)` does. Any other is read settled
- * (`chains.target`), looked up and given as it is.
+ * call's scope, as an argument is, its literals settling as the `self` chosen says, and looked up
+ * as a literal argument is matched, a `self` by value seeing its literals and `&self` the value
+ * they build, so `1.m()` chooses as `m(1)` does. Any other is read settled (`chains.target`),
+ * looked up and given as it is.
  */
 export function readReceiver(
   context: BodyContext,
   link: Call,
   access: MemberAccess,
 ): {
-  readonly receiver: Type;
+  readonly receiver: WrittenProducer;
   readonly argument: WrittenArgument;
   readonly members: NamedMembers;
 } {
   const named = (lookedUp: WrittenProducer, variants?: Variants) =>
     membersOfAccess(context.checker, context.module, access, { ...lookedUp, variants });
-  const asGiven = (type: Type) => ({
-    receiver: type,
-    argument: receiverArgument(context, access.target, type),
-  });
+  const asGiven = (type: Type) => {
+    const argument = receiverArgument(context, access.target, type);
+    return { receiver: { type, numeric: argument.numeric }, argument };
+  };
   const literals = context.chains.continues(link) ? undefined : literalsWrittenAs(access.target);
   if (literals === undefined) {
     const target = context.chains.target(context, link);
@@ -67,9 +69,9 @@ export function readReceiver(
     return { ...asGiven(stored), members: whole };
   }
   const argument = receiverArgument(context, access.target, context.expression(access.target));
-  const { literal } = argument;
-  const receiver = (literal === undefined ? undefined : argument.type) ?? literals;
-  return { receiver, argument, members: named({ type: receiver, literal }) };
+  const built = widened(literals, 'built', context.checker.typeRules);
+  const receiver = { type: built, numeric: argument.numeric, literal: literals };
+  return { receiver, argument, members: named(receiver) };
 }
 
 /**
@@ -93,7 +95,7 @@ function receiverArgument(
 
 /**
  * The type of `node` written of literals alone, each its literal type: `(1, "a")` is a `(1, "a")`;
- * undefined for anything else. A receiver's tuple of literals is looked up as it (§4.3).
+ * undefined for anything else.
  */
 function literalsWrittenAs(node: Expression): Type | undefined {
   const bare = unparenthesized(node);
