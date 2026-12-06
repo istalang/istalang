@@ -19,6 +19,7 @@
  *   with that variant), any part of which may be a type parameter still to be inferred.
  */
 
+import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
@@ -34,6 +35,7 @@ import {
   type ArgumentSlot,
   argumentSlotsOf,
   type Binder,
+  type BindingFailure,
   bindingInputs,
   isBinding,
 } from './binding.ts';
@@ -43,6 +45,7 @@ import {
   type Inapplicability,
   type Misfit,
   passedViewsOf,
+  type SignatureSlot,
   type Takes,
 } from './call-arguments.ts';
 import { packInapplicability, packItems } from './packs.ts';
@@ -103,17 +106,16 @@ export function takenBy(
   if (counted !== undefined) {
     return counted;
   }
-  const binding = binder(takes.parameters, ...bindingInputs(callArguments, endsInTrailing));
-  if (!isBinding(binding)) {
-    return binding;
+  const bound = boundArguments(takes, binder, callArguments, endsInTrailing);
+  if (!('binding' in bound)) {
+    return bound;
   }
+  const { binding, slots, packed } = bound;
   const inference = new Inference(takes.typeParameters, fitting, writtenFor(takes, written), {
     site: callSite(at.site),
     copying: at.scope,
     notesConflictingUses: at.notesConflictingUses,
   });
-  const slots = argumentSlotsOf(takes.parameters, binding);
-  const packed = packItems(takes, binding);
   // A rejected candidate's later arguments explain conflicts with the earlier ones, including
   // a prefix inferred from a mismatching reference. None of those bounds reaches another choice.
   const judged = inference.collectEqualities(
@@ -125,6 +127,54 @@ export function takenBy(
     (result) => !('kind' in result),
   );
   return 'kind' in judged ? judged : { inference, binding, slots, waiting: judged.waiting };
+}
+
+/**
+ * How `takes` binds `callArguments` by `binder`, with each argument's slot and the arguments its
+ * pack takes together, or why it can't. They depend only on the slots, the binder and the
+ * arguments' names and spreads, so a function's own slots, the same at every call, bind each such
+ * shape once (`ownBindings`).
+ */
+function boundArguments(
+  takes: Takes,
+  binder: Binder,
+  callArguments: readonly CallArgument[],
+  endsInTrailing: boolean,
+): ArgumentBinding | BindingFailure {
+  const bind = (): ArgumentBinding | BindingFailure => {
+    const binding = binder(takes.parameters, ...bindingInputs(callArguments, endsInTrailing));
+    return isBinding(binding)
+      ? {
+          binding,
+          slots: argumentSlotsOf(takes.parameters, binding),
+          packed: packItems(takes, binding),
+        }
+      : binding;
+  };
+  const byBinder = memo(ownBindings, takes.parameters, () => new Map());
+  const byShape = memo(byBinder, binder, () => new Map());
+  return memo(byShape, argumentShape(callArguments, endsInTrailing), bind);
+}
+
+/** A binding of arguments, with each argument's slot and the arguments a pack takes together. */
+interface ArgumentBinding {
+  readonly binding: Binding;
+  readonly slots: ReadonlyMap<number, ArgumentSlot>;
+  readonly packed: ReadonlySet<number>;
+}
+
+/** Each function's slots' bindings, by binder and by the shape of the arguments bound. */
+const ownBindings = new WeakMap<
+  readonly SignatureSlot[],
+  Map<Binder, Map<string, ArgumentBinding | BindingFailure>>
+>();
+
+/** What binding reads of `callArguments`: each one's name or spread, and a trailing lambda. */
+function argumentShape(callArguments: readonly CallArgument[], endsInTrailing: boolean): string {
+  const shapes = callArguments.map(({ name, isSpread }) =>
+    isSpread === true ? '...' : (name ?? ''),
+  );
+  return `${callArguments.length}:${shapes.join(',')}${endsInTrailing ? ';' : ''}`;
 }
 
 /** The type arguments `written` gives `takes`' type parameters, in order (§8.1). */
