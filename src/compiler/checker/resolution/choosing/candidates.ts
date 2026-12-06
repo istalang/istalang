@@ -44,12 +44,13 @@ import { isPlace } from '../../../syntax/expressions/access/places.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { anyTypesIn, computedTypesIn, meetsIn, openKeysIn } from '../../types/parts/type-parts.ts';
+import { keyedCandidates } from '../../types/traits/conditions/common-conditions.ts';
 import type { Requirement } from '../../types/traits/trait-bounds/index.ts';
 import type { ComputedType } from '../../types/type/computed-types.ts';
 import type { AnyType, MeetType, Type } from '../../types/type/index.ts';
 import { type Trait, traitModuleOf } from '../../types/type/traits/trait.ts';
 import { requirementsOn } from '../conformance/known-requirements.ts';
-import { traitCallsOn } from '../conformance/union-traits.ts';
+import { keyedTraitCalls, traitCallsOn } from '../conformance/union-traits.ts';
 import {
   argumentDependent,
   declaringModule,
@@ -124,8 +125,9 @@ function seenAtTopLevel(
 }
 
 /**
- * The calls `wanted` on a union, the first of `argumentTypes`, through the traits visible in
- * `module`; none for a call on anything else.
+ * The calls `wanted` on a union, the first of `argumentTypes`, or on a type one of several per
+ * instantiation (`keyedCandidates`), through the traits visible in `module`; none for a call on
+ * anything else.
  */
 function traitCallCandidates(
   checker: CheckerContext,
@@ -134,11 +136,17 @@ function traitCallCandidates(
   argumentTypes: readonly (Type | undefined)[],
 ): readonly Candidate[] {
   const [receiver] = argumentTypes;
-  return receiver?.kind === 'union'
-    ? visibleTraits(checker, module).flatMap((trait) =>
-        traitCallsOn(checker, receiver, trait, wants(wanted)),
-      )
-    : [];
+  if (receiver?.kind === 'union') {
+    return visibleTraits(checker, module).flatMap((trait) =>
+      traitCallsOn(checker, receiver, trait, wants(wanted)),
+    );
+  }
+  const candidates = receiver === undefined ? undefined : keyedCandidates(checker, receiver);
+  return receiver === undefined || candidates === undefined
+    ? []
+    : visibleTraits(checker, module).flatMap((trait) =>
+        keyedTraitCalls(checker, { on: receiver, candidates }, trait, wants(wanted)),
+      );
 }
 
 /**
