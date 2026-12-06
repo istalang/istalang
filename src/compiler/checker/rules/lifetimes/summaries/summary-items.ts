@@ -42,9 +42,20 @@ export interface Requirement {
   /**
    * Where the write lands when `holder` is a parameter taken by `&`: in the caller's place itself
    * (`r = v`, `xs.push(v)`), or behind a handle the value there holds (`r->next = v`). Any other
-   * holder is a value whose handles the write lands behind.
+   * holder is a value whose handles the write lands behind; or, `reached`, behind a handle it may
+   * only reach, through a part no input names (a recursive group's, one a call read out): `value`
+   * may then share nothing with `holder`.
    */
-  readonly lands: 'place' | 'behind';
+  readonly lands: 'place' | 'behind' | 'reached';
+}
+
+/**
+ * How `requirement`'s pair may break: `value` reaching or being what `holder` holds (`reach`), or
+ * the two sharing anything (`share`), as a separation or a write landing behind what `holder` only
+ * reaches does.
+ */
+export function pairKind(requirement: Pick<Requirement, 'kind' | 'lands'>): Requirement['kind'] {
+  return requirement.lands === 'reached' ? 'share' : requirement.kind;
 }
 
 /**
