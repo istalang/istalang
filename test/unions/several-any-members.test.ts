@@ -1,8 +1,8 @@
 /**
  * A union holding several `any` members that may each hold one type (§8.3, §11.3): a test of the
  * type looks in every one of them, a read takes it out of the one the union's variant names, and a
- * narrowed variable changes it there, beside other members, in a tuple's part, under `is not` and
- * beside a type parameter member; a type no member can hold is ruled out.
+ * narrowed variable changes it there, a part passed by `&` too, beside other members, in a tuple's
+ * part, under `is not` and beside a type parameter member; a type no member can hold is ruled out.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -47,6 +47,23 @@ describe('a union of several `any` members holding one type (B122)', () => {
       'run(4)',
     ];
     expect(await runMain('String', joinedCalls(calls), readAndChange)).toBe('C12|C13|S3|I4');
+  });
+
+  it('passes a part of it by `&`, its field written back into whichever member holds it', async () => {
+    const declarations = [
+      ...traits,
+      'fn add(x: &Int): x += 100',
+      'fn run(given: any(Show) | any(Debug)) -> String:',
+      '  let v = given',
+      '  if v is Counter:',
+      '    add(&v.n)',
+      '  match v:',
+      '    case Counter as c: `C${c.n}`',
+      '    case _: "other"',
+    ];
+    expect(codesOf(...declarations)).toEqual([]);
+    const calls = ['run(Counter{n: 1} as any(Show))', 'run(Counter{n: 2} as any(Debug))'];
+    expect(await runMain('String', joinedCalls(calls), declarations)).toBe('C101|C102');
   });
 
   it('tests it in a tuple part and through `is not`', async () => {
