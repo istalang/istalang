@@ -32,6 +32,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { ConstantDeclaration, Declaration } from '../../../syntax/declarations/index.ts';
 import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
+import type { ClosedCall } from '../../calls/closed-calls.ts';
 import { emitCall } from '../../calls/emit-call.ts';
 import type { Lowering } from '../../context.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
@@ -40,7 +41,7 @@ import type { StartTarget } from '../../tables/entries.ts';
 import { rootInstance } from '../../tables/instances/index.ts';
 import { keyOf } from '../../tables/keys/extern-keys.ts';
 import { SynthesizedCode } from '../index.ts';
-import { codecCall } from './codec-calls.ts';
+import { outcomeCodecCall } from './codec-calls.ts';
 import { jsonOf } from './host-externs.ts';
 import { emitInbound, inboundOf } from './inbound.ts';
 
@@ -53,6 +54,8 @@ interface Startable {
   readonly outcome: Type;
   /** Whether it is async, giving a future of its outcome. */
   readonly awaits: boolean;
+  /** The codec writing its outcome, which the runtime calls the moment it settles. */
+  readonly encoder: ClosedCall;
 }
 
 /** Every function of the program's own modules a host may start, in module and source order. */
@@ -135,21 +138,23 @@ function lambdaStartable(
   });
 }
 
-/** `startable` when what it takes can be read from JSON and what it gives written. */
-function crossing(checker: LoweringChecker, startable: Startable): Startable | undefined {
-  const readable = startable.parameters.every(
+/** `signature` started when what it takes can be read from JSON and what it gives written. */
+function crossing(
+  checker: LoweringChecker,
+  signature: Omit<Startable, 'encoder'>,
+): Startable | undefined {
+  const readable = signature.parameters.every(
     (type) => checker.json.codecOf(type, 'read') !== undefined,
   );
-  return readable && checker.json.codecOf(startable.outcome, 'write') !== undefined
-    ? startable
-    : undefined;
+  const encoder = readable ? outcomeCodecCall(checker, signature.outcome) : undefined;
+  return encoder === undefined ? undefined : { ...signature, encoder };
 }
 
 /** Lists `startable` among what a host may start; the key it goes by. */
 export function listStart(lowering: Lowering, startable: Startable): string {
-  const { target, key, outcome } = startable;
-  lowering.tables.startIndex(target, key, codecCall(lowering.checker, undefined, outcome, 'write'));
-  return startable.key;
+  const { target, key, encoder } = startable;
+  lowering.tables.startIndex(target, key, encoder);
+  return key;
 }
 
 /** The start entry of `startable`, wrapping it (the banner). */

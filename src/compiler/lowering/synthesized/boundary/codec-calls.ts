@@ -35,8 +35,17 @@ export function codecCall(
   );
 }
 
+/**
+ * The codec writing an instance's outcome of type `outcome` for its host (§17.3), a start's or an
+ * `Instance<T>` type entry's: the type is concrete, so its codec is closed in no instance.
+ * Undefined when none writes it.
+ */
+export function outcomeCodecCall(checker: LoweringChecker, outcome: Type): ClosedCall | undefined {
+  return foundCodecCall(checker, undefined, outcome, 'write');
+}
+
 /** The codec writing or reading `type` as `codecCall` gives it; undefined when none does. */
-export function foundCodecCall(
+function foundCodecCall(
   checker: LoweringChecker,
   within: FunctionInstance | undefined,
   type: Type,
