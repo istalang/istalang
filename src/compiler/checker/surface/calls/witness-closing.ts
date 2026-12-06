@@ -34,7 +34,7 @@ import {
   traitAsAny,
 } from '../../types/parts/substitution.ts';
 import { traitBoundText, typeText } from '../../types/text/type-text.ts';
-import { parameterType, type Type } from '../../types/type/index.ts';
+import { membersOf, parameterType, type Type } from '../../types/type/index.ts';
 import type { Binding, RestItem } from './call-bindings.ts';
 import type { MembersRequirement, TraitBoundRequirement } from './call-requirements.ts';
 import {
@@ -181,6 +181,28 @@ export function closedInside(
     within,
     program,
   );
+}
+
+/**
+ * The witnesses a call on a union's trait (§8.2) runs once its members are known, one for each
+ * member, closed inside the requirement's own instance as the dispatch lowering writes runs them;
+ * none while the union awaits instantiation.
+ */
+export function dispatchedWitnesses(
+  call: RequirementCall,
+  program: Closer,
+): readonly ResolvedCall[] {
+  const origin = call.requirement;
+  if (origin.kind !== 'members' || awaitsInstantiation(origin.on)) {
+    return [];
+  }
+  return membersOf(origin.on).flatMap((member) => {
+    const witness = witnessCallAt(
+      program.traitObjects.memberWitnesses(origin.through, member),
+      origin.member,
+    );
+    return witness === undefined ? [] : [closedThrough(witness, call, program)];
+  });
 }
 
 /**
