@@ -72,7 +72,7 @@ interface MadeType {
 export function reachedCallsQuery(
   checker: ReachSeams & Pick<CheckerContext, 'entries'>,
 ): CheckerContext['reachedCalls'] {
-  const left = calleeClosure<Type>(checker.entries, {
+  const left = calleeClosure<Type>(checker, {
     name: 'instances left to callers',
     own: (callee) =>
       unencodedBy(
