@@ -8,7 +8,8 @@
  * - A spawn carries the entry encoding the instance's outcome, where its type's codec has one.
  * - A call into a context settles a live future with how it ended (`instanceEnding`), which the
  *   std's Istalang makes the `Result` code reads. A runtime opened is a resource holding its number,
- *   whose disposal closes it (host/live-runs/open-runtimes.ts).
+ *   a bigint as every payload's integers are (values/on-disk.ts `externPayload`), whose disposal
+ *   closes it (host/live-runs/open-runtimes.ts).
  * - The test world (inspection, watches) is the world's, in a test only; function slots are the
  *   run's own.
  * - What `json.encode` wrote values as is the run's (holders/lifetimes.ts `written`), but a test
@@ -109,7 +110,7 @@ function contextsOf(run: Run): NativeContexts {
       const future = new Future(run.newId());
       run.world.open(run, future, (opener, runtime) => {
         const close = () => opener.world.close(runtime);
-        return new Resource(opener.newId(), type, runtime, close) as unknown as Value;
+        return new Resource(opener.newId(), type, BigInt(runtime), close) as unknown as Value;
       });
       return future as unknown as Value;
     },
@@ -135,5 +136,5 @@ function contextsOf(run: Run): NativeContexts {
 /** The number of the runtime `runtime`, a resource `open` made, names. */
 function numberOf(runtime: Value): number {
   const { payload } = runtime as unknown as Resource;
-  return typeof payload === 'number' ? payload : unreachable('A runtime holds its number.');
+  return typeof payload === 'bigint' ? Number(payload) : unreachable('A runtime holds its number.');
 }
