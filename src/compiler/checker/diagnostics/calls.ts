@@ -193,7 +193,7 @@ export const callTemplates = {
     code: 5145,
     severity: 'warning',
     message: (name: string, type: string, trait: string) =>
-      `This '${name}' would meet ${trait} for ${type}, but a module declaring neither ${type} nor ${trait} declares no witness, so ${type} meets it as if this weren't here; declare it beside one of them, or pass it as a function value (§8.2).`,
+      `This needs ${type} to meet ${trait}, passing over this module's '${name}', which would meet it: a module declaring neither ${type} nor ${trait} declares no witness (§8.2); declare it beside one of them, or pass it as a function value.`,
   },
   severalTraits: {
     code: 5127,

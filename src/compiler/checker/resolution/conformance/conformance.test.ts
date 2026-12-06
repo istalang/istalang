@@ -21,14 +21,19 @@ import { intType, stringType } from '../../types/type/primitives.ts';
 import { callWithTypes } from '../applying/silent-choice.ts';
 import { formNodeLibrary } from './conformance.test-kit.ts';
 
-const { endlessConformance, notConforming, unmetCondition } = checkerDiagnostics;
+const { endlessConformance, notConforming, unmetCondition, unownedWitness } = checkerDiagnostics;
 
+/**
+ * Whether `text` meets its constraints, reporting nothing else but the warning a function of a
+ * module owning neither type nor trait gets where it would be the witness passed over.
+ */
 function unmet(text: string, others: Readonly<Record<string, string>> = {}): boolean {
   const { codes } = reported(text, others);
-  if (codes.some((code) => code !== notConforming.code)) {
+  const unexpected = (code: number) => code !== notConforming.code && code !== unownedWitness.code;
+  if (codes.some(unexpected)) {
     throw new Error(`Unexpected diagnostics ${codes.join(', ')} in:\n${text}`);
   }
-  return codes.length > 0;
+  return codes.includes(notConforming.code);
 }
 
 async function runSource(source: string): Promise<unknown> {

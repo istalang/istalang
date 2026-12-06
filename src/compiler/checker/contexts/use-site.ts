@@ -22,6 +22,7 @@ import {
 import { type Substitution, substitutionFor } from '../types/parts/substitution.ts';
 import { type Type, typeParameterOf } from '../types/type/index.ts';
 import type { CheckerContext, Instantiable } from './context.ts';
+import type { SoughtWitness } from './goals.ts';
 
 export interface UseSite {
   readonly checker: CheckerContext;
@@ -51,6 +52,12 @@ export interface UseSite {
     typeArguments: Substitution,
     witnesses?: Witnesses,
   ) => void;
+  /**
+   * Notes that a witness search asked here looked for `sought`'s declared witness, which a function
+   * of the site's module that would meet it, but can't be declared as one, is passed over for
+   * (§8.2); a silent site notes none.
+   */
+  readonly seeksWitness: (sought: SoughtWitness) => void;
   /**
    * The kind of the code at the site, which a kind parameter nothing fixes settles to (proposal 8,
    * Rule 3); none outside code, where only what fixes one does.
@@ -108,6 +115,7 @@ export function useSite(checker: CheckerContext, module: ModuleId, at: AnchoredS
         });
       }
     },
+    seeksWitness: (sought) => checker.constrainLater(module, { kind: 'witness', at, ...sought }),
   };
 }
 
@@ -122,7 +130,13 @@ export function meetingEveryBoundAt(site: UseSite, type: Type): TypeBinder | und
 
 /** A site that only searches, reporting nothing. */
 export function searchSite(checker: CheckerContext): UseSite {
-  return { checker, report: () => undefined, toHost: false, instantiates: () => undefined };
+  return {
+    checker,
+    report: () => undefined,
+    toHost: false,
+    instantiates: () => undefined,
+    seeksWitness: () => undefined,
+  };
 }
 
 /** The same site, where values cross to the host. */
@@ -132,7 +146,20 @@ export function hostSite(site: UseSite): UseSite {
 
 /** The same site, reporting nothing. */
 export function silent(site: UseSite): UseSite {
-  return { ...site, report: () => undefined, instantiates: () => undefined };
+  return {
+    ...site,
+    report: () => undefined,
+    instantiates: () => undefined,
+    seeksWitness: () => undefined,
+  };
+}
+
+/**
+ * The same site, reporting nothing, but noting the witnesses its searches seek: a judge whose
+ * failure its caller reports again, at a use needing what it judges.
+ */
+export function judging(site: UseSite): UseSite {
+  return { ...silent(site), seeksWitness: site.seeksWitness };
 }
 
 /** Every call of a declared function `witnesses` make, nested ones included. */

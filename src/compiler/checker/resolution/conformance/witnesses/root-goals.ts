@@ -13,20 +13,19 @@
  *   depends on beyond the program (use-site.ts): whether values cross to the host there, and the
  *   type parameters taken there as meeting every bound; a trait goal also by whether only calls on
  *   its values need it.
- * - A search reports only at its root site, so it searches through a site recording its reports,
- *   and each site asking makes them again at its own span: a silent one makes none.
+ * - A search reports only at its root site, so it searches through a site recording its reports
+ *   and the witnesses it sought, and each site asking makes them again at its own span: a silent
+ *   one makes none.
  * - A goal reached again while its own entry runs meets nothing more (its stand-in), as a search
  *   for the instantiations a type meets does: the one way a question is answered, never a second
  *   search outside its entry.
  */
 
-import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
-import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import type { Asking, RootGoals, TraitGoal } from '../../../contexts/goals.ts';
 import { type Failure, isFailure } from '../../../contexts/goals.ts';
-import { searchSite, silent, type UseSite } from '../../../contexts/use-site.ts';
+import { judging, searchSite, type UseSite } from '../../../contexts/use-site.ts';
 import type { Witness } from '../../../surface/calls/resolved-call.ts';
 import { spelledSorted } from '../../../types/conditions/condition/keys.ts';
 import type { EndlessSearch } from '../../../types/type/conditions/shortfalls.ts';
@@ -45,7 +44,7 @@ export function programRootGoals(checker: CheckerContext, search: RootSearch): R
   );
   const asking = (site: UseSite): Asking =>
     askingWith(site, startSearch(), (type, traitBound) =>
-      traits.found(silent(site), { type, traitBound, onValues: false }),
+      traits.found(judging(site), { type, traitBound, onValues: false }),
     );
   return {
     witnesses: (site, goal) => traits.found(site, goal),
@@ -77,12 +76,10 @@ export function rootGoalsAt(site: UseSite): ArgumentGoals {
   };
 }
 
-type Report = (at: AnchoredSpan) => Diagnostic<AnchoredSpan>;
-
-/** What a root search found, with the reports it made at its site, to make at each asker's. */
+/** What a root search found, with what it made at its site, to make again at each asker's. */
 interface Searched {
   readonly found: readonly Witness[] | Failure;
-  readonly reports: readonly Report[];
+  readonly made: readonly ((asker: UseSite) => void)[];
 }
 
 /** What a search depends on beyond the program, as the site asking says (use-site.ts). */
@@ -109,7 +106,7 @@ class KeptGoals {
       name: 'root trait goals',
       compute: (_key, asked) => this.#searched(asked),
       // Reached again while its own search runs, a goal meets nothing more (the banner).
-      cyclic: { standIn: () => ({ found: 'failed', reports: [] }) },
+      cyclic: { standIn: () => ({ found: 'failed', made: [] }) },
     });
   }
 
@@ -123,23 +120,26 @@ class KeptGoals {
       .join('');
     const key = `${toHost ? 'host ' : ''}${meetingAny}${this.#keyOf(goal)}`;
     const searched = this.#goals.get(key, asked);
-    for (const report of searched.reports) {
-      site.report(report);
+    for (const make of searched.made) {
+      make(site);
     }
     return searched.found;
   }
 
-  /** `asked` searched through a site that records what it reports. */
+  /** `asked` searched through a site that records what it reports and seeks. */
   #searched({ goal, beyond }: Asked): Searched {
-    const reports: Report[] = [];
+    const made: ((asker: UseSite) => void)[] = [];
     const site: UseSite = {
       ...searchSite(this.#checker),
       ...beyond,
       report: (report) => {
-        reports.push(report);
+        made.push((asker) => asker.report(report));
+      },
+      seeksWitness: (sought) => {
+        made.push((asker) => asker.seeksWitness(sought));
       },
     };
-    return { found: this.#search(site, goal), reports };
+    return { found: this.#search(site, goal), made };
   }
 }
 

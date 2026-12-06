@@ -1,5 +1,6 @@
 /** Conformance’s root goals: what the program’s checker asks a type to meet. */
 
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { Witness } from '../surface/calls/resolved-call.ts';
 import type { Condition, Shape } from '../types/type/conditions/conditions.ts';
 import type { Shortfall } from '../types/type/conditions/shortfalls.ts';
@@ -13,6 +14,16 @@ export interface TraitGoal {
   readonly traitBound: TraitBound;
   /** Whether only calls on the type's values need it: a union's, through its members (§8.2). */
   readonly onValues: boolean;
+}
+
+/**
+ * A function `traitBound`'s trait requires, whose declared witness for `type` a witness search
+ * looked for (§8.2).
+ */
+export interface SoughtWitness {
+  readonly type: Type;
+  readonly traitBound: TraitBound;
+  readonly required: FunctionDeclaration;
 }
 
 /**

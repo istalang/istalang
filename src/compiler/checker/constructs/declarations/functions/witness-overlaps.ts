@@ -15,29 +15,26 @@
  * naming the other's union.
  */
 
-import type { ModuleId } from '../../../../../program/module-ids.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
 import {
   declaredFunctions,
   type FunctionDeclaration,
-} from '../../../../../syntax/declarations/functions.ts';
-import type { CheckerContext } from '../../../../contexts/context.ts';
-import { searchSite } from '../../../../contexts/use-site.ts';
-import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
-import { visibleTraits } from '../../../../resolution/choosing/candidates.ts';
+} from '../../../../syntax/declarations/functions.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
+import { searchSite } from '../../../contexts/use-site.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { visibleTraits } from '../../../resolution/choosing/candidates.ts';
 import {
   chooseWitness,
   coveredUnion,
   requiredSignatureOf,
-} from '../../../../resolution/conformance/witnesses/declared-witness.ts';
-import { rootGoalsAt } from '../../../../resolution/conformance/witnesses/root-goals.ts';
-import { typeText } from '../../../../types/text/type-text.ts';
-import {
-  selfBoundOf,
-  traitBoundSubstitution,
-} from '../../../../types/traits/trait-bounds/index.ts';
-import { requiredFunctionsOf } from '../../../../types/traits/trait-record.ts';
-import type { Type, UnionType } from '../../../../types/type/index.ts';
-import { type Trait, traitNameOf } from '../../../../types/type/traits/trait.ts';
+} from '../../../resolution/conformance/witnesses/declared-witness.ts';
+import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
+import { typeText } from '../../../types/text/type-text.ts';
+import { selfBoundOf, traitBoundSubstitution } from '../../../types/traits/trait-bounds/index.ts';
+import { requiredFunctionsOf } from '../../../types/traits/trait-record.ts';
+import type { Type, UnionType } from '../../../types/type/index.ts';
+import { type Trait, traitNameOf } from '../../../types/type/traits/trait.ts';
 
 /** A member two union functions of one trait both cover, and the other function, of `union`. */
 interface Overlap {
