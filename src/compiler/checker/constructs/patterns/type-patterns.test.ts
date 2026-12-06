@@ -58,18 +58,24 @@ describe('type patterns', () => {
     );
   });
 
-  it('cover every literal of their type inside an any value, so a later literal is unreachable', () => {
+  it('cover every literal of their type in an open value, so a later literal is unreachable', {
+    timeout: slowTestTimeout,
+  }, () => {
     const literalTyped = typedValues.filter(([type]) => ['Int', 'Bool', 'String'].includes(type));
-    const cases = fc.oneof(
-      ...literalTyped.map(([type, literals]) => literals.map((literal) => ({ type, literal }))),
-    );
+    const heads = ['fn f(value: any(Stringable)) -> Int:', 'fn f<T>(value: T) -> Int:'];
+    const cases = fc.record({
+      head: fc.constantFrom(...heads),
+      typed: fc.oneof(
+        ...literalTyped.map(([type, literals]) => literals.map((literal) => ({ type, literal }))),
+      ),
+    });
     fc.assert(
-      fc.property(cases, ({ type, literal }) => {
+      fc.property(cases, ({ head, typed }) => {
         const main = [
-          'fn f(value: any(Stringable)) -> Int:',
+          head,
           '  match value:',
-          `    case ${type}: 1`,
-          `    case ${literal}: 2`,
+          `    case ${typed.type}: 1`,
+          `    case ${typed.literal}: 2`,
           '    case _: 3',
         ].join('\n');
         expect(reported(main).codes).toEqual([checkerDiagnostics.unreachableCase.code]);
