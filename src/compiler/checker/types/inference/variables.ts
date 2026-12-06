@@ -60,11 +60,6 @@ function variableAt(parameter: ParameterKey, site: VariableSite): Variable {
   return memo(atSite, parameter, made);
 }
 
-/** The site of the call, literal or function value at `node`, if there is one. */
-export function callSite(node: NodeOf<string> | undefined): VariableSite {
-  return node === undefined ? unsited : { kind: 'at', node };
-}
-
 export const unsited: VariableSite = { kind: 'unsited' };
 
 /**

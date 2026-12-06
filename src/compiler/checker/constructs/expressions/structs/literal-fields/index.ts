@@ -34,7 +34,6 @@ import { typeMismatchOf } from '../../../../types/fitting/fit/index.ts';
 import { completeInference, settlingOf } from '../../../../types/inference/complete.ts';
 import { Inference } from '../../../../types/inference/infer.ts';
 import { type Settling, settlesFreely } from '../../../../types/inference/settling/settle.ts';
-import { callSite } from '../../../../types/inference/variables.ts';
 import { type Substitution, substitute } from '../../../../types/parts/substitution.ts';
 import type { ParameterKey, Type } from '../../../../types/type/index.ts';
 import { parameterType } from '../../../../types/type/index.ts';
@@ -82,7 +81,9 @@ export function checkLiteralFields(
     spread === undefined ? undefined : (spread.type ?? context.expression(spread.node.expression));
   const parameters = shape.owner === undefined ? [] : typeParametersOf(shape.owner.typeParameters);
   const decided = decidedArguments(shape, parameters);
-  const inference = new Inference(parameters, checker.fitting, decided, { site: callSite(node) });
+  const inference = new Inference(parameters, checker.fitting, decided, {
+    site: { kind: 'at', node },
+  });
   context.scopes.commit(inference);
   if (
     spreadType !== undefined &&
