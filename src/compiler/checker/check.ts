@@ -319,10 +319,10 @@ export interface TraitObjects {
    */
   readonly holds: (type: Type, target: AnyType) => boolean;
   /**
-   * The `any` member of `members` a value of `type` is inside: the one that took it whole (§4.2),
-   * where its values land, else the first that holds it (`holds`).
+   * The `any` members of `members` a value of `type` may be inside, every one that holds it
+   * (`holds`), in their order: a value built goes into the first, a test looks in each.
    */
-  readonly holdingMember: (members: readonly Type[], type: Type) => AnyType | undefined;
+  readonly holdingMembers: (members: readonly Type[], type: Type) => readonly AnyType[];
 }
 
 /** A parameter of a declared function, with its resolved type. */

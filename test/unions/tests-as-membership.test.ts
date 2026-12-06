@@ -15,7 +15,7 @@ import { diagnosedAt } from '../../src/compiler/compile.test-kit.ts';
 import { reportedOnce } from '../../src/foundation/diagnostics/diagnostic.test-kit.ts';
 import type { Diagnostic } from '../../src/foundation/diagnostics/diagnostic.ts';
 import type { Span } from '../../src/foundation/text/span.ts';
-import { codesOf, hoverCodeAt, runMain } from '../written-types.test-kit.ts';
+import { codesOf, hoverCodeAt, joinedCalls, runMain } from '../written-types.test-kit.ts';
 
 const { decidedCondition, unreachableCase, heldNoValue } = checkerDiagnostics;
 
@@ -197,6 +197,40 @@ describe('a test is membership (Rule 9)', () => {
     ];
     expect(codesOf(...declarations)).toEqual([]);
     expect(await runMain('Int', 'f(1) + f(2) + f(3) + g(2)', declarations)).toBe(4);
+  });
+
+  it('finds a type in every `any` member that may hold it, and reads and changes it there (B122)', async () => {
+    const declarations = [
+      'trait Show { fn show(self: Self) -> String }',
+      'trait Debug { fn debug(self: Self) -> String }',
+      'struct Counter { n: Int }',
+      'fn show(self: Counter) -> String: "s"',
+      'fn debug(self: Counter) -> String: "d"',
+      'fn kind(v: any(Show) | any(Debug)) -> String:',
+      '  match v:',
+      '    case Counter as c: `${c.n}`',
+      '    case _: "other"',
+      'fn read(v: any(Show) | any(Debug)) -> String: if v is Counter: `${v.n}` else: "no"',
+      'fn bump(self: &Counter): self.n += 10',
+      'fn changed(given: any(Show) | any(Debug)) -> String:',
+      '  let v = given',
+      '  if v is Counter:',
+      '    v.n += 1',
+      '    v.bump()',
+      '  match v:',
+      '    case Counter as c: `${c.n}`',
+      '    case _: "other"',
+    ];
+    expect(codesOf(...declarations)).toEqual([]);
+    const calls = [
+      'kind(Counter{n: 1} as any(Show))',
+      'kind(Counter{n: 2} as any(Debug))',
+      'read(Counter{n: 3} as any(Show))',
+      'read(Counter{n: 4} as any(Debug))',
+      'changed(Counter{n: 5} as any(Show))',
+      'changed(Counter{n: 6} as any(Debug))',
+    ];
+    expect(await runMain('String', joinedCalls(calls), declarations)).toBe('1|2|3|4|16|17');
   });
 
   it('decides an equality whose literal side is parenthesized, as one written bare', () => {

@@ -2,14 +2,18 @@
 
 import type { PlaceStep } from '../../../../definition/instructions/places.ts';
 import type { Register } from '../../../../definition/operands.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import { sameNormalForm } from '../../../checker/types/identity/identity.ts';
 import type { AnyType, Type, UnionType } from '../../../checker/types/type/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CodeContext, TypedValue } from '../../context.ts';
+import { eachVariant } from '../variant-values.ts';
 import { anyConverted, heldAt, heldStep, holdingOf } from './holdings.ts';
 
 /**
  * Borrows the value of `member` that `value` holds where `holdingOf` says, which a test made sure
- * it does: out of its union's variant, then out of the `any` type's variant holding it.
+ * it does: out of its union's variant, then out of the `any` type's variant holding it; where
+ * several `any` members may hold it, out of the one the union's variant says, into one register.
  */
 export function readHeld(
   context: CodeContext,
@@ -38,8 +42,21 @@ export function readHeld(
       return inAny(value.register, holding.any);
     case 'variant':
       return inUnion(holding.union, holding.variant);
-    case 'variantInAny':
-      return inAny(inUnion(holding.union, holding.variant), holding.variant);
+    case 'variantInAny': {
+      const { union, variants } = holding;
+      const outOf = (variant: Type) =>
+        variant.kind === 'any'
+          ? inAny(inUnion(union, variant), variant)
+          : unreachable('Held in no `any`.');
+      if (variants.length === 1) {
+        return outOf(variants[0]);
+      }
+      return eachVariant(context, { register: value.register, type: union }, span, {
+        result: member,
+        each: outOf,
+        runs: (variant) => variants.some((each) => sameNormalForm(each, variant)),
+      });
+    }
     default: {
       const unhandled: never = holding;
       return unhandled;
@@ -48,33 +65,55 @@ export function readHeld(
 }
 
 /**
+ * The steps of a place into a held member: one path, or, where several `any` members of `union`
+ * may hold it, one per member, the union's variant choosing which (`cases`).
+ */
+export type HeldPath =
+  | { readonly kind: 'steps'; readonly steps: readonly PlaceStep[] }
+  | {
+      readonly kind: 'byVariant';
+      readonly union: UnionType;
+      readonly cases: readonly {
+        readonly variant: AnyType;
+        readonly steps: readonly PlaceStep[];
+      }[];
+    };
+
+/**
  * The steps of a place into the value of `member` a value of `given` holds where `holdingOf` says,
  * which a test made sure it does: a variable narrowed, changed where it is (proposal 19, Rule 2).
  * None for a conversion into another `any` type, which builds a value rather than reaching one.
  */
-export function heldSteps(
-  context: CodeContext,
-  given: Type,
-  member: Type,
-): readonly PlaceStep[] | undefined {
+export function heldSteps(context: CodeContext, given: Type, member: Type): HeldPath | undefined {
   const { types } = context.tables;
   const holding = holdingOf(context, given, member);
-  const inAny = (any: AnyType) =>
-    member.kind === 'any' ? undefined : heldStep(types.anyVariant(any, member).variant);
+  const steps = (path: readonly PlaceStep[]): HeldPath => ({ kind: 'steps', steps: path });
+  const inAny = (any: AnyType) => heldStep(types.anyVariant(any, member).variant);
   switch (holding?.kind) {
     case undefined:
     case 'itself':
-      return [];
-    case 'inAny': {
-      const step = inAny(holding.any);
-      return step === undefined ? undefined : [step];
-    }
+      return steps([]);
     case 'variant':
-      return [heldStep(types.unionVariant(holding.union, holding.variant))];
+      return steps([heldStep(types.unionVariant(holding.union, holding.variant))]);
+    case 'inAny':
+      return member.kind === 'any' ? undefined : steps([inAny(holding.any)]);
     case 'variantInAny': {
-      const step = inAny(holding.variant);
-      const variant = heldStep(types.unionVariant(holding.union, holding.variant));
-      return step === undefined ? undefined : [variant, step];
+      if (member.kind === 'any') {
+        return;
+      }
+      const { union, variants } = holding;
+      const stepsIn = (variant: AnyType) => [
+        heldStep(types.unionVariant(union, variant)),
+        inAny(variant),
+      ];
+      const [only, ...others] = variants;
+      return others.length === 0
+        ? steps(stepsIn(only))
+        : {
+            kind: 'byVariant',
+            union,
+            cases: variants.map((variant) => ({ variant, steps: stepsIn(variant) })),
+          };
     }
     default: {
       const unhandled: never = holding;
