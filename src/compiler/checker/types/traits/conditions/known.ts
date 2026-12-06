@@ -16,11 +16,10 @@
  * - A meet or a difference meets what each type a value of it is a value of meets (Rule 6,
  *   `askGuaranteed`), so `A & B`, both `is Stringable`, meets `Stringable` once.
  * - A key not known yet names one of several fields: it reads what each of them asks, or over a
- *   known struct is, in common (`commonCondition`), so a key naming any of them reads and calls
- *   alike.
+ *   known struct is, in common (common-conditions.ts), so a key naming any of them reads and calls
+ *   alike, and has the associated types every one of them has.
  */
 
-import { distinctItems } from '../../../../../foundation/structures/equality.ts';
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import type {
   AssociatedType,
@@ -37,14 +36,12 @@ import {
   substituteCondition,
   unconstrained,
 } from '../../conditions/condition/index.ts';
-import { implies } from '../../conditions/implication.ts';
 import {
   guaranteedBy,
   isMistaken,
   shapeEntryOf,
   typeBoundOf,
 } from '../../conditions/reading/guarantees.ts';
-import { sameNormalForm, sameTraitBound } from '../../identity/identity.ts';
 import { traitBoundOn } from '../../parts/substitution.ts';
 import { isOpaque } from '../../type/computed-types.ts';
 import type { Condition, ConditionStage, Shape } from '../../type/conditions/conditions.ts';
@@ -54,12 +51,17 @@ import { errorType } from '../../type/primitives.ts';
 import { isTrait } from '../../type/traits/trait.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import { askGuaranteed, type Guaranteed } from '../../type/value-guarantees.ts';
-import { withKindBounds } from '../derived/kind-bounds.ts';
 import { mappedFields } from '../fields/mapped-fields.ts';
 import { keyMembers, keyName } from '../fields/struct-keys.ts';
 import { selfBoundOf, traitBoundSubstitution } from '../trait-bounds/index.ts';
 import { requirementsOf } from '../trait-record.ts';
-import { rootImplying } from './implying.ts';
+import {
+  candidatesCondition,
+  commonCondition,
+  fieldCandidates,
+  keyedCandidates,
+  kindedShape,
+} from './common-conditions.ts';
 import { anyCondition, conditionNarrowed } from './narrowed-conditions.ts';
 
 /** What `type` meets by what it is, each trait's `Self` the type itself (the banner). */
@@ -177,8 +179,8 @@ export function entryConditionOf(checker: CheckerContext, type: Type): Condition
 }
 
 /**
- * What the field `key` names in `of` meets: for a key not known yet over a known struct, what every
- * field it may name has in common (`commonCondition`); else what `of`'s known condition asks of
+ * What the field `key` names in `of` meets: where it is one of several types per instantiation
+ * (`keyedCandidates`), what they have in common; else what `of`'s known condition asks of
  * it: its shape's entry (`entryAt`), undefined for a name it doesn't name; under a union condition
  * (proposal 22 decision 35), each alternative's, as one `or`, where every one names the field, by a
  * shape's entry or as the field of the type it is within; undefined where one names none.
@@ -188,12 +190,9 @@ export function fieldConditionOf(
   of: Type,
   key: Type,
 ): Condition | undefined {
-  const fields = keyedFieldTypes(checker, of, key);
-  if (fields !== undefined) {
-    return commonCondition(
-      checker,
-      fields.map((type) => conditionOf([{ exactly: type }], checker.typeRules)),
-    );
+  const candidates = fieldCandidates(checker, of, key);
+  if (candidates !== undefined) {
+    return candidatesCondition(checker, candidates);
   }
   const shape = knownShapeOf(checker, of);
   if (shape !== undefined) {
@@ -258,34 +257,9 @@ function exactlyError(checker: CheckerContext): Condition {
 }
 
 /**
- * What every one of several fields' conditions asks, as one condition: the exact type every one of
- * them gives, when they all give the same one, so a key naming any of them reads and writes that
- * type (§5.2 Key types); else the traits any of them asks that every one of them implies, an exact
- * type by its own witnesses, so a call through the key finds a witness for each field.
- */
-function commonCondition(checker: CheckerContext, each: readonly Condition[]): Condition {
-  const rules = checker.typeRules;
-  const exact = each.map((condition) => guaranteedBy(condition).exactly);
-  const [shared] = exact;
-  if (
-    shared !== undefined &&
-    exact.every((type) => type !== undefined && sameNormalForm(type, shared))
-  ) {
-    return conditionOf([{ exactly: shared }], rules);
-  }
-  const implying = rootImplying(checker);
-  const asked = each.flatMap((condition) => guaranteedBy(condition).traits);
-  const traits = distinctItems(asked, sameTraitBound).filter((trait) =>
-    each.every((condition) =>
-      implies(condition, conditionOf([{ traits: [trait] }], rules), implying),
-    ),
-  );
-  return conditionOf([{ traits }], rules);
-}
-
-/**
- * What declares each associated type `of` has (§5.2): a known nominal type's own, or the
- * requirements of the traits `of` meets; none for any other type.
+ * What declares each associated type `of` has (§5.2): a known nominal type's own, those every type
+ * it may be declares (`keyedCandidates`), or the requirements of the traits `of` meets; none for
+ * any other type.
  */
 export function associatedDeclarationsOn(
   checker: CheckerContext,
@@ -294,9 +268,11 @@ export function associatedDeclarationsOn(
   if (of.kind === 'nominal') {
     return of.entity.declaration.associatedTypes;
   }
-  const fields = of.kind === 'field' ? keyedFieldTypes(checker, of.of, of.key) : undefined;
-  if (fields !== undefined) {
-    const [first = [], ...others] = fields.map((type) => associatedDeclarationsOn(checker, type));
+  const candidates = keyedCandidates(checker, of);
+  if (candidates !== undefined) {
+    const [first = [], ...others] = candidates.map((type) =>
+      associatedDeclarationsOn(checker, type),
+    );
     return first.filter((declared) =>
       others.every((each) =>
         each.some((other) => nameDeclaredBy(other).text === nameDeclaredBy(declared).text),
@@ -310,25 +286,6 @@ export function associatedDeclarationsOn(
         ),
       )
     : [];
-}
-
-/**
- * The types of the fields a key not known yet may name in `of`, a struct type known already, so
- * its field's type is one of these per instantiation; undefined for any other `of`, or a key known.
- */
-function keyedFieldTypes(
-  checker: CheckerContext,
-  of: Type,
-  key: Type,
-): readonly Type[] | undefined {
-  if (isOpaque(of) || !isOpaque(key)) {
-    return undefined;
-  }
-  const types = keyMembers(checker, key).map((member) => {
-    const name = keyName(member);
-    return name === undefined ? undefined : checker.fieldNamed(of, name)?.member.type;
-  });
-  return types.every((type) => type !== undefined) ? types : undefined;
 }
 
 /**
@@ -371,6 +328,10 @@ function associatedCondition(
   type: Extract<Type, { kind: 'associated' }>,
 ): Condition {
   const { checker } = knowing;
+  const candidates = keyedCandidates(checker, type);
+  if (candidates !== undefined) {
+    return candidatesCondition(checker, candidates);
+  }
   const rules = checker.typeRules;
   return conditionOf(
     requirementsDeclaring(checker, type.of, type.name).map(({ traitBound, requirement }) =>
@@ -382,14 +343,6 @@ function associatedCondition(
     ),
     rules,
   );
-}
-
-/** A condition asking `shape`, its entries' kinds bound, as any shape not a binder's is. */
-function kindedShape(checker: CheckerContext, shape: Shape): Condition {
-  return withKindBounds(checker, conditionOf([{ shape }], checker.typeRules), {
-    subject: 'none',
-    kinds: 'implied',
-  });
 }
 
 /**
