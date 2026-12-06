@@ -50,7 +50,7 @@ import type { ComputedType } from '../../types/type/computed-types.ts';
 import type { AnyType, MeetType, Type } from '../../types/type/index.ts';
 import { type Trait, traitModuleOf } from '../../types/type/traits/trait.ts';
 import { requirementsOn } from '../conformance/known-requirements.ts';
-import { keyedTraitCalls, traitCallsOn } from '../conformance/union-traits.ts';
+import { traitCallsOn } from '../conformance/union-traits.ts';
 import {
   argumentDependent,
   declaringModule,
@@ -136,17 +136,29 @@ function traitCallCandidates(
   argumentTypes: readonly (Type | undefined)[],
 ): readonly Candidate[] {
   const [receiver] = argumentTypes;
-  if (receiver?.kind === 'union') {
-    return visibleTraits(checker, module).flatMap((trait) =>
-      traitCallsOn(checker, receiver, trait, wants(wanted)),
-    );
+  if (receiver === undefined) {
+    return [];
   }
-  const candidates = receiver === undefined ? undefined : keyedCandidates(checker, receiver);
-  return receiver === undefined || candidates === undefined
+  const kind = traitCallKind(checker, receiver);
+  return kind === undefined
     ? []
     : visibleTraits(checker, module).flatMap((trait) =>
-        keyedTraitCalls(checker, { on: receiver, candidates }, trait, wants(wanted)),
+        traitCallsOn(checker, { kind, on: receiver }, trait, wants(wanted)),
       );
+}
+
+/**
+ * How a call on `receiver` goes through a trait: through a union's members, or, `computed`,
+ * through whichever type one of several an instantiation makes it; undefined for any other type.
+ */
+function traitCallKind(
+  checker: CheckerContext,
+  receiver: Type,
+): 'members' | 'computed' | undefined {
+  if (receiver.kind === 'union') {
+    return 'members';
+  }
+  return keyedCandidates(checker, receiver) === undefined ? undefined : 'computed';
 }
 
 /**

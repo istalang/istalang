@@ -15,8 +15,9 @@
  *   Whether the union meets the trait is conformance's to say, where the call is chosen, or, for
  *   arguments found so, once they are (../applying/trait-calls.ts, ../applying/applied-call.ts).
  * - A type read from a known struct by a key not known yet is one of several types per
- *   instantiation; a call on it goes through a visible trait every one of them meets, its witness
- *   chosen once the instantiation says which (`keyedTraitCalls`).
+ *   instantiation, and a call on it is found the same way (`traitCallsOn`), as a computed type's
+ *   (`ComputedRequirement`): every one of them meets the trait, and the witness is the one an
+ *   instantiation names, chosen then.
  */
 
 import type { NamedFunction } from '../../../binder/bindings.ts';
@@ -26,7 +27,10 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { Failure } from '../../contexts/goals.ts';
-import type { MembersRequirement } from '../../surface/calls/call-requirements.ts';
+import type {
+  ComputedRequirement,
+  MembersRequirement,
+} from '../../surface/calls/call-requirements.ts';
 import type { Witness } from '../../surface/calls/resolved-call.ts';
 import { anyOf } from '../../types/algebra/index.ts';
 import { equivalent } from '../../types/algebra/questions.ts';
@@ -40,12 +44,16 @@ import type { AnyType, ParameterKey, TraitBound, Type, UnionType } from '../../t
 import { parameterType, soleTraitBound } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { writtenDefaultArgument } from '../../types/written/type-arguments.ts';
-import { computedRequirement } from './known-requirements.ts';
 import { type Meeting, requiredOf } from './witnesses/meetings.ts';
 
-/** A call through a union's trait, as a candidate: the required function, and how it is reached. */
-interface MembersCall extends NamedFunction {
-  readonly requirement: Requirement & { readonly origin: MembersRequirement };
+/**
+ * A call through a trait on a type with no functions of its own to call, as a candidate: the
+ * required function, and how it is reached.
+ */
+interface TraitCall extends NamedFunction {
+  readonly requirement: Requirement & {
+    readonly origin: MembersRequirement | ComputedRequirement;
+  };
 }
 
 /** A union meeting a required function of `through`'s trait through its members. */
@@ -99,28 +107,27 @@ export function membersRequirementFor(
   declaration: FunctionDeclaration,
 ): Requirement {
   const { type, traitBound } = meeting;
-  const through = traitAsAny(traitBound, type);
-  return membersCall(checker.typeRules, type, through, requiredOf(meeting, declaration))
-    .requirement;
+  const { member } = requiredOf(meeting, declaration);
+  const origin = {
+    kind: 'members',
+    on: type,
+    through: traitAsAny(traitBound, type),
+    member,
+  } as const;
+  return traitCall(checker.typeRules, origin, declaration).requirement;
 }
 
 /**
- * The call of `declaration`, the `member`-th function of `through`'s trait, on the members of `on`,
- * a union or `Never`, the union of none; `inferred` are the trait's parameters `through` names as
- * themselves, which the call finds.
+ * The call of `declaration`, the function of `origin`'s trait it reaches; `inferred` are the
+ * trait's parameters `origin.through` names as themselves, which the call finds.
  */
-function membersCall(
+function traitCall(
   rules: TypeRules,
-  on: Type,
-  through: AnyType,
-  call: {
-    readonly declaration: FunctionDeclaration;
-    readonly member: number;
-    readonly inferred?: readonly TypeBinder[];
-  },
-): MembersCall {
-  const { declaration, member, inferred = [] } = call;
-  const origin: MembersRequirement = { kind: 'members', on, through, member };
+  origin: MembersRequirement | ComputedRequirement,
+  declaration: FunctionDeclaration,
+  inferred: readonly TypeBinder[] = [],
+): TraitCall {
+  const { on, through } = origin;
   const substitution = traitBoundSubstitution(traitMetBy(through, on, rules), on);
   return {
     ...directFunction(declaration),
@@ -142,54 +149,22 @@ export function membersRequirementOf(candidate: {
 }
 
 /**
- * The calls on `union` through `trait` of the names `named` takes: each function so named it
- * requires taking `Self` first.
+ * The calls through `trait`, of the names `named` takes, on `on`: each function so named it requires
+ * taking `Self` first, reached through a union's members, or, `computed`, through whichever type
+ * one of several an instantiation makes `on` (`keyedCandidates`). Whether `on` meets the trait is
+ * judged where the call is chosen (../applying/trait-calls.ts).
  */
 export function traitCallsOn(
   checker: CheckerContext,
-  union: UnionType,
+  { kind, on }: { readonly kind: 'members' | 'computed'; readonly on: Type },
   trait: TraitDeclaration,
   named: (name: string) => boolean,
-): readonly MembersCall[] {
+): readonly TraitCall[] {
   const { written, inferred } = traitAsCalled(checker, trait);
   const through = anyOf([written], checker.typeRules);
   return requiredFunctionsOf(checker, trait).flatMap((declaration, member) =>
     named(declaration.name.text) && takesSelfFirst(checker, written, declaration)
-      ? [membersCall(checker.typeRules, union, through, { declaration, member, inferred })]
-      : [],
-  );
-}
-
-/**
- * The calls through `trait`, of the names `named` takes, on `on`, a type that is one of `candidates`
- * per instantiation (types/traits/conditions/common-conditions.ts `keyedCandidates`): each function
- * so named it requires taking `Self` first, where every candidate meets the trait as a call names
- * it, every parameter defaulted. The witness is the one the candidate an instantiation gives meets
- * it with, chosen then, as any computed type's (`computedRequirement`).
- */
-export function keyedTraitCalls(
-  checker: CheckerContext,
-  { on, candidates }: { readonly on: Type; readonly candidates: readonly Type[] },
-  trait: TraitDeclaration,
-  named: (name: string) => boolean,
-): readonly NamedFunction[] {
-  const { written, inferred } = traitAsCalled(checker, trait);
-  const rules = checker.typeRules;
-  const through = anyOf([written], rules);
-  if (
-    inferred.length > 0 ||
-    !candidates.every((candidate) => mustHold(rules.meets(candidate, through), 'fails'))
-  ) {
-    return [];
-  }
-  return requiredFunctionsOf(checker, trait).flatMap((declaration, member) =>
-    named(declaration.name.text) && takesSelfFirst(checker, written, declaration)
-      ? [
-          {
-            ...directFunction(declaration),
-            requirement: computedRequirement(written, on, { declaration, member }),
-          },
-        ]
+      ? [traitCall(checker.typeRules, { kind, on, through, member }, declaration, inferred)]
       : [],
   );
 }
