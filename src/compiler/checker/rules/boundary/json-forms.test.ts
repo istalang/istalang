@@ -152,3 +152,15 @@ describe('a derived codec holding a type that fails (B133)', () => {
     expect(reported(probed.join('\n')).codes).toEqual([unmet]);
   });
 });
+
+describe('a derived codec holding a field the expansion rule cuts', () => {
+  it('reports only the cut, its field reading as the error type', () => {
+    const text = [
+      "import * as json from '/std/json'",
+      'struct B<T> { a: A<(T,)>? }',
+      'struct A<U> { b: B<U>? }',
+      'fn main() -> String: json.stringify(B<Int>{a: none})',
+    ].join('\n');
+    expect(reported(text).codes).toEqual([checkerDiagnostics.expandingType.code]);
+  });
+});
