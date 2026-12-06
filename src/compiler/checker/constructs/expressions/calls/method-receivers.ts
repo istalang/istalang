@@ -21,7 +21,7 @@ import {
   methodsNamed,
   type NamedMembers,
 } from '../../../resolution/choosing/members/member-meaning.ts';
-import type { WrittenProducer } from '../../../types/fitting/producer.ts';
+import type { LookedUpReceiver } from '../../../resolution/choosing/members/receivers.ts';
 import { widened } from '../../../types/parts/widening.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { tupleType } from '../../../types/type/tuples.ts';
@@ -42,11 +42,11 @@ export function readReceiver(
   link: Call,
   access: MemberAccess,
 ): {
-  readonly receiver: WrittenProducer;
+  readonly receiver: LookedUpReceiver;
   readonly argument: WrittenArgument;
   readonly members: NamedMembers;
 } {
-  const named = (lookedUp: WrittenProducer, variants?: Variants) =>
+  const named = (lookedUp: LookedUpReceiver, variants?: Variants) =>
     membersOfAccess(context.checker, context.module, access, { ...lookedUp, variants });
   const asGiven = (type: Type) => {
     const argument = receiverArgument(context, access.target, type);
@@ -69,8 +69,11 @@ export function readReceiver(
     return { ...asGiven(stored), members: whole };
   }
   const argument = receiverArgument(context, access.target, context.expression(access.target));
-  const built = widened(literals, 'built', context.checker.typeRules);
-  const receiver = { type: built, numeric: argument.numeric, literal: literals };
+  const { numeric, literal } = argument;
+  const receiver =
+    literals.kind === 'tuple'
+      ? { type: widened(literals, 'built', context.checker.typeRules), writtenTuple: literals }
+      : { type: argument.type ?? literals, numeric, literal };
   return { receiver, argument, members: named(receiver) };
 }
 
@@ -117,7 +120,7 @@ function literalsWrittenAs(node: Expression): Type | undefined {
 export function methodsFor(
   context: BodyContext,
   name: string,
-  receiver: WrittenProducer,
+  receiver: LookedUpReceiver,
   call: { readonly written: readonly WrittenArgument[]; readonly node: Call },
 ): { readonly methods: readonly Candidate[]; readonly receiving: Type } {
   const argumentTypes = call.written.map(({ type }) => type);

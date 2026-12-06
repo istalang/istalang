@@ -117,17 +117,10 @@ export class Inference {
     return this.#system.match(this.open(declared), given, this.#matching(undefined, site));
   }
 
-  /**
-   * Written literals and exact numbers keep their producer evidence on a candidate's lower bounds:
-   * a literal given fresh, for settling to widen; a receiver's tuple of literals as it is.
-   */
+  /** Written literals and exact numbers keep their producer evidence on a candidate's lower bounds. */
   matchArgument(declared: Type, { type, literal, numeric }: WrittenProducer): boolean {
-    if (literal?.kind !== 'literal') {
-      const given = literal ?? type;
-      return this.#system.match(this.open(declared), given, { ...this.#matching(), numeric });
-    }
-    const given = this.literalType(literal.value, declared);
-    const match = this.#matching({ kind: 'literal', literal });
+    const given = literal === undefined ? type : this.literalType(literal.value, declared);
+    const match = this.#matching(literal === undefined ? undefined : { kind: 'literal', literal });
     return this.#system.match(this.open(declared), given, { ...match, numeric });
   }
 
