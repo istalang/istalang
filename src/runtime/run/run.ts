@@ -368,7 +368,7 @@ export class Run {
    * to be called with, `held`, the outcome's holder, and the calls into the instance still running
    * are let go of, all together, newest first, each call nothing else holds stopping as it goes.
    * Its context constants go next (context-constants.ts), each disposing what it held, the calls it
-   * holds stopping, before the next goes; last, the calls still suspended, held by each other.
+   * holds stopping, before the next goes; last, the calls still suspended (`Executions.stopAll`).
    */
   finish(held: readonly Value[]): void {
     const readied = this.queue.dropped();

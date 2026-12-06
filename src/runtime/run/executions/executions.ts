@@ -190,16 +190,31 @@ export class Executions {
 
   /**
    * Stops every call still suspended, newest first, as the run finishes: those its context
-   * constants left, holding each other. A finished run keeps no call.
+   * constants left, holding each other, and any a cleanup starts. A finished run keeps no call,
+   * but for a cleanup's panic, which ends the instance where it stands (§12).
    */
   stopAll(): void {
-    const suspended = [...this.#live].sort((first, second) => second.object - first.object);
-    for (const execution of suspended) {
-      this.stop(execution);
+    const { instance } = this.#seams;
+    for (let newest = this.#newest(); newest !== undefined; newest = this.#newest()) {
+      this.stop(newest);
+      if (instance.end !== undefined) {
+        return;
+      }
+      if (!newest.ended) {
+        unreachable('A call stopped as its run finishes kept running: only a parked one is left.');
+      }
     }
-    if (this.#live.size > 0) {
-      unreachable(`A finished run keeps ${this.#live.size} call(s) it stopped.`);
+  }
+
+  /** The live execution started last. */
+  #newest(): Execution | undefined {
+    let newest: Execution | undefined;
+    for (const execution of this.#live) {
+      if (newest === undefined || execution.object > newest.object) {
+        newest = execution;
+      }
     }
+    return newest;
   }
 
   /** The executions started and not yet ended, as a snapshot keeps them. */

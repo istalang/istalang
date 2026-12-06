@@ -2,7 +2,8 @@
  * An instance's context constants as it ends (§7.1, §16, §17.1): disposed with what they hold,
  * whether the host's or the program's, the last made first, read by what the instance disposes; a
  * call one holds stopped as it is let go of, after the calls nothing else holds and before the calls
- * left holding each other, so a finished instance keeps no call.
+ * left holding each other, so a finished instance keeps no call, but for one a cleanup's panic ends
+ * where it stands, which its termination stops.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -145,43 +146,71 @@ describe("an instance's context constants", () => {
   });
 
   it('stop the calls they hold that hold each other, leaving no call waiting', async () => {
-    const text = compiledEncoded(
-      lines(
-        "import * as time from '/std/time'",
-        ...leases,
-        'ista async fn fa() -> Int:',
-        '  const c = onExit(fn(): log.info("a exit"))',
-        '  await time.delay(1ms)',
-        '  const other = b',
-        '  await time.delay(1h)',
-        '  0',
-        'ista async fn fb() -> Int:',
-        '  const c = onExit(fn(): log.info("b exit"))',
-        '  const other = a',
-        '  await time.delay(1h)',
-        '  0',
-        'ista const a = fa()',
-        'ista const b = fb()',
-        'ista async fn _reads() -> Int:',
-        '  const x = a',
-        '  const y = b',
-        '  await time.delay(10ms)',
-        '  0',
-        'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
-        'ista async fn _main() -> Int:',
-        '  _ = spawn _reads()',
-        '  0',
-      ),
-    );
-    const test = testRuntime();
-    await startToEnd(test, text, { instance: 'p' });
-    test.clock.set(test.clock.now() + 1n);
-    expect(messages(await test.runtime.wake('p/1'))).toEqual([]);
-    test.clock.set(test.clock.now() + 10n);
-    expect(messages(await test.runtime.wake('p/1'))).toEqual(['b exit', 'a exit']);
+    const { test, woken } = await finishedHoldingEachOther('log.info("b exit")');
+    expect(messages(woken)).toEqual(['b exit', 'a exit']);
     expect(test.runtime.inspect('p/1')).toMatchObject({
       state: { kind: 'finished' },
       waitingAt: [],
     });
   });
+
+  it("stop a call one's cleanup starts, as that cleanup lets go of it", async () => {
+    const { test, woken } = await finishedHoldingEachOther(
+      '{ log.info("b exit"); const pending = late() }',
+      'ista async fn late() -> Int:',
+      '  const c = onExit(fn(): log.info("late exit"))',
+      '  await time.delay(1h)',
+      '  0',
+    );
+    expect(messages(woken)).toEqual(['b exit', 'late exit', 'a exit']);
+    expect(test.runtime.inspect('p/1')).toMatchObject({ waitingAt: [] });
+  });
+
+  it('end their instance where a cleanup of a call they hold panics, its termination stopping the rest', async () => {
+    const { test, woken } = await finishedHoldingEachOther('panic("b exit")');
+    expect(woken.state).toMatchObject({ kind: 'panicked', message: 'b exit' });
+    expect(messages(await test.runtime.terminate('p/1'))).toEqual(['a exit']);
+  });
 });
+
+/**
+ * Instance `p/1` finished holding constants `a` and `b`, calls holding each other, `b`'s cleanup
+ * running `bCleanup`, with `declarations` beside them; the step it finished in.
+ */
+async function finishedHoldingEachOther(bCleanup: string, ...declarations: readonly string[]) {
+  const text = compiledEncoded(
+    lines(
+      "import * as time from '/std/time'",
+      ...leases,
+      ...declarations,
+      'ista async fn fa() -> Int:',
+      '  const c = onExit(fn(): log.info("a exit"))',
+      '  await time.delay(1ms)',
+      '  const other = b',
+      '  await time.delay(1h)',
+      '  0',
+      'ista async fn fb() -> Int:',
+      `  const c = onExit(fn(): ${bCleanup})`,
+      '  const other = a',
+      '  await time.delay(1h)',
+      '  0',
+      'ista const a = fa()',
+      'ista const b = fb()',
+      'ista async fn _reads() -> Int:',
+      '  const x = a',
+      '  const y = b',
+      '  await time.delay(10ms)',
+      '  0',
+      'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
+      'ista async fn _main() -> Int:',
+      '  _ = spawn _reads()',
+      '  0',
+    ),
+  );
+  const test = testRuntime();
+  await startToEnd(test, text, { instance: 'p' });
+  test.clock.set(test.clock.now() + 1n);
+  await test.runtime.wake('p/1');
+  test.clock.set(test.clock.now() + 10n);
+  return { test, woken: await test.runtime.wake('p/1') };
+}
