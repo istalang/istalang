@@ -23,6 +23,7 @@
 import { compareOrdered } from '../../../../../foundation/language/values/order.ts';
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
+import { cyclePathOf } from '../findings/reports.ts';
 import { exactInputKey, type Input, sameInput } from '../input.ts';
 import {
   type Conversion,
@@ -171,7 +172,7 @@ export function sameSummary(first: Summary, second: Summary): boolean {
 /**
  * `requirements` without each `share` pair another covers: what shares nothing with a value shares
  * nothing with its parts either, so one on an input checks those on the parts of it a body read,
- * and a caller reports one cycle once.
+ * and a caller reports one cycle once (findings/reports.ts).
  */
 function withoutCoveredShares(requirements: readonly Requirement[]): readonly Requirement[] {
   return requirements.filter(
@@ -184,7 +185,8 @@ function coversShare(whole: Requirement, part: Requirement): boolean {
     whole.kind !== 'share' ||
     part.kind !== 'share' ||
     whole.origin !== part.origin ||
-    whole.lands !== part.lands
+    whole.lands !== part.lands ||
+    !oneCycle(whole, part)
   ) {
     return false;
   }
@@ -198,6 +200,16 @@ function coversShare(whole: Requirement, part: Requirement): boolean {
     (part.valueType !== undefined &&
       typeKeys.spelledKey(whole.valueType) === typeKeys.spelledKey(part.valueType));
   return holderWithin && valueWithin && !(oneHolder && oneValue) && anyValueType;
+}
+
+/**
+ * Whether `part`, a share of `whole`'s origin, is `whole`'s cycle (findings/reports.ts): on one
+ * cycle path, or separations, whose holder type the whole's holds.
+ */
+function oneCycle(whole: Requirement, part: Requirement): boolean {
+  return (
+    whole.origin === 'separation' || cyclePathOf(whole.holderType) === cyclePathOf(part.holderType)
+  );
 }
 
 /** Whether `part` is `whole`, or a part of it read (design.md §5.7). */

@@ -182,15 +182,12 @@ export class Lifetimes {
 
   /** What `declaration` violates and is reported: in its body, and where it stands. */
   #violationsOf(declaration: FindingDeclaration): readonly Violation[] {
-    return reportedViolations(
-      [
-        ...(declaration.kind === 'FunctionDeclaration' && hasCode(declaration)
-          ? this.#analysisOf(declaration).violations
-          : []),
-        ...this.#declared.violationsOf(declaration),
-      ],
-      (type) => this.#checker.typeKeys.typeKey(type),
-    );
+    return reportedViolations([
+      ...(declaration.kind === 'FunctionDeclaration' && hasCode(declaration)
+        ? this.#analysisOf(declaration).violations
+        : []),
+      ...this.#declared.violationsOf(declaration),
+    ]);
   }
 
   /** Reports each of `declaration`'s violations, the callee or witness whose write it is beside. */

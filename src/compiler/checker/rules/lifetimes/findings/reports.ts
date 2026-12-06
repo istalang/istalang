@@ -3,9 +3,13 @@
  * a call's or a witness's, with the function whose write would close it as a related location,
  * since the summaries the finding came from hold no positions.
  *
- * - **One report per site, kind and holder type:** each holder type is a cycle path of its own, so
- *   the separations a call breaks on two types are two reports. A separation beside a write at the
- *   same site and holder type is the write's cycle, which the write's report covers.
+ * - **One report per site, kind and cycle path,** its holder type (`cyclePathOf`), by which a
+ *   call judges whether the cycle is relevant: the separations a call breaks on two types are two
+ *   reports. A separation beside a write at the same site and holder type is the write's cycle,
+ *   which the write's report covers.
+ * - **A summary's share on a holder covers one on its parts** (summaries/summary.ts) where the two
+ *   are one cycle: on one cycle path, or separations, whose holder type is their holder's own
+ *   (analysis/unseen/), so the whole's holds the part's and is relevant wherever it is.
  */
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
@@ -14,22 +18,25 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { typeKeys } from '../../../types/identity/type-keys.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { type Input, rootInput } from '../input.ts';
 import type { Violation } from './finding.ts';
 
-/** Which of one declaration's `violations` are reported, `keyOf` telling holder types apart. */
-export function reportedViolations(
-  violations: readonly Violation[],
-  keyOf: (type: Type) => string,
-): readonly Violation[] {
+/** The cycle path a finding whose holder is a `holderType` closes (the banner). */
+export function cyclePathOf(holderType: Type): string {
+  return typeKeys.typeKey(holderType);
+}
+
+/** Which of one declaration's `violations` are reported. */
+export function reportedViolations(violations: readonly Violation[]): readonly Violation[] {
   const bySite = Map.groupBy(violations, ({ site }) => site);
   return [...bySite.values()].flatMap((atSite) => {
     const reported = new Map<string, Violation>();
     for (const violation of atSite) {
       const kind = violation.kind === 'separation' ? 'call' : violation.kind;
-      const key = `${kind}:${keyOf(violation.holderType)}`;
+      const key = `${kind}:${cyclePathOf(violation.holderType)}`;
       if (!(violation.kind === 'separation' && reported.get(key)?.kind === 'call')) {
         reported.set(key, violation);
       }

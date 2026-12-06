@@ -7,6 +7,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import type { Type } from '../../../types/type/index.ts';
 import { intType, stringType } from '../../../types/type/primitives.ts';
 import type { Input } from '../input.ts';
 import { emptySummary, type Summary, sameSummary, summaryOf } from './summary.ts';
@@ -110,5 +111,48 @@ describe('a summary', () => {
         expect(sameSummary(summaryOf(each), summaryOf(reordered(each, draw)))).toBe(true);
       }),
     );
+  });
+
+  /** A share on an input's part, `holderType` its holder's type, beside one on the input whole. */
+  const shares = (origin: Requirement['origin'], holderType: Type): readonly Requirement[] => {
+    const whole: Requirement = {
+      kind: 'share',
+      origin,
+      holder: { kind: 'parameter', index: 0 },
+      value: { kind: 'parameter', index: 1 },
+      holderType: intType,
+      valueType: undefined,
+      lands: 'behind',
+    };
+    const part: Input = {
+      kind: 'path',
+      of: whole.holder,
+      part: { kind: 'item' },
+      key: 'a',
+      type: holderType,
+    };
+    return [whole, { ...whole, holder: part, holderType }];
+  };
+
+  it.each([
+    ['drops a write share on a part of the same holder type', 'write', intType, 1],
+    [
+      "keeps a write share on a part of another holder type, another cycle's",
+      'write',
+      stringType,
+      2,
+    ],
+    [
+      'drops a separation on a part, whose holder type the whole holds',
+      'separation',
+      stringType,
+      1,
+    ],
+  ] as const)('%s as an input whole', (_what, origin, holderType, kept) => {
+    const { requirements } = summaryOf({
+      ...emptySummary,
+      requirements: shares(origin, holderType),
+    });
+    expect(requirements).toHaveLength(kept);
   });
 });
