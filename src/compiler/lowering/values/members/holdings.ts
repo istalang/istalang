@@ -35,13 +35,18 @@ import { variantAt } from '../variant-values.ts';
  * Where a value sits in a value of a holder, both as an instantiation made them (§4.2, §8.1): the
  * holder itself, of the value's type or its literal's base; inside the `any` holder that may hold
  * it; in the variant of the holder `union`'s member `variant`, its own or its literal's base; or
- * inside the `any` member `variant` of `union` that may hold it.
+ * inside any of the `any` members `variants` of `union` that may hold it, a value built going into
+ * the first, so a test and a read look in each.
  */
 type Holding =
   | { readonly kind: 'itself' }
   | { readonly kind: 'inAny'; readonly any: AnyType }
   | { readonly kind: 'variant'; readonly union: UnionType; readonly variant: Type }
-  | { readonly kind: 'variantInAny'; readonly union: UnionType; readonly variant: AnyType };
+  | {
+      readonly kind: 'variantInAny';
+      readonly union: UnionType;
+      readonly variants: readonly [AnyType, ...AnyType[]];
+    };
 
 /** Where `holder` holds a value of `member` (`Holding`); undefined when it holds none. */
 export function holdingOf(context: CodeContext, given: Type, member: Type): Holding | undefined {
@@ -59,10 +64,10 @@ export function holdingOf(context: CodeContext, given: Type, member: Type): Hold
   if (variant !== undefined) {
     return { kind: 'variant', union: holder, variant };
   }
-  const inside = traitObjects.holdingMember(holder.members, member);
-  return inside === undefined
+  const [first, ...others] = traitObjects.holdingMembers(holder.members, member);
+  return first === undefined
     ? undefined
-    : { kind: 'variantInAny', union: holder, variant: inside };
+    : { kind: 'variantInAny', union: holder, variants: [first, ...others] };
 }
 
 /**
@@ -124,9 +129,9 @@ export function heldIn(
       return memberValue(context, { union: holding.union, member: holding.variant, fields }, span);
     }
     case 'variantInAny': {
-      const into = { value: inside(), from: member, to: holding.variant };
-      const fields = [heldInAny(context, into, span)];
-      return memberValue(context, { union: holding.union, member: holding.variant, fields }, span);
+      const [variant] = holding.variants;
+      const fields = [heldInAny(context, { value: inside(), from: member, to: variant }, span)];
+      return memberValue(context, { union: holding.union, member: variant, fields }, span);
     }
     default: {
       const unhandled: never = holding;

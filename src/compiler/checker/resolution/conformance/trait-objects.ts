@@ -86,8 +86,8 @@ export function traitObjectsOf(checker: CheckerContext): TraitObjects {
     },
     canHold: (type, target) => mustHold(checker.typeRules.meets(type, target), 'fails'),
     holds: (type, target) => holds(checker, type, target),
-    holdingMember: (members, type) =>
-      members.find(
+    holdingMembers: (members, type) =>
+      members.filter(
         (member): member is AnyType => member.kind === 'any' && holds(checker, type, member),
       ),
   };

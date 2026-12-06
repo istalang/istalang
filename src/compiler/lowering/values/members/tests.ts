@@ -184,11 +184,16 @@ export function branchOnHeld(
   }
   const pending: { label: Label; variant: number; inside: AnyType; members: Type[] }[] = [];
   const targets = context.tables.types.unionMembers(type).map((variant, position) => {
-    const here = held.filter(
-      ({ holding }) =>
-        (holding.kind === 'variant' || holding.kind === 'variantInAny') &&
-        sameNormalForm(holding.variant, variant),
-    );
+    const here = held.filter(({ holding }) => {
+      switch (holding.kind) {
+        case 'variant':
+          return sameNormalForm(holding.variant, variant);
+        case 'variantInAny':
+          return holding.variants.some((each) => sameNormalForm(each, variant));
+        default:
+          return false;
+      }
+    });
     if (here.some(({ holding }) => holding.kind === 'variant')) {
       return matched;
     }

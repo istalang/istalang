@@ -15,16 +15,14 @@
  *   out, §7.3): code could read the handle's value meanwhile, which still holds the old one.
  * - A narrowed variable's place steps into the member its union holds; a member with one value, a
  *   literal or `none`, holds nothing there, so its place is a temporary of that value, which is all
- *   a write through it can write.
+ *   a write through it can write. Where several `any` members may hold it, the union's variant
+ *   says which, so reaching it switches on that, as a key of several fields does.
  * - Appending an item to an array or a `Map` being built changes it in place where nothing else
  *   holds it (`append`, `appendEntry`).
  */
 
 import type { Argument as DefinitionArgument } from '../../../../definition/instructions/calls.ts';
-import type {
-  Place as DefinitionPlace,
-  PlaceStep,
-} from '../../../../definition/instructions/places.ts';
+import type { Place as DefinitionPlace } from '../../../../definition/instructions/places.ts';
 import type { Register } from '../../../../definition/operands.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -36,7 +34,6 @@ import type {
   ValueId,
 } from '../../../checker/surface/flow/flow-ir.ts';
 import type { PartStep } from '../../../checker/surface/patterns/checked-steps.ts';
-import type { Type } from '../../../checker/types/type/index.ts';
 import { isLiteralOrNone } from '../../../checker/types/type/literals.ts';
 import { tupleElements } from '../../../checker/types/type/tuples.ts';
 import { keyedFieldType } from '../../../checker/types/type/type-rules.ts';
@@ -49,27 +46,9 @@ import { heldSteps } from '../../values/members/held-steps.ts';
 import { oneValueIn } from '../../values/members/index.ts';
 import { concreteType } from '../variables.ts';
 import type { FlowWriter } from '../writer.ts';
-import { eachKeyedField, type KeyedField, writeKeyed } from './keyed-fields.ts';
+import { writeKeyed } from './keyed-fields.ts';
+import { cellPlace, deeper, type Located, loadAt, writeAt } from './locations.ts';
 import { laidOutFieldOf } from './parts.ts';
-
-/**
- * Where a place is: a Definition place (`place`), whether behind a handle; or steps past the field
- * of `within` a key's value names.
- */
-type Location =
-  | { readonly kind: 'place'; readonly place: DefinitionPlace; readonly behind: boolean }
-  | {
-      readonly kind: 'keyed';
-      readonly within: Location;
-      readonly keyed: KeyedField;
-      readonly path: readonly PlaceStep[];
-    };
-
-/** A place located, and the type of the value it holds. */
-interface Located {
-  readonly location: Location;
-  readonly type: Type;
-}
 
 /** Writes `value` at `place`, or appends it to the array or `Map` being built there. */
 export function writePlace(
@@ -170,23 +149,21 @@ export function passedArguments(
       return unreachable(`A key of several fields at ${span.from} is passed by '&'.`);
     }
     const reference = tables.types.reference(type);
-    const rooted = location.place.root.kind !== 'register';
-    if (rooted && (!location.behind || native)) {
+    if (
+      location.kind === 'place' &&
+      location.place.root.kind !== 'register' &&
+      (!location.behind || native)
+    ) {
       const dst = code.borrow({ kind: 'reference', to: reference });
       code.emit({ kind: 'reference', span, dst, place: location.place });
       return { kind: 'value', register: dst };
     }
     const cellType = tables.types.reference(writer.context.checker.cellOf(type));
     const cell = code.allocate(cellType);
-    const current = loadAt(writer, location.place, type, span);
+    const current = loadAt(writer, location, type, span);
     code.emit({ kind: 'newCell', span, dst: cell, value: current });
     leaves.push(() => {
-      writeAt(
-        writer,
-        location,
-        loadAt(writer, { root: { kind: 'cell', register: cell }, path: [] }, type, span),
-        span,
-      );
+      writeAt(writer, location, loadAt(writer, cellPlace(cell), type, span), span);
       code.letGo([cell], span);
     });
     return { kind: 'value', register: referenceTo(writer.context, cell, reference, span) };
@@ -235,19 +212,14 @@ function stepped(
   const { checker } = writer.context;
   switch (part.kind) {
     case 'behind': {
-      if (location.kind !== 'place') {
-        return unreachable('A handle is no field a key names.');
-      }
       const handle =
-        location.place.path.length === 0 && location.place.root.kind === 'register'
+        location.kind === 'place' &&
+        location.place.path.length === 0 &&
+        location.place.root.kind === 'register'
           ? location.place.root.register
-          : loadAt(writer, location.place, type, span);
+          : loadAt(writer, location, type, span);
       return {
-        location: {
-          kind: 'place',
-          place: { root: { kind: 'cell', register: handle }, path: [] },
-          behind: true,
-        },
+        location: cellPlace(handle, true),
         type:
           writer.context.tables.declared.sharedValueOf(type) ??
           unreachable('A handle holds no shape.'),
@@ -292,10 +264,16 @@ function steppedInto(
         const place: DefinitionPlace = { root: { kind: 'register', register }, path: [] };
         return { location: { kind: 'place', place, behind: false }, type: member };
       }
-      const steps =
+      const held =
         heldSteps(writer.context, type, step.member) ??
         unreachable('A place steps into a value converted out of an `any` one.');
-      return { location: deeper(location, steps), type: step.member };
+      return {
+        location:
+          held.kind === 'steps'
+            ? deeper(location, held.steps)
+            : { ...held, within: location, path: [] },
+        type: step.member,
+      };
     }
     default:
       return unreachable(`A place steps into a ${step.kind}.`);
@@ -306,67 +284,4 @@ function steppedInto(
 function fieldOf(writer: FlowWriter, { location, type }: Located, name: string): Located {
   const { member, read } = laidOutFieldOf(writer, type, name);
   return { location: deeper(location, [{ kind: 'field', field: read.index }]), type: member.type };
-}
-
-/** `location`, `steps` deeper. */
-function deeper(location: Location, steps: readonly PlaceStep[]): Location {
-  switch (location.kind) {
-    case 'place':
-      return {
-        ...location,
-        place: { ...location.place, path: [...location.place.path, ...steps] },
-      };
-    case 'keyed':
-      return { ...location, path: [...location.path, ...steps] };
-    default: {
-      const unhandled: never = location;
-      return unhandled;
-    }
-  }
-}
-
-/** A fresh register owning another holder of the value of `type` at `place`, as it stands now. */
-function loadAt(
-  writer: FlowWriter,
-  place: DefinitionPlace,
-  type: Type,
-  span: AnchoredSpan,
-): Register {
-  const { code, tables } = writer.context;
-  if (place.root.kind === 'register' && place.path.length === 0) {
-    return code.copy(place.root.register, span);
-  }
-  const dst = code.allocate(tables.types.reference(type));
-  code.emit({ kind: 'load', span, dst, place });
-  return dst;
-}
-
-/** Writes `value` at `location`: behind a handle, into its value as it stands now. */
-function writeAt(
-  writer: FlowWriter,
-  location: Location,
-  value: Register,
-  span: AnchoredSpan,
-): void {
-  if (location.kind === 'keyed') {
-    // Each case writes the value, so none moves it out.
-    writer.context.code.pin(value);
-    eachKeyedField(writer.context, location.keyed, span, (_, position) =>
-      writeAt(
-        writer,
-        deeper(location.within, [{ kind: 'field', field: position }, ...location.path]),
-        value,
-        span,
-      ),
-    );
-    return;
-  }
-  const { code } = writer.context;
-  const { place } = location;
-  if (place.root.kind === 'register' && place.path.length === 0) {
-    code.letGo([place.root.register], span);
-    code.emit({ kind: 'move', span, dst: place.root.register, src: code.take(value, span) });
-  } else {
-    code.emit({ kind: 'store', span, place, value: code.take(value, span) });
-  }
 }
