@@ -95,9 +95,9 @@ export function analyze<T>(
 
 /**
  * Whether a value of each of `probes` on a value of `type` still reaches past `cases`, those of them
- * without a guard covering: one matrix of the cases' rows, asked once per probe, as `analyze` asks
- * of a case after them. The values outside the type cover none a case alone leaves: what reaches
- * past both reaches past the cases.
+ * without a guard covering: one matrix of the cases' rows, asked once per probe. It is `analyze`'s
+ * "no value reaches" of a case after them, which asks the written rows alone, a subset of those
+ * with the outside values, so the outside values never change it.
  */
 export function reachingPast<T>(
   signature: Signature<T>,
