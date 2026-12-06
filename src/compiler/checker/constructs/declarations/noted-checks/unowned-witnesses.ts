@@ -35,7 +35,7 @@ interface SoughtIn {
 
 export class UnownedWitnesses {
   readonly #checker: CheckerContext;
-  /** Whether a module passes a sought witness over, by `#keyOf`. */
+  /** Whether a module passes a sought witness over, keyed by its module, requirement and trait goal (`check`). */
   readonly #passedOver: EntryTable<CheckerNote, string, boolean, SoughtIn>;
 
   constructor(checker: CheckerContext) {
