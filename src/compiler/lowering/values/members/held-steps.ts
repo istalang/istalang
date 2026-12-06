@@ -13,7 +13,8 @@ import { anyConverted, heldAt, heldStep, holdingOf } from './holdings.ts';
 /**
  * Borrows the value of `member` that `value` holds where `holdingOf` says, which a test made sure
  * it does: out of its union's variant, then out of the `any` type's variant holding it; where
- * several `any` members may hold it, out of the one the union's variant says, into one register.
+ * several `any` members may hold it, out of the one the union's variant says, copied into one
+ * register (`eachVariant`). Either way a caller takes what it keeps, as of any borrow.
  */
 export function readHeld(
   context: CodeContext,
