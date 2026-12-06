@@ -17,6 +17,21 @@ import { navigable, placeOf } from './navigation.test-kit.ts';
 import { namesDenoting, referencesAt } from './references.ts';
 
 describe('the references of a declaration', () => {
+  it("are a loop's label and the exits naming that loop, not another's of that name (§11.1)", () => {
+    const { program, named } = navigable({
+      main: 'fn f(xs: Array<Int>):\n  outer: for x in xs:\n    for y in xs:\n      if y > x: continue outer\n      break outer\n  outer: while true:\n    break outer\n',
+    });
+    const placesAt = (use: NamePlace) =>
+      referencesAt(program, use.module, spanOfUse(program, use).start).map((each) =>
+        placeOf(program, each),
+      );
+    const first = [0, 1, 2].map((nth) => placeOf(program, named('main', 'outer', nth)));
+    expect(new Set(placesAt(named('main', 'outer', 1)))).toEqual(new Set(first));
+    expect(new Set(placesAt(named('main', 'outer', 4)))).toEqual(
+      new Set([3, 4].map((nth) => placeOf(program, named('main', 'outer', nth)))),
+    );
+  });
+
   it('are every name of a field: declared, read, named in a literal, a pattern or a target, in any module', () => {
     const { program, named } = navigable({
       main: "import Pair from '/pkg/lib'\nfn f(p: Pair) -> Int:\n  let q = Pair{first: p.first, second: 2}\n  q.first = 3\n  match q:\n    case Pair{first == 1}: 1\n    case _: 0\n",

@@ -24,6 +24,8 @@ import type { Call } from '../../../syntax/expressions/calls/index.ts';
 import { callOfCallee } from '../../../syntax/expressions/calls/readings.ts';
 import type { TemplateLiteral } from '../../../syntax/expressions/literals/templates.ts';
 import { literalNaming } from '../../../syntax/expressions/structs/built-types.ts';
+import type { Break, Continue } from '../../../syntax/statements/index.ts';
+import type { Loop } from '../../../syntax/statements/loops.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import { type Identifier, lastName } from '../../../syntax/tree/node.ts';
 import { ancestorsOf } from '../../../syntax/tree/traversal.ts';
@@ -32,7 +34,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { bodyHolding } from '../../contexts/passes/holding-body.ts';
 import { entityInBody } from '../../surface/body/chosen-names.ts';
 import { parameterOfWrittenArgument } from '../../surface/calls/call-bindings.ts';
-import type { Denotation } from '../../surface/denotation.ts';
+import type { Denotation, LabelledLoop } from '../../surface/denotation.ts';
 import { variantFieldAt } from '../../surface/fields/named-variants.ts';
 import { associatedDeclarationsOn } from '../../types/traits/conditions/known.ts';
 import type { FieldMember, Type } from '../../types/type/index.ts';
@@ -83,7 +85,12 @@ type NameHolder = Extract<
       | 'FieldEntry'
       | 'NamedType'
       | 'MemberType'
-      | 'FunctionDeclaration';
+      | 'FunctionDeclaration'
+      | 'For'
+      | 'FieldLoop'
+      | 'While'
+      | 'Break'
+      | 'Continue';
   }
 >;
 
@@ -131,6 +138,14 @@ const chosenIn: Handlers<NameSite, NameHolder, [], readonly Denotation[] | undef
     site.name === node.name && site.body === undefined
       ? [functionDenotation(node, undefined)]
       : undefined,
+  For: (site, node) =>
+    isLabelled(node) && site.name === node.label ? labelOf(site, node) : undefined,
+  FieldLoop: (site, node) =>
+    isLabelled(node) && site.name === node.label ? labelOf(site, node) : undefined,
+  While: (site, node) =>
+    isLabelled(node) && site.name === node.label ? labelOf(site, node) : undefined,
+  Break: (site, node) => (site.name === node.label ? exitLabelOf(site, node) : undefined),
+  Continue: (site, node) => (site.name === node.label ? exitLabelOf(site, node) : undefined),
 };
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
 
@@ -144,6 +159,23 @@ function chosenWhereItStands(site: NameSite): readonly Denotation[] | undefined 
   return parent !== undefined && isNameHolder(parent)
     ? handlerOf(chosenIn, parent)(site, parent)
     : undefined;
+}
+
+/** A loop's label, its declaring name (§11.1). */
+function labelOf({ module }: NameSite, loop: LabelledLoop): readonly Denotation[] {
+  return [
+    { declared: { kind: 'label', module, loop }, origins: declarationOrigins, type: undefined },
+  ];
+}
+
+function isLabelled(loop: Loop): loop is LabelledLoop {
+  return loop.label !== undefined;
+}
+
+/** The label an exit names: its loop's, as checking resolved it; none where it names no loop. */
+function exitLabelOf(site: NameSite, exit: Break | Continue): readonly Denotation[] {
+  const loop = site.body?.labels.exitOf(exit);
+  return loop !== undefined && isLabelled(loop) ? labelOf(site, loop) : [];
 }
 
 /** The field a name gives; for a shorthand, the variable it reads or binds too. */

@@ -44,6 +44,7 @@ const declaringNames: Handlers<Checker, Declared, [], DeclaringName | undefined>
       ? named(bindings.moduleOf(entity), nameDeclaredBy(entity.declaration))
       : undefined,
   namespace: ({ bindings }, { entity }) => named(bindings.moduleOf(entity), entity.imported.alias),
+  label: (_, { module, loop }) => named(module, loop.label),
 };
 
 function named(module: ModuleId | undefined, name: Identifier): DeclaringName | undefined {

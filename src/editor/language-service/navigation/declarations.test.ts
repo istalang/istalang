@@ -8,6 +8,10 @@ import { navigable, placeOf } from './navigation.test-kit.ts';
 
 const pair = 'struct Pair:\n  first: Int\n  second: Int\n';
 
+/** Two loops labelled alike, one after the other, and the exits naming each (§11.1). */
+const labelled =
+  'fn f(xs: Array<Int>) -> Int:\n  let total = 0\n  outer: for x in xs:\n    for y in xs:\n      if y > x: continue outer\n      if y == 0: break outer\n      total += y\n  outer: while total > 9:\n    break outer\n  total\n';
+
 type Navigable = ReturnType<typeof navigable>['program'];
 
 function declaredAround(
@@ -26,6 +30,16 @@ function declaredAt(program: ReturnType<typeof navigable>['program'], use: NameP
 }
 
 describe('the declarations a name denotes', () => {
+  it("are a loop's label, at the exits naming it (§11.1)", () => {
+    const { program, named } = navigable({ main: labelled });
+    const first = placeOf(program, named('main', 'outer', 0));
+    expect(declaredAt(program, named('main', 'outer', 1))).toEqual([first]);
+    expect(declaredAt(program, named('main', 'outer', 2))).toEqual([first]);
+    expect(declaredAt(program, named('main', 'outer', 4))).toEqual([
+      placeOf(program, named('main', 'outer', 3)),
+    ]);
+  });
+
   it('are declared where the declaring name stands, in another module too', () => {
     const { program, named } = navigable({
       main: "import tally from '/pkg/lib'\nfn main() -> Int: tally(1)\n",
