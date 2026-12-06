@@ -8,6 +8,7 @@
  * (pass-views.ts).
  */
 
+import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import {
   type FieldsFunction,
@@ -45,6 +46,29 @@ export function bodyHolding(
 ): JoinedBody | undefined {
   const path = checker.inputs.holdersOf(module, node);
   const body = checkedBodyOn(checker, module, path);
+  return body === undefined ? undefined : passesAround(body, path, checker.typeRules);
+}
+
+/**
+ * The checked body declaring `variable` of `module`, as the passes of the field loops around its
+ * name read it: the one holding its name, or for a parameter of a function, that function's body,
+ * which declares its parameters though their names stand in none; undefined for a variable no
+ * body declares (a top-level constant's name, a bodiless function's parameter).
+ */
+export function bodyDeclaring(
+  checker: BodyOwners,
+  module: ModuleId,
+  { name }: VariableEntity,
+): JoinedBody | undefined {
+  const path = checker.inputs.holdersOf(module, name);
+  const [, parameter, declaration] = path;
+  const body =
+    checkedBodyOn(checker, module, path) ??
+    (parameter?.kind === 'Parameter' &&
+    parameter.name === name &&
+    declaration?.kind === 'FunctionDeclaration'
+      ? checker.bodyOf(declaration)
+      : undefined);
   return body === undefined ? undefined : passesAround(body, path, checker.typeRules);
 }
 

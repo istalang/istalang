@@ -14,10 +14,9 @@ import { calledName } from '../../syntax/expressions/calls/readings.ts';
 import type { StringLiteral } from '../../syntax/expressions/literals/literals.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
-import { parentOf } from '../../syntax/tree/traversal.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
 import type { CheckerContext } from '../contexts/context.ts';
-import { bodyHolding } from '../contexts/passes/holding-body.ts';
+import { bodyDeclaring, bodyHolding } from '../contexts/passes/holding-body.ts';
 import { signatureOf } from '../resolution/choosing/choice.ts';
 import { valuedMember } from '../resolution/choosing/members/member-clashes.ts';
 import { membersNamed, methodsNamed } from '../resolution/choosing/members/member-meaning.ts';
@@ -118,16 +117,7 @@ export class Lookup implements LookupQueries {
 
   isChangeable(variable: VariableEntity): boolean {
     const module = this.#checker.bindings.moduleOf(variable);
-    if (module === undefined) {
-      return false;
-    }
-    // A parameter's declaring name stands in no body, but its function's body declares it.
-    const { owner } = variable;
-    const holder =
-      owner.kind === 'Parameter' ? parentOf(this.#checker.inputs.treeOf(module), owner) : undefined;
-    const body =
-      this.bodyHolding(module, variable.name) ??
-      (holder?.kind === 'FunctionDeclaration' ? this.#checker.bodyOf(holder) : undefined);
+    const body = module === undefined ? undefined : bodyDeclaring(this.#checker, module, variable);
     return body?.isChangeable(variable) ?? false;
   }
 
