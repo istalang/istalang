@@ -107,10 +107,21 @@ export const cycleTemplates = {
   },
   cycleSeparation: {
     code: 5725,
-    message: (callee: string | undefined, holder: string) =>
-      `${calledHere(callee)} runs code given here, relying on what that code reaches to share nothing with another value given here, of type ${holder}: the two may share one here, and what that code changes could close a cycle through a disposable (§16). Give values sharing nothing, or hold one side through a 'WeakRef'.`,
+    message: (callee: string | undefined, holder: string, parameters: SeparatedParameters) =>
+      `${calledHere(callee)} runs code given here, relying on what that code reaches${itsParameter(parameters.reached)} to share nothing with another value given here${itsParameter(parameters.apart)}, of type ${holder}: the two may share one here, and what that code changes could close a cycle through a disposable (§16). Give values sharing nothing, or hold one side through a 'WeakRef'.`,
   },
 } as const;
+
+/** The callee's parameters a separation names, each where it has a name. */
+interface SeparatedParameters {
+  readonly reached: string | undefined;
+  readonly apart: string | undefined;
+}
+
+/** The callee's parameter a value is given as, where it has a name. */
+function itsParameter(name: string | undefined): string {
+  return name === undefined ? '' : ` (its '${name}')`;
+}
 
 /** The function a call runs, by name where it has one: a closure or a dispatch has none. */
 function calledHere(name: string | undefined): string {

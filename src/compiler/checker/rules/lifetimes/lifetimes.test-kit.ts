@@ -33,6 +33,14 @@ export function isCycle({ code }: { readonly code: number }): boolean {
 
 /** Each cycle reported in `main`, as `line:kind`, the line counted from 1. */
 export function findingsIn(main: string): readonly string[] {
+  return cyclesIn(main).map(({ code, span }) => {
+    const line = main.slice(0, span.start).split('\n').length;
+    return `${line}:${kindByCode.get(code)}`;
+  });
+}
+
+/** What reports each cycle in `main`, which must check but for its cycles. */
+export function cyclesIn(main: string) {
   const program = stdProgramOf({ main });
   const checker = new ProgramChecker(program);
   const diagnostics = checker.diagnosticsOf(idOf('main'));
@@ -42,12 +50,5 @@ export function findingsIn(main: string): readonly string[] {
       `The program doesn't check: ${errors.map(({ message }) => message).join('; ')}`,
     );
   }
-  return diagnostics.flatMap(({ code, span }) => {
-    const kind = kindByCode.get(code);
-    if (kind === undefined) {
-      return [];
-    }
-    const line = main.slice(0, span.start).split('\n').length;
-    return [`${line}:${kind}`];
-  });
+  return diagnostics.filter(isCycle);
 }

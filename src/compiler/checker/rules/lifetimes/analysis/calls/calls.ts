@@ -21,6 +21,7 @@ import {
 } from '../../../../surface/calls/resolved-call.ts';
 import type { ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { membersOf, type Type } from '../../../../types/type/index.ts';
+import type { Violated } from '../../findings/finding.ts';
 import { type Input, sameInput } from '../../input.ts';
 import { instantiated } from '../../summaries/composition.ts';
 import { escapingCycles, typesBreak } from '../../summaries/escaping.ts';
@@ -64,7 +65,7 @@ export function applySummary(at: At, made: CallMade, summary: Summary, bindings:
   }
   for (const cycle of summary.always) {
     const substituted = mappedCycle(cycle, (type) => substitutedAt(at, made, type));
-    analysis.violate('instance', made.site, substituted, made.callee);
+    analysis.violate({ kind: 'instance' }, made.site, substituted, made.callee);
   }
   if (made.call !== undefined) {
     checkEscapingCalls(at, allWitnessCalls(made.call.witnesses), made.site);
@@ -190,6 +191,7 @@ function checkRequirement(
         valueType,
         kind: requirement.kind,
         lands: requirement.lands,
+        inputs: requirement,
       });
     }
   }
@@ -209,12 +211,14 @@ interface Pair {
   readonly valueType: Type | undefined;
   readonly kind: Requirement['kind'];
   readonly lands: Requirement['lands'];
+  /** The callee's inputs the requirement names. */
+  readonly inputs: Pick<Requirement, 'holder' | 'value'>;
 }
 
 function checkAt(
   at: At,
   made: CallMade,
-  { target, value, holderType, valueType, kind, lands }: Pair,
+  { target, value, holderType, valueType, kind, lands, inputs }: Pair,
 ): void {
   const { analysis, state } = at;
   if (target.kind === 'value' && kind === 'reach') {
@@ -233,7 +237,11 @@ function checkAt(
   if (closes) {
     if (analysis.recording) {
       const cycle = cycleOf(analysis, state, { ...holder, exact }, value);
-      analysis.violate(kind === 'share' ? 'separation' : 'call', made.site, cycle, made.callee);
+      const violated: Violated =
+        kind === 'share'
+          ? { kind: 'separation', separated: { reached: inputs.value, apart: inputs.holder } }
+          : { kind: 'call' };
+      analysis.violate(violated, made.site, cycle, made.callee);
     }
   } else {
     analysis.lift(state, holder.node, value, { holderType: holder.type, valueType, kind });
@@ -293,7 +301,7 @@ function checkWitnesses(
     };
     const cycles = escapingCycles(context.facts, instantiated(summary, substituted), typeOf);
     for (const cycle of cycles) {
-      analysis.violate(kind, site, cycle, witness.function);
+      analysis.violate({ kind }, site, cycle, witness.function);
     }
   }
 }

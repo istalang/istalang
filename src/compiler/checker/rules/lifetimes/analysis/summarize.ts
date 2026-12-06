@@ -14,7 +14,7 @@
  */
 
 import type { ValueId } from '../../../surface/flow/flow-ir.ts';
-import { type Input, inputKey, sameInput } from '../input.ts';
+import { type Input, inputKey, rootInput, sameInput } from '../input.ts';
 import { type GivenValue, type Summary, summaryOf } from '../summaries/summary.ts';
 import {
   type Effect,
@@ -106,8 +106,7 @@ function effectsOf(
   const rootNodes = new Map(
     analysis.nodes.inputs.map((slot) => [inputKey(slot.input), analysis.inputNodeOf(slot)]),
   );
-  const rootOf = (input: Input): NodeId | undefined =>
-    input.kind === 'path' ? rootOf(input.of) : rootNodes.get(inputKey(input));
+  const rootOf = (input: Input): NodeId | undefined => rootNodes.get(inputKey(rootInput(input)));
   const effects = new Map<string, Effect>();
   for (const from of named) {
     for (const to of named) {

@@ -25,7 +25,7 @@ import type { FunctionCall, RequirementCall } from '../../../surface/calls/resol
 import type { FlowFunction, ValueId } from '../../../surface/flow/flow-ir.ts';
 import { moreRelevant } from '../../../types/traits/derived/sendability.ts';
 import type { Type } from '../../../types/type/index.ts';
-import type { Violation } from '../findings/finding.ts';
+import type { Violated, Violation } from '../findings/finding.ts';
 import { exactInputKey, type Input } from '../input.ts';
 import { cycleRelevance } from '../summaries/escaping.ts';
 import type { CallSummary } from '../summaries/producer.ts';
@@ -201,7 +201,7 @@ export class BodyAnalysis {
         const cycle = closes
           ? cycleOf(this, state, holder, value)
           : cycleOf(this, state, { ...holder, exact: true }, holder.node);
-        this.violate('write', site, cycle, undefined);
+        this.violate({ kind: 'write' }, site, cycle, undefined);
       }
     } else if (!closes) {
       this.lift(state, holder.node, value, { holderType: holder.type, kind: 'reach' });
@@ -363,7 +363,7 @@ export class BodyAnalysis {
    * function's always, where its instantiation may close it.
    */
   violate(
-    kind: Violation['kind'],
+    violated: Violated,
     site: NodeOf<string>,
     cycle: TypedCycle,
     callee: FunctionDeclaration | undefined,
@@ -377,8 +377,9 @@ export class BodyAnalysis {
       const holderType = cycle.deciding;
       const at = this.violations.get(site) ?? new Map<string, Violation>();
       this.violations.set(site, at);
-      if (!at.has(`${kind}:${keyOf(holderType)}`)) {
-        at.set(`${kind}:${keyOf(holderType)}`, { kind, site, holderType, callee });
+      const key = `${violated.kind}:${keyOf(holderType)}`;
+      if (!at.has(key)) {
+        at.set(key, { ...violated, site, holderType, callee });
       }
     } else if (relevance === 'depends') {
       const key = cycleKey(cycle);

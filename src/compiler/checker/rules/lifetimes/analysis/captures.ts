@@ -56,7 +56,7 @@ export function captureClosure(
     found.inputTypes.get(inputKey(input)),
   );
   for (const cycle of cycles) {
-    analysis.violate('closure', site, cycle, undefined);
+    analysis.violate({ kind: 'closure' }, site, cycle, undefined);
   }
   return analysis.recording ? found.summary.conversions : [];
 }
