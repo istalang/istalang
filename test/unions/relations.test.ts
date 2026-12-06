@@ -75,8 +75,8 @@ describe('an invariant position', () => {
   });
 
   it('asks for the type arguments where several pairings of the members could hold (B148)', () => {
-    const records = 'fn pair<A, B>(s: Shared<{ x: A } | { y: B }>) -> Int: 0';
-    const head = 'fn f(s: Shared<{ x: Int } | { y: Bool }>) -> Int: ';
+    const records = 'fn pair<A, B>(s: Shared<{ x: A } | { x: B }>) -> Int: 0';
+    const head = 'fn f(s: Shared<{ x: Int } | { x: Bool }>) -> Int: ';
     expect(codesOf(records, `${head}pair(s)`)).toEqual([checkerDiagnostics.cannotInfer.code]);
     expect(codesOf(records, `${head}pair<Int, Bool>(s)`)).toEqual([]);
     const boxes = [
