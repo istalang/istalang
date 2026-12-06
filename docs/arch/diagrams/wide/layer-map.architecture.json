@@ -110,6 +110,14 @@
       "size": [128, 56]
     },
     {
+      "id": "codegen",
+      "type": "backend",
+      "label": "codegen",
+      "sublabel": "Definition to JS",
+      "pos": [244, 416],
+      "size": [128, 56]
+    },
+    {
       "id": "definition",
       "type": "security",
       "label": "definition",
@@ -170,7 +178,7 @@
       "label": "run",
       "fromSide": "left",
       "toSide": "bottom",
-      "via": [[20, 84], [20, 392], [504, 392]]
+      "via": [[20, 84], [20, 500], [504, 500]]
     },
     {
       "id": "lsp-langsvc",
@@ -271,6 +279,32 @@
       "from": "runtime",
       "to": "definition",
       "label": "loads"
+    },
+    {
+      "id": "runtime-codegen",
+      "from": "runtime",
+      "to": "codegen",
+      "label": "emits",
+      "fromSide": "left",
+      "toSide": "right",
+      "via": [[408, 324], [408, 444]]
+    },
+    {
+      "id": "codegen-definition",
+      "from": "codegen",
+      "to": "definition",
+      "label": "reads",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "cli-codegen",
+      "from": "cli",
+      "to": "codegen",
+      "label": "build",
+      "fromSide": "left",
+      "toSide": "left",
+      "via": [[20, 84], [20, 444]]
     },
     {
       "id": "stdlib-runtime",

@@ -3,8 +3,8 @@ description: the runtime rewritten in Rust or C, still interpreting the Definiti
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-11-05
-last_updated: 2026-11-05
+last_verified: 2026-12-06
+last_updated: 2026-12-06
 tags: [runtime, executors, native, interpreter, embedding, edge]
 ---
 
@@ -35,17 +35,18 @@ All of this is new code, sized by today's TypeScript (non-test lines):
 
 | Part | Today | Native counterpart |
 | --- | --- | --- |
-| `runtime/` | 6.9k lines: scheduler 3.1k, interpreter 0.7k, snapshot 0.7k, lifetimes 0.6k, testing 0.6k, boundary 0.2k | The same structure: segments, futures, slots, weak references, the collector, mocks and test worlds |
-| `definition/` | 2.9k lines: zod schemas, canonical JSON, validation of indexes and code | The same validation, against schemas exported from zod |
-| `language/values.ts` | `==`, map keys, the order of ints and strings | Ported exactly, checked by golden vectors |
-| Std natives | 203: prelude 93, decimal 34, strings 19, time 16, regex 8, testing 8, json 7, crypto 5, math 5, runtime 4, random 2, futures 1, log 1 | Each by its extern key (`definition/extern-key.ts`) |
-| Libraries | decimal.js, re2js, temporal-polyfill, `node:crypto`, lossless-json | A decimal library with 34-digit half-even division (libmpdec), RE2, ICU or tzdata, a crypto library, a canonical JSON writer |
+| `runtime/` | 7.7k lines: one run 3.8k (executions, holders and lifetimes 0.7k, instances, compiled code's helpers), host 2.7k (snapshot 0.8k, boundary 0.4k), natives' seams 0.5k, testing 0.4k | The same structure: segments, futures, slots, weak references, the collector, mocks and test worlds |
+| `codegen/` | 0.7k lines writing each instruction, and 25 primitive operations, as JavaScript the run loads | An interpreter loop over the same instructions |
+| `definition/` | 4.7k lines: zod schemas, canonical JSON, validation of indexes, code and ownership | The same validation, against schemas exported from zod |
+| `foundation/language/values/` | `==`, map keys, the order of ints and strings | Ported exactly, checked by golden vectors |
+| Std natives | 121: prelude 44, strings 16, time 12, runtime 10, testing 8, json 7, regex 7, math 7, crypto 5, decimal 2, random 2, log 1 | Each by its extern key (`definition/keys/extern-key.ts`) |
+| Libraries | re2js, temporal-polyfill, @noble/hashes, lossless-json; `Decimal` is Istalang over `Int` | RE2, ICU or tzdata, a crypto library, a canonical JSON writer |
 
 ## Changes to our code and design
 
-- **A conformance spec.** Export the zod schemas of the Definition and snapshot formats (`definition/formats/format.ts`, `codec.ts`, `runtime/snapshot/`) as JSON Schema. Add golden vectors for canonical JSON, `language/values.ts`, and the text of `Int`, `Float`, `String` and `Decimal`.
+- **A conformance spec.** Export the zod schemas of the Definition and snapshot formats (`definition/formats/format.ts`, `codec.ts`, `runtime/host/instances/snapshot/`) as JSON Schema. Add golden vectors for canonical JSON, `foundation/language/values/`, and the text of `Int`, `Float`, `String` and `Decimal`.
 - **Std semantics settled in the spec, not by JavaScript.** Today's text follows JavaScript in several places:
-  - a primitive's text is `String(value)` (`stdlib/prelude/text-forms.ts`);
+  - a primitive's text is JavaScript's `String` of it (`stdlib/math/text-forms.ts`);
   - regex replacement expands `$1` "as JavaScript does";
   - `strings` takes JavaScript's names;
   - JSON keys sort in UTF-16 order (§17.4).

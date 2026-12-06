@@ -85,6 +85,14 @@
       "size": [128, 56]
     },
     {
+      "id": "codegen",
+      "type": "backend",
+      "label": "codegen",
+      "sublabel": "Definition to JS",
+      "pos": [40, 370],
+      "size": [128, 56]
+    },
+    {
       "id": "definition",
       "type": "security",
       "label": "definition",
@@ -113,7 +121,7 @@
       "type": "backend",
       "label": "stdlib",
       "sublabel": "std modules",
-      "pos": [245, 370],
+      "pos": [450, 370],
       "size": [128, 56]
     },
     {
@@ -152,8 +160,8 @@
       "to": "runtime",
       "label": "run",
       "fromSide": "left",
-      "toSide": "left",
-      "via": [[16, 68], [16, 288]]
+      "toSide": "top",
+      "via": [[16, 68], [16, 235], [104, 235]]
     },
     {
       "id": "lsp-langsvc",
@@ -233,6 +241,23 @@
       "label": "loads"
     },
     {
+      "id": "runtime-codegen",
+      "from": "runtime",
+      "to": "codegen",
+      "label": "emits",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "codegen-definition",
+      "from": "codegen",
+      "to": "definition",
+      "label": "reads",
+      "fromSide": "right",
+      "toSide": "bottom",
+      "via": [[309, 398]]
+    },
+    {
       "id": "project-program",
       "from": "project",
       "to": "program"
@@ -243,15 +268,16 @@
       "to": "stdlib",
       "label": "loader",
       "fromSide": "bottom",
-      "toSide": "right"
+      "toSide": "top"
     },
     {
       "id": "stdlib-runtime",
       "from": "stdlib",
       "to": "runtime",
       "label": "natives",
-      "fromSide": "left",
-      "toSide": "bottom"
+      "fromSide": "bottom",
+      "toSide": "left",
+      "via": [[514, 450], [16, 450], [16, 288]]
     }
   ]
 }
