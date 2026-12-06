@@ -57,4 +57,29 @@ describe('a write behind a part no input names', () => {
     ];
     expect(findingsIn(source.join('\n'))).toEqual([ownCall, `${source.length}:call`]);
   });
+
+  it.each([
+    [
+      'a fresh node written behind the cell',
+      '    p->next = new Node{lease: new Lease{n: 1}}',
+      'linkRec(s, a, true)',
+    ],
+    ['an input sharing nothing with the cell', '    p->next = x', 'linkRec(s, b, true)'],
+  ])('accepts %s', (_what, write, call) => {
+    const source = [
+      ...declarations.slice(0, 6),
+      'fn linkRec(s: Shared<Node?>, x: Node, first: Bool) -> ():',
+      '  if first:',
+      '    linkRec(s, x, false)',
+      '  elif s->value is Node as p:',
+      write,
+      'ista fn subject():',
+      '  const s = new Shared<Node?>{value: none}',
+      '  const a = new Node{lease: new Lease{n: 0}}',
+      '  const b = new Node{lease: new Lease{n: 2}}',
+      '  s->value = a',
+      `  ${call}`,
+    ];
+    expect(findingsIn(source.join('\n'))).toEqual([]);
+  });
 });
