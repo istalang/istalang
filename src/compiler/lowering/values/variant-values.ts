@@ -3,7 +3,8 @@
  * named, its fields in declaration order, which a call of a variant's constructor, the
  * constructor's own entry and code the compiler writes (a propagated error, a decoded value) all
  * build through, so none of them imports another to build one. A union's or an `any` type's value
- * is a variant of its enum, built here too (members/holdings.ts).
+ * is a variant of its enum, built here too (members/holdings.ts), and branched or switched on by
+ * its variant here, beneath every module reading one.
  *
  * A variant's constructor (syntax/declarations/field-defaults.ts) has no code of its own to run:
  * its parameters are the variant's fields, so a call of it builds the variant where it stands,
@@ -172,4 +173,69 @@ interface VariantCase extends TypedValue<NominalType> {
 interface VariantTest {
   readonly register: Register;
   readonly variants: readonly number[];
+}
+
+/** What each member's case of a switch runs, and which members it never reaches. */
+interface MemberCases {
+  readonly each: (member: Type) => void;
+  readonly runs?: ((member: Type) => boolean) | undefined;
+}
+
+/** What each member's case of a switch writes, and which members it never reaches. */
+interface VariantCases {
+  readonly result: Type;
+  readonly each: (member: Type) => Register;
+  readonly runs?: (member: Type) => boolean;
+}
+
+/**
+ * Switches on `value`'s variant, each member's case giving what `each` writes for it, into one
+ * register. A member `runs` rules out never runs: its variant goes where the first one kept does.
+ */
+export function eachVariant(
+  context: CodeContext,
+  value: TypedValue<UnionType>,
+  span: AnchoredSpan,
+  { result: type, each, runs = () => true }: VariantCases,
+): Register {
+  const { code } = context;
+  const result = code.allocate(context.tables.types.reference(type));
+  onEachMember(context, value, span, {
+    each: (member) =>
+      code.emit({ kind: 'move', span, dst: result, src: code.take(each(member), span) }),
+    runs,
+  });
+  return result;
+}
+
+/**
+ * Switches on `value`'s variant, each member's case running what `each` writes for it, then going
+ * on past the switch. A member `runs` rules out never runs, as `eachVariant` says.
+ */
+export function onEachMember(
+  context: CodeContext,
+  value: TypedValue<UnionType>,
+  span: AnchoredSpan,
+  { each, runs = () => true }: MemberCases,
+): void {
+  const { code } = context;
+  const members = context.tables.types.unionMembers(value.type);
+  const kept = members.map((member) => (runs(member) ? code.newLabel() : undefined));
+  const first = kept.find((label) => label !== undefined) ?? unreachable('A member is kept.');
+  const end = code.newLabel();
+  code.switch(
+    value.register,
+    kept.map((label) => label ?? first),
+    span,
+  );
+  members.forEach((member, index) => {
+    const label = kept[index];
+    if (label === undefined) {
+      return;
+    }
+    code.place(label);
+    each(member);
+    code.jump(end, span);
+  });
+  code.place(end);
 }

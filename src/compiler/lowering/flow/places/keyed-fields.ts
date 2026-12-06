@@ -22,7 +22,7 @@ import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { FunctionContext, TypedValue } from '../../context.ts';
 import { fittedIn } from '../../functions/fits/index.ts';
-import { eachVariant, onEachMember } from '../../values/members/index.ts';
+import { eachVariant, onEachMember } from '../../values/variant-values.ts';
 
 /** A field reached by a key: the struct type `on`, and the key's value. */
 export interface KeyedField {
