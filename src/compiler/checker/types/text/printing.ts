@@ -6,6 +6,7 @@
  * an earlier one's.
  */
 
+import { addToGroup } from '../../../../foundation/structures/groups.ts';
 import type { Site } from '../../../syntax/types/conditions.ts';
 import type { RecursiveType } from '../type/computed-types.ts';
 import type { NominalEntity } from '../type/index.ts';
@@ -45,8 +46,10 @@ export function primesOf({ spelling }: Printing, name: string, parameter: object
   }
   const printed = together.get(name) ?? [];
   const before = printed.indexOf(parameter);
-  if (before < 0) {
-    together.set(name, [...printed, parameter]);
+  if (before >= 0) {
+    return "'".repeat(before);
   }
-  return "'".repeat(before < 0 ? printed.length : before);
+  const primes = "'".repeat(printed.length);
+  addToGroup(together, name, parameter);
+  return primes;
 }
