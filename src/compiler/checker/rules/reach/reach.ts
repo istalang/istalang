@@ -3,12 +3,12 @@
  * body and its defaults make, generic as checked, so the types in them may name the function's own
  * type parameters. The expansion rule judges a function by what it reaches
  * (constructs/declarations/expansion/functions.ts), and lowering closes the same calls per
- * instantiation (../surface/calls/witness-closing.ts), so what one counts the other makes.
+ * instantiation (../../surface/calls/witness-closing.ts), so what one counts the other makes.
  *
  * - Every call a written call makes, at any depth through the witnesses it passes, a requirement
  *   call included (`callsMadeWith`): which function that runs is its caller's witness.
  * - The prelude calls each case of a wait is written through, at the case's types, from the
- *   `onAwait` it makes (../surface/calls/wait-calls.ts).
+ *   `onAwait` it makes (../../surface/calls/wait-calls.ts).
  * - The calls the type entries of the types it makes run, which lowering's type table makes for
  *   each instantiation: a `dispose` that runs as code (§16) and the codec writing an instance's
  *   outcome (§17.4), for every value its code types, its signature's, and every type a call
@@ -19,34 +19,30 @@
  *   is encoded by the codec its instantiation finds, so the call giving the type arguments reaches
  *   it, as that call instantiates it: only a call whose type arguments name the function's own
  *   type parameters makes it anew per instantiation, so only such a call reads its callee's code.
- *   A callee leaves its caller the instances its own such calls leave it, at any depth
- *   (`calleeClosure`).
- * - **A set a generic function leaves its instantiation through its callees** is one entry per
- *   function (`calleeClosure`), so an answer never depends on which caller asked first. A
- *   function's call of itself adds nothing; the members of a longer cycle answer their own items,
- *   so what one leaves only through another is missed.
+ *   A callee leaves its caller the instances its own such calls leave it, at any depth, a cycle of
+ *   callees closed together (callee-closure.ts).
  */
 
-import { wellKnown } from '../../../foundation/language/well-known/index.ts';
-import type { Entries, EntryTable } from '../../../foundation/structures/memo/entries/index.ts';
-import { typeParametersOf } from '../../syntax/declarations/binders.ts';
-import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
-import type { NodeOf } from '../../syntax/tree/node.ts';
-import type { Checker } from '../check.ts';
-import type { CheckerContext, CheckerNote } from '../contexts/context.ts';
+import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
+import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { NodeOf } from '../../../syntax/tree/node.ts';
+import type { Checker } from '../../check.ts';
+import type { CheckerContext } from '../../contexts/context.ts';
 import {
   callsMadeWith,
   instantiatingTypesOf,
   type MadeCall,
   type ReachedCall,
-} from '../surface/calls/call-walks.ts';
-import type { ResolvedCall } from '../surface/calls/resolved-call.ts';
-import { waitCalls, waitCaseOfCall } from '../surface/calls/wait-calls.ts';
-import { substitute, substitutionFor } from '../types/parts/substitution.ts';
-import { openKeysIn } from '../types/parts/type-parts.ts';
-import { heldTypes } from '../types/properties/value-walk.ts';
-import type { OpenKey, Type } from '../types/type/index.ts';
-import { wellKnownArguments } from '../types/type/well-known.ts';
+} from '../../surface/calls/call-walks.ts';
+import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-call.ts';
+import { waitCalls, waitCaseOfCall } from '../../surface/calls/wait-calls.ts';
+import { substitute, substitutionFor } from '../../types/parts/substitution.ts';
+import { openKeysIn } from '../../types/parts/type-parts.ts';
+import { heldTypes } from '../../types/properties/value-walk.ts';
+import type { OpenKey, Type } from '../../types/type/index.ts';
+import { wellKnownArguments } from '../../types/type/well-known.ts';
+import { calleeClosure } from './callee-closure.ts';
 
 type ReachSeams = Pick<
   Checker,
@@ -72,39 +68,6 @@ interface MadeType {
   readonly type: Type;
 }
 
-/**
- * A set per function, closed over the generic callees its code calls: its `own` items, and what
- * `reached` reads of each callee's set (`closed`) through the call. A call of the function itself
- * reads none: it leaves only its own items again, at type arguments whose growth the expansion
- * rule judges by that call. The members of a longer cycle answer their own items alone, whichever
- * is entered first (the table's stand-in); `own` reads no such set.
- */
-export function calleeClosure<Item>(
-  entries: Entries<CheckerNote>,
-  {
-    name,
-    own,
-    reached,
-  }: {
-    readonly name: string;
-    readonly own: (declaration: FunctionDeclaration) => readonly Item[];
-    readonly reached: (
-      declaration: FunctionDeclaration,
-      closed: (callee: FunctionDeclaration) => readonly Item[],
-    ) => readonly Item[];
-  },
-): (declaration: FunctionDeclaration) => readonly Item[] {
-  const table: EntryTable<CheckerNote, FunctionDeclaration, readonly Item[]> = entries.table({
-    name,
-    compute: (declaration: FunctionDeclaration) => [
-      ...own(declaration),
-      ...reached(declaration, (callee) => (callee === declaration ? [] : table.get(callee))),
-    ],
-    cyclic: { standIn: (declaration: FunctionDeclaration) => own(declaration) },
-  });
-  return (declaration) => table.get(declaration);
-}
-
 /** `reachedCalls` over `checker`'s entries, each function's an entry of its own. */
 export function reachedCallsQuery(
   checker: ReachSeams & Pick<CheckerContext, 'entries'>,
@@ -117,13 +80,13 @@ export function reachedCallsQuery(
         callee,
         typesMadeBy(checker, callee).map(({ type }) => type),
       ),
-    reached: (callee, closed) => {
-      const parameters = ownParametersOf(callee);
-      const through = writtenCallsOf(checker, callee).flatMap(({ call }) =>
-        leftBy(checker, call, parameters, closed),
-      );
-      return unencodedBy(checker, callee, through);
-    },
+    calls: (callee) =>
+      writtenCallsOf(checker, callee).flatMap(({ call }) =>
+        passesOn(call, ownParametersOf(callee)) ? [call] : [],
+      ),
+    through: (caller, call, items) =>
+      unencodedBy(checker, caller, instantiatedBy(checker, call, items)),
+    keyOf: (type) => checker.typeKeys.typeKey(type),
   });
   const table = checker.entries.table({
     name: 'reached calls',
@@ -170,7 +133,7 @@ function reachedCalls(
 
 /**
  * The calls the wait `made`, an `onAwait` a case makes, is written through
- * (../surface/calls/wait-calls.ts).
+ * (../../surface/calls/wait-calls.ts).
  */
 function waitCallsOf(checker: ReachSeams, made: MadeCall): readonly ResolvedCall[] {
   if (made.kind !== 'call' || made.role !== 'onAwait') {
@@ -216,11 +179,22 @@ function leftBy(
   own: ReadonlySet<OpenKey>,
   left: (callee: FunctionDeclaration) => readonly Type[],
 ): readonly Type[] {
-  if (call.kind !== 'function' || !call.typeArguments.some((type) => names(type, own))) {
-    return [];
-  }
+  return passesOn(call, own) ? instantiatedBy(checker, call, left(call.function)) : [];
+}
+
+/** Whether `call` calls a function whose type arguments name one of `own`, made anew per instance. */
+function passesOn(call: ResolvedCall, own: ReadonlySet<OpenKey>): call is FunctionCall {
+  return call.kind === 'function' && call.typeArguments.some((type) => names(type, own));
+}
+
+/** `types`, a callee's, as `call` instantiates them. */
+function instantiatedBy(
+  checker: ReachSeams,
+  call: FunctionCall,
+  types: readonly Type[],
+): readonly Type[] {
   const substitution = substitutionFor(call.function.typeParameters, call.typeArguments);
-  return left(call.function).map((type) => substitute(type, substitution, checker.typeRules));
+  return types.map((type) => substitute(type, substitution, checker.typeRules));
 }
 
 /**
