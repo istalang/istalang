@@ -49,6 +49,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - create a test `Runtime` (host/index.ts) with manual clock, recording store and fixed seed → `testRuntime`, `recordingStore`, `testSeed` (`src/runtime/runtime.test-kit.ts`), `ManualClock` (`src/runtime/clock.ts`)
 - list every std extern function under the key lowering gives it → `stdExterns` (`src/stdlib/std-externs.test-kit.ts`)
 - start a program's live `main` to its end and read how it ended, its outcome as JSON text → `startToEnd` (`src/runtime/runtime.test-kit.ts`)
+- test what an instance disposes as it ends: a lease that logs its disposal, the messages a step or the host heard logged → `leases`, `messages`, `heard` (`src/runtime/host/instance-ends.test-kit.ts`)
 - compile and run `main()` for a body of one line or several, written unindented, beside declarations → `mainGives`; for a body as written under `_main`'s head → `mainOutcome` (`src/stdlib/prelude/prelude.test-kit.ts`)
 - probe written types in a black-box test: resolve them, compare identity, keys and assignability, spell one, list a snippet's codes, run one with its declarations as lines, several calls as one String it gives, hover or complete at `‸` → `resolveWrittenTypes`, `compareWrittenTypes`, `spelledTypeOf`, `codesOf`, `runMain`, `joinedCalls`, `definitionOf`, `hoverCodeAt`, `completionNamesAt` (`test/written-types.test-kit.ts`)
 - compile and run an `.ista` test module in memory on a manual clock → `reportsOf`, `outcomesOf`, `testModule` (`src/runtime/testing/testing.test-kit.ts`)
