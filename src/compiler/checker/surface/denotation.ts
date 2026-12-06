@@ -31,6 +31,7 @@ import type { Call } from '../../syntax/expressions/calls/index.ts';
 import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';
 import type { Expression } from '../../syntax/expressions/index.ts';
 import type { StringLiteral } from '../../syntax/expressions/literals/literals.ts';
+import type { Loop } from '../../syntax/statements/loops.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
@@ -42,12 +43,16 @@ import type { FunctionNaming, ResolvedSite } from './calls/call-sites.ts';
 import type { ResolvedCall } from './calls/resolved-call.ts';
 import type { VariantMember } from './declared/checked-layout.ts';
 
+/** A loop written with a label, which `break` and `continue` may name (§11.1). */
+export type LabelledLoop = Loop & { readonly label: Identifier };
+
 /** What names a type: a declared one, a primitive, or `Self` inside a trait. */
 type TypeNaming = Extract<Entity, { readonly kind: 'type' | 'primitive' | 'self' }>;
 
 /**
  * A declaration an identifier names: a variable (a parameter, a constant, a binding or a local
- * function among them), a field or a variant; a function, a type or a namespace.
+ * function among them), a field or a variant; a function, a type or a namespace; or a loop's label,
+ * of `module`, which its exits name (§11.1).
  */
 type Declared =
   | {
@@ -59,7 +64,8 @@ type Declared =
   | { readonly kind: 'variant'; readonly entity: VariantEntity }
   | { readonly kind: 'function'; readonly declaration: FunctionDeclaration }
   | { readonly kind: 'type'; readonly entity: TypeNaming }
-  | { readonly kind: 'namespace'; readonly entity: NamespaceEntity };
+  | { readonly kind: 'namespace'; readonly entity: NamespaceEntity }
+  | { readonly kind: 'label'; readonly module: ModuleId; readonly loop: LabelledLoop };
 
 /**
  * What an identifier denotes: the declaration it names, and its type there: an expression's as

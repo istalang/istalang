@@ -191,12 +191,16 @@ function newNameRefusal(
     : `\`${newName}\` is cased unlike \`${old}\`, and case decides what a name is (§4.1, §11.3).`;
 }
 
-/** Functions and fields denote individual declarations; the other names denote binder entities. */
+/**
+ * Functions, fields and labels denote individual declarations; the other names denote binder
+ * entities.
+ */
 function declaredConvention(declared: DeclaredAt['declared']): Convention {
   switch (declared.kind) {
     case 'function':
       return 'function';
     case 'field':
+    case 'label':
       return 'value';
     default:
       return conventionOf(declared.entity);
@@ -214,6 +218,7 @@ const readByName: Handlers<undefined, DeclaredAt['declared'], [], boolean> = {
   field: () => true,
   variant: () => false,
   namespace: () => false,
+  label: () => false,
   type: (_, { entity }) =>
     entity.kind === 'type' &&
     (entity.declaration.kind === 'AssociatedType' ||

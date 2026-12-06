@@ -18,6 +18,15 @@ function refusalOf(program: Program, use: NamePlace): string | undefined {
 }
 
 describe('renaming', () => {
+  it("spells a loop's label anew at the exits naming it, not another loop's (§11.1)", () => {
+    const { program, named } = navigable({
+      main: 'fn f(xs: Array<Int>):\n  outer: for x in xs:\n    break outer\n  outer: while true:\n    break outer\n',
+    });
+    expect(renamed(program, named('main', 'outer', 1), 'rows')).toEqual({
+      main: 'fn f(xs: Array<Int>):\n  rows: for x in xs:\n    break rows\n  outer: while true:\n    break outer\n',
+    });
+  });
+
   it("refuses a block's `it`, which no text declares (§6.5)", () => {
     const { program, named } = navigable({
       main: 'fn main() -> Array<Int>: [1].map { it * 2 }\n',
