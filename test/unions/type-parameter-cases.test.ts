@@ -3,7 +3,8 @@
  * `T | Int` it selects the `T` member, a case it overlaps at some instantiation staying unwarned
  * (§11.4); on an `any` value it tests the value inside for that type; on another parameter's value
  * or a concrete one, their meet; on a `T?`, whose `none` case stays unwarned though `T` may hold
- * `none`, the union collapsing as it does for `T | Int`.
+ * `none`, the union collapsing as it does for `T | Int`. An `any(X)` pattern whose traits name it is
+ * tested per instantiation too, covering nothing until then.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -15,6 +16,12 @@ import {
   joinedCalls,
   runMain,
 } from '../written-types.test-kit.ts';
+
+const takes = [
+  'trait Takes<T> { fn take(self: Self, t: T) -> Int }',
+  'fn take(self: Int, t: Int) -> Int: t',
+  'fn take(self: String, t: String) -> Int: 7',
+];
 
 const declarations = [
   'trait Shows:',
@@ -84,10 +91,6 @@ describe('a type parameter heading a case', () => {
   });
 
   it('heads an any(X) pattern whose traits name it, tested per instantiation (B172)', async () => {
-    const takes = [
-      'trait Takes<T> { fn take(self: Self, t: T) -> Int }',
-      'fn take(self: Int, t: Int) -> Int: t',
-    ];
     const only = ['fn f<T>(x: Int) -> Int:', '  match x:', '    case any(Takes<T>): 1'];
     expect(codesOf(...takes, ...only)).toEqual([checkerDiagnostics.nonExhaustiveMatch.code]);
     const tested = [
@@ -97,11 +100,30 @@ describe('a type parameter heading a case', () => {
       '    case any(Takes<T>) as v: `${v.take(t)}`',
       '    case Int: "int"',
       '    case Bool: "bool"',
+      'fn either<T>(x: Int | String, t: T) -> String:',
+      '  match x:',
+      '    case any(Takes<T>) as v: `t${v.take(t)}`',
+      '    case _: "n"',
       'fn held<T>(x: Int) -> Bool: x is any(Takes<T>)',
     ];
     expect(codesOf(...tested)).toEqual([]);
-    const calls = ['kind(1, 5)', 'kind(1, "s")', 'kind(true, 5)', 'held<Int>(1)', 'held<Bool>(1)'];
-    expect(await runMain('String', joinedCalls(calls), tested)).toBe('5|int|bool|true|false');
+    const calls = [
+      'kind(1, 5)',
+      'kind(1, "s")',
+      'kind(true, 5)',
+      'either("a", "s")',
+      'either("a", 3)',
+      'held<Int>(1)',
+      'held<Bool>(1)',
+    ];
+    expect(await runMain('String', joinedCalls(calls), tested)).toBe('5|int|bool|t7|n|true|false');
+  });
+
+  it('rules out a concrete any(X) the subject does not meet', () => {
+    const concrete = ['fn f(x: Int) -> Int:', '  match x:', '    case any(Takes<String>): 1'];
+    expect(codesOf(...takes, ...concrete, '    case _: 2')).toEqual([
+      checkerDiagnostics.heldNoValue.code,
+    ]);
   });
 
   it('is taken out by a difference as a pattern tests it (§4.2)', async () => {

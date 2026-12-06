@@ -34,11 +34,8 @@ describe('a loop over the keys of a meet of open records', () => {
     '  seen.join(",")',
   ];
 
-  it('checks without error', () => {
-    expect(codesOf(...declarations)).toEqual([]);
-  });
-
   it('visits each key once, in name order, a key both parts name included', async () => {
+    expect(codesOf(...declarations)).toEqual([]);
     const calls = [
       'names(Wide{z: true, y: "a", x: 1})',
       'names(Pair{x: 1, y: "b"})',
