@@ -83,6 +83,27 @@ describe('a type parameter heading a case', () => {
     ).toEqual([notStructValue.code]);
   });
 
+  it('heads an any(X) pattern whose traits name it, tested per instantiation (B172)', async () => {
+    const takes = [
+      'trait Takes<T> { fn take(self: Self, t: T) -> Int }',
+      'fn take(self: Int, t: Int) -> Int: t',
+    ];
+    const only = ['fn f<T>(x: Int) -> Int:', '  match x:', '    case any(Takes<T>): 1'];
+    expect(codesOf(...takes, ...only)).toEqual([checkerDiagnostics.nonExhaustiveMatch.code]);
+    const tested = [
+      ...takes,
+      'fn kind<T>(x: Int | Bool, t: T) -> String:',
+      '  match x:',
+      '    case any(Takes<T>) as v: `${v.take(t)}`',
+      '    case Int: "int"',
+      '    case Bool: "bool"',
+      'fn held<T>(x: Int) -> Bool: x is any(Takes<T>)',
+    ];
+    expect(codesOf(...tested)).toEqual([]);
+    const calls = ['kind(1, 5)', 'kind(1, "s")', 'kind(true, 5)', 'held<Int>(1)', 'held<Bool>(1)'];
+    expect(await runMain('String', joinedCalls(calls), tested)).toBe('5|int|bool|true|false');
+  });
+
   it('is taken out by a difference as a pattern tests it (§4.2)', async () => {
     const taken = [
       'fn rest<T>(x: (T | Int) - T) -> Int:',
