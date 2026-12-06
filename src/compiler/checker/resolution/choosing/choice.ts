@@ -364,12 +364,12 @@ function meetRequirementAmong(
     return undefined;
   }
   return applications.find(({ candidate }) => {
-    const members = candidate.requirement?.origin;
+    const origin = candidate.requirement?.origin;
     return (
-      members?.kind === 'members' &&
-      members.on.kind === 'meet' &&
-      members.member === first.member &&
-      sameNormalForm(members.through, traitAsAny(first.traitBound, members.on))
+      origin?.kind === 'members' &&
+      origin.on.kind === 'meet' &&
+      origin.member === first.member &&
+      sameNormalForm(origin.through, traitAsAny(first.traitBound, origin.on))
     );
   });
 }
