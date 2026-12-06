@@ -100,15 +100,13 @@ export function restore(
       }
       return { call, arguments: passed };
     }),
-    invocations: snapshot.invocations.flatMap(({ future: id, root }) => {
+    invocations: snapshot.invocations.map(({ future: id, root }) => {
       // A call into the instance holds its future while it runs, as the run starting it does, so
       // its work goes on to its end even with no caller left to answer (§17.3).
       const future = object(id) as Future;
       lifetimes.adoptRestored(future as unknown as Value);
-      const invocation = root
-        ? rootInvocation(run, snapshot.encoder)
-        : (answers.get(id) ?? unheardInvocation());
-      return [{ future, invocation }];
+      const answer = answers.get(id) ?? unheardInvocation();
+      return { future, invocation: root ? rootInvocation(run, snapshot.encoder) : answer };
     }),
   });
 }
