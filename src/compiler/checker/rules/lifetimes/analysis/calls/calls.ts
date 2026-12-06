@@ -180,16 +180,7 @@ function checkRequirement(
   });
   for (const value of values) {
     for (const target of targets) {
-      checkAt(at, made, {
-        target,
-        value,
-        holderType,
-        valueType,
-        kind: requirement.kind,
-        origin: requirement.origin,
-        lands: requirement.lands,
-        inputs: requirement,
-      });
+      checkAt(at, made, { target, value, holderType, valueType, requirement });
     }
   }
 }
@@ -204,21 +195,19 @@ type Target = { readonly kind: 'node'; readonly node: NodeId } | Owner;
 interface Pair {
   readonly target: Target;
   readonly value: NodeId;
+  /** The requirement's types as the call instantiates them. */
   readonly holderType: Type;
   readonly valueType: Type | undefined;
-  readonly kind: Requirement['kind'];
-  readonly origin: Requirement['origin'];
-  readonly lands: Requirement['lands'];
-  /** The callee's inputs the requirement names. */
-  readonly inputs: Pick<Requirement, 'holder' | 'value'>;
+  readonly requirement: Requirement;
 }
 
 function checkAt(
   at: At,
   made: CallMade,
-  { target, value, holderType, valueType, kind, origin, lands, inputs }: Pair,
+  { target, value, holderType, valueType, requirement }: Pair,
 ): void {
   const { analysis, state } = at;
+  const { kind, origin, lands } = requirement;
   if (target.kind === 'value' && kind === 'reach') {
     return;
   }
@@ -237,7 +226,10 @@ function checkAt(
       const cycle = cycleOf(analysis, state, { ...holder, exact }, value);
       const violated: Violated =
         origin === 'separation'
-          ? { kind: 'separation', separated: { reached: inputs.value, apart: inputs.holder } }
+          ? {
+              kind: 'separation',
+              separated: { reached: requirement.value, apart: requirement.holder },
+            }
           : { kind: 'call' };
       analysis.violate(violated, made.site, cycle, made.callee);
     }
