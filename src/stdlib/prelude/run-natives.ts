@@ -3,12 +3,16 @@
  * (runtime/run/run-primitives.ts), which the run gives its natives as the `run` capability.
  */
 
-import { functionKey, type NativeKeys, parameterKey } from '../../definition/keys/native-keys.ts';
+import {
+  functionKey,
+  knownTypeKey,
+  type NativeKeys,
+  parameterKey,
+} from '../../definition/keys/native-keys.ts';
 import { elementsOf } from '../../definition/values/kinds.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import type { WithRun } from '../../runtime/natives/run-primitives.ts';
-import { knownTypeKey } from '../std-module.ts';
 import { arrayOf, given } from '../values/arguments.ts';
 
 const value = parameterKey('T');

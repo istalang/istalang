@@ -5,7 +5,13 @@
  * (runtime/run/capabilities.ts).
  */
 
-import { functionKey, type NativeKeys, parameterKey } from '../../definition/keys/native-keys.ts';
+import {
+  functionKey,
+  futureKey,
+  knownTypeKey,
+  type NativeKeys,
+  parameterKey,
+} from '../../definition/keys/native-keys.ts';
 import { fieldValueOf } from '../../definition/values/declared-values.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import type { Native, NativeContext, Natives } from '../../runtime/natives/index.ts';
@@ -15,7 +21,6 @@ import type {
   WithInstances,
 } from '../../runtime/natives/instance-capabilities.ts';
 import { Panic } from '../../runtime/natives/panic.ts';
-import { futureKey, knownTypeKey } from '../std-module.ts';
 import { arrayOf, given, int, text } from '../values/arguments.ts';
 import { declaredResult, resultTypeArgument } from '../values/results.ts';
 

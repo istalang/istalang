@@ -6,7 +6,12 @@
 
 import { staticName } from '../../foundation/language/names/static-names.ts';
 import type { PrimitiveName } from '../../foundation/language/primitives.ts';
-import { qualifiedName } from '../../foundation/language/well-known/index.ts';
+import {
+  qualifiedName,
+  type WellKnownDeclaration,
+  wellKnown,
+  wellKnownName,
+} from '../../foundation/language/well-known/index.ts';
 import type { Persistence } from '../../foundation/language/well-known/marks.ts';
 import { stdModulePath } from '../../foundation/language/well-known/std-paths.ts';
 import { externKey, type KeyParameter, type KeyType } from './extern-key.ts';
@@ -17,10 +22,10 @@ function primitiveKey(name: PrimitiveName): KeyType {
 }
 
 /** A type as a natives table writes it: a key type, or a primitive's name. */
-export type WrittenType = KeyType | PrimitiveName;
+type WrittenType = KeyType | PrimitiveName;
 
 /** A named type, module-qualified, with its type arguments: `/std/time.Time`, `/std/prelude.Array<T>`. */
-export function namedKey(name: string, ...typeArguments: readonly WrittenType[]): KeyType {
+function namedKey(name: string, ...typeArguments: readonly WrittenType[]): KeyType {
   return { kind: 'named', name, arguments: typeArguments.map(typeOf) };
 }
 
@@ -44,6 +49,19 @@ export function functionKey(
 /** A type parameter of the extern's own, as declared: the `T` of `/std/prelude.Array<T>`. */
 export function parameterKey(name: string): KeyType {
   return { kind: 'parameter', name };
+}
+
+/** A well-known type as a key spells it, with its type arguments: `/std/prelude.Array<T>`. */
+export function knownTypeKey(
+  declaration: WellKnownDeclaration,
+  ...typeArguments: readonly WrittenType[]
+): KeyType {
+  return namedKey(wellKnownName(declaration), ...typeArguments);
+}
+
+/** `Future<T, K>` as a key spells it: what a call of kind `kind` giving `value` gives. */
+export function futureKey(value: WrittenType, kind: Persistence): KeyType {
+  return knownTypeKey(wellKnown.future, value, knownTypeKey(wellKnown[kind]));
 }
 
 /** A parameter the extern takes by `&`, as a natives table writes it (§7.3). */

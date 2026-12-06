@@ -6,7 +6,12 @@
  * it.
  */
 
-import { type NativeKeys, parameterKey, referenceKey } from '../../definition/keys/native-keys.ts';
+import {
+  knownTypeKey,
+  type NativeKeys,
+  parameterKey,
+  referenceKey,
+} from '../../definition/keys/native-keys.ts';
 import { mapValueOf } from '../../definition/values/kinds.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { operatorFunctions } from '../../foundation/language/well-known/implicit-calls.ts';
@@ -14,7 +19,6 @@ import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import { Panic } from '../../runtime/natives/panic.ts';
 import { checkedIndex } from '../positions.ts';
-import { knownTypeKey } from '../std-module.ts';
 import { int } from '../values/arguments.ts';
 
 const keyType = parameterKey('K');

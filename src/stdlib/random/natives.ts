@@ -11,12 +11,12 @@
 
 import { bytesToHex } from '@noble/hashes/utils.js';
 import type { NativeKeys } from '../../definition/keys/native-keys.ts';
+import { knownTypeKey } from '../../definition/keys/native-keys.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import { Panic } from '../../runtime/natives/panic.ts';
 import type { WithRandom } from '../../runtime/natives/run-capabilities.ts';
 import { bounded, countOf, rangeOf, textOf } from '../ranges.ts';
-import { knownTypeKey } from '../std-module.ts';
 import { given } from '../values/arguments.ts';
 
 const rangeType = knownTypeKey(wellKnown.range);

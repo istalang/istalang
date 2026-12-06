@@ -5,12 +5,17 @@
  * (runtime/run/instances/end-watches.ts).
  */
 
-import { functionKey, type NativeKeys, parameterKey } from '../../definition/keys/native-keys.ts';
+import {
+  functionKey,
+  futureKey,
+  knownTypeKey,
+  type NativeKeys,
+  parameterKey,
+} from '../../definition/keys/native-keys.ts';
 import { instanceNameOf } from '../../definition/values/instance-handles.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import type { WithInstances } from '../../runtime/natives/instance-capabilities.ts';
-import { futureKey, knownTypeKey } from '../std-module.ts';
 import { given } from '../values/arguments.ts';
 import { declaredResult } from '../values/results.ts';
 
