@@ -5,7 +5,7 @@
  * The expansion graph (edges.ts) takes its edges from calls here: a call inside generic `F` to
  * generic `G` gives `G`'s type parameters arguments built from `F`'s, and an expanding edge on a
  * cycle is reported at the call that makes it. Every call a function's code reaches counts
- * (rules/reach/reach.ts): its body's and its parameters' defaults', the calls the language makes
+ * (rules/reach/index.ts): its body's and its parameters' defaults', the calls the language makes
  * for a construct, the defaults a struct literal leaves fields to, the calls a witness makes, and
  * the calls the type entries of the types it makes run. The functions a struct's fields read as
  * (§5.2) are nodes too, so a cycle through a field's default is one like any; so are the generic

@@ -2,7 +2,7 @@
  * A set each generic function leaves its instantiation, closed over the generic functions its code
  * calls (§8.1): what an instantiation alone decides, such as the requirement calls whose witness
  * only it chooses (constructs/declarations/expansion/) or the instances whose codec only it finds
- * (reach.ts). A caller reads each callee's set through the call, as the call instantiates it.
+ * (index.ts). A caller reads each callee's set through the call, as the call instantiates it.
  *
  * - **A cycle of calls is closed together:** the functions that call each other, a strongly
  *   connected component of the graph of these calls, each read the others' items through the calls
