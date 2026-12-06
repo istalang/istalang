@@ -15,6 +15,7 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { sameNormalForm } from '../../../checker/types/identity/identity.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
+import type { TypedValue } from '../../context.ts';
 import { fittedIn } from '../../functions/fits/index.ts';
 import type { HeldPath } from '../../values/members/held-steps.ts';
 import { onEachMember } from '../../values/variant-values.ts';
@@ -92,14 +93,19 @@ export function heldLocation(
   };
 }
 
-/** Runs `visit` at the place of each case of `location`, with the type held there. */
-export function eachSwitchedPlace(
-  location: SwitchedLocation,
+/**
+ * Runs `visit` at the place of each case of the switched place `located`, with the type held there:
+ * the case's own, or past steps every case shares, the one type `located` holds.
+ */
+function eachSwitchedPlace(
+  { location, type }: Located & { readonly location: SwitchedLocation },
   span: AnchoredSpan,
   visit: (inner: Location, type: Type) => void,
 ): void {
   const { within, path, eachCase } = location;
-  eachCase(span, ({ steps, type }) => visit(deeper(within, [...steps, ...path]), type));
+  eachCase(span, (each) =>
+    visit(deeper(within, [...each.steps, ...path]), path.length === 0 ? each.type : type),
+  );
 }
 
 /** A place located, and the type of the value it holds. */
@@ -139,7 +145,7 @@ export function loadAt(
   const { code, tables } = writer.context;
   if (location.kind === 'switched') {
     const dst = code.allocate(tables.types.reference(type));
-    eachSwitchedPlace(location, span, (inner, held) => {
+    eachSwitchedPlace({ location, type }, span, (inner, held) => {
       const value = { register: loadAt(writer, inner, held, span), type: held };
       const src = code.take(fittedIn(writer.context, value, type, span), span);
       code.emit({ kind: 'move', span, dst, src });
@@ -155,17 +161,41 @@ export function loadAt(
   return dst;
 }
 
-/** Writes `value` at `location`: behind a handle, into its value as it stands now. */
+/**
+ * Writes `value` converted into the type held at the place `located`: its own type, or for a
+ * switched place each case's, so a value of a key's joined type goes into each field as that field.
+ */
+export function writeFitted(
+  writer: FlowWriter,
+  { location, type }: Located,
+  value: TypedValue,
+  span: AnchoredSpan,
+): void {
+  if (location.kind !== 'switched') {
+    writeAt(writer, { location, type }, fittedIn(writer.context, value, type, span), span);
+    return;
+  }
+  // Each case writes the value converted into its own type, so none moves it out.
+  writer.context.code.pin(value.register);
+  eachSwitchedPlace({ location, type }, span, (inner, held) =>
+    writeFitted(writer, { location: inner, type: held }, value, span),
+  );
+}
+
+/** Writes `value` at the place `located`: behind a handle, into its value as it stands now. */
 export function writeAt(
   writer: FlowWriter,
-  location: Location,
+  located: Located,
   value: Register,
   span: AnchoredSpan,
 ): void {
+  const { location } = located;
   if (location.kind === 'switched') {
     // Each case writes the value, so none moves it out.
     writer.context.code.pin(value);
-    eachSwitchedPlace(location, span, (inner) => writeAt(writer, inner, value, span));
+    eachSwitchedPlace({ location, type: located.type }, span, (inner, type) =>
+      writeAt(writer, { location: inner, type }, value, span),
+    );
     return;
   }
   const { code } = writer.context;

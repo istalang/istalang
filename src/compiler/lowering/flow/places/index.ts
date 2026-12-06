@@ -41,7 +41,6 @@ import { wellKnownArguments } from '../../../checker/types/type/well-known.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { referenceTo } from '../../calls/emit-call.ts';
-import { fittedIn } from '../../functions/fits/index.ts';
 import { heldSteps } from '../../values/members/held-steps.ts';
 import { oneValueIn } from '../../values/members/index.ts';
 import { concreteType } from '../variables.ts';
@@ -49,12 +48,12 @@ import type { FlowWriter } from '../writer.ts';
 import {
   cellPlace,
   deeper,
-  eachSwitchedPlace,
   heldLocation,
   keyedLocation,
   type Located,
   loadAt,
   writeAt,
+  writeFitted,
 } from './locations.ts';
 import { laidOutFieldOf } from './parts.ts';
 
@@ -81,25 +80,18 @@ export function writePlace(
     writer.define(place.root, writer.registerOf(value), span, operation);
     return;
   }
-  const { location } = locate(writer, place, span);
+  const located = locate(writer, place, span);
   const source = writer.keyed.get(value);
   if (source === undefined) {
-    writeAt(writer, location, writer.registerOf(value), span);
-  } else if (location.kind === 'switched') {
-    const from = { ...writer.typed(source.from), numeric: source.numeric };
-    // Each case writes the value converted into its own type, so none moves it out.
-    writer.context.code.pin(from.register);
-    eachSwitchedPlace(location, span, (inner, type) =>
-      writeAt(writer, inner, fittedIn(writer.context, from, type, place.site.span), span),
-    );
+    writeAt(writer, located, writer.registerOf(value), span);
   } else {
-    const converted = fittedIn(
-      writer.context,
-      { ...writer.typed(source.from), numeric: source.numeric },
-      writer.typeOf(value),
+    const from = { ...writer.typed(source.from), numeric: source.numeric };
+    writeFitted(
+      writer,
+      { location: located.location, type: writer.typeOf(value) },
+      from,
       place.site.span,
     );
-    writeAt(writer, location, converted, span);
   }
 }
 
@@ -162,7 +154,8 @@ export function passedArguments(
     const current = loadAt(writer, location, type, span);
     code.emit({ kind: 'newCell', span, dst: cell, value: current });
     leaves.push(() => {
-      writeAt(writer, location, loadAt(writer, cellPlace(cell), type, span), span);
+      const copied = { register: loadAt(writer, cellPlace(cell), type, span), type };
+      writeFitted(writer, { location, type }, copied, span);
       code.letGo([cell], span);
     });
     return { kind: 'value', register: referenceTo(writer.context, cell, reference, span) };
