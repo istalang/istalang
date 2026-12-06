@@ -46,7 +46,7 @@ function* namedFields(
 
 /** A record whose remaining keys are still symbolic, as read or required by a struct bound. */
 export function mappedFields(checker: CheckerContext, of: MappedType) {
-  const domain = partitionKeys(of.keys);
+  const domain = partitionKeys(checker, of.keys);
   return {
     keys: (without: readonly string[]) =>
       rowKeys(
@@ -98,7 +98,7 @@ export function mappedTypeOf(
   parts: MappedParts,
   outer: Substitution = noSubstitution,
 ): Type {
-  const { named, remaining } = partitionKeys(parts.keys);
+  const { named, remaining } = partitionKeys(checker, parts.keys);
   if (remaining.some((key) => key.kind === 'error')) {
     return errorType;
   }

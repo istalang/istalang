@@ -118,7 +118,7 @@ function fieldPassesOver(
   if (keys === undefined) {
     return undefined;
   }
-  const domain = partitionKeys(keys);
+  const domain = partitionKeys(checker, keys);
   const pass = (visits: FieldPassType['visits'], key: Type): FieldPassType => ({
     visits,
     key,

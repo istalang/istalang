@@ -2,7 +2,8 @@
  * A record row (§5.2, §8.1) reads one named field without enumerating its siblings, so defaults
  * may read an earlier field while another is being typed. Enumeration keeps a row's explicit
  * names and the domain outside those entries in their own orders. Each open part of a meet
- * supplies its own owner and exclusions; only the loop over those domains combines their pass.
+ * supplies its own owner and exclusions; only the loop over those domains combines their pass,
+ * whose field no one part types.
  */
 import { compareOrdered } from '../../../../../foundation/language/values/order.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
@@ -194,11 +195,21 @@ export function fieldTypeOf(checker: CheckerContext, of: Type, key: Type): Type 
       (part) => rowFieldType(checker, part, key),
       (types) => {
         const found = types.filter((type) => type !== undefined);
-        return found.length === 0 ? undefined : meetOfAll(found, checker.typeRules);
+        return found.length === 0
+          ? spannedFieldOf(checker, of, key)
+          : meetOfAll(found, checker.typeRules);
       },
     );
   }
   return rowFieldType(checker, of, key);
+}
+
+/**
+ * The field of a meet or difference a key names that no one part's row types, as a field loop's
+ * others pass spanning several open parts' domains: opaque until an instantiation picks the field.
+ */
+function spannedFieldOf(checker: CheckerContext, of: Type, key: Type): Type | undefined {
+  return checker.typeRules.isKeyOf(key, of) ? { kind: 'field', of, key } : undefined;
 }
 
 /**

@@ -58,20 +58,26 @@ export function keyName(key: Type): string | undefined {
 
 /**
  * The literal keys in visitation order and the symbolic domain left for a single generic pass.
- * A meet may contribute opaque keys from several owners, each with its own exclusions.
+ * A meet may contribute opaque keys from several owners, each leaving out only its own names, so
+ * the domain left leaves out every literal's: no instance visits a named field twice.
  */
-export function partitionKeys(keys: Type) {
+export function partitionKeys(checker: CheckerContext, keys: Type) {
   const named: { readonly name: string; readonly key: Type }[] = [];
-  const remaining: Type[] = [];
+  const opaque: Type[] = [];
   for (const key of membersOf(keys)) {
     const name = keyName(key);
-    if (name !== undefined) {
+    if (name === undefined) {
+      opaque.push(key);
+    } else {
       named.push({ name, key });
-    } else if (!isPrimitive(key, 'Never')) {
-      remaining.push(key);
     }
   }
-  return { named, remaining };
+  const others = withoutKeys(
+    checker,
+    unionOf(opaque, checker.typeRules),
+    named.map(({ name }) => name),
+  );
+  return { named, remaining: membersOf(others).filter((key) => !isPrimitive(key, 'Never')) };
 }
 
 /** Keep the supplied order of named keys before the row's remaining domain. */
