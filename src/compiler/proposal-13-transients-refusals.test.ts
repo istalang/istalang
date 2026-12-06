@@ -160,9 +160,7 @@ describe('transient variables: what checking refuses', () => {
     },
   );
 
-  // B86: a recursive group names its inputs whole, so a write behind a shared cell's value is
-  // missed, as it is through an explicit `Shared` parameter.
-  it.fails('refuses a cycle a recursion closes behind the value a transient holds (§16)', () => {
+  it('refuses a cycle a recursion closes behind the value a transient holds (§16)', () => {
     const linked = lines(
       'shared struct Lease:',
       '  n: Int',

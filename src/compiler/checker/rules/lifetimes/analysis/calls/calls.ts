@@ -25,7 +25,12 @@ import { type Input, sameInput } from '../../input.ts';
 import { instantiated } from '../../summaries/composition.ts';
 import { escapingCycles, typesBreak } from '../../summaries/escaping.ts';
 import { emptySummary, type Summary } from '../../summaries/summary.ts';
-import { type Conversion, mappedCycle, type Requirement } from '../../summaries/summary-items.ts';
+import {
+  type Conversion,
+  mappedCycle,
+  pairKind,
+  type Requirement,
+} from '../../summaries/summary-items.ts';
 import { type Holder, placeHolds } from '../body.ts';
 import { cycleOf } from '../cycles/cycles.ts';
 import {
@@ -157,10 +162,11 @@ function checkRequirement(
       ? undefined
       : substitutedAt(at, made, requirement.valueType);
   const { facts } = at.analysis.context;
+  const breaks = pairKind(requirement);
   if (
     at.analysis.relevance(holderType) === 'no' ||
     (valueType !== undefined &&
-      !typesBreak(facts, { holder: holderType, value: valueType }, requirement.kind))
+      !typesBreak(facts, { holder: holderType, value: valueType }, breaks))
   ) {
     return;
   }
@@ -173,9 +179,7 @@ function checkRequirement(
   // What the call gives is written only where its own type, too, may reach the holder.
   const values = bound(requirement.value).nodes.filter((node) => {
     const type = at.analysis.nodes.typeOf(node);
-    return (
-      type === undefined || typesBreak(facts, { holder: holderType, value: type }, requirement.kind)
-    );
+    return type === undefined || typesBreak(facts, { holder: holderType, value: type }, breaks);
   });
   for (const value of values) {
     for (const target of targets) {
@@ -222,7 +226,7 @@ function checkAt(
   }
   const holder: Holder =
     target.kind === 'heap' ? target.holder : { node: target.node, exact: true, type: holderType };
-  const exact = holder.exact && kind === 'reach';
+  const exact = holder.exact && pairKind({ kind, lands }) === 'reach';
   const closes = exact
     ? state.reach.closes(holder.node, value)
     : state.reach.shares(holder.node, value);
