@@ -12,7 +12,6 @@ import { itemName, itemValue, type StructLiteral } from '../expressions/structs/
 import { unparenthesizedPattern } from '../patterns/readings.ts';
 import type { Identifier } from '../tree/node.ts';
 import type { AnchoredSpan } from '../tree/positions.ts';
-import type { NamedType } from '../types/index.ts';
 import type { VariableDeclaration } from './index.ts';
 
 /**
@@ -27,7 +26,6 @@ export type Destructuring<Target> =
   | {
       readonly kind: 'struct';
       readonly literal: StructLiteral;
-      readonly type: NamedType | undefined;
       readonly items: readonly FieldTarget<Target>[];
       readonly span: AnchoredSpan;
     };
@@ -53,7 +51,6 @@ export function destructuringOf(target: Expression): Destructuring<Expression> |
       return {
         kind: 'struct',
         literal: bare,
-        type: bare.type,
         items: bare.items.flatMap((item) =>
           item.kind === 'FieldInitializer' || item.kind === 'PositionalInitializer'
             ? [{ name: itemName(item), span: item.span, target: unparenthesized(itemValue(item)) }]
