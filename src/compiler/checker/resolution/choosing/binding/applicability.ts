@@ -26,7 +26,7 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import type { Binding } from '../../../surface/calls/call-bindings.ts';
 import type { Fitting } from '../../../types/fitting/fit/index.ts';
 import { Inference } from '../../../types/inference/infer.ts';
-import { callSite, isPlaceholder } from '../../../types/inference/variables.ts';
+import { isPlaceholder } from '../../../types/inference/variables.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import { fillsPack } from '../../../types/type/functions/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -112,7 +112,7 @@ export function takenBy(
   }
   const { binding, slots, packed } = bound;
   const inference = new Inference(takes.typeParameters, fitting, writtenFor(takes, written), {
-    site: callSite(at.site),
+    site: at.site === undefined ? undefined : { kind: 'at', node: at.site },
     copying: at.scope,
     notesConflictingUses: at.notesConflictingUses,
   });

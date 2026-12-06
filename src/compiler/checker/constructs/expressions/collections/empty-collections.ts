@@ -16,7 +16,6 @@ import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { Admits } from '../../../types/fitting/expected.ts';
 import { collectionTarget } from '../../../types/fitting/expected.ts';
 import { Inference } from '../../../types/inference/infer.ts';
-import { callSite } from '../../../types/inference/variables.ts';
 import { parameterType, type Type } from '../../../types/type/index.ts';
 import { wellKnownOf } from '../../../types/type/well-known.ts';
 
@@ -50,7 +49,7 @@ export function openCollection(
   }
   const parameters = typeParametersOf(generic.entity.declaration.typeParameters);
   const inference = new Inference(parameters, context.checker.fitting, undefined, {
-    site: callSite(node),
+    site: { kind: 'at', node },
   });
   const open = parameters.map((parameter) => inference.open(parameterType(parameter)));
   const variables = open.flatMap((type) => (type.kind === 'variable' ? [type.variable] : []));

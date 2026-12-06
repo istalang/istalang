@@ -40,7 +40,6 @@ import type { AssignedPart } from '../../surface/body/checked-fit.ts';
 import type { TargetBinding, TargetOwner } from '../../surface/patterns/checked-pattern.ts';
 import { openTypeBoundOf } from '../../types/conditions/reading/open-bounds.ts';
 import { Inference } from '../../types/inference/infer.ts';
-import { callSite } from '../../types/inference/variables.ts';
 import { widened } from '../../types/parts/widening.ts';
 import { type Type, variableOf, variableType } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
@@ -307,7 +306,7 @@ function decidedByUses(
   }
   const placeholder = variableOf({ of: 'expression', node: node.initializer });
   const inference = new Inference([placeholder], context.checker.fitting, undefined, {
-    site: callSite(node.initializer),
+    site: { kind: 'at', node: node.initializer },
   });
   const type = inference.open(variableType(placeholder));
   inference.matchArgument(type, { type: held });
