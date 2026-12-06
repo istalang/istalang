@@ -9,7 +9,8 @@
  * - **Holding.** A call's result is held by its invocation until answered: the root's answer lets
  *   go of it as the instance finishes; any other's is let go of here, once told, its answer having
  *   taken what it needs (a context's copies the value out, §17.1). Not in the answer itself, since an
- *   invocation outlives the run it started in when a segment runs again.
+ *   invocation outlives the run it started in when a segment runs again. A call still running as
+ *   the instance ends is let go of then, so only what else holds it keeps it going.
  */
 
 import type { Value } from '../../../definition/values/values.ts';
@@ -81,6 +82,16 @@ export class Invocations {
     if (!invocation.root) {
       this.#lifetimes.letGo(holder);
     }
+  }
+
+  /**
+   * Lets go of the call of every invocation still running, as the instance ends: the end answers
+   * each (`endWatchers`), and a call nothing else holds stops as it is let go of.
+   */
+  letGoOfRunning(): void {
+    const running = [...this.#running.keys()];
+    this.#running.clear();
+    this.#lifetimes.letGo(...(running as unknown as Value[]));
   }
 
   persisted(): RunningInvocation[] {

@@ -40,7 +40,7 @@ import type { PersistedObject, PersistedRegister, Snapshot } from './format.ts';
 /**
  * Reads `snapshot` back into `run`, a fresh run of the instance it names. Its root invocation ends
  * the instance again as it returns; any other is answered as `answers` says, by its future's id, or
- * not at all, its caller gone with the runtime that ran it.
+ * goes on answering no one, its caller gone with the runtime that ran it.
  */
 export function restore(
   run: Run,
@@ -105,8 +105,10 @@ export function restore(
       // its work goes on to its end even with no caller left to answer (§17.3).
       const future = object(id) as Future;
       lifetimes.adoptRestored(future as unknown as Value);
-      const invocation = root ? rootInvocation(run, snapshot.encoder) : answers.get(id);
-      return invocation === undefined ? [] : [{ future, invocation }];
+      const invocation = root
+        ? rootInvocation(run, snapshot.encoder)
+        : (answers.get(id) ?? unheardInvocation());
+      return [{ future, invocation }];
     }),
   });
 }
@@ -380,3 +382,8 @@ function finished(
 
 /** The `hears` of an invocation whose caller never hears the instance's panic. */
 export const hearsNothing = (): boolean => false;
+
+/** A call into the instance whose caller went with the runtime that ran it: answered to no one. */
+function unheardInvocation(): Invocation {
+  return { answer: () => undefined, root: false, hears: hearsNothing };
+}
