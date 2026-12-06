@@ -85,13 +85,13 @@ export class Invocations {
   }
 
   /**
-   * Lets go of the call of every invocation still running, as the instance ends: the end answers
-   * each (`endWatchers`), and a call nothing else holds stops as it is let go of.
+   * Hands over the call of every invocation still running, as the instance ends, for the run to
+   * let go of: the end answers each (`endWatchers`).
    */
-  letGoOfRunning(): void {
+  takeRunning(): readonly Value[] {
     const running = [...this.#running.keys()];
     this.#running.clear();
-    this.#lifetimes.letGo(...(running as unknown as Value[]));
+    return running as unknown as Value[];
   }
 
   persisted(): RunningInvocation[] {

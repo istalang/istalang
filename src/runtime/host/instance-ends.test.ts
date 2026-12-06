@@ -234,6 +234,68 @@ describe("an instance's context constants", () => {
     await startToEnd(test, text, { instance: 'p' });
     expect(logged.get('p/1')).toEqual(['disposed later', 'worker cleanup', 'worker exit']);
   });
+
+  it('outlive a call into their instance still running as it is terminated, its caller gone', async () => {
+    const text = compiledEncoded(
+      lines(
+        "import * as time from '/std/time'",
+        ...leases,
+        'ista const later = new Lease{name: "later"}',
+        'ista fn _touch():',
+        '  const lease = later',
+        'ista async fn _main() -> Int:',
+        '  const cleanup = onExit(fn(): log.info("main exit"))',
+        '  _touch()',
+        '  await time.delay(1s)',
+        '  panic("boom")',
+        'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
+      ),
+    );
+    const test = testRuntime();
+    expect(await startToEnd(test, text)).toMatchObject({ kind: 'panicked' });
+    expect(messages(await test.runtime.terminate('test'))).toEqual(['main exit', 'disposed later']);
+  });
+
+  it('stop the calls they hold that hold each other, leaving no call waiting', async () => {
+    const text = compiledEncoded(
+      lines(
+        "import * as time from '/std/time'",
+        ...leases,
+        'ista async fn fa() -> Int:',
+        '  const c = onExit(fn(): log.info("a exit"))',
+        '  await time.delay(1ms)',
+        '  const other = b',
+        '  await time.delay(1h)',
+        '  0',
+        'ista async fn fb() -> Int:',
+        '  const c = onExit(fn(): log.info("b exit"))',
+        '  const other = a',
+        '  await time.delay(1h)',
+        '  0',
+        'ista const a = fa()',
+        'ista const b = fb()',
+        'ista async fn _reads() -> Int:',
+        '  const x = a',
+        '  const y = b',
+        '  await time.delay(10ms)',
+        '  0',
+        'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
+        'ista async fn _main() -> Int:',
+        '  _ = spawn _reads()',
+        '  0',
+      ),
+    );
+    const test = testRuntime();
+    await startToEnd(test, text, { instance: 'p' });
+    test.clock.set(test.clock.now() + 1n);
+    expect(messages(await test.runtime.wake('p/1'))).toEqual([]);
+    test.clock.set(test.clock.now() + 10n);
+    expect(messages(await test.runtime.wake('p/1'))).toEqual(['b exit', 'a exit']);
+    expect(test.runtime.inspect('p/1')).toMatchObject({
+      state: { kind: 'finished' },
+      waitingAt: [],
+    });
+  });
 });
 
 /** `body`, spawned as `o/1` by the context `o`, which a live `main` calls and returns from. */
