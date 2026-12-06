@@ -11,6 +11,7 @@ import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { isExact } from '../../types/fitting/fit/index.ts';
 import { numericEvidence } from '../../types/fitting/producer.ts';
 import { Inference } from '../../types/inference/infer.ts';
+import { callSite } from '../../types/inference/variables.ts';
 import {
   type FieldExpectations,
   type Type,
@@ -48,7 +49,7 @@ function openPlaceholder(
 ) {
   const placeholder = variableOf(origin);
   const inference = new Inference([placeholder], context.checker.fitting, undefined, {
-    site: origin.node,
+    site: callSite(origin.node),
   });
   context.scopes.commit(inference);
   const declared = variableType(placeholder);

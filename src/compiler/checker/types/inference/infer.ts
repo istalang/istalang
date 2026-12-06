@@ -61,7 +61,7 @@ import {
   waitsOn,
 } from './system-reading.ts';
 import { type BoundUse, hasBounds } from './variable-bounds.ts';
-import { CallVariables, variableSiteOf } from './variables.ts';
+import { CallVariables, unsited } from './variables.ts';
 
 /** One equality contributing evidence to the current candidate's argument checks. */
 export type ExactMatch = (declared: Type, given: Type) => boolean;
@@ -90,7 +90,7 @@ export class Inference {
     written?: Substitution,
     at: InferenceSite = {},
   ) {
-    this.#variables = new CallVariables(parameters, fitting, variableSiteOf(at));
+    this.#variables = new CallVariables(parameters, fitting, at.site ?? unsited);
     this.#fitting = fitting;
     const copying = at.copying === undefined ? undefined : at.copying.#system;
     this.#system = new ConstraintSystem(fitting, { ...at, copying });
