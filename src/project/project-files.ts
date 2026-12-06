@@ -73,7 +73,10 @@ export class DiskReadings<Value> {
   read(key: string, compute: () => DiskReading<Value>): Value {
     const kept = this.#kept.get(key);
     this.#kept.delete(key);
-    if (kept !== undefined && [...kept.stamps].every(([path, stamp]) => stampOf(path) === stamp)) {
+    if (
+      kept !== undefined &&
+      [...kept.stamps].every(([path, stamp]) => stampOf(statOnDisk(path)) === stamp)
+    ) {
       this.#kept.set(key, kept);
       return kept.value;
     }
@@ -84,7 +87,8 @@ export class DiskReadings<Value> {
       ([, stat]) => stat !== undefined && stat.mtimeMs < startedAt - settledMilliseconds,
     );
     if (settled) {
-      this.#kept.set(key, { value, stamps: new Map(paths.map((path) => [path, stampOf(path)])) });
+      const stamps = new Map(stats.map(([path, stat]) => [path, stampOf(stat)]));
+      this.#kept.set(key, { value, stamps });
       const [oldest] = this.#kept.keys();
       if (this.#kept.size > this.#limit && oldest !== undefined) {
         this.#kept.delete(oldest);
@@ -95,11 +99,10 @@ export class DiskReadings<Value> {
 }
 
 /**
- * What tells a path's change: its inode, size, mtime and ctime, so a write setting its mtime back
- * still shows; none for nothing there.
+ * What tells a path's change in its stat: its inode, size, mtime and ctime, so a write setting its
+ * mtime back still shows; none for nothing there.
  */
-function stampOf(path: string): string {
-  const stat = statOnDisk(path);
+function stampOf(stat: Stats | undefined): string {
   return stat === undefined ? 'none' : `${stat.ino} ${stat.size} ${stat.mtimeMs} ${stat.ctimeMs}`;
 }
 
