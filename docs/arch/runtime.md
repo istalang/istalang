@@ -128,9 +128,10 @@ it as a native, with exactly the summary its extern predecessor had (spec §5.5)
   after, its `onExit` cleanups (a pending `try`'s handler among them) running then; an ended call is
   never readied again.
 - An instance finishes in the segment its root returns in (`Run.finish`): readied calls dropped,
-  what holds the outcome and the calls into it still running let go of, and the suspended calls
-  nothing holds stopped; then its context constants, last made first, each disposed before the
-  next, a call one holds stopping as it goes, a read of one let go of panicking
+  what holds the outcome and the calls into it still running let go of together, each call nothing
+  else holds stopping; then its context constants, last made first, each disposed before the next,
+  a call one holds stopping as it goes; last, the calls still suspended, held by each other, so a
+  finished run keeps no call; a read of a constant let go of panicking
   (`run/instances/context-constants.ts`); a disposal panicking there ends the instance panicked. A terminated
   one finishes the same way, from where it stood before its failed segment.
 - A weak reference refers to nothing from the moment its referent's last holder lets go, before its

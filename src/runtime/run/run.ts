@@ -364,20 +364,18 @@ export class Run {
   }
 
   /**
-   * Finishes the run once its outcome is encoded (§16): what is readied never runs, what it was to
-   * be called with let go of, `held`, the outcome's holder, and the calls into the instance still
-   * running let go of, and every call still suspended that nothing holds stops; all together,
-   * newest first. Its context constants go last (context-constants.ts), each disposing what it held,
-   * the calls it holds stopping, before the next goes.
+   * Finishes the run once its outcome is encoded (§16): what is readied never runs, and what it was
+   * to be called with, `held`, the outcome's holder, and the calls into the instance still running
+   * are let go of, all together, newest first, each call nothing else holds stopping as it goes.
+   * Its context constants go next (context-constants.ts), each disposing what it held, the calls it
+   * holds stopping, before the next goes; last, the calls still suspended, held by each other.
    */
   finish(held: readonly Value[]): void {
     const readied = this.queue.dropped();
-    this.lifetimes.apart(() => {
-      this.lifetimes.letGo(...held, ...readied);
-      this.invocations.letGoOfRunning();
-      this.executions.stopUnheld();
-    });
+    const running = this.invocations.takeRunning();
+    this.lifetimes.apart(() => this.lifetimes.letGo(...held, ...readied, ...running));
     this.instance.contextConstants.release((value) => this.lifetimes.letGo(value));
+    this.lifetimes.apart(() => this.executions.stopAll());
   }
 
   /** Runs an invocation readied by `invoke`, its instance's panic ending it. */
