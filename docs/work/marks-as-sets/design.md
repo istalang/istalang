@@ -31,15 +31,16 @@ File-level evidence: `research-raw/scout-marks.md` (S1) and `research-raw/scout-
   (`types/type`) sit beneath `types/marks` and must read a kind, so the *representation* (building
   the atoms, simple-ness, which kind a type is, the run-mode converter, `Fn`'s defaults) has one
   file in `types/type/functions/` (today's `mark-orders.ts` minus its orders, renamed for what it
-  holds). The *semantics* (a function's kind, the one-kind predicate §3, the mark-parameter
+  holds: `code-kinds.ts`). The *semantics* (a function's kind, the one-kind predicate §3, the mark-parameter
   predicates §4) stay in the marks module (`checker/types/marks/`). Nothing else reads a mark's
   representation. Beneath the checker-backed layers the atoms are recognized as the printer
   recognizes `Future` (`text/function-spellings.ts` `ownFutureValue`): a prelude declaration's
   reserved name (§13.1); above them, by `checker.wellKnownType`.
 - **Run modes**: foundation's `marks` list becomes `codeModes` (type `CodeMode`); `definition`'s
   `codeMode` enum and `call-rule.ts` derive from it.
-- **`Fn`'s defaults** (`Never`, `Captures`) live in its prelude declaration; the printer,
-  written-type resolution and lambdas read them through one helper.
+- **`Fn`'s defaults** (`Never`, `Captures`) are written in its prelude declaration and restated once
+  as `fnDefaults` (`types/type/functions/function-qualifiers.ts`), since the printer has no program;
+  a test pins the constant to the declaration.
 
 ## 2. The order goes
 
