@@ -1,6 +1,7 @@
 /** Derived codec eligibility follows the parts its codec actually reads or writes (§17.4). */
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { CodecSearch, DerivedForm, JsonField } from '../../surface/declared/json-form.ts';
+import { mentionsError } from '../../types/parts/type-parts.ts';
 import type { Shortfall } from '../../types/type/conditions/shortfalls.ts';
 import { isHandleDeclaration } from '../../types/type/handle-declarations.ts';
 import type { TraitBound, Type } from '../../types/type/index.ts';
@@ -11,13 +12,16 @@ interface Part {
   readonly type: Type;
 }
 
-/** What `form` lacks: its first part that doesn't meet `traitBound` within `search`. */
+/**
+ * What `form` lacks: its first part that doesn't meet `traitBound` within `search`. A part of the
+ * error type, one the expansion rule cut, is a mistake reported already, so it lacks nothing.
+ */
 export function partMissing(
   form: DerivedForm,
   traitBound: TraitBound,
   search: CodecSearch,
 ): Shortfall | undefined {
-  for (const { name, type } of partsOf(form)) {
+  for (const { name, type } of partsOf(form).filter((part) => !mentionsError(part.type))) {
     const met = search.trait(type, traitBound);
     if (met === 'endless') {
       return { kind: 'endless', type, bound: traitBound };
