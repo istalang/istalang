@@ -1,9 +1,8 @@
 /**
  * What trait bounds imply of one another (§8.2): a type meeting some meets another when it is one
  * of them, or Sendable implied by one requiring it of every type meeting it (`Encodable`,
- * `Decodable`), or Inert implied by Sendable, every sendable type being inert, or `DataKind<K>`
- * implied by Sendable where `K` holds `"simple"`, no sendable value holding a kind (proposal 8,
- * Rule 3); one `DataKind` implies another by `K`'s covariance alone (proposal 22, Rule 6), as any
+ * `Decodable`), or Inert implied by Sendable, every sendable type being inert, or every
+ * `DataKind<K>` implied by Sendable, no sendable value holding a kind (proposal 23, Rule 8); one `DataKind` implies another by `K`'s covariance alone (proposal 22, Rule 6), as any
  * trait's instantiations relate (`traitsImply`). Traits declare no supertraits, so this is all one
  * implies of another. Apart from sendability (derived/sendability.ts), which reads what a type
  * meets, so what reads what a type meets may ask it too.
@@ -14,6 +13,7 @@ import {
   wellKnown,
 } from '../../../../foundation/language/well-known/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import { meetOfAll } from '../algebra/index.ts';
 import { relatedAt } from '../algebra/questions.ts';
 import { sameNormalForm, sameTraitBound } from '../identity/identity.ts';
 import { type Answer, everyAnswer, someAnswer, yesAnswer } from '../type/answers.ts';
@@ -21,7 +21,6 @@ import { argumentVariance } from '../type/form-variance.ts';
 import { simpleKind } from '../type/functions/code-kinds.ts';
 import { inertSend, plainSend, sendableSend } from '../type/functions/function-qualifiers.ts';
 import type { AnyType, TraitBound, Type } from '../type/index.ts';
-import { membersOf } from '../type/index.ts';
 import { sendabilityOrder } from '../type/mark-orders.ts';
 import { isWellKnownTrait } from '../type/well-known.ts';
 
@@ -41,11 +40,7 @@ function traitBoundsImply(
   if (marked !== undefined) {
     return sendabilityOrder.below(impliedSendability(checker, given), marked, sameNormalForm);
   }
-  const wanted = marksOf(checker, needed);
-  return (
-    (wanted?.some((mark) => sameNormalForm(mark, simpleKind)) ?? false) &&
-    meetsOneOf(checker, given, sendableTraits)
-  );
+  return marksOf(checker, needed) !== undefined && meetsOneOf(checker, given, sendableTraits);
 }
 
 /**
@@ -118,38 +113,30 @@ function meetsOneOf(
 }
 
 /**
- * The marks a type meeting `given` may be of: those every bound on its kind allows, Sendable
- * allowing `"simple"` alone and each `DataKind` its own; undefined where none bounds its kind.
+ * The kinds a type meeting `given` may hold, simple data always allowed (proposal 23, Rule 8):
+ * those every bound on its kind allows, Sendable allowing none and each `DataKind` its own;
+ * undefined where none bounds its kind.
  */
 export function marksAllowedBy(
   checker: CheckerContext,
   given: readonly TraitBound[],
-): readonly Type[] | undefined {
-  const sendable = meetsOneOf(checker, given, sendableTraits) ? [[simpleKind]] : [];
-  return marksInEvery([
+): Type | undefined {
+  const sendable = meetsOneOf(checker, given, sendableTraits) ? [simpleKind] : [];
+  const bounds = [
     ...sendable,
     ...given.flatMap((each) => {
       const marks = marksOf(checker, each);
       return marks === undefined ? [] : [marks];
     }),
-  ]);
+  ];
+  return bounds.length === 0 ? undefined : meetOfAll(bounds, checker.typeRules);
 }
 
-/** The marks every one of `bounds` allows, each bound a list of marks; undefined for no bound. */
-function marksInEvery(bounds: readonly (readonly Type[])[]): readonly Type[] | undefined {
-  const [first, ...rest] = bounds;
-  const inEvery = (mark: Type) =>
-    rest.every((marks) => marks.some((each) => sameNormalForm(each, mark)));
-  return first?.filter(inEvery);
-}
-
-/**
- * The marks of `traitBound`'s argument where it is `DataKind<K>`, `K`'s members; else undefined.
- */
-function marksOf(checker: CheckerContext, traitBound: TraitBound): readonly Type[] | undefined {
+/** `K` where `traitBound` is `DataKind<K>`; else undefined. */
+function marksOf(checker: CheckerContext, traitBound: TraitBound): Type | undefined {
   const [marks] = traitBound.arguments;
   return marks !== undefined && isWellKnownTrait(checker, traitBound.trait, wellKnown.dataKind)
-    ? membersOf(marks)
+    ? marks
     : undefined;
 }
 

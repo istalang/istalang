@@ -170,7 +170,7 @@ const rows: readonly (readonly [string, readonly number[], string])[] = [
   [
     'select_upcast_future_parens',
     [],
-    'ista async fn f(s: Slot<Int>) -> Int:\n  await select:\n    case (s.read() as Future<Int, "ista">) as n: n\n',
+    'ista async fn f(s: Slot<Int>) -> Int:\n  await select:\n    case (s.read() as Future<Int, Ista>) as n: n\n',
   ],
   [
     'select_upcast_in_body',

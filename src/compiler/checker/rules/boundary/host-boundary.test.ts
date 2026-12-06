@@ -22,7 +22,7 @@ describe("a host's extern", () => {
   });
 
   it('is refused, and only so, unmarked but holding an ista future', () => {
-    expect(reported('extern fn fetch(u: String) -> Future<Int, "ista">')).toEqual({
+    expect(reported('extern fn fetch(u: String) -> Future<Int, Ista>')).toEqual({
       codes: [checkerDiagnostics.hostExternMark.code],
       spanTexts: ['fetch'],
     });

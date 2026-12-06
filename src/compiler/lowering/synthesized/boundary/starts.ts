@@ -158,7 +158,7 @@ export function startEntry(lowering: Lowering, startable: Startable): CodeFuncti
   const { target, parameters, key, outcome } = startable;
   const json = jsonOf(checker);
   const header = tables.declarationHeader(target);
-  const future = checker.wellKnownType(wellKnown.future, [outcome, kindType('live')]);
+  const future = checker.wellKnownType(wellKnown.future, [outcome, kindType(checker, 'live')]);
   // A start takes no type parameters: the empty substitution is its one instance's.
   const given = tables.declared.concreteIn(
     noSubstitution,

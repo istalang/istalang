@@ -389,11 +389,9 @@ describe('two forms of one set (Rule 4, note 3)', () => {
 
 describe('Future<Never> (Rule 14.6) and invariance (B123)', () => {
   it('lets a future of Never stand for any future of its kind, and no other future widen', () => {
-    expect(codesOf('live fn f(x: Future<Never, "live">) -> Future<Int, "live">: x')).toEqual([]);
-    expect(spelledTypeOf('Future<Never, "live"> | Future<Int, "live">')).toBe(
-      'Future<Int, "live">',
-    );
-    expect(codesOf('live fn f(x: Future<Int, "live">) -> Future<Int?, "live">: x')).toEqual([
+    expect(codesOf('live fn f(x: Future<Never, Live>) -> Future<Int, Live>: x')).toEqual([]);
+    expect(spelledTypeOf('Future<Never, Live> | Future<Int, Live>')).toBe('Future<Int, Live>');
+    expect(codesOf('live fn f(x: Future<Int, Live>) -> Future<Int?, Live>: x')).toEqual([
       checkerDiagnostics.typeMismatch.code,
     ]);
   });

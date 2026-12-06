@@ -37,7 +37,7 @@ ista fn retainedWork(log: Events, never: Slot<Unit>) -> ista fn():
   ista fn retain(): const retained = future
   retain
 
-ista fn runningHolder(log: Events, never: Slot<Unit>) -> Holder<"ista">:
+ista fn runningHolder(log: Events, never: Slot<Unit>) -> Holder<Ista>:
   const hold = holder()
   const job = ista async fn(): await watched(log, never)
   hold start(job)

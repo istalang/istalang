@@ -28,11 +28,11 @@ const parts = fc
   .record({
     parameters: fc.array(fc.record({ type: written, reference: fc.boolean() }), { maxLength: 3 }),
     result: written,
-    mark: fc.constantFrom('simple', 'live', 'ista'),
+    mark: fc.constantFrom('Never', 'Live', 'Ista'),
     send: fc.constantFrom('sendable', 'plain'),
     isAsync: fc.boolean(),
   })
-  .map((each) => ({ ...each, isAsync: each.isAsync && each.mark !== 'simple' }));
+  .map((each) => ({ ...each, isAsync: each.isAsync && each.mark !== 'Never' }));
 
 type Parts = typeof parts extends fc.Arbitrary<infer T> ? T : never;
 
@@ -44,7 +44,7 @@ function slots({ parameters }: Parts): readonly string[] {
 function sugar(each: Parts): string {
   const words = [
     each.send === 'sendable' ? 'sendable' : '',
-    each.mark === 'simple' ? '' : each.mark,
+    each.mark === 'Never' ? '' : each.mark.toLowerCase(),
     each.isAsync ? 'async' : '',
   ].filter((word) => word !== '');
   return `${[...words, 'fn'].join(' ')}(${slots(each).join(', ')}) -> ${each.result}`;
@@ -54,8 +54,8 @@ function sugar(each: Parts): string {
 function fnSpelling(each: Parts): string {
   const items = slots(each);
   const args = items.length === 1 ? `(${items[0]},)` : `(${items.join(', ')})`;
-  const result = each.isAsync ? `Future<${each.result}, "${each.mark}">` : each.result;
-  return `Fn<${args}, ${result}, "${each.mark}", "${each.send}">`;
+  const result = each.isAsync ? `Future<${each.result}, ${each.mark}>` : each.result;
+  return `Fn<${args}, ${result}, ${each.mark}, "${each.send}">`;
 }
 
 /** The types top-level aliases of `spellings` stand for, and what checking them reported. */
@@ -86,7 +86,7 @@ describe('every spelling of a function type', () => {
 
   it('writes a type whose slots are variables as Fn', () => {
     const program = stdProgramOf({
-      'main.ista': 'fn keep<T, M in Mark, S in Sendability>(f: Fn<(T,), T, M, S>): ()\n',
+      'main.ista': 'fn keep<T, M: Persistence, S in Sendability>(f: Fn<(T,), T, M, S>): ()\n',
     });
     const checker = checkProgram(program);
     const [keep] = program.modules.get(idOf('main.ista'))?.tree.root.items ?? [];
@@ -129,7 +129,7 @@ describe('a head naming its mark', () => {
   it('is generic over its mark, which may be its parameter or an associated type', () => {
     expect(
       reported(`
-M fn each<T, M in Mark>(xs: Array<T>, f: Fn<(T,), Unit, M>):
+M fn each<T, M: Persistence>(xs: Array<T>, f: Fn<(T,), Unit, M>):
   for x in xs:
     f(x)
 K async fn twice<K in Persistence, T>(f: Fn<(), Future<T, K>, K>) -> T:
@@ -155,7 +155,7 @@ ista async fn _main():
     expect(reported('X fn f<X>(): ()')).toEqual(
       reportedOnce(checkerDiagnostics.unknownMark.code, 'X'),
     );
-    expect(reported('M async fn f<M in Mark>() -> Int: 1')).toEqual(
+    expect(reported('M async fn f<M: Persistence>() -> Int: 1')).toEqual(
       reportedOnce(checkerDiagnostics.asyncMarkNotKind.code, 'M'),
     );
     expect(
@@ -180,14 +180,16 @@ fn main():
       reportedOnce(checkerDiagnostics.unknownMark.code, 'Self.Mode'),
     );
     expect(
-      reported('trait Waits:\n  type Mode in Mark\n  Self.Mode async fn wait(self: Self) -> Int'),
+      reported(
+        'trait Waits:\n  type Mode: Persistence\n  Self.Mode async fn wait(self: Self) -> Int',
+      ),
     ).toEqual(reportedOnce(checkerDiagnostics.asyncMarkNotKind.code, 'Self.Mode'));
   });
 });
 
 describe('a higher-order function written over M and S', () => {
   const logged = `
-fn logged<...A, R, M in Mark, S in Sendability>(f: Fn<A, R, M, S>) -> Fn<A, R, M, S>:
+fn logged<...A, R, M: Persistence, S in Sendability>(f: Fn<A, R, M, S>) -> Fn<A, R, M, S>:
   fn(...args: A) -> R: f(...args)
 fn area(width: Int, height: Int) -> Int: width * height
 `;
@@ -219,17 +221,17 @@ fn main():
   it('joins marks through their order, a simple argument fixing none', () => {
     expect(
       reported(`
-fn choose<M in Mark, S in Sendability>(
+fn choose<M: Persistence, S in Sendability>(
   first: Bool,
   a: Fn<(Int,), Int, M, S>,
   b: Fn<(Int,), Int, M, S>,
 ) -> Fn<(Int,), Int, M, S>:
   if first: a else: b
-M fn runBoth<...A, R, M in Mark>(a: Fn<A, R, M>, b: Fn<A, R, M>) -> Int: 0
+M fn runBoth<...A, R, M: Persistence>(a: Fn<A, R, M>, b: Fn<A, R, M>) -> Int: 0
 fn inc(x: Int) -> Int: x + 1
 live fn liveInc(x: Int) -> Int: x + 1
-live fn main(plainSimple: Fn<(Int,), Int, "simple", "plain">):
-  const c2: Fn<(Int,), Int, "live", "sendable"> = choose(false, inc, liveInc)
+live fn main(plainSimple: Fn<(Int,), Int, Never, "plain">):
+  const c2: Fn<(Int,), Int, Live, "sendable"> = choose(false, inc, liveInc)
   _ = (c2, runBoth(plainSimple, liveInc), runBoth(liveInc, plainSimple))
 `),
     ).toEqual(reportedNothing);
@@ -238,9 +240,9 @@ live fn main(plainSimple: Fn<(Int,), Int, "simple", "plain">):
   it('gives a lambda or local function the mark parameter expected or declared for it', () => {
     expect(
       reported(`
-ista fn makeWrapper<M in Mark>(f: Fn<(), Int, M>) -> Fn<(), Int, M>:
+ista fn makeWrapper<M: Persistence>(f: Fn<(), Int, M>) -> Fn<(), Int, M>:
   fn() -> Int: f()
-fn wrapSecond<M1 in Mark, M2 in Mark>(
+fn wrapSecond<M1: Persistence, M2: Persistence>(
   f: Fn<(), Int, M1>,
   g: Fn<(), Int, M2>,
 ) -> Fn<(), Int, M2>:
@@ -261,8 +263,8 @@ fn main():
     ).toEqual(reportedOnce(checkerDiagnostics.typeMismatch.code, 'cell'));
     expect(
       reported(`
-fn main(f: Fn<(&Fn<(), Int, "simple">,), Unit>):
-  const g: Fn<(&Fn<(), Int, "live">,), Unit> = f
+fn main(f: Fn<(&Fn<(), Int, Never>,), Unit>):
+  const g: Fn<(&Fn<(), Int, Live>,), Unit> = f
   _ = g
 `),
     ).toEqual(reportedOnce(checkerDiagnostics.typeMismatch.code, 'f'));

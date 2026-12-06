@@ -23,7 +23,7 @@ extern fn chargeCard(id: String, amount: Int) -> Result<String>  # implemented b
 ```
 
 - A function's value is the value of its body's last expression, or the value given to `return`. Its return type may be omitted and is then inferred (§4.4).
-- An `async fn` gives a future of its kind: `ista async fn f() -> T` gives `Future<T, "ista">`. Inside it, `return` and the body's value have type `T`, and `await` on the call yields that `T`. A head writing `-> Future<…>` writes what its call gives, of the head's kind.
+- An `async fn` gives a future of its kind: `ista async fn f() -> T` gives `Future<T, Ista>`. Inside it, `return` and the body's value have type `T`, and `await` on the call yields that `T`. A head writing `-> Future<…>` writes what its call gives, of the head's kind.
 - Calling an `async fn` starts the callee right away, inside the caller's segment (§14): the callee runs until its first `await`, which doesn't commit but hands the future back to the caller, and what the callee did so far commits or rolls back with the caller's segment. A future is a must-use value (§16), which catches a forgotten `await`; it can also be passed to `select`. A stored future keeps running until it finishes or is disposed (§16).
 - When a block ends, including a function's body, it releases everything its variables hold, disposing whatever nothing else holds (§7.1, §16).
 - `extern fn` declares a host function with a typed signature and no body (§17.2).

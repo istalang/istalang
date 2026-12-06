@@ -31,7 +31,7 @@ import {
   stringType,
   unitType,
 } from '../../type/primitives.ts';
-import { fittingApart } from './fit.test-kit.ts';
+import { checkerApart, fittingApart } from './fit.test-kit.ts';
 import { type Fit, type Fitting, fitOf } from './index.ts';
 
 /**
@@ -149,7 +149,7 @@ function functionOf(
     send: sendType(send),
     mark: simpleKind,
     parameters: [{ type: parameter, reference: false }],
-    result: isAsync ? fittingApart.futureOf(result, kindType('ista')) : result,
+    result: isAsync ? fittingApart.futureOf(result, kindType(checkerApart, 'ista')) : result,
   });
 }
 

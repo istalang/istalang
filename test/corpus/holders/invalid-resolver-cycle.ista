@@ -3,7 +3,7 @@
 # cycle holding a disposable, which no count could ever dispose (§16): the write closing it is the
 # error. Holding the item through a `WeakRef` in the callback breaks the cycle.
 
-shared struct Item { id: Int, r: Resolver<Int, "ista">? }
+shared struct Item { id: Int, r: Resolver<Int, Ista>? }
 ista fn dispose(self: Item): ()
 
 ista fn pair():

@@ -32,8 +32,8 @@ describe('contexts', () => {
       "# a comment\nimport * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: 1",
     ],
     [
-      'ista async fn main() -> Int: 1\nista fn again() -> Future<Int, "ista">: main()',
-      'ista async fn main() -> Int: 1\nista fn again() -> Future<Int, "ista">: main()',
+      'ista async fn main() -> Int: 1\nista fn again() -> Future<Int, Ista>: main()',
+      'ista async fn main() -> Int: 1\nista fn again() -> Future<Int, Ista>: main()',
     ],
     [
       'ista async fn main() -> Int: await runtime()\nista async fn runtime() -> Int: 1',

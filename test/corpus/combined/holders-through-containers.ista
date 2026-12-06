@@ -17,7 +17,7 @@ ista async fn _main() -> Array<String>:
   const log = Inbox.create<String>()
   let hs: Array<BoxEntry> = []
   let w1: WeakRef<Inbox<Int>>? = none
-  let wd: Future<Unit, "ista">? = none
+  let wd: Future<Unit, Ista>? = none
   if hs.length() == 0:
     const a = Inbox.create<Int>()
     hs.push(BoxEntry{box: a, me: 1})

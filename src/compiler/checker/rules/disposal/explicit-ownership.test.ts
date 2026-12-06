@@ -4,11 +4,11 @@ import { reported } from '../../check.test-kit.ts';
 import { checkerDiagnostics as reports } from '../../diagnostics/index.ts';
 
 it.each([
-  'ista fn f(x: Future<Int, "ista">): _ = x',
-  'ista fn f(x: Result<Future<Int, "ista">, String>): _ = x',
+  'ista fn f(x: Future<Int, Ista>): _ = x',
+  'ista fn f(x: Result<Future<Int, Ista>, String>): _ = x',
   'fn f<T: Disposable>(x: T): _ = x',
-  'ista fn f(x: Future<Int, "ista">): { const n, _ = (1, x); n }',
-  'ista fn f(x: Future<Int, "ista">): { let n = 0; n, _ = (1, x); n }',
+  'ista fn f(x: Future<Int, Ista>): { const n, _ = (1, x); n }',
+  'ista fn f(x: Future<Int, Ista>): { let n = 0; n, _ = (1, x); n }',
 ])('refuses a disposable at its discard in %s', (source) => {
   expect(reported(source)).toEqual({ codes: [reports.unusedValue.code], spanTexts: ['_'] });
 });
@@ -18,9 +18,9 @@ it.each([
   'fn f(x: Instance<Result<Int, String>>): _ = x',
   'fn f<T>(x: T): { _ = x; drop x }',
   'fn f<T: Disposable>(x: T): drop x',
-  'fn f(x: Holder<"simple">): drop x',
+  'fn f(x: Holder<Never>): drop x',
   'fn f(x: fn()): drop x',
-  'ista fn f(xs: Array<Future<Int, "ista">>): for _ in xs: ()',
+  'ista fn f(xs: Array<Future<Int, Ista>>): for _ in xs: ()',
 ])('accepts %s', (source) => {
   expect(reported(source).codes).toEqual([]);
 });

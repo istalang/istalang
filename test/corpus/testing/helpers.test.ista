@@ -1,7 +1,7 @@
 # error: 5952 at 25:26
 # error: 5952 at 26:27
 # error: 5953 at 27:18
-# error: 5953 at 30:39
+# error: 5953 at 30:37
 # error: 5110 at 32:39
 # error: 5952 at 33:28
 # error: 5954 at 41:39
@@ -27,7 +27,7 @@ ista async fn targets():
   const n: Int = handle<Int>()
   const greetMock = mock(greet, fn(name: String): name)
   const q: Queue = handle<Queue>()
-  const future: Future<Int, "ista"> = handle<Future<Int, "ista">>()
+  const future: Future<Int, Ista> = handle<Future<Int, Ista>>()
   const disposeMock = mock(dispose, fn(queue: Queue): ())
   const disposer: fn(Queue) -> Unit = dispose
   const variantMock = mock(Plain.One, fn(by: String): Plain.One("mocked"))

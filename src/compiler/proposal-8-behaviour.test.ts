@@ -116,7 +116,7 @@ describe('proposal 8 behaviour table: kinds', () => {
   });
 
   it("a header's written `Future<…>` must be of its kind", () => {
-    expect(codesOf('live async fn f() -> Future<Int, "ista">: 1')).toEqual([
+    expect(codesOf('live async fn f() -> Future<Int, Ista>: 1')).toEqual([
       checkerDiagnostics.kindsHeld.code,
     ]);
   });
@@ -178,8 +178,8 @@ describe('proposal 8 behaviour table: kinds', () => {
 
   it("generic code passes its values through: `id(f)` is the code naming `f`'s to judge", () => {
     const id = 'fn id<T>(x: T) -> T: x';
-    expect(codesOf(lines(id, 'live fn a(f: Future<Int, "live">): const copy = id(f)'))).toEqual([]);
-    expect(codesOf(lines(id, 'ista fn b(f: Future<Int, "live">): const copy = id(f)'))).toContain(
+    expect(codesOf(lines(id, 'live fn a(f: Future<Int, Live>): const copy = id(f)'))).toEqual([]);
+    expect(codesOf(lines(id, 'ista fn b(f: Future<Int, Live>): const copy = id(f)'))).toContain(
       checkerDiagnostics.kindsHeld.code,
     );
   });
@@ -291,7 +291,7 @@ describe('proposal 8 behaviour table: kinds', () => {
   it('an `await select` over a case of the other kind is refused', () => {
     const source = lines(
       timeImport,
-      'live async fn f(other: Future<Int, "ista">) -> Int:',
+      'live async fn f(other: Future<Int, Ista>) -> Int:',
       '  await select:',
       '    case other as x: x',
     );
@@ -310,7 +310,7 @@ describe('proposal 8 behaviour table: kinds', () => {
 
   it('a lambda an unmarked field takes is simple, so it calls and holds nothing ista', () => {
     const source = lines(
-      'shared struct Later { run: fn() -> Future<Int, "ista"> }',
+      'shared struct Later { run: fn() -> Future<Int, Ista> }',
       'ista async fn x() -> Int: 1',
       'ista fn make() -> Later: new Later{run: fn(): x()}',
     );

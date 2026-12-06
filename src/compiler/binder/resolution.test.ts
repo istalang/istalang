@@ -81,7 +81,7 @@ const cases: Readonly<Record<string, Case>> = {
   },
   'a select case binds its value': {
     source:
-      'ista async fn f(g: Future<Int, "ista">) -> Int:\n  await select:\n    case g as got: got',
+      'ista async fn f(g: Future<Int, Ista>) -> Int:\n  await select:\n    case g as got: got',
     name: 'got',
     use: 1,
     declaredAt: 0,

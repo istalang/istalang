@@ -174,7 +174,7 @@ describe('lowering a call through an instantiation standing for another (§8.2)'
         '  await runtime.commit()',
         '  self.n',
         'live async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():',
-        '  const runner: any(Runner<"ista">) = Job{n: 7}',
+        '  const runner: any(Runner<Ista>) = Job{n: 7}',
         '  6 * await runner.run()',
       ]),
     ).toBe('42');

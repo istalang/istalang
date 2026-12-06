@@ -212,11 +212,11 @@ describe('checking accepts', () => {
     ],
     [
       'a future returned to the caller',
-      `${importTime}\nista fn f() -> Future<Unit, "ista">: time.delay(1s)`,
+      `${importTime}\nista fn f() -> Future<Unit, Ista>: time.delay(1s)`,
     ],
     [
       'a future returned through parentheses, a block, an if and a return',
-      `${importTime}\nista fn f(c: Bool) -> Future<Unit, "ista">:\n  if c:\n    return (time.delay(1s))\n  { const d = 2s; if c: time.delay(d) else: time.delay(3s) }`,
+      `${importTime}\nista fn f(c: Bool) -> Future<Unit, Ista>:\n  if c:\n    return (time.delay(1s))\n  { const d = 2s; if c: time.delay(d) else: time.delay(3s) }`,
     ],
     ['a duration literal without importing time', 'fn f() -> Int:\n  const d = 5d\n  d.value'],
     [

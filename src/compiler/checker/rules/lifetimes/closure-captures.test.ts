@@ -10,8 +10,8 @@ function withHolders(body: readonly string[]): readonly string[] {
   return findingsIn(
     [
       'fn subject():',
-      '  const keep = holder<"simple">()',
-      '  const child = holder<"simple">()',
+      '  const keep = holder<Never>()',
+      '  const child = holder<Never>()',
       ...body.map((line) => `  ${line}`),
     ].join('\n'),
   );

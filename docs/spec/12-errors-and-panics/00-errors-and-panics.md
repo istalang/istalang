@@ -60,10 +60,10 @@ const r = await try { await ship(item) } catch fn(e): release(item)  # e: ShipEr
 
 - **`?` in the work** returns from its block (§6.5), so an early `Err` or `none` reaches the handler.
 - **A future's rows are async**, awaited as `await try { … } catch …`. When the try call is disposed at its await (§16), the handler is called with `Cancelled`, after the work's own `onExit` cleanups, and its result reaches nobody; a work that finished first never calls it. Cleanup that must run before the work's goes outside the block.
-- **The handler is an ordinary closure**: it may change variables declared before the `try`. It is sync, so it can't `await`, and it takes the try call's mark: a simple work's handler can't call `ista` code. Panics never reach it.
+- **The handler is an ordinary closure**: it may change variables declared before the `try`. It is sync, so it can't `await`. The try call's mark joins the work's and the handler's: a simple work takes a handler of either kind, which makes the call of that kind, and an `ista` work with a `live` handler is an error, no code being of both (§9.1). Panics never reach it.
 - **A work fitting no row is a compile error** (5002, worded by `RowOf`'s hint, §5.5): one that can't fail (`try { 5 }`), and one whose type holds both a `Result` and `none`, `Result<T, E>?`, which needs `match`. So is a work whose outer form a type parameter decides (`T?`, `Future<T, K>` in a generic body); a `Result<T, E>` work resolves.
 - **A `try` with no `catch` runs nothing** and must be used (5025, §16).
-- They are declared as `struct Cancelled`, `try<W, M in Mark>(work: Fn<(), W, M>) -> Tried<W, M, RowOf<W>>` and `catch<E, U, M in Mark>(handler: Fn<(E,), U, M>) -> Caught<E, U, M>`, with one `op_call` per row taking `Tried` and a block giving `Caught`; `RowOf<W>`, a type `match` over the work's type, picks the row. The prelude re-exports `try`, `catch` and `Cancelled` alone (§19.1), so a program's own `op_call`s never meet the rows'.
+- They are declared as `struct Cancelled`, `try<W, M: Persistence>(work: Fn<(), W, M>) -> Tried<W, M, RowOf<W>>` and `catch<E, U, M: Persistence>(handler: Fn<(E,), U, M>) -> Caught<E, U, M>`, with one `op_call` per row taking `Tried` and a block giving `Caught`; `RowOf<W>`, a type `match` over the work's type, picks the row. The prelude re-exports `try`, `catch` and `Cancelled` alone (§19.1), so a program's own `op_call`s never meet the rows'.
 
 To translate between an absent value and an error, handle the alternatives explicitly.
 

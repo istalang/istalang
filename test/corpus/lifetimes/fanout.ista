@@ -13,7 +13,7 @@ fn note(log: Shared<Array<String>>, text: String):
 ista async fn subscribed() -> String:
   const log = new Shared<Array<String>>{value: []}
   const bus = fanout.create<String>()
-  const sub = new Shared<Future<Unit, "ista">?>:
+  const sub = new Shared<Future<Unit, Ista>?>:
     value: bus.subscribe(fn(msg: String): note(log, "got " + msg))
   bus.send("a")
   await runtime.commit()

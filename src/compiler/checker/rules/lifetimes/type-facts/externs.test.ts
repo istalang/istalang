@@ -27,7 +27,7 @@ import { tupleType } from '../../../types/type/tuples.ts';
 
 const checker = checkedApart(stdProgramOf({ 'main.ista': '' }));
 
-const ista = kindType('ista');
+const ista = kindType(checker, 'ista');
 
 function preludeType(name: keyof typeof wellKnown, ...typeArguments: Type[]): NominalType {
   const type = checker.wellKnownType(wellKnown[name], typeArguments);
@@ -60,7 +60,7 @@ describe('what a value of an extern type holds', () => {
     const future = preludeType('future', preludeType('slot', intType), ista);
     expect(checker.externHeldOf(future).map(typeText)).toEqual([
       'Slot<Int>',
-      '_Waiters<Slot<Int>, "ista">',
+      '_Waiters<Slot<Int>, Ista>',
       'ista fn(Slot<Int>) -> Unit',
       'ista fn() -> Unit',
     ]);
@@ -76,11 +76,11 @@ describe('what a value of an extern type holds', () => {
 
   it('lets a weak reference to a future be lost, where a tuple of one must be used', () => {
     const text = lines(
-      'ista fn weak(future: Future<Int, "ista">) -> WeakRef<Future<Int, "ista">>:',
+      'ista fn weak(future: Future<Int, Ista>) -> WeakRef<Future<Int, Ista>>:',
       '  WeakRef.from(future)',
-      'ista fn tuple(future: Future<Int, "ista">) -> (Future<Int, "ista">,):',
+      'ista fn tuple(future: Future<Int, Ista>) -> (Future<Int, Ista>,):',
       '  (future,)',
-      'ista fn main(future: Future<Int, "ista">):',
+      'ista fn main(future: Future<Int, Ista>):',
       '  weak(future)',
       '  tuple(future)',
       '  ()',

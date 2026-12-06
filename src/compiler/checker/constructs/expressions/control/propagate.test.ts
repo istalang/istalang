@@ -23,7 +23,7 @@ it.each([
 it('checks a forwarding lambda’s early exit against the future its body actually returns', () => {
   const text = [
     'live async fn later() -> Result<Int, String>: Ok(4)',
-    'live fn make(r: Result<Int, String>) -> live fn() -> Future<Result<Int, String>, "live">:',
+    'live fn make(r: Result<Int, String>) -> live fn() -> Future<Result<Int, String>, Live>:',
     '  live fn(): { _ = r?; later() }',
   ].join('\n');
   expect(reported(text).codes).toEqual([5404]);

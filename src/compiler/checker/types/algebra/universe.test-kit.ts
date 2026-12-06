@@ -41,7 +41,7 @@ type L = None | (Int, L)
 type M = None | (Int?, M)
 fn generic<T, U: Show, ...A>(t: T, u: U, h: fn(Int, ...A) -> Int, k: fn(Int, ...A) -> Int?): ()
 fn shaped<S: { x: Int }>(s: S): ()
-fn member<K in Mark>(k: K): ()
+fn member<K in "draft" | "sent">(k: K): ()
 `;
 
 /** The written types of the universe, each a top-level alias. */
@@ -156,7 +156,9 @@ export function universe(): Universe {
     (item): item is FunctionDeclaration =>
       item.kind === 'FunctionDeclaration' && item.name.text === 'member',
   ) as FunctionDeclaration;
-  const [mark] = checker.parametersOf(member).map((parameter) => parameter.type) as Type[];
+  const [memberParameter] = checker
+    .parametersOf(member)
+    .map((parameter) => parameter.type) as Type[];
   const shaped = items.find(
     (item): item is FunctionDeclaration =>
       item.kind === 'FunctionDeclaration' && item.name.text === 'shaped',
@@ -170,7 +172,7 @@ export function universe(): Universe {
   const opened: readonly (readonly [string, Type])[] = [
     ['T', t as Type],
     ['U', u as Type],
-    ['K', mark as Type],
+    ['K', memberParameter as Type],
     ['fn(Int, ...A) -> Int', h as Type],
     ['fn(Int, ...A) -> Int?', k as Type],
     ['T | Int', unionOf([t as Type, intType], rules)],

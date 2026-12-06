@@ -34,7 +34,7 @@ ista fn sendRevertible<M>(self: Bus<M>, message: M) -> Revertible<M>:
 
 # Runs `handler` for each message sent from now on, in the order they were sent, one at a time,
 # until the future it returns is disposed, or the bus is and every message sent before is handled.
-ista fn subscribe<M>(self: Bus<M>, handler: ista async fn(M) -> Unit) -> Future<Unit, "ista">:
+ista fn subscribe<M>(self: Bus<M>, handler: ista async fn(M) -> Unit) -> Future<Unit, Ista>:
   _follow(self->_end, WeakRef(self), handler)
 
 # Disposing a bus (§16) lets go of the end of its chain. Declaring `dispose` is what makes a bus

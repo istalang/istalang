@@ -1,9 +1,10 @@
 /**
- * `Mark`'s and `Sendability`'s orders where a variable stands for a slot (proposal 8, Rules 3
- * and 4): a function given or expected where one stands bounds it by the order, its bounds join by
- * it and settle to the least they allow, an upper bound alone choosing as any variable's does; a
- * callee's own mark settles at most to its caller's, a mark decided above that left to the call
- * rule; and a function type ending in a pack fits by the same orders.
+ * A function's mark and sendability where a variable stands for its slot: a function given or
+ * expected where one stands bounds it, a mark as a covariant type within `Persistence` (proposal
+ * 23, Rules 2, 6), sendability by its order; its bounds join and settle by the ordinary rules, an
+ * upper bound alone choosing as any variable's does; a callee's own mark settles at most to its
+ * caller's, a mark decided above that left to the call rule; and a function type ending in a pack
+ * fits alike.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -12,7 +13,7 @@ import { reported } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 
 const logged = `
-fn logged<...A, R, M in Mark, S in Sendability>(f: Fn<A, R, M, S>) -> Fn<A, R, M, S>:
+fn logged<...A, R, M: Persistence, S in Sendability>(f: Fn<A, R, M, S>) -> Fn<A, R, M, S>:
   fn(...args: A) -> R: f(...args)
 fn area(width: Int, height: Int) -> Int: width * height
 `;
@@ -21,7 +22,7 @@ describe("a slot variable, by its slot's order", () => {
   it('joins sendable and plain functions to plain, and takes sendable from sendable ones alone', () => {
     expect(
       reported(`
-fn both<S in Sendability>(f: Fn<(Int,), Int, "simple", S>, g: Fn<(Int,), Int, "simple", S>) -> Fn<(Int,), Int, "simple", S>: f
+fn both<S in Sendability>(f: Fn<(Int,), Int, Never, S>, g: Fn<(Int,), Int, Never, S>) -> Fn<(Int,), Int, Never, S>: f
 fn inc(x: Int) -> Int: x + 1
 fn main():
   let n = 1
@@ -68,21 +69,21 @@ ista fn main() -> Array<Int>:
   });
 });
 
-describe('a mark or sendability variable, bounded by its order', () => {
+describe('a mark or sendability variable, bounded by what its slot is given', () => {
   it('settles to the least its bounds allow, a simple argument giving a simple result', () => {
     expect(
       reported(`
-fn logged1<M in Mark, S in Sendability>(f: Fn<(Int,), Int, M, S>) -> Fn<(Int,), Int, M, S>: f
-struct Envelope<M in Mark, S in Sendability> { f: Fn<(), Int, M, S> }
+fn logged1<M: Persistence, S in Sendability>(f: Fn<(Int,), Int, M, S>) -> Fn<(Int,), Int, M, S>: f
+struct Envelope<M: Persistence, S in Sendability> { f: Fn<(), Int, M, S> }
 fn inc(x: Int) -> Int: x + 1
 live fn ping(x: Int) -> Int: x
 ista fn main():
   const kept = logged1(inc)
-  const checkKept: Fn<(Int,), Int, "simple", "sendable"> = kept
+  const checkKept: Fn<(Int,), Int, Never, "sendable"> = kept
   const deferred = onExit(fn(): ())
-  const checkDeferred: Deferred<"simple"> = deferred
+  const checkDeferred: Deferred<Never> = deferred
   const h = Envelope{f: fn() -> Int: 1}
-  const checkH: Envelope<"simple", "sendable"> = h
+  const checkH: Envelope<Never, "sendable"> = h
   const checked = (checkKept, checkDeferred, checkH, logged1(ping))
 `),
     ).toEqual(reportedNothing);
@@ -91,25 +92,25 @@ ista fn main():
   it('joins lower bounds by the order, and takes an upper bound where no lower one is', () => {
     expect(
       reported(`
-fn choose<M in Mark, S in Sendability>(
+fn choose<M: Persistence, S in Sendability>(
   first: Bool,
   a: Fn<(Int,), Int, M, S>,
   b: Fn<(Int,), Int, M, S>,
 ) -> Fn<(Int,), Int, M, S>:
   if first: a else: b
 fn wrapConsumer<S in Sendability>(
-  take: Fn<(Fn<(), Int, "simple", S>,), Int>,
-) -> Fn<(Fn<(), Int, "simple", S>,), Int>:
-  fn(f: Fn<(), Int, "simple", S>) -> Int: take(f)
+  take: Fn<(Fn<(), Int, Never, S>,), Int>,
+) -> Fn<(Fn<(), Int, Never, S>,), Int>:
+  fn(f: Fn<(), Int, Never, S>) -> Int: take(f)
 fn inc(x: Int) -> Int: x + 1
 live fn liveInc(x: Int) -> Int: x + 1
-live fn main(takesPlain: Fn<(Fn<(), Int, "simple", "plain">,), Int>):
+live fn main(takesPlain: Fn<(Fn<(), Int, Never, "plain">,), Int>):
   let n = 1
   n += 1
   const c1 = choose(true, inc, fn(x: Int) -> Int: x + n)
-  const checkC1: Fn<(Int,), Int, "simple", "plain"> = c1
+  const checkC1: Fn<(Int,), Int, Never, "plain"> = c1
   const c2 = choose(false, inc, liveInc)
-  const checkC2: Fn<(Int,), Int, "live", "sendable"> = c2
+  const checkC2: Fn<(Int,), Int, Live, "sendable"> = c2
   const consumer = wrapConsumer(takesPlain)
   _ = (checkC1, checkC2, consumer(fn() -> Int: n))
 `),
@@ -119,7 +120,7 @@ live fn main(takesPlain: Fn<(Fn<(), Int, "simple", "plain">,), Int>):
   it('refuses lower bounds of both kinds, which the order joins to nothing', () => {
     expect(
       reported(`${logged}
-fn choose<M in Mark>(first: Bool, a: Fn<(), Int, M>, b: Fn<(), Int, M>) -> Fn<(), Int, M>:
+fn choose<M: Persistence>(first: Bool, a: Fn<(), Int, M>, b: Fn<(), Int, M>) -> Fn<(), Int, M>:
   if first: a else: b
 live fn l() -> Int: 1
 ista fn i() -> Int: 2
@@ -131,7 +132,7 @@ fn main(): _ = choose(true, l, i)
   it("fits a mark-generic call's result where a function of a kind is expected", () => {
     expect(
       reported(`
-fn logged2<R, M in Mark, S in Sendability>(f: Fn<(Int, Int), R, M, S>) -> Fn<(Int, Int), R, M, S>: f
+fn logged2<R, M: Persistence, S in Sendability>(f: Fn<(Int, Int), R, M, S>) -> Fn<(Int, Int), R, M, S>: f
 fn area(width: Int, height: Int) -> Int: width * height
 live fn takesLive(f: live fn(Int, Int) -> Int) -> Int: f(1, 2)
 live fn main() -> Int: takesLive(logged2(area))
@@ -139,10 +140,10 @@ live fn main() -> Int: takesLive(logged2(area))
     ).toEqual(reportedNothing);
     expect(
       reported(`
-M fn loggedHead<M in Mark, S in Sendability>(f: Fn<(Int,), Int, M, S>) -> Fn<(Int,), Int, M, S>: f
+M fn loggedHead<M: Persistence, S in Sendability>(f: Fn<(Int,), Int, M, S>) -> Fn<(Int,), Int, M, S>: f
 fn inc(x: Int) -> Int: x + 1
 ista fn main():
-  const kept: live fn(Int) -> Int = loggedHead(inc)
+  const kept: ista fn(Int) -> Int = loggedHead(inc)
   _ = kept
 `),
     ).toEqual(reportedNothing);
@@ -170,12 +171,12 @@ ista fn main() -> String: pick(make())
     expect(
       reported(`
 fn wrapConsumer<S in Sendability>(
-  take: Fn<(Fn<(), Int, "simple", S>,), Int>,
-) -> Shared<Fn<(Fn<(), Int, "simple", S>,), Int>>:
+  take: Fn<(Fn<(), Int, Never, S>,), Int>,
+) -> Shared<Fn<(Fn<(), Int, Never, S>,), Int>>:
   new Shared{value: take}
-fn main(takesPlain: Fn<(Fn<(), Int, "simple", "plain">,), Int>):
+fn main(takesPlain: Fn<(Fn<(), Int, Never, "plain">,), Int>):
   const c = wrapConsumer(takesPlain)
-  const check: Shared<Fn<(Fn<(), Int, "simple", "plain">,), Int>> = c
+  const check: Shared<Fn<(Fn<(), Int, Never, "plain">,), Int>> = c
   _ = check
 `),
     ).toEqual(reportedNothing);
@@ -186,31 +187,31 @@ describe("a callee's mark, bounded by its caller's", () => {
   it.each(['holder', 'make'])(
     'infers the same invariant result mark for %s in annotations and arguments',
     (factory) => {
-      const prefix = 'M fn make<M in Mark>() -> Holder<M>: holder<M>()';
+      const prefix = 'M fn make<M: Persistence>() -> Holder<M>: holder<M>()';
       const source = `${prefix}
-ista fn take(value: Holder<"ista">): ()
-ista fn returned() -> Holder<"ista">: ${factory}()
+ista fn take(value: Holder<Ista>): ()
+ista fn returned() -> Holder<Ista>: ${factory}()
 ista fn local():
-  const kept: Holder<"ista"> = ${factory}()
+  const kept: Holder<Ista> = ${factory}()
   take(kept)
   take(${factory}())`;
       expect(reported(source)).toEqual(reportedNothing);
       expect(
-        reported(`${prefix}\nista fn bad() -> Holder<"ista">: ${factory}<"simple">()`).codes,
+        reported(`${prefix}\nista fn bad() -> Holder<Ista>: ${factory}<Never>()`).codes,
       ).toEqual([checkerDiagnostics.typeMismatch.code]);
     },
   );
 
   it('honors an invariant mark destination that can accept a simple callback', () => {
-    const source = `M fn wrap<M in Mark>(source: Fn<(), Unit, M>) -> Holder<M>: holder<M>()
+    const source = `M fn wrap<M: Persistence>(source: Fn<(), Unit, M>) -> Holder<M>: holder<M>()
 fn noop(): ()
-ista fn widened() -> Holder<"ista">: wrap(noop)`;
+ista fn widened() -> Holder<Ista>: wrap(noop)`;
     expect(reported(source)).toEqual(reportedNothing);
   });
 
   it('keeps a mark fixed by an invariant argument when the result annotation disagrees', () => {
-    const source = `M fn reuse<M in Mark>(h: Holder<M>) -> Holder<M>: h
-ista fn bad(h: Holder<"simple">) -> Holder<"ista">: reuse(h)`;
+    const source = `M fn reuse<M: Persistence>(h: Holder<M>) -> Holder<M>: h
+ista fn bad(h: Holder<Never>) -> Holder<Ista>: reuse(h)`;
     expect(reported(source).codes).toEqual([checkerDiagnostics.typeMismatch.code]);
   });
 
@@ -218,10 +219,10 @@ ista fn bad(h: Holder<"simple">) -> Holder<"ista">: reuse(h)`;
     expect(
       reported(`
 import * as time from '/std/time'
-M fn nothing<M in Mark>() -> Fn<(), Int, M>: fn() -> Int: 1
+M fn nothing<M: Persistence>() -> Fn<(), Int, M>: fn() -> Int: 1
 ista async fn later() -> Int:
   const f = nothing()
-  const checkF: Fn<(), Int, "simple"> = f
+  const checkF: Fn<(), Int, Never> = f
   await time.delay(1s)
   f()
 K async fn waits<K in Persistence>() -> Int:

@@ -69,20 +69,20 @@ describe('what a type declares it holds', () => {
     expect(codesOf(nothing, 'struct Envelope<T> { item: T? = nothing<T>() }')).toEqual([]);
     expect(codesOf('struct Counted<T> { n = 0, take: fn(T) -> Unit }')).toEqual([]);
     expect(codesOf('struct Taker<T> { take = fn(x: T): () }')).toEqual([]);
-    expect(
-      codesOf('struct Simple<T: Default & DataKind<"simple">> { item = T.default() }'),
-    ).toEqual([]);
+    expect(codesOf('struct Simple<T: Default & DataKind<Never>> { item = T.default() }')).toEqual(
+      [],
+    );
   });
 
   it('takes a value its mark-generic `dispose` releases for data of that mark', () => {
-    const cleanup = 'shared struct Cleanup<M in Mark> { run: Fn<(), Unit, M> }';
-    const dispose = 'M fn dispose<M in Mark>(self: Cleanup<M>): self->run()';
+    const cleanup = 'shared struct Cleanup<M: Persistence> { run: Fn<(), Unit, M> }';
+    const dispose = 'M fn dispose<M: Persistence>(self: Cleanup<M>): self->run()';
     const made = '(f: Fn<(), Unit, M>): const owned = new Cleanup<M>{run: f}';
-    expect(codesOf(cleanup, dispose, `fn makeAndDrop<M in Mark>${made}`)).toEqual([
+    expect(codesOf(cleanup, dispose, `fn makeAndDrop<M: Persistence>${made}`)).toEqual([
       codes.unmarkedHolds.code,
     ]);
-    expect(codesOf(cleanup, dispose, `M fn makeAndDrop<M in Mark>${made}`)).toEqual([]);
-    expect(codesOf('fn later() -> Deferred<"simple">: onExit(fn(): ())')).toEqual([]);
+    expect(codesOf(cleanup, dispose, `M fn makeAndDrop<M: Persistence>${made}`)).toEqual([]);
+    expect(codesOf('fn later() -> Deferred<Never>: onExit(fn(): ())')).toEqual([]);
   });
 
   it("reads a type's kinds from its written fields, checking no default to find them", () => {

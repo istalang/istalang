@@ -23,7 +23,7 @@ shared struct _Reply<R> { slot: Slot<Result<R>>? }
 ista fn create<P, R>() -> Method<P, R>: new Method<P, R>{}
 
 # Sends `message` to the method's servers: the reply, or an `Err` when the call is let go without one.
-ista fn call<P, R>(self: Method<P, R>, message: P) -> Future<Result<R>, "ista">:
+ista fn call<P, R>(self: Method<P, R>, message: P) -> Future<Result<R>, Ista>:
   const slot = Slot.create<Result<R>>()
   _replyTo(
     self->_calls.sendRevertible(

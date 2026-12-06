@@ -157,13 +157,10 @@ function boundVariables(expected: Type, found: Type, relating: Relating): boolea
 }
 
 /**
- * Whether `lower` is at or below `upper` by `order` (types/type/mark-orders.ts), a function's mark
- * or sendability, as `relatedAsIs` relates: the variable either is bounded by the other, directed
- * as the order is, so `"simple"` given where `M` is expected bounds it below; its bounds agree by
- * its order (system/bounding/bounds/index.ts). The bottom given where a variable stands that can't
- * be it bounds nothing, being below whatever it stands for: a sync function where an async one of
- * `K` is expected. Such a variable given where the bottom is expected fits nothing it may stand
- * for.
+ * Whether `lower` is at or below `upper` by `order` (types/type/mark-orders.ts), a function's
+ * sendability, as `relatedAsIs` relates: the variable either is bounded by the other, directed as
+ * the order is, so `"sendable"` given where `S` is expected bounds it below; its bounds agree by its
+ * order (system/bounding/bounds/index.ts).
  */
 export function orderedAsIs(
   order: QualifierOrder,
@@ -171,16 +168,6 @@ export function orderedAsIs(
   upper: Type,
   relating: Relating,
 ): boolean {
-  const cannotBeBottom = (variable: OpenKey | undefined) =>
-    variable !== undefined && relating.fitting.qualifierOf(variable)?.mayBeBottom === false;
-  if (sameNormalForm(lower, order.bottom) && cannotBeBottom(variableOf(upper, relating))) {
-    return true;
-  }
-  // Nothing such a variable stands for is at or below the bottom: a `K` value where only a simple
-  // one is taken is a misfit, not a `K` settled to the bottom.
-  if (sameNormalForm(upper, order.bottom) && cannotBeBottom(variableOf(lower, relating))) {
-    return false;
-  }
   return boundVariables(upper, lower, relating) ?? order.below(lower, upper, sameNormalForm);
 }
 

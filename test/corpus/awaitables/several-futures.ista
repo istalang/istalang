@@ -5,10 +5,10 @@
 import * as runtime from '/std/runtime'
 
 struct Delegated:
-  inner: Future<Int, "ista">
-  type Mode = "ista"
+  inner: Future<Int, Ista>
+  type Mode = Ista
 
-ista fn onAwait(self: Delegated, done: Resolver<Int, "ista">):
+ista fn onAwait(self: Delegated, done: Resolver<Int, Ista>):
   self.inner.onAwait(done)
 
 ista async fn later(value: Int) -> Int:
@@ -16,11 +16,11 @@ ista async fn later(value: Int) -> Int:
   value
 
 struct TwoFutures:
-  first: Future<Int, "ista">
-  second: Future<Int, "ista">
-  type Mode = "ista"
+  first: Future<Int, Ista>
+  second: Future<Int, Ista>
+  type Mode = Ista
 
-ista fn onAwait(self: TwoFutures, done: Resolver<Int, "ista">):
+ista fn onAwait(self: TwoFutures, done: Resolver<Int, Ista>):
   self.first.onAwait(done)
   self.second.onAwait(done)
 

@@ -94,7 +94,7 @@ ista async fn widenedWaitingAt() -> Array<String>:
   await instance.idle()
   instance.waitingAt()
 
-ista fn watchedStep() -> Future<Int, "ista">:
+ista fn watchedStep() -> Future<Int, Ista>:
   const future = step()
   future.onAwait(Resolver.of(fn(value: Int): ()))
   future
@@ -129,24 +129,24 @@ ista async fn widenedAcrossCommits() -> (Int?, Int?):
   await runtime.commit()
   (await pending, await widened(5))
 
-shared struct Stored { future: Future<Int, "ista"> }
+shared struct Stored { future: Future<Int, Ista> }
 
-ista fn storedFuture(stored: Stored) -> Future<Int, "ista">:
+ista fn storedFuture(stored: Stored) -> Future<Int, Ista>:
   stored->future
 
 ista async fn widenedSharedFuture() -> (Int?, Int):
   const stored = new Stored{future: later(6)}
-  const widened: ista fn(Stored) -> Future<Int?, "ista"> = storedFuture
+  const widened: ista fn(Stored) -> Future<Int?, Ista> = storedFuture
   (await widened(stored), await stored->future)
 
 ista async fn droppedWhileStored() -> Int:
   const stored = new Stored{future: later(9)}
-  const widened: ista fn(Stored) -> Future<Int?, "ista"> = storedFuture
+  const widened: ista fn(Stored) -> Future<Int?, Ista> = storedFuture
   const converted = widened(stored)
   drop converted
   await stored->future
 
-ista fn watched(log: Shared<Array<Int>>) -> Future<Int, "ista">:
+ista fn watched(log: Shared<Array<Int>>) -> Future<Int, Ista>:
   const future = later(7)
   future.onAwait(Resolver.of(fn(value: Int): log->value.push(value + 100)))
   future
@@ -158,9 +158,9 @@ ista async fn widenedWatchedFuture() -> (Int?, Array<Int>):
   await time.delay(1ms)
   (value, log->value)
 
-shared struct WeakFuture { weak: WeakRef<Future<Int, "ista">>? }
+shared struct WeakFuture { weak: WeakRef<Future<Int, Ista>>? }
 
-ista fn weaklyWatched(out: WeakFuture) -> Future<Int, "ista">:
+ista fn weaklyWatched(out: WeakFuture) -> Future<Int, Ista>:
   const future = later(8)
   out->weak = WeakRef(future)
   future
@@ -169,7 +169,7 @@ ista async fn widenedWeaklyWatchedFuture() -> (Int?, Int):
   const out = new WeakFuture{weak: none}
   const widened: ista async fn(WeakFuture) -> Int? = weaklyWatched
   const pending = widened(out)
-  if out->weak is WeakRef<Future<Int, "ista">> as weak and weak.deref() is Future<Int, "ista"> as original:
+  if out->weak is WeakRef<Future<Int, Ista>> as weak and weak.deref() is Future<Int, Ista> as original:
     const value = await original
     (await pending, value + 100)
   else: (none, 0)

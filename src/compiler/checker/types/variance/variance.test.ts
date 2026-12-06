@@ -87,17 +87,17 @@ describe('a declaration’s variance (§8.1)', () => {
     ['trait Sized<T> { size: T }', 'Sized', ['covariant']],
     ['trait Later<T> { ista async fn later(self: Self) -> T }', 'Later', ['covariant']],
     [
-      'type ModeOf<T> = match T:\n  case Int: "live"\n  case _: "ista"\nstruct Task<T> { run: fn() -> Future<Int, ModeOf<T>> }',
+      'type ModeOf<T> = match T:\n  case Int: Live\n  case _: Ista\nstruct Task<T> { run: fn() -> Future<Int, ModeOf<T>> }',
       'Task',
       ['invariant'],
     ],
     [
-      'type ModeOf<T> = match T:\n  case Int: "live"\n  case _: "ista"\nstruct Task<T> { run: Fn<(), Int, ModeOf<T>> }',
+      'type ModeOf<T> = match T:\n  case Int: Live\n  case _: Ista\nstruct Task<T> { run: Fn<(), Int, ModeOf<T>> }',
       'Task',
       ['invariant'],
     ],
     [
-      'type SendOf<T> = match T:\n  case Int: "sendable"\n  case _: "plain"\nstruct Sent<T> { run: Fn<(), Int, "simple", SendOf<T>> }',
+      'type SendOf<T> = match T:\n  case Int: "sendable"\n  case _: "plain"\nstruct Sent<T> { run: Fn<(), Int, Never, SendOf<T>> }',
       'Sent',
       ['invariant'],
     ],

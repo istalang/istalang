@@ -56,7 +56,7 @@ fn exitsReleaseTemporaries() -> Array<String>:
 
 fn defaulted(
   log: Shared<Array<String>>
-  hold: Holder<"simple"> = holder()
+  hold: Holder<Never> = holder()
   a: Int = {
     hold onExit note(log, "held by a")
     note(log, "default a")
@@ -79,7 +79,7 @@ fn defaultsLiveAsTheFunction() -> Array<String>:
 
 struct Defaulted:
   log: Shared<Array<String>>
-  hold: Holder<"simple"> = holder()
+  hold: Holder<Never> = holder()
   a: Int = {
     hold onExit note(log, "held by a")
     note(log, "default a")

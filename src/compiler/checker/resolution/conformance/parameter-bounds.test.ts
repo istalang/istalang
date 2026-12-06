@@ -1,7 +1,7 @@
 /**
  * A trait bound's type arguments (§8.1, proposal 22 Rule 6): each is judged against its parameter's
  * bounds, as a type's are. A member parameter takes one member wherever its trait mentions it, a
- * union suggesting `within`; `DataKind<"live" | "simple">` is one type within `Mark`.
+ * union suggesting `within`; `DataKind<Live>` is one type within `Persistence`.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -50,9 +50,9 @@ describe('a member parameter in a trait bound', () => {
 
   it('takes one member where a requirement is of its mark', () => {
     const producer = 'trait Producer<K in Persistence> { K fn produce(self: Self) -> Int }';
-    expect(codesOf(producer, 'fn f<T: Producer<"live">>(x: T) -> T: x')).toEqual([]);
-    expect(codesOf(producer, 'fn f<T: Producer<"live" | "ista">>(x: T) -> T: x')).toEqual([
-      unionForMember.code,
+    expect(codesOf(producer, 'fn f<T: Producer<Live>>(x: T) -> T: x')).toEqual([]);
+    expect(codesOf(producer, 'fn f<T: Producer<Live | Ista>>(x: T) -> T: x')).toEqual([
+      checkerDiagnostics.holdsBothKinds.code,
     ]);
   });
 
@@ -68,13 +68,13 @@ describe('a member parameter in a trait bound', () => {
   });
 });
 
-describe('DataKind takes one type within Mark (P22 Rule 6)', () => {
+describe('DataKind takes one type within Persistence (P22 Rule 6)', () => {
   it('a union of marks among them, met by a kind within it, covariantly', () => {
     expect(
       codesOf(
         'struct Doc { n: Int }',
-        'fn g<T: DataKind<"live" | "simple">>(x: T) -> T: x',
-        'fn h<T: DataKind<"simple">>(x: T) -> T: g(x)',
+        'fn g<T: DataKind<Live>>(x: T) -> T: x',
+        'fn h<T: DataKind<Never>>(x: T) -> T: g(x)',
         'fn main() -> Int:',
         '  _ = g(Doc{n: 2})',
         '  1',

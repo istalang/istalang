@@ -37,7 +37,7 @@ function inspect(main: string, files: Readonly<Record<string, string>> = {}, pre
 it('selects each domain’s std spelling and keeps the written futures namespace', () => {
   const source = `import * as fs from '/std/futures'
 fn array(xs: Array<Int>): xs.any(predicate: fn n: n > 2) and xs.all(fn n: n > 0)
-live async fn future(xs: Array<Future<Result<Int,String>, "live">>):
+live async fn future(xs: Array<Future<Result<Int,String>, Live>>):
   const a = fs.some(xs)
   const b = fs.every(xs)`;
   const { text, reasons } = inspect(source);

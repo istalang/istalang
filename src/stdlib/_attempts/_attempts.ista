@@ -32,25 +32,25 @@ type RowOf<W> = match (W,):
 @MustUse{
   "'try {{ … }}' runs nothing without a handler: add 'catch fn(e): …'"
 }
-struct Tried<W, M in Mark, R>:
+struct Tried<W, M: Persistence, R>:
   _work: Fn<(), W, M>
   _row: Fn<(R,), R>
 
-struct Caught<E, U, M in Mark> { _handler: Fn<(E,), U, M> }
+struct Caught<E, U, M: Persistence> { _handler: Fn<(E,), U, M> }
 
-M fn try<W, M in Mark>(work: Fn<(), W, M>) -> Tried<W, M, RowOf<W>>:
+M fn try<W, M: Persistence>(work: Fn<(), W, M>) -> Tried<W, M, RowOf<W>>:
   Tried<W, M, RowOf<W>>{_work: work, _row: fn row: row}
 
-M fn catch<E, U, M in Mark>(handler: Fn<(E,), U, M>) -> Caught<E, U, M>:
+M fn catch<E, U, M: Persistence>(handler: Fn<(E,), U, M>) -> Caught<E, U, M>:
   Caught<E, U, M>{_handler: handler}
 
-M fn op_call<T, E, U, M in Mark>(
+M fn op_call<T, E, U, M: Persistence>(
   self: Tried<Result<T, E>, M, "result">
   catching: Fn<(), Caught<E, U, M>, M>
 ) -> T | U:
   _okOr(self._work(), catching()._handler)
 
-M fn op_call<T, U, M in Mark>(
+M fn op_call<T, U, M: Persistence>(
   self: Tried<T?, M, "optional">
   catching: Fn<(), Caught<None, U, M>, M>
 ) -> T | U:
@@ -76,13 +76,13 @@ K async fn op_call<T, U, K in Persistence>(
 ) -> T | U:
   await _cancellable(self._work, catching()._handler)
 
-M fn _okOr<T, E, U, M in Mark>(result: Result<T, E>, handler: Fn<(E,), U, M>) -> T | U:
+M fn _okOr<T, E, U, M: Persistence>(result: Result<T, E>, handler: Fn<(E,), U, M>) -> T | U:
   match result:
     case Ok(value): value
     case Err(error): handler(error)
 
 # `??` takes no fallback of another type than the value's, so a handler's `U` needs its own branch.
-M fn _presentOr<T, U, M in Mark>(value: T?, handler: Fn<(None,), U, M>) -> T | U:
+M fn _presentOr<T, U, M: Persistence>(value: T?, handler: Fn<(None,), U, M>) -> T | U:
   if value is None: handler(none) else: value
 
 # What `work`'s future gives; disposed at its await, calls `handler` with `Cancelled`.

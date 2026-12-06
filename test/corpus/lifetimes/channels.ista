@@ -22,13 +22,13 @@ ista async fn asked(n: Int) -> Int:
   await reply.receive()
 
 shared struct Registry:
-  workers: Array<WeakRef<Future<Unit, "ista">>> = []
+  workers: Array<WeakRef<Future<Unit, Ista>>> = []
 
 ista async fn worker(registry: Registry):
   await time.delay(1h)
   _ = registry->workers.length()
 
-ista fn register(registry: Registry) -> Future<Unit, "ista">:
+ista fn register(registry: Registry) -> Future<Unit, Ista>:
   const f = worker(registry)
   registry->workers.push(WeakRef(f))
   f

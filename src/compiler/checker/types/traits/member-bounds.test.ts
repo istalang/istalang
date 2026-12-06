@@ -38,16 +38,16 @@ describe('an associated type bounded to members', () => {
 
   it('is met by a type whose own is one member', () => {
     const now = [
-      'struct Now { type Mode = "ista" }',
-      'ista fn wait(self: Now, into: Box<Int, "ista">): ()',
+      'struct Now { type Mode = Ista }',
+      'ista fn wait(self: Now, into: Box<Int, Ista>): ()',
     ];
     expect(codesOf(...waits, ...now, 'ista fn main(): need(Now)')).toEqual([]);
   });
 
   it('is refused for a type whose own is no member', () => {
     const plain = [
-      'struct Plain { type Mode = "simple" }',
-      'fn wait(self: Plain, into: Box<Int, "ista">): ()',
+      'struct Plain { type Mode = Never }',
+      'fn wait(self: Plain, into: Box<Int, Ista>): ()',
     ];
     const { codes, messages } = reportedMessages(...waits, ...plain, 'fn main(): need(Plain)');
     expect(codes).toEqual([notConforming.code]);
@@ -62,12 +62,12 @@ describe('an associated type bounded to members', () => {
       '  type Mode = K',
       'K fn wait<K in Persistence>(self: Ticket<K>, into: Box<Int, K>): ()',
     ];
-    expect(
-      codesOf(...waits, ...ticket, 'live fn use(ticket: Ticket<"live">): need(ticket)'),
-    ).toEqual([]);
-    expect(
-      codesOf(...waits, ...ticket, 'ista fn use(ticket: Ticket<"ista">): need(ticket)'),
-    ).toEqual([]);
+    expect(codesOf(...waits, ...ticket, 'live fn use(ticket: Ticket<Live>): need(ticket)')).toEqual(
+      [],
+    );
+    expect(codesOf(...waits, ...ticket, 'ista fn use(ticket: Ticket<Ista>): need(ticket)')).toEqual(
+      [],
+    );
   });
 
   it('is the kind of what holds it, which unmarked code may not', () => {
@@ -82,7 +82,7 @@ describe('an associated type bounded to members', () => {
     const producer = [
       'trait Producer<K in Persistence>:',
       '  K fn produce(self: Self) -> Future<Int, K>',
-      'ista fn run<P: Producer<"ista">>(p: P): const produced = p.produce()',
+      'ista fn run<P: Producer<Ista>>(p: P): const produced = p.produce()',
     ];
     expect(codesOf(...producer)).toEqual([]);
   });
@@ -118,24 +118,22 @@ describe('an associated type bounded to members', () => {
       checkerDiagnostics.kindsHeld.code,
     ]);
     expect(
-      codesOf(
-        ...modes,
-        'struct Mixed<W: Modes> { a: Future<Int, W.Mode>, b: Future<Int, "live"> }',
-      ),
+      codesOf(...modes, 'struct Mixed<W: Modes> { a: Future<Int, W.Mode>, b: Future<Int, Live> }'),
     ).toEqual([checkerDiagnostics.holdsBothKinds.code]);
   });
 
   it('is a value of one member, as a member parameter is', () => {
     expect(
       codesOf(
-        'trait Modes:',
-        '  type Mode in Persistence',
-        'fn asPersistence<W: Modes>(m: W.Mode) -> Persistence: m',
-        'fn asString<W: Modes>(m: W.Mode) -> String: m',
-        'fn matchMode<W: Modes>(m: W.Mode) -> Int:',
+        'type Phase = "draft" | "sent"',
+        'trait Phased:',
+        '  type Mode in Phase',
+        'fn asPhase<W: Phased>(m: W.Mode) -> Phase: m',
+        'fn asString<W: Phased>(m: W.Mode) -> String: m',
+        'fn matchMode<W: Phased>(m: W.Mode) -> Int:',
         '  match m:',
-        '    case "live": 1',
-        '    case "ista": 2',
+        '    case "draft": 1',
+        '    case "sent": 2',
       ),
     ).toEqual([]);
   });
@@ -181,7 +179,7 @@ describe('an associated type bounded to members', () => {
 
   it('is no union listing itself, a bound needing itself', () => {
     expect(
-      codesOf('trait Bad:', '  type Mode in Self.Mode | "live"', 'fn f<B: Bad>(x: B.Mode): ()'),
+      codesOf('trait Bad:', '  type Mode in Self.Mode | Live', 'fn f<B: Bad>(x: B.Mode): ()'),
     ).toEqual([checkerDiagnostics.boundCycle.code]);
   });
 });

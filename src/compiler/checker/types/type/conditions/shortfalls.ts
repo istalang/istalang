@@ -75,7 +75,7 @@ export type TraitLack =
   | { readonly kind: 'unsendable' }
   | { readonly kind: 'uninert' }
   /** A `DataKind<wanted>` its value kinds `held` aren't among. */
-  | { readonly kind: 'kindNotAmong'; readonly wanted: Type; readonly held: readonly Type[] }
+  | { readonly kind: 'kindNotAmong'; readonly wanted: Type; readonly held: Type }
   /** No associated type `name`, which a union never has, each member having its own. */
   | { readonly kind: 'noAssociated'; readonly name: string }
   /** Its associated type `name`, `type`, lacks `lacks` to meet the requirement's bound. */

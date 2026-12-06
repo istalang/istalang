@@ -80,7 +80,7 @@ const skeleton: fc.Arbitrary<Skeleton> = fc.letrec<{ type: Skeleton }>((tie) => 
 })).type;
 
 const sends = ['plain', 'sendable', 'inert'] as const;
-const marks = ['simple', 'live', 'ista'] as const;
+const marks = ['Never', 'Live', 'Ista'] as const;
 
 /** A function type written either by its head or as `Fn<Args, Result, Kind, Send>`. */
 function renderFunction(
@@ -89,12 +89,12 @@ function renderFunction(
   choose: (count: number) => number,
 ): string {
   const send = sends[choose(sends.length)] ?? 'plain';
-  const mark = marks[choose(marks.length)] ?? 'simple';
+  const mark = marks[choose(marks.length)] ?? 'Never';
   if (choose(2) === 1) {
     const packTuple = `(${slots.join(', ')}${slots.length === 1 ? ',' : ''})`;
-    return `Fn<${packTuple}, ${result}, "${mark}", "${send}">`;
+    return `Fn<${packTuple}, ${result}, ${mark}, "${send}">`;
   }
-  const head = `${send === 'plain' ? '' : `${send} `}${mark === 'simple' ? '' : `${mark} `}fn`;
+  const head = `${send === 'plain' ? '' : `${send} `}${mark === 'Never' ? '' : `${mark.toLowerCase()} `}fn`;
   return `${head}(${slots.join(', ')}) -> (${result})`;
 }
 

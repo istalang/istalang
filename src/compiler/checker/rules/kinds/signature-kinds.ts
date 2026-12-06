@@ -31,12 +31,12 @@ import { namedTypeText } from '../../../syntax/types/readings.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { isHostExtern } from '../../surface/declared/host-externs.ts';
-import { sameNormalForm } from '../../types/identity/identity.ts';
+import { isWithin } from '../../types/conditions/implication.ts';
 import { kindOfFunction, namedMarkOf } from '../../types/marks/function-kinds.ts';
-import { isOneKind } from '../../types/marks/marks.ts';
+import { holdsBothKinds, isOneKind } from '../../types/marks/marks.ts';
 import { kindText } from '../../types/text/kind-text.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { isSimpleKind, persistenceOf } from '../../types/type/functions/code-kinds.ts';
+import { isSimpleKind, kindType, persistenceOf } from '../../types/type/functions/code-kinds.ts';
 import type { Type } from '../../types/type/index.ts';
 
 /** A type a signature holds, and where it is written. */
@@ -102,9 +102,8 @@ function isHostKind(checker: CheckerContext, own: Type, held: readonly HeldInSig
   if (!isSimpleKind(own)) {
     return persistenceOf(own) === 'live';
   }
-  return held.every(({ type }) =>
-    checker.valueKindsOf(type).every((kind) => persistenceOf(kind) === 'live'),
-  );
+  const live = kindType(checker, 'live');
+  return held.every(({ type }) => isWithin(checker.valueKindsOf(type), live, checker.typeRules));
 }
 
 /** Code whose values are judged: its mark, how messages name it, and what it holds. */
@@ -128,12 +127,12 @@ export function heldKindRefusal(
   { own, holder, held, remedy }: Holding,
 ): Diagnostic<AnchoredSpan> | undefined {
   for (const { at, type } of held) {
-    const [first, other] = checker.valueKindsOf(type);
-    if (other !== undefined) {
+    const kinds = checker.valueKindsOf(type);
+    if (holdsBothKinds(kinds)) {
       return checkerDiagnostics.holdsBothKinds(at, typeText(type));
     }
-    if (first !== undefined && !sameNormalForm(first, own)) {
-      return refusalOf(at, { own, holder, remedy }, kindText(first), typeText(type));
+    if (!isWithin(kinds, own, checker.typeRules)) {
+      return refusalOf(at, { own, holder, remedy }, kindText(kinds), typeText(type));
     }
   }
   return undefined;
@@ -156,7 +155,7 @@ function refusalOf(
 /**
  * Reports the mark `declaration`'s head names (`M fn`), a defined, local or required function's,
  * where it is none: a mark parameter, or on a trait's requirement an associated type of its `Self`
- * bounded to marks (`Self.Mode fn`, `type Mode in Mark`); one of the two kinds on an async head,
+ * bounded to marks (`Self.Mode fn`, `type Mode in Persistence`); one of the two kinds on an async head,
  * whose future takes it.
  */
 export function checkNamedMark(

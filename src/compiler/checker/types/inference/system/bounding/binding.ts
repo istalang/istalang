@@ -56,8 +56,11 @@ export class VariableBinding {
     this.#target = target;
   }
 
-  /** Bounds `variable` below by `given`; whether its bounds agree. */
+  /** Bounds `variable` below by `given`; whether its bounds agree. `Never` bounds no member parameter. */
   lower(variable: OpenKey, given: Type): boolean {
+    if (isPrimitive(given, 'Never') && this.#memberUnionOf(variable) !== undefined) {
+      return true;
+    }
     const filling = this.#filling(variable, given);
     if (filling === undefined) {
       return false;
@@ -90,11 +93,14 @@ export class VariableBinding {
    * Bounds `variable` above by `expected`; whether its bounds agree. A receiver gives the callee's
    * own parameter what it meets as it is (`between`); a variable of the receiver's own, as a
    * literal it holds open, is bounded as an argument's is, so it settles as the `self` taking it
-   * says.
+   * says. A member parameter under `Never` has no member left (proposal 23, Rule 7's converse).
    */
   upper(variable: OpenKey, expected: Type): boolean {
     if (isPack(openKeyType(variable)) && !fillsPack(expected)) {
       return false;
+    }
+    if (isPrimitive(expected, 'Never') && this.#memberUnionOf(variable) !== undefined) {
+      return this.#added(variable, false);
     }
     const bound = this.#bound(expected);
     const match = this.#target.match();
@@ -122,7 +128,7 @@ export class VariableBinding {
   /** Bounds `variable` exactly by `given`; `Never` bounds nothing but is noted. */
   equal(variable: OpenKey, given: Type): boolean {
     if (isPrimitive(given, 'Never') && !isPack(openKeyType(variable))) {
-      this.#target.notes.metNever(variable);
+      this.metNever(variable);
       return true;
     }
     const filling = this.#filling(variable, given);
@@ -134,11 +140,21 @@ export class VariableBinding {
   }
 
   /**
+   * Notes that `variable` met `Never`, which it falls back to where nothing bounds it; a member
+   * parameter, which `Never` gives nothing (proposal 23, Rule 7), notes none.
+   */
+  metNever(variable: OpenKey): void {
+    if (this.#memberUnionOf(variable) === undefined) {
+      this.#target.notes.metNever(variable);
+    }
+  }
+
+  /**
    * The type `lower` bounds of `variable` join to (../../settling/fillings.ts), by its order where
-   * it stands for a mark or a sendability (types/type/mark-orders.ts).
+   * it stands for a sendability (types/type/mark-orders.ts).
    */
   join(variable: OpenKey, lower: readonly LowerBound[], upper: readonly Bound[]): Type | undefined {
-    const order = this.#target.fitting.qualifierOf(variable)?.order;
+    const order = this.#target.fitting.qualifierOf(variable);
     if (order !== undefined) {
       return order.join(
         lower.map(({ type }) => type),

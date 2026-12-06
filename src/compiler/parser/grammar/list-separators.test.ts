@@ -149,7 +149,7 @@ describe('match, select and type match cases stand one per line (§4)', () => {
     [
       'select cases on one line with ";"',
       lines(
-        'ista async fn f(a: Future<Int, "ista">, b: Future<Int, "ista">) -> Int:',
+        'ista async fn f(a: Future<Int, Ista>, b: Future<Int, Ista>) -> Int:',
         '  await select:',
         '    case a as x: x; case b as y: y',
       ),

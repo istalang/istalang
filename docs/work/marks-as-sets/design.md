@@ -57,18 +57,14 @@ never nominal (`fnType` builds a `FunctionType`). A test pins the declaration to
 
 ## 3. The one-kind rule (Rule 3)
 
-The rule is about declarations, not values: which of a declaration's type parameters reach a
-`Kind` slot, through fields and nested declarations (`Box<M>` holding `Fn<(), Int, M>`, `Outer<T>`
-holding `Box<T>`). Derive that once per declaration, memoised, reusing variance's walk
-(`types/variance/variance.ts` `reach`/`derivedHeld`), which already walks exactly this structure.
-Then one predicate in the marks module, "this kind type holds both kinds" (`Persistence`,
-`M | Live`, `M | N`: two kind sources not provably within one kind; a lone mark parameter stands
-for one kind), is asked of the argument at each such parameter and of a written `Kind`.
-
-Its callers, each an existing seam: `resolution/conformance/parameter-bounds.ts` (the one place a
-type argument is judged: written, instantiated, probed), written `Fn` arguments in
-`written/resolve-type.ts`, settling's Rule 4 choice (`settle.ts` `upperChoice`/`admits`: skip a
-bound holding both), and a lambda's inferred mark (`call-kinds.ts`). No new value walk. Wording reuses 5607/5615. Joins need no check: `Box<Live>` and `Box<Ista>`
+One predicate in the marks module, `holdsBothKinds`: a kind type with more than one member
+(`Persistence`, `M | Live`, `M | N`); a lone mark parameter stands for one kind. No per-declaration
+walk: a declaration's mark parameters are written `M: Persistence`, so ordinary bound propagation
+carries Rule 3 through nesting (`Outer<T>` holding `Box<T>`), and `Fn`'s own `Kind: Persistence`
+does for a written `Fn<…, Persistence>`. Its callers, each an existing seam:
+`resolution/conformance/parameter-bounds.ts` (a mark parameter's argument, written, instantiated
+or probed), a value's kinds (the data rule, `rules/kinds/`), and `markMaking`'s join, the ordinary
+union of the kinds met. Wording reuses 5607/5615. Joins need no check: `Box<Live>` and `Box<Ista>`
 have no join (`fitting/join.ts` builds no new union), so `[liveBox, istaBox]` is already 5301.
 
 ## 4. Mark parameters (Rule 4)

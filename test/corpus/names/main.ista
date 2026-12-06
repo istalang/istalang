@@ -86,7 +86,7 @@ fn pairs(p: (Int, Int)) -> Int:
 
 fn note(n: Int) -> Int: n
 
-ista async fn watch(box: Queue<Int>, stop: Future<Unit, "ista">) -> Int:
+ista async fn watch(box: Queue<Int>, stop: Future<Unit, Ista>) -> Int:
   let seen = 0
   const cleanup = onExit(fn(): note(seen))
   while seen < limit:

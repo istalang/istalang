@@ -1,6 +1,6 @@
 /**
  * A function type's qualifiers (proposal 8, Rule 4): its mark and sendability are type slots, each
- * a `Mark` or `Sendability` member or a variable, `Fn`'s defaults where nothing writes them
+ * a type within `Persistence` or a `Sendability` member, or a variable, `Fn`'s defaults where nothing writes them
  * (`fnDefaults`), and its text and key print the head's words for them (`modifiersOf`).
  *
  * `fnDefaults` restates the defaults the prelude's `Fn` declares, which a written `Fn<…>` takes as
@@ -14,6 +14,7 @@ import {
 } from '../../../../../foundation/language/well-known/marks.ts';
 import type { Modifiers } from '../../../../syntax/tokens/words/modifiers.ts';
 import type { FunctionQualifiers } from '../../../../syntax/tokens/words/qualifiers.ts';
+import type { Checker } from '../../../check.ts';
 import type { FunctionType, Type } from '../index.ts';
 import { sendType } from '../mark-orders.ts';
 import { kindType, persistenceOf, simpleKind } from './code-kinds.ts';
@@ -59,11 +60,17 @@ export function modifiersOf({ send, mark }: FunctionType): Modifiers {
 }
 
 /** The kind a head writes; undefined where it writes none. */
-export function writtenKindOf(qualifiers: FunctionQualifiers): Type | undefined {
-  return qualifiers.kind === undefined ? undefined : kindType(qualifiers.kind);
+export function writtenKindOf(
+  checker: Pick<Checker, 'wellKnownType'>,
+  qualifiers: FunctionQualifiers,
+): Type | undefined {
+  return qualifiers.kind === undefined ? undefined : kindType(checker, qualifiers.kind);
 }
 
 /** The kind slot a head's `qualifiers` give a function type: the kind they write, else `Fn`'s default. */
-export function kindSlotOf(qualifiers: FunctionQualifiers): Type {
-  return writtenKindOf(qualifiers) ?? fnDefaults.mark;
+export function kindSlotOf(
+  checker: Pick<Checker, 'wellKnownType'>,
+  qualifiers: FunctionQualifiers,
+): Type {
+  return writtenKindOf(checker, qualifiers) ?? fnDefaults.mark;
 }

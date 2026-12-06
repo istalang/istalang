@@ -53,7 +53,7 @@ export class Conditions {
   >;
   /**
    * Each written condition with the kinds it implies (§9.2), which may read the binder itself, as
-   * `next: Self.Child` does: a kind derived only through itself is `"simple"`, as where none is.
+   * `next: Self.Child` does: a kind derived only through itself is simple, as where none is.
    */
   readonly #conditions: EntryTable<CheckerNote, TypeBinder, Condition>;
   /** Each shape declaration's, by `resolveDeclaredShape`. */
@@ -181,7 +181,7 @@ export class Conditions {
 
   /**
    * `written` with the kinds it implies, `binder`'s own only for an associated type requirement's
-   * (`withKindBounds`); `"simple"` ones where implied ones would read the condition itself.
+   * (`withKindBounds`); simple ones where implied ones would read the condition itself.
    */
   #kinded(
     binder: TypeBinder,

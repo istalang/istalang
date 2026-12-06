@@ -52,7 +52,7 @@ describe('calls between kinds', () => {
       'ista fn a(id: Int = defaultId()) -> Int: id',
       'live fn liveId() -> Int: 1',
       'live fn b(id: Int = liveId()) -> Int: id',
-      'ista async fn c(t: Future<Unit, "ista"> = time.delay(5s)): await t',
+      'ista async fn c(t: Future<Unit, Ista> = time.delay(5s)): await t',
     ];
     expect(codesOf(...source)).toEqual([]);
   });
@@ -73,7 +73,7 @@ describe('calls between kinds', () => {
     );
     expect(found).toContain(codes.unmarkedCalls.code);
     expect(messages.join()).toContain("'bg'");
-    // `defer` takes `M in Mark`, so simple code defers (proposal 8, Rule 10).
+    // `defer` takes `M: Persistence`, so simple code defers (proposal 8, Rule 10).
     expect(codesOf('fn c(): ()', 'fn w(): const cleanup = onExit c()')).toEqual([]);
   });
 
@@ -82,7 +82,7 @@ describe('calls between kinds', () => {
       'fn make<K in Persistence>() -> Future<Int, K>: panic("x")',
       'live fn poll() -> Bool:',
       '  select:',
-      '    case make<"ista">(): true',
+      '    case make<Ista>(): true',
       '    else: false',
     ];
     expect(codesOf(...source)).toContain(codes.waitOfOtherKind.code);
@@ -93,9 +93,9 @@ describe('what code holds and makes', () => {
   it('reads every kind a signature holds, a future value and a tuple included', () => {
     const source = [
       socket,
-      'ista fn a(x: (Future<Int, "ista">, Socket)): ()',
-      'live fn b(x: (Socket, Future<Int, "ista">)): ()',
-      'ista fn c(x: Future<Socket, "ista">): ()',
+      'ista fn a(x: (Future<Int, Ista>, Socket)): ()',
+      'live fn b(x: (Socket, Future<Int, Ista>)): ()',
+      'ista fn c(x: Future<Socket, Ista>): ()',
     ];
     expect(codesOf(...source)).toEqual(Array.from({ length: 3 }, () => codes.holdsBothKinds.code));
   });
@@ -104,8 +104,8 @@ describe('what code holds and makes', () => {
     const source = [
       socket,
       'ista fn main():',
-      '  const a = live async fn() -> Future<Int, "ista">: 1',
-      '  live async fn b() -> Future<Int, "ista">: 1',
+      '  const a = live async fn() -> Future<Int, Ista>: 1',
+      '  live async fn b() -> Future<Int, Ista>: 1',
       '  ista fn c(s: Socket): ()',
       '  fn d(s: Socket): ()',
       '  _ = (a, b, c, d)',
@@ -188,14 +188,6 @@ describe('function values and kinds', () => {
 });
 
 describe('kind parameters and requirements', () => {
-  it('takes a kind parameter its signature only takes a value of as no kind of its own', () => {
-    const source = [
-      'fn describe<K in Persistence>(k: K) -> String: "ok"',
-      'ista fn main() -> String: describe("live")',
-    ];
-    expect(codesOf(...source)).toEqual([]);
-  });
-
   it("takes a requirement's mark as its head writes it, its trait's kind parameter included", () => {
     expect(
       codesOf('trait Producer<K in Persistence> { K fn produce(self: Self) -> Future<Int, K> }'),

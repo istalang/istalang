@@ -37,7 +37,7 @@ export function programDisposals(
     name: 'dispose kinds',
     compute: (key: string, type: NominalType) =>
       disposeKindsOf(checker, type, candidates.get(key, type)),
-    equal: sameItems(sameNormalFormSpelled),
+    equal: sameNormalFormSpelled,
   });
   const keyed =
     <Value>(table: EntryTable<CheckerNote, string, Value, NominalType>) =>

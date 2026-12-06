@@ -27,8 +27,8 @@ import { awaitFunction, waitFunctions } from '../../../../foundation/language/we
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { type WaitFunction, waitArguments } from '../../../checker/surface/calls/wait-calls.ts';
 import { substitutionOf } from '../../../checker/surface/calls/witness-closing.ts';
+import { kindType } from '../../../checker/types/type/functions/code-kinds.ts';
 import type { NominalType, Type } from '../../../checker/types/type/index.ts';
-import { literalType } from '../../../checker/types/type/literals.ts';
 import { intType } from '../../../checker/types/type/primitives.ts';
 import { wellKnownArguments } from '../../../checker/types/type/well-known.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
@@ -39,7 +39,7 @@ import { rootInstance } from '../../tables/instances/index.ts';
 /** A wait being written: its register, its kind, and each case's shared value, by position. */
 export interface OpenWait {
   readonly wait: Register;
-  readonly mode: Persistence;
+  readonly kind: Type;
   readonly cases: { readonly shared: Register; readonly type: Type }[];
 }
 
@@ -49,7 +49,7 @@ export function openWait(context: CodeContext, mode: Persistence, span: Anchored
   const call = wellKnownTypeOf(context, wellKnown.call, []);
   const handle = code.borrow(tables.types.reference(call));
   code.emit({ kind: 'currentCall', span, dst: handle });
-  const kind = literalType(mode);
+  const kind = kindType(context.checker, mode);
   const wait = callPrelude(
     context,
     {
@@ -58,7 +58,7 @@ export function openWait(context: CodeContext, mode: Persistence, span: Anchored
     },
     span,
   );
-  return { wait, mode, cases: [] };
+  return { wait, kind, cases: [] };
 }
 
 /** A case of a wait: what its awaitable gives once it settles, and the case's position. */
@@ -79,7 +79,7 @@ export function caseResolver(
   span: AnchoredSpan,
 ): Register {
   const { code } = context;
-  const mode = literalType(open.mode);
+  const mode = open.kind;
   const shared = callPrelude(context, { ...waitCall('caseInto', { value: type, mode }) }, span);
   code.pin(shared);
   open.cases[position] = { shared, type };
@@ -106,7 +106,7 @@ export function parked(
   const parking = callPrelude(
     context,
     {
-      ...waitCall('parking', { mode: literalType(open.mode) }),
+      ...waitCall('parking', { mode: open.kind }),
       arguments: [open.wait],
     },
     span,
@@ -123,7 +123,7 @@ export function decidedAt(context: CodeContext, open: OpenWait, span: AnchoredSp
   return callPrelude(
     context,
     {
-      ...waitCall('decided', { mode: literalType(open.mode) }),
+      ...waitCall('decided', { mode: open.kind }),
       arguments: [open.wait],
     },
     span,
@@ -144,7 +144,7 @@ export function caseValue(
   return callPrelude(
     context,
     {
-      ...waitCall('caseTaken', { value: decided.type, mode: literalType(open.mode) }),
+      ...waitCall('caseTaken', { value: decided.type, mode: open.kind }),
       arguments: [decided.shared],
     },
     span,

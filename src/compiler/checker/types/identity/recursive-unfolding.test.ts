@@ -138,7 +138,7 @@ describe('a recursive use and what it unfolds to', () => {
     const declarations = lines(
       'type A = Array<A | Int>',
       'type M = Map<String, M | Int>',
-      'type F = Future<F | Int, "ista">',
+      'type F = Future<F | Int, Ista>',
       'type R = Result<R | Int>',
       'ista async fn one() -> F | Int: 1',
       'fn unwrapped(r: R) -> Result<Int>:',

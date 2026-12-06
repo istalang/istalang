@@ -15,14 +15,16 @@ describe('a default meets its own conditions', () => {
   it.each([
     ['struct V<T: Stringable = Socket> { n: Int }', notConforming.code],
     ['fn h<T: Int? = String>(t: Array<T>) -> Int: 1', unmetCondition.code],
-    ['struct X<K in Mark = "nope"> { n: Int }', notMemberArgument.code],
+    ['struct X<K in Persistence = Int> { n: Int }', notMemberArgument.code],
   ])('where it is declared, standing alone: %s', (line, code) => {
     expect(reportedCodes(`${socket}\n${line}\n`)).toEqual([code]);
   });
 
   it('accepts one meeting them', () => {
     expect(
-      reportedCodes(`${socket}\nstruct V<T: Stringable = Int, K in Mark = "simple"> { n: Int }\n`),
+      reportedCodes(
+        `${socket}\nstruct V<T: Stringable = Int, K: Persistence = Never> { n: Int }\n`,
+      ),
     ).toEqual([]);
   });
 

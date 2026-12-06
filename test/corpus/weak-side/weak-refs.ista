@@ -5,7 +5,7 @@
 
 import * as runtime from '/std/runtime'
 
-ista fn resolved(signal: Future<Unit, "ista">) -> Bool:
+ista fn resolved(signal: Future<Unit, Ista>) -> Bool:
   select:
     case signal: true
     else: false

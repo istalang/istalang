@@ -22,7 +22,7 @@ export interface PartsRelation
    */
   readonly same: (expected: Type, found: Type) => boolean;
   /**
-   * Whether `lower` is at or below `upper` by `order`, a function's mark or sendability: as they
+   * Whether `lower` is at or below `upper` by `order`, a function's sendability: as they
    * are, or bounding the variable either is, where inference finds it.
    */
   readonly ordered: (order: QualifierOrder, lower: Type, upper: Type) => boolean;

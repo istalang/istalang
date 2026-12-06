@@ -55,6 +55,9 @@ export const wellKnown = {
    * what the wait gives and its kind (proposal 8, Rule 5).
    */
   resolver: { role: 'prelude', name: 'Resolver' },
+  /** The two kinds of code and data (proposal 23, Rule 1), `Persistence`'s members. */
+  live: { role: 'prelude', name: 'Live' },
+  ista: { role: 'prelude', name: 'Ista' },
   /** The one function type, every function type's spelling its sugar (§6.4). */
   fn: { role: 'prelude', name: 'Fn' },
   /** What `spawn` gives: a handle to the new instance, whose end `result()` waits for (§17.1). */

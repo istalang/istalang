@@ -18,7 +18,7 @@ ista async fn a(log: Shared<Array<String>>):
   let h = sleeper(1, log)
   h = sleeper(2, log)
   note(log, "reassigned")
-  let inner: Future<Unit, "ista">? = none
+  let inner: Future<Unit, Ista>? = none
   if true: inner = sleeper(3, log)
   note(log, "block done")
   const fourth = sleeper(4, log)

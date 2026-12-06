@@ -11,7 +11,7 @@
 
 import * as runtime from '/std/runtime'
 
-struct Pending { job: Future<Int, "ista"> }
+struct Pending { job: Future<Int, Ista> }
 
 enum Outcome { Done(result: Result<Int>), Idle }
 

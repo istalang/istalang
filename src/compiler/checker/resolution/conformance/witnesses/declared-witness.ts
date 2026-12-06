@@ -301,8 +301,5 @@ function meetsRequirementKind(
   const kind = required.kind();
   const same = (one: Type, other: Type) =>
     mustHold(equivalent(one, other, checker.typeRules), 'fails');
-  return (
-    same(given, kind) ||
-    (isSimpleKind(kind) && checker.valueKindsOf(self).some((each) => same(each, given)))
-  );
+  return same(given, kind) || (isSimpleKind(kind) && same(checker.valueKindsOf(self), given));
 }

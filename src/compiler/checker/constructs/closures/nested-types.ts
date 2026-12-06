@@ -18,10 +18,9 @@ import type { NestedParameter } from '../../check.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { NestedFunction } from '../../surface/body/checked-function.ts';
-import { sameNormalForm } from '../../types/identity/identity.ts';
-import { isMarkVariable } from '../../types/marks/marks.ts';
+import { isMarkVariable, oneKindHeldBy } from '../../types/marks/marks.ts';
 import { capturedSend } from '../../types/traits/derived/sendability.ts';
-import { isConcreteKind, simpleKind } from '../../types/type/functions/code-kinds.ts';
+import { isConcreteKind, isSimpleKind, simpleKind } from '../../types/type/functions/code-kinds.ts';
 import { writtenKindOf } from '../../types/type/functions/function-qualifiers.ts';
 import { functionType, headResult } from '../../types/type/functions/function-types.ts';
 import type { FunctionType, Type } from '../../types/type/index.ts';
@@ -45,7 +44,7 @@ export function givenKindOf(
       (isMarkVariable(context.checker, expected) && !context.scopes.holds(expected)))
       ? expected
       : undefined;
-  return writtenKindOf(qualifiers) ?? known;
+  return writtenKindOf(context.checker, qualifiers) ?? known;
 }
 
 /**
@@ -57,11 +56,11 @@ export function heldKindOf(
   checker: CheckerContext,
   parameters: readonly NestedParameter[],
 ): Type | undefined {
-  const kinds = parameters.flatMap((parameter) => checker.valueKindsOf(parameter.type));
-  const [first] = kinds;
-  return first !== undefined && kinds.every((kind) => sameNormalForm(kind, first))
-    ? first
-    : undefined;
+  const kind = oneKindHeldBy(
+    checker,
+    parameters.map(({ type }) => type),
+  );
+  return kind === undefined || isSimpleKind(kind) ? undefined : kind;
 }
 
 /** How a nested function of `parameters` is typed, by what it gives, its sendability and mark. */

@@ -5,6 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { checkerDiagnostics } from '../../compiler/checker/diagnostics/index.ts';
 import { worded } from '../../compiler/checker/rules/annotations/hints/hints.test-kit.ts';
 
 const declarations = [
@@ -15,6 +16,8 @@ const declarations = [
   'live async fn foundLater(text: String) -> Int?: none',
   'live async fn bothLater(text: String) -> Result<Int, String>?: none',
   'ista fn istaCount() -> Int: 1',
+  'live fn liveCount() -> Int: 1',
+  'ista fn istaParsed(text: String) -> Result<Int, String>: Err(text)',
   'live async fn lengthLater(text: String) -> Int: text.length()',
 ];
 
@@ -57,7 +60,7 @@ describe('try/catch', () => {
     [
       'a future of an optional Result',
       'try { await bothLater("") }',
-      'Future<Result<Int, String>?, "live">',
+      'Future<Result<Int, String>?, Live>',
     ],
     ['infallible work', 'try { 5 }', 'Int'],
   ])('refuses %s with one error, worded by RowOf, and none for the handler', (_row, work, type) => {
@@ -73,7 +76,7 @@ describe('try/catch', () => {
       {
         code: 5002,
         at: 'try { x } catch fn(e): 0',
-        message: 'No \'op_call\' takes (Tried<T?, "simple", RowOf<T?>>, _).',
+        message: "No 'op_call' takes (Tried<T?, Never, RowOf<T?>>, _).",
       },
     ]);
   });
@@ -96,11 +99,21 @@ describe('try/catch', () => {
     ]);
   });
 
-  it("gives a simple work's handler its mark: it can't call ista code", () => {
-    const codes = reportedIn('const x = try { parsed("") } catch fn(e): istaCount()', '_ = x').map(
-      ({ code }) => code,
-    );
-    expect(codes).toEqual([5606]);
+  it("joins the work's and the handler's kinds, a simple work taking a handler of either (B241)", () => {
+    const codesIn = (main: string, line: string) =>
+      worded([...declarations, `${main} async fn main():`, `  ${line}`, '  _ = x'].join('\n')).map(
+        ({ code }) => code,
+      );
+    const handled = (handler: string) => `const x = try { parsed("") } catch ${handler}`;
+    expect(codesIn('ista', handled('fn(e): istaCount()'))).toEqual([]);
+    expect(codesIn('live', handled('fn(e): liveCount()'))).toEqual([]);
+    expect(codesIn('live', handled('fn(e): istaCount()'))).toEqual([
+      checkerDiagnostics.kindsMeet.code,
+    ]);
+    // An ista work with a live handler: no code may make a call of both kinds.
+    expect(codesIn('ista', 'const x = try { istaParsed("") } catch fn(e): liveCount()')).toEqual([
+      checkerDiagnostics.kindsMeet.code,
+    ]);
   });
 
   it('refuses a handler that awaits', () => {

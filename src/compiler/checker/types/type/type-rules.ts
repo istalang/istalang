@@ -37,7 +37,7 @@ import type {
   Type,
   VariedDeclaration,
 } from './index.ts';
-import type { QualifierParameter } from './mark-orders.ts';
+import type { QualifierOrder } from './mark-orders.ts';
 import type { Variance } from './variance-lattice.ts';
 
 /** The rules of the program building a type that types/ sits below. */
@@ -92,7 +92,7 @@ export interface TypeRules {
    * qualifies functions by (../properties/qualifiers.ts): the order its bounds agree and join by;
    * undefined for any other.
    */
-  readonly qualifierOf: (key: OpenKey) => QualifierParameter | undefined;
+  readonly qualifierOf: (key: OpenKey) => QualifierOrder | undefined;
   /** How each of a declaration's type parameters relates its instantiations (§8.1). */
   readonly varianceOf: (declaration: VariedDeclaration) => readonly Variance[];
   /**

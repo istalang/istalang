@@ -5,7 +5,7 @@
 import * as runtime from '/std/runtime'
 
 trait Started<T>:
-  ista fn started(self: Self) -> Future<T, "ista">
+  ista fn started(self: Self) -> Future<T, Ista>
 
 trait Later<T> { ista async fn later(self: Self) -> T }
 
@@ -13,7 +13,7 @@ struct Counter { n: Int }
 
 ista async fn bumped(n: Int) -> Int: n + 1
 
-ista fn started(self: Counter) -> Future<Int, "ista">:
+ista fn started(self: Counter) -> Future<Int, Ista>:
   bumped(self.n)
 
 ista async fn later(self: Counter) -> Int: self.n + 3

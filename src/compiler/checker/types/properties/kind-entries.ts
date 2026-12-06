@@ -9,6 +9,7 @@ import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { functionKindOf } from '../marks/function-kinds.ts';
 import { sameNormalFormSpelled } from '../parts/spellings.ts';
+import { simpleKind } from '../type/functions/code-kinds.ts';
 import { type NominalEntity, standingParameter, type Type } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { qualifierParameterOf } from './qualifiers.ts';
@@ -34,21 +35,21 @@ export function programKinds(
     name: 'declared kinds',
     compute: (entity: NominalEntity) => declaredKindsOf(checker, entity),
     equal: (first, second) =>
-      sameItems(sameNormalFormSpelled)(first.marks, second.marks) &&
+      sameNormalFormSpelled(first.marks, second.marks) &&
       sameItems(sameNormalFormSpelled)(first.dependent, second.dependent),
-    cyclic: { standIn: () => ({ marks: [], dependent: [] }) },
+    cyclic: { standIn: () => ({ marks: simpleKind, dependent: [] }) },
   });
   const walked = checker.entries.table({
     name: 'walked kinds',
     compute: (_key: string, type: Type) => walkedKindsOf(checker, type),
-    equal: sameItems(sameNormalFormSpelled),
-    cyclic: { standIn: () => [] },
+    equal: sameNormalFormSpelled,
+    cyclic: { standIn: () => simpleKind },
   });
   const composed = checker.entries.table({
     name: 'composed kinds',
     compute: (_key: string, type: Type) => composedKindsOf(checker, type, kept),
-    equal: sameItems(sameNormalFormSpelled),
-    cyclic: { standIn: () => [] },
+    equal: sameNormalFormSpelled,
+    cyclic: { standIn: () => simpleKind },
   });
   const kept: KeptKinds = {
     declaredOf: (entity) => declarations.get(entity),
@@ -70,8 +71,7 @@ export function programQualifiers(checker: CheckerContext): TypeRules['qualifier
   const qualifiers = checker.entries.table({
     name: 'qualifier parameters',
     compute: (parameter: TypeBinder) => qualifierParameterOf(checker, parameter),
-    equal: (first, second) =>
-      first?.order === second?.order && first?.mayBeBottom === second?.mayBeBottom,
+    equal: (first, second) => first === second,
   });
   return (key) => {
     const standing = standingParameter(key);

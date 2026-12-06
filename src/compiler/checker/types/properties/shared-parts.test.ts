@@ -29,7 +29,7 @@ describe('a value sharing its parts on every level', () => {
     const source = [
       "import Decodable, Encodable from '/std/json'",
       ...sharing('struct', 'S'),
-      'fn keep<T: Sendable & Encodable & Decodable & DataKind<"simple">>(t: T) -> Int: 0',
+      'fn keep<T: Sendable & Encodable & Decodable & DataKind<Never>>(t: T) -> Int: 0',
       'fn main(s: S0) -> Int: keep(s)',
     ];
     expect(reported(source.join('\n')).codes).toEqual([]);

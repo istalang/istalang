@@ -7,7 +7,7 @@ import * as futures from '/std/futures'
 import * as runtime from '/std/runtime'
 import * as time from '/std/time'
 
-struct Pending { label: String, done: Future<Int, "ista"> }
+struct Pending { label: String, done: Future<Int, Ista> }
 
 ista async fn after(wait: time.Duration, value: Int) -> Int:
   await time.delay(wait)

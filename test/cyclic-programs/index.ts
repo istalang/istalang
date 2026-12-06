@@ -10,13 +10,13 @@ import { staleFactPrograms } from './stale-facts.ts';
 export const cyclicPrograms: readonly CyclicCase[] = [
   {
     name: 'an async call holding a reference to a local `let` assigned its future',
-    body: ['let f: Future<Unit, "ista">? = none', 'f = holdRef(&f)'],
-    extra: ['ista async fn holdRef(x: &Future<Unit, "ista">?): await runtime.commit()'],
+    body: ['let f: Future<Unit, Ista>? = none', 'f = holdRef(&f)'],
+    extra: ['ista async fn holdRef(x: &Future<Unit, Ista>?): await runtime.commit()'],
   },
   {
     name: 'an async call holding a reference to a local array that keeps its future',
-    body: ['let xs: Array<Future<Unit, "ista">> = []', 'xs.push(holdArr(&xs))'],
-    extra: ['ista async fn holdArr(xs: &Array<Future<Unit, "ista">>): await runtime.commit()'],
+    body: ['let xs: Array<Future<Unit, Ista>> = []', 'xs.push(holdArr(&xs))'],
+    extra: ['ista async fn holdArr(xs: &Array<Future<Unit, Ista>>): await runtime.commit()'],
   },
   { name: 'a tuple destructuring binding', body: ['const (x, _) = (a, 1)', 'a->next = x'] },
   { name: 'a `for` loop over an array', body: ['for x in [a]:', '  a->next = x'] },
@@ -162,17 +162,17 @@ export const cyclicPrograms: readonly CyclicCase[] = [
   },
   {
     name: 'a sync wrapper forwarding `&` to an async call',
-    body: ['let f: Future<Unit, "ista">? = none', 'f = startHold(&f)'],
+    body: ['let f: Future<Unit, Ista>? = none', 'f = startHold(&f)'],
     extra: [
-      'ista async fn holdRef(x: &Future<Unit, "ista">?): await runtime.commit()',
-      'ista fn startHold(x: &Future<Unit, "ista">?) -> Future<Unit, "ista">: holdRef(&x)',
+      'ista async fn holdRef(x: &Future<Unit, Ista>?): await runtime.commit()',
+      'ista fn startHold(x: &Future<Unit, Ista>?) -> Future<Unit, Ista>: holdRef(&x)',
     ],
   },
   {
     name: 'an async lambda called as a value with `&`',
     body: [
-      'const g = ista async fn(x: &Future<Unit, "ista">?): await runtime.commit()',
-      'let f: Future<Unit, "ista">? = none',
+      'const g = ista async fn(x: &Future<Unit, Ista>?): await runtime.commit()',
+      'let f: Future<Unit, Ista>? = none',
       'f = g(&f)',
     ],
   },
@@ -268,7 +268,7 @@ export const cyclicPrograms: readonly CyclicCase[] = [
     name: 'a factory returning a future and the node its call holds',
     body: ['const (f, n) = startWorker()', 'n->call = f'],
     extra: [
-      'ista fn startWorker() -> (Future<Unit, "ista">, Node):',
+      'ista fn startWorker() -> (Future<Unit, Ista>, Node):',
       '  const n = new Node{lease: new Lease{n: 1}}',
       '  (holding(n), n)',
     ],
@@ -324,7 +324,7 @@ export const cyclicPrograms: readonly CyclicCase[] = [
     name: "an async call's frame holding what a `WeakRef` gave",
     body: ['const o = new Owner{}', 'const f = holdDeref(WeakRef(o))', 'o->call = f'],
     extra: [
-      'shared struct Owner { call: Future<Unit, "ista">? = none }',
+      'shared struct Owner { call: Future<Unit, Ista>? = none }',
       'ista fn dispose(self: Owner): ()',
       'ista async fn holdDeref(w: WeakRef<Owner>):',
       '  const strong = w.deref()',
@@ -354,8 +354,8 @@ export const cyclicPrograms: readonly CyclicCase[] = [
     name: 'an awaitable whose `onAwait` links two of its fields',
     body: ['b->next = a', 'await LinkingAwaitable{a, b}'],
     extra: [
-      'struct LinkingAwaitable { a: Node, b: Node, type Mode = "ista" }',
-      'ista fn onAwait(self: LinkingAwaitable, done: Resolver<Unit, "ista">):',
+      'struct LinkingAwaitable { a: Node, b: Node, type Mode = Ista }',
+      'ista fn onAwait(self: LinkingAwaitable, done: Resolver<Unit, Ista>):',
       '  self.a->next = self.b',
       '  done.resolve(())',
     ],

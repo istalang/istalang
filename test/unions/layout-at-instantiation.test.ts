@@ -176,15 +176,15 @@ describe("a generic body's fit at an instance that reshapes its types (plan phas
     const declarations = [
       'struct Box<T> { v: T }',
       'fn wrap<T>(x: T) -> (T,)?: x',
-      'fn merge<T>(x: T) -> (T,) | (Deferred<"simple">?,): x',
-      'fn boxed<T>(x: Box<T>) -> Box<T> | Box<Deferred<"simple">?>: x',
+      'fn merge<T>(x: T) -> (T,) | (Deferred<Never>?,): x',
+      'fn boxed<T>(x: Box<T>) -> Box<T> | Box<Deferred<Never>?>: x',
       'fn note(log: Shared<String>, s: String): log->value = log->value + s',
     ].join('\n');
     const body = [
       'const log = new Shared{value: ""}',
       'const wrapped = wrap(onExit(fn(): note(log, "w")))',
-      'const merged = merge<Deferred<"simple">>(onExit(fn(): note(log, "m")))',
-      'const box = boxed<Deferred<"simple">>(Box{v: onExit(fn(): note(log, "b"))})',
+      'const merged = merge<Deferred<Never>>(onExit(fn(): note(log, "m")))',
+      'const box = boxed<Deferred<Never>>(Box{v: onExit(fn(): note(log, "b"))})',
       'note(log, "1")',
       'drop wrapped',
       'note(log, "2")',

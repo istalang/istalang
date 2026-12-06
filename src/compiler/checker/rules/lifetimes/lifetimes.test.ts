@@ -76,10 +76,8 @@ describe('the lifetime rule', () => {
 
   it('finds an async call written into what it holds', () => {
     const source = inSubject(
-      ['const s = new Shared<Future<Unit, "ista">?>{value: none}', 's->value = worker(s)'].join(
-        '\n',
-      ),
-      ['ista async fn worker(s: Shared<Future<Unit, "ista">?>) -> Unit: ()'],
+      ['const s = new Shared<Future<Unit, Ista>?>{value: none}', 's->value = worker(s)'].join('\n'),
+      ['ista async fn worker(s: Shared<Future<Unit, Ista>?>) -> Unit: ()'],
     );
     expect(findingsIn(source)).toEqual(['10:write']);
   });
@@ -91,7 +89,7 @@ describe('the lifetime rule', () => {
         'const t = s.take()',
         'const put = s.put(Pending{take: t})',
       ].join('\n'),
-      ['struct Pending:', '  take: Future<Pending, "ista">'],
+      ['struct Pending:', '  take: Future<Pending, Ista>'],
     );
     expect(findingsIn(source)).toEqual(['12:call']);
   });
@@ -193,7 +191,7 @@ describe('the lifetime rule', () => {
     it('finds it (5721/5722) where listeners are plain or the model holds a Future', () => {
       expect(findingsIn(observer('ista fn(Int) -> Unit'))).toEqual(['12:call']);
       expect(
-        findingsIn(observer('ista fn(Int) -> Unit', 'pending: Future<Int, "ista">? = none')),
+        findingsIn(observer('ista fn(Int) -> Unit', 'pending: Future<Int, Ista>? = none')),
       ).toEqual(['12:call']);
       const direct = observer('ista fn(Int) -> Unit', 'tag: Int = 0', 'm->count += l->n').replace(
         'm->emitter.on(bump)',
@@ -204,7 +202,7 @@ describe('the lifetime rule', () => {
 
     it.each([
       ['the model holds a disposable', 'lease: Lease', 'm->count += 1'],
-      ['the model holds a Future', 'pending: Future<Int, "ista">? = none', 'm->count += 1'],
+      ['the model holds a Future', 'pending: Future<Int, Ista>? = none', 'm->count += 1'],
       ['the listener captures a plain function', 'tag: Int = 0', 'm->count += g(n)'],
       ['the listener captures a disposable', 'tag: Int = 0', 'm->count += l->n'],
     ])('refuses an inert listener when %s', (_title, holds, body) => {

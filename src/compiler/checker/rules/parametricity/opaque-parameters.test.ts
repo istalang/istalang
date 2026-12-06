@@ -36,7 +36,7 @@ describe('a type parameter used only opaquely', () => {
     ],
     ['given to itself', 'fn f<T>(x: T, n: Int) -> T:\n  if n == 0: x\n  else: f(x, n - 1)'],
     ['given to a callee using it opaquely', 'fn g<T>(x: T) -> T: x\nfn f<T>(x: T) -> T: g(x)'],
-    ['awaited', 'ista async fn f<T>(x: Future<T, "ista">) -> T: await x'],
+    ['awaited', 'ista async fn f<T>(x: Future<T, Ista>) -> T: await x'],
     ['named by no part of its signature', 'fn f<T>(n: Int) -> Int: n'],
   ])('is opaque: %s', (_, declarations) => {
     expect(opaqueOf('f', declarations)).toEqual(['T']);

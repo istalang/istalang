@@ -20,7 +20,7 @@ export function usesOf(reading: SystemReading, variable: OpenKey): readonly Boun
 
 /**
  * Whether `uses`, added to `store` as bounds of `variable` in their roles, agree and settle it as
- * `settling` says, the local's own (a mark's least allowed, a default).
+ * `settling` says, the local's own (a default).
  */
 export function settlesOn(
   { store, view }: { readonly store: BoundStore; readonly view: SettlingView },

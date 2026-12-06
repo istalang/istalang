@@ -101,7 +101,7 @@ export function tentativeOf(variable: OpenKey, reading: SystemReading): Type | u
     const fixedLower = lower.map((bound) => ({ ...bound, type: fixedIn(bound.type, reading) }));
     return reading.join(variable, fixedLower, upper);
   }
-  const order = reading.fitting.qualifierOf(variable)?.order;
+  const order = reading.fitting.qualifierOf(variable);
   const fits = (found: Type, expected: Type) =>
     order === undefined
       ? fitOf(found, expected, reading.fitting) !== undefined

@@ -38,7 +38,7 @@ fn inner(log: Shared<String>, f: fn() -> Int) -> Int:
 
 ista async fn fetchUser(id: Int) -> User: User{id: id}
 
-ista fn retry<T>(times: Int = 3, f: ista async fn() -> T) -> Future<T, "ista">:
+ista fn retry<T>(times: Int = 3, f: ista async fn() -> T) -> Future<T, Ista>:
   f()
 
 fn submit(self: Pool, job: fn() -> Int) -> Int: job() + self.size

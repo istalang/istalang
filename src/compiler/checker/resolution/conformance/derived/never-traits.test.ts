@@ -54,7 +54,7 @@ describe('Never meets a trait', () => {
   });
 
   it('with no requirement, derived or not', () => {
-    for (const bound of ['Marked', 'Sendable', 'Inert', 'DataKind<"live">', 'json.Encodable']) {
+    for (const bound of ['Marked', 'Sendable', 'Inert', 'DataKind<Live>', 'json.Encodable']) {
       const source = givenNever(
         `import * as json from '/std/json'\ntrait Marked`,
         `fn use<T: ${bound}>(xs: Array<T>) -> Int: xs.length()`,

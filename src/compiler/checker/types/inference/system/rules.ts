@@ -109,7 +109,7 @@ export function boundRulesOf(ops: SystemOperations): BoundRules {
   const { fitting, under, atomic } = ops;
   return {
     fits: (producer, expected) => matchConversion(producer, expected, fitting) !== undefined,
-    orderOf: (parameter) => fitting.qualifierOf(parameter)?.order,
+    orderOf: (parameter) => fitting.qualifierOf(parameter),
     takesAnonymousStruct: (target, anonymousStruct) =>
       takesAnonymousStruct(target, anonymousStruct, fitting),
     same: sameNormalForm,

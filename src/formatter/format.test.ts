@@ -371,7 +371,7 @@ describe('the canonical style', () => {
 describe("a head's modifiers", () => {
   it.each([
     ['live async extern fn f()', 'extern live async fn f()'],
-    ['async M extern fn f<M in Mark>()', 'extern M async fn f<M in Mark>()'],
+    ['async M extern fn f<M: Persistence>()', 'extern M async fn f<M: Persistence>()'],
     ['shared extern struct H', 'extern shared struct H'],
     ['type F = ista async sendable fn(Int)', 'type F = sendable ista async fn(Int)'],
     ['type F = async live inert fn(Int)', 'type F = inert live async fn(Int)'],
@@ -387,7 +387,7 @@ describe("a head's modifiers", () => {
   });
 
   it('keeps a comment between an annotation and a head naming its mark', () => {
-    const text = lines('@Anno', '# comment', 'M fn f<M in Mark>(): 1');
+    const text = lines('@Anno', '# comment', 'M fn f<M: Persistence>(): 1');
     expect(formatText(text)).toBe(text);
   });
 });

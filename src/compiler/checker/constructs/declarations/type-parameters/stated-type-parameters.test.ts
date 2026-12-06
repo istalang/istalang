@@ -30,7 +30,7 @@ describe("a function's type parameter", () => {
       'fn bound<S, T: { s: S }>(t: T) -> Int: 1',
       'fn decides<T, U = Array<T>>() -> U?: none',
       'fn result<T>() -> T?: none',
-      'K fn marked<K in Mark>(x: Int) -> Int: x',
+      'K fn marked<K: Persistence>(x: Int) -> Int: x',
       'fn shown<T: Default & Stringable>() -> String: T.default().toString()',
       'fn defaulted<T>(n: Int = { const t: T? = none; 1 }) -> Int: n',
       'fn counted<T>() -> Int:',

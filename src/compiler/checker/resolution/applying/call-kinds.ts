@@ -26,15 +26,15 @@ import type { NestedFunction } from '../../surface/body/checked-function.ts';
 import { callsMadeWith, instantiatingTypesOf } from '../../surface/calls/call-walks.ts';
 import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import { callSubstitution } from '../../surface/calls/witness-closing.ts';
-import { sameNormalForm } from '../../types/identity/identity.ts';
+import { unionOf } from '../../types/algebra/index.ts';
+import { isWithin } from '../../types/conditions/implication.ts';
 import { kindOfFunction } from '../../types/marks/function-kinds.ts';
-import { kindAdmits } from '../../types/marks/marks.ts';
+import { holdsBothKinds } from '../../types/marks/marks.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import { kindText } from '../../types/text/kind-text.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { isSimpleKind, simpleKind } from '../../types/type/functions/code-kinds.ts';
 import type { Type } from '../../types/type/index.ts';
-import { markOrder } from '../../types/type/mark-orders.ts';
 import { callMade } from '../choosing/calls-made.ts';
 import type { Application } from '../choosing/choice.ts';
 
@@ -123,8 +123,8 @@ export function markMaking(
     kind: Type,
     refusal: (at: AnchoredSpan, mark: string) => Diagnostic<AnchoredSpan>,
   ) => {
-    const joined = markOrder.join([least, kind], sameNormalForm);
-    if (joined === undefined) {
+    const joined = unionOf([least, kind], checker.typeRules);
+    if (holdsBothKinds(joined)) {
       const refused = kindText(least);
       made.report((at) => refusal(at, refused));
     } else {
@@ -138,11 +138,9 @@ export function markMaking(
       checkerDiagnostics.kindsMeet(at, mark, kindText(calleeKind), callee),
     );
     for (const type of instantiatingTypesOf(each)) {
-      for (const kind of checker.valueKindsOf(type)) {
-        allow(kind, (at, mark) =>
-          checkerDiagnostics.kindsHeld(at, made.holder, mark, typeText(type)),
-        );
-      }
+      allow(checker.valueKindsOf(type), (at, mark) =>
+        checkerDiagnostics.kindsHeld(at, made.holder, mark, typeText(type)),
+      );
     }
   }
   return least;
@@ -167,7 +165,11 @@ export function leastMarkMaking(checker: CheckerContext, call: ResolvedCall): Ty
  * (rules/kinds/data-kinds.ts). A body's own function infers nothing, so its kinds aren't asked.
  */
 export function handledBy(checker: CheckerContext, frame: FunctionFrame, type: Type): Type {
-  if (frame.reach !== undefined && !frame.reliesOnKind && checker.valueKindsOf(type).length > 0) {
+  if (
+    frame.reach !== undefined &&
+    !frame.reliesOnKind &&
+    !isSimpleKind(checker.valueKindsOf(type))
+  ) {
     frame.relyOnKind();
   }
   return type;
@@ -187,7 +189,7 @@ interface CallOfKind {
  * own.
  */
 export function checkCallKind(
-  context: Pick<BodyContext, 'report' | 'locals'>,
+  context: Pick<BodyContext, 'report' | 'checker' | 'locals'>,
   call: CallOfKind,
 ): void {
   // A mark a local's uses still decide, as `holder()`'s: judged once they have (Rule 3).
@@ -197,13 +199,13 @@ export function checkCallKind(
 }
 
 /** Judges `call`, its callee's kind settled, as `checkCallKind` says. */
-function judgeCallKind(context: Pick<BodyContext, 'report'>, call: CallOfKind): void {
+function judgeCallKind(context: Pick<BodyContext, 'report' | 'checker'>, call: CallOfKind): void {
   const { at, frame, calleeKind, callee } = call;
   const caller = frame.codeKind;
   if (!isSimpleKind(calleeKind)) {
     frame.relyOnKind();
   }
-  if (kindAdmits(caller, calleeKind, sameNormalForm)) {
+  if (isWithin(calleeKind, caller, context.checker.typeRules)) {
     return;
   }
   context.report(

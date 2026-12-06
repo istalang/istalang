@@ -164,8 +164,8 @@ describe('ordering a producer invocation', () => {
 
   it('finds the cycle through a producer adapted to return a ready future', () => {
     const source = [
-      'shared struct Box { pending: Future<Box, "ista">? = none }',
-      'ista fn install(box: Box, make: ista fn() -> Future<Box, "ista">):',
+      'shared struct Box { pending: Future<Box, Ista>? = none }',
+      'ista fn install(box: Box, make: ista fn() -> Future<Box, Ista>):',
       '  const request = make()',
       '  box->pending = request',
       'ista fn use():',

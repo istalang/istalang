@@ -48,7 +48,7 @@ const properties: Readonly<Record<string, (checker: ProgramChecker, type: Type) 
     const { level, relevance } = checker.sendabilityOf(type);
     return `${typeText(level)} ${relevance}`;
   },
-  kinds: (checker, type) => checker.valueKindsOf(type).map(typeText).join(' | '),
+  kinds: (checker, type) => typeText(checker.valueKindsOf(type)),
   disposable: (checker, type) => String(isDisposable(checker, type)),
   ...Object.fromEntries(
     Object.entries(jsonTraits).map(([direction, trait]) => [
@@ -80,7 +80,7 @@ describe('the walk over what a value holds', () => {
   it('walks whole a value nested in its own declaration no deeper', () => {
     const checker = checkedApart(program);
     const deep = typesOf(checker)[7] as Type;
-    expect(checker.valueKindsOf(deep).map(typeText)).toEqual(['"live"']);
+    expect(typeText(checker.valueKindsOf(deep))).toBe('Live');
   });
 
   it('ends where a declaration grows inside itself, which is refused', () => {

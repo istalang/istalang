@@ -13,7 +13,7 @@ ista async fn retry(times: Int, call: ista async fn(String) -> Order) -> Order:
 
 ista async fn later(x: Int) -> Int: x + 1
 
-ista fn starting(x: Int) -> Future<Int, "ista">: later(x)
+ista fn starting(x: Int) -> Future<Int, Ista>: later(x)
 
 live async fn main() -> (
   String
@@ -43,7 +43,7 @@ ista async fn _main() -> (
   const asyncs: Array<ista async fn() -> Int> = plains
   const widened: ista async fn(Int) -> Int? = fn(x: Int?) -> Int: (x ?? 0) * 2
   const absent: ista async fn(Int) -> Int? = fn(x: Int?) -> Int?: none
-  const asyncLambda: ista fn(Int) -> Future<Int, "ista"> = async fn x: await later(x)
+  const asyncLambda: ista fn(Int) -> Future<Int, Ista> = async fn x: await later(x)
   const forwarded: ista async fn(Int) -> Int = fn x: later(x)
   const returning: ista async fn(Int) -> Int? = fn x: {
     if x > 0: return 1

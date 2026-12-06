@@ -25,10 +25,9 @@ import {
 import { unparenthesized } from '../../../syntax/expressions/index.ts';
 import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
+import { isWithin } from '../../types/conditions/implication.ts';
 import type { Admits } from '../../types/fitting/expected.ts';
 import { expectedFunction } from '../../types/fitting/expected.ts';
-import { sameNormalForm } from '../../types/identity/identity.ts';
-import { kindAdmits } from '../../types/marks/marks.ts';
 import {
   kindSlotOf,
   sendableSend,
@@ -59,7 +58,7 @@ export function lambdaAccepts(context: BodyContext, node: Lambda): Admits | unde
   const { checker } = context;
   const parameters = node.parameters.filter((parameter) => parameter.kind === 'Parameter');
   const written = writtenParameterTypes(context, node);
-  const writtenKind = writtenKindOf(node.qualifiers);
+  const writtenKind = writtenKindOf(checker, node.qualifiers);
   const writtenWhole = node.returnType !== undefined && written.every((type) => type !== undefined);
   if (writtenWhole && (writtenKind !== undefined || !awaits(node.qualifiers))) {
     return undefined;
@@ -79,7 +78,7 @@ export function lambdaAccepts(context: BodyContext, node: Lambda): Admits | unde
       shape !== undefined &&
       (writtenKind === undefined ||
         isOpen(shape.mark) ||
-        kindAdmits(shape.mark, writtenKind, sameNormalForm)) &&
+        isWithin(writtenKind, shape.mark, checker.typeRules)) &&
       (!awaits(node.qualifiers) ||
         isOpen(shape.result) ||
         checker.fitting.awaitedOf(shape.result)?.value !== undefined) &&
@@ -121,7 +120,7 @@ export function writtenInputs(context: BodyContext, node: Lambda): Type | undefi
   }
   return functionType({
     send: sendableSend,
-    mark: kindSlotOf(node.qualifiers),
+    mark: kindSlotOf(context.checker, node.qualifiers),
     parameters: types.map((type) => ({ type, reference: false })),
     result: neverType,
   });

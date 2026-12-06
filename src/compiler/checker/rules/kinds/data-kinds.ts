@@ -58,11 +58,12 @@ import { childrenRunning } from '../../surface/body/sugars.ts';
 import { callsMadeWith, instantiatingTypesOf } from '../../surface/calls/call-walks.ts';
 import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import { kindOfFunction } from '../../types/marks/function-kinds.ts';
+import { holdsBothKinds } from '../../types/marks/marks.ts';
 import { partsDecidedBy } from '../../types/properties/value-kinds.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { mayBeOfKind } from '../../types/traits/derived/data-kind.ts';
 import { isComputed } from '../../types/type/computed-types.ts';
-import { kindType, simpleKind } from '../../types/type/functions/code-kinds.ts';
+import { isSimpleKind, kindType, simpleKind } from '../../types/type/functions/code-kinds.ts';
 import { isNominalEntity, nominalType, parameterType, type Type } from '../../types/type/index.ts';
 import { type Holding, heldKindRefusal, signatureRefusal } from './signature-kinds.ts';
 
@@ -144,7 +145,7 @@ function checkDefaultTypedFields(
     if (part.kind === 'parameter') {
       return mayBeOfKind(checker, part);
     }
-    return isComputed(part) || checker.valueKindsOf(part).length === 0;
+    return isComputed(part) || isSimpleKind(checker.valueKindsOf(part));
   };
   for (const { node, type } of checker.parametersOf(fields)) {
     const { name } = node;
@@ -172,7 +173,7 @@ export function checkConstantKinds(
   const body = isContext
     ? checker.contextConstants.bodyOf(declaration)
     : checker.constantBodyOf(declaration);
-  const own = isContext ? kindType('ista') : simpleKind;
+  const own = isContext ? kindType(checker, 'ista') : simpleKind;
   const holder = isContext ? `'${declaration.name.text}'` : 'a constant';
   if (body !== undefined) {
     judge(judgingOf(checker, module, body), declaration.initializer, {
@@ -209,8 +210,7 @@ export function checkDeclaredKinds(
   }
   const parameters = typeParametersOf(declaration.typeParameters);
   const own = nominalType(entity, parameters.map(parameterType));
-  const [, other] = checker.valueKindsOf(own);
-  if (other !== undefined) {
+  if (holdsBothKinds(checker.valueKindsOf(own))) {
     checker.report(module, checkerDiagnostics.holdsBothKinds(declaration.name.span, typeText(own)));
   }
 }
@@ -261,7 +261,7 @@ function judgeNode(judging: Judging, node: SyntaxNode, handler: Handler): void {
     found !== undefined &&
     expected !== undefined &&
     expected !== found &&
-    judging.checker.valueKindsOf(expected).length > 0 &&
+    !isSimpleKind(judging.checker.valueKindsOf(expected)) &&
     judging.checker.fitOf(found, expected) !== undefined
       ? expected
       : undefined;
@@ -291,7 +291,7 @@ function judgeValues(
 /** Reports `type`, held at `at`, where `handler`'s mark refuses it. */
 function judgeValue(judging: Judging, handler: Handler, at: AnchoredSpan, type: Type): void {
   // Most values are of no kind, which nothing refuses.
-  if (judging.checker.valueKindsOf(type).length === 0) {
+  if (isSimpleKind(judging.checker.valueKindsOf(type))) {
     return;
   }
   refuse(judging, handler, heldKindRefusal(judging.checker, { ...handler, held: [{ at, type }] }));

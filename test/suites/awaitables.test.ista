@@ -10,9 +10,9 @@ import assertEq, expectPanic, Suite, Test, test from '/std/testing'
 
 shared struct Starts { count: Int }
 
-struct Cold { starts: Starts, value: Int, type Mode = "ista" }
+struct Cold { starts: Starts, value: Int, type Mode = Ista }
 
-ista fn onAwait(self: Cold, done: Resolver<Int, "ista">):
+ista fn onAwait(self: Cold, done: Resolver<Int, Ista>):
   self.starts->count = self.starts->count + 1
   done.resolve(self.value)
 
@@ -24,10 +24,10 @@ ista async fn coldStart() -> Int:
   before * 100 + starts->count * 10 + got
 
 struct Delegated:
-  inner: Future<Int, "ista">
-  type Mode = "ista"
+  inner: Future<Int, Ista>
+  type Mode = Ista
 
-ista fn onAwait(self: Delegated, done: Resolver<Int, "ista">):
+ista fn onAwait(self: Delegated, done: Resolver<Int, Ista>):
   self.inner.onAwait(done)
 
 ista async fn later(value: Int) -> Int:
@@ -44,9 +44,9 @@ ista async fn selectOnAwait() -> Int:
     case Cold{starts: starts, value: 2} as fast:
       fast * 10 + starts->count
 
-struct Peek { inner: Future<Int, "ista">, type Mode = "ista" }
+struct Peek { inner: Future<Int, Ista>, type Mode = Ista }
 
-ista fn onAwait(self: Peek, done: Resolver<Int, "ista">):
+ista fn onAwait(self: Peek, done: Resolver<Int, Ista>):
   select:
     case self.inner as ready: done.resolve(ready + 100)
     else: self.inner.onAwait(done)
@@ -61,7 +61,7 @@ struct Left { x: Int }
 
 struct Right { y: Int }
 
-ista fn onAwait(self: Left | Right, done: Resolver<Int, "ista">):
+ista fn onAwait(self: Left | Right, done: Resolver<Int, Ista>):
   match self:
     case Left{x}: done.resolve(x)
     case Right{y}: done.resolve(y)
@@ -87,11 +87,11 @@ ista async fn cleanupCaseWins() -> String:
   }
   log->text
 
-shared struct KeptDone { done: Resolver<Int, "ista">? }
+shared struct KeptDone { done: Resolver<Int, Ista>? }
 
-struct Keep { kept: KeptDone, type Mode = "ista" }
+struct Keep { kept: KeptDone, type Mode = Ista }
 
-ista fn onAwait(self: Keep, done: Resolver<Int, "ista">):
+ista fn onAwait(self: Keep, done: Resolver<Int, Ista>):
   self.kept->done = done
 
 ista async fn decidedResolver() -> Int:
@@ -106,13 +106,13 @@ ista async fn decidedResolver() -> Int:
       done.resolve(9)
       got * 10 + (if done.tryResolve(9): 1 else: 0)
 
-shared struct Kept { done: Resolver<Int, "ista">? }
+shared struct Kept { done: Resolver<Int, Ista>? }
 
 struct KeepLosingResolverCancelled:
   kept: Kept
-  type Mode = "ista"
+  type Mode = Ista
 
-ista fn onAwait(self: KeepLosingResolverCancelled, done: Resolver<Int, "ista">):
+ista fn onAwait(self: KeepLosingResolverCancelled, done: Resolver<Int, Ista>):
   self.kept->done = done
 
 ista async fn losingResolverCancelled() -> Int:
@@ -126,9 +126,9 @@ ista async fn losingResolverCancelled() -> Int:
 
 shared struct TookOnce { took: Bool }
 
-struct TryAfter { took: TookOnce, type Mode = "ista" }
+struct TryAfter { took: TookOnce, type Mode = Ista }
 
-ista fn onAwait(self: TryAfter, done: Resolver<Int, "ista">):
+ista fn onAwait(self: TryAfter, done: Resolver<Int, Ista>):
   self.took->took = done.tryResolve(99)
 
 ista async fn tryResolveDecided() -> Int:
@@ -141,9 +141,9 @@ ista async fn tryResolveDecided() -> Int:
 
 shared struct Took { first: Bool, second: Bool }
 
-struct Twice { took: Took, type Mode = "ista" }
+struct Twice { took: Took, type Mode = Ista }
 
-ista fn onAwait(self: Twice, done: Resolver<Int, "ista">):
+ista fn onAwait(self: Twice, done: Resolver<Int, Ista>):
   self.took->first = done.tryResolve(4)
   self.took->second = done.tryResolve(5)
 
@@ -154,11 +154,11 @@ ista async fn tryResolveTook() -> Int:
     if took->second: 1 else: 0
   )
 
-shared struct HeldWeak { weak: WeakRef<Resolver<Int, "ista">>? }
+shared struct HeldWeak { weak: WeakRef<Resolver<Int, Ista>>? }
 
-struct WatchResolver { held: HeldWeak, type Mode = "ista" }
+struct WatchResolver { held: HeldWeak, type Mode = Ista }
 
-ista fn onAwait(self: WatchResolver, done: Resolver<Int, "ista">):
+ista fn onAwait(self: WatchResolver, done: Resolver<Int, Ista>):
   self.held->weak = WeakRef(done)
   done.resolve(42)
 
@@ -175,9 +175,9 @@ shared struct TookPositionAfterDecision { took: Bool }
 
 struct Late:
   took: TookPositionAfterDecision
-  type Mode = "ista"
+  type Mode = Ista
 
-ista fn onAwait(self: Late, done: Resolver<(Int, Int), "ista">):
+ista fn onAwait(self: Late, done: Resolver<(Int, Int), Ista>):
   done.resolve((7, 8))
   self.took->took = Resolver.at(done, 0).tryResolve(1)
 
@@ -188,15 +188,15 @@ ista async fn positionAfterDecision() -> Int:
 
 shared struct SeenAt { cancelled: Int, took: Bool }
 
-struct ResolveAt { seen: SeenAt, type Mode = "ista" }
+struct ResolveAt { seen: SeenAt, type Mode = Ista }
 
-ista fn onAwait(self: ResolveAt, done: Resolver<(Int, Int), "ista">):
+ista fn onAwait(self: ResolveAt, done: Resolver<(Int, Int), Ista>):
   done.onCancel(fn(): { self.seen->cancelled += 1; () })
   Resolver.at(done, 0).resolve(9)
 
-struct TryAt { seen: SeenAt, type Mode = "ista" }
+struct TryAt { seen: SeenAt, type Mode = Ista }
 
-ista fn onAwait(self: TryAt, done: Resolver<(Int, Int), "ista">):
+ista fn onAwait(self: TryAt, done: Resolver<(Int, Int), Ista>):
   done.onCancel(fn(): { self.seen->cancelled += 10; () })
   self.seen->took = Resolver.at(done, 0).tryResolve(9)
 
@@ -230,14 +230,14 @@ K fn see<K in Persistence>(seen: Seen, value: Int):
   seen->value = value
 
 shared struct KeptOnCancelLoser:
-  resolver: Resolver<Int, "ista">? = none
+  resolver: Resolver<Int, Ista>? = none
 
 struct Watched:
   seen: Seen
   kept: KeptOnCancelLoser
-  type Mode = "ista"
+  type Mode = Ista
 
-ista fn onAwait(self: Watched, done: Resolver<Int, "ista">):
+ista fn onAwait(self: Watched, done: Resolver<Int, Ista>):
   const seen = self.seen
   done.onCancel(fn(): see(seen, -1))
   self.kept->resolver = done
@@ -253,14 +253,14 @@ ista async fn onCancelLoser() -> Int:
   got * 10 + seen->value
 
 shared struct KeptOnCancelAlready:
-  resolver: Resolver<Int, "ista">? = none
+  resolver: Resolver<Int, Ista>? = none
 
 struct WatchedOnCancelAlready:
   seen: Seen
   kept: KeptOnCancelAlready
-  type Mode = "ista"
+  type Mode = Ista
 
-ista fn onAwait(self: WatchedOnCancelAlready, done: Resolver<Int, "ista">):
+ista fn onAwait(self: WatchedOnCancelAlready, done: Resolver<Int, Ista>):
   const seen = self.seen
   done.onCancel(fn(): see(seen, -1))
   self.kept->resolver = done
@@ -277,15 +277,15 @@ ista async fn onCancelAlready() -> Int:
   await runtime.commit()
   seen->value
 
-struct ResolvedTwice { type Mode = "ista" }
+struct ResolvedTwice { type Mode = Ista }
 
-ista fn onAwait(self: ResolvedTwice, done: Resolver<Int, "ista">):
+ista fn onAwait(self: ResolvedTwice, done: Resolver<Int, Ista>):
   done.resolve(1)
   done.resolve(2)
 
-struct LetGo { took: Took, type Mode = "ista" }
+struct LetGo { took: Took, type Mode = Ista }
 
-ista fn onAwait(self: LetGo, done: Resolver<Int, "ista">):
+ista fn onAwait(self: LetGo, done: Resolver<Int, Ista>):
   _ = self.took
 
 const droppedResolver = "A resolver was let go of unresolved, so the wait it was to decide never can. An awaitable keeps the work it starts alive by registering its resolver, or a Resolver.at of it, on that work; to map a value, await it in an async fn."

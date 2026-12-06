@@ -269,15 +269,15 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
   /** What `trait` requires, in the one order every rule reads (types/traits/trait-record.ts). */
   readonly traitRecordOf: (trait: Trait) => TraitRecord;
   /**
-   * The distinct kinds what a value of `type` holds is of (§9.1; types/properties/value-kinds.ts),
-   * read once per type however many signatures hold it.
+   * The kinds what a value of `type` holds is of, a type within `Persistence`, `Never` for none
+   * (§9.1; types/properties/value-kinds.ts), read once per type however many signatures hold it.
    */
-  readonly valueKindsOf: (type: Type) => readonly Type[];
+  readonly valueKindsOf: (type: Type) => Type;
   /**
    * The kinds the values of `type`, a type known by its constraints, may hold: those its bounds
-   * allow (types/traits/derived/data-kind.ts).
+   * allow, as `valueKindsOf` gives them (types/traits/derived/data-kind.ts).
    */
-  readonly boundKindsOf: (type: Type) => readonly Type[];
+  readonly boundKindsOf: (type: Type) => Type;
   /**
    * What values of `type` let a function capturing them be, and whether they may reach a
    * disposable (types/traits/derived/sendability.ts), read once per type however many rules ask.

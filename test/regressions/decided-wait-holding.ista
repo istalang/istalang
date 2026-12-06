@@ -10,9 +10,9 @@ ista fn dispose(self: Lease):
   self->log->disposed = self->log->disposed + 1
 
 trait Marker
-shared struct Box { done: Resolver<any(Marker), "ista">? }
-struct WaitBox { box: Box, type Mode = "ista" }
-ista fn onAwait(self: WaitBox, done: Resolver<any(Marker), "ista">):
+shared struct Box { done: Resolver<any(Marker), Ista>? }
+struct WaitBox { box: Box, type Mode = Ista }
+ista fn onAwait(self: WaitBox, done: Resolver<any(Marker), Ista>):
   self.box->done = done
 
 ista async fn giver(box: Box, log: Log):

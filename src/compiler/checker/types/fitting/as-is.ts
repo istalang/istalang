@@ -8,8 +8,8 @@
  *
  * Two types lay out alike when they are one type once their differences are dropped (Rule 6:
  * `Int - 0` is laid out as `Int`), but for what no layout sees: `Never` and the error type, a
- * future of `Never` (Rule 14.6), and a function's mark and sendability, its result's too, which only
- * their orders decide (Rule 14.1).
+ * future of `Never` (Rule 14.6), and a function's mark and sendability, its result's too, which no
+ * function value's layout holds (Rule 14.1).
  */
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';

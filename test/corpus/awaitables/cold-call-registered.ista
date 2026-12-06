@@ -10,8 +10,8 @@ ista async fn work(starts: Starts, value: Int) -> Int:
   await runtime.commit()
   value
 
-struct ColdWork { starts: Starts, value: Int, type Mode = "ista" }
-ista fn onAwait(self: ColdWork, done: Resolver<Int, "ista">):
+struct ColdWork { starts: Starts, value: Int, type Mode = Ista }
+ista fn onAwait(self: ColdWork, done: Resolver<Int, Ista>):
   work(self.starts, self.value).onAwait(done)
 
 live async fn main() -> Int:
