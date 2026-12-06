@@ -81,6 +81,7 @@ describe('the children of a selected conversion', () => {
         ['Int', 'Int?'],
         ['Int', 'Int?'],
         ['Never', 'Never'],
+        ['Confined | Disposing', 'Confined | Disposing'],
       ],
     ],
   ] as const)('%s exposes its directed children', (name, kind, children) => {

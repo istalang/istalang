@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { differenceOf, optionalOf, unionOf } from '../algebra/index.ts';
+import { fittingApart } from '../fitting/fit/fit.test-kit.ts';
 import { typeText } from '../text/type-text.ts';
 import { simpleKind } from '../type/functions/code-kinds.ts';
 import { sendableSend } from '../type/functions/function-qualifiers.ts';
@@ -13,10 +14,9 @@ import type { Type } from '../type/index.ts';
 import { literalType } from '../type/literals.ts';
 import { intType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';
-import { noProgramRules } from '../type/type-rules.test-kit.ts';
 import { type WideningOrigin, widened } from './widening.ts';
 
-const rules = noProgramRules;
+const rules = fittingApart;
 const tag = unionOf([literalType('a'), literalType('b')], rules);
 
 /** A sendable function taking a value of `parameter`, by reference when `reference`, giving `result`. */

@@ -244,8 +244,10 @@ class FunctionLowering implements EntryContext {
       return;
     }
     const future =
-      this.checker.wellKnownType(wellKnown.future, [result, kindType(this.checker, mode)]) ??
-      unreachable('The prelude has futures.');
+      this.checker.wellKnownType(wellKnown.future, [
+        result,
+        kindType(this.checker.typeRules, mode),
+      ]) ?? unreachable('The prelude has futures.');
     const given = this.tables.types.reference(future);
     this.code.rebound(span, { passed, given }, (answer) =>
       awaitFuture(this, { future: answer, type: future, mode }, span),

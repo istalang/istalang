@@ -44,7 +44,7 @@ export function givenKindOf(
       (isMarkVariable(context.checker, expected) && !context.scopes.holds(expected)))
       ? expected
       : undefined;
-  return writtenKindOf(context.checker, qualifiers) ?? known;
+  return writtenKindOf(context.checker.typeRules, qualifiers) ?? known;
 }
 
 /**

@@ -27,7 +27,7 @@ import { tupleType } from '../../../types/type/tuples.ts';
 
 const checker = checkedApart(stdProgramOf({ 'main.ista': '' }));
 
-const ista = kindType(checker, 'ista');
+const ista = kindType(checker.typeRules, 'ista');
 
 function preludeType(name: keyof typeof wellKnown, ...typeArguments: Type[]): NominalType {
   const type = checker.wellKnownType(wellKnown[name], typeArguments);

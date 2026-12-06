@@ -22,9 +22,16 @@ extern struct Ista
 type Persistence = Live | Ista              # a mark is a type within it (§9.1)
 extern shared struct Future<T, K in Persistence> { type Mode = K }   # waited on in its kind
 extern shared struct Resolver<T, K in Persistence>   # one wait's one-shot resolver (§15.2)
-type Sendability = "sendable" | "inert" | "plain"   # what a function's values may capture (§6.4)
-# Send ordered (§6.4, §8.1)
-extern struct Fn<takes Args, gives Result, gives Kind: Persistence = Never, Send in Sendability = "plain">
+extern struct Confined                      # what confines a function's values (§6.4)
+extern struct Disposing
+type Captures = Confined | Disposing        # a Send is a type within it (§6.4)
+extern struct Fn<
+  takes Args
+  gives Result
+  gives Kind: Persistence = Never
+  # what confines its values (§6.4)
+  gives Send: Captures = Captures
+>
 extern sendable struct Instance<T>          # compared by identity, never Encodable (§17.4)
 shared struct Shared<T> { value: T }        # not sendable (§5.4)
 

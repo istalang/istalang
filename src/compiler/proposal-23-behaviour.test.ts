@@ -1,7 +1,8 @@
 /**
- * End-to-end verification of marks as sets of kinds (docs/proposals/23-marks-as-sets.md, Rules 1–4
- * and 6–8): a mark is a type within `Persistence`, simple is `Never`, `Fn`'s `Kind` is covariant,
- * a mark holds one kind at most, and marks settle by the ordinary rules. Each case is a row of the
+ * End-to-end verification of marks as sets of kinds (docs/proposals/23-marks-as-sets.md, Rules 1–8):
+ * a mark is a type within `Persistence`, simple is `Never`, `Fn`'s `Kind` is covariant, a mark holds
+ * one kind at most, and marks settle by the ordinary rules; a `Send` is a type within `Captures`,
+ * covariant too. Each case is a row of the
  * proposal's behaviour table or of its acceptance list.
  */
 
@@ -23,9 +24,11 @@ function codesOf(...text: readonly string[]): readonly number[] {
 
 const {
   cannotInfer,
+  captureBeyondSendability,
   holdsBothKinds,
   itemTypes,
   kindsMeet,
+  notConforming,
   notMemberArgument,
   typeMismatch,
   unionForMember,
@@ -33,7 +36,16 @@ const {
 } = checkerDiagnostics;
 
 /** The old mark spellings, interpolated so the rewrite pass's check leaves them as written. */
-const old = { simple: '"simple"', live: '"live"', ista: '"ista"', mark: 'Mark' } as const;
+const old = {
+  simple: '"simple"',
+  live: '"live"',
+  ista: '"ista"',
+  mark: 'Mark',
+  sendable: '"sendable"',
+  inert: '"inert"',
+  plain: '"plain"',
+  sendability: 'Sendability',
+} as const;
 
 /** A struct over a mark, and one of each kind. */
 const boxes = [
@@ -187,5 +199,153 @@ describe('try/catch over a simple work (B241)', () => {
     expect(
       await mainGives('Int', 'try { parsed("four") } catch fn(e): fallback(e)', declarations),
     ).toBe(4);
+  });
+});
+
+describe('a Send is the set of what confines a function (Rule 5)', () => {
+  const takers = [
+    'fn takeSendable(f: Fn<(), Int, Never, Never>) -> Int: f()',
+    'fn takeInert(f: Fn<(), Int, Never, Confined>) -> Int: f()',
+    'fn takePlain(f: fn() -> Int) -> Int: f()',
+    'fn takeDisposing(f: Fn<(), Int, Never, Disposing>) -> Int: f()',
+    'fn keepInert(x: any(Inert)): ()',
+  ];
+
+  it.each([
+    ['sendable', 'takeSendable', []],
+    ['sendable', 'takeInert', []],
+    ['sendable', 'takePlain', []],
+    ['inert', 'takePlain', []],
+    ['inert', 'takeSendable', [typeMismatch.code]],
+    ['', 'takeInert', [typeMismatch.code]],
+    ['sendable', 'takeDisposing', []],
+    ['inert', 'takeDisposing', [typeMismatch.code]],
+    ['', 'takeDisposing', [typeMismatch.code]],
+  ])('a %s fn given to %s reports %j', (word, taker, codes) => {
+    const given = `fn f(g: ${word} fn() -> Int) -> Int: ${taker}(g)`;
+    expect(codesOf(...takers, given)).toEqual(codes);
+  });
+
+  it('keeps a Send naming Disposing alone a type, neither sendable nor inert', () => {
+    const kept = (send: string) => `fn f(g: Fn<(), Int, Never, ${send}>): keepInert(g)`;
+    expect(codesOf(...takers, kept('Confined'))).toEqual([]);
+    expect(codesOf(...takers, kept('Disposing'))).toEqual([typeMismatch.code]);
+  });
+
+  it('gives a wrapper of a function of S beside an inert capture S | Confined, never S', () => {
+    const wrapper = (send: string) => [
+      'shared struct Model { count: Int = 0 }',
+      `fn wrap<S: Captures>(f: Fn<(), Int, Never, S>, m: Model) -> Fn<(), Int, Never, ${send}>:`,
+      '  fn() -> Int: f() + m->count',
+    ];
+    expect(codesOf(...wrapper('S | Confined'))).toEqual([]);
+    expect(codesOf(...wrapper('S'))).not.toEqual([]);
+  });
+
+  it('refuses the old sendability spellings', () => {
+    for (const literal of [old.sendable, old.inert, old.plain]) {
+      expect(codesOf(`fn f(x: Fn<(), Int, Never, ${literal}>) -> Int: 1`)).toEqual([
+        unmetCondition.code,
+      ]);
+    }
+    expect(codesOf(`fn f<S in ${old.sendability}>(x: Fn<(), Int, Never, S>) -> Int: 1`)).toEqual([
+      binderDiagnostics.undeclared.code,
+    ]);
+  });
+});
+
+describe('sendability sets through generics, traits and closures (Rule 5)', () => {
+  const shared = [
+    'shared struct Model { count: Int = 0 }',
+    'fn needSendable(f: sendable fn() -> Int) -> Int: f()',
+    'fn needInert(f: inert fn() -> Int) -> Int: f()',
+    'fn needPlain(f: fn() -> Int) -> Int: f()',
+    'fn needDisposing(f: Fn<(), Int, Never, Disposing>) -> Int: f()',
+    'fn isSendable<T: Sendable>(x: T) -> Int: 1',
+    'fn isInert<T: Inert>(x: T) -> Int: 1',
+    'fn wrapAll<S: Captures>(f: Fn<(), Int, Never, S>, n: Int) -> Fn<(), Int, Never, S>:',
+    '  fn() -> Int: f() + n',
+    'fn wrapOver<S: Captures>(f: Fn<(), Int, Never, S>, m: Model) -> Fn<(), Int, Never, S | Confined>:',
+    '  fn() -> Int: f() + m->count',
+  ];
+  const sends: Readonly<Record<string, string>> = {
+    sendable: 'sendable fn() -> Int',
+    inert: 'inert fn() -> Int',
+    plain: 'fn() -> Int',
+    disposing: 'Fn<(), Int, Never, Disposing>',
+  };
+  const given = (kind: string, body: string) =>
+    codesOf(...shared, `fn a(g: ${sends[kind]}, m: Model) -> Int: ${body}`);
+
+  it.each([
+    ['sendable', []],
+    ['inert', [typeMismatch.code]],
+    ['plain', [typeMismatch.code]],
+  ])(
+    'a wrapper keeping S is sendable exactly when its argument is: %s fn reports %j',
+    (kind, codes) => {
+      expect(given(kind, 'needSendable(wrapAll(g, 1))')).toEqual(codes);
+    },
+  );
+
+  it.each([
+    ['sendable', 'needInert', []],
+    ['inert', 'needInert', []],
+    ['plain', 'needInert', [typeMismatch.code]],
+    ['disposing', 'needPlain', []],
+    ['disposing', 'needDisposing', [typeMismatch.code]],
+  ])(
+    'a wrapper of a %s fn beside an inert capture given to %s reports %j',
+    (kind, taker, codes) => {
+      expect(given(kind, `${taker}(wrapOver(g, m))`)).toEqual(codes);
+    },
+  );
+
+  it('keeps no wrapper beside an inert capture sendable, whatever S is', () => {
+    expect(given('sendable', 'needSendable(wrapOver(g, m))')).not.toEqual([]);
+  });
+
+  it.each([
+    ['sendable', 'isSendable', []],
+    ['sendable', 'isInert', []],
+    ['inert', 'isSendable', [notConforming.code]],
+    ['inert', 'isInert', []],
+    ['plain', 'isInert', [notConforming.code]],
+    ['disposing', 'isInert', [notConforming.code]],
+    ['disposing', 'isSendable', [notConforming.code]],
+  ])('a %s fn against %s reports %j', (kind, trait, codes) => {
+    expect(given(kind, `${trait}(g)`)).toEqual(codes);
+  });
+
+  it("derives a struct's covariance in a Send parameter", () => {
+    const holder = [
+      'struct SendBox<S: Captures> { f: Fn<(), Int, Never, S> }',
+      'fn wantsPlain(h: SendBox<Captures>) -> Int: 1',
+      'fn wantsSendable(h: SendBox<Never>) -> Int: 1',
+    ];
+    expect(codesOf(...holder, 'fn a(h: SendBox<Never>) -> Int: wantsPlain(h)')).toEqual([]);
+    expect(codesOf(...holder, 'fn a(h: SendBox<Captures>) -> Int: wantsSendable(h)')).toEqual([
+      typeMismatch.code,
+    ]);
+  });
+
+  it('settles a Send parameter nothing bounds on its written default, else asks for it', () => {
+    const maker = (parameter: string) => [
+      `fn mk<${parameter}>() -> Fn<(), Int, Never, S>: fn() -> Int: 1`,
+      'fn use(f: sendable fn() -> Int) -> Int: f()',
+    ];
+    expect(codesOf(...maker('S: Captures = Never'), 'fn a() -> Int: use(mk())')).toEqual([]);
+    expect(codesOf(...maker('S: Captures'), 'fn a() -> Int: mk()()')).toEqual([cannotInfer.code]);
+  });
+
+  it.each([
+    ['a sendable fn', 'needSendable(fn() -> Int: g())', 'sendable', []],
+    ['an inert fn', 'needInert(fn() -> Int: g())', 'inert', []],
+    ['an inert fn', 'needSendable(fn() -> Int: g())', 'inert', [captureBeyondSendability.code]],
+    ['a plain fn', 'needInert(fn() -> Int: g())', 'plain', [captureBeyondSendability.code]],
+    ['a Disposing fn', 'needPlain(fn() -> Int: g())', 'disposing', []],
+    ['a Disposing fn', 'needInert(fn() -> Int: g())', 'disposing', [captureBeyondSendability.code]],
+  ])('a lambda capturing %s, given to %s', (_, body, kind, codes) => {
+    expect(given(kind, body)).toEqual(codes);
   });
 });

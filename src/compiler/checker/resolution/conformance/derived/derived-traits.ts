@@ -18,6 +18,7 @@ import {
   type WellKnownDeclaration,
   wellKnown,
 } from '../../../../../foundation/language/well-known/index.ts';
+import type { Sendability } from '../../../../../foundation/language/well-known/marks.ts';
 import type { CheckerContext, ValueSendability } from '../../../contexts/context.ts';
 import type { Asking } from '../../../contexts/goals.ts';
 import { meetingEveryBoundAt, type UseSite } from '../../../contexts/use-site.ts';
@@ -29,7 +30,7 @@ import {
 import { lackedKind } from '../../../types/traits/derived/data-kind.ts';
 import { letsCapture, sendabilityOfValues } from '../../../types/traits/derived/sendability.ts';
 import type { TraitLack } from '../../../types/type/conditions/shortfalls.ts';
-import { inertSend, sendableSend } from '../../../types/type/functions/function-qualifiers.ts';
+import { sendType } from '../../../types/type/functions/function-qualifiers.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import type { Trait } from '../../../types/type/traits/trait.ts';
 import { isWellKnownTrait } from '../../../types/type/well-known.ts';
@@ -51,12 +52,18 @@ export interface Derivation {
 
 /** What `type` lacks to be sendable; undefined when it is. */
 function unsendable(site: UseSite, type: Type): TraitLack | undefined {
-  return letsCapture(sendabilityAt(site, type), sendableSend) ? undefined : { kind: 'unsendable' };
+  return wordLetsCapture(site, 'sendable', type) ? undefined : { kind: 'unsendable' };
 }
 
 /** What `type` lacks to be inert; undefined when it is. */
 function uninert(site: UseSite, type: Type): TraitLack | undefined {
-  return letsCapture(sendabilityAt(site, type), inertSend) ? undefined : { kind: 'uninert' };
+  return wordLetsCapture(site, 'inert', type) ? undefined : { kind: 'uninert' };
+}
+
+/** Whether a function `word` names may capture values of `type` at `site`. */
+function wordLetsCapture(site: UseSite, word: Sendability, type: Type): boolean {
+  const { checker } = site;
+  return letsCapture(checker, sendabilityAt(site, type), sendType(checker.typeRules, word));
 }
 
 /**

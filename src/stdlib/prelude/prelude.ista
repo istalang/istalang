@@ -548,14 +548,24 @@ extern K fn _awaiting<K in Persistence>(call: _Call, holding: Fn<(), Unit, K>)
 extern fn _waitEnded(call: _Call)
 extern fn _stayRunning(call: _Call)
 
-# What a function's values may capture (§6.4): only sendable values, only inert ones, which reach
-# no disposable, or any. Each allows the one before it.
-type Sendability = "sendable" | "inert" | "plain"
+# What confines a function's values to their instance (§6.4), the set of its captures' classes:
+# `Confined` for what never leaves the instance that made it, `Disposing` for what may reach a
+# disposable. A sendable function's `Send` is `Never`, an inert one's `Confined`, a plain one's
+# `Captures`.
+extern struct Confined
+extern struct Disposing
+type Captures = Confined | Disposing
 
 # The one function type (§6.4): `Args` is the tuple of its parameters, `(A,)` for one, a pack, or
 # items written `&T` for parameters taken by reference. Every other spelling is its sugar:
-# `sendable live fn(A) -> R` is `Fn<(A,), R, Live, "sendable">`.
-extern struct Fn<takes Args, gives Result, gives Kind: Persistence = Never, Send in Sendability = "plain">
+# `sendable live fn(A) -> R` is `Fn<(A,), R, Live, Never>`.
+extern struct Fn<
+  takes Args
+  gives Result
+  gives Kind: Persistence = Never
+  # what confines its values, a type within `Captures`
+  gives Send: Captures = Captures
+>
 
 # What `spawn` gives (§17.1): a handle to the new instance, compared by identity, which holds nothing.
 # `result()` resolves with its first end: `Ok` of its outcome, or `Err` of its panic.

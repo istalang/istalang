@@ -29,7 +29,11 @@ const parts = fc
     parameters: fc.array(fc.record({ type: written, reference: fc.boolean() }), { maxLength: 3 }),
     result: written,
     mark: fc.constantFrom('Never', 'Live', 'Ista'),
-    send: fc.constantFrom('sendable', 'plain'),
+    send: fc.constantFrom(
+      { set: 'Never', word: 'sendable' },
+      { set: 'Confined', word: 'inert' },
+      { set: 'Captures', word: '' },
+    ),
     isAsync: fc.boolean(),
   })
   .map((each) => ({ ...each, isAsync: each.isAsync && each.mark !== 'Never' }));
@@ -43,7 +47,7 @@ function slots({ parameters }: Parts): readonly string[] {
 /** `parts` written with the head's words, `sendable live async fn(A) -> R`. */
 function sugar(each: Parts): string {
   const words = [
-    each.send === 'sendable' ? 'sendable' : '',
+    each.send.word,
     each.mark === 'Never' ? '' : each.mark.toLowerCase(),
     each.isAsync ? 'async' : '',
   ].filter((word) => word !== '');
@@ -55,7 +59,7 @@ function fnSpelling(each: Parts): string {
   const items = slots(each);
   const args = items.length === 1 ? `(${items[0]},)` : `(${items.join(', ')})`;
   const result = each.isAsync ? `Future<${each.result}, ${each.mark}>` : each.result;
-  return `Fn<${args}, ${result}, ${each.mark}, "${each.send}">`;
+  return `Fn<${args}, ${result}, ${each.mark}, ${each.send.set}>`;
 }
 
 /** The types top-level aliases of `spellings` stand for, and what checking them reported. */
@@ -86,7 +90,7 @@ describe('every spelling of a function type', () => {
 
   it('writes a type whose slots are variables as Fn', () => {
     const program = stdProgramOf({
-      'main.ista': 'fn keep<T, M: Persistence, S in Sendability>(f: Fn<(T,), T, M, S>): ()\n',
+      'main.ista': 'fn keep<T, M: Persistence, S: Captures>(f: Fn<(T,), T, M, S>): ()\n',
     });
     const checker = checkProgram(program);
     const [keep] = program.modules.get(idOf('main.ista'))?.tree.root.items ?? [];
@@ -189,7 +193,7 @@ fn main():
 
 describe('a higher-order function written over M and S', () => {
   const logged = `
-fn logged<...A, R, M: Persistence, S in Sendability>(f: Fn<A, R, M, S>) -> Fn<A, R, M, S>:
+fn logged<...A, R, M: Persistence, S: Captures>(f: Fn<A, R, M, S>) -> Fn<A, R, M, S>:
   fn(...args: A) -> R: f(...args)
 fn area(width: Int, height: Int) -> Int: width * height
 `;
@@ -221,7 +225,7 @@ fn main():
   it('joins marks through their order, a simple argument fixing none', () => {
     expect(
       reported(`
-fn choose<M: Persistence, S in Sendability>(
+fn choose<M: Persistence, S: Captures>(
   first: Bool,
   a: Fn<(Int,), Int, M, S>,
   b: Fn<(Int,), Int, M, S>,
@@ -230,8 +234,8 @@ fn choose<M: Persistence, S in Sendability>(
 M fn runBoth<...A, R, M: Persistence>(a: Fn<A, R, M>, b: Fn<A, R, M>) -> Int: 0
 fn inc(x: Int) -> Int: x + 1
 live fn liveInc(x: Int) -> Int: x + 1
-live fn main(plainSimple: Fn<(Int,), Int, Never, "plain">):
-  const c2: Fn<(Int,), Int, Live, "sendable"> = choose(false, inc, liveInc)
+live fn main(plainSimple: Fn<(Int,), Int, Never, Captures>):
+  const c2: Fn<(Int,), Int, Live, Never> = choose(false, inc, liveInc)
   _ = (c2, runBoth(plainSimple, liveInc), runBoth(liveInc, plainSimple))
 `),
     ).toEqual(reportedNothing);

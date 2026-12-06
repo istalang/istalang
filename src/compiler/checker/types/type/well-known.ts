@@ -1,8 +1,10 @@
 /**
  * Recognizing the well-known types (foundation/language/well-known/index.ts) in checked types:
  * whether a type is, say, a `Future<T>` or an `Array<T>`, and with which type arguments. A type is
- * recognized by its declaration's entity, the one the prelude or `time` declares, never by its
- * name, so a program's own `Array` would be a different type.
+ * recognized by its declaration's entity, the one the prelude or `time` declares, so a program's
+ * own `Array` would be a different type. Only a layer with no program at hand, the printer's,
+ * recognizes a prelude extern struct by its name (`hasPreludeName`), which no module may reuse
+ * (§13.1).
  */
 
 import {
@@ -35,6 +37,18 @@ export function wellKnownArguments(
   return own.arguments;
 }
 
+/** Whether `type` is the prelude's extern struct `declaration`, known by its name (the banner). */
+export function hasPreludeName(
+  type: Type,
+  declaration: WellKnownDeclaration & { readonly role: 'prelude' },
+): boolean {
+  return (
+    type.kind === 'nominal' &&
+    type.entity.declaration.kind === 'ExternStructDeclaration' &&
+    type.entity.declaration.name.text === declaration.name
+  );
+}
+
 /** The success and error payloads of a prelude `Result` (§12). */
 export function resultPartsOf(
   checker: Pick<Checker, 'wellKnownType'>,
@@ -51,6 +65,20 @@ export function wellKnownOf(
   typeArguments: readonly Type[] = [],
 ): Type {
   return checker.wellKnownType(declaration, typeArguments) ?? errorType;
+}
+
+/**
+ * The type the well-known `declaration`'s bare name stands for: an alias's aliased type, else its
+ * own with no type arguments (`wellKnownOf` instantiates one); the error type without its module.
+ */
+export function wellKnownBareType(
+  checker: Pick<Checker, 'wellKnownType' | 'wellKnownEntity' | 'aliasedType'>,
+  declaration: WellKnownDeclaration,
+): Type {
+  const entity = checker.wellKnownEntity(declaration);
+  return entity?.kind === 'type' && entity.declaration.kind === 'TypeAliasDeclaration'
+    ? checker.aliasedType(entity.declaration)
+    : wellKnownOf(checker, declaration);
 }
 
 /** `_Cell<T>`, what a variable passed by `&` or shared with a closure lives in. */

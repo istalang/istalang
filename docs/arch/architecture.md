@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-12-05
-last_updated: 2026-12-05
+last_updated: 2026-12-06
 tags: [architecture, compiler, runtime, tooling]
 ---
 
@@ -126,8 +126,7 @@ src/
                                                                  (type-children.ts), whether a nominal declaration's values are handles
                                                                  (handle-declarations.ts), the variance lattice,
                                                                  and the rules building a type needs of the program (type-rules.ts), which the checker
-                                                                 implements once and every type-building path takes; the qualifier order, `Sendability`'s,
-                                                                 that fitting and inference compare sendabilities by (mark-orders.ts);
+                                                                 implements once and every type-building path takes;
                                                                  the one representation of kinds, built and read beneath the printer (functions/code-kinds.ts); `Answer`, yes, no or not yet
                                                                  (answers.ts); the structural forms' variance (form-variance.ts)
         identity/                                                identity as key equality (an anonymous struct is its fields in name order), what compares by key,

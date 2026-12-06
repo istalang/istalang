@@ -233,7 +233,7 @@ function ownValueKindsOf(checker: CheckerContext, part: Type): Type {
     return simpleKind;
   }
   if (staysInProcess(part.entity.declaration)) {
-    return kindType(checker, 'live');
+    return kindType(checker.typeRules, 'live');
   }
   // Only a value with an identity of its own is disposable (rules/disposal/disposal.ts).
   return checker.disposeKindsOf(part);

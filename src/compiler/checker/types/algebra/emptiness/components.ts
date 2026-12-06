@@ -15,10 +15,8 @@
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import { sameNormalForm } from '../../identity/identity.ts';
 import {
   type Answer,
-  answerFor,
   budgetAnswer,
   everyAnswer,
   everyAsked,
@@ -37,7 +35,6 @@ import {
   sameArity,
 } from '../../type/form-variance.ts';
 import type { FunctionType, NominalType, Type } from '../../type/index.ts';
-import { qualifierMeet } from '../../type/mark-orders.ts';
 import { isPrimitive } from '../../type/primitives.ts';
 import { typeChildren } from '../../type/type-children.ts';
 import type { NominalParts } from '../../type/type-rules.ts';
@@ -239,14 +236,6 @@ export function related(
       return nested(lowers, [upper]);
     case 'contravariant':
       return nested([upper], lowers);
-    case 'ordered':
-      return answerFor(
-        variance.order.below(
-          qualifierMeet(variance.order, lowers, sameNormalForm),
-          upper,
-          sameNormalForm,
-        ),
-      );
     case 'futureValue':
       return lowers.some((lower) => isPrimitive(lower, 'Never'))
         ? yesAnswer

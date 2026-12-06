@@ -24,7 +24,7 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import type { RequirementOrigin } from '../../../surface/calls/call-requirements.ts';
 import { kindOfFunction } from '../../marks/function-kinds.ts';
 import { type Substitution, substitutionFor } from '../../parts/substitution.ts';
-import { plainSend } from '../../type/functions/function-qualifiers.ts';
+import { sendType } from '../../type/functions/function-qualifiers.ts';
 import { functionType } from '../../type/functions/function-types.ts';
 import type { FunctionType, OpenKey, TraitBound, Type } from '../../type/index.ts';
 import { parameterType } from '../../type/index.ts';
@@ -122,11 +122,14 @@ export function selfBoundOf(trait: Trait): TraitBound {
  * what its call gives, as a function named as a value has it (§6.4).
  */
 export function requirementType(
-  checker: Pick<CheckerContext, 'parametersOf' | 'resultOf' | 'kindOf' | 'wellKnownType'>,
+  checker: Pick<
+    CheckerContext,
+    'parametersOf' | 'resultOf' | 'kindOf' | 'wellKnownType' | 'typeRules'
+  >,
   required: FunctionDeclaration,
 ): FunctionType {
   return functionType({
-    send: plainSend,
+    send: sendType(checker.typeRules, 'plain'),
     mark: kindOfFunction(checker, required),
     parameters: checker.parametersOf(required).map(({ type, reference }) => ({ type, reference })),
     result: checker.resultOf(required),

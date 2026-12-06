@@ -5,14 +5,11 @@
  */
 
 import { sameItems } from '../../../../foundation/structures/equality.ts';
-import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { functionKindOf } from '../marks/function-kinds.ts';
 import { sameNormalFormSpelled } from '../parts/spellings.ts';
 import { simpleKind } from '../type/functions/code-kinds.ts';
-import { type NominalEntity, standingParameter, type Type } from '../type/index.ts';
-import type { TypeRules } from '../type/type-rules.ts';
-import { qualifierParameterOf } from './qualifiers.ts';
+import type { NominalEntity, Type } from '../type/index.ts';
 import {
   composedKindsOf,
   declaredKindsOf,
@@ -59,22 +56,5 @@ export function programKinds(
   return {
     kindOf: (declaration) => functions.get(declaration),
     valueKindsOf: (type) => heldKindsOf(checker, type, kept),
-  };
-}
-
-/**
- * What each type parameter qualifies functions by (types/properties/qualifiers.ts), kept in
- * `checker`'s entries; a call's variable (types/inference/variables.ts) is asked as the parameter it
- * infers.
- */
-export function programQualifiers(checker: CheckerContext): TypeRules['qualifierOf'] {
-  const qualifiers = checker.entries.table({
-    name: 'qualifier parameters',
-    compute: (parameter: TypeBinder) => qualifierParameterOf(checker, parameter),
-    equal: (first, second) => first === second,
-  });
-  return (key) => {
-    const standing = standingParameter(key);
-    return standing?.kind === 'TypeBinder' ? qualifiers.get(standing) : undefined;
   };
 }

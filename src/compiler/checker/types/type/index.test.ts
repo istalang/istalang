@@ -12,7 +12,7 @@ import { matchFunctionParts, pairedParts } from '../fitting/fit/paired-parts.ts'
 import { sameNormalForm } from '../identity/identity.ts';
 import { substitute } from '../parts/substitution.ts';
 import { simpleKind } from './functions/code-kinds.ts';
-import { plainSend } from './functions/function-qualifiers.ts';
+import { sendableSend } from './functions/function-qualifiers.ts';
 import { functionType } from './functions/function-types.ts';
 import type { FunctionType, Type } from './index.ts';
 import { boolType, intType, stringType, unitType } from './primitives.ts';
@@ -36,7 +36,7 @@ const pack = { kind: 'parameter', declaration: packDeclaration } as const;
 /** `fn(...fixed, ...A) -> Unit`. */
 function packed(fixed: readonly Type[]): FunctionType {
   return functionType({
-    send: plainSend,
+    send: sendableSend,
     mark: simpleKind,
     parameters: fixed.map((type) => ({ type, reference: false })),
     pack,
@@ -95,7 +95,7 @@ describe('a function type ending in a pack', () => {
       ['pack', 'contravariant'],
       ['result', 'covariant'],
       ['mark', 'covariant'],
-      ['send', 'ordered'],
+      ['send', 'covariant'],
     ]);
     const order: string[] = [];
     expect(

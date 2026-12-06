@@ -67,7 +67,6 @@ import type {
   Type,
   UnionType,
 } from '../../../type/index.ts';
-import type { QualifierOrder } from '../../../type/mark-orders.ts';
 import { isPrimitive } from '../../../type/primitives.ts';
 import { givesNothing } from './equal.ts';
 import { relatedThroughParts, waitsOnFinding } from './through-parts.ts';
@@ -154,21 +153,6 @@ function boundVariables(expected: Type, found: Type, relating: Relating): boolea
     return relating.bindLower(expectedVariable, found);
   }
   return foundVariable === undefined ? undefined : relating.bindUpper(foundVariable, expected);
-}
-
-/**
- * Whether `lower` is at or below `upper` by `order` (types/type/mark-orders.ts), a function's
- * sendability, as `relatedAsIs` relates: the variable either is bounded by the other, directed as
- * the order is, so `"sendable"` given where `S` is expected bounds it below; its bounds agree by its
- * order (system/bounding/bounds/index.ts).
- */
-export function orderedAsIs(
-  order: QualifierOrder,
-  lower: Type,
-  upper: Type,
-  relating: Relating,
-): boolean {
-  return boundVariables(upper, lower, relating) ?? order.below(lower, upper, sameNormalForm);
 }
 
 /** Whether `type` mentions a variable of the call's. */
@@ -349,7 +333,6 @@ function partsRelation(relating: Relating): PartsRelation {
     attempt: (probe) => probe(),
     relating: relating.unfolding,
     same: relating.equal,
-    ordered: (order, lower, upper) => orderedAsIs(order, lower, upper, relating),
     fits: (found, expected) => {
       if (found.kind === 'error') {
         relating.meetError(expected);

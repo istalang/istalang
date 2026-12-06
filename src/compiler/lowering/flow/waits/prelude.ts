@@ -49,7 +49,7 @@ export function openWait(context: CodeContext, mode: Persistence, span: Anchored
   const call = wellKnownTypeOf(context, wellKnown.call, []);
   const handle = code.borrow(tables.types.reference(call));
   code.emit({ kind: 'currentCall', span, dst: handle });
-  const kind = kindType(context.checker, mode);
+  const kind = kindType(context.checker.typeRules, mode);
   const wait = callPrelude(
     context,
     {

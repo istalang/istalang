@@ -6,19 +6,20 @@
  * and every reader takes that answer, the lifetime rule's relevance included, so none classifies
  * parts again.
  *
- * - A part's own level (`ownSendability`), apart from what it holds: a disposable's is `plain`; a
- *   function's is its `Send`; a handle's whose identity stays in its instance or process is
- *   `inert` (§5.4, properties/handles.ts); a type known by its constraints is what they imply
- *   (../trait-implication.ts); anything else's is `sendable`, below every other.
- * - A type's level joins its held parts', by `Sendability`'s order (type/mark-orders.ts): a struct,
- *   enum, tuple or extern value by its parts (an extern value's type arguments, since it crosses as
- *   JSON), a `sendable` handle by its type arguments. A recursive type is sendable unless something
- *   in its cycle isn't. A value of a meet is a value of each side, so its level is the least either
- *   side's gives, and its relevance the least either's (proposal 21, Rule 6); a difference's are
- *   its `of`'s.
- * - A closure's `Send` joins its captures' (`capturedSend`), a captured `let` as the cell it lives
- *   in. A sendability variable passes through a captured function of it, so a wrapper keeps the
- *   sendability of what it wraps; any other level beside it joins to `plain`.
+ * - A level is a `Send`, the set of what confines a value to its instance (proposal 23, Rule 5;
+ *   type/functions/function-qualifiers.ts), and a function of `Send` `S` may capture a value whose
+ *   level is within `S`.
+ * - A part's own level (`ownSendability`), apart from what it holds: a disposable's is `Captures`;
+ *   a function's is its `Send`; a handle's whose identity stays in its instance or process is
+ *   `Confined` (§5.4, properties/handles.ts); a type known by its constraints is what they imply
+ *   (../trait-implication.ts); anything else's is `Never`.
+ * - A type's level is the union of its held parts': a struct, enum, tuple or extern value's by its
+ *   parts (an extern value's type arguments, since it crosses as JSON), a sendable handle's by its
+ *   type arguments. A recursive type is sendable unless something in its cycle isn't. A value of a
+ *   meet is a value of each side, so its level is the sides' meet, and its relevance the least
+ *   either's (proposal 21, Rule 6); a difference's are its `of`'s.
+ * - A closure's `Send` is the union of its captures' (`capturedSend`), a captured `let` as the cell
+ *   it lives in: a wrapper of a function of `S` beside an inert capture is `S | Confined`.
  * - **Relevance** (static lifetimes, docs/work/done/static-lifetimes/design.md §5.1) is whether a
  *   value may reach a disposable, the most any part it holds says: a part inert itself says no; one
  *   known only per instantiation, a type parameter or a computed type its constraints don't make
@@ -32,13 +33,13 @@
 
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import type { CheckerContext, Relevance, ValueSendability } from '../../../contexts/context.ts';
-import { sameNormalForm } from '../../identity/identity.ts';
+import { meetOfAll, unionOf } from '../../algebra/index.ts';
+import { isWithin } from '../../conditions/implication.ts';
 import { isConfined } from '../../properties/handles.ts';
 import { foldValue, heldView } from '../../properties/value-walk.ts';
 import { isOpaque } from '../../type/computed-types.ts';
-import { inertSend, plainSend, sendableSend } from '../../type/functions/function-qualifiers.ts';
+import { sendableSend, sendType } from '../../type/functions/function-qualifiers.ts';
 import type { Type } from '../../type/index.ts';
-import { qualifierMeet, sendabilityOrder } from '../../type/mark-orders.ts';
 import { knownTraitsOf } from '../conditions/known.ts';
 import { impliedSendability } from '../trait-implication.ts';
 import { isDisposable } from './disposable.ts';
@@ -52,17 +53,24 @@ export function isSendable(checker: CheckerContext, type: Type): boolean {
  * Whether a function of `Send` `send` may capture values of `type`: no part it holds needs more.
  */
 export function isCapturableBy(checker: CheckerContext, type: Type, send: Type): boolean {
-  return letsCapture(checker.sendabilityOf(type), send);
+  return letsCapture(checker, checker.sendabilityOf(type), send);
 }
 
 /** Whether values of `sendability` let a function of `Send` `send` capture them. */
-export function letsCapture(sendability: ValueSendability, send: Type): boolean {
-  return sendabilityOrder.below(sendability.level, send, sameNormalForm);
+export function letsCapture(
+  checker: Pick<CheckerContext, 'typeRules'>,
+  sendability: ValueSendability,
+  send: Type,
+): boolean {
+  return isWithin(sendability.level, send, checker.typeRules);
 }
 
 /** The least `Send` of a function whose values capture values of `types` (the banner). */
 export function capturedSend(checker: CheckerContext, types: readonly Type[]): Type {
-  return joinedLevel(types.map((type) => checker.sendabilityOf(type).level));
+  return unionOf(
+    types.map((type) => checker.sendabilityOf(type).level),
+    checker.typeRules,
+  );
 }
 
 /** Whether values of `type` may reach a disposable, at any depth. */
@@ -107,29 +115,27 @@ export function sendabilityOfValues(
         ? holdsNothing
         : { level: ownSendability(checker, part), relevance: ownRelevance(checker, part) },
     join: (first, second) => ({
-      level: joinedLevel([first.level, second.level]),
+      level: unionOf([first.level, second.level], checker.typeRules),
       relevance: moreRelevant(first.relevance, second.relevance),
     }),
     meet: (sides) => ({
-      level: qualifierMeet(
-        sendabilityOrder,
+      level: meetOfAll(
         sides.map(({ level }) => level),
-        sameNormalForm,
+        checker.typeRules,
       ),
       relevance: sides.map(({ relevance }) => relevance).reduce(lessOf, 'yes'),
     }),
-    settled: ({ level, relevance }) => relevance === 'yes' && sameNormalForm(level, plainSend),
+    settled: ({ level, relevance }) =>
+      relevance === 'yes' &&
+      isWithin(sendType(checker.typeRules, 'plain'), level, checker.typeRules),
   });
-}
-
-/** `levels` joined by `Sendability`'s order; `plain` where they join to nothing narrower. */
-function joinedLevel(levels: readonly Type[]): Type {
-  return sendabilityOrder.join(levels, sameNormalForm) ?? plainSend;
 }
 
 /** What `part` itself says of reaching a disposable, apart from what it holds (the banner). */
 export function ownRelevance(checker: CheckerContext, part: Type): Relevance {
-  if (sendabilityOrder.below(ownSendability(checker, part), inertSend, sameNormalForm)) {
+  if (
+    isWithin(ownSendability(checker, part), sendType(checker.typeRules, 'inert'), checker.typeRules)
+  ) {
     return 'no';
   }
   return isOpaque(part) && !isDisposable(checker, part) ? 'depends' : 'yes';
@@ -139,11 +145,11 @@ export function ownRelevance(checker: CheckerContext, part: Type): Relevance {
 const constrainedSendability = (checker: CheckerContext, part: Type): Type =>
   impliedSendability(checker, knownTraitsOf(checker, part));
 
-/** `level`, but `plain` for a part disposable itself. */
+/** `level`, but `Captures` for a part disposable itself. */
 const unlessDisposable =
   <P extends Type>(level: (checker: CheckerContext, part: P) => Type) =>
   (checker: CheckerContext, part: P): Type =>
-    isDisposable(checker, part) ? plainSend : level(checker, part);
+    isDisposable(checker, part) ? sendType(checker.typeRules, 'plain') : level(checker, part);
 
 /** A part a function capturing it may be sendable for, whatever it holds. */
 const alwaysSendable = (): Type => sendableSend;
@@ -159,8 +165,8 @@ const ownSendabilities: Handlers<CheckerContext, Type, [], Type> = {
   field: unlessDisposable(constrainedSendability),
   any: unlessDisposable(constrainedSendability),
   match: constrainedSendability,
-  nominal: unlessDisposable((_, part) =>
-    isConfined(part.entity.declaration) ? inertSend : sendableSend,
+  nominal: unlessDisposable((checker, part) =>
+    isConfined(part.entity.declaration) ? sendType(checker.typeRules, 'inert') : sendableSend,
   ),
   primitive: alwaysSendable,
   literal: alwaysSendable,

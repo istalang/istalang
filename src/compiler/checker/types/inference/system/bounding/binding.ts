@@ -149,18 +149,8 @@ export class VariableBinding {
     }
   }
 
-  /**
-   * The type `lower` bounds of `variable` join to (../../settling/fillings.ts), by its order where
-   * it stands for a sendability (types/type/mark-orders.ts).
-   */
+  /** The type `lower` bounds of `variable` join to (../../settling/fillings.ts). */
   join(variable: OpenKey, lower: readonly LowerBound[], upper: readonly Bound[]): Type | undefined {
-    const order = this.#target.fitting.qualifierOf(variable);
-    if (order !== undefined) {
-      return order.join(
-        lower.map(({ type }) => type),
-        sameNormalForm,
-      );
-    }
     const { joining } = this.#target;
     const member = this.#memberUnionOf(variable);
     const types = loweredTypes(variable, { lower, upper }, joining, member);

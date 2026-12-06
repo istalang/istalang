@@ -97,7 +97,7 @@ describe('a declaration’s variance (§8.1)', () => {
       ['invariant'],
     ],
     [
-      'type SendOf<T> = match T:\n  case Int: "sendable"\n  case _: "plain"\nstruct Sent<T> { run: Fn<(), Int, Never, SendOf<T>> }',
+      'type SendOf<T> = match T:\n  case Int: Never\n  case _: Captures\nstruct Sent<T> { run: Fn<(), Int, Never, SendOf<T>> }',
       'Sent',
       ['invariant'],
     ],

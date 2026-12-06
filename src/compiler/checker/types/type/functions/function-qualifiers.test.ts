@@ -1,14 +1,14 @@
 /**
- * `fnDefaults` restates the defaults the prelude's `Fn` declares (function-qualifiers.ts), which a
+ * `isFnDefault` restates the defaults the prelude's `Fn` declares (function-qualifiers.ts), which a
  * written `Fn<…>` takes.
  */
 
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import { checkProgram } from '../../../check.ts';
-import { fnDefaults } from './function-qualifiers.ts';
+import { isFnDefault } from './function-qualifiers.ts';
 
 /** The type of the one parameter of a function whose parameter is written `written`. */
 function parameterType(written: string) {
@@ -18,8 +18,10 @@ function parameterType(written: string) {
   return checker.parametersOf(f as FunctionDeclaration)[0]?.type;
 }
 
-describe('fnDefaults', () => {
-  it("are the kind and Send slots a written Fn<…> takes from the prelude's declaration", () => {
-    expect(parameterType('Fn<(), Int>')).toMatchObject({ kind: 'function', ...fnDefaults });
+describe('isFnDefault', () => {
+  it("holds of the kind and Send slots a written Fn<…> takes from the prelude's declaration", () => {
+    const type = parameterType('Fn<(), Int>');
+    assert(type?.kind === 'function');
+    expect([isFnDefault('mark', type.mark), isFnDefault('send', type.send)]).toEqual([true, true]);
   });
 });

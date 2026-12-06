@@ -102,7 +102,7 @@ function isHostKind(checker: CheckerContext, own: Type, held: readonly HeldInSig
   if (!isSimpleKind(own)) {
     return persistenceOf(own) === 'live';
   }
-  const live = kindType(checker, 'live');
+  const live = kindType(checker.typeRules, 'live');
   return held.every(({ type }) => isWithin(checker.valueKindsOf(type), live, checker.typeRules));
 }
 

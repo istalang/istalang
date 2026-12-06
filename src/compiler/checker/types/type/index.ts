@@ -236,10 +236,13 @@ export interface FunctionType extends WrittenThrough {
   /**
    * `Fn`'s `Kind` (proposal 23, Rules 1–4): the mark of the code its calls run, a type within
    * `Persistence`, `Never` for simple code. It is covariant, so a simple one fits where either kind
-   * is expected (`kindAdmits`).
+   * is expected.
    */
   readonly mark: Type;
-  /** `Fn`'s `Send` (§6.4): a `Sendability` member or a variable, ordered by `sendFits`. */
+  /**
+   * `Fn`'s `Send` (§6.4; proposal 23, Rule 5): a type within the prelude's `Captures`, what confines
+   * the function's values, `Never` for a sendable one. It is covariant, as the mark is.
+   */
   readonly send: Type;
   readonly parameters: readonly ParameterSlot[];
   readonly pack?: PackType | undefined;

@@ -38,7 +38,6 @@ import {
   typeParameterOf,
 } from '../type/index.ts';
 import { literalType } from '../type/literals.ts';
-import { qualifierMeet } from '../type/mark-orders.ts';
 import { isPrimitive, neverType, noneType } from '../type/primitives.ts';
 import { tupleElements } from '../type/tuples.ts';
 import { typeChildren, withTypeChildren } from '../type/type-children.ts';
@@ -216,8 +215,6 @@ function metAt(
       return meetOfAll(types, rules);
     case 'contravariant':
       return unionOf(types, rules);
-    case 'ordered':
-      return qualifierMeet(variance.order, types, sameNormalForm);
     case 'futureValue':
       // A future of `Never` is one of every future of its kind (Rule 14.6).
       return (
