@@ -53,15 +53,16 @@ function untypedNames(tree: SyntaxTree, node: SyntaxNode, span: Span): readonly 
     return [];
   }
   if (encloses(span, extent)) {
-    return nodesUnder(tree, node).flatMap(namedUntypedNames);
+    return nodesUnder(tree, node).flatMap(untypedNamesDeclaredBy);
   }
   return [
-    ...namedUntypedNames(node),
+    ...untypedNamesDeclaredBy(node),
     ...childrenOf(tree, node).flatMap((child) => untypedNames(tree, child, span)),
   ];
 }
 
-function namedUntypedNames(node: SyntaxNode): readonly Identifier[] {
+/** The names `node` itself declares with no written type, those cut short left out. */
+export function untypedNamesDeclaredBy(node: SyntaxNode): readonly Identifier[] {
   return ownUntypedNames(node).filter((name) => !isMissingName(name));
 }
 

@@ -1,7 +1,9 @@
 /**
- * Inlay hints over every corpus and std module, through the protocol: exactly the names a `let`
- * or `const` leaves untyped, a `for` binds, or an untyped lambda parameter declares, each with
- * the type checking declared it with.
+ * Inlay hints over every corpus and std module, through the protocol: exactly the names declared
+ * with no written type, each with the type checking declared it with. Which names those are is the
+ * provider's one rule (`untypedNamesDeclaredBy`, its cases in inlay-hints.test.ts); what this sweep
+ * holds independently is the walk, every node of the module against the provider's walk pruned to
+ * a range, and the type, the body's declared one against the identifier query's.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -9,13 +11,9 @@ import { InlayHintRequest } from 'vscode-languageserver/node';
 import { checkProgram } from '../../../compiler/checker/check.ts';
 import { mentionsError } from '../../../compiler/checker/types/parts/type-parts.ts';
 import { typeText } from '../../../compiler/checker/types/text/type-text.ts';
-import { parameterNames } from '../../../compiler/syntax/expressions/closures/parameters.ts';
-import { targetNames } from '../../../compiler/syntax/patterns/readings.ts';
-import { declaredTargets } from '../../../compiler/syntax/statements/declared-targets.ts';
-import type { SyntaxNode } from '../../../compiler/syntax/tree/index.ts';
-import { type Identifier, isMissingName } from '../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
+import { untypedNamesDeclaredBy } from '../../language-service/inlay-hints.ts';
 import {
   programDocuments as documents,
   corpusProgram as program,
@@ -26,26 +24,6 @@ import { rangeOf } from '../locations.ts';
 const checker = checkProgram(program);
 
 const client = sharedCorpusClient();
-
-function untypedNames(node: SyntaxNode): readonly Identifier[] {
-  if (node.kind === 'VariableDeclaration' && node.type === undefined) {
-    return node.targets.flatMap(targetNames);
-  }
-  if (node.kind === 'ContextConstantDeclaration' && node.type === undefined) {
-    return [node.name];
-  }
-  if (node.kind === 'For' || node.kind === 'FieldHeader') {
-    return declaredTargets(node).flatMap(targetNames);
-  }
-  if (node.kind === 'Lambda') {
-    return node.parameters.flatMap((parameter) =>
-      parameter.kind === 'Parameter' && parameter.type === undefined
-        ? parameterNames(parameter)
-        : [],
-    );
-  }
-  return [];
-}
 
 describe('inlay hints over the corpus', () => {
   it.each(documents)('$uri', async ({ uri, module, tree }) => {
@@ -61,17 +39,14 @@ describe('inlay hints over the corpus', () => {
           : [],
       ),
     );
-    const expected = nodes
-      .flatMap(untypedNames)
-      .filter((name) => !isMissingName(name))
-      .flatMap((name) => {
-        const type =
-          checker.lookup.bodyHolding(module, name)?.declaredTypeOf(name) ??
-          contextConstantTypes.get(name);
-        return type === undefined || mentionsError(type)
-          ? []
-          : [hintAt(spanIn(tree, name.span).end, `: ${typeText(type)}`)];
-      });
+    const expected = nodes.flatMap(untypedNamesDeclaredBy).flatMap((name) => {
+      const type =
+        checker.lookup.bodyHolding(module, name)?.declaredTypeOf(name) ??
+        contextConstantTypes.get(name);
+      return type === undefined || mentionsError(type)
+        ? []
+        : [hintAt(spanIn(tree, name.span).end, `: ${typeText(type)}`)];
+    });
     const hints = await client().connection.sendRequest(InlayHintRequest.type, {
       textDocument: { uri },
       range: rangeOf(tree.source, { start: 0, end: tree.source.text.length }),
