@@ -55,11 +55,10 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { checkExplicitDiscard } from '../../../rules/disposal/must-use.ts';
 import type { PartBinding, TargetBinding } from '../../../surface/patterns/checked-pattern.ts';
 import { cantMatch, neverTest, type PatternTest } from '../../../surface/patterns/checked-tests.ts';
-import type { AlgebraRules } from '../../../types/algebra/algebra-rules.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../../types/type/primitives.ts';
 import type { PatternName } from '../../../types/written/patterns/pattern-types.ts';
-import { anyShape, guardShape, nothingShape, type Shape } from '../exhaustiveness/shape-forms.ts';
+import { anyShape, guardShape, nothingShape } from '../exhaustiveness/shape-forms.ts';
 import { partSelected, sameNames } from './kinds/alternatives.ts';
 import { refusedBraces } from './kinds/variant-calls.ts';
 import type { Selection } from './outcomes/pattern-tests.ts';
@@ -74,7 +73,7 @@ import {
 } from './selecting/selections.ts';
 import { type PatternHead, resolveHead } from './taking/covers.ts';
 import { narrowedTo, ownTypeOf, testedPart, type ValuePart } from './taking/parts.ts';
-import { rowOf, surelyOf } from './taking/rows.ts';
+import { surelyOf } from './taking/rows.ts';
 import { headedTake, shapedTake, type Take, takenWhole, typedTake } from './taking/takes.ts';
 import { takeTargets } from './taking/taking.ts';
 
@@ -86,13 +85,13 @@ import { takeTargets } from './taking/taking.ts';
 export interface WalkedPattern {
   readonly tests: readonly PatternTest[];
   readonly bindings: readonly PartBinding[];
-  readonly shape: Shape;
   /**
-   * Its shape over a value of `type`, another split of its subject's values: the bound a type
-   * parameter's cases are read against (Rule 6), whose constructors key its values their own way.
-   * It takes the rules of the checker asking, so a walk a later revision takes over keeps none.
+   * What it takes of its subject, walked as `own`. Its row for exhaustiveness is read from it
+   * against the type a reader splits the subject's values by (`rowOf(rules, over, take, own)`):
+   * the subject, or the bound a type parameter's cases are read against (Rule 6).
    */
-  readonly shapeOver: (rules: AlgebraRules, type: Type) => Shape;
+  readonly take: Take;
+  readonly own: Type;
   readonly surely: Type;
   /** What of its subject it takes where it matches: what `case P as x` binds `x` to. */
   readonly matched: Type;
@@ -132,8 +131,8 @@ export function walkPattern(
   return {
     tests: walk.found,
     bindings: walk.bindings,
-    shape: rowOf(rules, own, take),
-    shapeOver: (asking, type) => rowOf(asking, type, take, own),
+    take,
+    own,
     surely: surelyOf(rules, take, { own, left: subject.type }),
     matched: matched.type,
     parts: walk.parts,

@@ -32,6 +32,7 @@ import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { Evidence, Facts, Variants } from '../../../contexts/narrowing-facts.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { cantMatch } from '../../../surface/patterns/checked-tests.ts';
+import type { AlgebraRules } from '../../../types/algebra/algebra-rules.ts';
 import { meetOf } from '../../../types/algebra/index.ts';
 import { openTypeBoundOf } from '../../../types/conditions/reading/open-bounds.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -50,6 +51,7 @@ import { witnessText } from '../../patterns/exhaustiveness/shapes.ts';
 import { variantsMatched } from '../../patterns/exhaustiveness/variant-evidence.ts';
 import { checkPattern } from '../../patterns/matching.ts';
 import type { WalkedPattern } from '../../patterns/walk/index.ts';
+import { rowOf } from '../../patterns/walk/taking/rows.ts';
 import { noteTest, typesLearned, writesElse } from '../operators/decided-conditions.ts';
 import { stoppedOperation } from '../stopped-operations.ts';
 import { Branches } from './branches.ts';
@@ -65,7 +67,12 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
   const ends: Facts[] = [];
   let refused = false;
   for (const matchCase of casesOf(node)) {
-    const remaining = remainingOf(context.checker, unfolded(subject), cases);
+    const rules = context.checker.typeRules;
+    const remaining = remainingOf(
+      context.checker,
+      unfolded(subject),
+      casesRead(rules, unfolded(subject), cases),
+    );
     const walked = checkPattern(context, matchCase.pattern, { subject, remaining, declared });
     const { tests } = walked;
     refused ||= walked.refused;
@@ -76,7 +83,8 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
     const left = {
       subject: whole,
       type: remaining,
-      variants: () => variantsLeft(context.checker, whole, possible, cases),
+      variants: () =>
+        variantsLeft(context.checker, whole, possible, casesRead(rules, whole, cases)),
     };
     const matching = caseFacts(context, before, node.subject, { walked, left, matchCase });
     const { guard } = matchCase;
@@ -116,7 +124,7 @@ export function checkIs(context: BodyContext, node: Is): Type {
   const subject = context.settled(node.subject);
   const declared = context.narrowing.narrowedFrom(node.subject);
   const walked = checkPattern(context, node.pattern, { subject, declared });
-  const { tests, surely, shape, takesAnything, refused, bindings } = walked;
+  const { tests, surely, take, own, takesAnything, refused, bindings } = walked;
   recordPatternKeys(context, node.pattern, keyOwnerOfValue(context, node.subject));
   const stopped = stoppedOperation(context, node, [{ node: node.subject, type: subject }]);
   if (stopped !== undefined) {
@@ -125,9 +133,9 @@ export function checkIs(context: BodyContext, node: Is): Type {
   if (refused) {
     return boolType;
   }
-  const taking = { shape, guarded: false, surely };
   const whole = unfolded(subject);
   const { checker } = context;
+  const taking = { shape: rowOf(checker.typeRules, whole, take, own), guarded: false, surely };
   const possible = context.narrowing.variantsOf(node.subject);
   // What it leaves of its subject's type and its enum's variants, the variants left saying it too.
   const left = normalizedKnown(checker.typeRules, {
@@ -188,12 +196,16 @@ function evidenceOf(
   { walked, left }: { readonly walked: WalkedPattern; readonly left: CaseLeft },
 ): Evidence {
   const rules = context.checker.typeRules;
-  const { matched, shape, parts, bound } = walked;
+  const { matched, take, own, parts, bound } = walked;
   const asked = context.narrowing.isStable(subject) || bound.length > 0;
   const variants = asked
     ? meetVariants(
         left.variants(),
-        variantsMatched(rules, { subject: left.subject, matched }, shape),
+        variantsMatched(
+          rules,
+          { subject: left.subject, matched },
+          rowOf(rules, left.subject, take, own),
+        ),
       )
     : undefined;
   return { known: { type: meetOf(matched, left.type, rules), variants }, parts, bound };
@@ -206,20 +218,23 @@ interface CaseLeft {
   readonly variants: () => Variants | undefined;
 }
 
-/** A case as exhaustiveness and later cases see it, and where its pattern is written. */
-interface CoveringCase extends TakingCase, Pick<WalkedPattern, 'shapeOver'> {
+/**
+ * A case as exhaustiveness and later cases see it, and where its pattern is written: what it takes
+ * of its subject, walked as `own`, whose row each reader reads against its own split (`casesRead`).
+ */
+interface CoveringCase extends Omit<TakingCase, 'shape'>, Pick<WalkedPattern, 'take' | 'own'> {
   readonly at: AnchoredSpan;
 }
 
 /**
  * `matchCase`, its pattern `walked`, as exhaustiveness reads it: one with a guard, or refused after
- * a report, may not match all its shape says.
+ * a report, may not match all it takes.
  */
 function coveringCase(walked: WalkedPattern, matchCase: MatchCase): CoveringCase {
   const covers = matchCase.guard === undefined && !walked.refused;
   return {
-    shape: walked.shape,
-    shapeOver: walked.shapeOver,
+    take: walked.take,
+    own: walked.own,
     guarded: !covers,
     surely: covers ? walked.surely : neverType,
     at: matchCase.pattern.span,
@@ -252,7 +267,7 @@ function reportCoverage(
   // Rule 6 leaves a match of literals only to `in`.
   const literals = casesOf(node).every(({ pattern }) => matchesLiteralsOnly(pattern));
   const covered = literals ? subject : (bound ?? subject);
-  const read = covered === subject ? cases : casesOver(checker, covered, cases);
+  const read = casesRead(checker.typeRules, covered, cases);
   const { missing, unreachable, ruledOut } = analyzedCases(checker, covered, read, possible);
   if (missing.length > 0 && !refused) {
     const { span } = node.subject;
@@ -288,19 +303,23 @@ function coveredBound(
   cases: readonly CoveringCase[],
 ): Type | undefined {
   return bound !== undefined &&
-    analyzedCases(checker, bound, casesOver(checker, bound, cases)).missing.length === 0
+    analyzedCases(checker, bound, casesRead(checker.typeRules, bound, cases)).missing.length === 0
     ? bound
     : undefined;
 }
 
 /**
- * `cases`, each shaped over a value of `type`, its subject's bound: their shapes key its values as
- * its own constructors do, not as the subject's do.
+ * `cases` read against `over`, the subject or its bound: each one's row keys values as `over`'s
+ * constructors do.
  */
-function casesOver(
-  checker: BodyContext['checker'],
-  type: Type,
+function casesRead(
+  rules: AlgebraRules,
+  over: Type,
   cases: readonly CoveringCase[],
-): readonly CoveringCase[] {
-  return cases.map((each) => ({ ...each, shape: each.shapeOver(checker.typeRules, type) }));
+): readonly TakingCase[] {
+  return cases.map(({ take, own, guarded, surely }) => ({
+    shape: rowOf(rules, over, take, own),
+    guarded,
+    surely,
+  }));
 }
