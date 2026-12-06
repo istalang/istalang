@@ -191,6 +191,8 @@ interface VariantCases {
 /**
  * Switches on `value`'s variant, each member's case giving what `each` writes for it, into one
  * register. A member `runs` rules out never runs: its variant goes where the first one kept does.
+ * With one member kept there is nothing to switch on, so its case's register is the answer, a
+ * borrow staying one.
  */
 export function eachVariant(
   context: CodeContext,
@@ -199,6 +201,10 @@ export function eachVariant(
   { result: type, each, runs = () => true }: VariantCases,
 ): Register {
   const { code } = context;
+  const [only, ...others] = keptMembers(context, value, runs);
+  if (only !== undefined && others.length === 0) {
+    return each(only);
+  }
   const result = code.allocate(context.tables.types.reference(type));
   onEachMember(context, value, span, {
     each: (member) =>
@@ -210,7 +216,8 @@ export function eachVariant(
 
 /**
  * Switches on `value`'s variant, each member's case running what `each` writes for it, then going
- * on past the switch. A member `runs` rules out never runs, as `eachVariant` says.
+ * on past the switch. A member `runs` rules out never runs, as `eachVariant` says; with one member
+ * kept, its case runs with no switch.
  */
 export function onEachMember(
   context: CodeContext,
@@ -219,6 +226,11 @@ export function onEachMember(
   { each, runs = () => true }: MemberCases,
 ): void {
   const { code } = context;
+  const [only, ...others] = keptMembers(context, value, runs);
+  if (only !== undefined && others.length === 0) {
+    each(only);
+    return;
+  }
   const members = context.tables.types.unionMembers(value.type);
   const kept = members.map((member) => (runs(member) ? code.newLabel() : undefined));
   const first = kept.find((label) => label !== undefined) ?? unreachable('A member is kept.');
@@ -238,4 +250,13 @@ export function onEachMember(
     code.jump(end, span);
   });
   code.place(end);
+}
+
+/** The members of `value`'s union whose case `runs` keeps, in variant order. */
+function keptMembers(
+  context: CodeContext,
+  value: TypedValue<UnionType>,
+  runs: (member: Type) => boolean,
+): readonly Type[] {
+  return context.tables.types.unionMembers(value.type).filter(runs);
 }

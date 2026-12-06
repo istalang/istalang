@@ -44,17 +44,14 @@ export function readHeld(
       return inUnion(holding.union, holding.variant);
     case 'variantInAny': {
       const { union, variants } = holding;
-      const outOf = (variant: Type) =>
-        variant.kind === 'any'
-          ? inAny(inUnion(union, variant), variant)
-          : unreachable('Held in no `any`.');
-      if (variants.length === 1) {
-        return outOf(variants[0]);
-      }
+      const heldIn = (variant: Type) => variants.find((each) => sameNormalForm(each, variant));
       return eachVariant(context, { register: value.register, type: union }, span, {
         result: member,
-        each: outOf,
-        runs: (variant) => variants.some((each) => sameNormalForm(each, variant)),
+        each: (variant) => {
+          const any = heldIn(variant) ?? unreachable('A variant no case names runs.');
+          return inAny(inUnion(union, any), any);
+        },
+        runs: (variant) => heldIn(variant) !== undefined,
       });
     }
     default: {
@@ -66,7 +63,8 @@ export function readHeld(
 
 /**
  * The steps of a place into a held member: one path, or, where several `any` members of `union`
- * may hold it, one per member, the union's variant choosing which (`cases`).
+ * may hold it, one per member, the union's variant choosing which (`cases`). One `any` member is
+ * one path, so a place into it loads nothing to switch on.
  */
 export type HeldPath =
   | { readonly kind: 'steps'; readonly steps: readonly PlaceStep[] }
