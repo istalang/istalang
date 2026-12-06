@@ -366,8 +366,9 @@ export function sampleOf(type: Type, rules: AlgebraRules): Type | undefined {
 /**
  * Whether a test tells the values of `type` apart now (`isTestable`): one holding a type parameter,
  * as a member or a tuple's item, tests what each instantiation gives it, so takes nothing until
- * then (§11.3). A parameter inside an `any` type's trait bounds isn't looked for: the walk rules
- * such a pattern out before it takes anything (B172).
+ * then (§11.3). A parameter inside an `any` type's trait bounds isn't looked for: such a type
+ * takes the values that meet it whatever the instantiation, and whether a type meets it waits on
+ * one (resolution/conformance/trait-objects.ts `membership`).
  */
 export function isTestedNow(type: Type): boolean {
   return isTestable(type) && !holdsParameter(type);

@@ -31,11 +31,18 @@ import { resultFitBetween } from '../../types/fitting/conversion-parts.ts';
 import { meetsEach } from '../../types/fitting/fit/conversions/any-entry.ts';
 import { sameTraitBound } from '../../types/identity/identity.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
+import { isKnown } from '../../types/parts/knowing.ts';
 import { type Substitution, substitute, substitutionFor } from '../../types/parts/substitution.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { traitBoundSubstitution } from '../../types/traits/trait-bounds/index.ts';
 import { positionOf } from '../../types/traits/trait-record.ts';
-import { type Answer, answerFor, mustHold, pendingAnswer } from '../../types/type/answers.ts';
+import {
+  type Answer,
+  mustHold,
+  noAnswer,
+  pendingAnswer,
+  yesAnswer,
+} from '../../types/type/answers.ts';
 import type { AnyType, TraitBound, Type } from '../../types/type/index.ts';
 import { soleTraitBound } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/literals.ts';
@@ -104,12 +111,18 @@ function holds(checker: CheckerContext, type: Type, target: AnyType): boolean {
 
 /**
  * Whether every value of `type` is a value of `target` (`TypeRules.meets`, proposal 21, Rule 1):
- * as `canHold` decides it, but not yet while either holds a variable not found yet.
+ * as `canHold` decides it, but not yet while either holds a variable not found yet, nor a "no"
+ * while `target`'s traits hold a type not known yet, which an instantiation may make `type` meet
+ * (`any(Takes<T>)` of an `Int`, §11.3).
  */
 export function membership(checker: CheckerContext, type: Type, target: AnyType): Answer {
-  return mentionsAnyVariable(type) || mentionsAnyVariable(target)
-    ? pendingAnswer
-    : answerFor(canHold(checker, type, target));
+  if (mentionsAnyVariable(type) || mentionsAnyVariable(target)) {
+    return pendingAnswer;
+  }
+  if (canHold(checker, type, target)) {
+    return yesAnswer;
+  }
+  return isKnown(target) ? noAnswer : pendingAnswer;
 }
 
 /**
