@@ -41,11 +41,11 @@
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { Admits } from '../fitting/expected.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
-import type { TypedProducer } from '../fitting/producer.ts';
+import type { WrittenProducer } from '../fitting/producer.ts';
 import { literalTypeWhileInferring } from '../parts/literal-types.ts';
 import { noSubstitution, type Substitution, substitute } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
-import type { LiteralType, LiteralValue, OpenKey, Type } from '../type/index.ts';
+import type { LiteralValue, OpenKey, Type } from '../type/index.ts';
 import type { InferenceSite, Matching, Written } from './matching.ts';
 import { numericLeaves } from './numeric-preferences.ts';
 import { type Settling, type SettlingOf, settlesFreely } from './settling/settle.ts';
@@ -118,10 +118,7 @@ export class Inference {
   }
 
   /** Written literals and exact numbers keep their producer evidence on a candidate's lower bounds. */
-  matchArgument(
-    declared: Type,
-    { type, literal, numeric }: TypedProducer & { readonly literal?: LiteralType | undefined },
-  ): boolean {
+  matchArgument(declared: Type, { type, literal, numeric }: WrittenProducer): boolean {
     const given = literal === undefined ? type : this.literalType(literal.value, declared);
     const match = this.#matching(literal === undefined ? undefined : { kind: 'literal', literal });
     return this.#system.match(this.open(declared), given, { ...match, numeric });

@@ -11,6 +11,7 @@ import { calledName } from '../../../../syntax/expressions/calls/readings.ts';
 import { isMissingName } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
+import type { WrittenArgument } from '../../../resolution/calls/resolve/index.ts';
 import { candidatesOf } from '../../../resolution/choosing/members/keyed-indexes.ts';
 import { callClash, valuedMember } from '../../../resolution/choosing/members/member-clashes.ts';
 import type { NamedMembers } from '../../../resolution/choosing/members/member-meaning.ts';
@@ -67,13 +68,13 @@ export function calledValue(context: BodyContext, node: Call): CalledValue | und
       return undefined;
     case 'member': {
       const { access } = read;
-      const { receiver, given, members } = readReceiver(context, node, access);
+      const { receiver, argument, members } = readReceiver(context, node, access);
       const clash = callClash(access.member, receiver, members);
       const reading = { link: node, access, receiver, expected: undefined };
       const reads = stops(receiver) || clash !== undefined ? undefined : valuedMember(members);
       return {
         type: calledMemberType(context, reading, members, reads),
-        member: { receiver, given, members, clash },
+        member: { receiver, argument, members, clash },
       };
     }
     default:
@@ -98,8 +99,8 @@ export interface CalledValue {
 /** What `x.f(…)` reads before its arguments: the receiver's type, what `f` means on it, and why two. */
 interface MemberRead {
   readonly receiver: Type;
-  /** The type the receiver is given to the call as (method-receivers.ts `readReceiver`). */
-  readonly given: Type;
+  /** The receiver as the call's argument (method-receivers.ts `readReceiver`). */
+  readonly argument: WrittenArgument;
   readonly members: NamedMembers;
   readonly clash: Diagnostic<AnchoredSpan> | undefined;
 }

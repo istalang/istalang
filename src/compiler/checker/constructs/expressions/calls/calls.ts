@@ -69,7 +69,7 @@ import { stoppedOperation } from '../stopped-operations.ts';
 import { checkVariantCall } from '../structs/variants.ts';
 import { writtenArgument } from './call-arguments.ts';
 import { type CalledValue, calledValue } from './callee-reads.ts';
-import { methodsFor, receiverArgument } from './method-receivers.ts';
+import { methodsFor } from './method-receivers.ts';
 import { checkValueCall, valueParameterTypes } from './value-calls.ts';
 
 /**
@@ -158,7 +158,7 @@ function callMethod(
   const receiver = callee.target;
   const {
     receiver: receiverType,
-    given,
+    argument,
     members,
     clash,
   } = read?.member ?? unreachable('A method call reads its member before its arguments.');
@@ -179,8 +179,7 @@ function callMethod(
     return checkValueCall(context, call, callee, value);
   }
   const name = callee.member.text;
-  const written = [receiverArgument(context, receiver, given), ...call.written];
-  const input = { type: receiverType, numeric: written[0]?.numeric };
+  const input = { type: receiverType, numeric: argument.numeric, literal: argument.literal };
   const { methods, receiving } = methodsFor(context, name, input, call);
   const candidates = callableThrough(checker, callee, methods);
   const insideReceiver = () => insideOptional(receiver.span, receiving, '.');
@@ -202,7 +201,7 @@ function callMethod(
     recorded: call.node,
     name,
     candidates,
-    arguments: written,
+    arguments: [argument, ...call.written],
     typeArguments: call.typeArguments,
     expected: call.expected,
     form: 'call',
