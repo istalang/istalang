@@ -330,6 +330,19 @@ describe('`within` and `in` mistaken for each other (Rule 6)', () => {
     ]);
   });
 
+  it.each([
+    ['literal and type cases', ['"draft"', '"sent"', 'None'], []],
+    ['type cases', ['String', 'None'], []],
+    [
+      'a literal after its base',
+      ['String', '"draft"', 'None'],
+      [checkerDiagnostics.unreachableCase.code],
+    ],
+  ])('reads %s over the bound they cover', (_kind, patterns, codes) => {
+    const cases = patterns.map((pattern, index) => `    case ${pattern}: ${index}`);
+    expect(codesOf('fn d<S: Status?>(s: S) -> Int:', '  match s:', ...cases)).toEqual(codes);
+  });
+
   it('leaves a `within` parameter’s literal `match` ending with `case _`, or missing a member, as it was', () => {
     const head = ['fn d<S: Status>(s: S) -> Int:', '  match s:', '    case "draft": 1'];
     expect(codesOf(...head, '    case _: 2')).toEqual([]);

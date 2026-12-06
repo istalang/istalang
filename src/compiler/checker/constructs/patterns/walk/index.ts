@@ -55,6 +55,7 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { checkExplicitDiscard } from '../../../rules/disposal/must-use.ts';
 import type { PartBinding, TargetBinding } from '../../../surface/patterns/checked-pattern.ts';
 import { cantMatch, neverTest, type PatternTest } from '../../../surface/patterns/checked-tests.ts';
+import type { AlgebraRules } from '../../../types/algebra/algebra-rules.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../../types/type/primitives.ts';
 import type { PatternName } from '../../../types/written/patterns/pattern-types.ts';
@@ -86,6 +87,12 @@ export interface WalkedPattern {
   readonly tests: readonly PatternTest[];
   readonly bindings: readonly PartBinding[];
   readonly shape: Shape;
+  /**
+   * Its shape over a value of `type`, another split of its subject's values: the bound a type
+   * parameter's cases are read against (Rule 6), whose constructors key its values their own way.
+   * It takes the rules of the checker asking, so a walk a later revision takes over keeps none.
+   */
+  readonly shapeOver: (rules: AlgebraRules, type: Type) => Shape;
   readonly surely: Type;
   /** What of its subject it takes where it matches: what `case P as x` binds `x` to. */
   readonly matched: Type;
@@ -126,6 +133,7 @@ export function walkPattern(
     tests: walk.found,
     bindings: walk.bindings,
     shape: rowOf(rules, own, take),
+    shapeOver: (asking, type) => rowOf(asking, type, take, own),
     surely: surelyOf(rules, take, { own, left: subject.type }),
     matched: matched.type,
     parts: walk.parts,

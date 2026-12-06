@@ -67,7 +67,7 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
   for (const matchCase of casesOf(node)) {
     const remaining = remainingOf(context.checker, unfolded(subject), cases);
     const walked = checkPattern(context, matchCase.pattern, { subject, remaining, declared });
-    const { shape, tests, surely } = walked;
+    const { tests } = walked;
     refused ||= walked.refused;
     recordPatternKeys(context, matchCase.pattern, keyOwnerOfValue(context, node.subject));
     const ruledOut = cantMatch(tests);
@@ -91,14 +91,7 @@ export function checkMatch(context: BodyContext, node: Match, expected: Type | u
       context.report(checkerDiagnostics.heldNoValue(matchCase.pattern.span));
       context.decisions.decide(matchCase.body, false);
     } else {
-      // A case with a guard, or refused after a report, may not match all its shape says.
-      const covers = matchCase.guard === undefined && !walked.refused;
-      cases.push({
-        shape,
-        guarded: !covers,
-        surely: covers ? surely : neverType,
-        at: matchCase.pattern.span,
-      });
+      cases.push(coveringCase(walked, matchCase));
       ends.push(narrowing.flow(guarded, () => branches.add(matchCase.body)).end);
     }
   }
@@ -214,8 +207,23 @@ interface CaseLeft {
 }
 
 /** A case as exhaustiveness and later cases see it, and where its pattern is written. */
-interface CoveringCase extends TakingCase {
+interface CoveringCase extends TakingCase, Pick<WalkedPattern, 'shapeOver'> {
   readonly at: AnchoredSpan;
+}
+
+/**
+ * `matchCase`, its pattern `walked`, as exhaustiveness reads it: one with a guard, or refused after
+ * a report, may not match all its shape says.
+ */
+function coveringCase(walked: WalkedPattern, matchCase: MatchCase): CoveringCase {
+  const covers = matchCase.guard === undefined && !walked.refused;
+  return {
+    shape: walked.shape,
+    shapeOver: walked.shapeOver,
+    guarded: !covers,
+    surely: covers ? walked.surely : neverType,
+    at: matchCase.pattern.span,
+  };
 }
 
 /**
@@ -244,7 +252,8 @@ function reportCoverage(
   // Rule 6 leaves a match of literals only to `in`.
   const literals = casesOf(node).every(({ pattern }) => matchesLiteralsOnly(pattern));
   const covered = literals ? subject : (bound ?? subject);
-  const { missing, unreachable, ruledOut } = analyzedCases(checker, covered, cases, possible);
+  const read = covered === subject ? cases : casesOver(checker, covered, cases);
+  const { missing, unreachable, ruledOut } = analyzedCases(checker, covered, read, possible);
   if (missing.length > 0 && !refused) {
     const { span } = node.subject;
     const union = literals ? coveredBound(checker, bound, cases) : undefined;
@@ -252,7 +261,7 @@ function reportCoverage(
       union === undefined
         ? checkerDiagnostics.nonExhaustiveMatch(
             span,
-            missing.map((shape) => witnessText(checker, shape, subject)).join(', '),
+            missing.map((shape) => witnessText(checker, shape, covered)).join(', '),
           )
         : checkerDiagnostics.withinMatched(span, typeText(subject), typeText(union)),
     );
@@ -278,7 +287,20 @@ function coveredBound(
   bound: Type | undefined,
   cases: readonly CoveringCase[],
 ): Type | undefined {
-  return bound !== undefined && analyzedCases(checker, bound, cases).missing.length === 0
+  return bound !== undefined &&
+    analyzedCases(checker, bound, casesOver(checker, bound, cases)).missing.length === 0
     ? bound
     : undefined;
+}
+
+/**
+ * `cases`, each shaped over a value of `type`, its subject's bound: their shapes key its values as
+ * its own constructors do, not as the subject's do.
+ */
+function casesOver(
+  checker: BodyContext['checker'],
+  type: Type,
+  cases: readonly CoveringCase[],
+): readonly CoveringCase[] {
+  return cases.map((each) => ({ ...each, shape: each.shapeOver(checker.typeRules, type) }));
 }
