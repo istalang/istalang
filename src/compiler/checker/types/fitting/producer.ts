@@ -3,7 +3,7 @@
 import type { NumericSource } from '../../../syntax/expressions/literals/numbers.ts';
 import { unionStoodFor } from '../conditions/reading/open-bounds.ts';
 import { outerLayoutOf } from '../type/computed-types.ts';
-import type { LiteralType, Type } from '../type/index.ts';
+import type { Type } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 
 export interface TypedProducer {
@@ -11,9 +11,12 @@ export interface TypedProducer {
   readonly numeric?: NumericSource | undefined;
 }
 
-/** A producer written as a literal in place, which a parameter by value sees as its literal (§4.3). */
+/**
+ * A producer written of literals in place, its type their bases': a parameter by value sees it as
+ * written (`literal`), a literal's literal type or a tuple of them (§4.3), and one by `&` its type.
+ */
 export interface WrittenProducer extends TypedProducer {
-  readonly literal?: LiteralType | undefined;
+  readonly literal?: Type | undefined;
 }
 
 /** Syntax supplies digits where a number was written; a singleton's static type proves an integer
