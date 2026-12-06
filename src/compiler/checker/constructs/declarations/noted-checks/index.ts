@@ -1,8 +1,8 @@
 /**
- * The arguments given for type parameters' conditions (§8.1), checked once the module that gave
- * them is checked (types/written/resolve-type.ts explains why later, and why every check is noted
- * by then), with the type `match`es an instantiation reaches, which must all reduce
- * (reduction-requirements.ts), and the witnesses sought there
+ * The checks a use notes for its module, run once the module is checked
+ * (types/written/resolve-type.ts explains why later, and why every check is noted by then): the
+ * arguments given for type parameters' conditions (§8.1), the type `match`es an instantiation
+ * reaches, which must all reduce (reduction-requirements.ts), and the witnesses sought there
  * (unowned-witnesses.ts). The conditions themselves are resolved in
  * constructs/declarations/conditions/.
  *
@@ -38,7 +38,7 @@ import { traitBoundSubstitution } from '../../../types/traits/trait-bounds/index
 import { failureDiagnostic, ReductionRequirements } from './reduction-requirements.ts';
 import { UnownedWitnesses } from './unowned-witnesses.ts';
 
-export class TypeParameters {
+export class NotedChecks {
   readonly #checker: CheckerContext;
   /** Each check by `checkKey`, run with the note that asked for it. */
   readonly #checks: EntryTable<CheckerNote, string, void, ConstraintNote>;

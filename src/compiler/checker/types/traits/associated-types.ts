@@ -5,7 +5,7 @@
  * and reaches itself again while expanded can't be a type (§5.2): it and every one on the cycle
  * back to it is the error type carrying it, where it would otherwise expand without end, however it
  * is reached (types/parts/substitution.ts), which each instantiation reaching it reports
- * (constructs/declarations/type-parameters/reduction-requirements.ts).
+ * (constructs/declarations/noted-checks/reduction-requirements.ts).
  */
 
 import { withPushed } from '../../../../foundation/structures/stack.ts';

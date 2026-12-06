@@ -16,7 +16,7 @@
  *   naming the alias (rules/annotations/hints/).
  * - A use whose matching runs past its budget (proposal 21, Rule 2) is the error type, carrying the
  *   use: the check of the instantiation reaching it reports it there, as too large
- *   (../../constructs/declarations/type-parameters/reduction-requirements.ts), so nothing else
+ *   (../../constructs/declarations/noted-checks/reduction-requirements.ts), so nothing else
  *   reports it again. So is one whose reduction reaches the use itself with no struct type holding
  *   it on the way (`case _: A<T>`, `case _: A<T> | Int`): it would be itself, as an alias can't be
  *   (§4.6).

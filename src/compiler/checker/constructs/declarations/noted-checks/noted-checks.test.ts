@@ -1,5 +1,5 @@
 /**
- * The constraint checks a module's check runs (type-parameters/index.ts): each is an entry, so a
+ * The constraint checks a module's check runs (noted-checks/index.ts): each is an entry, so a
  * checker made after an edit inside a body runs again only the checks that body notes, and reports
  * what every check found as a checker made afresh does.
  */

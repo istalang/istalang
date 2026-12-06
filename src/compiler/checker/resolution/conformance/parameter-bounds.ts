@@ -1,7 +1,7 @@
 /**
  * A type argument judged against every bound on its type parameter (§8.1), in one place for each
  * place one is given: a call's instantiation (conformance.ts), a written type's noted check
- * (constructs/declarations/type-parameters/index.ts), and probes of what an inference found
+ * (constructs/declarations/noted-checks/index.ts), and probes of what an inference found
  * (choosing/found-bounds.ts).
  *
  * - A mark parameter's argument first: a mark holds one kind at most (proposal 23, Rule 3), so one

@@ -5,7 +5,7 @@
  *
  * - A declaration's type parameters have their constraints resolved, and so does every member of
  *   a trait: its functions' signatures and its fields' types. A variance written on one is held
- *   to where it may stand (constructs/declarations/variance-markers.ts).
+ *   to where it may stand (constructs/declarations/type-parameters/variance-markers.ts).
  * - An alias is resolved, which reports one that refers to itself (§4.6), and so is a struct's or
  *   an enum's associated type, an alias too (§5.2).
  * - The defaults of a struct's or a variant's fields are checked as the parameters they read as
@@ -60,7 +60,7 @@ import { checkFiniteBody, checkFiniteFields } from './layout/struct-rules.ts';
 import { checkDefault } from './type-parameters/defaults.ts';
 import { checkStatedTypeParameters } from './type-parameters/stated-type-parameters.ts';
 import { hintTraitsForAny } from './type-parameters/traits-for-any.ts';
-import { checkVarianceMarkers } from './variance-markers.ts';
+import { checkVarianceMarkers } from './type-parameters/variance-markers.ts';
 
 /**
  * Resolves the conditions and defaults of `declaration`'s type parameters where they are written,
