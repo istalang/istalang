@@ -8,8 +8,8 @@
  * - A spawn carries the entry encoding the instance's outcome, where its type's codec has one.
  * - A call into a context settles a live future with how it ended (`instanceEnding`), which the
  *   std's Istalang makes the `Result` code reads. A runtime opened is a resource holding its number,
- *   a bigint as every payload's integers are (values/on-disk.ts `externPayload`), whose disposal
- *   closes it (host/live-runs/open-runtimes.ts).
+ *   a bigint as every payload's integers are (definition/values/on-disk.ts `externPayload`),
+ *   whose disposal closes it (host/live-runs/open-runtimes.ts).
  * - The test world (inspection, watches) is the world's, in a test only; function slots are the
  *   run's own.
  * - What `json.encode` wrote values as is the run's (holders/lifetimes.ts `written`), but a test
