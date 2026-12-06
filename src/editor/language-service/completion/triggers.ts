@@ -52,12 +52,6 @@ const listedNames = kinds('literalField', 'patternField', 'annotation', 'callArg
 
 const nameLists: PlaceTest = (place) => listedNames(place) || startsPatternArgument(place);
 
-/** `>` opens only as the end of an arrow, touching the cursor. */
-const endsArrow: Opening = (cursor) => {
-  const kind = touchingBefore(cursor)?.kind;
-  return kind === '->' || kind === '?->' ? kinds('member', 'type') : undefined;
-};
-
 /**
  * The cursor starts a value right after the `name:` labelling it: a literal's field's or a call's
  * argument's, as in `Pair{first: ‸`, or a call pattern's argument's pattern, `Rejected(by: ‸`.
@@ -105,19 +99,25 @@ const where =
   (cursor) =>
     opensAt(cursor) ? places : undefined;
 
+/** Whether the token touching what the cursor writes is one of `tokens`. */
+const touches =
+  (...tokens: readonly TokenKind[]) =>
+  (cursor: Cursor): boolean => {
+    const kind = touchingBefore(cursor)?.kind;
+    return kind !== undefined && tokens.includes(kind);
+  };
+
 /** `.` opens a member after a member's operator, and a segment inside an import's path. */
-const startsMember = (cursor: Cursor): boolean => {
-  const kind = touchingBefore(cursor)?.kind;
-  return kind === '.' || kind === '?.' || writesString(cursor);
-};
+const startsMember = (cursor: Cursor): boolean =>
+  touches('.', '?.')(cursor) || writesString(cursor);
 
 const opens: ReadonlyMap<string, Opening> = new Map([
   ['.', where(startsMember, kinds('member', 'import'))],
-  ['>', endsArrow],
+  ['>', where(touches('->', '?->'), kinds('member', 'type'))],
   ['{', goesOn],
   [',', goesOn],
   [' ', goesOn],
-  ['@', where((cursor) => touchingBefore(cursor)?.kind === '@', kinds('annotation'))],
+  ['@', where(touches('@'), kinds('annotation'))],
   ["'", where(writesString, kinds('import'))],
   ['"', where(writesString, kinds('import', 'stringText'))],
   ['/', where(writesString, kinds('import'))],
