@@ -5,7 +5,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { analyze, type CaseShape } from './exhaustiveness.ts';
+import { analyze, type CaseShape, reachingPast } from './exhaustiveness.ts';
 import { preparedRows } from './prepared-rows.ts';
 import {
   anyShape,
@@ -241,7 +241,7 @@ const caseArbitrary = typeArbitrary.chain((type) =>
 );
 
 describe('analyze', () => {
-  it('reads witness-only constructors after reachability so incremental dependencies stay ordered', () => {
+  it("reads each type's constructors once per analysis, in the order reachability meets them", () => {
     const pair: TestType = { kind: 'tuple', elements: [bool, bool] };
     const yes = constructed('true', []);
     const no = constructed('false', []);
@@ -263,8 +263,7 @@ describe('analyze', () => {
       ruledOut: [],
       missing: [constructed('tuple', [no, no])],
     });
-    const visit = ['tuple', 'bool', 'bool'];
-    expect(reads).toEqual([...visit, ...visit, ...visit, ...visit, 'bool', 'bool']);
+    expect(reads).toEqual(['tuple', 'bool']);
   });
 
   it('keeps constructors supplied by the outside space when choosing a witness', () => {
@@ -299,6 +298,22 @@ describe('analyze', () => {
           );
         const expected = cases.flatMap((each, index) => (reached(index, each) ? [] : [index]));
         expect(analyze(signature, type, cases, () => nothingShape).unreachable).toEqual(expected);
+      }),
+    );
+  });
+
+  it('says of each probe whether a value of it reaches past the cases, as enumerating finds', () => {
+    fc.assert(
+      fc.property(caseArbitrary, ([type, cases]) => {
+        const probes = cases.map(({ shape }) => shape);
+        const values = valuesOf(type, preparedRows(probes).longer);
+        const reaches = (probe: Shape) =>
+          values.some(
+            (value) =>
+              matches(probe, value, true) &&
+              !cases.some((each) => !each.guarded && matches(each.shape, value)),
+          );
+        expect(reachingPast(signature, type, cases, probes)).toEqual(probes.map(reaches));
       }),
     );
   });

@@ -14,7 +14,8 @@
  *
  * Of an enum's value, what earlier cases leave is also which variants it may still hold
  * (`variantsLeft`, proposal 19 Rule 3): those a value of which still reaches a later case, asked as
- * a member is (`isTakenWhole`).
+ * a member is, every variant of one matrix of the cases (`reachingPast`), so a `match` asks
+ * cases × variants questions, never as many analyses.
  */
 
 import type { Variants } from '../../../contexts/narrowing-facts.ts';
@@ -23,10 +24,9 @@ import { isBelow } from '../../../types/algebra/questions.ts';
 import { mustHold } from '../../../types/type/answers.ts';
 import { membersOf, type Type } from '../../../types/type/index.ts';
 import { neverType } from '../../../types/type/primitives.ts';
-import type { CaseShape } from './exhaustiveness.ts';
-import { analyzedCases } from './outside-values.ts';
-import { anyShape, type Shape } from './shape-forms.ts';
-import { memberShape, type ShapeChecker } from './shapes.ts';
+import { type CaseShape, reachingPast } from './exhaustiveness.ts';
+import { anyShape } from './shape-forms.ts';
+import { memberShape, type ShapeChecker, signatureOf } from './shapes.ts';
 import { variantProbesOf } from './variant-evidence.ts';
 
 /**
@@ -50,20 +50,22 @@ export function remainingOf(
     cases.map(({ surely }) => surely),
     rules,
   );
-  const members = subject.kind === 'union' ? subject.members : [subject];
+  const members = (subject.kind === 'union' ? subject.members : [subject]).filter(
+    (member) => !mustHold(isBelow(member, taken, rules), 'fails'),
+  );
+  const reaching =
+    taking.length === 0
+      ? members.map(() => true)
+      : reachingPast(
+          signatureOf(checker),
+          subject,
+          taking,
+          members.map((member) =>
+            subject.kind === 'union' ? memberShape(member, anyShape) : anyShape,
+          ),
+        );
   const left = unionOf(
-    members.filter(
-      (member) =>
-        !mustHold(isBelow(member, taken, rules), 'fails') &&
-        (taking.length === 0 ||
-          !isTakenWhole(
-            checker,
-            { subject, taking },
-            {
-              shape: subject.kind === 'union' ? memberShape(member, anyShape) : anyShape,
-            },
-          )),
-    ),
+    members.filter((_, at) => reaching[at]),
     rules,
   );
   if (mustHold(isBelow(left, taken, rules), 'fails')) {
@@ -71,20 +73,6 @@ export function remainingOf(
   }
   const out = membersOf(takenOutOf(left, taken, rules)).filter(isTestable);
   return differenceOf(left, unionOf(out, rules), rules);
-}
-
-/**
- * Whether no value of `subject` of the shape `probe`, a member's or a variant's every value, reaches
- * a case after `taking`, which cover after the variants outside `possible` where given.
- */
-function isTakenWhole(
-  checker: ShapeChecker,
-  { subject, taking }: { readonly subject: Type; readonly taking: readonly CaseShape[] },
-  probe: { readonly shape: Shape; readonly possible?: Variants | undefined },
-): boolean {
-  const cases = [...taking, { shape: probe.shape, guarded: false }];
-  const { unreachable } = analyzedCases(checker, subject, cases, probe.possible);
-  return unreachable.includes(taking.length);
 }
 
 /**
@@ -102,11 +90,12 @@ export function variantsLeft(
   if (probes === undefined) {
     return undefined;
   }
-  const taking = cases.filter(({ guarded }) => !guarded);
-  const left = probes.filter(
-    ({ name, whole }) =>
-      (possible === undefined || possible.has(name)) &&
-      !isTakenWhole(checker, { subject, taking }, { shape: whole, possible }),
+  const asked = probes.filter(({ name }) => possible === undefined || possible.has(name));
+  const reaching = reachingPast(
+    signatureOf(checker),
+    subject,
+    cases,
+    asked.map(({ whole }) => whole),
   );
-  return new Set(left.map(({ name }) => name));
+  return new Set(asked.filter((_, at) => reaching[at]).map(({ name }) => name));
 }
