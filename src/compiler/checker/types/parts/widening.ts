@@ -25,7 +25,7 @@
 
 import { differenceOf, optionalOf } from '../algebra/index.ts';
 import { unionStoodFor } from '../conditions/reading/open-bounds.ts';
-import { literalsBase, optionalInner, sameNormalForm } from '../identity/identity.ts';
+import { optionalInner, sameNormalForm, sharedLiteralBase } from '../identity/identity.ts';
 import { argumentVariances, childVariances, type FormVariance } from '../type/form-variance.ts';
 import { sendType } from '../type/functions/function-qualifiers.ts';
 import { functionType } from '../type/functions/function-types.ts';
@@ -69,7 +69,7 @@ function convertedBase(type: Type, origin: WideningOrigin, rules: TypeRules): Ty
     return wide === inner ? type : optionalOf(wide, rules);
   }
   const union = unionStoodFor(type, rules);
-  return literalsBase(type) ?? (union === undefined ? undefined : literalsBase(union));
+  return sharedLiteralBase(type) ?? (union === undefined ? undefined : sharedLiteralBase(union));
 }
 
 function widenedChildren(type: Type, origin: WideningOrigin, rules: TypeRules): Type {

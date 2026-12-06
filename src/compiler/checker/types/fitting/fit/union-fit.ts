@@ -2,7 +2,7 @@
  * unions carry their selected members into the new representation without reinterpreting them. */
 import { isBelow } from '../../algebra/questions.ts';
 import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
-import { hasMember, literalsBase } from '../../identity/identity.ts';
+import { hasMember, sharedLiteralBase } from '../../identity/identity.ts';
 import { partitionMembers } from '../../parts/union-partition.ts';
 import { budgetReadingOf, mustHold } from '../../type/answers.ts';
 import { unfolded } from '../../type/computed-types.ts';
@@ -83,7 +83,7 @@ function intoAnyMember(found: UnionType, expected: UnionType, rules: Matching): 
 
 /**
  * A member of `expected` that `member`, a member of a union found, goes into: its own, its base
- * when it is a literal or a member parameter standing for one (`literalsBase`), or an `any`
+ * when it is a literal or a member parameter standing for one (`sharedLiteralBase`), or an `any`
  * member holding its values (§4.2, the algebra's `isBelow`), which holds it as its own type; or
  * undefined.
  */
@@ -99,7 +99,7 @@ function intoMember(member: Type, expected: UnionType, rules: Matching): Type | 
 
 /** The member of `expected` that `member`'s values are values of as their base, if any. */
 function baseMember(member: Type, expected: UnionType, rules: Matching): Type | undefined {
-  const base = literalsBase(unionStoodFor(member, rules) ?? member);
+  const base = sharedLiteralBase(unionStoodFor(member, rules) ?? member);
   return base !== undefined && hasMember(expected, base) ? base : undefined;
 }
 
