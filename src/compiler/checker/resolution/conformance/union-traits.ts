@@ -35,6 +35,7 @@ import type { Witness } from '../../surface/calls/resolved-call.ts';
 import { anyOf } from '../../types/algebra/index.ts';
 import { equivalent } from '../../types/algebra/questions.ts';
 import { substitute, traitAsAny, traitBoundOn } from '../../types/parts/substitution.ts';
+import { keyedCandidates } from '../../types/traits/conditions/common-conditions.ts';
 import { objectUnsafety } from '../../types/traits/object-safety.ts';
 import { type Requirement, traitBoundSubstitution } from '../../types/traits/trait-bounds/index.ts';
 import { requiredFunctionsOf } from '../../types/traits/trait-record.ts';
@@ -47,13 +48,15 @@ import { writtenDefaultArgument } from '../../types/written/type-arguments.ts';
 import { type Meeting, requiredOf } from './witnesses/meetings.ts';
 
 /**
- * A call through a trait on a type with no functions of its own to call, as a candidate: the
- * required function, and how it is reached.
+ * A call through a trait visible at the call, on a type with no functions of its own to call: a
+ * union, through its members, or a type one of several per instantiation, through whichever one
+ * an instantiation makes it (`ComputedRequirement`).
  */
+export type TraitCallOrigin = MembersRequirement | ComputedRequirement;
+
+/** A call through a trait on a type with no functions of its own, as a candidate. */
 interface TraitCall extends NamedFunction {
-  readonly requirement: Requirement & {
-    readonly origin: MembersRequirement | ComputedRequirement;
-  };
+  readonly requirement: Requirement & { readonly origin: TraitCallOrigin };
 }
 
 /** A union meeting a required function of `through`'s trait through its members. */
@@ -140,12 +143,22 @@ function traitCall(
   };
 }
 
-/** The union requirement a candidate calls through members; undefined for any other candidate. */
-export function membersRequirementOf(candidate: {
-  readonly requirement?: Requirement | undefined;
-}): MembersRequirement | undefined {
+/**
+ * `candidate`'s call through a trait on a type with no functions of its own (`TraitCallOrigin`);
+ * undefined for any other candidate, including a computed type's call through its own bound.
+ * Choosing, ranking and explaining such calls all ask it here, so a union and a keyed type agree.
+ */
+export function traitCallOriginOf(
+  checker: CheckerContext,
+  candidate: { readonly requirement?: Requirement | undefined },
+): TraitCallOrigin | undefined {
   const origin = candidate.requirement?.origin;
-  return origin?.kind === 'members' ? origin : undefined;
+  if (origin?.kind === 'members') {
+    return origin;
+  }
+  return origin?.kind === 'computed' && keyedCandidates(checker, origin.on) !== undefined
+    ? origin
+    : undefined;
 }
 
 /**
