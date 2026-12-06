@@ -8,6 +8,7 @@
  */
 
 import type { Entity } from '../../../binder/entities/index.ts';
+import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Call } from '../../../syntax/expressions/calls/index.ts';
 import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
@@ -164,6 +165,8 @@ export interface BodyFacts {
    * (§7.3), or a `let` a closure captures (§6.4).
    */
   readonly inCell: (name: Identifier) => boolean;
+  /** Whether `variable`, one this body declares, may change: a `let` or a reference parameter. */
+  readonly isChangeable: (variable: VariableEntity) => boolean;
   /** A lambda or local function of this body, as checked. */
   readonly functionOf: (node: Lambda | FunctionDeclaration) => CheckedFunction | undefined;
   /**

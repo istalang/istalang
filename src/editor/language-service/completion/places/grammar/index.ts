@@ -15,7 +15,6 @@
 
 import type { Entity } from '../../../../../compiler/binder/entities/index.ts';
 import type { Checker } from '../../../../../compiler/checker/check.ts';
-import { unparenthesizedType } from '../../../../../compiler/syntax/types/readings.ts';
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import { variableType } from '../../../reading/variable-type.ts';
 import type { Candidate } from '../../candidate.ts';
@@ -42,7 +41,12 @@ const byPosition: Handlers<Cursor, GrammarPosition, [place: GrammarPlace], reado
   ],
   operand: (cursor, { surroundings }, place) => operandCandidates(cursor, place, surroundings),
   referenced: (cursor) =>
-    visibleNames(cursor, (entity) => isChangeable(entity) || holdsHandle(cursor.checker, entity)),
+    visibleNames(
+      cursor,
+      (entity) =>
+        (entity.kind === 'variable' && cursor.checker.lookup.isChangeable(entity)) ||
+        holdsHandle(cursor.checker, entity),
+    ),
   labels: (_cursor, { labels }) =>
     labels.map(({ text }): Candidate => ({ name: text, subject: { kind: 'label' } })),
 };
@@ -54,18 +58,4 @@ function holdsHandle(checker: Checker, entity: Entity): boolean {
   }
   const type = variableType(checker, entity);
   return type !== undefined && checker.lookup.holdsShared(type);
-}
-
-/** A `let` variable, or a reference parameter, which passes the caller's place on (§7.1, §7.3). */
-function isChangeable(entity: Entity): boolean {
-  if (entity.kind !== 'variable') {
-    return false;
-  }
-  const { owner } = entity;
-  return (
-    (owner.kind === 'VariableDeclaration' && owner.isMutable) ||
-    (owner.kind === 'Parameter' &&
-      owner.type !== undefined &&
-      unparenthesizedType(owner.type).kind === 'ReferenceType')
-  );
 }

@@ -5,6 +5,7 @@
  * which type nodes denote types. So an answer never depends on what was asked before it.
  */
 
+import type { VariableEntity } from '../../binder/entities/variables.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import { argumentValue } from '../../syntax/expressions/calls/arguments.ts';
@@ -13,6 +14,7 @@ import { calledName } from '../../syntax/expressions/calls/readings.ts';
 import type { StringLiteral } from '../../syntax/expressions/literals/literals.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
+import { parentOf } from '../../syntax/tree/traversal.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
 import type { CheckerContext } from '../contexts/context.ts';
 import { bodyHolding } from '../contexts/passes/holding-body.ts';
@@ -112,6 +114,21 @@ export class Lookup implements LookupQueries {
   holdsShared(type: Type): boolean {
     const checker = this.#checker;
     return heldTypes(checker, type).some((held) => checker.sharedValueOf(held) !== undefined);
+  }
+
+  isChangeable(variable: VariableEntity): boolean {
+    const module = this.#checker.bindings.moduleOf(variable);
+    if (module === undefined) {
+      return false;
+    }
+    // A parameter's declaring name stands in no body, but its function's body declares it.
+    const { owner } = variable;
+    const holder =
+      owner.kind === 'Parameter' ? parentOf(this.#checker.inputs.treeOf(module), owner) : undefined;
+    const body =
+      this.bodyHolding(module, variable.name) ??
+      (holder?.kind === 'FunctionDeclaration' ? this.#checker.bodyOf(holder) : undefined);
+    return body?.isChangeable(variable) ?? false;
   }
 
   /** The checker, with the item of `module` holding `node` checked whole. */

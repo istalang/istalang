@@ -367,6 +367,19 @@ describe('completion after `&` offers what may be referenced', () => {
     expect(offered).toContain('m');
   });
 
+  it('a lambda parameter its expected function type takes by reference (§7.3)', () => {
+    const offered = completionNamesAt(
+      'fn bump(n: &Int):',
+      '  n += 1',
+      'fn each(visit: fn(&Int) -> Unit):',
+      '  return',
+      'fn f(plain: Int):',
+      '  each(fn(m): bump(&‸))',
+    );
+    expect(offered).toContain('m');
+    expect(offered).not.toContain('plain');
+  });
+
   it("a shared struct's handle, `const` too, or what holds one, whose cells the place reaches (§7.3)", () => {
     const offered = completionNamesAt(
       'shared struct Counter { n: Int }',

@@ -159,6 +159,11 @@ export interface LookupQueries {
    * values hold (types/properties/value-walk.ts): a place may start behind it (§7.3).
    */
   readonly holdsShared: (type: Type) => boolean;
+  /**
+   * Whether `variable` may change, as the body declaring it checked it: a `let`, or a parameter
+   * taking a reference by its written `&` or its expected function type's (§7.1, §7.3).
+   */
+  readonly isChangeable: (variable: VariableEntity) => boolean;
 }
 
 /**
@@ -189,6 +194,7 @@ export const joinedFacts = [
   'fieldReadOf',
   'variantsOf',
   'declaredTypeOf',
+  'isChangeable',
   'fieldGivenBy',
   'keyFieldsOf',
   'coreOf',
