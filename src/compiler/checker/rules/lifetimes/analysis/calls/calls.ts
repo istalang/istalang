@@ -26,12 +26,7 @@ import { type Input, sameInput } from '../../input.ts';
 import { instantiated } from '../../summaries/composition.ts';
 import { escapingCycles, typesBreak } from '../../summaries/escaping.ts';
 import { emptySummary, type Summary } from '../../summaries/summary.ts';
-import {
-  type Conversion,
-  mappedCycle,
-  pairKind,
-  type Requirement,
-} from '../../summaries/summary-items.ts';
+import { type Conversion, mappedCycle, type Requirement } from '../../summaries/summary-items.ts';
 import { type Holder, placeHolds } from '../body.ts';
 import { cycleOf } from '../cycles/cycles.ts';
 import {
@@ -163,11 +158,10 @@ function checkRequirement(
       ? undefined
       : substitutedAt(at, made, requirement.valueType);
   const { facts } = at.analysis.context;
-  const breaks = pairKind(requirement);
   if (
     at.analysis.relevance(holderType) === 'no' ||
     (valueType !== undefined &&
-      !typesBreak(facts, { holder: holderType, value: valueType }, breaks))
+      !typesBreak(facts, { holder: holderType, value: valueType }, requirement.kind))
   ) {
     return;
   }
@@ -180,7 +174,9 @@ function checkRequirement(
   // What the call gives is written only where its own type, too, may reach the holder.
   const values = bound(requirement.value).nodes.filter((node) => {
     const type = at.analysis.nodes.typeOf(node);
-    return type === undefined || typesBreak(facts, { holder: holderType, value: type }, breaks);
+    return (
+      type === undefined || typesBreak(facts, { holder: holderType, value: type }, requirement.kind)
+    );
   });
   for (const value of values) {
     for (const target of targets) {
@@ -190,6 +186,7 @@ function checkRequirement(
         holderType,
         valueType,
         kind: requirement.kind,
+        origin: requirement.origin,
         lands: requirement.lands,
         inputs: requirement,
       });
@@ -210,6 +207,7 @@ interface Pair {
   readonly holderType: Type;
   readonly valueType: Type | undefined;
   readonly kind: Requirement['kind'];
+  readonly origin: Requirement['origin'];
   readonly lands: Requirement['lands'];
   /** The callee's inputs the requirement names. */
   readonly inputs: Pick<Requirement, 'holder' | 'value'>;
@@ -218,19 +216,19 @@ interface Pair {
 function checkAt(
   at: At,
   made: CallMade,
-  { target, value, holderType, valueType, kind, lands, inputs }: Pair,
+  { target, value, holderType, valueType, kind, origin, lands, inputs }: Pair,
 ): void {
   const { analysis, state } = at;
   if (target.kind === 'value' && kind === 'reach') {
     return;
   }
   if (target.kind === 'reference' || target.kind === 'value') {
-    analysis.lift(state, target.variable, value, { holderType, valueType, kind, lands });
+    analysis.lift(state, target.variable, value, { holderType, valueType, kind, origin, lands });
     return;
   }
   const holder: Holder =
     target.kind === 'heap' ? target.holder : { node: target.node, exact: true, type: holderType };
-  const exact = holder.exact && pairKind({ kind, lands }) === 'reach';
+  const exact = holder.exact && kind === 'reach';
   const closes = exact
     ? state.reach.closes(holder.node, value)
     : state.reach.shares(holder.node, value);
@@ -238,13 +236,19 @@ function checkAt(
     if (analysis.recording) {
       const cycle = cycleOf(analysis, state, { ...holder, exact }, value);
       const violated: Violated =
-        kind === 'share'
+        origin === 'separation'
           ? { kind: 'separation', separated: { reached: inputs.value, apart: inputs.holder } }
           : { kind: 'call' };
       analysis.violate(violated, made.site, cycle, made.callee);
     }
   } else {
-    analysis.lift(state, holder.node, value, { holderType: holder.type, valueType, kind });
+    analysis.lift(state, holder.node, value, {
+      holderType: holder.type,
+      valueType,
+      kind,
+      origin,
+      lands: 'behind',
+    });
   }
 }
 

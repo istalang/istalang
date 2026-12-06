@@ -48,6 +48,7 @@ const relations = fc.array(
 );
 const requirement: fc.Arbitrary<Requirement> = fc.record({
   kind: fc.constantFrom('reach' as const, 'share' as const),
+  origin: fc.constantFrom('write' as const, 'separation' as const),
   holder: input,
   value: input,
   holderType: type,

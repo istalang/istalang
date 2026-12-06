@@ -9,7 +9,7 @@
  * - **A recursive group's members name their inputs whole** (design.md §5.7): a call within the
  *   group maps a parameter to a part of one, so each round would name parts of parts, without
  *   bound. A part shares with its input, so a write behind it requires the value to share nothing
- *   with the input (`lands: 'reached'`); field labels, not built, would bring parts back there.
+ *   with the input (a `share` pair); field labels, not built, would bring parts back there.
  * - **Pairs** are lifted between inputs on different branches: an input and a part of it are one
  *   value's, so neither may come to reach the other but through a cycle.
  */

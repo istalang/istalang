@@ -204,7 +204,12 @@ export class BodyAnalysis {
         this.violate({ kind: 'write' }, site, cycle, undefined);
       }
     } else if (!closes) {
-      this.lift(state, holder.node, value, { holderType: holder.type, kind: 'reach' });
+      this.lift(state, holder.node, value, {
+        holderType: holder.type,
+        kind: 'reach',
+        origin: 'write',
+        lands: 'behind',
+      });
     }
     this.link(state, holder, value, false);
   }
@@ -250,27 +255,25 @@ export class BodyAnalysis {
       holderType,
       valueType = this.nodes.typeOf(value),
       kind,
-      lands = 'behind',
-    }: {
-      readonly holderType: Type;
+      origin,
+      lands,
+    }: Pick<Requirement, 'kind' | 'origin' | 'lands' | 'holderType'> & {
       readonly valueType?: Type | undefined;
-      readonly kind: Requirement['kind'];
-      readonly lands?: Requirement['lands'];
     },
   ): void {
     if (!this.recording) {
       return;
     }
     for (const pair of this.liftedPairs(state, { holder, value, kind, lands })) {
-      this.require({ kind, ...pair, holderType, valueType });
+      this.require({ ...pair, origin, holderType, valueType });
     }
   }
 
   /**
    * The pairs of inputs a write of `value` into `holder` (or, `share`, their separation) would
    * require apart: the one sharing with `value`, the other holding `holder`; or, where no input
-   * or part read names `holder` (a recursive group's part, one a call read out), each reaching it,
-   * the write landing behind what that input only reaches (`reached`).
+   * or part read names `holder` (a recursive group's part, one a call read out), each reaching it:
+   * the write lands behind what that input only reaches, so the two may share nothing.
    */
   liftedPairs(
     state: FlowState,
@@ -287,19 +290,23 @@ export class BodyAnalysis {
     const sources = candidates.filter(({ node }) => state.reach.carriedBy(value, node));
     const holders = candidates.flatMap(({ input, node }): readonly HolderInput[] => {
       if (kind === 'share') {
-        return state.reach.shares(holder, node) ? [{ input, lands }] : [];
+        return state.reach.shares(holder, node) ? [{ input, names: true }] : [];
       }
       if (node === holder || state.reach.aliases(node, holder)) {
-        return [{ input, lands }];
+        return [{ input, names: true }];
       }
-      return state.reach.reaches(node, holder) ? [{ input, lands: 'reached' }] : [];
+      return state.reach.reaches(node, holder) ? [{ input, names: false }] : [];
     });
-    const named = holders.some((each) => each.lands !== 'reached');
-    const closest = named ? holders.filter((each) => each.lands !== 'reached') : holders;
+    const named = holders.some((each) => each.names);
+    const closest = named ? holders.filter((each) => each.names) : holders;
     return sources.flatMap((source) =>
       closest
         .filter(({ input }) => apart(input, source.input))
-        .map((target) => ({ holder: target.input, value: source.input, lands: target.lands })),
+        .map(({ input, names }) => ({
+          holder: input,
+          value: source.input,
+          ...(names ? { kind, lands } : { kind: 'share' as const, lands: 'behind' as const }),
+        })),
     );
   }
 
@@ -434,10 +441,10 @@ export function placeHolds(at: At, holder: Written, place: NodeId, value: NodeId
 }
 
 /** Two inputs a requirement names: what may not come to reach (or share with) what. */
-type InputPair = Pick<Requirement, 'holder' | 'value' | 'lands'>;
+type InputPair = Pick<Requirement, 'kind' | 'holder' | 'value' | 'lands'>;
 
-/** An input a write's holder is, or is reached from, and where the write lands in it. */
+/** An input a write's holder is (`names`), or one only reaching it. */
 interface HolderInput {
   readonly input: Input;
-  readonly lands: Requirement['lands'];
+  readonly names: boolean;
 }
