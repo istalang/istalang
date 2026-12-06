@@ -176,8 +176,9 @@ export interface BodyFacts {
   readonly sourcesOf: (literal: FieldsLiteral) => readonly FieldSource[] | undefined;
   /**
    * The fields a struct literal builds, typed by the type arguments found for it,
-   * whatever its items give: what may be written in it (§5.2); undefined for a literal never
-   * checked against declared fields.
+   * whatever its items give: what may be written in it (§5.2); for an assignment's struct target,
+   * those of the value it takes apart, which its items may name (§4.5); undefined for a literal
+   * never checked against declared fields.
    */
   readonly literalFieldsOf: (literal: FieldsLiteral) => readonly FieldMember[] | undefined;
   /** A `match` case's or `is`'s pattern as checked (§11.3); undefined for one never checked. */
