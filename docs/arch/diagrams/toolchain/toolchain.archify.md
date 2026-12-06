@@ -7,19 +7,19 @@ Istalang is one layered package in which each phase is a memoized function of an
 - Every open set of handlers is a `Handlers` table, exhaustive by node or instruction kind.[](source:kindtable)
 - I/O happens only behind seams the consumer owns: `ModuleLoader`, `InstanceStore`, `Natives`, `Clock` and `seed`.[](source:host)
 
-@answer scope="Implementation, not the language spec · worktree p4-computed at 5403091 · 2026-11-05; runtime re-traced 2026-11-30"
+@answer scope="Implementation, not the language spec · worktree p4-computed at 5403091 · 2026-11-05; runtime re-traced 2026-11-30; codegen in the layer map and sources re-pointed 2026-12-06"
 @meta locale=en
-@source compile title="Phase coordinator" path=src/compiler/compile.ts lines=38:88
+@source compile title="Phase coordinator" path=src/compiler/compile.ts lines=56:130
 @source cruiser title="Layer allow-list" path=dependency-layers.mjs
 @source kindtable title="Exhaustive kind tables" path=src/foundation/structures/kind-table.ts lines=1:37
-@source program title="buildProgram: load, scan, parse, resolve imports" path=src/compiler/program/program.ts lines=115:136
-@source bind title="bindProgram and per-module binding" path=src/compiler/binder/module/bind-module.ts lines=40:54
-@source link title="Linker: imports, prelude, overloads" path=src/compiler/binder/link/index.ts lines=65:105
-@source lower title="lower: start entries and the worklist" path=src/compiler/lowering/lower.ts lines=46:92
-@source host title="Runtime host API and seams" path=src/runtime/host/index.ts lines=33:59
-@source wake title="A segment runs, then commits" path=src/runtime/host/durable-world.ts lines=334:355
+@source program title="buildProgram: load, scan, parse, resolve imports" path=src/compiler/program/program.ts lines=134:165
+@source bind title="bindProgram and per-module binding" path=src/compiler/binder/bind.ts lines=1:30
+@source link title="Linker: imports, prelude, overloads" path=src/compiler/binder/link/index.ts lines=62:120
+@source lower title="lower: start entries and the worklist" path=src/compiler/lowering/lower.ts lines=68:89
+@source host title="Runtime host API and seams" path=src/runtime/host/index.ts lines=32:58
+@source wake title="A segment runs, then commits" path=src/runtime/host/durable-world.ts lines=343:364
 @source commit title="A panicked segment commits what stood before it" path=src/runtime/host/instances/commits.ts lines=124:134
-@source run title="ista run" path=src/cli/commands/run.ts lines=64:96
+@source run title="ista run" path=src/cli/commands/run.ts lines=61:93
 @source memo title="memo over immutable inputs" path=src/foundation/structures/memo/index.ts lines=1:50
 @source workspace title="Language-service workspace" path=src/editor/language-service/workspace.ts lines=1:40
 
@@ -37,7 +37,7 @@ Each arrow means "imports". The highlighted chain is the compiler's spine, which
 | Node built-ins only in `cli/`, `lsp/`, `vscode-client/` and `project/` | dependency-cruiser |
 | `syntax/` and `definition/` are contracts with high fan-in | changed with every caller in one commit |
 
-Two arrows are left out to keep the map readable. `formatter` imports only `syntax`, and `lsp` uses it for formatting. `stdlib` also implements `program`'s `ModuleLoader` seam. The apps import more than the arrows show: `cli` imports `project`, `formatter` and the std natives; `language-service` reads `program`, `binder` and `syntax` directly too.
+Two arrows are left out to keep the map readable. `formatter` imports only `syntax`, and `lsp` uses it for formatting. `stdlib` also implements `program`'s `ModuleLoader` seam. The apps import more than the arrows show: `cli` imports `project`, `formatter`, `codegen` (for `ista build`) and the std natives; `language-service` reads `program`, `binder` and `syntax` directly too.
 
 ## What does each phase take and give? {#pipeline}
 

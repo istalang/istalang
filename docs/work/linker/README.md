@@ -3,8 +3,8 @@ description: ways to run a Definition beyond today's JavaScript backend (codegen
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-11-30
-last_updated: 2026-11-30
+last_verified: 2026-12-06
+last_updated: 2026-12-06
 tags: [runtime, executors, definition, durability, performance, ideas]
 ---
 
@@ -52,9 +52,9 @@ A dump is better when any code must be checkpointed, when commits would cost too
 | --- | --- | --- | --- |
 | Runs code by | One generated ES module per Definition, which the JS engine compiles | An instruction loop in Rust or C | Machine code from LLVM IR |
 | Runs on | Node, or any JS host with `node:crypto` (Workers under `nodejs_compat`) | Any OS and architecture the runtime builds for; embeddable through a C ABI | The same, per target |
-| Gains | The reference semantics; inline primitive operators, no per-instruction dispatch | No Node, a small static binary, fast cold start, embeddable | The most CPU, unboxed values once registers are typed |
+| Gains | The reference semantics; inline primitive operators, no per-instruction dispatch | No Node, a small static binary, fast cold start, embeddable | The most CPU, unboxed values by the registers' types |
 | Enables | Workflow engines, I/O-bound agents, durable actors on JS hosts | Edge and IoT, robotics and lab automation, mobile and desktop embedding, durable CLI tools | Batch data jobs, financial computation, simulations and game logic |
-| Changes to existing code | A host adapter per platform | A conformance spec, JS-defined std semantics settled, a host ABI, a runtime seam for tests | The native interpreter's, plus typed registers in the Definition |
+| Changes to existing code | A host adapter per platform | A conformance spec, JS-defined std semantics settled, a host ABI, a runtime seam for tests | The native interpreter's, plus delta snapshots |
 | New code | None | Large: the runtime and the std natives | The largest |
 
 Speed only matters when CPU time between commits outweighs a commit's cost. For I/O-bound work, such as API glue, agents waiting on models or humans, and most workflows, store latency dominates and codegen is enough.
@@ -69,4 +69,4 @@ Speed only matters when CPU time between commits outweighs a commit's cost. For 
 ## Suggested order
 
 1. A native interpreter, once a use case needs no-Node deployment or embedding.
-2. A native binary on top of the native runtime, once a use case is CPU-bound between commits; then typed registers.
+2. A native binary on top of the native runtime, once a use case is CPU-bound between commits; then unboxed values.
