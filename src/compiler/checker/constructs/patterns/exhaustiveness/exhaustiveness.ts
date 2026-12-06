@@ -20,6 +20,7 @@
  *   with none (`preparedRows`); a guard written after its pattern makes it cover nothing.
  */
 
+import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { preparedRows } from './prepared-rows.ts';
 import {
   type AnyShape,
@@ -79,19 +80,46 @@ export function analyze<T>(
     ? []
     : [[rows.outside(excluded)]];
   const written: (readonly LaidOutShape[])[] = [];
-  for (const [index, { shape, guarded }] of cases.entries()) {
-    const reaching = rows.reaching(shape);
+  for (const [index, matchCase] of cases.entries()) {
+    const reaching = rows.reaching(matchCase.shape);
     if (!matrix.useful(covering, [reaching], [type])) {
       (matrix.useful(written, [reaching], [type]) ? ruledOut : unreached).push(index);
     }
-    const taken = guarded ? nothingShape : rows.covering(shape);
-    if (!isNothing(taken)) {
-      covering.push([taken]);
-      written.push([taken]);
-    }
+    const taken = takenRows(rows, [matchCase]);
+    covering.push(...taken);
+    written.push(...taken);
   }
   const missing = matrix.missing(covering, [type]).flatMap(([shape]) => shape ?? []);
   return { missing, unreachable: unreached, ruledOut };
+}
+
+/**
+ * Whether a value of each of `probes` on a value of `type` still reaches past `cases`, those of them
+ * without a guard covering: one matrix of the cases' rows, asked once per probe, as `analyze` asks
+ * of a case after them. The values outside the type cover none a case alone leaves: what reaches
+ * past both reaches past the cases.
+ */
+export function reachingPast<T>(
+  signature: Signature<T>,
+  type: T,
+  cases: readonly CaseShape[],
+  probes: readonly Shape[],
+): readonly boolean[] {
+  const rows = preparedRows([...cases.map(({ shape }) => shape), ...probes]);
+  const matrix = new Matrix(signature, rows.longer);
+  const written = takenRows(rows, cases);
+  return probes.map((probe) => matrix.useful(written, [rows.reaching(probe)], [type]));
+}
+
+/** The rows `cases` cover: each one's shape, but a guarded one's, which may cover nothing. */
+function takenRows(
+  rows: ReturnType<typeof preparedRows>,
+  cases: readonly CaseShape[],
+): (readonly LaidOutShape[])[] {
+  return cases.flatMap(({ shape, guarded }) => {
+    const taken = guarded ? nothingShape : rows.covering(shape);
+    return isNothing(taken) ? [] : [[taken]];
+  });
 }
 
 /** A non-empty row whose first shape is already split across any leading `or` alternatives. */
@@ -105,6 +133,8 @@ class Matrix<T> {
   readonly #signature: Signature<T>;
   /** The length from which arrays are one constructor (`prepareRow`). */
   readonly #longer: number;
+  /** Each type's constructors, read once per matrix: every row and probe asks again. */
+  readonly #constructorsOf = new Map<T, readonly ConstructorOf<T, ConstructorKey>[] | undefined>();
 
   constructor(signature: Signature<T>, longer: number) {
     this.#signature = signature;
@@ -243,6 +273,11 @@ class Matrix<T> {
    * The constructors of `type`: an array's are its lengths, up to the ones no pattern tells apart.
    */
   #constructors(type: T): readonly ConstructorOf<T, ConstructorKey>[] | undefined {
+    return memo(this.#constructorsOf, type, () => this.#signed(type));
+  }
+
+  /** `#constructors`, read from the signature. */
+  #signed(type: T): readonly ConstructorOf<T, ConstructorKey>[] | undefined {
     const signed = this.#signature(type);
     if (signed === undefined || !('items' in signed)) {
       return signed;
