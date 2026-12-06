@@ -189,6 +189,12 @@ export const callTemplates = {
     }) =>
       `This '${name}' and the one declared for ${other} both meet ${trait} for ${member}, which has no '${name}' of its own, so which runs on its values is unclear; declare one for ${member} (§8.2).`,
   },
+  unownedWitness: {
+    code: 5145,
+    severity: 'warning',
+    message: (name: string, type: string, trait: string) =>
+      `This '${name}' would meet ${trait} for ${type}, but a module declaring neither ${type} nor ${trait} declares no witness, so ${type} meets it as if this weren't here; declare it beside one of them, or pass it as a function value (§8.2).`,
+  },
   severalTraits: {
     code: 5127,
     message: (name: string, union: string, traits: readonly string[]) =>
