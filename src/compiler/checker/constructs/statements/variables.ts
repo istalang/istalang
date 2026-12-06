@@ -55,6 +55,12 @@ export interface VariableRecords {
   readonly declaredTypeOf: (name: Identifier, pass?: Pass) => Type | undefined;
   readonly declaredTypes: () => readonly (readonly [Identifier, Type])[];
   readonly inCell: (name: Identifier) => boolean;
+  /**
+   * Whether `variable` may change: a `let`, or a parameter taking a reference, by its written `&`
+   * or its expected function type's. Top-level constants are `const`, so the declaration's own
+   * keyword decides for them too.
+   */
+  readonly isChangeable: (variable: VariableEntity) => boolean;
   readonly targetsOf: (owner: TargetOwner, pass?: Pass) => readonly TargetBinding[];
   readonly assignedOf: (assignment: Assignment, pass?: Pass) => readonly AssignedPart[];
 }
@@ -86,6 +92,7 @@ export class VariableScope implements Variables {
   ) {
     const types = passes.table<Identifier, Type>((type, by) => by.type(type));
     const inCell = this.#inCell;
+    const references = this.#references;
     const targets = passes.table<TargetOwner, readonly TargetBinding[]>((bindings, by) =>
       bindings.map(by.target),
     );
@@ -101,6 +108,16 @@ export class VariableScope implements Variables {
       declaredTypeOf: (name, pass) => types.get(name, pass),
       declaredTypes: () => types.entries(),
       inCell: (name) => inCell.has(name),
+      isChangeable: ({ name, owner }) => {
+        switch (owner.kind) {
+          case 'Parameter':
+            return references.has(name);
+          case 'VariableDeclaration':
+            return owner.isMutable;
+          default:
+            return false;
+        }
+      },
       targetsOf: (owner, pass) => targets.get(owner, pass) ?? [],
       assignedOf: (assignment, pass) => assigned.get(assignment, pass) ?? [],
     };
@@ -128,20 +145,8 @@ export class VariableScope implements Variables {
     return this.#references.has(variable.name);
   }
 
-  /**
-   * Whether `variable` may change: a `let`, or a parameter taking a reference. Top-level constants
-   * are `const`, so the declaration's own keyword decides for them too.
-   */
   isChangeable(variable: VariableEntity): boolean {
-    const { owner } = variable;
-    switch (owner.kind) {
-      case 'Parameter':
-        return this.isReference(variable);
-      case 'VariableDeclaration':
-        return owner.isMutable;
-      default:
-        return false;
-    }
+    return this.recorded.isChangeable(variable);
   }
 
   typeOf(variable: VariableEntity): Type {

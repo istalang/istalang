@@ -170,6 +170,14 @@ const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
         units.variables.inCell(name),
     instantiated: asChecked,
   },
+  isChangeable: {
+    at:
+      ({ units }) =>
+      (variable) =>
+        units.variables.isChangeable(variable),
+    instantiated: asChecked,
+    joined: firstPass,
+  },
   functionOf: {
     at:
       ({ units }, pass) =>
