@@ -91,6 +91,19 @@ describe('a loop over a type is a field loop', () => {
     );
   });
 
+  it("runs over a meet of open records once for every part's others, in name order", async () => {
+    const declarations = [
+      'struct Wide { z: Bool, y: String, x: Int }',
+      'fn names<S: { x: Int }, T: { y: String }>(v: S & T) -> String:',
+      '  let seen: Array<String> = []',
+      '  for K in keyof(S & T):',
+      '    _ = v[K]',
+      '    seen.push(K)',
+      '  seen.join(",")',
+    ];
+    expect(await runText(['names(Wide{z: true, y: "a", x: 1})'], declarations)).toBe('x,y,z');
+  });
+
   it('is a loop: break, continue, labels and await', async () => {
     const lines = [
       'let seen: Array<String> = []',
