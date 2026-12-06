@@ -40,7 +40,7 @@ import type {
 import { isLiteralOrNone } from '../../../checker/types/type/literals.ts';
 import { type ClosedCall, closeFunctionCall } from '../../calls/closed-calls.ts';
 import type { DeclaredTypes, LoweringChecker } from '../../declared-types.ts';
-import { foundCodecCall } from '../../synthesized/boundary/codec-calls.ts';
+import { outcomeCodecCall } from '../../synthesized/boundary/codec-calls.ts';
 import { qualifiedNameOf, tableKey } from '../keys/names.ts';
 import { enumRoles, externRoles, roleOf } from './entry-roles.ts';
 
@@ -192,10 +192,7 @@ function enumLayout(
 /** The entry encoding the outcome of an instance of `instance`, `Instance<T>`: `T`'s codec's. */
 function outcomeEncoder(context: LayoutContext, instance: NominalType): FunctionId | undefined {
   const [outcome] = instance.arguments;
-  const codec =
-    outcome === undefined
-      ? undefined
-      : foundCodecCall(context.checker, undefined, outcome, 'write');
+  const codec = outcome === undefined ? undefined : outcomeCodecCall(context.checker, outcome);
   return codec === undefined ? undefined : context.seams.callIndex(codec);
 }
 
