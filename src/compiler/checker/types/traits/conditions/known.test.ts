@@ -33,8 +33,8 @@ describe("a known struct's field by a key not known yet", () => {
       'fn f<K in keyof(Pair)>(h: Pair, k: K) -> Pair[K].Inner.Scope: h[k].inner().scope()',
     ],
     [
-      'an associated type of an associated type',
-      'fn f<K in keyof(Mixed)>(s: Mixed[K].Inner.Scope) -> Mixed[K].Inner.Scope: s',
+      'calls on fields of different types',
+      'fn f<K in keyof(Mixed)>(h: Mixed, k: K) -> Mixed[K].Inner.Scope: h[k].inner().scope()',
     ],
     ['its keys', 'fn f<K in keyof(Mixed)>(h: Mixed, k: K) -> keyof(Mixed[K]): "field"'],
     [
@@ -58,5 +58,21 @@ describe("a known struct's field by a key not known yet", () => {
     ],
   ])('refuses %s some field it may name lacks', (_case, use, code) => {
     expect(reported(`${wrapped}\n${use}`).codes).toEqual([code]);
+  });
+
+  // Two struct types alike in form, holding themselves through their fields, are compared only as
+  // far as a read asks: the mistake in their declarations is what is reported.
+  it('reads fields only as far as asked, of struct types holding themselves', () => {
+    const declarations = [
+      'struct Box<T> { value: T }',
+      'struct A { next: Box<A>, n: Int }',
+      'struct B { next: Box<B>, n: Int }',
+      'struct Both { a: A, b: B }',
+      'fn f<K in keyof(Both)>(h: Both, k: K) -> Int: h[k].n',
+    ].join('\n');
+    expect(reported(declarations).codes).toEqual([
+      checkerDiagnostics.recursiveField.code,
+      checkerDiagnostics.recursiveField.code,
+    ]);
   });
 });

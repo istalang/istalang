@@ -14,6 +14,9 @@
  *   the call's arguments, as the function's own type parameters are (`Requirement.inferred`).
  *   Whether the union meets the trait is conformance's to say, where the call is chosen, or, for
  *   arguments found so, once they are (../applying/trait-calls.ts, ../applying/applied-call.ts).
+ * - A type read from a known struct by a key not known yet is one of several types per
+ *   instantiation; a call on it goes through a visible trait every one of them meets, its witness
+ *   chosen once the instantiation says which (`keyedTraitCalls`).
  */
 
 import type { NamedFunction } from '../../../binder/bindings.ts';
@@ -37,6 +40,7 @@ import type { AnyType, ParameterKey, TraitBound, Type, UnionType } from '../../t
 import { parameterType, soleTraitBound } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { writtenDefaultArgument } from '../../types/written/type-arguments.ts';
+import { computedRequirement } from './known-requirements.ts';
 import { type Meeting, requiredOf } from './witnesses/meetings.ts';
 
 /** A call through a union's trait, as a candidate: the required function, and how it is reached. */
@@ -152,6 +156,40 @@ export function traitCallsOn(
   return requiredFunctionsOf(checker, trait).flatMap((declaration, member) =>
     named(declaration.name.text) && takesSelfFirst(checker, written, declaration)
       ? [membersCall(checker.typeRules, union, through, { declaration, member, inferred })]
+      : [],
+  );
+}
+
+/**
+ * The calls through `trait`, of the names `named` takes, on `on`, a type that is one of `candidates`
+ * per instantiation (types/traits/conditions/common-conditions.ts `keyedCandidates`): each function
+ * so named it requires taking `Self` first, where every candidate meets the trait as a call names
+ * it, every parameter defaulted. The witness is the one the candidate an instantiation gives meets
+ * it with, chosen then, as any computed type's (`computedRequirement`).
+ */
+export function keyedTraitCalls(
+  checker: CheckerContext,
+  { on, candidates }: { readonly on: Type; readonly candidates: readonly Type[] },
+  trait: TraitDeclaration,
+  named: (name: string) => boolean,
+): readonly NamedFunction[] {
+  const { written, inferred } = traitAsCalled(checker, trait);
+  const rules = checker.typeRules;
+  const through = anyOf([written], rules);
+  if (
+    inferred.length > 0 ||
+    !candidates.every((candidate) => mustHold(rules.meets(candidate, through), 'fails'))
+  ) {
+    return [];
+  }
+  return requiredFunctionsOf(checker, trait).flatMap((declaration, member) =>
+    named(declaration.name.text) && takesSelfFirst(checker, written, declaration)
+      ? [
+          {
+            ...directFunction(declaration),
+            requirement: computedRequirement(written, on, { declaration, member }),
+          },
+        ]
       : [],
   );
 }

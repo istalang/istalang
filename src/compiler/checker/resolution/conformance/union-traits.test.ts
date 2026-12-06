@@ -2,11 +2,13 @@
  * A union and the traits it meets (§8.2): through functions declared for it, or through its members
  * when every member meets an object-safe trait no rule derives; and a call on a union going
  * through the one visible trait it meets that requires the function, where no function takes the
- * union whole.
+ * union whole. A call on a known struct's field by a key not known yet goes through a visible trait
+ * every field it may name meets, its witness the field's an instantiation names.
  */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { mainGives } from '../../../../stdlib/prelude/prelude.test-kit.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { diagnosedAt } from '../../../compile.test-kit.ts';
 import { reported } from '../../check.test-kit.ts';
@@ -192,5 +194,31 @@ describe('a call on a union', () => {
       'fn f(x: Email | Sms) -> String: x.name()',
     ];
     expect(reported(main.join('\n'), { 'named.ista': named.join('\n') }).codes).toEqual([]);
+  });
+});
+
+describe("a call on a known struct's field by a key not known yet", () => {
+  const keyed = [
+    'struct Both { e: Email, s: Sms }',
+    'struct Odd { e: Email, f: Fax }',
+    'fn label<K in keyof(Both)>(b: Both, k: K) -> String: b[k].name()',
+  ];
+
+  it('goes through a visible trait every field it may name meets', () => {
+    expect(codesAfterNamed(...keyed)).toEqual([]);
+  });
+
+  it('finds nothing where a field it may name meets no such trait', () => {
+    expect(
+      codesAfterNamed(...keyed, 'fn odd<K in keyof(Odd)>(o: Odd, k: K) -> String: o[k].name()'),
+    ).toEqual([noMember.code]);
+  });
+
+  it('calls the function of the field each instantiation names', async () => {
+    const body = [
+      'const b = Both{e: Email{to: "ada@x"}, s: Sms{number: "555"}}',
+      '`${label(b, "e")}|${label(b, "s")}`',
+    ].join('\n');
+    expect(await mainGives('String', body, [...named, ...keyed].join('\n'))).toBe('ada@x|555');
   });
 });
