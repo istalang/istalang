@@ -58,7 +58,7 @@ import {
 } from './argument-fit.ts';
 import { explainedCaptures } from './captured-sends.ts';
 import { hintLiteralsSettledOnBound } from './literal-settled-on-bound.ts';
-import { closedThroughMembers, metThroughTraits } from './trait-calls.ts';
+import { closedTraitCall, metThroughTraits } from './trait-calls.ts';
 
 /** A call to apply: where it stands, how reports name it, what it may call and is given. */
 export interface CallApplication {
@@ -270,7 +270,7 @@ export function completeCall(
   const closed =
     inferred === undefined
       ? { kind: 'members' as const, candidate, instantiation }
-      : closedThroughMembers(site, candidate, inferred, instantiation);
+      : closedTraitCall(site, candidate, inferred, instantiation);
   if (closed?.kind === 'declared') {
     return applyCall(context, { ...request, candidates: [directFunction(closed.declaration)] });
   }

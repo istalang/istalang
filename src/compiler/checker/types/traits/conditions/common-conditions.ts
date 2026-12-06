@@ -5,7 +5,7 @@
  * such a type is asked of each candidate, when it is asked, and keeps what every one answers: its
  * condition here (`candidatesCondition`), its associated types in known.ts
  * (`associatedDeclarationsOn`), the calls on it through a trait every one meets
- * (resolution/conformance/union-traits.ts `keyedTraitCalls`).
+ * (resolution/conformance/union-traits.ts `traitCallsOn`).
  *
  * - Candidates alike are that type; else, where every one is a struct type, the names of the
  *   fields they all have, each field read as the type computed from the keyed one, whose own
@@ -129,17 +129,13 @@ export function candidatesCondition(
   const names = commonFieldNames(checker, candidates);
   return names === undefined
     ? unconstrained
-    : conditionOf(
-        [
-          {
-            shape: shapeOf(
-              names.map((field) => ({ field, condition: unconstrained })),
-              undefined,
-              rules,
-            ),
-          },
-        ],
-        rules,
+    : kindedShape(
+        checker,
+        shapeOf(
+          names.map((field) => ({ field, condition: unconstrained })),
+          undefined,
+          rules,
+        ),
       );
 }
 

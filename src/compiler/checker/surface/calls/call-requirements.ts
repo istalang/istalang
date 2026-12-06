@@ -43,7 +43,7 @@ export interface MembersRequirement {
  * meets a derived trait by its form (`T - None`). `through` is the trait as `any` takes it. Each
  * instantiation makes `on` known, and the witness is that type's own, chosen then (coherent, §8.2).
  */
-interface ComputedRequirement {
+export interface ComputedRequirement {
   readonly kind: 'computed';
   /** Such a type, or, closed inside an instance that makes it known in part, what it became. */
   readonly on: Type;

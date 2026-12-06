@@ -214,6 +214,38 @@ describe("a call on a known struct's field by a key not known yet", () => {
     ).toEqual([noMember.code]);
   });
 
+  describe('through a trait with a parameter that has no default', () => {
+    const sinks = [
+      'trait Sink<T>:',
+      '  fn put(self: Self, x: T) -> Int',
+      'struct Ints { k: Int }',
+      'struct Wide { k: Int }',
+      'struct Texts { k: Int }',
+      'fn put(self: Ints, x: Int) -> Int: x',
+      'fn put(self: Wide, x: Int) -> Int: x + 1',
+      'fn put(self: Texts, x: String) -> Int: 2',
+      'struct Sinks { a: Ints, b: Wide }',
+      'struct Mixed { a: Ints, t: Texts }',
+    ];
+    const putOne = (holder: string) =>
+      `fn f<K in keyof(${holder})>(h: ${holder}, k: K) -> Int: h[k].put(1)`;
+
+    it.each([
+      ['Sinks', 'Ints | Wide', []],
+      ['Mixed', 'Ints | Texts', [notConforming.code]],
+    ])('infers it from the call, as a union %s does: %s', (holder, union, codes) => {
+      expect(reported([...sinks, putOne(holder)].join('\n')).codes).toEqual(codes);
+      expect(reported([...sinks, `fn g(h: ${union}) -> Int: h.put(1)`].join('\n')).codes).toEqual(
+        codes,
+      );
+    });
+
+    it('calls the function of the field each instantiation names', async () => {
+      const body = 'const s = Sinks{a: Ints{k: 0}, b: Wide{k: 0}}\nf(s, "a") * 10 + f(s, "b")';
+      expect(await mainGives('Int', body, [...sinks, putOne('Sinks')].join('\n'))).toBe(12);
+    });
+  });
+
   it('calls the function of the field each instantiation names', async () => {
     const body = [
       'const b = Both{e: Email{to: "ada@x"}, s: Sms{number: "555"}}',
