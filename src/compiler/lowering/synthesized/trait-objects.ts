@@ -34,7 +34,8 @@ import type { Register } from '../../../definition/operands.ts';
 import type { FunctionDefinition } from '../../../definition/tables/functions.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { SignatureParameter } from '../../checker/check.ts';
-import { type ResolvedCall, witnessCallAt } from '../../checker/surface/calls/resolved-call.ts';
+import type { ResolvedCall } from '../../checker/surface/calls/resolved-call.ts';
+import { memberWitness } from '../../checker/surface/calls/witness-closing.ts';
 import { kindOfFunction } from '../../checker/types/marks/function-kinds.ts';
 import { awaitedOf, outcomeOf } from '../../checker/types/type/functions/futures.ts';
 import type { AnyType, Type } from '../../checker/types/type/index.ts';
@@ -124,7 +125,7 @@ function memberCalled(
 ): TypedValue {
   const { checker } = lowering;
   const passedAs = parameters.map((parameter, index) => (index === 0 ? undefined : parameter.type));
-  const closed = closeWitness(memberWitness(lowering, dispatch, type), dispatch, checker);
+  const closed = closeWitness(dispatchWitness(lowering, dispatch, type), dispatch, checker);
   const passed = code.parameters.slice(1).map((_, index) => code.passedOn(index + 1));
   const toEmit = { span: code.span, call: closed, arguments: [self, ...passed] };
   const call = emitWitnessCall(code, toEmit, passedAs);
@@ -147,13 +148,12 @@ interface MemberCall {
 }
 
 /** The call `type`, a member of the `any` type `dispatch` is made through, meets its function with. */
-function memberWitness(lowering: Lowering, dispatch: Dispatch, type: Type): ResolvedCall {
+function dispatchWitness(lowering: Lowering, dispatch: Dispatch, type: Type): ResolvedCall {
   const { checker } = lowering;
-  const { through, member, required } = dispatch;
   return (
-    witnessCallAt(checker.traitObjects.memberWitnesses(through, type), member) ??
+    memberWitness(checker, dispatch, type) ??
     unreachable(
-      `${tableKey(checker, type)} meets ${tableKey(checker, through)} without '${required.name.text}'.`,
+      `${tableKey(checker, type)} meets ${tableKey(checker, dispatch.through)} without '${dispatch.required.name.text}'.`,
     )
   );
 }

@@ -25,9 +25,9 @@ import { functionCallsWithin } from '../../../surface/calls/call-walks.ts';
 import {
   type FunctionCall,
   type RequirementCall,
-  witnessCallAt,
   witnessCalls,
 } from '../../../surface/calls/resolved-call.ts';
+import { memberWitness } from '../../../surface/calls/witness-closing.ts';
 import type { FlowFunction, Operation } from '../../../surface/flow/flow-ir.ts';
 import {
   conversionParts,
@@ -60,10 +60,7 @@ export function witnessesOf(
   const members = requirement.kind === 'members' ? membersOf(requirement.on) : [requirement.on];
   return members.every(isKnown)
     ? members.filter(hasWitnesses).flatMap((member) => {
-        const witness = witnessCallAt(
-          rules.traitObjects.memberWitnesses(requirement.through, member),
-          requirement.member,
-        );
+        const witness = memberWitness(rules, requirement, member);
         return witness?.kind === 'function' ? [witness] : [];
       })
     : undefined;

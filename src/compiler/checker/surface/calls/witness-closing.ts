@@ -197,12 +197,21 @@ export function dispatchedWitnesses(
     return [];
   }
   return membersOf(origin.on).flatMap((member) => {
-    const witness = witnessCallAt(
-      program.traitObjects.memberWitnesses(origin.through, member),
-      origin.member,
-    );
+    const witness = memberWitness(program, origin, member);
     return witness === undefined ? [] : [closedThrough(witness, call, program)];
   });
+}
+
+/**
+ * The call `type`, a member of `origin.through`, meets `origin`'s function with, as the dispatch
+ * through that `any` type runs it; undefined where it meets none.
+ */
+export function memberWitness(
+  { traitObjects }: Pick<Checker, 'traitObjects'>,
+  origin: Pick<MembersRequirement, 'through' | 'member'>,
+  type: Type,
+): ResolvedCall | undefined {
+  return witnessCallAt(traitObjects.memberWitnesses(origin.through, type), origin.member);
 }
 
 /**
