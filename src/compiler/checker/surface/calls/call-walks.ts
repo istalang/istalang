@@ -29,7 +29,9 @@ export type MadeCall =
     }
   | { readonly kind: 'value'; readonly site: FunctionNaming; readonly call: ResolvedCall };
 
-/** A call a function's code reaches, at any depth (rules/reach.ts), and the node making it. */
+/**
+ * A call a function's code reaches, at any depth (rules/reach/reach.ts), and the node making it.
+ */
 export interface ReachedCall {
   readonly site: NodeOf<string>;
   readonly call: ResolvedCall;

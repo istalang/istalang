@@ -10,6 +10,7 @@ import { slowTestTimeout } from '../../../../../../test/timeouts.ts';
 import { lineMapOf } from '../../../../../foundation/text/line-map.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { diagnosedAt } from '../../../../compile.test-kit.ts';
+import { compileProgram } from '../../../../compile.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import { checkProgram } from '../../../check.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
@@ -112,7 +113,24 @@ describe('endless instantiation', () => {
       .map(({ span }) => lineMapOf(source).positionAt(span.start).line + 1);
   };
 
-  it.each([
+  /** A requirement called on a struct condition's field, reached through a cycle of two callees. */
+  const mutuallyRecursive = [
+    [
+      ...looping('ping(Wrap{loop: self}, (x,), 1)'),
+      'struct Wrap { loop: Counter }',
+      'fn ping<S: { loop: Loop }, X>(s: S, x: X, n: Int) -> Int: if n > 0: pong(s, x, n - 1) else: 0',
+      'fn pong<S: { loop: Loop }, X>(s: S, x: X, n: Int) -> Int: if n > 0: ping(s, x, n - 1) else: s.loop.step(x)',
+    ],
+    [
+      ...looping('ping(Wrap{loop: self}, (x,), 1)'),
+      'struct Wrap { loop: Counter }',
+      'fn ping<S: { loop: Loop }, X>(s: S, x: X, n: Int) -> Int: if n > 0: pong(s, x, n - 1) else: 0',
+      'fn pong<S: { loop: Loop }, X>(s: S, x: X, n: Int) -> Int: if n > 0: ping(s, x, n - 1) else: leaf(s, x)',
+      'fn leaf<S: { loop: Loop }, X>(s: S, x: X) -> Int: s.loop.step(x)',
+    ],
+  ];
+
+  it.each<readonly [string, readonly string[]]>([
     [
       "a struct condition's field",
       [
@@ -157,16 +175,10 @@ describe('endless instantiation', () => {
         '  if n > 0: run(s, x, n - 1) else: s.loop.step(x)',
       ],
     ],
-    [
-      'a union, in mutually recursive callees',
-      [
-        ...looping('ping(Other{n: 0}, (x,), 1)'),
-        'struct Other { n: Int }',
-        'fn step<X>(self: Other, x: X) -> Int: 0',
-        'fn ping<X>(u: Counter | Other, x: X, n: Int) -> Int: if n > 0: pong(u, x, n - 1) else: 0',
-        'fn pong<X>(u: Counter | Other, x: X, n: Int) -> Int: if n > 0: ping(u, x, n - 1) else: u.step(x)',
-      ],
-    ],
+    ...mutuallyRecursive.map((lines, index): readonly [string, readonly string[]] => [
+      `a struct condition's field, in mutually recursive callees (${index})`,
+      lines,
+    ]),
   ])(
     'is reported through a requirement called on %s, whose witness no list chooses',
     (_on, lines) => {
@@ -205,6 +217,16 @@ describe('endless instantiation', () => {
     'is not reported through a requirement called on %s when its argument never grows',
     (_on, lines) => {
       expect(reportedLines({ main: lines.join('\n') })).toEqual([]);
+    },
+  );
+
+  it.each(mutuallyRecursive)(
+    'fails compiling through mutually recursive callees, never overflowing lowering %#',
+    (...lines) => {
+      const main = [...lines, 'live async fn main() -> Int:', '  step(Counter{n: 0}, 1)'].join(
+        '\n',
+      );
+      expect(compileProgram(stdProgramOf({ main }), idOf('main')).kind).toBe('failed');
     },
   );
 

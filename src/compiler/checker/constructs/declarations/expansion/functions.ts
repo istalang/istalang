@@ -5,16 +5,17 @@
  * The expansion graph (edges.ts) takes its edges from calls here: a call inside generic `F` to
  * generic `G` gives `G`'s type parameters arguments built from `F`'s, and an expanding edge on a
  * cycle is reported at the call that makes it. Every call a function's code reaches counts
- * (rules/reach.ts): its body's and its parameters' defaults', the calls the language makes for a
- * construct, the defaults a struct literal leaves fields to, the calls a witness makes, and the
- * calls the type entries of the types it makes run. The functions a struct's fields read as (§5.2) are nodes too, so a
- * cycle through a field's default is one like any; so are the generic functions a trait requires:
- * a requirement call leads to the requirement, and where a call chooses a witness, conformance
- * leads from the requirement to it, its type parameters taking the requirement's own. A requirement
- * called on a type only an instantiation decides (a struct condition's field, an associated type, a
- * union) has no witness list: a function carries those its code reaches, through its callees too
- * (`calleeClosure`, rules/reach.ts), and a call making the type known leads to the witness, closed
- * as lowering closes it.
+ * (rules/reach/reach.ts): its body's and its parameters' defaults', the calls the language makes
+ * for a construct, the defaults a struct literal leaves fields to, the calls a witness makes, and
+ * the calls the type entries of the types it makes run. The functions a struct's fields read as
+ * (§5.2) are nodes too, so a cycle through a field's default is one like any; so are the generic
+ * functions a trait requires: a requirement call leads to the requirement, and where a call chooses
+ * a witness, conformance leads from the requirement to it, its type parameters taking the
+ * requirement's own. A requirement called on a type only an instantiation decides (a struct
+ * condition's field, an associated type, a union) has no witness list: a function carries those its
+ * code reaches, through its callees too, a cycle of them closed together
+ * (rules/reach/callee-closure.ts), and a call making the type known leads to the witness, closed as
+ * lowering closes it.
  *
  * Checking stays lazy. A module's diagnostics follow edges only from its own generic functions,
  * so only the bodies those edges reach are checked. Every cycle through one of the module's calls
@@ -22,12 +23,14 @@
  *
  * Four entries keep it incremental (docs/work/done/m6-m7/incremental-checking.md §1): the
  * requirement calls a function leaves its instantiation; a function's edges apart from where their
- * calls stand, which an edit of its body leaves equal unless it changes what it calls with what; the module's expanding edges, the graph's verdict; and each
- * function's reports, which alone read where its calls stand.
+ * calls stand, which an edit of its body leaves equal unless it changes what it calls with what;
+ * the module's expanding edges, the graph's verdict; and each function's reports, which alone read
+ * where its calls stand.
  */
 
 import { sameItems, sameProperties } from '../../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import { functionsOf } from '../../../../syntax/declarations/field-defaults.ts';
@@ -35,7 +38,7 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { calleeClosure } from '../../../rules/reach.ts';
+import { calleeClosure } from '../../../rules/reach/callee-closure.ts';
 import {
   type RequirementCall,
   type ResolvedCall,
@@ -244,24 +247,44 @@ function metEdges(checker: CheckerContext, call: ResolvedCall): readonly Edge[] 
  * call makes, that stay open there.
  */
 function openRequirementCalls(checker: CheckerContext) {
+  const { typeKeys } = checker;
   return calleeClosure<RequirementCall>(checker.entries, {
     name: 'expansion requirement calls',
     own: (declaration) =>
       checker
         .reachedCalls(declaration)
         .flatMap(({ call }) => (call.kind === 'requirement' && awaitsWitness(call) ? [call] : [])),
-    reached: (declaration, closed) =>
-      checker.reachedCalls(declaration).flatMap(({ call }): readonly RequirementCall[] => {
-        if (call.kind !== 'function' || !isGeneric(call.function)) {
-          return [];
-        }
-        const within = closingIn(instanceOf(call));
-        return closed(call.function).flatMap((requirement) => {
-          const done = closedInside(requirement, within, checker);
-          return done.kind === 'requirement' && awaitsWitness(done) ? [done] : [];
-        });
-      }),
+    calls: (declaration) =>
+      checker
+        .reachedCalls(declaration)
+        .flatMap(({ call }) =>
+          call.kind === 'function' && isGeneric(call.function) ? [call] : [],
+        ),
+    through: (_caller, call, requirements) => {
+      const within = closingIn(instanceOf(call));
+      return requirements.flatMap((requirement) => {
+        const closed = closedInside(requirement, within, checker);
+        return closed.kind === 'requirement' && awaitsWitness(closed) ? [closed] : [];
+      });
+    },
+    keyOf: (call) => openCallKey(typeKeys, call),
   });
+}
+
+/** Equal for two open requirement calls alike: one requirement, on one type, at one instance. */
+function openCallKey(
+  typeKeys: CheckerContext['typeKeys'],
+  { requirement, typeArguments }: RequirementCall,
+) {
+  if (requirement.kind === 'traitBound') {
+    return unreachable('A requirement on a trait bound has the witness its caller chooses.');
+  }
+  const { kind, member, on, through } = requirement;
+  return [
+    kind,
+    member,
+    ...[on, through, ...typeArguments].map((type) => typeKeys.typeKey(type)),
+  ].join(' ');
 }
 
 /**
