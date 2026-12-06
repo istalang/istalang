@@ -13,6 +13,7 @@ import {
   type FormVariance,
   formPosition,
   formPositions,
+  type StructuralForm,
   sameArity,
 } from '../../type/form-variance.ts';
 import { type FunctionSlots, functionSlots } from '../../type/functions/function-slots.ts';
@@ -103,34 +104,69 @@ export function pairedFitParts(
     : undefined;
 }
 
-/** Fixed structural children in written order. Exact nominal heads share their bound entity. */
-export function pairedParts(first: Type, second: Type): readonly TypePair[] | undefined {
-  switch (first.kind) {
-    case 'nominal':
-      return second.kind === 'nominal' && first.entity === second.entity
-        ? pairedArguments(first.arguments, second.arguments)
-        : undefined;
-    case 'any':
-      return second.kind === 'any'
-        ? pairedTraits(first.traitBounds, second.traitBounds)
-        : undefined;
-    case 'function':
-      return second.kind === 'function' ? fixedFunctionPairs(first, second) : undefined;
-    case 'anonymous':
-      if (second.kind !== 'anonymous' || !sameNames(first.fields, second.fields)) {
-        return undefined;
-      }
-      break;
-    case 'tuple':
-      if (second.kind !== 'tuple' || second.elements.length !== first.elements.length) {
-        return undefined;
-      }
-      break;
-    default:
-      return undefined;
-  }
+/** How a head of one kind pairs its parts with another type's, or that its kind pairs none. */
+type HeadPairing<Head extends Type> =
+  | ((first: Head, second: Type) => readonly TypePair[] | undefined)
+  | 'unpaired';
+
+/** The children of two heads of one form, in written order. */
+function pairedForms(first: StructuralForm, second: StructuralForm): readonly TypePair[] {
   const others = typeChildren(second);
   return formPositions(first).map((slot, index) => pair(slot, others[index] as Type));
+}
+
+/**
+ * The one home of which kinds pair part by part with a type of their head (`pairsByHead`) and how
+ * (`pairedParts`): exhaustive, so a new kind says which it is.
+ */
+const headPairings: {
+  readonly [Kind in Type['kind']]: HeadPairing<Extract<Type, { kind: Kind }>>;
+} = {
+  nominal: (first, second) =>
+    second.kind === 'nominal' && first.entity === second.entity
+      ? pairedArguments(first.arguments, second.arguments)
+      : undefined,
+  any: (first, second) =>
+    second.kind === 'any' ? pairedTraits(first.traitBounds, second.traitBounds) : undefined,
+  function: (first, second) =>
+    second.kind === 'function' ? fixedFunctionPairs(first, second) : undefined,
+  anonymous: (first, second) =>
+    second.kind === 'anonymous' && sameNames(first.fields, second.fields)
+      ? pairedForms(first, second)
+      : undefined,
+  tuple: (first, second) =>
+    second.kind === 'tuple' && second.elements.length === first.elements.length
+      ? pairedForms(first, second)
+      : undefined,
+  primitive: 'unpaired',
+  parameter: 'unpaired',
+  variable: 'unpaired',
+  literal: 'unpaired',
+  union: 'unpaired',
+  meet: 'unpaired',
+  difference: 'unpaired',
+  associated: 'unpaired',
+  field: 'unpaired',
+  keys: 'unpaired',
+  mapped: 'unpaired',
+  match: 'unpaired',
+  recursive: 'unpaired',
+  error: 'unpaired',
+};
+
+/** Whether `pairedParts` pairs `type`'s parts with those of a type of its head. */
+export function pairsByHead(type: Type): boolean {
+  return headPairings[type.kind] !== 'unpaired';
+}
+
+/**
+ * Fixed structural children in written order, of two types of one head; undefined where the heads
+ * differ, or `first`'s kind pairs by no head (`pairsByHead`). Exact nominal heads share their bound
+ * entity.
+ */
+export function pairedParts(first: Type, second: Type): readonly TypePair[] | undefined {
+  const pairing = headPairings[first.kind] as HeadPairing<Type>;
+  return pairing === 'unpaired' ? undefined : pairing(first, second);
 }
 
 /** In a fixed match no binding is visible until the two heads agree on passing and arity. */

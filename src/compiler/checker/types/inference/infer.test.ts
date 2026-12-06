@@ -70,15 +70,19 @@ describe('a type found where a value must have it exactly', () => {
     expect(reportedErrors(main)).toEqual([]);
   });
 
-  it('pairs the members of a union of structs by their fields’ names', () => {
-    const main = [
-      'fn pick<A, B>(x: &{x: A} | {y: B}) -> A: pick(&x)',
-      'fn main(v: {x: Int} | {y: Bool}):',
-      '  let w = v',
-      '  _ = pick(&w)',
-    ].join('\n');
-    expect(reportedErrors(main)).toEqual([]);
-  });
+  it.each(['{x: A} | {y: B}', '{y: B} | {x: A}'])(
+    'pairs the members of a union of structs by their fields’ names: %s',
+    (declared) => {
+      const main = [
+        `fn pick<A, B>(x: &${declared}) -> A: pick(&x)`,
+        'fn main(v: {x: Int} | {y: Bool}):',
+        '  let w = v',
+        '  const n: Int = pick(&w)',
+        '  const s: String = pick(&w)',
+      ].join('\n');
+      expect(reportedErrors(main)).toEqual([checkerDiagnostics.typeMismatch.code]);
+    },
+  );
 
   it.each([
     [

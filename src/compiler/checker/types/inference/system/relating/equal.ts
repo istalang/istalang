@@ -27,6 +27,7 @@ import {
   matchFunctionParts,
   pairedParts,
   pairedTraitBound,
+  pairsByHead,
   type TypePair,
 } from '../../../fitting/fit/paired-parts.ts';
 import { sameNormalForm } from '../../../identity/identity.ts';
@@ -120,23 +121,26 @@ function equalHolding(declared: Type, given: Type, equating: Equating): Answer {
     : equalParts(declared, given, equating);
 }
 
-/** Whether `declared`, built of other types or none, is `given`, part by part. */
+/**
+ * Whether `declared`, built of other types or none, is `given`, part by part: as `pairedParts`
+ * pairs a head's parts, but a function's as `matchFunctionParts` binds a pack and an `any` type's
+ * bounds as a set; a type of a kind pairing by no head (`pairsByHead`) as it is.
+ */
 function equalParts(declared: Type, given: Type, equating: Equating): Answer {
+  if (!pairsByHead(declared)) {
+    return answerFor(sameNormalForm(declared, given) || declared.kind === 'error');
+  }
   const all = (pairs: readonly TypePair[] | undefined) =>
     pairs === undefined
       ? noAnswer
       : everyAnswer(pairs, ({ first, second }) => equalTypes(first, second, equating));
   switch (declared.kind) {
-    case 'nominal':
-    case 'anonymous':
-    case 'tuple':
-      return all(pairedParts(declared, given));
     case 'function':
       return given.kind === 'function' ? equalFunctions(declared, given, equating) : noAnswer;
     case 'any':
       return given.kind === 'any' ? equalTraitBounds(declared, given, all) : noAnswer;
     default:
-      return answerFor(sameNormalForm(declared, given) || declared.kind === 'error');
+      return all(pairedParts(declared, given));
   }
 }
 
@@ -237,7 +241,7 @@ function couldEqual(declared: Type, given: Type, equating: Equating): boolean {
   if (!openKeysIn(declared).some(equating.isUnknown)) {
     return sameNormalForm(declared, given);
   }
-  if (!hasPairedParts(declared)) {
+  if (!pairsByHead(declared)) {
     return true;
   }
   return (
@@ -245,20 +249,6 @@ function couldEqual(declared: Type, given: Type, equating: Equating): boolean {
       couldEqual(first, second, equating),
     ) === true
   );
-}
-
-/** Whether `pairedParts` pairs `type` part by part with a type of its head. */
-function hasPairedParts(type: Type): boolean {
-  switch (type.kind) {
-    case 'nominal':
-    case 'any':
-    case 'function':
-    case 'anonymous':
-    case 'tuple':
-      return true;
-    default:
-      return false;
-  }
 }
 
 /** Each of `declared`'s trait bounds matched by one of `given`'s, a set like it (§8.2). */
