@@ -14,7 +14,7 @@ interface Part {
 
 /**
  * What `form` lacks: its first part that doesn't meet `traitBound` within `search`. A part of the
- * error type, one the expansion rule cut, is a mistake reported already, so it lacks nothing.
+ * error type, as one the expansion rule cut, is a mistake reported already, so it lacks nothing.
  */
 export function partMissing(
   form: DerivedForm,
