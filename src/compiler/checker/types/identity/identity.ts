@@ -54,7 +54,7 @@ export function memberHolding(type: Type, held: Type): Type | undefined {
  * The base a literal type, or a union of literals of one base, widens to, the keys of a struct not
  * known yet being Strings (§5.2); else undefined.
  */
-export function literalsBase(type: Type): Type | undefined {
+export function sharedLiteralBase(type: Type): Type | undefined {
   const bases = membersOf(type).map(literalBaseOf);
   const [first] = bases;
   return first !== undefined &&

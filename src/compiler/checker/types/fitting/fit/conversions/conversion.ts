@@ -7,7 +7,7 @@
 
 import { unreachable } from '../../../../../../foundation/structures/unreachable.ts';
 import { areDisjoint } from '../../../algebra/questions.ts';
-import { literalsBase } from '../../../identity/identity.ts';
+import { sharedLiteralBase } from '../../../identity/identity.ts';
 import { reducesOnceKnown } from '../../../parts/knowing.ts';
 import type {
   AnonymousStructType,
@@ -120,7 +120,7 @@ function ownConvertedInto(found: Type, expected: Type, rules: Matching): Convers
       return { kind: 'anonymousStruct', to: expected };
     }
   }
-  const literals = literalsBase(found);
+  const literals = sharedLiteralBase(found);
   if (literals !== undefined && rules.exact(expected, literals)) {
     return { kind: 'base' };
   }
