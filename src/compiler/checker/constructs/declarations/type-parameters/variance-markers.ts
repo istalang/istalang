@@ -10,13 +10,13 @@
  *   derived where it is used through `any`, and an alias has the variance of the type it names.
  */
 
-import type { GenericDeclaration, TypeBinder } from '../../../syntax/declarations/binders.ts';
-import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
-import type { VarianceMarker } from '../../../syntax/tokens/words/type-words.ts';
-import type { CheckerContext } from '../../contexts/context.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { isHandleDeclaration } from '../../types/type/handle-declarations.ts';
-import { isDerived, markerVariances } from '../../types/variance/variance.ts';
+import type { GenericDeclaration, TypeBinder } from '../../../../syntax/declarations/binders.ts';
+import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
+import type { VarianceMarker } from '../../../../syntax/tokens/words/type-words.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { isHandleDeclaration } from '../../../types/type/handle-declarations.ts';
+import { isDerived, markerVariances } from '../../../types/variance/variance.ts';
 
 /** Reports each variance written on `declaration`'s type parameters where it doesn't belong. */
 export function checkVarianceMarkers(

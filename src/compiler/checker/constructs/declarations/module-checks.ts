@@ -35,12 +35,12 @@ import { checkDeclaration } from './declarations.ts';
 import type { Expansion } from './expansion/functions.ts';
 import { checkClashes } from './functions/clashes.ts';
 import { checkWitnessOverlaps } from './functions/witness-overlaps.ts';
-import type { TypeParameters } from './type-parameters/index.ts';
+import type { NotedChecks } from './noted-checks/index.ts';
 
 /** The program-wide units whose rules a module's check runs over the module as a whole. */
 interface ModuleRules {
   readonly expansion: Expansion;
-  readonly typeParameters: TypeParameters;
+  readonly notedChecks: NotedChecks;
   readonly lifetimes: Pick<Lifetimes, 'check'>;
 }
 
@@ -69,7 +69,7 @@ export class ModuleChecks {
         this.#clashes.get(module);
         this.#witnessOverlaps.get(module);
         this.#expansions.get(module);
-        rules.typeParameters.checkNoted(module);
+        rules.notedChecks.checkNoted(module);
         this.#lifetimes.get(module);
       },
     });

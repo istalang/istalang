@@ -59,7 +59,7 @@ import {
 import { StaticFunctions } from '../../constructs/declarations/functions/statics.ts';
 import { Layouts } from '../../constructs/declarations/layout/index.ts';
 import { ModuleChecks } from '../../constructs/declarations/module-checks.ts';
-import { TypeParameters } from '../../constructs/declarations/type-parameters/index.ts';
+import { NotedChecks } from '../../constructs/declarations/noted-checks/index.ts';
 import { settledChecks } from '../../constructs/narrowing/loop-turns.ts';
 import type {
   CheckerContext,
@@ -177,7 +177,7 @@ export class ProgramChecker implements CheckerContext {
   readonly #bodies: Bodies;
   readonly #statics: StaticFunctions;
   readonly #conditions: Conditions;
-  readonly #typeParameters: TypeParameters;
+  readonly #notedChecks: NotedChecks;
   readonly #moduleChecks: ModuleChecks;
   readonly annotations: Annotations;
   readonly functionAliasOf: CheckerContext['functionAliasOf'] = (declaration) =>
@@ -228,11 +228,11 @@ export class ProgramChecker implements CheckerContext {
     });
     this.#statics = new StaticFunctions(this);
     this.#conditions = new Conditions(this, this.bindings.declarationModuleOf);
-    this.#typeParameters = new TypeParameters(this);
+    this.#notedChecks = new NotedChecks(this);
     this.lifetimes = new Lifetimes(this);
     this.#moduleChecks = new ModuleChecks(this, {
       expansion: new Expansion(this),
-      typeParameters: this.#typeParameters,
+      notedChecks: this.#notedChecks,
       lifetimes: this.lifetimes,
     });
     this.annotations = new Annotations({ checker: this, checkValue: this.#checkValue.bind(this) });
@@ -372,7 +372,7 @@ export class ProgramChecker implements CheckerContext {
   }
 
   constrainLater(module: ModuleId, check: ConstraintCheck): void {
-    this.#typeParameters.constrainLater(module, check);
+    this.#notedChecks.constrainLater(module, check);
   }
 
   staticFunctionsIn(module: ModuleId, owner: StaticOwner): readonly FunctionDeclaration[] {

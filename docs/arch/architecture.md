@@ -267,8 +267,9 @@ src/
                                                                  constants), conditions/ (the one resolver and store of every written condition: a binder's, a
                                                                  case pattern's, a shape declaration's, a nested position's and an `any` operand's (any-types.ts), with what a
                                                                  match's `infer` variable carries; checks/ what is refused or warned of a condition as written,
-                                                                 shapes/ a struct type read as a shape and a shape's traits), type-parameters/ (the arguments
-                                                                 given for conditions, checked per site, and a reduction's requirements), functions/ (signatures, parameters, statics, overload clashes,
+                                                                 shapes/ a struct type read as a shape and a shape's traits), type-parameters/ (stated type
+                                                                 parameters, defaults, traits for `any`, variance markers), noted-checks/ (what a use notes for its module, run per site once it is checked: the arguments
+                                                                 given for conditions, a reduction's requirements and the witnesses a module passes over), functions/ (signatures, parameters, statics, overload clashes,
                                                                  what `fn get` asks of a function: getters.ts), bodies/ (aliases, associated types and type parameters' defaults, their
                                                                  recursion), layout/ (declared types' fields and variants, the rules structs keep), expansion/
                                                                  (generics needing endlessly many instantiations)
