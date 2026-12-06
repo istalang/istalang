@@ -21,7 +21,8 @@ import {
   type KeyType,
   keyTypeText,
 } from '../../../../definition/keys/extern-key.ts';
-import { wellKnown, wellKnownName } from '../../../../foundation/language/well-known/index.ts';
+import { knownTypeKey } from '../../../../definition/keys/native-keys.ts';
+import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { folded } from '../../../checker/types/identity/folding.ts';
@@ -128,7 +129,7 @@ function unionKeyType(type: UnionType, part: PartKeyType): KeyType {
   const inner = optionalInner(type);
   return inner === undefined || inner.kind === 'union'
     ? { kind: 'union', members: type.members.map(part) }
-    : { kind: 'named', name: wellKnownName(wellKnown.optional), arguments: [part(inner)] };
+    : knownTypeKey(wellKnown.optional, part(inner));
 }
 
 /** A tuple, an anonymous struct or a function type as keys spell it: by its parts. */

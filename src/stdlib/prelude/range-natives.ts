@@ -3,8 +3,7 @@
  * through the one reading of its values (stdlib/ranges.ts).
  */
 
-import type { NativeKeys } from '../../definition/keys/native-keys.ts';
-import { knownTypeKey } from '../../definition/keys/native-keys.ts';
+import { knownTypeKey, type NativeKeys } from '../../definition/keys/native-keys.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import { bounded, countOf, firstOf, rangeOf, reaches } from '../ranges.ts';

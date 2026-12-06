@@ -4,8 +4,7 @@
  * reads (§17.3).
  */
 
-import type { NativeKeys } from '../../definition/keys/native-keys.ts';
-import { knownTypeKey } from '../../definition/keys/native-keys.ts';
+import { knownTypeKey, type NativeKeys } from '../../definition/keys/native-keys.ts';
 import { jsonTypeOf, plainOfJson } from '../../definition/values/json-values.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import type { LogLevel } from '../../runtime/instance-state.ts';
