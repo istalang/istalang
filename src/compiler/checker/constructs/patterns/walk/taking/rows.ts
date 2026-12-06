@@ -15,21 +15,24 @@ export function rowsOf(rules: AlgebraRules, parts: readonly PartTaken[]): readon
 
 /**
  * The row `take` is for exhaustiveness of a part whose own type is `own`. A part in error takes
- * anything: its one mistake was reported where it arose.
+ * anything: its one mistake was reported where it arose. A take of `whole`, the type the part was
+ * walked as, takes every value of `own` too, which is that type or another split of its values.
  */
-export function rowOf(rules: AlgebraRules, own: Type, take: Take): Shape {
+export function rowOf(rules: AlgebraRules, own: Type, take: Take, whole: Type = own): Shape {
   if (own.kind === 'error') {
     return anyShape;
   }
   switch (take.kind) {
     case 'typed':
-      return take.type === own ? anyShape : (selectedShape(rules, own, take.type) ?? guardShape);
+      return take.type === own || take.type === whole
+        ? anyShape
+        : (selectedShape(rules, own, take.type) ?? guardShape);
     case 'shaped':
       return take.shape;
     case 'selected':
       return memberShape(take.type, rowOf(rules, take.type, take.inner));
     case 'alternatives':
-      return eitherOf(take.takes.map((each) => rowOf(rules, own, each)));
+      return eitherOf(take.takes.map((each) => rowOf(rules, own, each, whole)));
     default: {
       const unhandled: never = take;
       return unhandled;
