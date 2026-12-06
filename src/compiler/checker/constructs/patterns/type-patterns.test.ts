@@ -1,7 +1,8 @@
 /**
- * Type patterns (§11.3) as properties: a bare PascalCase name in a pattern refers, never binds, and
- * a type pattern on an `any` value matches exactly the values converted from that type. The
- * corpus (test/corpus/patterns/type-patterns.ista) runs the rules one case at a time.
+ * Type patterns (§11.3) as properties: a bare PascalCase name in a pattern refers, never binds, a
+ * type pattern on an `any` value matches exactly the values converted from that type, and covers
+ * every literal of it there. The corpus (test/corpus/patterns/type-patterns.ista) runs the rules
+ * one case at a time.
  */
 
 import fc from 'fast-check';
@@ -10,6 +11,8 @@ import { slowTestTimeout } from '../../../../../test/timeouts.ts';
 import { startToEnd, testRuntime } from '../../../../runtime/runtime.test-kit.ts';
 import { entityOfName, stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { compiledEncoded } from '../../../compile.test-kit.ts';
+import { reported } from '../../check.test-kit.ts';
+import { checkerDiagnostics } from '../../diagnostics/index.ts';
 
 const words = /^[a-z ]{0,6}$/u;
 const letters = /^[a-z]{1,6}$/u;
@@ -50,6 +53,26 @@ describe('type patterns', () => {
           kind: 'finished',
           outcome: JSON.stringify(testedTypes.map((tested) => tested === type)),
         });
+      }),
+      { numRuns: 30 },
+    );
+  });
+
+  it('cover every literal of their type inside an any value, so a later literal is unreachable', () => {
+    const literalTyped = typedValues.filter(([type]) => ['Int', 'Bool', 'String'].includes(type));
+    const cases = fc.oneof(
+      ...literalTyped.map(([type, literals]) => literals.map((literal) => ({ type, literal }))),
+    );
+    fc.assert(
+      fc.property(cases, ({ type, literal }) => {
+        const main = [
+          'fn f(value: any(Stringable)) -> Int:',
+          '  match value:',
+          `    case ${type}: 1`,
+          `    case ${literal}: 2`,
+          '    case _: 3',
+        ].join('\n');
+        expect(reported(main).codes).toEqual([checkerDiagnostics.unreachableCase.code]);
       }),
       { numRuns: 30 },
     );
