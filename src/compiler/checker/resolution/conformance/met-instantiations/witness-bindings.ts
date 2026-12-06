@@ -178,9 +178,9 @@ function bindingAs(
   return bindingsOf(checker, { reported: [...open, ...found], unknown, leftOpen }, pairs)[0];
 }
 
-/** What a slot takes, a by-value literal as its base, as a witness is chosen. */
+/** What a slot takes, a by-value literal or struct key as its base, as a witness is chosen. */
 function byValue(slot: SignatureSlot): Type {
-  return !slot.reference && slot.type.kind === 'literal' ? baseOf(slot.type) : slot.type;
+  return slot.reference ? slot.type : baseOf(slot.type);
 }
 
 /** What a match finds: the parameters `reported`, among all `unknown` to it. */
