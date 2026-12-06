@@ -15,8 +15,9 @@
  *   fields.
  * - A meet or a difference meets what each type a value of it is a value of meets (Rule 6,
  *   `askGuaranteed`), so `A & B`, both `is Stringable`, meets `Stringable` once.
- * - A key not known yet names one of several fields: it reads what each of them asks in common
- *   (`commonCondition`), so a key naming any of them reads and calls alike.
+ * - A key not known yet names one of several fields: it reads what each of them asks, or over a
+ *   known struct is, in common (`commonCondition`), so a key naming any of them reads and calls
+ *   alike.
  */
 
 import { distinctItems } from '../../../../../foundation/structures/equality.ts';
@@ -176,16 +177,24 @@ export function entryConditionOf(checker: CheckerContext, type: Type): Condition
 }
 
 /**
- * What `of`'s known condition asks of the field `key` names: its shape's entry (`entryAt`),
- * undefined for a name it doesn't name; under a union condition (proposal 22 decision 35), each
- * alternative's, as one `or`, where every one names the field, by a shape's entry or as the field
- * of the type it is within; undefined where one names none.
+ * What the field `key` names in `of` meets: for a key not known yet over a known struct, what every
+ * field it may name has in common (`commonCondition`); else what `of`'s known condition asks of
+ * it: its shape's entry (`entryAt`), undefined for a name it doesn't name; under a union condition
+ * (proposal 22 decision 35), each alternative's, as one `or`, where every one names the field, by a
+ * shape's entry or as the field of the type it is within; undefined where one names none.
  */
 export function fieldConditionOf(
   checker: CheckerContext,
   of: Type,
   key: Type,
 ): Condition | undefined {
+  const fields = keyedFieldTypes(checker, of, key);
+  if (fields !== undefined) {
+    return commonCondition(
+      checker,
+      fields.map((type) => conditionOf([{ exactly: type }], checker.typeRules)),
+    );
+  }
   const shape = knownShapeOf(checker, of);
   if (shape !== undefined) {
     const name = keyName(key);
