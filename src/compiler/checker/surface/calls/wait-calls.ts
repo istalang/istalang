@@ -1,7 +1,7 @@
 /**
  * The prelude calls a wait is written through (proposal 8, Rule 5; lowering/flow/waits/prelude.ts),
  * the one statement of which function each case's types instantiate: lowering makes these calls,
- * and what a function's code reaches (../../rules/reach/reach.ts) counts them, so every analysis
+ * and what a function's code reaches (../../rules/reach/index.ts) counts them, so every analysis
  * reading that sees each instance a wait makes.
  *
  * - A case is what its `onAwait` gives its resolver, a `Resolver<T, K>`: the value it is given,

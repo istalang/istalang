@@ -187,7 +187,7 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
   readonly producerOf: (module: ModuleId, site: ValueSite | undefined, type: Type) => TypedProducer;
   /**
    * Every call a function's code reaches, as each of its instantiations will
-   * (rules/reach/reach.ts): what the expansion rule judges it by, and what tells the type
+   * (rules/reach/index.ts): what the expansion rule judges it by, and what tells the type
    * parameters it uses opaquely.
    */
   readonly reachedCalls: (declaration: FunctionDeclaration) => readonly ReachedCall[];
