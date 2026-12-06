@@ -206,6 +206,34 @@ describe("an instance's context constants", () => {
       expect(records).toEqual(recorded);
     },
   );
+
+  it('stop a call one holds as it is let go of, its cleanup running after the constants made later', async () => {
+    const text = compiledEncoded(
+      lines(
+        "import * as time from '/std/time'",
+        ...leases,
+        'ista async fn worker() -> Int:',
+        '  const cleanup = onExit(fn(): log.info("worker exit"))',
+        '  await try {',
+        '    await time.delay(1h)',
+        '    0',
+        '  } catch fn e: { log.info("worker cleanup"); 1 }',
+        'ista const pending = worker()',
+        'ista const later = new Lease{name: "later"}',
+        'ista async fn _reads() -> Int:',
+        '  const call = pending',
+        '  const lease = later',
+        '  0',
+        'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
+        'ista async fn _main() -> Int:',
+        '  _ = spawn _reads()',
+        '  0',
+      ),
+    );
+    const { test, logged } = heard();
+    await startToEnd(test, text, { instance: 'p' });
+    expect(logged.get('p/1')).toEqual(['disposed later', 'worker cleanup', 'worker exit']);
+  });
 });
 
 /** `body`, spawned as `o/1` by the context `o`, which a live `main` calls and returns from. */

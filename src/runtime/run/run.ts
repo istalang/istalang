@@ -365,15 +365,17 @@ export class Run {
 
   /**
    * Finishes the run once its outcome is encoded (§16): what is readied never runs, what it was to
-   * be called with let go of, every call still suspended stops, and `held` is let go of, the
-   * outcome's holder; all together, newest first. Its context constants go last (context-
-   * constants.ts), each disposing what it held before the next goes.
+   * be called with let go of, `held`, the outcome's holder, and the calls into the instance still
+   * running let go of, and every call still suspended that nothing holds stops; all together,
+   * newest first. Its context constants go last (context-constants.ts), each disposing what it held,
+   * the calls it holds stopping, before the next goes.
    */
   finish(held: readonly Value[]): void {
     const readied = this.queue.dropped();
     this.lifetimes.apart(() => {
       this.lifetimes.letGo(...held, ...readied);
-      this.executions.stopAll();
+      this.invocations.letGoOfRunning();
+      this.executions.stopUnheld();
     });
     this.instance.contextConstants.release((value) => this.lifetimes.letGo(value));
   }

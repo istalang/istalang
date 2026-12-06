@@ -188,11 +188,16 @@ export class Executions {
     }
   }
 
-  /** Stops every call still suspended, newest first, as the run finishes. */
-  stopAll(): void {
+  /**
+   * Stops every call still suspended that nothing holds, newest first, as the run finishes: one
+   * something still holds, a context constant (§7.1), stops as that lets go of it.
+   */
+  stopUnheld(): void {
     const suspended = [...this.#live].sort((first, second) => second.object - first.object);
     for (const execution of suspended) {
-      this.stop(execution);
+      if (execution.future.count === 0) {
+        this.stop(execution);
+      }
     }
   }
 
