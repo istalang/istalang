@@ -139,10 +139,72 @@ describe('endless instantiation', () => {
         'fn run<X>(u: Counter | Other, x: X) -> Int: u.step(x)',
       ],
     ],
+    [
+      "a struct condition's field, in a generic callee",
+      [
+        ...looping('run(Wrap{loop: self}, (x,))'),
+        'struct Wrap { loop: Counter }',
+        'fn run<S: { loop: Loop }, X>(s: S, x: X) -> Int: inner(s, x)',
+        'fn inner<S: { loop: Loop }, X>(s: S, x: X) -> Int: s.loop.step(x)',
+      ],
+    ],
+    [
+      "a struct condition's field, in a recursive callee",
+      [
+        ...looping('run(Wrap{loop: self}, (x,), 1)'),
+        'struct Wrap { loop: Counter }',
+        'fn run<S: { loop: Loop }, X>(s: S, x: X, n: Int) -> Int:',
+        '  if n > 0: run(s, x, n - 1) else: s.loop.step(x)',
+      ],
+    ],
+    [
+      'a union, in mutually recursive callees',
+      [
+        ...looping('ping(Other{n: 0}, (x,), 1)'),
+        'struct Other { n: Int }',
+        'fn step<X>(self: Other, x: X) -> Int: 0',
+        'fn ping<X>(u: Counter | Other, x: X, n: Int) -> Int: if n > 0: pong(u, x, n - 1) else: 0',
+        'fn pong<X>(u: Counter | Other, x: X, n: Int) -> Int: if n > 0: ping(u, x, n - 1) else: u.step(x)',
+      ],
+    ],
   ])(
     'is reported through a requirement called on %s, whose witness no list chooses',
     (_on, lines) => {
       expect(reportedLines({ main: lines.join('\n') })).toEqual([3]);
+    },
+  );
+
+  it.each([
+    [
+      "a struct condition's field",
+      [
+        ...looping('run(Wrap{loop: self}, x)'),
+        'struct Wrap { loop: Counter }',
+        'fn run<S: { loop: Loop }, X>(s: S, x: X) -> Int: s.loop.step(x)',
+      ],
+    ],
+    [
+      'an associated type',
+      [
+        ...looping('run<Home, X>(Counter{n: 0}, x)'),
+        'trait Has { type Data: Loop }',
+        'struct Home { n: Int, type Data = Counter }',
+        'fn run<H: Has, X>(d: H.Data, x: X) -> Int: d.step(x)',
+      ],
+    ],
+    [
+      'a union meeting the trait through its members',
+      [
+        ...looping('run(Other{n: 0}, x)'),
+        'struct Other { n: Int }',
+        'fn step<X>(self: Other, x: X) -> Int: 0',
+        'fn run<X>(u: Counter | Other, x: X) -> Int: u.step(x)',
+      ],
+    ],
+  ])(
+    'is not reported through a requirement called on %s when its argument never grows',
+    (_on, lines) => {
+      expect(reportedLines({ main: lines.join('\n') })).toEqual([]);
     },
   );
 

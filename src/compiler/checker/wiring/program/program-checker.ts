@@ -79,6 +79,7 @@ import { JsonForms } from '../../rules/boundary/json-forms.ts';
 import { programDisposals } from '../../rules/disposal/disposal-entries.ts';
 import { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
 import { externHeldOf, keepsOf } from '../../rules/lifetimes/type-facts/externs.ts';
+import { reachedCallsQuery } from '../../rules/reach.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import { type Fit, type Fitting, fitOf, matchConversion } from '../../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
@@ -147,6 +148,7 @@ export class ProgramChecker implements CheckerContext {
   readonly traitRecordOf: CheckerContext['traitRecordOf'];
   readonly opaqueParametersOf: CheckerContext['opaqueParametersOf'];
   readonly mockedFunctions: CheckerContext['mockedFunctions'];
+  readonly reachedCalls: CheckerContext['reachedCalls'];
   readonly disposalOf: CheckerContext['disposalOf'];
   readonly disposeKindsOf: CheckerContext['disposeKindsOf'];
   readonly externHeldOf: CheckerContext['externHeldOf'] = (type) => externHeldOf(this, type);
@@ -233,14 +235,12 @@ export class ProgramChecker implements CheckerContext {
       typeParameters: this.#typeParameters,
       lifetimes: this.lifetimes,
     });
-    this.annotations = new Annotations({
-      checker: this,
-      checkValue: (module, value) => this.#checkValue(module, value),
-    });
+    this.annotations = new Annotations({ checker: this, checkValue: this.#checkValue.bind(this) });
     this.json = new JsonForms({ checker: this, annotations: this.annotations });
     this.traitObjects = traitObjectsOf(this);
     this.rootGoals = programRootGoals(this, rootSearch);
     this.lookup = new Lookup(this);
+    this.reachedCalls = reachedCallsQuery(this);
     ({ mockedFunctions: this.mockedFunctions, opaqueParametersOf: this.opaqueParametersOf } =
       programParametricity(this));
   }

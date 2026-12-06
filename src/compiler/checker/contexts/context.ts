@@ -39,6 +39,7 @@ import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
 import type { Checker } from '../check.ts';
 import type { ValueSite } from '../surface/body/checked-fit.ts';
+import type { ReachedCall } from '../surface/calls/call-walks.ts';
 import type {
   AnnotationQueries,
   CheckedAnnotation,
@@ -182,6 +183,11 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
   /** What checking reads of its program; `bindings` records its answers alike. */
   readonly inputs: ProgramInputs;
   readonly producerOf: (module: ModuleId, site: ValueSite | undefined, type: Type) => TypedProducer;
+  /**
+   * Every call a function's code reaches, as each of its instantiations will (rules/reach.ts): what
+   * the expansion rule judges it by, and what tells the type parameters it uses opaquely.
+   */
+  readonly reachedCalls: (declaration: FunctionDeclaration) => readonly ReachedCall[];
   /**
    * Checks the top-level item `item` of `module` whole, once: what its module's check reads of
    * it, and what a lookup reads before it reads what checking decided inside the item.
