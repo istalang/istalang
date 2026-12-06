@@ -45,10 +45,11 @@
     "profile:analyze": "node scripts/profile/analyze.ts",
     "profile:allocations": "node scripts/profile/allocations.ts",
     "profile:suite": "vitest run --project quick --config scripts/profile/suite-profile.config.ts",
-    "verify": "npm run typecheck && npm run lint && npm run cohesion && npm run knip && npm run test:full && npm run build && npm run test:std",
+    "verify": "npm run typecheck && npm run lint && npm run cohesion && npm run citations && npm run knip && npm run test:full && npm run build && npm run test:std",
     "bench": "vitest bench --run --reporter=verbose",
     "knip": "knip",
     "cohesion": "if command -v tsm >/dev/null; then tsm cohesion; else echo 'cohesion: skipped, no tsm on PATH'; fi",
+    "citations": "if command -v tsm >/dev/null; then stale=$(tsm mentions --stale docs/reuse) && [ -z \"$stale\" ] || { echo \"$stale\"; exit 1; }; else echo 'citations: skipped, no tsm on PATH'; fi",
     "rewrite": "node --import ./scripts/ista-text-hook.ts scripts/rewrite/main.ts"
   },
   "devDependencies": {
