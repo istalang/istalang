@@ -6,8 +6,7 @@
  * point where it starts.
  */
 
-import type { NativeKeys } from '../../definition/keys/native-keys.ts';
-import { knownTypeKey } from '../../definition/keys/native-keys.ts';
+import { knownTypeKey, type NativeKeys } from '../../definition/keys/native-keys.ts';
 import { operatorFunctions } from '../../foundation/language/well-known/implicit-calls.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import {
