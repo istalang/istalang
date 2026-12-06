@@ -7,17 +7,15 @@
 
 import type { NumericSource } from '../../../syntax/expressions/literals/numbers.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
-import type { LiteralType } from '../type/index.ts';
+import type { LiteralType, VariableSite } from '../type/index.ts';
 import type { Inference } from './infer.ts';
 import type { BoundSource } from './variable-bounds.ts';
 import type { CallVariables } from './variables.ts';
 
 /** Where an inference stands: its call's site, and the system it infers in. */
 export interface InferenceSite {
-  /** The call's own site, which its variables stand at (variables.ts). */
-  readonly site?: NodeOf<string> | undefined;
-  /** Whether its variables stand for the type producers agreeing at `site` share, not a call's. */
-  readonly isAgreeing?: boolean | undefined;
+  /** The site its variables stand at (variables.ts): a call's, an agreement's, or none. */
+  readonly site?: VariableSite | undefined;
   /**
    * A scope's inference, whose system this one's copies, so probing leaves it as it is
    * (`commitTo`).

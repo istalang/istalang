@@ -24,6 +24,7 @@ import { holdsEach, joinOf } from '../../../types/fitting/join.ts';
 import { completeInference, settlingOf } from '../../../types/inference/complete.ts';
 import { Inference } from '../../../types/inference/infer.ts';
 import type { Settling } from '../../../types/inference/settling/settle.ts';
+import { callSite } from '../../../types/inference/variables.ts';
 import type { LiteralType, OpenKey, Type } from '../../../types/type/index.ts';
 import { parameterType } from '../../../types/type/index.ts';
 import { neverType } from '../../../types/type/primitives.ts';
@@ -179,7 +180,7 @@ function joinedCollection(
   if (owner === undefined || parameters.length !== items.length) {
     return agree(items.map((each) => each.map(({ produced }) => produced)));
   }
-  const inference = new Inference(parameters, checker.fitting, undefined, { site: node });
+  const inference = new Inference(parameters, checker.fitting, undefined, { site: callSite(node) });
   context.scopes.commit(inference);
   for (const [index, parameter] of parameters.entries()) {
     const declared = parameterType(parameter);

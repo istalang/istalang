@@ -37,7 +37,6 @@ import {
   variableOf,
   variableType,
 } from '../type/index.ts';
-import type { InferenceSite } from './matching.ts';
 import type { Settling } from './settling/settle.ts';
 
 /**
@@ -61,13 +60,12 @@ function variableAt(parameter: ParameterKey, site: VariableSite): Variable {
   return memo(atSite, parameter, made);
 }
 
-/** Where an inference's variables stand (`InferenceSite`). */
-export function variableSiteOf({ site, isAgreeing }: InferenceSite): VariableSite {
-  if (site === undefined) {
-    return { kind: 'unsited' };
-  }
-  return { kind: isAgreeing === true ? 'agreeing' : 'at', node: site };
+/** The site of the call, literal or function value at `node`, if there is one. */
+export function callSite(node: NodeOf<string> | undefined): VariableSite {
+  return node === undefined ? unsited : { kind: 'at', node };
 }
+
+export const unsited: VariableSite = { kind: 'unsited' };
 
 /**
  * Whether `type` is a placeholder (i2-scope.md §3): the type of an expression a constraint scope

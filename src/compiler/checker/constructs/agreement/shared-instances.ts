@@ -115,8 +115,7 @@ export class SharedInstance {
     const { checker, scopes } = this.#context;
     const parameters = typeParametersOf(entity.declaration.typeParameters);
     const inference = new Inference(parameters, checker.fitting, undefined, {
-      site: this.#node,
-      isAgreeing: true,
+      site: { kind: 'agreeing', node: this.#node },
     });
     scopes.commit(inference);
     const type = inference.open(nominalType(entity, parameters.map(parameterType)));
