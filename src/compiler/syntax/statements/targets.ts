@@ -26,8 +26,8 @@ export type Destructuring<Target> =
   | {
       readonly kind: 'struct';
       readonly literal: StructLiteral;
+      /** The literal's items, each with its target as the reader prepared it. */
       readonly items: readonly FieldTarget<Target>[];
-      readonly span: AnchoredSpan;
     };
 
 /** A struct target's item: the field it names, none when positional (§5.2), and its target. */
@@ -56,7 +56,6 @@ export function destructuringOf(target: Expression): Destructuring<Expression> |
             ? [{ name: itemName(item), span: item.span, target: unparenthesized(itemValue(item)) }]
             : [],
         ),
-        span: bare.span,
       };
     default:
       return undefined;
