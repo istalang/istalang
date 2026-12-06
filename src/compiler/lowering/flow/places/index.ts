@@ -53,7 +53,6 @@ import {
   type Located,
   loadAt,
   writeAt,
-  writeFitted,
 } from './locations.ts';
 import { laidOutFieldOf } from './parts.ts';
 
@@ -80,18 +79,13 @@ export function writePlace(
     writer.define(place.root, writer.registerOf(value), span, operation);
     return;
   }
-  const located = locate(writer, place, span);
+  // The checker typed the value as the place; a keyed one is written from its source, per field.
+  const target = { location: locate(writer, place, span).location, type: writer.typeOf(value) };
   const source = writer.keyed.get(value);
   if (source === undefined) {
-    writeAt(writer, located, writer.registerOf(value), span);
+    writeAt(writer, target, writer.typed(value), span);
   } else {
-    const from = { ...writer.typed(source.from), numeric: source.numeric };
-    writeFitted(
-      writer,
-      { location: located.location, type: writer.typeOf(value) },
-      from,
-      place.site.span,
-    );
+    writeAt(writer, target, { ...writer.typed(source.from), numeric: source.numeric }, site.span);
   }
 }
 
@@ -155,7 +149,7 @@ export function passedArguments(
     code.emit({ kind: 'newCell', span, dst: cell, value: current });
     leaves.push(() => {
       const copied = { register: loadAt(writer, cellPlace(cell), type, span), type };
-      writeFitted(writer, { location, type }, copied, span);
+      writeAt(writer, { location, type }, copied, span);
       code.letGo([cell], span);
     });
     return { kind: 'value', register: referenceTo(writer.context, cell, reference, span) };

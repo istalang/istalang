@@ -95,7 +95,8 @@ export function heldLocation(
 
 /**
  * Runs `visit` at the place of each case of the switched place `located`, with the type held there:
- * the case's own, or past steps every case shares, the one type `located` holds.
+ * the case's own, or past steps every case shares, the one type `located` holds, since those steps
+ * were read off that type (places/index.ts) and so reach one layout whichever case runs.
  */
 function eachSwitchedPlace(
   { location, type }: Located & { readonly location: SwitchedLocation },
@@ -164,40 +165,32 @@ export function loadAt(
 /**
  * Writes `value` converted into the type held at the place `located`: its own type, or for a
  * switched place each case's, so a value of a key's joined type goes into each field as that field.
+ * A value of the place's own type fits it with no conversion.
  */
-export function writeFitted(
+export function writeAt(
   writer: FlowWriter,
   { location, type }: Located,
   value: TypedValue,
   span: AnchoredSpan,
 ): void {
-  if (location.kind !== 'switched') {
-    writeAt(writer, { location, type }, fittedIn(writer.context, value, type, span), span);
+  if (location.kind === 'place') {
+    storeAt(writer, location, fittedIn(writer.context, value, type, span), span);
     return;
   }
   // Each case writes the value converted into its own type, so none moves it out.
   writer.context.code.pin(value.register);
   eachSwitchedPlace({ location, type }, span, (inner, held) =>
-    writeFitted(writer, { location: inner, type: held }, value, span),
+    writeAt(writer, { location: inner, type: held }, value, span),
   );
 }
 
-/** Writes `value` at the place `located`: behind a handle, into its value as it stands now. */
-export function writeAt(
+/** Writes `value` at `location`: behind a handle, into its value as it stands now. */
+function storeAt(
   writer: FlowWriter,
-  located: Located,
+  location: Extract<Location, { readonly kind: 'place' }>,
   value: Register,
   span: AnchoredSpan,
 ): void {
-  const { location } = located;
-  if (location.kind === 'switched') {
-    // Each case writes the value, so none moves it out.
-    writer.context.code.pin(value);
-    eachSwitchedPlace({ location, type: located.type }, span, (inner, type) =>
-      writeAt(writer, { location: inner, type }, value, span),
-    );
-    return;
-  }
   const { code } = writer.context;
   const { place } = location;
   if (place.root.kind === 'register' && place.path.length === 0) {
