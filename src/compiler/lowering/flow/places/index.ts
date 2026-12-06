@@ -48,6 +48,7 @@ import type { FlowWriter } from '../writer.ts';
 import {
   cellPlace,
   deeper,
+  handlePlace,
   heldLocation,
   keyedLocation,
   type Located,
@@ -205,7 +206,7 @@ function stepped(
           ? location.place.root.register
           : loadAt(writer, location, type, span);
       return {
-        location: cellPlace(handle, true),
+        location: handlePlace(handle),
         type:
           writer.context.tables.declared.sharedValueOf(type) ??
           unreachable('A handle holds no shape.'),
@@ -216,7 +217,7 @@ function stepped(
       return key.type.kind === 'literal' && typeof key.type.value === 'string'
         ? fieldOf(writer, { location, type }, key.type.value)
         : {
-            location: keyedLocation(writer, location, { on: type, key }),
+            location: keyedLocation(writer, location, { on: type, key }, span),
             type: keyedFieldType(checker.typeRules, type, key.type),
           };
     }
@@ -257,7 +258,7 @@ function steppedInto(
         location:
           held.kind === 'steps'
             ? deeper(location, held.steps)
-            : heldLocation(writer, location, { held, member: step.member }),
+            : heldLocation(location, { held, member: step.member }),
         type: step.member,
       };
     }
