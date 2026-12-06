@@ -13,6 +13,7 @@
  * running it again, whether the entry noting it was taken over or computed again alike.
  */
 
+import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
@@ -25,7 +26,7 @@ import type {
   ConstraintNote,
   Instantiable,
 } from '../../../contexts/context.ts';
-import { useSite } from '../../../contexts/use-site.ts';
+import { type UseSite, useSite } from '../../../contexts/use-site.ts';
 import {
   argumentWitnesses,
   parameterBounds,
@@ -91,32 +92,48 @@ export class TypeParameters {
   }
 
   #check(module: ModuleId, check: ConstraintCheck): void {
-    const site = useSite(this.#checker, module, check.at);
-    switch (check.kind) {
-      case 'reduces': {
-        const failure = this.#requirements.failure(check.declaration, check.typeArguments);
-        if (failure !== undefined) {
-          site.report((at) => failureDiagnostic(this.#checker.typeMatches, at, failure));
-        }
-        return;
-      }
-      case 'witness':
-        this.#unownedWitnesses.check(site, module, check);
-        return;
-      default: {
-        const { parameter, typeArguments } = check;
-        const argument = typeArguments.get(parameter);
-        if (argument !== undefined) {
-          argumentWitnesses(
-            argument,
-            parameterBounds(this.#checker, parameter, typeArguments),
-            rootGoalsAt(site),
-          );
-        }
-      }
-    }
+    const checker = this.#checker;
+    const checking = {
+      checker,
+      module,
+      site: useSite(checker, module, check.at),
+      requirements: this.#requirements,
+      unownedWitnesses: this.#unownedWitnesses,
+    };
+    handlerOf(checkRuns, check)(checking, check);
   }
 }
+
+/** What a check runs with: its module, its site, and what checks each kind. */
+interface Checking {
+  readonly checker: CheckerContext;
+  readonly module: ModuleId;
+  readonly site: UseSite;
+  readonly requirements: ReductionRequirements;
+  readonly unownedWitnesses: UnownedWitnesses;
+}
+
+/** How each kind of check runs at its site. */
+const checkRuns: Handlers<Checking, ConstraintCheck, [], void> = {
+  meets: ({ checker, site }, { parameter, typeArguments }) => {
+    const argument = typeArguments.get(parameter);
+    if (argument !== undefined) {
+      argumentWitnesses(
+        argument,
+        parameterBounds(checker, parameter, typeArguments),
+        rootGoalsAt(site),
+      );
+    }
+  },
+  reduces: ({ checker, site, requirements }, { declaration, typeArguments }) => {
+    const failure = requirements.failure(declaration, typeArguments);
+    if (failure !== undefined) {
+      site.report((at) => failureDiagnostic(checker.typeMatches, at, failure));
+    }
+  },
+  witness: ({ module, site, unownedWitnesses }, check) =>
+    unownedWitnesses.check(site, module, check),
+};
 
 /**
  * What a check checks at its site: a parameter's constraints, a declaration's reductions, or a
@@ -124,23 +141,20 @@ export class TypeParameters {
  */
 type Checked = TypeBinder | Instantiable | FunctionDeclaration;
 
-/** What `check` checks, and the types it checks it with. */
-function checkedBy(check: ConstraintCheck): {
-  readonly checked: Checked;
-  readonly typeArguments: Substitution;
-} {
-  switch (check.kind) {
-    case 'meets':
-      return { checked: check.parameter, typeArguments: check.typeArguments };
-    case 'reduces':
-      return { checked: check.declaration, typeArguments: check.typeArguments };
-    default:
-      return {
-        checked: check.required,
-        typeArguments: traitBoundSubstitution(check.traitBound, check.type),
-      };
-  }
-}
+/** What each kind of check checks, and the types it checks it with. */
+const checkedBy: Handlers<
+  undefined,
+  ConstraintCheck,
+  [],
+  { readonly checked: Checked; readonly typeArguments: Substitution }
+> = {
+  meets: (_, { parameter, typeArguments }) => ({ checked: parameter, typeArguments }),
+  reduces: (_, { declaration, typeArguments }) => ({ checked: declaration, typeArguments }),
+  witness: (_, { required, traitBound, type }) => ({
+    checked: required,
+    typeArguments: traitBoundSubstitution(traitBound, type),
+  }),
+};
 
 /** Each note's `checkKey`: a note taken over keeps its key in every later revision. */
 const checkKeys = new WeakMap<ConstraintNote, string>();
@@ -153,7 +167,7 @@ const checkKeys = new WeakMap<ConstraintNote, string>();
 function checkKey(note: ConstraintNote): string {
   const { module, check } = note;
   return memo(checkKeys, note, () => {
-    const { checked, typeArguments } = checkedBy(check);
+    const { checked, typeArguments } = handlerOf(checkedBy, check)(undefined, check);
     return JSON.stringify([
       module,
       check.kind,
