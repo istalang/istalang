@@ -22,6 +22,15 @@ import { signatureOf } from '../choice.ts';
 import { foundMeetBounds } from '../found-bounds.ts';
 
 /**
+ * A value a method is looked up through (§6.2). One written as a tuple of literals alone keeps them
+ * (`writtenTuple`): a `self` by value takes it as written, as its plain call's argument is matched
+ * (§4.3), and `&self` takes its type, the value they build.
+ */
+export interface LookedUpReceiver extends WrittenProducer {
+  readonly writtenTuple?: Type | undefined;
+}
+
+/**
  * Whether `candidate` is a method a call through a value of `type` may choose, its other arguments
  * aside: its `self` takes the value as the call's receiver, and the type parameters that decides
  * meet their constraints.
@@ -38,7 +47,7 @@ export function takesAsSelf(checker: CheckerContext, candidate: Candidate, type:
 export function selfTaking(
   checker: CheckerContext,
   candidate: Candidate,
-  receiver: WrittenProducer,
+  receiver: LookedUpReceiver,
 ): 'met' | 'unmet' | undefined {
   const taken = selfInference(checker, candidate, receiver);
   if (taken === undefined) {
@@ -69,7 +78,7 @@ export function metSelfInference(
 export function selfInference(
   checker: CheckerContext,
   candidate: Candidate,
-  receiver: WrittenProducer,
+  receiver: LookedUpReceiver,
 ): { readonly typeParameters: readonly TypeBinder[]; readonly inference: Inference } | undefined {
   const { declaration, requirement } = candidate;
   if (!isMethod(declaration)) {
@@ -80,11 +89,14 @@ export function selfInference(
     declaration,
     requirement?.substitution,
   );
+  const self = parameters.slice(0, 1);
+  const { writtenTuple, ...given } = receiver;
+  const taking = writtenTuple === undefined || self[0]?.reference ? given : { type: writtenTuple };
   const taken = takenBy(
     checker,
-    { typeParameters, parameters: parameters.slice(0, 1) },
+    { typeParameters, parameters: self },
     {
-      callArguments: [{ ...receiver, passing: 'receiver' }],
+      callArguments: [{ ...taking, passing: 'receiver' }],
       written: undefined,
       binder: bindArguments,
     },

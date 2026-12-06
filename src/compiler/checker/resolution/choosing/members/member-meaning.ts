@@ -16,7 +16,6 @@ import type { MemberAccess } from '../../../../syntax/expressions/access/index.t
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { Variants } from '../../../contexts/narrowing-facts.ts';
 import { type FoundField, variantFieldOf } from '../../../surface/fields/checked-field.ts';
-import type { WrittenProducer } from '../../../types/fitting/producer.ts';
 import { fieldOf } from '../../../types/traits/fields/field-reads.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { metThroughTraits } from '../../applying/trait-calls.ts';
@@ -27,7 +26,7 @@ import {
   topLevelCandidates,
 } from '../candidates.ts';
 import { type KeyedIndex, keyedIndexes, servesName } from './keyed-indexes.ts';
-import { selfTaking } from './receivers.ts';
+import { type LookedUpReceiver, selfTaking } from './receivers.ts';
 
 /** The functions taking a receiver as `self`, by whether their constraints hold for it. */
 export interface Taking {
@@ -51,7 +50,7 @@ export interface TakingMembers {
  * other (`fieldsSharedBy` finds no variant of a union): this is where Rule 3's "a value whose type
  * is the enum alone" holds, after a `?.` has unwrapped its receiver.
  */
-export interface Receiver extends WrittenProducer {
+export interface Receiver extends LookedUpReceiver {
   readonly variants?: Variants | undefined;
 }
 
@@ -81,10 +80,11 @@ export function membersOfAccess(
   checker: CheckerContext,
   module: ModuleId,
   access: MemberAccess,
-  { type, variants, literal }: Pick<Receiver, 'type' | 'variants' | 'literal'>,
+  { type, variants, literal, writtenTuple }: Omit<Receiver, 'numeric'>,
 ): NamedMembers {
   const producer = checker.producerOf(module, access.target, type);
-  return membersNamed(checker, module, access.member.text, { ...producer, literal, variants });
+  const receiver = { ...producer, literal, writtenTuple, variants };
+  return membersNamed(checker, module, access.member.text, receiver);
 }
 
 /** What `x.name` may mean on `receiver`, written in `module`. */
@@ -119,7 +119,7 @@ export function methodsNamed(
     receiver,
     argumentTypes,
   }: {
-    readonly receiver: WrittenProducer;
+    readonly receiver: LookedUpReceiver;
     readonly argumentTypes: readonly (Type | undefined)[];
   },
 ): Taking {
@@ -143,7 +143,7 @@ export function everyMember(
 function calledTaking(
   checker: CheckerContext,
   candidates: readonly Candidate[],
-  receiver: WrittenProducer,
+  receiver: LookedUpReceiver,
 ): Omit<TakingMembers, 'keyed'> {
   const { methods, getters } = receiverMembers(metThroughTraits(checker, candidates));
   return {
@@ -155,7 +155,7 @@ function calledTaking(
 function taking(
   checker: CheckerContext,
   candidates: readonly Candidate[],
-  receiver: WrittenProducer,
+  receiver: LookedUpReceiver,
 ): Taking {
   const byTaking = Map.groupBy(
     candidates,
