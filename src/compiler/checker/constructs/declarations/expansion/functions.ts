@@ -30,7 +30,6 @@
 
 import { sameItems, sameProperties } from '../../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
-import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import { functionsOf } from '../../../../syntax/declarations/field-defaults.ts';
@@ -38,6 +37,7 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import type { TraitCallOrigin } from '../../../resolution/conformance/union-traits.ts';
 import { calleeClosure } from '../../../rules/reach/callee-closure.ts';
 import {
   type RequirementCall,
@@ -76,7 +76,7 @@ export class Expansion {
   /** Each function's edges, apart from their call sites, so an edit moving a call cuts off. */
   readonly #edges: EntryTable<CheckerNote, FunctionDeclaration, readonly Edge[]>;
   /** The requirement calls each function's code reaches, through its callees too, left open. */
-  readonly #requirements: (declaration: FunctionDeclaration) => readonly RequirementCall[];
+  readonly #requirements: (declaration: FunctionDeclaration) => readonly OpenCall[];
   /** The expanding edges on cycles through a module's generic functions: the graph's verdict. */
   readonly #endless: EntryTable<CheckerNote, ModuleId, readonly Edge[]>;
   /** Each generic function's reports, at the calls making its expanding edges. */
@@ -248,7 +248,7 @@ function metEdges(checker: CheckerContext, call: ResolvedCall): readonly Edge[] 
  */
 function openRequirementCalls(checker: CheckerContext) {
   const { typeKeys } = checker;
-  return calleeClosure<RequirementCall>(checker, {
+  return calleeClosure<OpenCall>(checker, {
     name: 'expansion requirement calls',
     own: (declaration) =>
       checker
@@ -271,14 +271,14 @@ function openRequirementCalls(checker: CheckerContext) {
   });
 }
 
+/** A requirement call whose witness only an instantiation decides (`awaitsWitness`). */
+type OpenCall = RequirementCall & { readonly requirement: TraitCallOrigin };
+
 /** Equal for two open requirement calls alike: one requirement, on one type, at one instance. */
 function openCallKey(
   typeKeys: CheckerContext['typeKeys'],
-  { requirement, typeArguments }: RequirementCall,
+  { requirement, typeArguments }: OpenCall,
 ) {
-  if (requirement.kind === 'traitBound') {
-    return unreachable('A requirement on a trait bound has the witness its caller chooses.');
-  }
   const { kind, member, on, through } = requirement;
   return [
     kind,
@@ -292,6 +292,6 @@ function openCallKey(
  * union, not known yet. A type parameter's trait bound has the witness its caller's list chooses
  * (`metEdges`), and one through an `any` is never decided.
  */
-function awaitsWitness({ requirement }: RequirementCall): boolean {
-  return requirement.kind !== 'traitBound' && awaitsInstantiation(requirement.on);
+function awaitsWitness(call: RequirementCall): call is OpenCall {
+  return call.requirement.kind !== 'traitBound' && awaitsInstantiation(call.requirement.on);
 }
