@@ -12,7 +12,7 @@
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import { isMethod } from '../../../../syntax/declarations/function-roles.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import type { TypedProducer } from '../../../types/fitting/producer.ts';
+import type { WrittenProducer } from '../../../types/fitting/producer.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { takenBy } from '../binding/applicability.ts';
@@ -38,7 +38,7 @@ export function takesAsSelf(checker: CheckerContext, candidate: Candidate, type:
 export function selfTaking(
   checker: CheckerContext,
   candidate: Candidate,
-  receiver: TypedProducer,
+  receiver: WrittenProducer,
 ): 'met' | 'unmet' | undefined {
   const taken = selfInference(checker, candidate, receiver);
   if (taken === undefined) {
@@ -69,7 +69,7 @@ export function metSelfInference(
 export function selfInference(
   checker: CheckerContext,
   candidate: Candidate,
-  receiver: TypedProducer,
+  receiver: WrittenProducer,
 ): { readonly typeParameters: readonly TypeBinder[]; readonly inference: Inference } | undefined {
   const { declaration, requirement } = candidate;
   if (!isMethod(declaration)) {
