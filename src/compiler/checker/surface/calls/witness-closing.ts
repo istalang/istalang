@@ -147,7 +147,7 @@ export function closedInside(
       return { ...resolved, requirement: { ...origin, on, through }, typeArguments, witnesses };
     }
     const witness =
-      witnessCallAt(program.traitObjects.memberWitnesses(through, on), origin.member) ??
+      memberWitness(program, { through, member: origin.member }, on) ??
       unreachable(`${typeText(on)} meets its bound without '${resolved.function.name.text}'.`);
     return closedThrough(witness, { ...resolved, typeArguments, witnesses }, program);
   }
@@ -261,16 +261,14 @@ function closedThrough(
  * it meets the trait only through its variance, whose call converts as a union member's does:
  * `x.take("s")` on `any(Takes<String>) & T` at `T = Either`, a `Takes<Int | String>`.
  */
-function ownWitness(
-  program: Closer,
-  { on, through, member }: MembersRequirement,
-): ResolvedCall | undefined {
+function ownWitness(program: Closer, origin: MembersRequirement): ResolvedCall | undefined {
+  const { on, through } = origin;
   if (awaitsInstantiation(on)) {
     return undefined;
   }
   return program.traitObjects.meetsThroughVariance(through, on)
     ? undefined
-    : witnessCallAt(program.traitObjects.memberWitnesses(through, on), member);
+    : memberWitness(program, origin, on);
 }
 
 /**
