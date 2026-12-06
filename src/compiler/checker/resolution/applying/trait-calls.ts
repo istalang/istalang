@@ -16,10 +16,7 @@ import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite, type UseSite } from '../../contexts/use-site.ts';
-import type {
-  ComputedRequirement,
-  MembersRequirement,
-} from '../../surface/calls/call-requirements.ts';
+import type { ComputedRequirement } from '../../surface/calls/call-requirements.ts';
 import { witnessCallAt } from '../../surface/calls/resolved-call.ts';
 import { type Substitution, substituteAny } from '../../types/parts/substitution.ts';
 import { keyedCandidates } from '../../types/traits/conditions/common-conditions.ts';
@@ -28,11 +25,12 @@ import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
 import type { Candidate } from '../choosing/candidates.ts';
 import type { ChosenInstantiation } from '../chosen-instantiation.ts';
-import { traitMetBy } from '../conformance/union-traits.ts';
+import {
+  type TraitCallOrigin,
+  traitCallOriginOf,
+  traitMetBy,
+} from '../conformance/union-traits.ts';
 import { callWitnessesFor } from '../conformance/witnesses/root-goals.ts';
-
-/** A call through a trait this module judges: on a union, or on a type one of several. */
-type TraitCallOrigin = MembersRequirement | ComputedRequirement;
 
 /**
  * `candidates`, each call through a trait kept where its type meets the trait through what it may
@@ -45,7 +43,7 @@ export function metThroughTraits(
 ): readonly Candidate[] {
   const site = searchSite(checker);
   return candidates.flatMap((candidate): readonly Candidate[] => {
-    const origin = traitCallOrigin(checker, candidate);
+    const origin = traitCallOriginOf(checker, candidate);
     if (origin === undefined) {
       return [candidate];
     }
@@ -60,24 +58,6 @@ export function metThroughTraits(
     const declared = candidates.some(({ declaration }) => declaration === reached);
     return declared ? [] : [directFunction(reached)];
   });
-}
-
-/**
- * `candidate`'s call through a trait on a union, or on a type one of several per instantiation, a
- * computed one; undefined for any other candidate, including a computed type's call through its
- * bound, which that bound already judged.
- */
-function traitCallOrigin(
-  checker: CheckerContext,
-  candidate: Candidate,
-): TraitCallOrigin | undefined {
-  const origin = candidate.requirement?.origin;
-  if (origin?.kind === 'members') {
-    return origin;
-  }
-  return origin?.kind === 'computed' && keyedCandidates(checker, origin.on) !== undefined
-    ? origin
-    : undefined;
 }
 
 /**
@@ -132,7 +112,7 @@ function everyCandidateMeets(site: UseSite, origin: ComputedRequirement): boolea
 /** A call through a trait closed with the trait's arguments it inferred. */
 type ClosedTraitCall =
   | {
-      readonly kind: 'members';
+      readonly kind: 'throughTrait';
       readonly candidate: Candidate;
       readonly instantiation: ChosenInstantiation;
     }
@@ -152,7 +132,7 @@ export function closedTraitCall(
 ): ClosedTraitCall | undefined {
   const { declaration } = candidate;
   const { checker } = site;
-  const origin = traitCallOrigin(checker, candidate);
+  const origin = traitCallOriginOf(checker, candidate);
   if (origin === undefined) {
     return undefined;
   }
@@ -169,7 +149,7 @@ export function closedTraitCall(
     origin.on,
   );
   return {
-    kind: 'members',
+    kind: 'throughTrait',
     candidate: {
       ...directFunction(declaration),
       requirement: { declaration, origin: closed, substitution },

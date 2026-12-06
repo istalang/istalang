@@ -48,7 +48,7 @@ import {
 } from '../choosing/choice.ts';
 import type { ChosenInstantiation } from '../chosen-instantiation.ts';
 import { instantiate } from '../conformance/conformance.ts';
-import { membersRequirementOf, traitMetBy } from '../conformance/union-traits.ts';
+import { traitCallOriginOf, traitMetBy } from '../conformance/union-traits.ts';
 import {
   argumentListText,
   filledTypes,
@@ -269,7 +269,7 @@ export function completeCall(
   const inferred = candidate.requirement?.inferred;
   const closed =
     inferred === undefined
-      ? { kind: 'members' as const, candidate, instantiation }
+      ? { kind: 'throughTrait' as const, candidate, instantiation }
       : closedTraitCall(site, candidate, inferred, instantiation);
   if (closed?.kind === 'declared') {
     return applyCall(context, { ...request, candidates: [directFunction(closed.declaration)] });
@@ -308,7 +308,7 @@ function ambiguity(
   if (blockAritiesDiffer(request, tied)) {
     return checkerDiagnostics.blockArities(request.span, request.name);
   }
-  const origins = tied.flatMap(({ candidate }) => membersRequirementOf(candidate) ?? []);
+  const origins = tied.flatMap(({ candidate }) => traitCallOriginOf(checker, candidate) ?? []);
   const [first] = origins;
   if (first === undefined || origins.length < tied.length) {
     const list = argumentListText(request.arguments);

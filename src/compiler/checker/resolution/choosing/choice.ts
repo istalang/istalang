@@ -45,7 +45,7 @@ import {
 } from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';
 import { budgetHolding, type TypeRules } from '../../types/type/type-rules.ts';
-import { membersRequirementOf } from '../conformance/union-traits.ts';
+import { traitCallOriginOf } from '../conformance/union-traits.ts';
 import type { ArgumentGoals } from '../conformance/witnesses/root-goals.ts';
 import { type Given, type Taken, takenBy } from './binding/applicability.ts';
 import { bindArguments, bindValue } from './binding/binding.ts';
@@ -317,7 +317,7 @@ function chosenAmong(
   const preferred = [
     preferringMatches(meetsBoundsBy(preferring)),
     (choices: Application[]) => preferringNumericBases(checker, choices, given.callArguments),
-    preferringMatches(({ candidate }) => membersRequirementOf(candidate) === undefined),
+    preferringMatches(({ candidate }) => traitCallOriginOf(checker, candidate) === undefined),
     preferringMatches(({ signature }) => signature.typeParameters.length === 0),
     preferringMatches(
       ({ signature }) => !signature.parameters.some((slot) => slot.rest !== undefined),
@@ -364,9 +364,10 @@ function meetRequirementAmong(
     return undefined;
   }
   return applications.find(({ candidate }) => {
-    const members = membersRequirementOf(candidate);
+    const members = candidate.requirement?.origin;
     return (
-      members?.on.kind === 'meet' &&
+      members?.kind === 'members' &&
+      members.on.kind === 'meet' &&
       members.member === first.member &&
       sameNormalForm(members.through, traitAsAny(first.traitBound, members.on))
     );

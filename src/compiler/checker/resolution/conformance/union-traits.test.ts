@@ -214,6 +214,25 @@ describe("a call on a known struct's field by a key not known yet", () => {
     ).toEqual([noMember.code]);
   });
 
+  describe('as a call on a union of the same types', () => {
+    const onUnion = 'fn g(x: Email | Sms) -> String: x.name()';
+
+    it('ranks below a function the receiver takes itself', async () => {
+      const declarations = [...named, ...keyed, onUnion, 'fn name<T>(self: T) -> String: "any"'];
+      const body =
+        'const b = Both{e: Email{to: "ada@x"}, s: Sms{number: "555"}}\n`${label(b, "e")}|${g(b.e)}`';
+      expect(await mainGives('String', body, declarations.join('\n'))).toBe('any|any');
+    });
+
+    it('reports several traits requiring the function', () => {
+      const titled = ['trait Titled:', '  fn name(self: Self) -> String'];
+      expect([codesAfterNamed(...keyed, ...titled), codesAfterNamed(...titled, onUnion)]).toEqual([
+        [severalTraits.code],
+        [severalTraits.code],
+      ]);
+    });
+  });
+
   describe('through a trait with a parameter that has no default', () => {
     const sinks = [
       'trait Sink<T>:',
