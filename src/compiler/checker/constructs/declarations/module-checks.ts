@@ -34,7 +34,8 @@ import type { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
 import { checkDeclaration } from './declarations.ts';
 import type { Expansion } from './expansion/functions.ts';
 import { checkClashes } from './functions/clashes.ts';
-import { checkWitnessOverlaps } from './functions/witness-overlaps.ts';
+import { checkUnownedWitnesses } from './functions/witnesses/unowned-witnesses.ts';
+import { checkWitnessOverlaps } from './functions/witnesses/witness-overlaps.ts';
 import type { TypeParameters } from './type-parameters/index.ts';
 
 /** The program-wide units whose rules a module's check runs over the module as a whole. */
@@ -83,7 +84,10 @@ export class ModuleChecks {
     });
     this.#witnessOverlaps = checker.entries.table({
       name: 'witness overlaps',
-      compute: (module) => checkWitnessOverlaps(checker, module),
+      compute: (module) => {
+        checkWitnessOverlaps(checker, module);
+        checkUnownedWitnesses(checker, module);
+      },
     });
     this.#expansions = checker.entries.table({
       name: 'expansions',
