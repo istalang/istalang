@@ -191,8 +191,9 @@ interface VariantCases {
 /**
  * Switches on `value`'s variant, each member's case giving what `each` writes for it, into one
  * register. A member `runs` rules out never runs: its variant goes where the first one kept does.
- * With one member kept there is nothing to switch on, so its case's register is the answer, a
- * borrow staying one.
+ * The answer's register owns it where several members are kept; with one there is nothing to switch
+ * on, so it is that case's own register, a borrow where `each` borrows. A caller keeping the answer
+ * takes it (`code.take`), never assuming it owns it.
  */
 export function eachVariant(
   context: CodeContext,
