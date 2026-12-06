@@ -138,12 +138,9 @@ const chosenIn: Handlers<NameSite, NameHolder, [], readonly Denotation[] | undef
     site.name === node.name && site.body === undefined
       ? [functionDenotation(node, undefined)]
       : undefined,
-  For: (site, node) =>
-    isLabelled(node) && site.name === node.label ? labelOf(site, node) : undefined,
-  FieldLoop: (site, node) =>
-    isLabelled(node) && site.name === node.label ? labelOf(site, node) : undefined,
-  While: (site, node) =>
-    isLabelled(node) && site.name === node.label ? labelOf(site, node) : undefined,
+  For: loopLabelNamed,
+  FieldLoop: loopLabelNamed,
+  While: loopLabelNamed,
   Break: (site, node) => (site.name === node.label ? exitLabelOf(site, node) : undefined),
   Continue: (site, node) => (site.name === node.label ? exitLabelOf(site, node) : undefined),
 };
@@ -159,6 +156,11 @@ function chosenWhereItStands(site: NameSite): readonly Denotation[] | undefined 
   return parent !== undefined && isNameHolder(parent)
     ? handlerOf(chosenIn, parent)(site, parent)
     : undefined;
+}
+
+/** The label `loop` is written with, where `site`'s name is it; undefined for its other names. */
+function loopLabelNamed(site: NameSite, loop: Loop): readonly Denotation[] | undefined {
+  return isLabelled(loop) && site.name === loop.label ? labelOf(site, loop) : undefined;
 }
 
 /** A loop's label, its declaring name (§11.1). */
