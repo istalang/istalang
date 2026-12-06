@@ -102,9 +102,9 @@ export function useSite(checker: CheckerContext, module: ModuleId, at: AnchoredS
     report: (diagnosticAt) => checker.report(module, diagnosticAt(at)),
     toHost: false,
     instantiates: (declaration, typeArguments, witnesses = new Map()) => {
-      checker.constrainLater(module, { kind: 'reduces', at, declaration, typeArguments });
+      checker.noteCheck(module, { kind: 'reduces', at, declaration, typeArguments });
       for (const witness of witnessCallsOf(witnesses)) {
-        checker.constrainLater(module, {
+        checker.noteCheck(module, {
           kind: 'reduces',
           at,
           declaration: witness.function,
@@ -115,7 +115,7 @@ export function useSite(checker: CheckerContext, module: ModuleId, at: AnchoredS
         });
       }
     },
-    seeksWitness: (sought) => checker.constrainLater(module, { kind: 'witness', at, ...sought }),
+    seeksWitness: (sought) => checker.noteCheck(module, { kind: 'witness', at, ...sought }),
   };
 }
 

@@ -2,7 +2,7 @@
  * Goals asked at the root of a witness search (../conformance.ts), kept program-wide: a type meets
  * a trait the same wherever it is asked (§8.2), so one search answers
  * every site asking: calls instantiated with the same type arguments (`rootGoalsAt`), lowering's
- * trait objects, conversions, noted constraint checks, the host boundary and codecs ask one goal at
+ * trait objects, conversions, noted checks, the host boundary and codecs ask one goal at
  * many sites. Whether a type meets a trait at a site, and its witnesses, are asked here (`meetsTraitAt`,
  * `witnessesFor`, `callWitnessesFor`).
  *

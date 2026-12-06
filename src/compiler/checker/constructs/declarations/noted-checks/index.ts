@@ -22,9 +22,9 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type {
   CheckerContext,
   CheckerNote,
-  ConstraintCheck,
-  ConstraintNote,
+  CheckNote,
   Instantiable,
+  NotedCheck,
 } from '../../../contexts/context.ts';
 import { type UseSite, useSite } from '../../../contexts/use-site.ts';
 import {
@@ -41,7 +41,7 @@ import { UnownedWitnesses } from './unowned-witnesses.ts';
 export class NotedChecks {
   readonly #checker: CheckerContext;
   /** Each check by `checkKey`, run with the note that asked for it. */
-  readonly #checks: EntryTable<CheckerNote, string, void, ConstraintNote>;
+  readonly #checks: EntryTable<CheckerNote, string, void, CheckNote>;
   readonly #requirements: ReductionRequirements;
   readonly #unownedWitnesses: UnownedWitnesses;
 
@@ -50,13 +50,13 @@ export class NotedChecks {
     this.#requirements = new ReductionRequirements(checker);
     this.#unownedWitnesses = new UnownedWitnesses(checker);
     this.#checks = checker.entries.table({
-      name: 'constraint checks',
+      name: 'noted checks',
       compute: (_key, { module, check }) => this.#check(module, check),
     });
   }
 
-  constrainLater(module: ModuleId, check: ConstraintCheck): void {
-    this.#checker.entries.note({ kind: 'constraint', module, check });
+  noteCheck(module: ModuleId, check: NotedCheck): void {
+    this.#checker.entries.note({ kind: 'check', module, check });
   }
 
   /**
@@ -81,17 +81,15 @@ export class NotedChecks {
   }
 
   /** The checks noted for `module` among what the entry computing now reached, not yet `done`. */
-  #noted(module: ModuleId, done: ReadonlySet<string>): readonly ConstraintNote[] {
+  #noted(module: ModuleId, done: ReadonlySet<string>): readonly CheckNote[] {
     return this.#checker.entries
       .notesReached()
       .flatMap((note) =>
-        note.kind === 'constraint' && note.module === module && !done.has(checkKey(note))
-          ? [note]
-          : [],
+        note.kind === 'check' && note.module === module && !done.has(checkKey(note)) ? [note] : [],
       );
   }
 
-  #check(module: ModuleId, check: ConstraintCheck): void {
+  #check(module: ModuleId, check: NotedCheck): void {
     const checker = this.#checker;
     const checking = {
       checker,
@@ -114,7 +112,7 @@ interface Checking {
 }
 
 /** How each kind of check runs at its site. */
-const checkRuns: Handlers<Checking, ConstraintCheck, [], void> = {
+const checkRuns: Handlers<Checking, NotedCheck, [], void> = {
   meets: ({ checker, site }, { parameter, typeArguments }) => {
     const argument = typeArguments.get(parameter);
     if (argument !== undefined) {
@@ -144,7 +142,7 @@ type Checked = TypeBinder | Instantiable | FunctionDeclaration;
 /** What each kind of check checks, and the types it checks it with. */
 const checkedBy: Handlers<
   undefined,
-  ConstraintCheck,
+  NotedCheck,
   [],
   { readonly checked: Checked; readonly typeArguments: Substitution }
 > = {
@@ -157,14 +155,14 @@ const checkedBy: Handlers<
 };
 
 /** Each note's `checkKey`: a note taken over keeps its key in every later revision. */
-const checkKeys = new WeakMap<ConstraintNote, string>();
+const checkKeys = new WeakMap<CheckNote, string>();
 
 /**
  * What `note` checks, spelled whole: its module, its site's segment and offsets, what it checks by
  * identity, and its arguments by their spelled keys. An entry computed again, its value alike,
  * notes its checks again as new objects; keyed this way, they are the checks it noted before.
  */
-function checkKey(note: ConstraintNote): string {
+function checkKey(note: CheckNote): string {
   const { module, check } = note;
   return memo(checkKeys, note, () => {
     const { checked, typeArguments } = handlerOf(checkedBy, check)(undefined, check);

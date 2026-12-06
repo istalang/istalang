@@ -64,7 +64,7 @@ import { settledChecks } from '../../constructs/narrowing/loop-turns.ts';
 import type {
   CheckerContext,
   CheckerNote,
-  ConstraintCheck,
+  NotedCheck,
   ProgramInputs,
 } from '../../contexts/context.ts';
 import type { CheckerDiagnostic } from '../../contexts/diagnostic-about.ts';
@@ -371,8 +371,8 @@ export class ProgramChecker implements CheckerContext {
     return this.#conditions.nestedConditionOf(key, stage);
   }
 
-  constrainLater(module: ModuleId, check: ConstraintCheck): void {
-    this.#notedChecks.constrainLater(module, check);
+  noteCheck(module: ModuleId, check: NotedCheck): void {
+    this.#notedChecks.noteCheck(module, check);
   }
 
   staticFunctionsIn(module: ModuleId, owner: StaticOwner): readonly FunctionDeclaration[] {

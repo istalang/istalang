@@ -1,5 +1,5 @@
 /**
- * The constraint checks a module's check runs (noted-checks/index.ts): each is an entry, so a
+ * The noted checks a module's check runs (noted-checks/index.ts): each is an entry, so a
  * checker made after an edit inside a body runs again only the checks that body notes, and reports
  * what every check found as a checker made afresh does.
  */
@@ -30,12 +30,12 @@ function textOf(endings: { readonly unmet: string; readonly plain: string }): st
   ].join('\n');
 }
 
-/** How many constraint checks each revision ran, before and after `edited`, and what it reports. */
+/** How many noted checks each revision ran, before and after `edited`, and what it reports. */
 function checksRun(edited: { readonly unmet: string; readonly plain: string }) {
   const first = stdProgramOf({ 'main.ista': textOf({ unmet: '1', plain: '1' }) });
   const second = stdProgramOf({ 'main.ista': textOf(edited) }, first);
   const counted = (count: { run: number }) => (table: string) => {
-    if (table === 'constraint checks') {
+    if (table === 'noted checks') {
       count.run += 1;
     }
   };
@@ -50,7 +50,7 @@ function checksRun(edited: { readonly unmet: string; readonly plain: string }) {
 }
 
 describe('after an edit inside a body', () => {
-  it('runs no constraint check again when that body notes none', () => {
+  it('runs no noted check again when that body notes none', () => {
     const { before, after, diagnostics, fresh } = checksRun({ unmet: '1', plain: '2' });
     expect(before).toBeGreaterThan(0);
     expect(after).toBe(0);
@@ -58,7 +58,7 @@ describe('after an edit inside a body', () => {
     expect(diagnostics).toEqual(fresh.diagnosticsOf(main));
   });
 
-  it('runs again the constraint checks that body notes, reporting what they find', () => {
+  it('runs again the noted checks that body notes, reporting what they find', () => {
     const { before, after, diagnostics, fresh } = checksRun({ unmet: '2', plain: '1' });
     expect(after).toBe(before);
     expect(diagnostics.map(({ code }) => code)).toEqual([checkerDiagnostics.notConforming.code]);

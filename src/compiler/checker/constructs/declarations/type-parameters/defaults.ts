@@ -34,7 +34,7 @@ export function checkDefault(
   if (namesOthers(resolved) || typesNamedBy(condition).some(namesOthers)) {
     return;
   }
-  checker.constrainLater(module, {
+  checker.noteCheck(module, {
     kind: 'meets',
     at: written.span,
     parameter,

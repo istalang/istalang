@@ -73,7 +73,7 @@ export type Instantiable = FunctionDeclaration | NominalDeclaration | TypeAliasD
  * type `match` it reaches reduces for (§4.6); or a witness sought there passing over no function
  * of the module that would meet it (§8.2).
  */
-export type ConstraintCheck =
+export type NotedCheck =
   | ({ readonly kind: 'witness'; readonly at: AnchoredSpan } & SoughtWitness)
   | {
       readonly kind: 'meets';
@@ -90,7 +90,7 @@ export type ConstraintCheck =
 
 /**
  * What an entry notes while it computes (foundation/structures/memo/entries/): a diagnostic
- * reported in a module, or a constraint or annotated use to check once that module’s declarations
+ * reported in a module, or a check or annotated use to run once that module’s declarations
  * settle.
  */
 export type CheckerNote =
@@ -105,13 +105,13 @@ export type CheckerNote =
       readonly span: AnchoredSpan;
       readonly declaration: FunctionDeclaration;
     }
-  | ConstraintNote;
+  | CheckNote;
 
-/** A constraint check to run once `module` is checked. */
-export interface ConstraintNote {
-  readonly kind: 'constraint';
+/** A noted check to run once `module` is checked. */
+export interface CheckNote {
+  readonly kind: 'check';
   readonly module: ModuleId;
-  readonly check: ConstraintCheck;
+  readonly check: NotedCheck;
 }
 
 /**
@@ -300,13 +300,14 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
   /** Annotations, as later phases read them and as declarations check them (§5.5). */
   readonly annotations: AnnotationChecks;
   /**
-   * Notes `check`, an instantiation's in `module`: an argument meeting its parameter's constraints,
-   * which may name the declaration's other parameters, or the type `match`es it reaches reducing
-   * (§8.1). Types resolve while signatures are still being resolved, and either check looks at
-   * signatures, so it runs once the module's declarations are checked: it is noted in the entry
-   * computing now, which that module's check reads.
+   * Notes `check`, a use's in `module`: an instantiation's argument meeting its parameter's
+   * constraints, which may name the declaration's other parameters, the type `match`es it reaches
+   * reducing (§8.1), or a witness sought passing over none of the module's functions (§8.2). Types
+   * resolve while signatures are still being resolved, and every check looks at signatures, so it
+   * runs once the module's declarations are checked: it is noted in the entry computing now, which
+   * that module's check reads.
    */
-  readonly constrainLater: (module: ModuleId, check: ConstraintCheck) => void;
+  readonly noteCheck: (module: ModuleId, check: NotedCheck) => void;
 }
 
 /** Whether values of a type may reach a disposable: never, always, or as instantiation decides. */

@@ -6,7 +6,7 @@
  *   whatever the declaration: a struct, enum, trait, alias or function (type-arguments.ts).
  * - Every argument given for a constrained parameter must meet its constraints. Meeting one looks
  *   at function signatures, which may still be resolving their own types, so the check is noted
- *   here and runs when its module is checked (`constrainLater`). A type node resolves once
+ *   here and runs when its module is checked (`noteCheck`). A type node resolves once
  *   (the checker memoizes `resolveType` per node), and its module's own check resolves every type
  *   node it has, defaults of type parameters included, so every check is noted by then, whichever
  *   module asked first.

@@ -8,7 +8,7 @@
  *   holds (`placeholderFor`, body-owners.ts; `resolveClosing` in types/written/resolve-type.ts).
  *   Resolving it as written would need the owner closed first. Its nodes resolve again as
  *   written, with each use the closed type, which is what everything else reads; that resolution
- *   reports, and notes the constraint checks.
+ *   reports, and notes its checks.
  * - Regularity (5128, a default's 5142) makes every use inside the group pass its referring
  *   owner's own parameters, in order (a default's are the ones before it), so each body is written
  *   in the closing owner's parameters by renaming them, and a placeholder needs no arguments.
