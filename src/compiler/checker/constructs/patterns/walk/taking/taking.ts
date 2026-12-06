@@ -100,7 +100,7 @@ export function takeApart<Target, Step extends PartStep>(
       elements.map((element, index) => partTaken(taking, element, parts[index] ?? part)),
     );
   }
-  const name = nameOfHead(taking.context, destructuring.type);
+  const name = nameOfHead(taking.context, destructuring.literal.type);
   const fields = structParts(taking, name, part.type, destructuring.span);
   // What its items may name, as a literal's are, for tools to read (§4.5).
   if (fields !== undefined) {
