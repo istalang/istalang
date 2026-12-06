@@ -46,14 +46,20 @@ export function literalBase(value: LiteralValue): LiteralBase {
 }
 
 /**
- * The type a value of `type` widens to without a literal type: a literal's base, `String` for the
- * keys of a struct not known yet, each a String literal (§5.2), else itself.
+ * The base a value of `type` is a value of at run time: a literal's, `String` for the keys of a
+ * struct not known yet, each a String literal (§5.2); undefined for any other type, which is its
+ * own.
  */
-export function baseOf(type: Type): Type {
+export function literalBaseOf(type: Type): Type | undefined {
   if (type.kind === 'keys') {
     return primitiveType('String');
   }
-  return type.kind === 'literal' ? primitiveType(literalBase(type.value)) : type;
+  return type.kind === 'literal' ? primitiveType(literalBase(type.value)) : undefined;
+}
+
+/** The type a value of `type` widens to without a literal type: its literal base, else itself. */
+export function baseOf(type: Type): Type {
+  return literalBaseOf(type) ?? type;
 }
 
 /** The primitive a literal's value is a value of. */

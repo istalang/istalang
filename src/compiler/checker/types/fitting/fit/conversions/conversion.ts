@@ -16,7 +16,7 @@ import type {
   UnionType,
 } from '../../../type/index.ts';
 import { membersOf } from '../../../type/index.ts';
-import { baseOf } from '../../../type/literals.ts';
+import { literalBaseOf } from '../../../type/literals.ts';
 import { singleElement, tupleType } from '../../../type/tuples.ts';
 import type { Matching } from '../index.ts';
 import { adviseTupleLiterals } from '../literal-advice.ts';
@@ -138,8 +138,8 @@ function isLiteralOf(
   base: Type,
   exact: (expected: Type, found: Type) => boolean,
 ): boolean {
-  return membersOf(found).every(
-    (member) =>
-      (member.kind === 'literal' || member.kind === 'keys') && exact(base, baseOf(member)),
-  );
+  return membersOf(found).every((member) => {
+    const memberBase = literalBaseOf(member);
+    return memberBase !== undefined && exact(base, memberBase);
+  });
 }

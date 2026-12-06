@@ -263,6 +263,15 @@ describe('fitting between a one-element tuple and its element', () => {
       }),
     );
   });
+
+  it("puts a value into a one-element tuple of its base: a literal's and a struct key's (§4.3, §5.2)", () => {
+    const text = [
+      'fn take(x: (String,)) -> Int: 1',
+      'fn literal() -> Int: take("a")',
+      'fn key<S: {}>(k: keyof(S)) -> Int: take(k)',
+    ].join('\n');
+    expect(reported(text).codes).toEqual([]);
+  });
 });
 
 describe("a struct's value where its anonymous struct is expected (§5.2)", () => {

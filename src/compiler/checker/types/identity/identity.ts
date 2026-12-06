@@ -11,7 +11,7 @@
 
 import { sameItems } from '../../../../foundation/structures/equality.ts';
 import { membersOf, type TraitBound, type Type } from '../type/index.ts';
-import { baseOf } from '../type/literals.ts';
+import { literalBaseOf } from '../type/literals.ts';
 import { isPrimitive, neverType } from '../type/primitives.ts';
 import { folded } from './folding.ts';
 import { typeKeys } from './type-keys.ts';
@@ -46,8 +46,8 @@ export function memberHolding(type: Type, held: Type): Type | undefined {
   if (hasMember(type, held)) {
     return held;
   }
-  const base = baseOf(held);
-  return base !== held && hasMember(type, base) ? base : undefined;
+  const base = literalBaseOf(held);
+  return base !== undefined && hasMember(type, base) ? base : undefined;
 }
 
 /**
@@ -55,9 +55,7 @@ export function memberHolding(type: Type, held: Type): Type | undefined {
  * known yet being Strings (§5.2); else undefined.
  */
 export function literalsBase(type: Type): Type | undefined {
-  const bases = membersOf(type).map((member) =>
-    member.kind === 'literal' || member.kind === 'keys' ? baseOf(member) : undefined,
-  );
+  const bases = membersOf(type).map(literalBaseOf);
   const [first] = bases;
   return first !== undefined &&
     bases.every((base) => base !== undefined && typeKeys.typeKey(base) === typeKeys.typeKey(first))
