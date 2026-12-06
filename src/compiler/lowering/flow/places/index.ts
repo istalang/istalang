@@ -46,8 +46,16 @@ import { heldSteps } from '../../values/members/held-steps.ts';
 import { oneValueIn } from '../../values/members/index.ts';
 import { concreteType } from '../variables.ts';
 import type { FlowWriter } from '../writer.ts';
-import { writeKeyed } from './keyed-fields.ts';
-import { cellPlace, deeper, type Located, loadAt, writeAt } from './locations.ts';
+import {
+  cellPlace,
+  deeper,
+  eachSwitchedPlace,
+  heldLocation,
+  keyedLocation,
+  type Located,
+  loadAt,
+  writeAt,
+} from './locations.ts';
 import { laidOutFieldOf } from './parts.ts';
 
 /** Writes `value` at `place`, or appends it to the array or `Map` being built there. */
@@ -77,18 +85,12 @@ export function writePlace(
   const source = writer.keyed.get(value);
   if (source === undefined) {
     writeAt(writer, location, writer.registerOf(value), span);
-  } else if (location.kind === 'keyed') {
-    const { within, keyed, path } = location;
-    writeKeyed(
-      writer.context,
-      { keyed, value: { ...writer.typed(source.from), numeric: source.numeric }, site: place.site },
-      (_, position, converted) =>
-        writeAt(
-          writer,
-          deeper(within, [{ kind: 'field', field: position }, ...path]),
-          converted,
-          span,
-        ),
+  } else if (location.kind === 'switched') {
+    const from = { ...writer.typed(source.from), numeric: source.numeric };
+    // Each case writes the value converted into its own type, so none moves it out.
+    writer.context.code.pin(from.register);
+    eachSwitchedPlace(location, span, (inner, type) =>
+      writeAt(writer, inner, fittedIn(writer.context, from, type, place.site.span), span),
     );
   } else {
     const converted = fittedIn(
@@ -145,9 +147,6 @@ export function passedArguments(
       return { kind: 'value', register: writer.registerOf(argument.value) };
     }
     const { location, type } = locate(writer, argument.place, span);
-    if (location.kind === 'keyed') {
-      return unreachable(`A key of several fields at ${span.from} is passed by '&'.`);
-    }
     const reference = tables.types.reference(type);
     if (
       location.kind === 'place' &&
@@ -230,7 +229,7 @@ function stepped(
       return key.type.kind === 'literal' && typeof key.type.value === 'string'
         ? fieldOf(writer, { location, type }, key.type.value)
         : {
-            location: { kind: 'keyed', within: location, keyed: { on: type, key }, path: [] },
+            location: keyedLocation(writer, location, { on: type, key }),
             type: keyedFieldType(checker.typeRules, type, key.type),
           };
     }
@@ -271,7 +270,7 @@ function steppedInto(
         location:
           held.kind === 'steps'
             ? deeper(location, held.steps)
-            : { ...held, within: location, path: [] },
+            : heldLocation(writer, location, { held, member: step.member }),
         type: step.member,
       };
     }

@@ -1,8 +1,9 @@
 /**
  * Where a place is, as places (index.ts) locate it, and loading or writing the value there: a
- * Definition place, or steps past a switch the place's own values decide, the field a key of
- * several names names (keyed-fields.ts) or the `any` member a union value's variant holds a
- * narrowed member in (members/held-steps.ts), each case reaching its place and the steps past it.
+ * Definition place, or steps past a switch the place's own values decide (`switched`), the field a
+ * key of several names names (keyed-fields.ts) or the `any` member a union value's variant holds a
+ * narrowed member in (members/held-steps.ts), each case reaching its place and the steps past it,
+ * a value loaded from a case converted into the place's type, one written into a case's own.
  */
 
 import type {
@@ -14,28 +15,92 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { sameNormalForm } from '../../../checker/types/identity/identity.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
+import { fittedIn } from '../../functions/fits/index.ts';
 import type { HeldPath } from '../../values/members/held-steps.ts';
 import { onEachMember } from '../../values/variant-values.ts';
 import type { FlowWriter } from '../writer.ts';
 import { eachKeyedField, type KeyedField } from './keyed-fields.ts';
 
 /**
- * Where a place is: a Definition place (`place`), whether behind a handle; steps past the field of
- * `within` a key's value names; or steps past the member the union value at `within` holds in the
- * `any` member its variant says (`HeldPath`).
+ * Where a place is: a Definition place (`place`), whether behind a handle; or `path` past the place
+ * in `within` that a switch at the time of each access picks (`eachCase`).
  */
 export type Location =
   | { readonly kind: 'place'; readonly place: DefinitionPlace; readonly behind: boolean }
   | {
-      readonly kind: 'keyed';
+      readonly kind: 'switched';
       readonly within: Location;
-      readonly keyed: KeyedField;
       readonly path: readonly PlaceStep[];
-    }
-  | ({ readonly within: Location; readonly path: readonly PlaceStep[] } & Extract<
-      HeldPath,
-      { readonly kind: 'byVariant' }
-    >);
+      readonly eachCase: (span: AnchoredSpan, visit: (each: SwitchedCase) => void) => void;
+    };
+
+/** A case of a switched place: the steps from what it is within to its place, and its type. */
+interface SwitchedCase {
+  readonly steps: readonly PlaceStep[];
+  readonly type: Type;
+}
+
+type SwitchedLocation = Extract<Location, { readonly kind: 'switched' }>;
+
+/** Steps past the field of the struct at `within` that `keyed`'s key value names. */
+export function keyedLocation(
+  writer: FlowWriter,
+  within: Location,
+  keyed: KeyedField,
+): SwitchedLocation {
+  return {
+    kind: 'switched',
+    within,
+    path: [],
+    eachCase: (span, visit) =>
+      eachKeyedField(writer.context, keyed, span, (field, position) =>
+        visit({ steps: [{ kind: 'field', field: position }], type: field.type }),
+      ),
+  };
+}
+
+/**
+ * Steps past `member`, which the union value at `within` holds in the `any` member its variant
+ * says (`held`): the union loaded and switched on, the variants no case names never running.
+ */
+export function heldLocation(
+  writer: FlowWriter,
+  within: Location,
+  {
+    held,
+    member,
+  }: { readonly held: Extract<HeldPath, { kind: 'byVariant' }>; readonly member: Type },
+): SwitchedLocation {
+  const { union, cases } = held;
+  const caseOf = (variant: Type) => cases.find((each) => sameNormalForm(each.variant, variant));
+  return {
+    kind: 'switched',
+    within,
+    path: [],
+    eachCase: (span, visit) => {
+      const on = loadAt(writer, within, union, span);
+      onEachMember(writer.context, { register: on, type: union }, span, {
+        each: (variant) =>
+          visit({
+            steps: caseOf(variant)?.steps ?? unreachable('A case never runs.'),
+            type: member,
+          }),
+        runs: (variant) => caseOf(variant) !== undefined,
+      });
+      writer.context.code.letGo([on], span);
+    },
+  };
+}
+
+/** Runs `visit` at the place of each case of `location`, with the type held there. */
+export function eachSwitchedPlace(
+  location: SwitchedLocation,
+  span: AnchoredSpan,
+  visit: (inner: Location, type: Type) => void,
+): void {
+  const { within, path, eachCase } = location;
+  eachCase(span, ({ steps, type }) => visit(deeper(within, [...steps, ...path]), type));
+}
 
 /** A place located, and the type of the value it holds. */
 export interface Located {
@@ -50,8 +115,7 @@ export function deeper(location: Location, steps: readonly PlaceStep[]): Locatio
         ...location,
         place: { ...location.place, path: [...location.place.path, ...steps] },
       };
-    case 'keyed':
-    case 'byVariant':
+    case 'switched':
       return { ...location, path: [...location.path, ...steps] };
     default: {
       const unhandled: never = location;
@@ -73,18 +137,12 @@ export function loadAt(
   span: AnchoredSpan,
 ): Register {
   const { code, tables } = writer.context;
-  if (location.kind === 'keyed') {
-    return unreachable('A field a key of several names is loaded only by a read.');
-  }
-  if (location.kind === 'byVariant') {
+  if (location.kind === 'switched') {
     const dst = code.allocate(tables.types.reference(type));
-    eachHeld(writer, location, span, (inner) => {
-      code.emit({
-        kind: 'move',
-        span,
-        dst,
-        src: code.take(loadAt(writer, inner, type, span), span),
-      });
+    eachSwitchedPlace(location, span, (inner, held) => {
+      const value = { register: loadAt(writer, inner, held, span), type: held };
+      const src = code.take(fittedIn(writer.context, value, type, span), span);
+      code.emit({ kind: 'move', span, dst, src });
     });
     return dst;
   }
@@ -104,23 +162,10 @@ export function writeAt(
   value: Register,
   span: AnchoredSpan,
 ): void {
-  if (location.kind === 'keyed') {
+  if (location.kind === 'switched') {
     // Each case writes the value, so none moves it out.
     writer.context.code.pin(value);
-    eachKeyedField(writer.context, location.keyed, span, (_, position) =>
-      writeAt(
-        writer,
-        deeper(location.within, [{ kind: 'field', field: position }, ...location.path]),
-        value,
-        span,
-      ),
-    );
-    return;
-  }
-  if (location.kind === 'byVariant') {
-    // Each case writes the value, so none moves it out.
-    writer.context.code.pin(value);
-    eachHeld(writer, location, span, (inner) => writeAt(writer, inner, value, span));
+    eachSwitchedPlace(location, span, (inner) => writeAt(writer, inner, value, span));
     return;
   }
   const { code } = writer.context;
@@ -131,28 +176,4 @@ export function writeAt(
   } else {
     code.emit({ kind: 'store', span, place, value: code.take(value, span) });
   }
-}
-
-/**
- * Switches on the variant of the union value at `location.within`, each `any` member that may hold
- * the member running `visit` at the member's place there, the others never running.
- */
-function eachHeld(
-  writer: FlowWriter,
-  location: Extract<Location, { readonly kind: 'byVariant' }>,
-  span: AnchoredSpan,
-  visit: (inner: Location) => void,
-): void {
-  const { code } = writer.context;
-  const { within, union, cases, path } = location;
-  const on = loadAt(writer, within, union, span);
-  const caseOf = (variant: Type) => cases.find((each) => sameNormalForm(each.variant, variant));
-  onEachMember(writer.context, { register: on, type: union }, span, {
-    each: (variant) =>
-      visit(
-        deeper(within, [...(caseOf(variant)?.steps ?? unreachable('A case never runs.')), ...path]),
-      ),
-    runs: (variant) => caseOf(variant) !== undefined,
-  });
-  code.letGo([on], span);
 }
