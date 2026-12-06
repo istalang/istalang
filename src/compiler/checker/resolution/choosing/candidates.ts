@@ -50,7 +50,7 @@ import type { ComputedType } from '../../types/type/computed-types.ts';
 import type { AnyType, MeetType, Type } from '../../types/type/index.ts';
 import { type Trait, traitModuleOf } from '../../types/type/traits/trait.ts';
 import { requirementsOn } from '../conformance/known-requirements.ts';
-import { traitCallsOn } from '../conformance/union-traits.ts';
+import { type TraitCallOrigin, traitCallsOn } from '../conformance/union-traits.ts';
 import {
   argumentDependent,
   declaringModule,
@@ -148,17 +148,17 @@ function traitCallCandidates(
 }
 
 /**
- * How a call on `receiver` goes through a trait: through a union's members, or, `computed`,
- * through whichever type one of several an instantiation makes it; undefined for any other type.
+ * How a call on `receiver` goes through a trait: through a union's members, or, `keyed`, through
+ * whichever type one of several an instantiation makes it; undefined for any other type.
  */
 function traitCallKind(
   checker: CheckerContext,
   receiver: Type,
-): 'members' | 'computed' | undefined {
+): TraitCallOrigin['kind'] | undefined {
   if (receiver.kind === 'union') {
     return 'members';
   }
-  return keyedCandidates(checker, receiver) === undefined ? undefined : 'computed';
+  return keyedCandidates(checker, receiver) === undefined ? undefined : 'keyed';
 }
 
 /**
