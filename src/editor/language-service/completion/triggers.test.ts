@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { programAt } from '../language-service.test-kit.ts';
 import { checkedModule } from '../reading/checked-module.ts';
-import { cursorAt } from './cursor.ts';
+import { type Cursor, cursorAt } from './cursor.ts';
 import { placeAt } from './place.ts';
 import { placesOpenedAt } from './triggers.ts';
 
@@ -20,7 +20,7 @@ const fixture = [
   '',
 ];
 
-function opensIn(trigger: string, line: string): boolean {
+function cursorIn(trigger: string, line: string): Cursor {
   const atTop = !line.startsWith(' ');
   const body = atTop ? [line] : ['fn t(n: Int, s: String) -> Int:', line, '  0'];
   const { program, module, offset } = programAt(...fixture, ...body);
@@ -28,7 +28,11 @@ function opensIn(trigger: string, line: string): boolean {
   if (checked === undefined) {
     throw new Error('the program holds no main module');
   }
-  const cursor = cursorAt(checked, offset, trigger, []);
+  return cursorAt(checked, offset, trigger, []);
+}
+
+function opensIn(trigger: string, line: string): boolean {
+  const cursor = cursorIn(trigger, line);
   return placesOpenedAt(cursor)?.(placeAt(cursor)) ?? false;
 }
 
@@ -79,5 +83,15 @@ describe('a typed trigger character', () => {
     ['/', '  const d = n /‸'],
   ])('%j stays silent at %j', (trigger, line) => {
     expect(opensIn(trigger, line)).toBe(false);
+  });
+
+  it.each([
+    ['.', '  const r = 0..‸'],
+    ['/', '  const d = n /‸'],
+    ['@', '  # @‸'],
+    ["'", "  # it'‸"],
+    ['"', '  # a "‸'],
+  ])('%j is ruled out at %j by its tokens alone, before the place is read', (trigger, line) => {
+    expect(placesOpenedAt(cursorIn(trigger, line))).toBeUndefined();
   });
 });
