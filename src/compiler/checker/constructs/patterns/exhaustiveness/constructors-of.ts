@@ -19,7 +19,7 @@ import { unionStoodFor } from '../../../types/conditions/reading/open-bounds.ts'
 import { mustHold } from '../../../types/type/answers.ts';
 import { outerLayoutOf } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { literalType } from '../../../types/type/literals.ts';
+import { baseOf, literalType } from '../../../types/type/literals.ts';
 import type { NominalVariant } from '../../../types/type/type-rules.ts';
 
 /**
@@ -127,7 +127,7 @@ export function constructorsTaken<R extends object>(
       return alternatives(
         membersSharing(part, taking, rules)
           .filter(isTestedNow)
-          .map((member) => project.member(member, project.whole(member))),
+          .map((member) => openMemberTaken(part, member, rules, project)),
       );
     case 'tuple':
       return alternatives(
@@ -145,6 +145,27 @@ export function constructorsTaken<R extends object>(
     default:
       return undefined;
   }
+}
+
+/**
+ * A type a test tells apart taken of an open `part`: a literal its part doesn't keep apart from its
+ * base, as an `any` value's or a type parameter's, inside its base, so `case 0` after `case Int`
+ * there is a value of `Int` the earlier case covered.
+ */
+function openMemberTaken<R extends object>(
+  part: Type,
+  member: Type,
+  rules: AlgebraRules,
+  project: ConstructorProjection<R>,
+): R {
+  const base = baseOf(member);
+  const inside =
+    base === member || mustHold(isBelow(part, base, rules), 'fails')
+      ? undefined
+      : constructorsTaken(base, member, rules, project);
+  return inside === undefined
+    ? project.member(member, project.whole(member))
+    : project.member(base, inside);
 }
 
 /**

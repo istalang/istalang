@@ -3,9 +3,7 @@
  * binder no longer holds reaches that case for exhaustiveness, and a case covering nothing surely
  * matches nothing (a guarded alternative leaves its others covering), over the algebra's universe,
  * each take as the walk builds one: a union's members whole, a type a test tells apart, a member
- * selected with what it takes inside, a shape, a guard, alternatives of these. Of a part of
- * finitely many constructors at every depth: an open part's values are keyed by the type or the
- * literal a case names, so a literal and its base are told apart there (B166).
+ * selected with what it takes inside, a shape, a guard, alternatives of these.
  */
 
 import fc from 'fast-check';
@@ -17,7 +15,6 @@ import { typeText } from '../../../../types/text/type-text.ts';
 import { mustHold } from '../../../../types/type/answers.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { isPrimitive } from '../../../../types/type/primitives.ts';
-import { constructorsOf } from '../../exhaustiveness/constructors-of.ts';
 import { analyzedCases } from '../../exhaustiveness/outside-values.ts';
 import {
   anyShape,
@@ -31,30 +28,6 @@ import { rowOf, surelyOf } from './rows.ts';
 import { shapedTake, type Take, typedTake } from './takes.ts';
 
 const { checker, rules, types } = universe();
-const closed = types.filter((each) => isClosed(each, 0));
-
-/** Whether `type` splits into finitely many constructors at every depth (the banner, B166). */
-function isClosed(type: Type, depth: number): boolean {
-  const split = constructorsOf(type, rules);
-  const inside = (parts: readonly Type[]) =>
-    depth > 3 || parts.every((part) => part === type || isClosed(part, depth + 1));
-  switch (split.kind) {
-    case 'open':
-      return false;
-    case 'members':
-      return inside(split.members);
-    case 'tuple':
-      return inside(split.items);
-    case 'fields':
-      return inside(split.fields);
-    case 'variants':
-      return inside(split.variants.flatMap(({ fields }) => fields));
-    default: {
-      const unhandled: never = split;
-      return unhandled;
-    }
-  }
-}
 // A type a test tells apart, as a pattern takes one: never `Never`, which rules a pattern out, nor
 // a type parameter, whose meet with the part only an instantiation decides, so it takes nothing.
 const testable = types.filter((each) => isTestedNow(each) && !isPrimitive(each, 'Never'));
@@ -169,7 +142,7 @@ function reachesCovered(part: Type, take: Take): boolean {
 describe('a take', () => {
   it('surely matches only values its row covers, each of which may reach it', () => {
     const cases = fc
-      .constantFrom(...closed)
+      .constantFrom(...types)
       .chain((part) => takeOf(part).map((take) => ({ part, take })));
     fc.assert(
       fc.property(cases, ({ part, take }) => {
