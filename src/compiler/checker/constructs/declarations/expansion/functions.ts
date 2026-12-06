@@ -248,7 +248,7 @@ function metEdges(checker: CheckerContext, call: ResolvedCall): readonly Edge[] 
  */
 function openRequirementCalls(checker: CheckerContext) {
   const { typeKeys } = checker;
-  return calleeClosure<RequirementCall>(checker.entries, {
+  return calleeClosure<RequirementCall>(checker, {
     name: 'expansion requirement calls',
     own: (declaration) =>
       checker
