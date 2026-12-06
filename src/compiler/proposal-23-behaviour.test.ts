@@ -1,5 +1,5 @@
 /**
- * End-to-end verification of marks as sets of kinds (docs/proposals/23-marks-as-sets.md, Rules 1–8):
+ * End-to-end verification of marks as sets of kinds (docs/proposals/done/23-marks-as-sets.md, Rules 1–8):
  * a mark is a type within `Persistence`, simple is `Never`, `Fn`'s `Kind` is covariant, a mark holds
  * one kind at most, and marks settle by the ordinary rules; a `Send` is a type within `Captures`,
  * covariant too. Each case is a row of the

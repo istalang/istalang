@@ -9,8 +9,9 @@
  * (`sendType`), and recognized by their names, so the printer, which has no program, reads them
  * too. Any other set (a variable, `S | Confined`, `Disposing` alone) is written `Fn<…>`.
  *
- * `isFnDefault` restates the defaults the prelude's `Fn` declares, which a written `Fn<…>` takes
- * as any declaration's: a test holds the two equal (function-qualifiers.test.ts).
+ * `simpleKind` and `defaultSendability` restate the defaults the prelude's `Fn` declares, which a
+ * written `Fn<…>` takes as any declaration's; heads and `isFnDefault` read only them, and a test
+ * holds them equal to the declaration (function-qualifiers.test.ts).
  */
 
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
@@ -25,6 +26,9 @@ import { isPrimitive, neverType } from '../primitives.ts';
 import type { TypeRules } from '../type-rules.ts';
 import { hasPreludeName } from '../well-known.ts';
 import { isSimpleKind, kindType, persistenceOf, simpleKind } from './code-kinds.ts';
+
+/** `Fn`'s default `Send` (the banner): plain. */
+const defaultSendability = 'plain' satisfies Sendability;
 
 /** A sendable function's `Send`, which no program is needed to build: `Never`. */
 export const sendableSend: Type = neverType;
@@ -49,7 +53,7 @@ export function sendSlotOf(
   rules: Pick<TypeRules, 'wellKnownBareType'>,
   qualifiers: FunctionQualifiers,
 ): Type {
-  return sendType(rules, qualifiers.send ?? 'plain');
+  return sendType(rules, qualifiers.send ?? defaultSendability);
 }
 
 /** Which head word's set the `Send` slot `send` is; undefined for any other set (the banner). */
@@ -74,7 +78,7 @@ export function isSendableFunction(type: FunctionType): boolean {
 
 /** Whether `slot`, a function type's kind or `Send`, is `Fn`'s default there: simple, plain. */
 export function isFnDefault(role: 'mark' | 'send', slot: Type): boolean {
-  return role === 'mark' ? isSimpleKind(slot) : sendabilityOf(slot) === 'plain';
+  return role === 'mark' ? isSimpleKind(slot) : sendabilityOf(slot) === defaultSendability;
 }
 
 /**
@@ -85,7 +89,7 @@ export function isFnDefault(role: 'mark' | 'send', slot: Type): boolean {
 export function modifiersOf({ send, mark }: FunctionType): Modifiers {
   const sendability = sendabilityOf(send);
   return {
-    send: sendability === 'plain' ? undefined : sendability,
+    send: sendability === defaultSendability ? undefined : sendability,
     kind: persistenceOf(mark),
   };
 }

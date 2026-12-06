@@ -1,7 +1,7 @@
 ---
 description: proposal 23 of docs/proposals, marks as sets of kinds — a code mark is the set of kinds its code may handle (simple is `Never`, `live`/`ista` unit types `Live`/`Ista`), so the mark order is ordinary union inclusion; `Fn`'s `Kind` and `Send` become covariant `within` parameters, the fourth "ordered" variance, the private orders, the string-sniffed mark parameters and "settles least" go; sendability as the set of what a closure's captures confine it by; one rule that a mark holds one kind at most — read before specifying or implementing marks, sendability, `Fn`'s type parameters, `DataKind`, or mark-generic code
 owner: tech-lead
-status: approved
+status: done
 applies_to: istalang
 last_verified: 2026-12-06
 last_updated: 2026-12-06
@@ -37,7 +37,7 @@ pick("simple", "live")                   # error: the mark order applies to it, 
 
 The same limit makes std `try`/`catch` refuse an `ista` handler for a plain work (B241, §12:63).
 Proposal 22 settled the condition grammar this needs (`within`, `in`, a `within` bound joining
-inference); this proposal uses it. Evidence: `docs/work/marks-as-sets/research-raw/report-post-p22.md`
+inference); this proposal uses it. Evidence: `docs/work/done/marks-as-sets/research-raw/report-post-p22.md`
 (the 23 rules on main, probes, spec sentences, counts) and
 `docs/work/done/exit-outcomes/research-raw/report-marks.md` (the first inventory, peers, the
 designs weighed). Section numbers refer to the spec (`docs/spec/`).
@@ -123,9 +123,9 @@ M fn f<M: Persistence>(g: Fn<(), Int, M>) -> Fn<(), Int, M | Live>   # error: M 
 - **Two prelude unit types,** `Confined` (it never leaves the instance that created it, §7.4) and
   `Disposing` (it may reach a disposable, §16), and `Captures = Confined | Disposing`. A sendable
   function's `Send` is `Never`, an inert one's `Confined`, a plain one's `Captures`.
-- **`Disposing` implies `Confined`** (only handles reach disposables, §8.4, §7.2), so `Send` is
-  normalised where it is built: a `Send` holding `Disposing` is `Captures`. No second spelling of
-  plain exists.
+- **`Disposing` implies `Confined`** (only handles reach disposables, §8.4, §7.2). Amended in
+  implementation (Decision 6): no `Send` is normalised; `Disposing` alone is a legal type, neither
+  sendable nor inert, which only sendable functions fit.
 - **A closure's `Send` is the union of its captures' classes:** a cell gives `Confined` and its
   variable's class; a handle without `dispose` whose parts are inert, `Confined`; a disposable, a
   future, a plain function or an unconstrained `T`, `Captures`; `T: Inert`, `Confined`;
@@ -203,15 +203,14 @@ Report §3 lists every sentence with file and line. In short:
   inference overrides (`binding.ts`, `system-reading.ts`, `bounds/index.ts`, `system/rules.ts`,
   `settle.ts`), "least" in `settle.ts` and `kind-settling.ts` (keeping its head branch for
   `K in Persistence`), the `Sendable`/`Inert` bridge down to a two-row table, `sendability.ts`'s join
-  gap. Adds: the one-kind check (a held-type walk like `walkedKindsOf`), `Send` normalisation at
-  construction, Rule 7 in relating.
+  gap. Adds: the one-kind check, Rule 7 in relating.
 - `foundation/language/call-rule.ts` (concrete modes at run time) stays; lowering's `codeModeOf`
   must never meet both kinds (Rule 3 guarantees it) and reads `Never` as simple; its `rootInstance`
   default reads the written default.
 - Migration (report §6): `in Mark` 35 `.ista` / 49 `.ts`; `"simple"` as a mark 6 / ~98; `"ista"`,
   `"live"` 205 / 210; `in Sendability` and sendability literals ~30; `DataKind<…>` ~53; spec ~60
   lines. Mechanical; `ista fmt` needn't learn the old spellings (no users to migrate).
-- Phases: `docs/work/marks-as-sets/plan.md`.
+- Phases: `docs/work/done/marks-as-sets/plan.md`.
 
 ## Left for later
 
@@ -230,7 +229,9 @@ Report §3 lists every sentence with file and line. In short:
    errors land far from the cause; lowering must assert).
 5. **Settling by written `= Never` defaults** (Rule 6). Rejected: a rule that a `within Persistence`
    parameter with no lower bound settles on `Never`.
-6. **Sendability atoms `Confined`/`Disposing`, normalised at construction** (Rule 5). Rejected:
-   rejecting a `Send` naming `Disposing` alone.
+6. **Sendability atoms `Confined`/`Disposing`** (Rule 5). Amended in implementation: `Disposing`
+   alone stays a legal `Send`; normalising it at construction (a rule threaded through every
+   function-type constructor) and rejecting it were both rejected
+   (`docs/work/done/marks-as-sets/plan.md`, Decisions 1).
 7. **`DataKind<Live>` admits simple types** (Rule 8).
 8. **`Fn`'s variances are written in its declaration** (Rule 2).
