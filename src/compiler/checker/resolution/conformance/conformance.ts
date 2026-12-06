@@ -51,17 +51,14 @@
  *   "doesn't satisfy"; a candidate tried and passed over still reports nothing.
  */
 
-import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
-import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Asking } from '../../contexts/goals.ts';
 import { type Failure, isFailure } from '../../contexts/goals.ts';
 import { meetingEveryBoundAt, silent, type UseSite } from '../../contexts/use-site.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import type { ResolvedCall, Witness, Witnesses } from '../../surface/calls/resolved-call.ts';
+import type { ResolvedCall, Witness } from '../../surface/calls/resolved-call.ts';
 import type { RequiredField } from '../../surface/fields/checked-field.ts';
 import { resultFitBetween } from '../../types/fitting/conversion-parts.ts';
-import { type Completion, completeInference, settlingOf } from '../../types/inference/complete.ts';
+import { settlingOf } from '../../types/inference/complete.ts';
 import type { Settling } from '../../types/inference/settling/settle.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { substitute, traitAsAny } from '../../types/parts/substitution.ts';
@@ -69,7 +66,7 @@ import { mentionsError } from '../../types/parts/type-parts.ts';
 import { type Requirement, traitBoundSubstitution } from '../../types/traits/trait-bounds/index.ts';
 import { outerLayoutOf } from '../../types/type/computed-types.ts';
 import type { TraitBound, Type } from '../../types/type/index.ts';
-import { errorType, isPrimitive } from '../../types/type/primitives.ts';
+import { isPrimitive } from '../../types/type/primitives.ts';
 import { callMade } from '../choosing/calls-made.ts';
 import { requirementCandidate } from '../choosing/candidates.ts';
 import type { Application, Choice, Signature } from '../choosing/choice.ts';
@@ -77,8 +74,8 @@ import type { ChosenInstantiation } from '../chosen-instantiation.ts';
 import { type Derivation, derivationOf } from './derived/derived-traits.ts';
 import { neverRuns } from './derived/never-traits.ts';
 import { computedRequirement, traitBoundRequirements } from './known-requirements.ts';
-import { argumentWitnesses, parameterBounds } from './parameter-bounds.ts';
 import { admitting } from './settling/admits.ts';
+import { instantiated } from './settling/instantiated.ts';
 import { headKindSettledAt } from './settling/kind-settling.ts';
 import { associatedShortfall } from './shortfalls/associated-types.ts';
 import { type MembersMeeting, membersRequirementFor, membersShortfall } from './union-traits.ts';
@@ -135,22 +132,10 @@ function instantiateAt(
   application: Application,
   search?: Search,
 ): ChosenInstantiation | Failure {
-  const { checker } = site;
-  const { signature, inference } = application;
-  const { declaration, typeParameters } = signature;
-  // A trait bound chooses witnesses now, so what a local's uses still decide settles first
-  // (Rule 2).
-  const settling = { ...settlingAt(site, signature, search), chosenNow: site.settled };
-  const completion = completeInference(checker, typeParameters, inference, settling);
-  if (completion.kind === 'open') {
-    const parameter = completion.parameter.name.text;
-    const name = declaredFunctionName(declaration);
-    site.report((at) => checkerDiagnostics.cannotInfer(at, name, parameter));
-    return 'failed';
-  }
-  const { typeArguments, substitution } = completion;
-  const witnesses = witnessesOf(site, typeParameters, completion, search);
-  return isFailure(witnesses) ? witnesses : { typeArguments, substitution, witnesses };
+  // A trait bound chooses witnesses now, so what a local's uses still decide settles first (Rule 2).
+  const settling = { ...settlingAt(site, application.signature, search), chosenNow: site.settled };
+  const goals = search === undefined ? rootGoalsAt(site) : searchGoalsAt(site, search);
+  return instantiated(site, application, { settling, goals });
 }
 
 /** A witness's goals, asked within the `search` it is nested in. */
@@ -177,30 +162,6 @@ function goalSearch(
     search.goals[mode](traitGoalKey(meeting.site.checker.typeKeys, meeting), () =>
       conform(meeting, within),
     );
-}
-
-/**
- * The witnesses of every trait bound on `parameters`, given their arguments, asked of the root goals
- * unless within a witness's `search`.
- */
-function witnessesOf(
-  site: UseSite,
-  parameters: readonly TypeBinder[],
-  { typeArguments, substitution }: Extract<Completion, { kind: 'complete' }>,
-  search?: Search,
-): Witnesses | Failure {
-  const goals = search === undefined ? rootGoalsAt(site) : searchGoalsAt(site, search);
-  const witnesses = new Map<TypeBinder, readonly (readonly Witness[])[]>();
-  for (const [index, parameter] of parameters.entries()) {
-    const argument = typeArguments[index] ?? errorType;
-    const bounds = parameterBounds(site.checker, parameter, substitution);
-    const met = argumentWitnesses(argument, bounds, goals);
-    if (isFailure(met)) {
-      return met;
-    }
-    witnesses.set(parameter, met);
-  }
-  return witnesses;
 }
 
 /**
