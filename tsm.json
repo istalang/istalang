@@ -102,8 +102,6 @@
       "src/compiler/syntax/declarations/structs.ts",
       // Enum, trait and alias declaration nodes.
       "src/compiler/syntax/declarations/type-declarations.ts",
-      // The token vocabulary.
-      "src/compiler/syntax/tokens/index.ts",
       // Condition and fields nodes, with the peeks a phase reads of a binder's condition without
       // resolving it: a binder's own resolution asks them, so reading the resolved condition there
       // would be a cycle.

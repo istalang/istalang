@@ -16,10 +16,13 @@
  * typed after it.
  *
  * What the tokens at the cursor decide comes first, before the place: every space typed asks,
- * and most are answered without reading the place, which parses the module again.
+ * and most are answered without reading the place, which parses the module again. So are the
+ * other triggers where their tokens rule a list out: a `.` touching no member's operator (a
+ * range's `..`), an `@` touching no `@` token, and a quote or a `/` outside a String literal (a
+ * division, a docstring's quotes).
  */
 
-import type { TokenKind } from '../../../compiler/syntax/tokens/index.ts';
+import { isStringKind, type TokenKind } from '../../../compiler/syntax/tokens/index.ts';
 import { adjoinsBefore, type Cursor, touchingBefore } from './cursor.ts';
 import type { Place, PlaceKind } from './place.ts';
 
@@ -48,11 +51,6 @@ const startsPatternArgument: PlaceTest = (place) => {
 const listedNames = kinds('literalField', 'patternField', 'annotation', 'callArgument', 'import');
 
 const nameLists: PlaceTest = (place) => listedNames(place) || startsPatternArgument(place);
-
-const always =
-  (places: PlaceTest): Opening =>
-  () =>
-    places;
 
 /** `>` opens only as the end of an arrow, touching the cursor. */
 const endsArrow: Opening = (cursor) => {
@@ -93,16 +91,36 @@ const goesOn: Opening = (cursor) => {
   return before === undefined ? undefined : goingOn.get(before.kind);
 };
 
+/**
+ * Whether the cursor writes inside a String literal, an import's path among them: the literal is
+ * the token before it, and doesn't end before it.
+ */
+function writesString({ before, offset }: Cursor): boolean {
+  return before !== undefined && isStringKind(before.kind) && before.span.end >= offset;
+}
+
+/** `places`, where the tokens at the cursor say a list may open; none anywhere else. */
+const where =
+  (opensAt: (cursor: Cursor) => boolean, places: PlaceTest): Opening =>
+  (cursor) =>
+    opensAt(cursor) ? places : undefined;
+
+/** `.` opens a member after a member's operator, and a segment inside an import's path. */
+const startsMember = (cursor: Cursor): boolean => {
+  const kind = touchingBefore(cursor)?.kind;
+  return kind === '.' || kind === '?.' || writesString(cursor);
+};
+
 const opens: ReadonlyMap<string, Opening> = new Map([
-  ['.', always(kinds('member', 'import'))],
+  ['.', where(startsMember, kinds('member', 'import'))],
   ['>', endsArrow],
   ['{', goesOn],
   [',', goesOn],
   [' ', goesOn],
-  ['@', always(kinds('annotation'))],
-  ["'", always(kinds('import'))],
-  ['"', always(kinds('import', 'stringText'))],
-  ['/', always(kinds('import'))],
+  ['@', where((cursor) => touchingBefore(cursor)?.kind === '@', kinds('annotation'))],
+  ["'", where(writesString, kinds('import'))],
+  ['"', where(writesString, kinds('import', 'stringText'))],
+  ['/', where(writesString, kinds('import'))],
 ]);
 
 /** What the editor is told to ask on. */
