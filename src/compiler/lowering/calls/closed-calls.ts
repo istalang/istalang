@@ -164,7 +164,7 @@ function closedCall(closed: ResolvedCall): ClosedCall {
     const { on, through, member } = origin;
     return { kind: 'dispatch', dispatch: { on, through, member, ...called }, binding };
   }
-  if (origin.kind === 'computed') {
+  if (origin.kind === 'computed' || origin.kind === 'keyed') {
     return unreachable(`No witness for ${typeText(origin.on)}; checking should have found one.`);
   }
   const { on, traitBound, member } = origin;

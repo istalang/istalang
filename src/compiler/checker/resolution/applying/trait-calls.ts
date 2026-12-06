@@ -16,7 +16,7 @@ import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite, type UseSite } from '../../contexts/use-site.ts';
-import type { ComputedRequirement } from '../../surface/calls/call-requirements.ts';
+import type { KeyedRequirement } from '../../surface/calls/call-requirements.ts';
 import { witnessCallAt } from '../../surface/calls/resolved-call.ts';
 import { type Substitution, substituteAny } from '../../types/parts/substitution.ts';
 import { keyedCandidates } from '../../types/traits/conditions/common-conditions.ts';
@@ -43,7 +43,7 @@ export function metThroughTraits(
 ): readonly Candidate[] {
   const site = searchSite(checker);
   return candidates.flatMap((candidate): readonly Candidate[] => {
-    const origin = traitCallOriginOf(checker, candidate);
+    const origin = traitCallOriginOf(candidate);
     if (origin === undefined) {
       return [candidate];
     }
@@ -84,7 +84,7 @@ function reachedThrough(
   site: UseSite,
   origin: TraitCallOrigin,
 ): 'throughTrait' | FunctionDeclaration | undefined {
-  if (origin.kind === 'computed') {
+  if (origin.kind === 'keyed') {
     return everyCandidateMeets(site, origin) ? 'throughTrait' : undefined;
   }
   const met = traitMetBy(origin.through, origin.on, site.checker.typeRules);
@@ -101,7 +101,7 @@ function reachedThrough(
  * Whether every type `origin`'s may be per instantiation meets its trait, after reporting at
  * `site` why one doesn't.
  */
-function everyCandidateMeets(site: UseSite, origin: ComputedRequirement): boolean {
+function everyCandidateMeets(site: UseSite, origin: KeyedRequirement): boolean {
   const { typeRules } = site.checker;
   const meets = (candidate: Type) =>
     callWitnessesFor(site, candidate, traitMetBy(origin.through, candidate, typeRules)) !==
@@ -132,7 +132,7 @@ export function closedTraitCall(
 ): ClosedTraitCall | undefined {
   const { declaration } = candidate;
   const { checker } = site;
-  const origin = traitCallOriginOf(checker, candidate);
+  const origin = traitCallOriginOf(candidate);
   if (origin === undefined) {
     return undefined;
   }

@@ -317,7 +317,7 @@ function chosenAmong(
   const preferred = [
     preferringMatches(meetsBoundsBy(preferring)),
     (choices: Application[]) => preferringNumericBases(checker, choices, given.callArguments),
-    preferringMatches(({ candidate }) => traitCallOriginOf(checker, candidate) === undefined),
+    preferringMatches(({ candidate }) => traitCallOriginOf(candidate) === undefined),
     preferringMatches(({ signature }) => signature.typeParameters.length === 0),
     preferringMatches(
       ({ signature }) => !signature.parameters.some((slot) => slot.rest !== undefined),

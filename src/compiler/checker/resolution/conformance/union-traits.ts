@@ -15,9 +15,9 @@
  *   Whether the union meets the trait is conformance's to say, where the call is chosen, or, for
  *   arguments found so, once they are (../applying/trait-calls.ts, ../applying/applied-call.ts).
  * - A type read from a known struct by a key not known yet is one of several types per
- *   instantiation, and a call on it is found the same way (`traitCallsOn`), as a computed type's
- *   (`ComputedRequirement`): every one of them meets the trait, and the witness is the one an
- *   instantiation names, chosen then.
+ *   instantiation, and a call on it is found the same way (`traitCallsOn`, `KeyedRequirement`):
+ *   every one of them meets the trait, and the witness is the one an instantiation names, chosen
+ *   then.
  */
 
 import type { NamedFunction } from '../../../binder/bindings.ts';
@@ -28,14 +28,13 @@ import type { TraitDeclaration } from '../../../syntax/declarations/type-declara
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { Failure } from '../../contexts/goals.ts';
 import type {
-  ComputedRequirement,
+  KeyedRequirement,
   MembersRequirement,
 } from '../../surface/calls/call-requirements.ts';
 import type { Witness } from '../../surface/calls/resolved-call.ts';
 import { anyOf } from '../../types/algebra/index.ts';
 import { equivalent } from '../../types/algebra/questions.ts';
 import { substitute, traitAsAny, traitBoundOn } from '../../types/parts/substitution.ts';
-import { keyedCandidates } from '../../types/traits/conditions/common-conditions.ts';
 import { objectUnsafety } from '../../types/traits/object-safety.ts';
 import { type Requirement, traitBoundSubstitution } from '../../types/traits/trait-bounds/index.ts';
 import { requiredFunctionsOf } from '../../types/traits/trait-record.ts';
@@ -50,9 +49,9 @@ import { type Meeting, requiredOf } from './witnesses/meetings.ts';
 /**
  * A call through a trait visible at the call, on a type with no functions of its own to call: a
  * union, through its members, or a type one of several per instantiation, through whichever one
- * an instantiation makes it (`ComputedRequirement`).
+ * an instantiation makes it.
  */
-export type TraitCallOrigin = MembersRequirement | ComputedRequirement;
+export type TraitCallOrigin = MembersRequirement | KeyedRequirement;
 
 /** A call through a trait on a type with no functions of its own, as a candidate. */
 interface TraitCall extends NamedFunction {
@@ -126,7 +125,7 @@ export function membersRequirementFor(
  */
 function traitCall(
   rules: TypeRules,
-  origin: MembersRequirement | ComputedRequirement,
+  origin: TraitCallOrigin,
   declaration: FunctionDeclaration,
   inferred: readonly TypeBinder[] = [],
 ): TraitCall {
@@ -145,31 +144,31 @@ function traitCall(
 
 /**
  * `candidate`'s call through a trait on a type with no functions of its own (`TraitCallOrigin`);
- * undefined for any other candidate, including a computed type's call through its own bound.
- * Choosing, ranking and explaining such calls all ask it here, so a union and a keyed type agree.
+ * undefined for any other candidate. Choosing, ranking and explaining such calls all ask it here,
+ * so a union and a keyed type agree.
  */
-export function traitCallOriginOf(
-  checker: CheckerContext,
-  candidate: { readonly requirement?: Requirement | undefined },
-): TraitCallOrigin | undefined {
+export function traitCallOriginOf(candidate: {
+  readonly requirement?: Requirement | undefined;
+}): TraitCallOrigin | undefined {
   const origin = candidate.requirement?.origin;
-  if (origin?.kind === 'members') {
-    return origin;
+  switch (origin?.kind) {
+    case 'members':
+    case 'keyed':
+      return origin;
+    default:
+      return undefined;
   }
-  return origin?.kind === 'computed' && keyedCandidates(checker, origin.on) !== undefined
-    ? origin
-    : undefined;
 }
 
 /**
  * The calls through `trait`, of the names `named` takes, on `on`: each function so named it requires
- * taking `Self` first, reached through a union's members, or, `computed`, through whichever type
- * one of several an instantiation makes `on` (`keyedCandidates`). Whether `on` meets the trait is
+ * taking `Self` first, reached through a union's members, or, `keyed`, through whichever type one
+ * of several an instantiation makes `on` (`keyedCandidates`). Whether `on` meets the trait is
  * judged where the call is chosen (../applying/trait-calls.ts).
  */
 export function traitCallsOn(
   checker: CheckerContext,
-  { kind, on }: { readonly kind: 'members' | 'computed'; readonly on: Type },
+  { kind, on }: { readonly kind: TraitCallOrigin['kind']; readonly on: Type },
   trait: TraitDeclaration,
   named: (name: string) => boolean,
 ): readonly TraitCall[] {

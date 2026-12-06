@@ -308,7 +308,7 @@ function ambiguity(
   if (blockAritiesDiffer(request, tied)) {
     return checkerDiagnostics.blockArities(request.span, request.name);
   }
-  const origins = tied.flatMap(({ candidate }) => traitCallOriginOf(checker, candidate) ?? []);
+  const origins = tied.flatMap(({ candidate }) => traitCallOriginOf(candidate) ?? []);
   const [first] = origins;
   if (first === undefined || origins.length < tied.length) {
     const list = argumentListText(request.arguments);

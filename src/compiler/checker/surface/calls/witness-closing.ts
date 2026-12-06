@@ -140,7 +140,7 @@ export function closedInside(
     closedInside(each, within, program),
   );
   const origin = resolved.requirement;
-  if (origin.kind === 'computed') {
+  if (origin.kind === 'computed' || origin.kind === 'keyed') {
     const on = substitute(origin.on, substitution, program.typeRules);
     const through = substituteAny(origin.through, substitution, program.typeRules);
     if (awaitsInstantiation(on)) {

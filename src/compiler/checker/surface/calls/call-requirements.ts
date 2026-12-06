@@ -7,7 +7,11 @@ import type { AnyType, TraitBound, Type } from '../../types/type/index.ts';
  * Which required function a requirement call calls: one a trait bound requires, one a trait
  * requires that a union meets through its members, or one a computed type's bound requires.
  */
-export type RequirementOrigin = TraitBoundRequirement | MembersRequirement | ComputedRequirement;
+export type RequirementOrigin =
+  | TraitBoundRequirement
+  | MembersRequirement
+  | ComputedRequirement
+  | KeyedRequirement;
 
 /**
  * The `member`-th function of the trait of `traitBound`, a trait bound on `on`, a type parameter or
@@ -43,8 +47,23 @@ export interface MembersRequirement {
  * meets a derived trait by its form (`T - None`). `through` is the trait as `any` takes it. Each
  * instantiation makes `on` known, and the witness is that type's own, chosen then (coherent, §8.2).
  */
-export interface ComputedRequirement {
+interface ComputedRequirement {
   readonly kind: 'computed';
+  /** Such a type, or, closed inside an instance that makes it known in part, what it became. */
+  readonly on: Type;
+  readonly through: AnyType;
+  readonly member: number;
+}
+
+/**
+ * The `member`-th function of the trait of `through`, one visible at the call, called on `on`, a
+ * type read from a known struct by a key not known yet (§5.2): one of several types per
+ * instantiation, every one meeting the trait, which checking judges where the call is chosen, not
+ * a bound. It closes as a computed type's does: each instantiation makes `on` one of them, and the
+ * witness is that type's own, chosen then.
+ */
+export interface KeyedRequirement {
+  readonly kind: 'keyed';
   /** Such a type, or, closed inside an instance that makes it known in part, what it became. */
   readonly on: Type;
   readonly through: AnyType;

@@ -44,7 +44,7 @@ function settledCall(call: ResolvedCall, substituted: FactSubstitution): Resolve
   );
   const origin = call.requirement;
   const requirement =
-    origin.kind === 'computed'
+    origin.kind === 'computed' || origin.kind === 'keyed'
       ? { ...origin, on: substituted.type(origin.on), through: substituted.any(origin.through) }
       : origin;
   return { ...call, typeArguments, witnesses, substitution, requirement };
