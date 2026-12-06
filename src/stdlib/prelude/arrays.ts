@@ -9,7 +9,12 @@
  * with the built-in `==`.
  */
 
-import { type NativeKeys, parameterKey, referenceKey } from '../../definition/keys/native-keys.ts';
+import {
+  knownTypeKey,
+  type NativeKeys,
+  parameterKey,
+  referenceKey,
+} from '../../definition/keys/native-keys.ts';
 import { elementsOf } from '../../definition/values/kinds.ts';
 import { operatorFunctions } from '../../foundation/language/well-known/implicit-calls.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
@@ -24,7 +29,6 @@ import {
   splicesOf,
 } from '../positions.ts';
 import { rangeOf } from '../ranges.ts';
-import { knownTypeKey } from '../std-module.ts';
 import { arrayOf, int, optionalInt } from '../values/arguments.ts';
 
 const item = parameterKey('T');

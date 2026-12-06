@@ -4,13 +4,12 @@
  * (runtime/run/holders/weak-references.ts).
  */
 
-import { type NativeKeys, parameterKey } from '../../definition/keys/native-keys.ts';
+import { knownTypeKey, type NativeKeys, parameterKey } from '../../definition/keys/native-keys.ts';
 import { conversionFunction } from '../../foundation/language/well-known/implicit-calls.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import type { WithWeakSide } from '../../runtime/natives/run-capabilities.ts';
-import { knownTypeKey } from '../std-module.ts';
 import { given } from '../values/arguments.ts';
 
 const referent = parameterKey('T');

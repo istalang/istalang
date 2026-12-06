@@ -9,6 +9,8 @@
 
 import {
   functionKey,
+  futureKey,
+  knownTypeKey,
   type NativeKeys,
   type NativeParameter,
   parameterKey,
@@ -21,7 +23,6 @@ import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import type { WithInstances, WithTesting } from '../../runtime/natives/instance-capabilities.ts';
 import { Panic } from '../../runtime/natives/panic.ts';
-import { futureKey, knownTypeKey } from '../std-module.ts';
 import { arrayOf, given, int, text } from '../values/arguments.ts';
 import { declaredResult } from '../values/results.ts';
 

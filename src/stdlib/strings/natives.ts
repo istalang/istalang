@@ -15,6 +15,7 @@
  */
 
 import type { NativeKeys } from '../../definition/keys/native-keys.ts';
+import { knownTypeKey } from '../../definition/keys/native-keys.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import {
   codePointCount,
@@ -24,7 +25,6 @@ import {
 } from '../../foundation/text/code-points.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import { sliceBounds } from '../positions.ts';
-import { knownTypeKey } from '../std-module.ts';
 import { arrayOf, int, optionalInt, text } from '../values/arguments.ts';
 
 import { stringNatives } from './sequence.ts';

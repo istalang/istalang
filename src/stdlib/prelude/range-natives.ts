@@ -4,10 +4,10 @@
  */
 
 import type { NativeKeys } from '../../definition/keys/native-keys.ts';
+import { knownTypeKey } from '../../definition/keys/native-keys.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import { bounded, countOf, firstOf, rangeOf, reaches } from '../ranges.ts';
-import { knownTypeKey } from '../std-module.ts';
 import { int } from '../values/arguments.ts';
 
 const range = knownTypeKey(wellKnown.range);

@@ -7,6 +7,7 @@
  */
 
 import type { NativeKeys } from '../../definition/keys/native-keys.ts';
+import { knownTypeKey } from '../../definition/keys/native-keys.ts';
 import { operatorFunctions } from '../../foundation/language/well-known/implicit-calls.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import {
@@ -18,7 +19,6 @@ import {
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import { checkedIndex, selectionOf } from '../positions.ts';
 import { rangeOf } from '../ranges.ts';
-import { knownTypeKey } from '../std-module.ts';
 import { int, text } from '../values/arguments.ts';
 
 const range = knownTypeKey(wellKnown.range);

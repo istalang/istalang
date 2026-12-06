@@ -16,7 +16,7 @@
  */
 
 import { exactIntegers } from '../../definition/formats/codec.ts';
-import { type NativeKeys, parameterKey } from '../../definition/keys/native-keys.ts';
+import { knownTypeKey, type NativeKeys, parameterKey } from '../../definition/keys/native-keys.ts';
 import { isResourceType } from '../../definition/tables/type-facts.ts';
 import type { TypeReference } from '../../definition/tables/types.ts';
 import { namedType } from '../../definition/values/declared-values.ts';
@@ -36,7 +36,6 @@ import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import type { WithEncodings, WithResources } from '../../runtime/natives/run-capabilities.ts';
 import { Refusal } from '../../runtime/refusal.ts';
-import { knownTypeKey } from '../std-module.ts';
 import { arrayOf, externPayloadOf, given, text } from '../values/arguments.ts';
 
 /** The JSON a host gave a value of one of its types: the value itself, or its resource's (§16). */
