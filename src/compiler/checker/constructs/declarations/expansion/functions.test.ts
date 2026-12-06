@@ -97,6 +97,69 @@ describe('endless instantiation', () => {
     expect(diagnostics.map(({ code }) => code)).toEqual([]);
   });
 
+  /** A trait whose requirement is generic, met by `Counter` calling back through `call`. */
+  const looping = (call: string) => [
+    'trait Loop { fn step<X>(self: Self, x: X) -> Int }',
+    'struct Counter { n: Int }',
+    `fn step<X>(self: Counter, x: X) -> Int: ${call}`,
+  ];
+
+  /** The lines each expanding instantiation is reported on, in `key`'s module. */
+  const reportedLines = (files: Record<string, string>, key = 'main') => {
+    const { source, diagnostics } = diagnosedAt(stdProgramOf(files), key);
+    return diagnostics
+      .filter(({ code }) => code === checkerDiagnostics.expandingInstantiation.code)
+      .map(({ span }) => lineMapOf(source).positionAt(span.start).line + 1);
+  };
+
+  it.each([
+    [
+      "a struct condition's field",
+      [
+        ...looping('run(Wrap{loop: self}, (x,))'),
+        'struct Wrap { loop: Counter }',
+        'fn run<S: { loop: Loop }, X>(s: S, x: X) -> Int: s.loop.step(x)',
+      ],
+    ],
+    [
+      'an associated type',
+      [
+        ...looping('run<Home, (X,)>(self, (x,))'),
+        'trait Has { type Data: Loop }',
+        'struct Home { n: Int, type Data = Counter }',
+        'fn run<H: Has, X>(d: H.Data, x: X) -> Int: d.step(x)',
+      ],
+    ],
+    [
+      'a union meeting the trait through its members',
+      [
+        ...looping('run(Other{n: 0}, (x,))'),
+        'struct Other { n: Int }',
+        'fn step<X>(self: Other, x: X) -> Int: 0',
+        'fn run<X>(u: Counter | Other, x: X) -> Int: u.step(x)',
+      ],
+    ],
+  ])(
+    'is reported through a requirement called on %s, whose witness no list chooses',
+    (_on, lines) => {
+      expect(reportedLines({ main: lines.join('\n') })).toEqual([3]);
+    },
+  );
+
+  it('is reported where a call chooses the witness a module it never imports grows', () => {
+    const lib = [
+      'trait Loop { fn step<X>(self: Self, x: X) -> Int }',
+      'fn run<S: { loop: Loop }, X>(s: S, x: X) -> Int: s.loop.step((x,))',
+    ];
+    const main = [
+      "import Loop, run from '/pkg/lib'",
+      ...looping('run(Wrap{loop: self}, x)').slice(1),
+      'struct Wrap { loop: Counter }',
+    ];
+    const files = { main: main.join('\n'), lib: lib.join('\n') };
+    expect([reportedLines(files), reportedLines(files, 'lib')]).toEqual([[3], []]);
+  });
+
   it("checks no body a module's own generic functions don't reach", () => {
     const program = stdProgramOf({
       main: "import helper from '/pkg/lib'\nfn useIt() -> Int: helper()",

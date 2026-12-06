@@ -10,7 +10,10 @@
  * calls the type entries of the types it makes run. The functions a struct's fields read as (§5.2) are nodes too, so a
  * cycle through a field's default is one like any; so are the generic functions a trait requires:
  * a requirement call leads to the requirement, and where a call chooses a witness, conformance
- * leads from the requirement to it, its type parameters taking the requirement's own.
+ * leads from the requirement to it, its type parameters taking the requirement's own. A requirement
+ * called on a type only an instantiation decides (a struct condition's field, an associated type, a
+ * union) has no witness list: a function carries those its code reaches, through its callees too,
+ * and a call making the type known leads to the witness, closed as lowering closes it.
  *
  * Checking stays lazy. A module's diagnostics follow edges only from its own generic functions,
  * so only the bodies those edges reach are checked. Every cycle through one of the module's calls
@@ -32,8 +35,20 @@ import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { reachedCalls } from '../../../rules/reach.ts';
-import { type ResolvedCall, witnessCallAt } from '../../../surface/calls/resolved-call.ts';
+import {
+  type RequirementCall,
+  type ResolvedCall,
+  witnessCallAt,
+} from '../../../surface/calls/resolved-call.ts';
+import {
+  type Closing,
+  closedInside,
+  closingIn,
+  dispatchedWitnesses,
+  instanceOf,
+} from '../../../surface/calls/witness-closing.ts';
 import { guaranteedBy } from '../../../types/conditions/reading/guarantees.ts';
+import { awaitsInstantiation } from '../../../types/parts/knowing.ts';
 import { requiredFunctionsOf } from '../../../types/traits/trait-record.ts';
 import type { ParameterKey, Type } from '../../../types/type/index.ts';
 import { type ArgumentEdge, argumentEdges, endlessEdgesFrom } from './edges.ts';
@@ -56,6 +71,8 @@ export class Expansion {
   readonly #checker: CheckerContext;
   /** Each function's edges, apart from their call sites, so an edit moving a call cuts off. */
   readonly #edges: EntryTable<CheckerNote, FunctionDeclaration, readonly Edge[]>;
+  /** The requirement calls each function's code reaches, through its callees too, left open. */
+  readonly #requirements: EntryTable<CheckerNote, FunctionDeclaration, readonly RequirementCall[]>;
   /** The expanding edges on cycles through a module's generic functions: the graph's verdict. */
   readonly #endless: EntryTable<CheckerNote, ModuleId, readonly Edge[]>;
   /** Each generic function's reports, at the calls making its expanding edges. */
@@ -63,9 +80,17 @@ export class Expansion {
 
   constructor(checker: CheckerContext) {
     this.#checker = checker;
+    this.#requirements = checker.entries.table({
+      name: 'expansion requirement calls',
+      compute: (declaration: FunctionDeclaration) =>
+        openRequirementCalls(checker, declaration, (callee) => this.#requirements.get(callee)),
+      // A function reached again while its requirement calls are found adds none: the cycle's own
+      // calls are among the others'.
+      cyclic: { standIn: () => [] },
+    });
     this.#edges = checker.entries.table({
       name: 'expansion edges',
-      compute: (caller) => sitedEdges(checker, caller).map(({ site: _site, ...edge }) => edge),
+      compute: (caller) => this.#sitedEdges(caller).map(({ site: _site, ...edge }) => edge),
       equal: sameEdges,
     });
     this.#endless = checker.entries.table({
@@ -127,7 +152,7 @@ export class Expansion {
     if (endless.length === 0) {
       return;
     }
-    const sites = sitedEdges(this.#checker, caller)
+    const sites = this.#sitedEdges(caller)
       .filter(({ site: _site, ...edge }) => endless.some((each) => sameProperties(each, edge)))
       .map((edge) => edge.site);
     for (const site of new Set(sites)) {
@@ -137,22 +162,51 @@ export class Expansion {
       );
     }
   }
+  /**
+   * Every edge `caller`'s code makes, at its call: to each function it reaches, a requirement among
+   * them, from each requirement whose witness a call chooses to the witness (`metEdges`), and to
+   * each witness no witness list chooses that the call runs (`#witnessesRun`).
+   */
+  #sitedEdges(caller: FunctionDeclaration): readonly SitedEdge[] {
+    return reachedCalls(this.#checker, caller).flatMap(({ site, call }) =>
+      [
+        ...usedBy(caller, call.function, call.typeArguments),
+        ...metEdges(this.#checker, call),
+        ...this.#witnessesRun(call).flatMap((witness) =>
+          witness.kind === 'function'
+            ? usedBy(caller, witness.function, witness.typeArguments)
+            : [],
+        ),
+      ].map((edge) => ({ ...edge, site })),
+    );
+  }
+
+  /**
+   * The witnesses `call` runs that no witness list chooses, as lowering closes them per instance: a
+   * union's members' where it dispatches over a union; and, for the requirement calls its generic
+   * callee reaches on a type only an instantiation decides (a struct condition's field, an
+   * associated type, a union), the witness the instance it makes gives each.
+   */
+  #witnessesRun(call: ResolvedCall): readonly ResolvedCall[] {
+    if (call.kind === 'requirement') {
+      return this.#runBy(call, closingIn(undefined));
+    }
+    if (!isGeneric(call.function)) {
+      return [];
+    }
+    const within = closingIn(instanceOf(call));
+    return this.#requirements.get(call.function).flatMap((each) => this.#runBy(each, within));
+  }
+
+  /** What `requirement` runs closed inside `within`: its witness, or each member's of a union. */
+  #runBy(requirement: RequirementCall, within: Closing): readonly ResolvedCall[] {
+    const closed = closedInside(requirement, within, this.#checker);
+    return closed.kind === 'function' ? [closed] : dispatchedWitnesses(closed, this.#checker);
+  }
 }
 
 function isGeneric(declaration: FunctionDeclaration): boolean {
   return declaration.typeParameters.length > 0;
-}
-
-/**
- * Every edge `caller`'s code makes, at its call: to each function it reaches, a requirement among
- * them, and from each requirement whose witness a call chooses to the witness (`metEdges`).
- */
-function sitedEdges(checker: CheckerContext, caller: FunctionDeclaration): readonly SitedEdge[] {
-  return reachedCalls(checker, caller).flatMap(({ site, call }) =>
-    [...usedBy(caller, call.function, call.typeArguments), ...metEdges(checker, call)].map(
-      (edge) => ({ ...edge, site }),
-    ),
-  );
 }
 
 /** The edges `caller` makes using `callee` with `typeArguments`, from its own type parameters. */
@@ -186,4 +240,38 @@ function metEdges(checker: CheckerContext, call: ResolvedCall): readonly Edge[] 
       }),
     ),
   );
+}
+
+/**
+ * The requirement calls `declaration`'s code reaches whose witness only its instantiation decides:
+ * its own, and those its generic callees reach, closed inside the instance each call makes, that
+ * stay open there.
+ */
+function openRequirementCalls(
+  checker: CheckerContext,
+  declaration: FunctionDeclaration,
+  requirementsOf: (callee: FunctionDeclaration) => readonly RequirementCall[],
+): readonly RequirementCall[] {
+  return reachedCalls(checker, declaration).flatMap(({ call }): readonly RequirementCall[] => {
+    if (call.kind === 'requirement') {
+      return awaitsWitness(call) ? [call] : [];
+    }
+    if (!isGeneric(call.function)) {
+      return [];
+    }
+    const within = closingIn(instanceOf(call));
+    return requirementsOf(call.function).flatMap((requirement) => {
+      const closed = closedInside(requirement, within, checker);
+      return closed.kind === 'requirement' && awaitsWitness(closed) ? [closed] : [];
+    });
+  });
+}
+
+/**
+ * Whether only an instantiation decides the witness `call` runs: one on a type, computed or a
+ * union, not known yet. A type parameter's trait bound has the witness its caller's list chooses
+ * (`metEdges`), and one through an `any` is never decided.
+ */
+function awaitsWitness({ requirement }: RequirementCall): boolean {
+  return requirement.kind !== 'traitBound' && awaitsInstantiation(requirement.on);
 }
