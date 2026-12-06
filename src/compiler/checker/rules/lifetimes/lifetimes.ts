@@ -32,7 +32,6 @@ import type {
   ConstantDeclaration,
   ContextConstantDeclaration,
 } from '../../../syntax/declarations/index.ts';
-import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { functionCallsWithin } from '../../surface/calls/call-walks.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
@@ -45,7 +44,7 @@ import { type Analysis, analyze, referenceParameters } from './analysis/index.ts
 import { Declared, defaultsFlows, defaultsFound, withDefaults } from './declared.ts';
 import { typeFactsOf } from './facts.ts';
 import type { FindingDeclaration, Violation } from './findings/finding.ts';
-import { diagnosticOf } from './findings/reports.ts';
+import { diagnosticOf, reportedViolations } from './findings/reports.ts';
 import {
   type Call,
   type DefaultResults,
@@ -181,30 +180,17 @@ export class Lifetimes {
     return [...functionsOf({ items }), ...constantsOf(items)];
   }
 
-  /**
-   * What `declaration` violates: in its body, and where it stands; each site's once per kind and
-   * holder. A call whose callee both writes what it is given and relies on a separation, for one
-   * holder, reports the write: one cycle at one call.
-   */
+  /** What `declaration` violates and is reported: in its body, and where it stands. */
   #violationsOf(declaration: FindingDeclaration): readonly Violation[] {
-    const keyOf = (type: Type) => this.#checker.typeKeys.typeKey(type);
-    const found = new Map<NodeOf<string>, Map<string, Violation>>();
-    for (const violation of [
-      ...(declaration.kind === 'FunctionDeclaration' && hasCode(declaration)
-        ? this.#analysisOf(declaration).violations
-        : []),
-      ...this.#declared.violationsOf(declaration),
-    ]) {
-      const at = found.get(violation.site) ?? new Map<string, Violation>();
-      found.set(violation.site, at);
-      const kind = violation.kind === 'separation' ? 'call' : violation.kind;
-      const key = `${kind}:${keyOf(violation.holderType)}`;
-      const subsumed = violation.kind === 'separation' && at.get(key)?.kind === 'call';
-      if (!subsumed) {
-        at.set(key, violation);
-      }
-    }
-    return [...found.values()].flatMap((at) => [...at.values()]);
+    return reportedViolations(
+      [
+        ...(declaration.kind === 'FunctionDeclaration' && hasCode(declaration)
+          ? this.#analysisOf(declaration).violations
+          : []),
+        ...this.#declared.violationsOf(declaration),
+      ],
+      (type) => this.#checker.typeKeys.typeKey(type),
+    );
   }
 
   /** Reports each of `declaration`'s violations, the callee or witness whose write it is beside. */
