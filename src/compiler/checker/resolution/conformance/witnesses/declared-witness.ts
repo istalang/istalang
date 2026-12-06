@@ -236,7 +236,7 @@ export function chooseWitnessAmong(
     const { type: each, reference, isReceiver } = slot;
     const exact = reference || index === required.owner;
     return {
-      type: exact && !reference && each.kind === 'literal' ? baseOf(each) : each,
+      type: exact && !reference ? baseOf(each) : each,
       passing: reference ? 'reference' : 'value',
       exact: exact && !(asMember && isReceiver),
     };

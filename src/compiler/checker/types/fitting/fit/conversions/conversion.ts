@@ -7,6 +7,7 @@
 
 import { unreachable } from '../../../../../../foundation/structures/unreachable.ts';
 import { areDisjoint } from '../../../algebra/questions.ts';
+import { literalsBase } from '../../../identity/identity.ts';
 import { reducesOnceKnown } from '../../../parts/knowing.ts';
 import type {
   AnonymousStructType,
@@ -15,8 +16,6 @@ import type {
   Type,
   UnionType,
 } from '../../../type/index.ts';
-import { membersOf } from '../../../type/index.ts';
-import { literalBaseOf } from '../../../type/literals.ts';
 import { singleElement, tupleType } from '../../../type/tuples.ts';
 import type { Matching } from '../index.ts';
 import { adviseTupleLiterals } from '../literal-advice.ts';
@@ -121,25 +120,11 @@ function ownConvertedInto(found: Type, expected: Type, rules: Matching): Convers
       return { kind: 'anonymousStruct', to: expected };
     }
   }
-  if (isLiteralOf(found, expected, rules.exact)) {
+  const literals = literalsBase(found);
+  if (literals !== undefined && rules.exact(expected, literals)) {
     return { kind: 'base' };
   }
   return rules.attempt(() => fitsByParts(found, expected, rules))
     ? { kind: 'parts', to: expected }
     : undefined;
-}
-
-/**
- * Whether `found` is a literal type, or a union of literals, all of `base`'s base; the keys of a
- * struct not known yet are String literals too (§5.2).
- */
-function isLiteralOf(
-  found: Type,
-  base: Type,
-  exact: (expected: Type, found: Type) => boolean,
-): boolean {
-  return membersOf(found).every((member) => {
-    const memberBase = literalBaseOf(member);
-    return memberBase !== undefined && exact(base, memberBase);
-  });
 }

@@ -123,10 +123,7 @@ function outOfAny(
   const { code } = context;
   const result = code.allocate(context.tables.types.reference(to));
   const end = code.newLabel();
-  const carriers = distinctItems(
-    to.members.map((member) => (member.kind === 'literal' ? baseOf(member) : member)),
-    sameNormalForm,
-  );
+  const carriers = distinctItems(to.members.map(baseOf), sameNormalForm);
   for (const [index, carrier] of carriers.entries()) {
     const next = code.newLabel();
     if (index < carriers.length - 1) {
