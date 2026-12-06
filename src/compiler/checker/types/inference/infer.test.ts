@@ -70,6 +70,16 @@ describe('a type found where a value must have it exactly', () => {
     expect(reportedErrors(main)).toEqual([]);
   });
 
+  it('pairs the members of a union of structs by their fields’ names', () => {
+    const main = [
+      'fn pick<A, B>(x: &{x: A} | {y: B}) -> A: pick(&x)',
+      'fn main(v: {x: Int} | {y: Bool}):',
+      '  let w = v',
+      '  _ = pick(&w)',
+    ].join('\n');
+    expect(reportedErrors(main)).toEqual([]);
+  });
+
   it.each([
     [
       '1',

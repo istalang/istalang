@@ -46,7 +46,6 @@ import {
 } from '../../../type/answers.ts';
 import type { AnyType, FunctionType, OpenKey, Type, UnionType } from '../../../type/index.ts';
 import { membersOf } from '../../../type/index.ts';
-import { typeChildren } from '../../../type/type-children.ts';
 import { relatedThroughParts, waitsOnFinding } from './through-parts.ts';
 
 /** What matching for equality needs of the inference it serves. */
@@ -226,8 +225,10 @@ function pairedByShape(open: readonly Type[], given: readonly Type[], equating: 
 }
 
 /**
- * Whether `declared` could be `given` once its unknown variables are found: the same structure
- * wherever `declared` holds no unknown variable. Binds nothing.
+ * Whether `declared` could be `given` once its unknown variables are found: the same structure,
+ * its parts paired as `equalParts` pairs them, wherever `declared` holds no unknown variable. A
+ * type of another kind holding one (a recursive or computed type) could be anything yet. Binds
+ * nothing.
  */
 function couldEqual(declared: Type, given: Type, equating: Equating): boolean {
   if (declared.kind === 'variable' && equating.isUnknown(declared.variable)) {
@@ -236,15 +237,28 @@ function couldEqual(declared: Type, given: Type, equating: Equating): boolean {
   if (!openKeysIn(declared).some(equating.isUnknown)) {
     return sameNormalForm(declared, given);
   }
-  const children = typeChildren(declared);
-  const others = typeChildren(given);
+  if (!hasPairedParts(declared)) {
+    return true;
+  }
   return (
-    declared.kind === given.kind &&
-    (declared.kind !== 'nominal' ||
-      (given.kind === 'nominal' && declared.entity === given.entity)) &&
-    children.length === others.length &&
-    children.every((child, index) => couldEqual(child, others[index] as Type, equating))
+    pairedParts(declared, given)?.every(({ first, second }) =>
+      couldEqual(first, second, equating),
+    ) === true
   );
+}
+
+/** Whether `pairedParts` pairs `type` part by part with a type of its head. */
+function hasPairedParts(type: Type): boolean {
+  switch (type.kind) {
+    case 'nominal':
+    case 'any':
+    case 'function':
+    case 'anonymous':
+    case 'tuple':
+      return true;
+    default:
+      return false;
+  }
 }
 
 /** Each of `declared`'s trait bounds matched by one of `given`'s, a set like it (§8.2). */
