@@ -63,8 +63,7 @@ function checkUnused(
   context.locals.settledFor([given], (solved) => {
     const type = solved(given);
     const { checker } = context;
-    const needsOwner = (part: Type) =>
-      awaitedOf(checker, part) !== undefined || isDisposable(checker, part);
+    const needsOwner = (part: Type) => isDisposable(checker, part);
     const held = heldType(checker, type, (part) => requiresHandling(part) || needsOwner(part));
     if (held === undefined) {
       return;
