@@ -3,10 +3,9 @@
  * a call's or a witness's, with the function whose write would close it as a related location,
  * since the summaries the finding came from hold no positions.
  *
- * - **One report per site, kind and holder type**, and one separation per site: a callee's
- *   separations are required together (unseen/separation.ts), so the pairs a call breaks are
- *   evidence of one finding, as a call's write is evidence of the cycle a separation it breaks
- *   could close, which the write's report covers.
+ * - **One report per site, kind and holder type:** each holder type is a cycle path of its own, so
+ *   the separations a call breaks on two types are two reports. A separation beside a write at the
+ *   same site and holder type is the write's cycle, which the write's report covers.
  */
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
@@ -27,13 +26,12 @@ export function reportedViolations(
 ): readonly Violation[] {
   const bySite = Map.groupBy(violations, ({ site }) => site);
   return [...bySite.values()].flatMap((atSite) => {
-    const writes = atSite.some(({ kind }) => kind === 'call');
     const reported = new Map<string, Violation>();
     for (const violation of atSite) {
-      if (violation.kind !== 'separation') {
-        reported.set(`${violation.kind}:${keyOf(violation.holderType)}`, violation);
-      } else if (!(writes || reported.has('separation'))) {
-        reported.set('separation', violation);
+      const kind = violation.kind === 'separation' ? 'call' : violation.kind;
+      const key = `${kind}:${keyOf(violation.holderType)}`;
+      if (!(violation.kind === 'separation' && reported.get(key)?.kind === 'call')) {
+        reported.set(key, violation);
       }
     }
     return [...reported.values()];
