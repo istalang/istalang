@@ -1,7 +1,7 @@
 ---
 description: implementation plan for proposal 23 (marks as sets of kinds) — process, phases, acceptance criteria, verification; read before working on any phase of marks-as-sets
 owner: tech-lead
-status: active
+status: done
 applies_to: istalang
 last_verified: 2026-12-06
 last_updated: 2026-12-06
@@ -10,7 +10,7 @@ tags: [plan, proposal-23, marks, sendability]
 
 # Plan: marks as sets of kinds (proposal 23)
 
-Proposal: `docs/proposals/23-marks-as-sets.md` (approved). Design contract: [design.md](design.md).
+Proposal: `docs/proposals/done/23-marks-as-sets.md` (approved). Design contract: [design.md](design.md).
 Research: `research-raw/` (`scout-marks.md`, `scout-sendability-migration.md`, `report-post-p22.md`).
 Branch `marks-as-sets`.
 

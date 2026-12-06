@@ -1,7 +1,7 @@
 ---
 description: design contract for implementing proposal 23 — the one representation of kinds and sendabilities, where each rule lives in the checker, the seams, lowering's reading, the migration passes; read before any marks-as-sets phase
 owner: tech-lead
-status: active
+status: done
 applies_to: src/compiler/checker, src/compiler/lowering, src/stdlib/prelude, scripts/rewrite
 last_verified: 2026-12-06
 last_updated: 2026-12-06

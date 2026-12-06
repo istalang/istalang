@@ -2,9 +2,10 @@
  * Recognizing the well-known types (foundation/language/well-known/index.ts) in checked types:
  * whether a type is, say, a `Future<T>` or an `Array<T>`, and with which type arguments. A type is
  * recognized by its declaration's entity, the one the prelude or `time` declares, so a program's
- * own `Array` would be a different type. Only a layer with no program at hand, the printer's,
- * recognizes a prelude extern struct by its name (`hasPreludeName`), which no module may reuse
- * (§13.1).
+ * own `Array` would be a different type. A prelude declaration the printer must recognize, having
+ * no program at hand, is recognized by its name everywhere (`hasPreludeName`), which no module may
+ * reuse (§13.1): `Future`, and the kinds and `Send` atoms (code-kinds.ts, function-qualifiers.ts),
+ * so each has one recognizer.
  */
 
 import {
