@@ -28,7 +28,7 @@ export const diskFiles: ProjectFiles = {
  * What is at `path` on disk, through links; `undefined` for nothing, which a path through something
  * that isn't a directory names too. Any other error is the system refusing, and propagates.
  */
-export function statOnDisk(path: string): Stats | undefined {
+function statOnDisk(path: string): Stats | undefined {
   try {
     return statSync(path, { throwIfNoEntry: false });
   } catch (error) {
@@ -37,6 +37,70 @@ export function statOnDisk(path: string): Stats | undefined {
     }
     throw error;
   }
+}
+
+/**
+ * How old a path's mtime must be for what was read from it to be kept: the coarsest file system
+ * timestamp (FAT's two seconds). A change in the same tick as one made just before the reading would
+ * keep the mtime the reading saw, and go unseen.
+ */
+const settledMilliseconds = 2000;
+
+/** What `compute` read from disk: its value, and every path that value depends on. */
+export interface DiskReading<Value> {
+  readonly value: Value;
+  readonly paths: readonly string[];
+}
+
+/**
+ * Values computed from what is on disk, by key, each kept while every path it read keeps the stat it
+ * had, for a reader asking again and again, as an editor's build does at every keystroke. An entry
+ * is kept only once every path's mtime is settled, so a change in the same timestamp tick can't
+ * hide behind it; a path gone is never settled. The `limit` most recently read entries are kept.
+ */
+export class DiskReadings<Value> {
+  readonly #limit: number;
+  readonly #kept = new Map<
+    string,
+    { readonly value: Value; readonly stamps: ReadonlyMap<string, string> }
+  >();
+
+  constructor(limit: number) {
+    this.#limit = limit;
+  }
+
+  /** The value of `key`: the one kept while it holds, else `compute`'s, kept if settled. */
+  read(key: string, compute: () => DiskReading<Value>): Value {
+    const kept = this.#kept.get(key);
+    this.#kept.delete(key);
+    if (kept !== undefined && [...kept.stamps].every(([path, stamp]) => stampOf(path) === stamp)) {
+      this.#kept.set(key, kept);
+      return kept.value;
+    }
+    const startedAt = Date.now();
+    const { value, paths } = compute();
+    const stats = paths.map((path) => [path, statOnDisk(path)] as const);
+    const settled = stats.every(
+      ([, stat]) => stat !== undefined && stat.mtimeMs < startedAt - settledMilliseconds,
+    );
+    if (settled) {
+      this.#kept.set(key, { value, stamps: new Map(paths.map((path) => [path, stampOf(path)])) });
+      const [oldest] = this.#kept.keys();
+      if (this.#kept.size > this.#limit && oldest !== undefined) {
+        this.#kept.delete(oldest);
+      }
+    }
+    return value;
+  }
+}
+
+/**
+ * What tells a path's change: its inode, size, mtime and ctime, so a write setting its mtime back
+ * still shows; none for nothing there.
+ */
+function stampOf(path: string): string {
+  const stat = statOnDisk(path);
+  return stat === undefined ? 'none' : `${stat.ino} ${stat.size} ${stat.mtimeMs} ${stat.ctimeMs}`;
 }
 
 /** `files`, with the texts in `open`, by absolute path, in place of theirs or beside them. */
