@@ -8,8 +8,8 @@
  * - Reading puts each field's value, or the part of it a place reaches past the field, into the
  *   type the read gives. A field can itself hold a union whose tags must be converted into the
  *   joined result, just as when assigning its value to that result type.
- * - Writing converts the value into each field's own type, as every switched place does
- *   (locations.ts): the checker made sure it fits each (checker constructs/statements/assignments.ts),
+ * - A place past such a key is a switched place (locations.ts), whose write converts the value
+ *   into each field's own type: the checker made sure it fits each (checker constructs/statements/assignments.ts),
  *   and how it converts is derived from the types the instantiation made concrete, so a key the
  *   instantiation left one name converts by the same rule (`fittedIn`).
  * - A key of one name never switches: it reads as the name does (checked-field.ts).
@@ -21,7 +21,7 @@ import type { FieldMember, Type, UnionType } from '../../../checker/types/type/i
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { FunctionContext, TypedValue } from '../../context.ts';
 import { fittedIn } from '../../functions/fits/index.ts';
-import { eachVariant, onEachMember } from '../../values/variant-values.ts';
+import { eachVariant } from '../../values/variant-values.ts';
 
 /** A field reached by a key: the struct type `on`, and the key's value. */
 export interface KeyedField {
@@ -46,20 +46,8 @@ export function readKeyed(
   });
 }
 
-/** Switches on `key`'s value, each member's case running `visit` for the field its name names. */
-export function eachKeyedField(
-  context: FunctionContext,
-  { on, key }: KeyedField,
-  span: AnchoredSpan,
-  visit: (field: FieldMember, position: number) => void,
-): void {
-  onEachMember(context, keyUnion(key, span), span, {
-    each: (member) => visit(...fieldNamedBy(context, on, member, span)),
-  });
-}
-
 /** `key`, a key of several names, as the union of their literals it is. */
-function keyUnion(key: TypedValue, span: AnchoredSpan): TypedValue<UnionType> {
+export function keyUnion(key: TypedValue, span: AnchoredSpan): TypedValue<UnionType> {
   const { register, type } = key;
   return type.kind === 'union'
     ? { register, type }
@@ -67,7 +55,7 @@ function keyUnion(key: TypedValue, span: AnchoredSpan): TypedValue<UnionType> {
 }
 
 /** The field of the struct `on` the key member `member`, a literal, names, and its position. */
-function fieldNamedBy(
+export function fieldNamedBy(
   context: FunctionContext,
   on: Type,
   member: Type,

@@ -45,14 +45,15 @@ export function readHeld(
       return inUnion(holding.union, holding.variant);
     case 'variantInAny': {
       const { union, variants } = holding;
-      const heldIn = (variant: Type) => variants.find((each) => sameNormalForm(each, variant));
+      const cases = variants.map((variant) => ({ variant }));
+      const anyOf = (variant: Type) => heldCaseOf(cases, variant)?.variant;
       return eachVariant(context, { register: value.register, type: union }, span, {
         result: member,
         each: (variant) => {
-          const any = heldIn(variant) ?? unreachable('A variant no case names runs.');
+          const any = anyOf(variant) ?? unreachable('A variant no case names runs.');
           return inAny(inUnion(union, any), any);
         },
-        runs: (variant) => heldIn(variant) !== undefined,
+        runs: (variant) => anyOf(variant) !== undefined,
       });
     }
     default: {
@@ -60,6 +61,14 @@ export function readHeld(
       return unhandled;
     }
   }
+}
+
+/** The case of `cases`, one per `any` member holding a type, the union's variant `variant` is. */
+export function heldCaseOf<Case extends { readonly variant: AnyType }>(
+  cases: readonly Case[],
+  variant: Type,
+): Case | undefined {
+  return cases.find((each) => sameNormalForm(each.variant, variant));
 }
 
 /**
