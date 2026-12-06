@@ -16,10 +16,10 @@ const lease = ['shared struct Lease { n: Int }', 'fn dispose(self: Lease): ()'];
 const shelf = [...lease, ...shelfOfLinks];
 
 describe('separation', () => {
-  it('reports the separations a relayed callee relies on once, apart from its writes', () => {
+  it('reports the separations a relayed callee relies on, one per holder type, apart from its writes', () => {
     const source = [...lease, ...(relayedRead.extra ?? [])].join('\n');
     const kinds = findingsIn(source).map((finding) => finding.split(':')[1]);
-    expect(kinds).toEqual(['separation']);
+    expect(kinds).toEqual(['separation', 'separation']);
   });
 
   it('reports one separation of an input whose parts the callee read too', () => {
@@ -155,10 +155,12 @@ describe('separation', () => {
       `  ${call}`,
     ].join('\n');
     const line = source.split('\n').length;
-    expect(findingsIn(source)).toEqual([`${line}:separation`]);
+    expect(findingsIn(source)).toEqual([`${line}:separation`, `${line}:separation`]);
+    // One per holder type, the shelf's and the link's: each a cycle path of its own.
+    expect(new Set(cyclesIn(source).map(({ message }) => message)).size).toBe(2);
   });
 
-  it('reports a call both writing what it is given and relying on their separation once', () => {
+  it('reports a write and a separation of another holder type at one call apart', () => {
     const source = [
       ...shelf,
       'ista fn itemOf(shelf: Shelf) -> Link: shelf->item ?? new Link{}',
@@ -173,7 +175,9 @@ describe('separation', () => {
       '  relayHandOver(ista fn(): putOn(shelf, h), ista fn(): itemOf(shelf), h)',
     ];
     const line = source.length;
-    expect(findingsIn(source.join('\n'))).toEqual([`${line - 1}:call`, `${line}:call`]);
+    expect(findingsIn(source.join('\n'))).toEqual(
+      [line - 1, line].flatMap((at) => [`${at}:call`, `${at}:separation`]),
+    );
   });
 
   /** A recursive callee running two callbacks it relies on sharing nothing. */
