@@ -19,7 +19,7 @@ tags: [reuse, diagnostics, errors, testing]
 - list diagnostics in their one order: position, then code and message → `compareDiagnostics` (`src/foundation/diagnostics/diagnostic.ts`)
 - format diagnostics with a `path:line:column` header, source line and caret, each related location as a note, every module's in order → `renderDiagnostics` (`src/foundation/diagnostics/render.ts`)
 - write all module diagnostics, hints left out, with an error and warning summary count → `reportDiagnostics` (`src/cli/report.ts`)
-- report command-line paths that name no file → `reportUnreadable` (`src/cli/report.ts`)
+- report command-line paths that load no module, and why → `reportUnloadable` (`src/cli/report.ts`)
 - one module's diagnostics from every phase, sorted (an editor's document) → `diagnoseModule` (`src/compiler/compile.ts`); every module's → `diagnose`
 - the packages' catalog (6000–6999: a manifest's or lockfile's values, and a graph's link errors) → `packageDiagnostics` (`src/packages/schema/diagnostics.ts`)
 - word a checker diagnostic by a declaration's hint (§5.5): attach what it is about where it is made → `concerning` (its involved types, or a subject), `subjectOf` (a declaration with its type arguments, a trait's `Self`) (`src/compiler/checker/contexts/diagnostic-about.ts`); the hints wording each code → `hintsWording`, what a hint on a declaration may name → `placeholdersOf` (`src/compiler/checker/rules/annotations/hints/table.ts`); a hint's text → `rendered`, `unknownPlaceholder` (`rules/annotations/hints/templates.ts`); a hint's texts by field name → `checker.annotations.textsOf`; read and rendered where a module's diagnostics leave the checker → `Hints` (`rules/annotations/hints/index.ts`)

@@ -9,6 +9,7 @@ Compiler, runtime and tooling for Istalang (spec: `docs/spec/`). One npm package
 - `npm run test:full`: every test, as `verify` runs them.
 - `npm run lint`, `npm run fix` (format plus safe fixes).
 - `npm run cohesion`: `tsm cohesion` against `tsm.json` (cohesion by feature, folder and file sizes); verify runs it when a `tsm` is on `PATH`. A new hit is fixed by a move, or encoded in `tsm.json` with its reason (docs/work/done/cohesion/README.md).
+- `npm run citations`: `tsm mentions --stale docs/reuse`, failing on a citation whose path or symbol no longer exists; verify runs it when a `tsm` is on `PATH`.
 
 ## Where to look
 
