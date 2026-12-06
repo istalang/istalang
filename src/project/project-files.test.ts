@@ -4,20 +4,14 @@
  * mtime is too recent to tell a change in the same timestamp tick.
  */
 
-import { utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { tempProject } from './project.test-kit.ts';
+import { settledFile, tempProject } from './project.test-kit.ts';
 import { DiskReadings } from './project-files.ts';
 
-/** A minute ago, long settled. */
-const settled = new Date(Date.now() - 60_000);
-
-/** A file holding `text`, its mtime settled. */
-function settledFile(text: string): string {
-  const file = join(tempProject({ 'a.ista': text }), 'a.ista');
-  utimesSync(file, settled, settled);
-  return file;
+/** A file of a project of its own, holding `text`, its mtime settled. */
+function fileHolding(text: string): string {
+  return settledFile(join(tempProject({}), 'a.ista'), text);
 }
 
 /** A reading of `file` by `readings`, counting how often it is computed in `computed`. */
@@ -30,15 +24,14 @@ function counted(readings: DiskReadings<string>, file: string, computed: { count
 
 describe('DiskReadings', () => {
   it('computes a reading once while its settled file is alike, and again once it changes', () => {
-    const file = settledFile('fn a(): 1');
+    const file = fileHolding('fn a(): 1');
     const readings = new DiskReadings<string>(2);
     const computed = { count: 0 };
     counted(readings, file, computed);
     counted(readings, file, computed);
     expect(computed.count).toBe(1);
     // As long as the text before, its mtime set back: only its ctime tells the change.
-    writeFileSync(file, 'fn a(): 2');
-    utimesSync(file, settled, settled);
+    settledFile(file, 'fn a(): 2');
     expect(counted(readings, file, computed)).toBe('2');
   });
 
@@ -52,7 +45,7 @@ describe('DiskReadings', () => {
   });
 
   it('keeps only the most recently read entries, as many as its limit', () => {
-    const files = ['x', 'y', 'z'].map(settledFile);
+    const files = ['x', 'y', 'z'].map(fileHolding);
     const readings = new DiskReadings<string>(2);
     const computed = { count: 0 };
     for (const file of [...files, files[2] ?? '', files[0] ?? '']) {
