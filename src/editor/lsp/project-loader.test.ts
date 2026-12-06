@@ -1,15 +1,15 @@
 /**
  * The program an editor sees, over a project on disk: an unsaved buffer is a module of its own,
  * which no import path names, so completion never offers it as a path, and from which no relative
- * path climbs.
+ * path climbs. A project's file is read again once changed on disk, though its text is kept while
+ * its settled file is alike.
  */
 
-import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import { moduleIdIn } from '../../project/file-loader.test-kit.ts';
-import { tempProject } from '../../project/project.test-kit.ts';
+import { settledFile, tempProject } from '../../project/project.test-kit.ts';
 import { completionsAt } from '../language-service/completion/index.ts';
 import { projectProgramLoader } from './project-loader.ts';
 
@@ -47,16 +47,17 @@ describe('an unsaved buffer', () => {
 });
 
 describe("a project's files", () => {
-  it('are read again once changed on disk, and a module left alike keeps its tree', () => {
-    const root = tempProject({ 'lib.ista': 'fn one() -> Int: 1\n', 'main.ista': 'fn m(): 1\n' });
+  it('are read again once changed on disk, though kept while settled, and a module left alike keeps its tree', () => {
+    const root = tempProject({});
+    const lib = settledFile(join(root, 'lib.ista'), 'fn one() -> Int: 1\n');
+    const main = settledFile(join(root, 'main.ista'), 'fn m(): 1\n');
     const load = projectProgramLoader(root);
-    const lib = moduleIdIn(join(root, 'lib.ista'), root);
-    const main = moduleIdIn(join(root, 'main.ista'), root);
     const before = load(new Map(), undefined);
-    // As long as the text before, so only the file's times tell the change.
-    writeFileSync(join(root, 'lib.ista'), 'fn one() -> Int: 2\n');
+    // As long as the text before, its mtime set back: only its ctime tells the kept text is stale.
+    settledFile(lib, 'fn one() -> Int: 2\n');
     const after = load(new Map(), before);
-    expect(after.modules.get(lib)?.tree.source.text).toBe('fn one() -> Int: 2\n');
-    expect(after.modules.get(main)?.tree).toBe(before.modules.get(main)?.tree);
+    expect(after.modules.get(moduleIdIn(lib, root))?.tree.source.text).toBe('fn one() -> Int: 2\n');
+    const mainId = moduleIdIn(main, root);
+    expect(after.modules.get(mainId)?.tree).toBe(before.modules.get(mainId)?.tree);
   });
 });
