@@ -93,7 +93,7 @@
       "items": [
         "Each entry read, with the answer it got",
         "Each input read: module items, a body, a Bindings answer",
-        "Notes: diagnostics and constraint checks to run later"
+        "Notes: diagnostics and noted checks to run later"
       ]
     },
     {

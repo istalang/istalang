@@ -129,7 +129,7 @@ export function constrainArguments(checker: CheckerContext, module: ModuleId, li
     typeParametersOf(declaration.typeParameters).length > 0;
   // A trait and a shape are conditions, with no type `match` to reduce.
   if (!declaresCondition(declaration) && reducesPerUse) {
-    checker.constrainLater(module, {
+    checker.noteCheck(module, {
       kind: 'reduces',
       at,
       declaration,
@@ -173,7 +173,7 @@ export function noteChecks(
     (each) => each.condition !== undefined,
   );
   for (const parameter of checked) {
-    checker.constrainLater(module, {
+    checker.noteCheck(module, {
       kind: 'meets',
       at,
       parameter,

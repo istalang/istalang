@@ -2,11 +2,11 @@
  * A module's check, and the diagnostics derived from it
  * (docs/work/done/m6-m7/incremental-checking.md §5.1). The check reads each top-level item's check,
  * then the rules over the module as a whole: clashes among its functions, overlapping union
- * witnesses, endless expansion, the constraint checks noted for it by everything it read, and the
+ * witnesses, endless expansion, the checks noted for it by everything it read, and the
  * cycles static lifetimes rejects. Each is an entry, so a lookup can read one item's check alone.
  *
  * Static lifetimes runs last: it reads only what the items' checks already did of this module, so
- * it notes no constraint check of its own, while it reaches the bodies of every std function this
+ * it notes no check of its own, while it reaches the bodies of every std function this
  * module's functions call, which the walk for noted checks would cross on every edit.
  *
  * A module's diagnostics are those reported in it by its check and by everything that check read,
