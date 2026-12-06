@@ -53,6 +53,7 @@ export function nativeSummary(
         ? []
         : values.map((value) => ({
             kind: 'reach' as const,
+            origin: 'write' as const,
             holder: parameter(holder),
             value: parameter(value),
             holderType,

@@ -25,12 +25,17 @@ export interface ResultRelation {
 
 /**
  * A pair that must not hold when the function is called: `value` may not reach or be what
- * `holder` holds (`reach`), since the body writes it there; or the two may share nothing
- * (`share`), since code the body runs unseen reaches one and the body relies on its not reaching
- * the other (unseen/index.ts).
+ * `holder` holds (`reach`), or the two may share nothing (`share`). Why it must not (`origin`)
+ * says how a call breaking it is reported.
  */
 export interface Requirement {
   readonly kind: 'reach' | 'share';
+  /**
+   * What the body does that the pair would break: writes `value` behind `holder` (`write`), or
+   * relies on their separation where code it runs unseen reaches one (`separation`,
+   * unseen/index.ts).
+   */
+  readonly origin: 'write' | 'separation';
   readonly holder: Input;
   readonly value: Input;
   readonly holderType: Type;
@@ -42,20 +47,9 @@ export interface Requirement {
   /**
    * Where the write lands when `holder` is a parameter taken by `&`: in the caller's place itself
    * (`r = v`, `xs.push(v)`), or behind a handle the value there holds (`r->next = v`). Any other
-   * holder is a value whose handles the write lands behind; or, `reached`, behind a handle it may
-   * only reach, through a part no input names (a recursive group's, one a call read out): `value`
-   * may then share nothing with `holder`.
+   * holder is a value whose handles the write lands behind.
    */
-  readonly lands: 'place' | 'behind' | 'reached';
-}
-
-/**
- * How `requirement`'s pair may break: `value` reaching or being what `holder` holds (`reach`), or
- * the two sharing anything (`share`), as a separation or a write landing behind what `holder` only
- * reaches does.
- */
-export function pairKind(requirement: Pick<Requirement, 'kind' | 'lands'>): Requirement['kind'] {
-  return requirement.lands === 'reached' ? 'share' : requirement.kind;
+  readonly lands: 'place' | 'behind';
 }
 
 /**
@@ -101,6 +95,7 @@ export const relationKey = (relation: ResultRelation) =>
 export const requirementPlaceKey = (requirement: Requirement) =>
   [
     requirement.kind,
+    requirement.origin,
     requirement.lands,
     exactInputKey(requirement.holder),
     exactInputKey(requirement.value),

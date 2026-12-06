@@ -116,6 +116,7 @@ function separate(
       if (holderType !== undefined) {
         analysis.requireSeparation({
           kind: 'share',
+          origin: 'separation',
           holder: holder.input,
           value: value.input,
           holderType,

@@ -12,7 +12,7 @@ import type { Type } from '../../../types/type/index.ts';
 import type { Input } from '../input.ts';
 import { type HandleReach, mayAlias, mayReach, mayShare } from '../type-facts/type-reach.ts';
 import type { Summary } from './summary.ts';
-import { pairKind, type Requirement, type TypedCycle } from './summary-items.ts';
+import type { Requirement, TypedCycle } from './summary-items.ts';
 
 /** What the check reads of types. */
 interface EscapingFacts {
@@ -86,7 +86,7 @@ export function escapingCycles(
       holder: requirement.holderType,
       through: [requirement.valueType ?? source],
       sources: [source],
-      kind: pairKind(requirement),
+      kind: requirement.kind,
       deciding: decidingType(facts, requirement.holderType, requirement.valueType ?? source),
     };
     return cycleRelevance(facts, cycle) === 'no' ? [] : [cycle];

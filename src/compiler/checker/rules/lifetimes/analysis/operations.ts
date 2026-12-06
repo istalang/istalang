@@ -95,6 +95,7 @@ const handlers: { readonly [Kind in Operation['op']]: Handler<Kind> } = {
       analysis.lift(state, owner.variable, value, {
         holderType: type,
         kind: 'reach',
+        origin: 'write',
         lands: 'place',
       });
     }
@@ -246,7 +247,12 @@ function assigned({ analysis, state }: At, { into, from, site }: Of<'copy'>): vo
   const placeType = nodes.typeOf(into);
   if (analysis.references.has(into) && placeType !== undefined && state.reach.isLive(from)) {
     // A reference parameter assigned whole is its caller's place written.
-    analysis.lift(state, into, from, { holderType: placeType, kind: 'reach', lands: 'place' });
+    analysis.lift(state, into, from, {
+      holderType: placeType,
+      kind: 'reach',
+      origin: 'write',
+      lands: 'place',
+    });
   }
   writeCell({ analysis, state }, into, from, site);
 }

@@ -1,7 +1,7 @@
 /**
  * A write behind a part of an input that no input path names (a recursive group names its inputs
  * whole, a call reads a part out): its value may share nothing with the input, so a node written
- * behind the cell already holding it is found (design.md §5.7).
+ * behind the cell already holding it is found, through a relay too (design.md §5.7).
  */
 
 import { describe, expect, it } from 'vitest';
@@ -29,6 +29,8 @@ const declarations = [
   'fn linkRead(s: Shared<Node?>, x: Node):',
   '  if valueOf(s) is Node as p:',
   '    p->next = x',
+  'fn relayRead(s: Shared<Node?>, x: Node): linkRead(s, x)',
+  'fn relayLater(s: Shared<Node?>, x: Node): linkLater(s, x, true)',
 ];
 
 /** Where `linkRec` calls itself, whatever it is given writing `x` behind `s`, then into itself. */
@@ -42,6 +44,8 @@ describe('a write behind a part no input names', () => {
   it.each([
     ['a recursive group', 'linkLater(s, a, true)'],
     ['a part read through a call', 'linkRead(s, a)'],
+    ['a relay of a recursive group', 'relayLater(s, a)'],
+    ['a relay of a part read through a call', 'relayRead(s, a)'],
   ])('finds a node written behind the cell holding it, through %s', (_through, call) => {
     const source = [
       ...declarations,

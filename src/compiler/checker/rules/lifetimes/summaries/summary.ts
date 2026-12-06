@@ -135,7 +135,7 @@ export function summaryOf(summary: Summary): Summary {
     effects: canonical(summary.effects, effectKey),
     result: value(summary.result),
     gives: value(summary.gives),
-    requirements: canonical(withoutCoveredSeparations(summary.requirements), requirementKey),
+    requirements: canonical(withoutCoveredShares(summary.requirements), requirementKey),
     always: canonical(summary.always, cycleKey),
     callReach: inputs(summary.callReach),
     leaks: inputs(summary.leaks),
@@ -169,18 +169,23 @@ export function sameSummary(first: Summary, second: Summary): boolean {
 }
 
 /**
- * `requirements` without each separation another covers: what shares nothing with a value shares
+ * `requirements` without each `share` pair another covers: what shares nothing with a value shares
  * nothing with its parts either, so one on an input checks those on the parts of it a body read,
  * and a caller reports one cycle once.
  */
-function withoutCoveredSeparations(requirements: readonly Requirement[]): readonly Requirement[] {
+function withoutCoveredShares(requirements: readonly Requirement[]): readonly Requirement[] {
   return requirements.filter(
-    (requirement) => !requirements.some((other) => coversSeparation(other, requirement)),
+    (requirement) => !requirements.some((other) => coversShare(other, requirement)),
   );
 }
 
-function coversSeparation(whole: Requirement, part: Requirement): boolean {
-  if (whole.kind !== 'share' || part.kind !== 'share' || whole.lands !== part.lands) {
+function coversShare(whole: Requirement, part: Requirement): boolean {
+  if (
+    whole.kind !== 'share' ||
+    part.kind !== 'share' ||
+    whole.origin !== part.origin ||
+    whole.lands !== part.lands
+  ) {
     return false;
   }
   const holderWithin = isWithin(part.holder, whole.holder);
@@ -197,7 +202,5 @@ function coversSeparation(whole: Requirement, part: Requirement): boolean {
 
 /** Whether `part` is `whole`, or a part of it read (design.md §5.7). */
 function isWithin(part: Input, whole: Input): boolean {
-  const partKey = exactInputKey(part);
-  const wholeKey = exactInputKey(whole);
-  return partKey === wholeKey || partKey.startsWith(`${wholeKey}/`);
+  return sameInput(part, whole) || (part.kind === 'path' && isWithin(part.of, whole));
 }
