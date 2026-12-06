@@ -67,8 +67,8 @@ Acceptance (each a test; programs from the proposal and `research-raw/report-pos
 - Rule 7: a sync function given where a `K async fn` is expected binds `K` as today; an
   `Array<Never>` given to `f<S in Status>(xs: Array<S>)` gives `S` nothing.
 - `DataKind<Live>` is met by a simple type.
-- `Fn`'s prelude declaration writes `takes Args, gives Result, gives Kind, gives Send`; a test pins
-  it to `form-variance.ts`, the implementation's one home.
+- `Fn`'s prelude declaration writes `takes Args, gives Result, gives Kind`; a test pins it to
+  `form-variance.ts`, the implementation's one home.
 - `"ista"`, `"live"`, `"simple"` as marks, `in Mark` and `Future<T, "ista">` are compile errors; no
   source, test, spec fence or spec sentence spells them (the pass's `--check` clean).
 - `markOrder`, `settlesLeast` and `mayBeBottom` are gone; what remains of the order machinery
@@ -77,16 +77,18 @@ Acceptance (each a test; programs from the proposal and `research-raw/report-pos
 
 ## Phase 3: sendability as sets
 
-Rule 5: `Confined`/`Disposing`, `Captures`; `Send` covariant (normalised as design.md §6 says);
+Rule 5: `Confined`/`Disposing`, `Captures`; `Send` covariant, not normalised (Decisions 1);
 closures' `Send` the union of their captures' classes; the order machinery deleted; sendability's
 readers routed into one home (`types/traits/derived/sendability.ts`'s feature).
 
 Acceptance:
+- `Fn`'s declaration writes `gives Send`, its pin test updated.
 - `sendable fn` is `Fn<…, Never, Never>`, `inert fn` `Send = Confined`; a sendable function fits
   where an inert and a plain one are expected, never the reverse (5001).
 - A closure capturing a function value of `S` beside an inert capture has `Send = S | Confined`,
   and stays sendable exactly when `S` is `Never`.
-- A `Send` holding `Disposing`, written or substituted, is `Captures`.
+- A `Send` holding `Disposing` alone is a legal type, neither sendable nor inert, which only
+  sendable functions fit (Decisions 1).
 - `in Sendability` and the sendability literals are compile errors; none spelled anywhere.
 - `QualifierOrder`, the `'ordered'` variance, `properties/qualifiers.ts`, `mark-orders.ts`'s orders
   and every inference override are gone; lifetimes' relevance answers as before (its suites
@@ -95,15 +97,13 @@ Acceptance:
 
 ## Decisions (tech-lead, 2026-12-06, human delegated)
 
-1. **A `Send` naming `Disposing` alone**: (c) chosen, least code; phase 3's acceptance row "A `Send`
-   holding `Disposing` … is `Captures`" becomes "is a legal type, neither sendable nor inert, which
-   only sendable functions fit".
-   Options were: (`Fn<…, Disposing>`, also reachable as `Captures - Confined`):
-   (a) normalise it to `Captures` (decision 6) by threading a rule through `functionType` and
-   `withTypeChildren`/`withChildrenAsWritten`, about 24 call sites, a root signature change;
-   (b) refuse it where written or substituted (no constructor rule, still a seam in substitution);
-   (c) leave it a legal type: no closure has it, only sendable functions fit it, it is neither
-   sendable nor inert, so every check stays sound; no code. Recommended: (c).
+1. **A `Send` naming `Disposing` alone** (`Fn<…, Disposing>`, or `Captures - Confined`) stays a legal
+   type: neither sendable nor inert, only sendable functions fit it, so every check stays sound with
+   no code. Rejected: normalising it in `functionType` (a rule threaded through ~24 call sites), or
+   refusing it where written or substituted (a seam in substitution).
+2. **Rule 7's wording stays member-scoped.** Phase 2's `discounted` drops a `Never`-only lower bound
+   for any variable, but probed, a plain `T` given `Array<Never>` behaves as on main; the spec states
+   the observable rule.
 
 ## After the last merge
 
