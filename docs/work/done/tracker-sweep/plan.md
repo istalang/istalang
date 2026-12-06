@@ -1,7 +1,7 @@
 ---
 description: second tracker sweep (2026-12-06) — six parallel partitions closing the small rows and the crash/unsound rows of docs/work/tracker.md; read before working on any row listed here
 owner: tech-lead
-status: active
+status: archived
 applies_to: docs/work/tracker.md
 last_verified: 2026-12-06
 last_updated: 2026-12-06

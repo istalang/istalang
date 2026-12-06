@@ -1,7 +1,7 @@
 ---
 description: brief each tracker-sweep-2 partition reviewer received — what to review and how to report
 owner: tech-lead
-status: active
+status: archived
 applies_to: docs/work/tracker.md
 last_verified: 2026-12-06
 last_updated: 2026-12-06

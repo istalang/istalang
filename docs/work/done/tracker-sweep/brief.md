@@ -1,7 +1,7 @@
 ---
 description: brief every tracker-sweep-2 partition agent received — rules for fixing a set of tracker rows in a worktree and merging into `tracker-sweep`
 owner: tech-lead
-status: active
+status: archived
 applies_to: docs/work/tracker.md
 last_verified: 2026-12-06
 last_updated: 2026-12-06
