@@ -8,7 +8,7 @@ import { isUnnamed } from '../../../foundation/language/names/naming.ts';
 import { isPlace } from '../expressions/access/places.ts';
 import type { Expression } from '../expressions/index.ts';
 import { unparenthesized } from '../expressions/index.ts';
-import { itemName, itemValue } from '../expressions/structs/index.ts';
+import { itemName, itemValue, type StructLiteral } from '../expressions/structs/index.ts';
 import { unparenthesizedPattern } from '../patterns/readings.ts';
 import type { Identifier } from '../tree/node.ts';
 import type { AnchoredSpan } from '../tree/positions.ts';
@@ -18,12 +18,15 @@ import type { VariableDeclaration } from './index.ts';
 /**
  * What a target takes its value apart into, as written (§4.5): a tuple's elements, or a struct's
  * items, each a target of its own. A declaration's targets are patterns and an assignment's are
- * expressions, but both read as one of these, which the checker takes apart by one walk.
+ * expressions, but both read as one of these, which the checker takes apart by one walk. Only an
+ * assignment's target is a struct's, the literal it is written as, a pattern's struct being taken
+ * apart by its pattern's own walk.
  */
 export type Destructuring<Target> =
   | { readonly kind: 'tuple'; readonly elements: readonly Target[]; readonly span: AnchoredSpan }
   | {
       readonly kind: 'struct';
+      readonly literal: StructLiteral;
       readonly type: NamedType | undefined;
       readonly items: readonly FieldTarget<Target>[];
       readonly span: AnchoredSpan;
@@ -49,6 +52,7 @@ export function destructuringOf(target: Expression): Destructuring<Expression> |
     case 'StructLiteral':
       return {
         kind: 'struct',
+        literal: bare,
         type: bare.type,
         items: bare.items.flatMap((item) =>
           item.kind === 'FieldInitializer' || item.kind === 'PositionalInitializer'
@@ -107,6 +111,12 @@ export function targetParts(target: Expression): readonly Expression[] {
     default:
       return [];
   }
+}
+
+/** Whether `node` is `target`, or a target `target` takes apart into at any depth (§4.5). */
+export function takesApartInto(target: Expression, node: Expression): boolean {
+  const bare = unparenthesized(target);
+  return bare === node || targetParts(bare).some((part) => takesApartInto(part, node));
 }
 
 /**

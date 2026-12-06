@@ -91,6 +91,30 @@ describe('field completion offers exactly what a literal may set', () => {
     expect(fieldsOffered('fn t(v: Int):', '  let b = Box{‸}', '  0')).toEqual(['value']);
   });
 
+  it("offers the fields an assignment's struct target may take apart (§4.5)", () => {
+    // A target takes no spread (§4.5), so it offers its fields and the variables they shorthand.
+    const offered = (...lines: readonly string[]) => {
+      const { program, module, offset } = programAt(
+        'struct Pair:',
+        '  name: String',
+        '  second: Int',
+        'fn t(s: Pair):',
+        '  let name = ""',
+        ...lines,
+      );
+      return completionsAt(program, module, offset).items.map(
+        ({ kind, name }) => `${kind} ${name}`,
+      );
+    };
+    expect(offered('  Pair{na‸} = s')).toEqual(['variable name', 'field name', 'field second']);
+    expect(offered('  struct { name, ‸ } = s')).toEqual(['field second']);
+    expect(offered('  (struct { ‸ }, _) = (s, 1)')).toEqual([
+      'variable name',
+      'field name',
+      'field second',
+    ]);
+  });
+
   it("offers a one-field struct's unnamed value as an operand's start: no statement's word", () => {
     const { program, module, offset } = programAt(
       'struct Box:',

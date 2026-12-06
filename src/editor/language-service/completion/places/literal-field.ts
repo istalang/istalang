@@ -33,10 +33,11 @@ import {
   itemName,
   structComprehensionOpener,
 } from '../../../../compiler/syntax/expressions/structs/index.ts';
+import { takesApartInto } from '../../../../compiler/syntax/statements/targets.ts';
 import type { Token } from '../../../../compiler/syntax/tokens/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
-import { childrenOf, nodesAt } from '../../../../compiler/syntax/tree/traversal.ts';
+import { ancestorsOf, childrenOf, nodesAt } from '../../../../compiler/syntax/tree/traversal.ts';
 import { indentationAt, lineStartAt } from '../../../../foundation/text/line-map.ts';
 import type { Candidate } from '../candidate.ts';
 import { type Cursor, writingStart } from '../cursor.ts';
@@ -175,9 +176,10 @@ export function offerLiteralFields(cursor: Cursor, place: LiteralFieldPlace): re
   const given = new Set(others.map((named) => fields[itemField(named, fields)]));
   const left = fields.filter((field) => !given.has(field));
   // A literal naming a type takes no more items once it has no field left to give, or none known
-  // (`Nope{‸}`); an anonymous struct's fields are its items.
+  // (`Nope{‸}`); an anonymous struct's fields are its items. A target takes fields alone (§4.5).
   const anonymous = literal.kind === 'StructLiteral' && literal.type === undefined;
-  const openers = left.length > 0 || anonymous ? itemOpeners(cursor, place, items) : [];
+  const opens = (left.length > 0 || anonymous) && !isAssignmentTarget(cursor.tree, literal);
+  const openers = opens ? itemOpeners(cursor, place, items) : [];
   return literalItems(cursor, place, { fields, left, openers });
 }
 
@@ -202,6 +204,12 @@ function itemOpeners(
     ...(startsItems ? [spreadOpener] : []),
     ...(endsItems && literal.kind === 'IndentedValue' ? [structComprehensionOpener] : []),
   ];
+}
+
+/** Whether `literal` is an assignment's target or a part of one, which no value builds (§4.5). */
+function isAssignmentTarget(tree: SyntaxTree, literal: FieldsLiteral | IndentedValue): boolean {
+  const assignment = ancestorsOf(tree, literal).find((node) => node.kind === 'Assignment');
+  return assignment?.targets.some((target) => takesApartInto(target, literal)) ?? false;
 }
 
 function isFieldItem(item: FieldsLiteral['items'][number] | IndentedEntry): item is FieldItem {
