@@ -10,7 +10,7 @@
  * with no function of its own meets the trait through one declared for a union naming no type
  * parameter that holds it, its receiver passed as the union's (`coveredUnion`): coherence asks one
  * witness per type, so two such tying are refused at their declarations
- * (constructs/declarations/functions/witnesses/witness-overlaps.ts). One declared for a union naming a type
+ * (constructs/declarations/functions/witness-overlaps.ts). One declared for a union naming a type
  * parameter is the union's alone, never a member's own (`isOwnFor`). A field a trait requires and
  * the type stores none of is met so by a getter, read as `fn get name(self: Self)` giving the
  * field's type would be. Conformance builds on it (../conformance.ts); a derived codec or default

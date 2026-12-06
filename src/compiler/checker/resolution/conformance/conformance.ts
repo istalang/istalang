@@ -49,12 +49,14 @@
  *   (§8.1), at the site needing the trait bound, rather than reading as the type falling short. The
  *   function chosen is the type's witness, so naming what it lacks tells the author more than
  *   "doesn't satisfy"; a candidate tried and passed over still reports nothing.
+ * - Each function requirement looked for is noted at the site (`UseSite.seeksWitness`), which
+ *   checks the site's module declares no function that would meet it but can't be its witness.
  */
 
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Asking } from '../../contexts/goals.ts';
 import { type Failure, isFailure } from '../../contexts/goals.ts';
-import { meetingEveryBoundAt, silent, type UseSite } from '../../contexts/use-site.ts';
+import { judging, meetingEveryBoundAt, silent, type UseSite } from '../../contexts/use-site.ts';
 import type { ResolvedCall, Witness } from '../../surface/calls/resolved-call.ts';
 import type { RequiredField } from '../../surface/fields/checked-field.ts';
 import { resultFitBetween } from '../../types/fitting/conversion-parts.ts';
@@ -68,7 +70,7 @@ import { outerLayoutOf } from '../../types/type/computed-types.ts';
 import type { TraitBound, Type } from '../../types/type/index.ts';
 import { isPrimitive } from '../../types/type/primitives.ts';
 import { callMade } from '../choosing/calls-made.ts';
-import { requirementCandidate } from '../choosing/candidates.ts';
+import { type Candidate, requirementCandidate } from '../choosing/candidates.ts';
 import type { Application, Choice, Signature } from '../choosing/choice.ts';
 import type { ChosenInstantiation } from '../chosen-instantiation.ts';
 import { type Derivation, derivationOf } from './derived/derived-traits.ts';
@@ -144,7 +146,7 @@ function searchGoalsAt(site: UseSite, search: Search): ArgumentGoals {
     site,
     witnesses: (type, traitBound) =>
       goalSearch(search, search, 'witnessesReported')({ site, type, traitBound }),
-    asking: silentAsking(site, search),
+    asking: askingWithin(judging(site), search, deeper(search)),
     endless: ({ type, bound }) => endlessAt(site, search, type, bound),
   };
 }
@@ -235,7 +237,7 @@ function conform(meeting: Meeting, search: Search): readonly Witness[] | Failure
  * How a search judges traits and active goals (`Asking`) without reporting unmet ones.
  */
 export function silentAsking(site: UseSite, search: Search = startSearch()): Asking {
-  return askingWithin(site, search, deeper(search));
+  return askingWithin(silent(site), search, deeper(search));
 }
 
 /** How a witness's candidates' bounds are judged within `search`, reporting nothing (the banner). */
@@ -251,9 +253,8 @@ function candidateBoundGoals(site: UseSite, search: Search): ArgumentGoals {
   };
 }
 
-/** `silentAsking`, each trait searched in `within`, `search` or a level deeper. */
-function askingWithin(site: UseSite, search: Search, within: Search): Asking {
-  const quiet = silent(site);
+/** How `quiet`, a site reporting nothing, asks within `search`, each trait searched in `within`. */
+function askingWithin(quiet: UseSite, search: Search, within: Search): Asking {
   const find = goalSearch(search, within, 'witnesses');
   return askingWith(quiet, search, (type, traitBound) => find({ site: quiet, type, traitBound }));
 }
@@ -278,7 +279,8 @@ function undeclaredWitness(
     }
     // A derived codec's parts are judged within the search at its own depth: each is smaller than
     // the type or reached again, where the codec, decided coinductively, ends the search.
-    const derived = derivation?.derive?.(site, type, askingWithin(site, search, search));
+    // Its parts are needed as the codec is, so their witnesses sought are noted as its own are.
+    const derived = derivation?.derive?.(site, type, askingWithin(judging(site), search, search));
     if (derived?.kind === 'derived') {
       // An instantiation may reduce the type to one meeting the trait otherwise (`T - None` at
       // `T = Int`), so the witness is chosen then.
@@ -340,9 +342,7 @@ function calledThrough(
   const { declaration } = requirement;
   const substitution = traitBoundSubstitution(traitBound, type);
   const wanted = { type, signature: requiredSignatureOf(checker, declaration, substitution) };
-  const goals = candidateBoundGoals(site, search);
-  const choice = chooseWitnessAmong(checker, [requirementCandidate(requirement)], wanted, goals);
-  const witness = witnessChosen(site, choice, wanted, search);
+  const witness = witnessAmong(site, [requirementCandidate(requirement)], wanted, search);
   switch (witness.kind) {
     case 'call':
       return witness.call;
@@ -362,11 +362,13 @@ function functionWitness(
 ): Witness | Failure {
   const { site, type, traitBound } = meeting;
   const required = { declaration, substitution: traitBoundSubstitution(traitBound, type) };
-  const searched = () =>
-    metBy(meeting, search, witnessOf(site, type, required, search), {
+  const searched = () => {
+    site.seeksWitness({ type, traitBound, required: declaration });
+    return metBy(meeting, search, witnessOf(site, type, required, search), {
       name: declaration.name.text,
       unmet: () => unmet(declaration),
     });
+  };
   const members = () =>
     calledThrough(meeting, membersRequirementFor(site.checker, meeting, declaration), search);
   // `Never` meets one it can't run whatever is declared (derived/never-traits.ts).
@@ -402,6 +404,31 @@ function witnessOf(
   const signature = requiredSignatureOf(site.checker, required.declaration, required.substitution);
   const choice = chooseWitness(site.checker, type, signature, candidateBoundGoals(site, search));
   return witnessChosen(site, choice, { type, signature }, search);
+}
+
+/** Whether `candidates` hold `wanted`'s witness at `site`, as a search chooses and instantiates it. */
+export function holdsWitness(
+  site: UseSite,
+  candidates: readonly Candidate[],
+  wanted: WantedWitness,
+): boolean {
+  return witnessAmong(site, candidates, wanted, startSearch()).kind === 'call';
+}
+
+/** `wanted`'s witness among `candidates`, chosen and instantiated within `search`. */
+function witnessAmong(
+  site: UseSite,
+  candidates: readonly Candidate[],
+  wanted: WantedWitness,
+  search: Search,
+): WitnessOutcome {
+  const goals = candidateBoundGoals(site, search);
+  return witnessChosen(
+    site,
+    chooseWitnessAmong(site.checker, candidates, wanted, goals),
+    wanted,
+    search,
+  );
 }
 
 function witnessChosen(

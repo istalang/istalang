@@ -62,17 +62,19 @@ import type { TraitRecord } from '../types/type/traits/trait-record.ts';
 import type { TypeMatchQueries } from '../types/written/matches/type-match.ts';
 import type { StaticOwner } from '../types/written/names/static-owners.ts';
 import type { CheckerDiagnostic } from './diagnostic-about.ts';
-import type { RootGoals } from './goals.ts';
+import type { RootGoals, SoughtWitness } from './goals.ts';
 
 /** A declaration an instantiation gives type arguments: a function, a nominal type or an alias. */
 export type Instantiable = FunctionDeclaration | NominalDeclaration | TypeAliasDeclaration;
 
 /**
- * What an instantiation at `at` must pass once its module is checked (§8.1): `typeArguments`
- * giving `parameter` an argument meeting its bounds, or giving `declaration` arguments every type
- * `match` it reaches reduces for (§4.6).
+ * What a use at `at` must pass once its module is checked: an instantiation's `typeArguments`
+ * giving `parameter` an argument meeting its bounds (§8.1), or giving `declaration` arguments every
+ * type `match` it reaches reduces for (§4.6); or a witness sought there passing over no function
+ * of the module that would meet it (§8.2).
  */
 export type ConstraintCheck =
+  | ({ readonly kind: 'witness'; readonly at: AnchoredSpan } & SoughtWitness)
   | {
       readonly kind: 'meets';
       readonly at: AnchoredSpan;
