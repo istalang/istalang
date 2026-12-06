@@ -130,13 +130,7 @@ export function meetingEveryBoundAt(site: UseSite, type: Type): TypeBinder | und
 
 /** A site that only searches, reporting nothing. */
 export function searchSite(checker: CheckerContext): UseSite {
-  return {
-    checker,
-    report: () => undefined,
-    toHost: false,
-    instantiates: () => undefined,
-    seeksWitness: () => undefined,
-  };
+  return { checker, toHost: false, ...silence };
 }
 
 /** The same site, where values cross to the host. */
@@ -146,13 +140,15 @@ export function hostSite(site: UseSite): UseSite {
 
 /** The same site, reporting nothing. */
 export function silent(site: UseSite): UseSite {
-  return {
-    ...site,
-    report: () => undefined,
-    instantiates: () => undefined,
-    seeksWitness: () => undefined,
-  };
+  return { ...site, ...silence };
 }
+
+/** What a site reporting nothing does with each of its reports and notes: nothing. */
+const silence: Pick<UseSite, 'report' | 'instantiates' | 'seeksWitness'> = {
+  report: () => undefined,
+  instantiates: () => undefined,
+  seeksWitness: () => undefined,
+};
 
 /**
  * The same site, reporting nothing, but noting the witnesses its searches seek: a judge whose
