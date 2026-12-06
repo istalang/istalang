@@ -35,6 +35,7 @@ import { isPrimitive } from '../../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CodeContext, TypedValue } from '../../context.ts';
 import { emitConstant } from '../../tables/constants.ts';
+import { eachVariant } from '../variant-values.ts';
 import { readHeld } from './held-steps.ts';
 import { anyConverted, heldAt, heldIn, holdingOf, memberValue } from './holdings.ts';
 import { branchOnHeld } from './tests.ts';
@@ -306,69 +307,4 @@ export function eachMemberOrSelf(
 ): Register {
   const { register, type } = value;
   return type.kind === 'union' ? eachMember(context, { register, type }, cases, each) : each(value);
-}
-
-/** What each member's case of a switch runs, and which members it never reaches. */
-interface MemberCases {
-  readonly each: (member: Type) => void;
-  readonly runs?: ((member: Type) => boolean) | undefined;
-}
-
-/** What each member's case of a switch writes, and which members it never reaches. */
-interface VariantCases {
-  readonly result: Type;
-  readonly each: (member: Type) => Register;
-  readonly runs?: (member: Type) => boolean;
-}
-
-/**
- * Switches on `value`'s variant, each member's case giving what `each` writes for it, into one
- * register. A member `runs` rules out never runs: its variant goes where the first one kept does.
- */
-export function eachVariant(
-  context: CodeContext,
-  value: TypedValue<UnionType>,
-  span: AnchoredSpan,
-  { result: type, each, runs = () => true }: VariantCases,
-): Register {
-  const { code } = context;
-  const result = code.allocate(context.tables.types.reference(type));
-  onEachMember(context, value, span, {
-    each: (member) =>
-      code.emit({ kind: 'move', span, dst: result, src: code.take(each(member), span) }),
-    runs,
-  });
-  return result;
-}
-
-/**
- * Switches on `value`'s variant, each member's case running what `each` writes for it, then going
- * on past the switch. A member `runs` rules out never runs, as `eachVariant` says.
- */
-export function onEachMember(
-  context: CodeContext,
-  value: TypedValue<UnionType>,
-  span: AnchoredSpan,
-  { each, runs = () => true }: MemberCases,
-): void {
-  const { code } = context;
-  const members = context.tables.types.unionMembers(value.type);
-  const kept = members.map((member) => (runs(member) ? code.newLabel() : undefined));
-  const first = kept.find((label) => label !== undefined) ?? unreachable('A member is kept.');
-  const end = code.newLabel();
-  code.switch(
-    value.register,
-    kept.map((label) => label ?? first),
-    span,
-  );
-  members.forEach((member, index) => {
-    const label = kept[index];
-    if (label === undefined) {
-      return;
-    }
-    code.place(label);
-    each(member);
-    code.jump(end, span);
-  });
-  code.place(end);
 }
