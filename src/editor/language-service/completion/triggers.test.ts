@@ -87,6 +87,7 @@ describe('a typed trigger character', () => {
 
   it.each([
     ['.', '  const r = 0..‸'],
+    ['>', '  const b = n >‸'],
     ['/', '  const d = n /‸'],
     ['@', '  # @‸'],
     ["'", "  # it'‸"],
