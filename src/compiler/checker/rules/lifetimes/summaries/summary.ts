@@ -22,7 +22,8 @@
 
 import { compareOrdered } from '../../../../../foundation/language/values/order.ts';
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
-import { exactInputKey, type Input } from '../input.ts';
+import { typeKeys } from '../../../types/identity/type-keys.ts';
+import { exactInputKey, type Input, sameInput } from '../input.ts';
 import {
   type Conversion,
   conversionKey,
@@ -134,7 +135,7 @@ export function summaryOf(summary: Summary): Summary {
     effects: canonical(summary.effects, effectKey),
     result: value(summary.result),
     gives: value(summary.gives),
-    requirements: canonical(summary.requirements, requirementKey),
+    requirements: canonical(withoutCoveredSeparations(summary.requirements), requirementKey),
     always: canonical(summary.always, cycleKey),
     callReach: inputs(summary.callReach),
     leaks: inputs(summary.leaks),
@@ -165,4 +166,38 @@ export function sameSummary(first: Summary, second: Summary): boolean {
       sameInputs(first.leaks, second.leaks) &&
       sameConversions(first.conversions, second.conversions))
   );
+}
+
+/**
+ * `requirements` without each separation another covers: what shares nothing with a value shares
+ * nothing with its parts either, so one on an input checks those on the parts of it a body read,
+ * and a caller reports one cycle once.
+ */
+function withoutCoveredSeparations(requirements: readonly Requirement[]): readonly Requirement[] {
+  return requirements.filter(
+    (requirement) => !requirements.some((other) => coversSeparation(other, requirement)),
+  );
+}
+
+function coversSeparation(whole: Requirement, part: Requirement): boolean {
+  if (whole.kind !== 'share' || part.kind !== 'share' || whole.lands !== part.lands) {
+    return false;
+  }
+  const holderWithin = isWithin(part.holder, whole.holder);
+  const valueWithin = isWithin(part.value, whole.value);
+  const oneHolder = sameInput(part.holder, whole.holder);
+  const oneValue = sameInput(part.value, whole.value);
+  const anyValueType =
+    !oneValue ||
+    whole.valueType === undefined ||
+    (part.valueType !== undefined &&
+      typeKeys.spelledKey(whole.valueType) === typeKeys.spelledKey(part.valueType));
+  return holderWithin && valueWithin && !(oneHolder && oneValue) && anyValueType;
+}
+
+/** Whether `part` is `whole`, or a part of it read (design.md §5.7). */
+function isWithin(part: Input, whole: Input): boolean {
+  const partKey = exactInputKey(part);
+  const wholeKey = exactInputKey(whole);
+  return partKey === wholeKey || partKey.startsWith(`${wholeKey}/`);
 }
