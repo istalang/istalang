@@ -17,9 +17,11 @@
  *   vendor` rewrites the lockfile, and what else changes in `vendor/` is `ista verify`'s to find.
  *
  * Sources are found again on every build, so files made or deleted outside the editor are seen at
- * the next edit.
+ * the next edit; a file's text is read again only once its file changes (`changeKeyedDiskFiles`),
+ * so a build reads only what moved on disk, and reuses the tree of every file left alike.
  */
 
+import { statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
 import type { LocatedModule } from '../../compiler/program/program.ts';
@@ -29,7 +31,7 @@ import { lockFileName, manifestFileName } from '../../project/package-root.ts';
 import { packageLayoutOf } from '../../project/packages/layout-reading.ts';
 import { noPackages, type PackageLayout } from '../../project/packages/package-layout.ts';
 import { loadProject } from '../../project/project.ts';
-import { overlaidFiles, type ProjectFiles } from '../../project/project-files.ts';
+import { diskFiles, overlaidFiles, type ProjectFiles } from '../../project/project-files.ts';
 import { findProjectSources } from '../../project/sources.ts';
 import type { OpenTexts, ProgramLoader } from '../language-service/workspace.ts';
 
@@ -40,6 +42,33 @@ interface EditorView {
   /** The files the open documents stand for. */
   readonly openFiles: readonly string[];
 }
+
+/**
+ * The files on disk, each read again only once it changes, as its inode, size and modification
+ * and change times say, so a file left alike gives back the very text it gave before, whose tree
+ * a build then reuses at a glance: reading the files nobody has open at every keystroke cost most
+ * of a build.
+ */
+function changeKeyedDiskFiles(): ProjectFiles {
+  const texts = new Map<string, { readonly key: string; readonly text: string }>();
+  return {
+    isFile: diskFiles.isFile,
+    read: (path) => {
+      const { ino, size, mtimeNs, ctimeNs } = statSync(path, { bigint: true });
+      const key = `${ino} ${size} ${mtimeNs} ${ctimeNs}`;
+      const kept = texts.get(path);
+      if (kept?.key === key) {
+        return kept.text;
+      }
+      const text = diskFiles.read(path);
+      texts.set(path, { key, text });
+      return text;
+    },
+  };
+}
+
+/** The disk as every editor view reads it: a file's text is read again only once it changes. */
+const disk = changeKeyedDiskFiles();
 
 /** The root package's own open texts, by set of open texts and root: they place no copy's. */
 const ownTexts = new WeakMap<OpenTexts, Map<string, ReadonlyMap<string, string>>>();
@@ -57,7 +86,7 @@ export function editorView(root: string, open: OpenTexts): EditorView {
   const own = memo(byRoot, root, () =>
     openFilesOf(open, { root, cwd: root, packages: noPackages }),
   );
-  const packages = layoutOf(root, overlaidFiles(own));
+  const packages = layoutOf(root, overlaidFiles(own, disk));
   const byRootOfView = memo(
     views,
     open,
@@ -66,7 +95,7 @@ export function editorView(root: string, open: OpenTexts): EditorView {
   const byLayout = memo(byRootOfView, root, () => new WeakMap<PackageLayout, EditorView>());
   return memo(byLayout, packages, () => {
     const texts = openFilesOf(open, { root, cwd: root, packages });
-    return { files: overlaidFiles(texts), packages, openFiles: [...texts.keys()] };
+    return { files: overlaidFiles(texts, disk), packages, openFiles: [...texts.keys()] };
   });
 }
 

@@ -4,6 +4,7 @@
  * path climbs.
  */
 
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
@@ -42,5 +43,20 @@ describe('an unsaved buffer', () => {
     const root = tempProject({ 'lib.ista': 'fn one() -> Int: 1\n' });
     expect(pathsAt(root, buffer, "import x from '/pkg/‸'\n", new Map())).toContain('lib');
     expect(pathsAt(root, buffer, "import x from './‸'\n", new Map())).toEqual([]);
+  });
+});
+
+describe("a project's files", () => {
+  it('are read again once changed on disk, and a module left alike keeps its tree', () => {
+    const root = tempProject({ 'lib.ista': 'fn one() -> Int: 1\n', 'main.ista': 'fn m(): 1\n' });
+    const load = projectProgramLoader(root);
+    const lib = moduleIdIn(join(root, 'lib.ista'), root);
+    const main = moduleIdIn(join(root, 'main.ista'), root);
+    const before = load(new Map(), undefined);
+    // As long as the text before, so only the file's times tell the change.
+    writeFileSync(join(root, 'lib.ista'), 'fn one() -> Int: 2\n');
+    const after = load(new Map(), before);
+    expect(after.modules.get(lib)?.tree.source.text).toBe('fn one() -> Int: 2\n');
+    expect(after.modules.get(main)?.tree).toBe(before.modules.get(main)?.tree);
   });
 });
