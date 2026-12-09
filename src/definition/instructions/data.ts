@@ -45,6 +45,13 @@ const struct = defineInstruction('struct', {
   type: slotRead.optional(),
 });
 
+/**
+ * A struct of the entry `dst`'s type names, or `type` reads, as `struct`'s, none of whose fields
+ * is set yet: code `store`s each before anything reads the struct, as a field loop run at run time
+ * builds its comprehension's (definition.md, "Field loops").
+ */
+const blankStruct = defineInstruction('blankStruct', { dst: register, type: slotRead.optional() });
+
 /** Variant `variant` of the enum entry `dst`'s type names, or `type` reads, as `struct`'s. */
 const variant = defineInstruction('variant', {
   dst: register,
@@ -125,10 +132,11 @@ const tupleItem = defineInstruction('tupleItem', {
   index: fieldIndex,
 });
 
+/** A field of `src`, or of the field `field` reads where instances or passes differ in it. */
 const structField = defineInstruction('structField', {
   dst: register,
   src: register,
-  field: fieldIndex,
+  field: z.union([fieldIndex, slotRead]),
 });
 
 /** A field of `src`, which holds variant `variant` of its enum. */
@@ -164,6 +172,7 @@ export const dataInstructions = [
   copy,
   tuple,
   struct,
+  blankStruct,
   variant,
   intoUnion,
   literalOf,
