@@ -17,7 +17,7 @@
  *   is `String`, or a union holding `String`. A value of the base taken as a union of those
  *   literals is compared with each, a test having made sure it is one.
  * - A literal type on its own is its base's value, so taking it as its base changes nothing; a
- *   union of literals is read as its base through `literalOf`, its variants stating their literals.
+ *   union of literals taken as its base is a fit's (functions/fits/, `literalOf`).
  * - Into a narrower union, an `any` member goes into the `any` member of the target holding some of
  *   its values, which a test made sure it is (`any(A) | C` taken as `any(A & B) | C`).
  * - An instantiation may let an `any` member take a member whole (§4.2, §8.1): `T |
@@ -185,31 +185,45 @@ function asUnion(
 }
 
 /**
- * Where each member of `from` goes in `to`: the variant of the same member, a literal's base's
- * holding the literal, or none for one a test ruled out; undefined where some member goes in
- * converted otherwise, as `remapped` converts it.
+ * Where each member of `from` goes in `to`, every one placed or ruled out (`destinationOf`);
+ * undefined where some member goes in converted, which `remapped` does.
  */
 function membersIn(context: CodeContext, from: UnionType, to: UnionType): Placement | undefined {
-  const { types } = context.tables;
   const variants: MemberPlacement[] = [];
-  for (const member of types.unionMembers(from)) {
-    const holding = holdingOf(context, to, member);
-    if (holding?.kind === 'variant' && sameNormalForm(holding.variant, member)) {
-      variants.push(types.unionVariant(to, member));
-    } else if (holding?.kind === 'variant' && member.kind === 'literal') {
-      variants.push({ literalIn: types.unionVariant(to, holding.variant) });
-    } else if (holding === undefined && !convertedInto(context, member, to)) {
-      variants.push(null);
-    } else {
+  for (const member of context.tables.types.unionMembers(from)) {
+    const destination = destinationOf(context, member, to);
+    if (destination.kind === 'converted') {
       return undefined;
     }
+    variants.push(destination.kind === 'placed' ? destination.placement : null);
   }
   return { kind: 'members', variants };
 }
 
-/** Whether `to`, holding no value of `member`, takes it converted: narrowed, or as a literal. */
-function convertedInto(context: CodeContext, member: Type, to: UnionType): boolean {
-  return narrowedInto(context, member, to) !== undefined || literalsOf(to, member).length > 0;
+/**
+ * Where a union's `member` goes in `to`: placed, as the variant of the same member or, a literal,
+ * its base's; converted on its way in (held otherwise, narrowed, or a base taken as a literal);
+ * or nowhere, a member a test ruled out.
+ */
+type Destination =
+  | { readonly kind: 'placed'; readonly placement: Exclude<MemberPlacement, null> }
+  | { readonly kind: 'converted' }
+  | { readonly kind: 'ruledOut' };
+
+function destinationOf(context: CodeContext, member: Type, to: UnionType): Destination {
+  const { types } = context.tables;
+  const holding = holdingOf(context, to, member);
+  if (holding?.kind === 'variant' && sameNormalForm(holding.variant, member)) {
+    return { kind: 'placed', placement: types.unionVariant(to, member) };
+  }
+  if (holding?.kind === 'variant' && member.kind === 'literal') {
+    return { kind: 'placed', placement: { literalIn: types.unionVariant(to, holding.variant) } };
+  }
+  const converted =
+    holding !== undefined ||
+    narrowedInto(context, member, to) !== undefined ||
+    literalsOf(to, member).length > 0;
+  return { kind: converted ? 'converted' : 'ruledOut' };
 }
 
 /**
@@ -224,7 +238,6 @@ function remapped(
   to: UnionType,
   span: AnchoredSpan,
 ): Register {
-  const holds = (member: Type) => holdingOf(context, to, member) !== undefined;
   return eachVariant(context, value, span, {
     result: to,
     each: (member) => {
@@ -237,7 +250,7 @@ function remapped(
               { variant: context.tables.types.unionVariant(value.type, member), held: member },
               span,
             );
-      if (holds(member)) {
+      if (holdingOf(context, to, member) !== undefined) {
         return heldIn(context, { member, inside }, to, span);
       }
       const narrowed = narrowedInto(context, member, to);
@@ -248,7 +261,7 @@ function remapped(
       const held = anyConverted(context, into, span);
       return memberValue(context, { union: to, member: narrowed, held }, span);
     },
-    runs: (member) => holds(member) || convertedInto(context, member, to),
+    runs: (member) => destinationOf(context, member, to).kind !== 'ruledOut',
   });
 }
 
