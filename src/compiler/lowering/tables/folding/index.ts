@@ -128,31 +128,18 @@ function classEntry(
       sharing,
     ),
   );
-  const name = sharedName(scopes, numbering.nameParts);
-  return { entry: { ...ownEntry, name, instructions }, items };
+  const name = members.length > 1 ? sharedName(scopes, numbering.nameParts) : ownEntry.name;
+  return { entry: { ...ownEntry, ...(name === undefined ? {} : { name }), instructions }, items };
 }
 
-/** The name of the entry `members` share: theirs where they spell one, else `_` where they differ. */
+/** The name of the entry `members` share: their name parts joined, `_` for each they differ in. */
 function sharedName(
-  members: readonly { readonly entry: FunctionDefinition; readonly index: FunctionId }[],
+  members: readonly { readonly index: FunctionId }[],
   nameParts: ReadonlyMap<FunctionId, NameParts>,
 ): string {
-  const names = members.map(
-    ({ entry }) => entry.name ?? unreachable('Lowering names every entry.'),
-  );
-  const [first = unreachable('A class has members.')] = names;
-  if (names.every((name) => name === first)) {
-    return first;
+  const [own, ...others] = members.map(({ index }) => nameParts.get(index));
+  if (own === undefined) {
+    return unreachable('A shared entry is a family member, named in parts.');
   }
-  const spelled = members.map(({ entry, index }) => {
-    const parts = nameParts.get(index) ?? unreachable(`${String(entry.name)} is no family's.`);
-    return parts.join('') === entry.name
-      ? parts
-      : unreachable(`${String(entry.name)} isn't spelled by its parts.`);
-  });
-  const [own = unreachable('A class has members.'), ...others] = spelled;
-  if (others.some((parts) => parts.length !== own.length)) {
-    unreachable(`The members of ${first} spell their names in parts of their own.`);
-  }
-  return own.map((part, at) => (others.every((each) => each[at] === part) ? part : '_')).join('');
+  return own.map((part, at) => (others.every((each) => each?.[at] === part) ? part : '_')).join('');
 }
