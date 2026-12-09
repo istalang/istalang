@@ -20,7 +20,8 @@
  *   it gives back (design.md §5.6).
  */
 
-import type { Operation, Part } from '../../../surface/flow/flow-ir.ts';
+import { type HandlersBy, handlerBy } from '../../../../../foundation/structures/kind-table.ts';
+import type { Operation, OperationOf, Part } from '../../../surface/flow/flow-ir.ts';
 import { traitAsAny } from '../../../types/parts/substitution.ts';
 import { isComputed } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -45,11 +46,7 @@ import { readKindOf } from './state/paths.ts';
 import { placeTarget } from './state/places.ts';
 import { changeValue } from './state/value-change.ts';
 
-type Of<Kind extends Operation['op']> = Extract<Operation, { op: Kind }>;
-
-type Handler<Kind extends Operation['op']> = (at: At, operation: Of<Kind>) => void;
-
-const handlers: { readonly [Kind in Operation['op']]: Handler<Kind> } = {
+const handlers: HandlersBy<'op', At, Operation, [], void> = {
   compute: (at, { into }) => fresh(at, into),
   unknown: (at, { into }) => fresh(at, into),
   copy: (at, operation) => {
@@ -185,7 +182,7 @@ const handlers: { readonly [Kind in Operation['op']]: Handler<Kind> } = {
  * A value put into an `any`: code nobody sees may call its witnesses, with any values of their
  * parameters' types, so each is checked where the value is put in (dispatch.ts).
  */
-function convertedIntoAny(at: At, operation: Of<'copy'>): void {
+function convertedIntoAny(at: At, operation: OperationOf<'copy'>): void {
   const { analysis } = at;
   const types = copiedTypes(analysis.nodes.flow, operation);
   if (analysis.recording && types !== undefined) {
@@ -212,7 +209,7 @@ function cursorOver({ state }: At, cursor: NodeId, iterated: readonly NodeId[]):
 export function runOperation(analysis: BodyAnalysis, state: FlowState, operation: Operation): void {
   const at = { analysis, state };
   if (!suppliesInvocation(at, operation)) {
-    (handlers[operation.op] as Handler<typeof operation.op>)(at, operation as never);
+    handlerBy('op', handlers, operation)(at, operation);
   }
   // A value a future settles with is read where the future is awaited: it lives till then, a
   // temporary and a default a call left out alike; a default ends with its call otherwise.
@@ -242,7 +239,7 @@ function fresh({ analysis, state }: At, into: NodeId): void {
  * A variable assigned or declared: a captured `let`'s cell written, or made where it is declared,
  * and the variable a copy of its value.
  */
-function assigned({ analysis, state }: At, { into, from, site }: Of<'copy'>): void {
+function assigned({ analysis, state }: At, { into, from, site }: OperationOf<'copy'>): void {
   const { nodes } = analysis;
   const placeType = nodes.typeOf(into);
   if (analysis.references.has(into) && placeType !== undefined && state.reach.isLive(from)) {
@@ -266,7 +263,7 @@ function assigned({ analysis, state }: At, { into, from, site }: Of<'copy'>): vo
  */
 function requiredRead(
   at: At,
-  { into, from, site }: Of<'read'>,
+  { into, from, site }: OperationOf<'read'>,
   { on, required }: Extract<Part, { readonly kind: 'required' }>,
 ): void {
   unknownCall(at, into, nodesGiven(at, [{ kind: 'value', value: from }]));
@@ -276,7 +273,7 @@ function requiredRead(
 }
 
 /** A part read: of the path a variable's or path's value names, else of the value read. */
-function readOf({ analysis, state }: At, { into, from, part }: Of<'read'>): void {
+function readOf({ analysis, state }: At, { into, from, part }: OperationOf<'read'>): void {
   const kind = readKindOf(part);
   const root = analysis.canonOf(state, from);
   const type = analysis.nodes.typeOf(into);
@@ -300,7 +297,7 @@ function readOf({ analysis, state }: At, { into, from, part }: Of<'read'>): void
  * The parts of a value made here, each the path a read of it names, so reading one gives that
  * part, apart from the others (design.md §5.7).
  */
-function madeParts({ analysis, state }: At, { into, made, parts }: Of<'make'>): void {
+function madeParts({ analysis, state }: At, { into, made, parts }: OperationOf<'make'>): void {
   const type = analysis.nodes.typeOf(into);
   if (type === undefined || (made.kind !== 'struct' && made.kind !== 'tuple')) {
     return;

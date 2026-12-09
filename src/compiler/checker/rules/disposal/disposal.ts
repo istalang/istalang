@@ -41,7 +41,7 @@ import { sameNormalForm } from '../../types/identity/identity.ts';
 import { kindOfFunction } from '../../types/marks/function-kinds.ts';
 import { isMarkVariable, isOneKind } from '../../types/marks/marks.ts';
 import { substitute } from '../../types/parts/substitution.ts';
-import { openKeysIn } from '../../types/parts/type-parts.ts';
+import { mentionsAnyOf } from '../../types/parts/type-parts.ts';
 import { isConfined } from '../../types/properties/handles.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { isSimpleKind, simpleKind } from '../../types/type/functions/code-kinds.ts';
@@ -90,7 +90,7 @@ export function disposeKindsOf(
     // may be simple, `Deferred<M>`'s `M`, is a kind its code takes too: it is one once given.
     const own = new Set<OpenKey>(taken?.typeParameters);
     return given === undefined ||
-      openKeysIn(given).some((key) => own.has(key)) ||
+      mentionsAnyOf(given, own) ||
       !(isOneKind(checker, given) || isMarkVariable(checker, given))
       ? simpleKind
       : given;

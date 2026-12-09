@@ -37,7 +37,7 @@ import type {
 } from '../../../syntax/declarations/type-declarations.ts';
 import type { VarianceMarker } from '../../../syntax/tokens/words/type-words.ts';
 import { writtenMemberOf } from '../../../syntax/types/conditions.ts';
-import { openKeysIn } from '../parts/type-parts.ts';
+import { mentions } from '../parts/type-parts.ts';
 import type { RecursiveGraph } from '../type/computed-types.ts';
 import type { AwaitedType } from '../type/functions/futures.ts';
 import { isHandleDeclaration } from '../type/handle-declarations.ts';
@@ -230,9 +230,7 @@ function unusedIn(
 /** Whether parameter `index` occurs anywhere in its declaration's parts. */
 function occurs(solved: Solved, index: number): boolean {
   const parameter = solved.parameters[index];
-  return solved.parts.some(({ type }) =>
-    openKeysIn(type).some((mentioned) => mentioned === parameter),
-  );
+  return parameter !== undefined && solved.parts.some(({ type }) => mentions(type, parameter));
 }
 
 /** Adds `declaration`, and every derived declaration its values reach, at `unused`. */

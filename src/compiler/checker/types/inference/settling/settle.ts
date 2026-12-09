@@ -31,7 +31,7 @@
 import { isWithin } from '../../conditions/implication.ts';
 import type { TypedProducer } from '../../fitting/producer.ts';
 import { type Substitution, substitute } from '../../parts/substitution.ts';
-import { openKeysIn } from '../../parts/type-parts.ts';
+import { mentionsAnyOf } from '../../parts/type-parts.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
@@ -137,7 +137,7 @@ export function settleAll(
   const guides = aggregateGuides(parameters, view);
   const settled = new Map<OpenKey, Type>();
   const inSystem = new Set(parameters);
-  const mentionsOthers = (type: Type) => openKeysIn(type).some((other) => inSystem.has(other));
+  const mentionsOthers = (type: Type) => mentionsAnyOf(type, inSystem);
   for (const parameter of parameters) {
     const type = given.get(parameter);
     if (type !== undefined && !mentionsOthers(type)) {

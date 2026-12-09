@@ -20,7 +20,7 @@ import { conditionsWithin } from '../../types/conditions/reading/entry-rows.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
 import { isKnown } from '../../types/parts/knowing.ts';
-import { openKeysIn } from '../../types/parts/type-parts.ts';
+import { mentionsAnyOf } from '../../types/parts/type-parts.ts';
 import {
   type Answer,
   mustHold,
@@ -99,7 +99,7 @@ export function variableOf(matching: Matching, type: Type): OpenKey | undefined 
 
 /** Whether `type` mentions one of the question's variables. */
 export function mentionsVariable(matching: Matching, type: Type): boolean {
-  return openKeysIn(type).some((each) => matching.variables.has(each));
+  return mentionsAnyOf(type, matching.variables);
 }
 
 /** `variable` taking `type` whole, or, standing again, finding the part it bound there. */

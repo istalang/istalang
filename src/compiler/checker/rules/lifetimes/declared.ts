@@ -19,6 +19,7 @@ import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import { isDisposeFunction } from '../disposal/disposal.ts';
+import { defaultsFlows } from '../flow/function-code.ts';
 import type { AnalysisContext } from './analysis/body.ts';
 import { type Analysis, analyze, referenceParameters } from './analysis/index.ts';
 import type { FindingDeclaration, Violation } from './findings/finding.ts';
@@ -44,28 +45,6 @@ interface DeclaredDeps {
   readonly context: () => AnalysisContext;
   readonly analysisOf: (declaration: FunctionDeclaration) => Analysis;
   readonly hasBody: (declaration: FunctionDeclaration) => boolean;
-}
-
-/** A default's flow, of the parameters before it, and its parameter's position. */
-interface DefaultFlow {
-  readonly index: number;
-  readonly flow: FlowFunction;
-}
-
-/** The flows of the defaults `declaration`'s parameters or fields compute. */
-export function defaultsFlows(
-  checker: CheckerContext,
-  declaration: FunctionDeclaration,
-): readonly DefaultFlow[] {
-  const defaults = checker.defaultsOf(declaration);
-  if (defaults === undefined) {
-    return [];
-  }
-  return declaration.parameters.flatMap((parameter, index) =>
-    parameter.kind === 'Parameter' && parameter.defaultValue !== undefined
-      ? [{ index, flow: defaults.flowOf(parameter.defaultValue, checker) }]
-      : [],
-  );
 }
 
 /** The flow of a constant's initializer, a context constant's or a top-level one's. */

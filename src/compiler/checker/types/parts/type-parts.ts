@@ -73,6 +73,16 @@ export function openKeysIn(type: Type): readonly OpenKey[] {
   });
 }
 
+/** Whether `type` mentions `key` (`openKeysIn`). */
+export function mentions(type: Type, key: OpenKey): boolean {
+  return openKeysIn(type).includes(key);
+}
+
+/** Whether `type` mentions a key among `keys` (`openKeysIn`). */
+export function mentionsAnyOf(type: Type, keys: Pick<ReadonlySet<OpenKey>, 'has'>): boolean {
+  return openKeysIn(type).some((key) => keys.has(key));
+}
+
 /** The `any` types `type` is or is built from, outermost first. */
 export function anyTypesIn(type: Type): readonly AnyType[] {
   return memo(mentionedAnyTypes, type, () => {

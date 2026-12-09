@@ -51,7 +51,7 @@ import {
 import type { BoundUse } from '../../../types/inference/variable-bounds.ts';
 import { sitedVariable } from '../../../types/inference/variables.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
-import { openKeysIn } from '../../../types/parts/type-parts.ts';
+import { mentionsAnyOf, openKeysIn } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { OpenKey, ParameterKey, Type } from '../../../types/type/index.ts';
 import { openKeyType } from '../../../types/type/index.ts';
@@ -104,7 +104,7 @@ export class OpenLocals {
 
   /** Whether `type` mentions a variable held open. */
   holds(type: Type): boolean {
-    return openKeysIn(type).some((key) => this.#settlings.has(key));
+    return mentionsAnyOf(type, this.#settlings);
   }
 
   /**

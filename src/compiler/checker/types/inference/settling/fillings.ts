@@ -17,7 +17,7 @@ import { numericEvidence } from '../../fitting/producer.ts';
 import { sameNormalForm } from '../../identity/identity.ts';
 import { literalOrBase } from '../../parts/literal-types.ts';
 import { type Substitution, substitute } from '../../parts/substitution.ts';
-import { openKeysIn } from '../../parts/type-parts.ts';
+import { mentionsAnyOf } from '../../parts/type-parts.ts';
 import { widened } from '../../parts/widening.ts';
 import { fillsPack, isPack } from '../../type/functions/function-types.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
@@ -125,6 +125,5 @@ export function writtenJoinOf(
     return undefined;
   }
   const asGiven = new Map([...settled, ...written]);
-  return (type) =>
-    openKeysIn(type).some((key) => written.has(key)) ? substitute(type, asGiven, rules) : undefined;
+  return (type) => (mentionsAnyOf(type, written) ? substitute(type, asGiven, rules) : undefined);
 }

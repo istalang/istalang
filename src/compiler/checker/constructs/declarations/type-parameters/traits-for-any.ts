@@ -16,7 +16,7 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { distributedOf } from '../../../types/conditions/reading/distributed.ts';
 import { typesNamedBy } from '../../../types/conditions/reading/guarantees.ts';
-import { openKeysIn } from '../../../types/parts/type-parts.ts';
+import { mentions } from '../../../types/parts/type-parts.ts';
 import { traitBoundText, typeText } from '../../../types/text/type-text.ts';
 import type { Condition } from '../../../types/type/conditions/conditions.ts';
 import type { AnyType, Type } from '../../../types/type/index.ts';
@@ -76,7 +76,7 @@ function takesOneType(
   parameters: readonly SignatureParameter[],
   others: readonly Condition[],
 ): boolean {
-  const names = (type: Type) => openKeysIn(type).includes(binder);
+  const names = (type: Type) => mentions(type, binder);
   const whole = parameters.filter(
     ({ type, rest }) =>
       rest === undefined && type.kind === 'parameter' && type.declaration === binder,

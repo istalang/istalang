@@ -1,6 +1,6 @@
 /**
  * Shared instances (§8.1): an instance is keyed, and lowered, with each type argument its
- * declaration's code uses only opaquely (checker `opaqueParametersOf`) replaced by the stand-in for
+ * declaration's code reads nowhere (checker `parameterReadsOf`) replaced by the stand-in for
  * that argument's representation (definition `representationOf`), so instantiations every backend
  * runs alike are one entry (Go's GC-shape stenciling, with the representation as the shape).
  *
@@ -23,6 +23,7 @@ import {
 } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing.ts';
+import { isOpaque } from '../../../checker/surface/parameter-reads.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import { primitiveType } from '../../../checker/types/type/primitives.ts';
 import { nominalsIn } from '../../../checker/types/type/type-children.ts';
@@ -73,22 +74,19 @@ export class Stencils {
 
   /** `instance` as its entry is keyed and lowered: each opaque argument its stand-in. */
   shared(instance: FunctionInstance): FunctionInstance {
-    const opaque = this.#checker.opaqueParametersOf(instance.declaration);
+    const reads = this.#checker.parameterReadsOf(instance.declaration);
     const parameters = typeParametersOf(instance.declaration.typeParameters);
     const typeArguments = instance.typeArguments.map((argument, position) => {
       const parameter = parameters[position];
-      if (
-        !(parameter !== undefined && opaque.has(parameter)) &&
-        holdsStandIn(this.#checker, argument)
-      ) {
+      const opaque = parameter !== undefined && isOpaque(reads, parameter);
+      if (!opaque && holdsStandIn(this.#checker, argument)) {
         unreachable(
           `${instance.declaration.name.text} reads its type argument ${String(position)}, which a shared instance gave a stand-in.`,
         );
       }
-      const representation =
-        parameter !== undefined && opaque.has(parameter)
-          ? this.#types.representationOf(this.#declared.concrete(argument))
-          : undefined;
+      const representation = opaque
+        ? this.#types.representationOf(this.#declared.concrete(argument))
+        : undefined;
       return representation === undefined ? argument : this.#standIn(representation);
     });
     return { ...instance, typeArguments };

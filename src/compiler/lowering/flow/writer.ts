@@ -22,6 +22,7 @@
 
 import type { Place } from '../../../definition/instructions/places.ts';
 import type { Register } from '../../../definition/operands.ts';
+import { handlerBy } from '../../../foundation/structures/kind-table.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type {
@@ -358,5 +359,5 @@ export class FlowWriter {
 }
 
 function writerOf(operation: Operation): (writer: FlowWriter, operation: Operation) => void {
-  return operationWriters[operation.op] as (writer: FlowWriter, operation: Operation) => void;
+  return handlerBy('op', operationWriters, operation);
 }

@@ -44,6 +44,7 @@ import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import { isWrittenType } from '../../../../syntax/types/readings.ts';
 import type { CheckerContext, CheckerNote, Instantiable } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { codeBodiesOf } from '../../../rules/flow/function-code.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
 import { functionCallsWithin } from '../../../surface/calls/call-walks.ts';
 import { typeKeys } from '../../../types/identity/type-keys.ts';
@@ -195,7 +196,8 @@ export class ReductionRequirements {
    */
   #defaultsReach(fields: FieldsFunction): readonly Type[] {
     const checker = this.#checker;
-    const bodies = [checker.defaultsOf(fields)];
+    const defaults = checker.defaultsOf(fields);
+    const bodies = defaults === undefined ? [] : [defaults];
     const nodes = nodesUnder(checker.inputs.treeOf(checker.moduleOf(fields)), fields);
     return [...this.#calledThrough(bodies), ...madeBare(nodes, bodies)];
   }
@@ -210,7 +212,7 @@ export class ReductionRequirements {
     if (checker.isStd(checker.moduleOf(declaration))) {
       return [];
     }
-    const bodies = [checker.bodyOf(declaration), checker.defaultsOf(declaration)];
+    const bodies = codeBodiesOf(checker, declaration);
     checker.parametersOf(declaration);
     const result = checker.resultOf(declaration);
     const nodes = nodesUnder(checker.inputs.treeOf(checker.moduleOf(declaration)), declaration);
@@ -225,9 +227,9 @@ export class ReductionRequirements {
   /**
    * The type arguments the calls `bodies` make give, and their callees' requirements through them.
    */
-  #calledThrough(bodies: readonly (CheckedBody | undefined)[]): readonly Type[] {
+  #calledThrough(bodies: readonly CheckedBody[]): readonly Type[] {
     return bodies
-      .flatMap((body) => body?.madeCalls() ?? [])
+      .flatMap((body) => body.madeCalls())
       .flatMap(({ call }) => functionCallsWithin(call))
       .flatMap((call) =>
         call.function.typeParameters.length === 0
@@ -268,11 +270,8 @@ function isGenericDeclaration(declaration: Instantiable): boolean {
  * The structs without fields that code among `nodes`, as `bodies` checked it, makes by naming them
  * with type arguments, `Tag<D>` (§5.2), which no call records.
  */
-function madeBare(
-  nodes: readonly SyntaxNode[],
-  bodies: readonly (CheckedBody | undefined)[],
-): readonly Type[] {
+function madeBare(nodes: readonly SyntaxNode[], bodies: readonly CheckedBody[]): readonly Type[] {
   return nodes.flatMap((node) =>
-    node.kind === 'TypeApplication' ? bodies.flatMap((body) => body?.typeOf(node) ?? []) : [],
+    node.kind === 'TypeApplication' ? bodies.flatMap((body) => body.typeOf(node) ?? []) : [],
   );
 }

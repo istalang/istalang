@@ -51,6 +51,7 @@ import { typeText } from '../types/text/type-text.ts';
 import { kindType } from '../types/type/functions/code-kinds.ts';
 import type { Type } from '../types/type/index.ts';
 import { arrayElement } from '../types/type/well-known.ts';
+import { codeBodiesOf } from './flow/function-code.ts';
 
 /**
  * Checks each of `calls`, a body's, that calls `mock` or `handle`; where the mocks' targets are
@@ -122,9 +123,9 @@ function mockedFunctions(
   const mocking = testing === undefined || tests.length === 0 ? [] : [testing, ...tests];
   const bodies = mocking
     .flatMap((module) => functionsOf({ items: inputs.itemsOf(module) }))
-    .flatMap((declaration) => [checker.bodyOf(declaration), checker.defaultsOf(declaration)]);
+    .flatMap((declaration) => codeBodiesOf(checker, declaration));
   const mocked = bodies.flatMap((body) =>
-    (body?.madeCalls() ?? []).flatMap(({ kind, site, call }) => {
+    body.madeCalls().flatMap(({ kind, site, call }) => {
       if (kind !== 'call' || call.kind !== 'function' || !mocks.includes(call.function)) {
         return [];
       }

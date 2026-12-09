@@ -198,6 +198,7 @@ export const checkerSurface = [
   'surface/declared/json-form.ts',
   'surface/declared/literal-forms.ts',
   'surface/denotation.ts',
+  'surface/parameter-reads.ts',
   'surface/fields/checked-field.ts',
   'surface/fields/checked-keys.ts',
   'surface/fields/named-variants.ts',

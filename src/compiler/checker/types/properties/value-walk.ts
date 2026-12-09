@@ -3,7 +3,7 @@
  * what values hold folds over, so each property says only what a part says itself and how parts'
  * answers combine: sendability and relevance (traits/derived/sendability.ts), must-use, the data
  * kind (value-kinds.ts), handle reach (rules/lifetimes/type-facts/type-reach.ts), finiteness
- * (finiteness.ts) and opaque layouts (rules/parametricity/opaque-types.ts).
+ * (finiteness.ts) and the layouts that read a type parameter (rules/parametricity/type-reads.ts).
  *
  * - A type holds what its parts hold, one level down by its kind (`heldPartsOf`): a tuple's elements,
  *   an anonymous struct's fields, a union's members, a mapped type's fields and value, and a

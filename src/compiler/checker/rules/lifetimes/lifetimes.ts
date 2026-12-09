@@ -36,12 +36,12 @@ import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { functionCallsWithin } from '../../surface/calls/call-walks.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import { callSubstitution } from '../../surface/calls/witness-closing.ts';
-import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';
+import { bodyFlowOf, defaultsFlows } from '../flow/function-code.ts';
 import type { AnalysisContext } from './analysis/body.ts';
 import { type Analysis, analyze, referenceParameters } from './analysis/index.ts';
-import { Declared, defaultsFlows, defaultsFound, withDefaults } from './declared.ts';
+import { Declared, defaultsFound, withDefaults } from './declared.ts';
 import { typeFactsOf } from './facts.ts';
 import type { FindingDeclaration, Violation } from './findings/finding.ts';
 import { diagnosticOf, reportedViolations } from './findings/reports.ts';
@@ -213,7 +213,9 @@ export class Lifetimes {
       ...(checker.defaultsOf(caller)?.madeCalls() ?? []),
     ];
     const flows = [
-      ...(hasBody(caller) ? [this.#flowOf(caller)] : []).filter((flow) => flow !== undefined),
+      ...(hasBody(caller) ? [bodyFlowOf(checker, caller)] : []).filter(
+        (flow) => flow !== undefined,
+      ),
       ...defaultsFlows(checker, caller).map(({ flow }) => flow),
     ];
     const callees = new Set(
@@ -319,7 +321,7 @@ export class Lifetimes {
     if (!hasBody(declaration)) {
       return { ...doesNothing, summary: this.#bodilessSummary(declaration) };
     }
-    const flow = this.#flowOf(declaration);
+    const flow = bodyFlowOf(this.#checker, declaration);
     if (flow === undefined) {
       return doesNothing;
     }
@@ -342,13 +344,6 @@ export class Lifetimes {
       return own;
     }
     return { ...own, summary: withProducer(own.summary, parameters, analyzeBody) };
-  }
-
-  /** The flow of `declaration`'s body, if it has one, as checking built it. */
-  #flowOf(declaration: FunctionDeclaration): FlowFunction | undefined {
-    const checker = this.#checker;
-    const block = checker.inputs.bodyOf(checker.moduleOf(declaration), declaration);
-    return block === undefined ? undefined : checker.bodyOf(declaration)?.flowOf(block, checker);
   }
 
   /** What `call`'s function does: a group member's guess, or its summary. */

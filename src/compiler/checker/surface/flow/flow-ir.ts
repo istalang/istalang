@@ -200,6 +200,9 @@ export type Operation = { readonly site: NodeOf<string> } & (
   | { readonly op: 'unknown'; readonly into: ValueId; readonly operands: readonly ValueId[] }
 );
 
+/** The operation of `Op`. */
+export type OperationOf<Op extends Operation['op']> = Extract<Operation, { readonly op: Op }>;
+
 /**
  * What a branch tests, which says what each block it goes to is for:
  *

@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-12-05
+last_updated: 2026-12-09
 tags: [reuse, structures, memo, kind-table, invariants]
 ---
 
@@ -12,7 +12,7 @@ tags: [reuse, structures, memo, kind-table, invariants]
 
 ## Units
 
-- dispatch exhaustively over a discriminated union's `kind` → `Handlers`, `handlerOf` (`src/foundation/structures/kind-table.ts`)
+- dispatch exhaustively over a discriminated union's `kind` → `Handlers`, `handlerOf`; over a union discriminating on another field (the flow IR's operations, on `op`) → `HandlersBy`, `handlerBy` (`src/foundation/structures/kind-table.ts`)
 - compute and cache a derived value once per key (including `undefined`) → `memo`, `MemoCache` (`src/foundation/structures/memo/index.ts`)
 - cache a value derived from a sequence of objects (a module's items, a list of overloads), kept while they are → `SequenceMemo` (`src/foundation/structures/memo/index.ts`)
 - cache what is derived from an owner that changes in place (an inference system), once per revision the owner names, every member of a cycle answering a stand-in whichever was asked first (as `Entries`) → `RevisionMemo` (`src/foundation/structures/memo/revision-memo.ts`)
