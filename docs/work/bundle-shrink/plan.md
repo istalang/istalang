@@ -79,8 +79,7 @@ Structural first, then behavioural. `unfolded-groups.md` quality list 1–9: one
 reference walk in `definition/` (replacing `unsharedOf`'s and the test kit's), types'
 function references by schema walk, no `-1` or `body ?? index` punning, no renamer through
 `sharedOf`; Q221. Then: a closure's target from a slot as a call's is (the refinement
-fixpoint goes); `variantField.variant` foldable; one register per field-loop pass; a
-fold-on/off differential sweep over examples and corpus (Q222).
+fixpoint goes); `variantField.variant` foldable; a fold-on/off differential sweep over examples and corpus (Q222).
 
 **Accept:** the differential sweep passes; on `supplierForm` `views.build`, `model.List.make`
 and `prelude._cursor` lose their (g)/(vf) entries (≈ −23 entries, −45 KB raw); full suite
@@ -97,11 +96,13 @@ entries differing only by `T`'s member count; union and optional suites pass unc
 
 ## P2d · Field loops at run time
 
-Behavioural. Cause (a): a field loop over a parameter runs at run time over the dictionary's
-per-field items instead of being unrolled.
+Behavioural. Causes (a) and (h, moved from P2b): a field loop over a parameter runs at run
+time over the dictionary's per-field items instead of being unrolled, so its variables'
+registers no longer drift per field type.
 
 **Accept:** `model.read`, `model.seen`, `Group.make` and `views.build`'s cases have one entry
-per representation tuple; field-loop suites pass unchanged.
+per representation tuple; `same<S: {[_]: Foo|Bar}>` over {Foo,Foo,Bar}, {Foo,Bar,Bar},
+{Bar,Foo,Foo} folds to one entry (`reports/p2b.md`); field-loop suites pass unchanged.
 
 ## P4 · One derived codec
 
