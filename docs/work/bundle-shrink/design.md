@@ -18,10 +18,9 @@ otherwise. Evidence: `ideas.md`, `research-raw/`.
 
 ## Type dictionaries
 
-1. **Entry identity.** A generic's entry is keyed by its declaration, each type argument's
-   representation (`representationOf`: a primitive is its own, as today) and the marks its
-   code depends on (a witness's async kind). What its code reads of a type beyond that comes
-   from a dictionary. Not grouped per JS lifetime class: `definition.md` keeps the IR runnable
+1. **Entry identity.** A shared entry is the fold of instances whose lowered code is equal up
+   to dictionary slots, each slot's operands one representation (`representationOf`: a
+   primitive is its own). Not grouped per JS lifetime class: `definition.md` keeps the IR runnable
    by a native backend.
 2. **A dictionary is a constant, one per instantiation** (Go's model, closed world), carried
    in the slot that already carries per-instance context: **an instantiation of a shared
@@ -30,12 +29,14 @@ otherwise. Evidence: `ideas.md`, `research-raw/`.
    calls stay direct; the entry reads its dictionary as a capture. No hidden parameter, no new
    reference shape: closure constants, equality and persistence keep their paths. No type is constructed at run time, so the `types`
    table stays static and complete. Polymorphic recursion is already an error.
-3. **What a dictionary holds** is what the entry's code reads, as the checker reports it
-   (`parameterReadsOf`, P1): type-table indices of each type expression naming a read
-   parameter (`T?`, `Box<T>`, `T - None`, an associated, mapped, keyof or indexed type), the
-   variant or field each read selects, witness closures (adapted through the existing
-   `wrapping` entries), callees' dictionaries, and one sub-dictionary per field of a field
-   loop, which then runs at run time.
+3. **What a dictionary holds is what lowered code differs in** (P2a's finding, 2026-12-09):
+   every instance is lowered concretely, as before; a fold pass groups a declaration's
+   instances (and their lambdas) and folds entries equal modulo operands that agree in
+   representation (type ids, variant numbers, switch targets, constants, callees); each
+   differing operand is a dictionary slot. An instance whose code differs structurally just
+   doesn't fold, so sharing is correct by construction. Stencils (sharing before lowering by
+   stand-ins) go: one mechanism. `parameterReadsOf` (P1) stays the query explaining why an
+   instance doesn't fold. Measured: reached JS of `supplierForm` −51%.
 4. **Values built in a shared entry carry the real type**, the index its dictionary gives, so
    `==`, printing, encoding, disposal and snapshots see what a concrete instance would.
 5. **One way to call a witness.** A requirement call in any entry, and a call through an `any`

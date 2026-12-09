@@ -14,7 +14,8 @@ Ideas and measurements: `ideas.md`. Decisions: `design.md`. Evidence: `research-
 
 ## Process
 
-**Phases cut by the contracts they change.** The `types` table, the constant pool and the
+**Phases cut by the contracts they change.** P2b–P4 make more instances' code equal so they
+fold; each is re-scoped from P2a's measured leftovers before it starts. The `types` table, the constant pool and the
 references tables hold to functions are shared roots (`design.md` Contracts), each with one
 owner phase, ordered before every reader. *Why:* by payoff the boundary and the release build
 look independent; by contract they read what the dictionary chain changes. An in-process host
@@ -56,17 +57,15 @@ unshared instance's reasons are one query.
 
 ## P2a · Dictionaries and unions
 
-Behavioural. `design.md` Dictionaries 1–4, 6–7 and Contracts for unions of a parameter (`T?`,
-matches and narrowing on it) and marker conditions: entries keyed by representation and marks,
-dictionaries as constants captured by each instantiation's closure (`design.md`
-Dictionaries 2), instance references, values built in
-shared entries carrying the real type, transients keyed by dictionary (snapshot format bump).
-Spec §8.1, `definition.md` Generics row, `codegen.md` calling convention.
+Behavioural. `design.md` Dictionaries: instances lowered concretely, then folded into shared
+entries with dictionaries (constants captured by each instantiation's closure); calls through a
+slot's closure; instance references as closure constants; transients keyed by the closure
+(snapshot format bump); stencils removed. Spec §8.1, `definition.md` Generics row, `codegen.md`.
 
-**Accept:** in `supplier-demo`, a declaration whose parameters are read only as union members
-or markers has one entry per tuple of representations and marks. A `Box<Foo>` built in a shared
-entry is `==`, prints, encodes and round-trips a snapshot as one built concretely; `transient`
-state stays per instantiation. Change p50 measured. Full suite green.
+**Accept:** an instance folds whenever its lowered code differs only in slot operands of equal
+representation. A `Box<Foo>` built in a shared entry is `==`, prints, encodes and round-trips a
+snapshot as one built concretely; `transient` state stays per instantiation. Change p50
+measured. Full suite green.
 
 ## P2b · Remaining type reads
 
