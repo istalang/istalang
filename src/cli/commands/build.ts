@@ -21,7 +21,6 @@
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { builtModule, releaseModule } from '../../codegen/built-module.ts';
-import { encodeDefinition } from '../../definition/definition.ts';
 import {
   type CliEnvironment,
   type CommandDefinition,
@@ -71,10 +70,7 @@ function build(
     return compiled.exit;
   }
   const { definition } = compiled;
-  const text =
-    options.release === true
-      ? releaseModule(definition)
-      : builtModule(encodeDefinition(definition));
+  const text = options.release === true ? releaseModule(definition) : builtModule(definition);
   const out = resolve(environment.cwd, options.out);
   try {
     writeFileSync(out, text);

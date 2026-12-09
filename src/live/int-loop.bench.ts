@@ -12,7 +12,7 @@ import { builtProgram } from './built-program.test-kit.ts';
 
 // biome-ignore lint/suspicious/useExpect: bench-programs.test.ts holds what the program does.
 it(`an Int loop of ${intLoop.iterations} iterations`, async ({ bench }) => {
-  const built = await builtProgram(builtModule(intLoop.compiled));
+  const built = await builtProgram(builtModule(intLoop.compiled.definition));
   await bench('compiled', async () => {
     await built.start(intLoop.start);
   }).run({ time: 3000, warmupIterations: 10 });

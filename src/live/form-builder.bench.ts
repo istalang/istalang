@@ -14,7 +14,6 @@
 import { stdout } from 'node:process';
 import { test as it } from 'vitest';
 import { builtModule } from '../codegen/built-module.ts';
-import { encodeDefinition } from '../definition/definition.ts';
 import {
   deliveryOf,
   deliveryReport,
@@ -33,7 +32,7 @@ it('a change of the supplier form, compiled to JavaScript', async ({ bench }) =>
   const alone = supplierDemo([supplierForm]);
   const delivery = deliveryReport(await deliveryOf(supplierForm, { definition, alone }));
   stdout.write(`What the supplier form delivers:\n${delivery}\n`);
-  const change = await startedForm(await builtProgram(builtModule(encodeDefinition(definition))));
+  const change = await startedForm(await builtProgram(builtModule(definition)));
   let changes = 0;
   const { latency } = await bench('compiled', async () => {
     changes += 1;
