@@ -9,6 +9,9 @@
  * - Only blocks a path reaches, going as passes go, are written, in reverse postorder over each
  *   block's successors taken last first: a branch's paths in their order, where they meet after
  *   them, as source reads; a field loop's passes in their order, then what follows the loop.
+ * - **A pass's blocks go together,** from where its first goes, a path leaving early (a `?`'s,
+ *   a `return`'s) among them: a pass's code is one piece, as a loop run at run time reads it
+ *   (field-loops/).
  */
 
 import { nodesReachedFrom } from '../../../foundation/structures/graphs/reachable.ts';
@@ -61,7 +64,42 @@ export function layoutOf(flow: FlowFunction): FlowLayout {
       ? [firstOf(block)]
       : successorsOf(exit).map((to) => towards(block, to));
   };
-  return { order: postorder(goesTo).toReversed(), passesOf, firstOf, towards };
+  return {
+    order: passesTogether(postorder(goesTo).toReversed(), passesOf),
+    passesOf,
+    firstOf,
+    towards,
+  };
+}
+
+/** `order` with the blocks of each pass together, where its first block is, nested passes too. */
+function passesTogether(
+  order: readonly BlockId[],
+  passesOf: (block: BlockId) => readonly PassVisit[],
+): readonly BlockId[] {
+  const together: BlockId[] = [];
+  const written = new Set<BlockId>();
+  const passAt = (block: BlockId, depth: number) =>
+    passesOf(block)
+      .slice(0, depth + 1)
+      .map(({ top, field }) => `${String(top)}:${field}`)
+      .join(' ');
+  const write = (blocks: readonly BlockId[], depth: number): void => {
+    for (const block of blocks.filter((each) => !written.has(each))) {
+      if (passesOf(block)[depth] === undefined) {
+        written.add(block);
+        together.push(block);
+      } else if (!written.has(block)) {
+        const pass = passAt(block, depth);
+        write(
+          blocks.filter((each) => !written.has(each) && passAt(each, depth) === pass),
+          depth + 1,
+        );
+      }
+    }
+  };
+  write(order, 0);
+  return together;
 }
 
 /** The passes each block is in, and where each field loop goes first. */
