@@ -7,7 +7,13 @@
 import { runInNewContext } from 'node:vm';
 import { expect, it } from 'vitest';
 import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
-import { embeddedTables, runTablesOf } from '../../definition/tables/run-tables.ts';
+import { FormatError } from '../../definition/formats/format.ts';
+import {
+  type EmbeddedTables,
+  embeddedTables,
+  runTablesOf,
+} from '../../definition/tables/run-tables.ts';
+import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { builtModule, releaseModule } from './built-module.ts';
 
 const { definition } = compiledEncoded(
@@ -23,13 +29,23 @@ const { definition } = compiledEncoded(
   ].join('\n'),
 );
 
-/** The string literal a module passes its tables in, `program`'s first argument, in either quote. */
-const embeddedLiteral = /\((?<literal>(?<quote>["'])(?:\\.|(?!\k<quote>)[^\\])*\k<quote>)/u;
+/** The import of `istalang/live`'s `program`, under whatever local name minifying gave it. */
+const programImport =
+  /import\s*\{\s*program(?:\s+as\s+(?<local>[\w$]+))?\s*\}\s*from\s*["']istalang\/live["'];?/u;
 
-/** The text `module` embeds its tables as. */
-function embedded(module: string): string {
-  const literal = embeddedLiteral.exec(module)?.groups?.literal;
-  return literal === undefined ? '' : String(runInNewContext(literal));
+const defaultExport = /export\s+default\s+/u;
+
+/** The run tables `module` passes `program`: the module run with `program` giving them back. */
+function embedded(module: string): EmbeddedTables {
+  const imported = programImport.exec(module);
+  const context: { embedded?: EmbeddedTables } = {
+    [imported?.groups?.local ?? 'program']: (tables: EmbeddedTables) => tables,
+  };
+  runInNewContext(
+    module.replace(imported?.[0] ?? '', '').replace(defaultExport, 'embedded = '),
+    context,
+  );
+  return context.embedded ?? unreachable('The module passes program no tables.');
 }
 
 it('embeds the same run tables in a debug and a release build, as the run reads them', () => {
@@ -58,7 +74,7 @@ it('keeps the debug information with a debug build alone', () => {
   expect(releaseModule(definition)).not.toContain('debug:');
 });
 
-it("keeps no label of a type: its name, its fields' annotations", () => {
+it('keeps no type entry name and no field annotations', () => {
   const { types } = embeddedTables(embedded(releaseModule(definition))).tables;
   const fields = types.flatMap((entry) => {
     if (entry.kind === 'struct') {
@@ -69,4 +85,9 @@ it("keeps no label of a type: its name, its fields' annotations", () => {
   expect(types.filter((entry) => Object.hasOwn(entry, 'name'))).toEqual([]);
   expect(fields.filter((field) => Object.hasOwn(field, 'annotations'))).toEqual([]);
   expect(fields).not.toEqual([]);
+});
+
+it('refuses run tables embedded in another version of their format', () => {
+  const tables = embedded(releaseModule(definition));
+  expect(() => embeddedTables({ ...tables, version: tables.version - 1 })).toThrow(FormatError);
 });

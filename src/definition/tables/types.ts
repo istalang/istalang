@@ -13,7 +13,7 @@
  *   unfolds to a structural type (§4.6, `type Step = fn(Int) -> Step`), which a reference holding
  *   it would otherwise never end.
  * - **Labels, not identity.** An entry is its index; its `name` labels it for messages, and a
- *   run reads no label (`runType`). A role marks what the runtime must know of an entry beyond its
+ *   run never reads it (`runType`). A role marks what the runtime must know of an entry beyond its
  *   natives, set by lowering from the checker's entities, never from a std spelling.
  */
 
@@ -99,16 +99,16 @@ const externRole = z.enum(['array', 'map', 'cell', 'weakRef', 'instance', 'call'
 export type ExternRole = z.output<typeof externRole>;
 
 /**
- * The table's kinds, over `fields` and `label`, the shapes of a field and of what labels an entry:
- * a Definition's (`typeDefinition`), and what a run reads (`runType`), which no label is.
+ * The table's kinds, over `fields`, the shape of a field, and `entryName`, of an entry's name: a
+ * Definition's (`typeDefinition`), and what a run reads (`runType`), which has no entry name.
  */
-function typeEntries<Fields extends z.ZodType, Label extends z.ZodRawShape>(
+function typeEntries<Fields extends z.ZodType, EntryName extends z.ZodRawShape>(
   fields: Fields,
-  label: Label,
+  entryName: EntryName,
 ) {
-  /** What every entry states: its label, and its reach facts. */
+  /** What every entry states: its name where it has one, its arguments and reach facts. */
   const common = {
-    ...label,
+    ...entryName,
     arguments: z.array(typeReference),
     disposable: z.boolean(),
     heap: z.boolean(),
@@ -162,7 +162,7 @@ export const typeDefinition = typeEntries(field, {
 
 export type TypeDefinition = z.output<typeof typeDefinition>;
 
-/** A type entry as a run reads it (run-tables.ts): its facts without its labels. */
+/** A type entry as a run reads it (run-tables.ts): no entry name, no field annotations. */
 export const runType = typeEntries(runField, {});
 
 export type RunType = z.output<typeof runType>;

@@ -51,7 +51,7 @@ export interface NativeContext {
    * native of a generic extern knows which instance it runs for (`/std/json._written<T>`).
    */
   readonly signature: ExternSignature;
-  /** The program's types as a run reads them, which the extern's types index, for building values of them. */
+  /** The program's types as a run reads them, which the extern's types index. */
   readonly types: readonly RunType[];
   /** `==` and map keys over the program's values (§19.3, §10.2), its maps' tables kept. */
   readonly values: Pick<RuntimeValues, 'entryPosition' | 'entryValue'>;

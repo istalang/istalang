@@ -1,11 +1,12 @@
 /**
  * The runtime library's entry, `istalang/live`: a built program's module (`ista build`)
- * default-exports `program(…)` over its Definition, as definition/definition.ts embeds it, and its
- * code, which a host starts as any host starts a program (runtime/program.ts), on the std's natives.
+ * default-exports `program(…)` over its run tables, as definition/tables/run-tables.ts embeds them,
+ * and its code, which a host starts as any host starts a program (runtime/program.ts), on the std's
+ * natives.
  *
  * - The module brings its code, compiled once at build time, so starting it compiles nothing, and
- *   its Definition with its hash, the toolchain's own, so it is decoded alone: neither validated
- *   nor encoded again to key it.
+ *   its run tables as values with their hash, the toolchain's own, so they are neither decoded,
+ *   validated nor encoded again to key them.
  * - A start names a function by key, `main` without one, with its arguments as JSON and the host's
  *   externs written against JSON (`HostExterns`, runtime/host/boundary/host-natives.ts). What
  *   doesn't fit refuses it before anything runs.
@@ -14,7 +15,7 @@
  *   the platform's random bytes unless the host gives one.
  */
 
-import { embeddedTables } from '../definition/tables/run-tables.ts';
+import { type EmbeddedTables, embeddedTables } from '../definition/tables/run-tables.ts';
 import { type Clock, realTime } from '../runtime/clock.ts';
 import type { HostExterns } from '../runtime/host/boundary/host-natives.ts';
 import type { LogRecord } from '../runtime/instance-state.ts';
@@ -45,9 +46,9 @@ export interface LiveProgram {
   readonly start: (start?: LiveStart) => Promise<LiveEnded>;
 }
 
-/** The program a Definition's embedded `text` and its built `code` make, started by a host. */
-export function program(text: string, code: CompiledProgram): LiveProgram {
-  const keyed = embeddedTables(text);
+/** The program a built module's `embedded` run tables and its `code` make, started by a host. */
+export function program(embedded: EmbeddedTables, code: CompiledProgram): LiveProgram {
+  const keyed = embeddedTables(embedded);
   return {
     starts: keyed.tables.starts.map(({ key }) => key),
     start: async (start = {}) => {
