@@ -4,9 +4,10 @@
  * parameters and captures first. What a variable holds is released where its flow says
  * (writer.ts).
  *
- * - **One register per name and type.** A field loop's passes bind one name to values of several
+ * - **One register per name, type and pass.** A field loop's passes bind one name to values of several
  *   types (§11.2), each pass in code of its own, so each type gets its register and every register
- *   keeps one type.
+ *   keeps one type; a variable a pass declares is that pass's own (`PassScope`), so no pass's code
+ *   refers to another's.
  * - **Cells.** A variable passed by `&` somewhere in the body, or a `let` a closure captures, lives
  *   in a cell a reference or a closure can reach (§7.3, §6.4): its register owns the cell, typed
  *   as the `_Cell<T>` it is. A write making the variable anew, where no path reaching it has made
@@ -30,14 +31,20 @@ import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { FunctionContext } from '../context.ts';
 import type { CodeWriter } from '../functions/code-writer.ts';
 
-/** The register each variable of one entry lives in, by its declaring name and type. */
+/**
+ * The passes a variable is made anew in, of the field loops declaring it, spelled as a key: none
+ * for a variable no field loop declares.
+ */
+export type PassScope = string;
+
+/** The register each variable of one entry lives in, by its declaring name, type and pass scope. */
 export class VariableRegisters {
   readonly #registers = new Map<Identifier, Map<string, Register>>();
   readonly #variables = new Set<Register>();
 
-  declare(declaring: Identifier, typeKey: string, register: Register): void {
-    const byType = this.#registers.get(declaring) ?? new Map<string, Register>();
-    this.#registers.set(declaring, byType.set(typeKey, register));
+  declare(declaring: Identifier, key: string, register: Register): void {
+    const byKey = this.#registers.get(declaring) ?? new Map<string, Register>();
+    this.#registers.set(declaring, byKey.set(key, register));
     this.#variables.add(register);
   }
 
@@ -46,8 +53,24 @@ export class VariableRegisters {
     return this.#variables.has(register);
   }
 
-  registerOf(declaring: Identifier, typeKey: string): Register | undefined {
-    return this.#registers.get(declaring)?.get(typeKey);
+  registerOf(declaring: Identifier, key: string): Register | undefined {
+    return this.#registers.get(declaring)?.get(key);
+  }
+
+  /** Forgets the variables in registers from `cut`, which the entry dropped. */
+  forget(cut: Register): void {
+    for (const byKey of this.#registers.values()) {
+      for (const [key, register] of byKey) {
+        if (register >= cut) {
+          byKey.delete(key);
+        }
+      }
+    }
+    for (const register of this.#variables) {
+      if (register >= cut) {
+        this.#variables.delete(register);
+      }
+    }
   }
 }
 
@@ -70,30 +93,37 @@ export function concreteType(context: FunctionContext, type: Type): Type {
   return context.tables.declared.concreteIn(context.substitution(), type);
 }
 
-/** The register the variable `value` of `type` lives in, allocated on its first use. */
-export function variableRegister(
-  context: FunctionContext,
-  value: Extract<FlowValue, { readonly kind: 'variable' }>,
-  type: Type,
-): Register {
-  const known = knownVariableRegister(context, value, type);
+/** A variable's value in a flow, of `type`, made anew in `scope`. */
+interface ScopedVariable {
+  readonly value: Extract<FlowValue, { readonly kind: 'variable' }>;
+  readonly type: Type;
+  readonly scope: PassScope;
+}
+
+/** The register the variable `value` of `type` lives in, in `scope`, allocated on its first use. */
+export function variableRegister(context: FunctionContext, variable: ScopedVariable): Register {
+  const known = knownVariableRegister(context, variable);
   if (known !== undefined) {
     return known;
   }
+  const { value, type } = variable;
   const { checker, tables, code, variables } = context;
   const stored = value.inCell ? checker.cellOf(type) : type;
   const register = code.allocate(tables.types.reference(stored));
-  variables.declare(value.entity.name, checker.typeKeys.typeKey(type), register);
+  variables.declare(value.entity.name, variableKey(context, variable), register);
   return register;
 }
 
-/** The register the variable `value` of `type` lives in, if it was used already. */
+/** The register the variable `value` of `type` lives in, in `scope`, if it was used already. */
 export function knownVariableRegister(
   context: FunctionContext,
-  value: Extract<FlowValue, { readonly kind: 'variable' }>,
-  type: Type,
+  variable: ScopedVariable,
 ): Register | undefined {
-  return context.variables.registerOf(value.entity.name, context.checker.typeKeys.typeKey(type));
+  return context.variables.registerOf(variable.value.entity.name, variableKey(context, variable));
+}
+
+function variableKey(context: FunctionContext, { type, scope }: ScopedVariable): string {
+  return `${context.checker.typeKeys.typeKey(type)}${scope}`;
 }
 
 /**

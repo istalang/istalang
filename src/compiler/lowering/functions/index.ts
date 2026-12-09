@@ -52,6 +52,7 @@ import { VariableRegisters } from '../flow/variables.ts';
 import { awaitFuture } from '../flow/waits/prelude.ts';
 import { writeFlow } from '../flow/writer.ts';
 import { emitConstant } from '../tables/constants.ts';
+import type { UnfoldedCode } from '../tables/folding/unfolded.ts';
 import {
   type BodyOwner,
   type FieldPassStep,
@@ -325,7 +326,7 @@ class FunctionLowering implements EntryContext {
   }
 
   /** The finished entry, taking `parameters`. */
-  #entry(parameters: readonly EntryParameter[]): CodeFunction {
+  #entry(parameters: readonly EntryParameter[]): UnfoldedCode {
     const { header, mode, captures } = this.frame;
     return codeEntry(
       this.code,

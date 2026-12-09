@@ -20,7 +20,7 @@ import type {
 } from '../definition/tables/dictionaries.ts';
 import type { CodeFunction } from '../definition/tables/functions.ts';
 import type { Value } from '../definition/values/values.ts';
-import { constantExpression, literal } from './literal.ts';
+import { constantExpression, literal, register } from './literal.ts';
 
 /** The lines making `dictionaries`' instances, `I`, then their items, `D`, by dictionary and slot. */
 export function dictionaryTableLines(
@@ -36,10 +36,14 @@ export function dictionaryTableLines(
 
 /**
  * `item` as code reads it from `d`: an index, a switch's order, a placement, a value, an instance's
- * closure.
+ * closure; a field loop's, each pass's item by the pass.
  */
 function itemExpression(item: DictionaryItem, constants: readonly Value[]): string {
   switch (item.kind) {
+    case 'field':
+      return String(item.field);
+    case 'passes':
+      return `[${item.items.map((each) => itemExpression(each, constants)).join(', ')}]`;
     case 'type':
       return String(item.type);
     case 'variant':
@@ -59,9 +63,9 @@ function itemExpression(item: DictionaryItem, constants: readonly Value[]): stri
   }
 }
 
-/** The item slot `read` of the running entry's dictionary holds. */
-export function slotRead({ slot }: SlotRead): string {
-  return `d[${slot}]`;
+/** The item slot `read` of the running entry's dictionary holds, at the pass its counter holds. */
+export function slotRead({ slot, pass }: SlotRead): string {
+  return pass === undefined ? `d[${slot}]` : `d[${slot}][${register(pass)}]`;
 }
 
 /** The line taking the running entry's dictionary, where some instruction of it reads a slot. */

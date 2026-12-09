@@ -74,6 +74,7 @@ const effects: Handlers<CodeFunction, Instruction, [], Partial<Omit<Effect, 'mov
   copy: (_, i) => ({ owned: [i.dst] }),
   tuple: (_, i) => ({ owned: [i.dst] }),
   struct: (_, i) => ({ owned: [i.dst] }),
+  blankStruct: (_, i) => ({ owned: [i.dst] }),
   variant: (_, i) => ({ owned: [i.dst] }),
   intoUnion: (_, i) => ({ owned: [i.dst] }),
   literalOf: (_, i) => ({ owned: [i.dst] }),

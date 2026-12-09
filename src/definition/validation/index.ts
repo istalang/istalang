@@ -5,7 +5,8 @@
  * - Every index lands in its table: the tables' own references to each other (./references.ts),
  *   a code entry's operands (registers, labels, functions, constants, dictionaries) and the
  *   purpose's. Every dictionary is of a code entry, holding an item of the kind each slot its code
- *   reads expects. Every
+ *   reads expects; one a pass reads holds that item for each pass, as many as every other its pass
+ *   counter reads. Every
  *   part code steps into lands among its type's parts, and a struct or variant is built in a
  *   register of its entry's type (./parts/).
  * - The purpose's `main` names a start, and no two starts share a key: a host starts one by key.
@@ -22,7 +23,14 @@
 
 import { mayCall } from '../../foundation/language/call-rule.ts';
 import type { CodeMode } from '../../foundation/language/well-known/marks.ts';
-import { endsBlock, type Instruction, operandsOf } from '../instructions/instruction.ts';
+import { memo } from '../../foundation/structures/memo/index.ts';
+import {
+  endsBlock,
+  type Instruction,
+  operandsOf,
+  type SlotUse,
+} from '../instructions/instruction.ts';
+import type { DictionaryItem } from '../tables/dictionaries.ts';
 import type { Definition, Purpose } from '../tables/index.ts';
 import { ownershipIssues } from './ownership.ts';
 import { partIssues } from './parts/index.ts';
@@ -76,7 +84,13 @@ function codeIssues(scope: PartScope, where: string, definition: Definition): re
         }
       }
     };
-    within('register', [...operands.read, ...operands.written], registers.length, 'frame');
+    const counters = operands.slots.flatMap(({ pass }) => (pass === undefined ? [] : [pass]));
+    within(
+      'register',
+      [...operands.read, ...operands.written, ...counters],
+      registers.length,
+      'frame',
+    );
     within('label', operands.labels, instructions.length, 'code');
     within('function', operands.functions, definition.functions.length);
     within('constant', operands.constants, definition.constants.length);
@@ -98,7 +112,10 @@ function codeIssues(scope: PartScope, where: string, definition: Definition): re
   return issues;
 }
 
-/** Dictionaries of no code entry, or missing an item, or of another kind, a slot of it reads. */
+/**
+ * Dictionaries of no code entry, or missing an item, or of another kind, a slot of it reads; or
+ * holding a pass's items, as many for each slot one pass counter reads.
+ */
 function dictionaryIssues({ dictionaries, functions }: Definition): readonly string[] {
   return dictionaries.flatMap(({ function: shared, items }, at) => {
     const where = `dictionary ${String(at)}`;
@@ -109,17 +126,38 @@ function dictionaryIssues({ dictionaries, functions }: Definition): readonly str
     if (entry.kind !== 'code') {
       return [`${where}: ${entry.name} is no code entry.`];
     }
+    const passCounts = new Map<number, number>();
     return entry.instructions.flatMap((each) =>
-      operandsOf(each).slots.flatMap(({ slot, kind }) => {
-        const found = items[slot]?.kind;
-        return found === kind
+      operandsOf(each).slots.flatMap((use) => {
+        const issue = slotIssue(items, use, passCounts);
+        return issue === undefined
           ? []
-          : [
-              `${where}: ${entry.name} reads slot ${String(slot)} as ${kind}, which holds ${found ?? 'nothing'}.`,
-            ];
+          : [`${where}: ${entry.name} reads slot ${String(use.slot)} ${issue}.`];
       }),
     );
   });
+}
+
+/**
+ * What is wrong with what `use` reads of `items`, if anything; `passCounts` the passes of each
+ * counter read so far, which every slot it reads holds as many items for.
+ */
+function slotIssue(
+  items: readonly DictionaryItem[],
+  { slot, kind, pass }: SlotUse,
+  passCounts: Map<number, number>,
+): string | undefined {
+  const item = items[slot];
+  if (pass === undefined) {
+    return item?.kind === kind ? undefined : `as ${kind}, which holds ${item?.kind ?? 'nothing'}`;
+  }
+  if (item?.kind !== 'passes' || item.items.some((passed) => passed.kind !== kind)) {
+    return `as ${kind} per pass, which it doesn't hold`;
+  }
+  const count = memo(passCounts, pass, () => item.items.length);
+  return count === item.items.length
+    ? undefined
+    : `for ${String(item.items.length)} passes, its counter for ${String(count)}`;
 }
 
 /** Where instruction `pc` of the entry at `where` is, for an issue. */

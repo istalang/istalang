@@ -19,7 +19,10 @@ export interface PartScope {
 /** A type reached, or why it isn't. */
 export type Reached = { readonly type: TypeReference } | { readonly issue: string };
 
-/** Reads a slot of one dictionary of the entry; nothing where the entry isn't shared. */
+/**
+ * Reads a slot of one dictionary of the entry, at one pass of its field loops; nothing where the
+ * entry isn't shared, or the item is missing or of another kind, which index.ts reports.
+ */
 export type SlotReader = (read: SlotRead) => DictionaryItem | undefined;
 
 /** `type` with its alias unfolded. */

@@ -1,15 +1,24 @@
 /**
  * Validation (index.ts) refuses a Definition whose purpose names code its caller may not call
  * (foundation/language/call-rule.ts): a test's suites are what ista code calls. A host starts a
- * start by key, so a key names one start, `main`'s included.
+ * start by key, so a key names one start, `main`'s included. A slot read by pass reads a field
+ * loop's item of the kind it expects, every pass of one counter's loop alike in count.
  */
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../compiler/binder/bind.test-kit.ts';
 import { compileTests } from '../../compiler/compile.ts';
+import { definitionOf } from '../../compiler/lowering/tables/folding/folding.test-kit.ts';
+import { lines } from '../../compiler/parser/parse.test-kit.ts';
 import { codeEntry, externEntry, programOf, withModeChanged } from '../definition.test-kit.ts';
 import { encodeDefinition, readDefinition } from '../definition.ts';
+import type { DictionaryItem } from '../tables/dictionaries.ts';
+import type { Definition } from '../tables/index.ts';
+
 import { validationIssues } from './index.ts';
+
+/** What a `passes` item holds for one pass. */
+type PassRead = Extract<DictionaryItem, { readonly kind: 'passes' }>['items'][number];
 
 describe('the call rule over the purpose', () => {
   it("refuses a test's suite that ista code may not call", () => {
@@ -79,5 +88,50 @@ describe('a code entry', () => {
     const entry = codeEntry([], [{ kind: 'unreachable' }]);
     const issues = validationIssues(programOf([{ ...entry, spans: [] }]));
     expect(issues).toContain('function 0 (main.f): 0 spans for 1 instructions.');
+  });
+});
+
+describe('a slot read by pass', () => {
+  /** A program whose `total` runs its field loop at run time, folded over two field counts. */
+  const looping = definitionOf(
+    'Int',
+    'total(struct{x: 1, y: 2}) + total(struct{x: 1, y: 2, z: 3})',
+    lines(
+      'fn total<S: {[_]: Int}>(self: S) -> Int:',
+      '  let n = 0',
+      '  for _, v in ...self: n = n + v',
+      '  n',
+    ),
+  );
+  /** `looping` with the first item of each of its first dictionary's `passes` items changed. */
+  const changedPasses = (
+    change: (items: readonly PassRead[]) => readonly PassRead[],
+  ): Definition => {
+    const [first, ...others] = looping.dictionaries;
+    if (first === undefined) {
+      throw new Error('No dictionary.');
+    }
+    const items = first.items.map((item) =>
+      item.kind === 'passes' ? { ...item, items: [...change(item.items)] } : item,
+    );
+    return { ...looping, dictionaries: [{ ...first, items }, ...others] };
+  };
+
+  it('passes the items a loop run at run time reads', () => {
+    expect(validationIssues(looping)).toEqual([]);
+  });
+
+  it('refuses a passes item of another kind than the read expects', () => {
+    const issues = validationIssues(
+      changedPasses((items) => items.map((): PassRead => ({ kind: 'variant', variant: 0 }))),
+    );
+    expect(issues.some((issue) => issue.includes("per pass, which it doesn't hold"))).toBe(true);
+  });
+
+  it("refuses passes items of one counter's loop unequal in count", () => {
+    const issues = validationIssues(
+      changedPasses((items) => (items[0]?.kind === 'field' ? [...items, items[0]] : items)),
+    );
+    expect(issues.some((issue) => issue.includes('its counter for'))).toBe(true);
   });
 });

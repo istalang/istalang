@@ -11,11 +11,14 @@
  *   passes, so a call of an instance stays a direct call of its shared entry.
  * - **An item is what one slot reads**, of the kind the instruction reading it expects: a type a
  *   value is built as, a variant built, a switch's target per variant, where a value goes in a
- *   union, a constant, or an instance a call or closure names.
+ *   union, a constant, a field read or written, or an instance a call or closure names.
+ * - **A field loop run at run time** (definition.md, "Field loops") reads what its passes differ in
+ *   from a `passes` item, one item per pass, at the pass its counter register holds; an entry's own
+ *   such items are its dictionary's first.
  */
 
 import { z } from 'zod';
-import { variantIndex } from '../operands.ts';
+import { fieldIndex, register, variantIndex } from '../operands.ts';
 import { constantId, dictionaryId, functionId, indexSchema, typeId } from '../table-ids.ts';
 import { placement } from './placement.ts';
 
@@ -30,9 +33,9 @@ export const instanceReference = z.strictObject({
 
 export type InstanceReference = z.output<typeof instanceReference>;
 
-/** What one slot of a dictionary holds, by the kind the instruction reading it expects. */
-const item = z.discriminatedUnion('kind', [
-  /** The type a `struct`, `variant` or `newCell` builds. */
+/** What an instruction reads of one slot, for one instance or one pass, by the kind it expects. */
+const passItem = [
+  /** The type a `struct`, `blankStruct`, `variant` or `newCell` builds. */
   z.strictObject({ kind: z.literal('type'), type: typeId }),
   /** The variant a `variant` builds. */
   z.strictObject({ kind: z.literal('variant'), variant: variantIndex }),
@@ -41,17 +44,33 @@ const item = z.discriminatedUnion('kind', [
   /** Where an `intoUnion` puts its value. */
   z.strictObject({ kind: z.literal('placement'), placement }),
   z.strictObject({ kind: z.literal('constant'), constant: constantId }),
+  /** The field a `structField` reads, or a place's step steps into. */
+  z.strictObject({ kind: z.literal('field'), field: fieldIndex }),
   /** The instance a call or a closure names. */
   z.strictObject({ kind: z.literal('instance'), ...instanceReference.shape }),
+] as const;
+
+/** What one slot of a dictionary holds: an item, or a field loop's item for each of its passes. */
+const dictionaryItem = z.discriminatedUnion('kind', [
+  ...passItem,
+  z.strictObject({
+    kind: z.literal('passes'),
+    items: z.array(z.discriminatedUnion('kind', [...passItem])),
+  }),
 ]);
 
-export type DictionaryItem = z.output<typeof item>;
+export type DictionaryItem = z.output<typeof dictionaryItem>;
 
 /** An item of the dictionary the running entry's closure carries, by its position. */
 const slot = indexSchema();
 
-/** An operand an instruction reads from the running entry's dictionary, where instances differ. */
-export const slotRead = z.strictObject({ slot });
+/**
+ * An operand an instruction reads from the running entry's dictionary, where instances differ; of
+ * a `passes` item, the item of the pass the register `pass` counts, where passes differ.
+ */
+export const slotRead = z.strictObject({ slot, pass: register.optional() });
+
+const { shape: slotted } = slotRead;
 
 export type SlotRead = z.output<typeof slotRead>;
 
@@ -61,7 +80,7 @@ export type SlotRead = z.output<typeof slotRead>;
  */
 const dictionaryOperand = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('fixed'), dictionary: dictionaryId }),
-  z.strictObject({ kind: z.literal('slot'), slot }),
+  z.strictObject({ kind: z.literal('slot'), ...slotted }),
   z.strictObject({ kind: z.literal('own') }),
 ]);
 
@@ -75,7 +94,7 @@ const entryOperand = z.strictObject({
 });
 
 /** The instance an `instance` item of the running entry's dictionary names. */
-const slotOperand = z.strictObject({ kind: z.literal('slot'), slot });
+const slotOperand = z.strictObject({ kind: z.literal('slot'), ...slotted });
 
 /**
  * The instance a call or a closure names: an entry, or a slot's where the instances of the running
@@ -86,6 +105,6 @@ export const instanceOperand = z.discriminatedUnion('kind', [entryOperand, slotO
 export type InstanceOperand = z.output<typeof instanceOperand>;
 
 /** One instantiation of the shared code entry `function`: what each of its slots reads. */
-export const dictionary = z.strictObject({ function: functionId, items: z.array(item) });
+export const dictionary = z.strictObject({ function: functionId, items: z.array(dictionaryItem) });
 
 export type Dictionary = z.output<typeof dictionary>;

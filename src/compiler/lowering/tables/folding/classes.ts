@@ -6,8 +6,9 @@
  *   (`bodyOf`); only its members are compared.
  * - **Every entry is in one class,** of one where it folds with no other.
  * - **A shape** is an entry with its name and `body` left out, each register by its
- *   representation and whether it borrows, and each instruction with its foldable operands
- *   blanked: a fold never changes how a value is held.
+ *   representation and whether it borrows, each instruction with its foldable operands blanked,
+ *   and its own items by their count, each member's going to its dictionary: a fold never changes
+ *   how a value is held.
  * - **Compared as canonical text** (`encodeJson`), keys in order, so how lowering spelled an
  *   instruction never splits a class. An integer and a float print alike, which only annotations
  *   hold as values, the same in every instance of a declaration.
@@ -17,21 +18,18 @@
 
 import { encodeJson } from '../../../../definition/formats/codec.ts';
 import type { FunctionId } from '../../../../definition/table-ids.ts';
-import {
-  bodyOf,
-  type CodeFunction,
-  type FunctionDefinition,
-} from '../../../../definition/tables/functions.ts';
+import { bodyOf } from '../../../../definition/tables/functions.ts';
 import { representationOf } from '../../../../definition/tables/type-facts.ts';
 import type { TypeDefinition } from '../../../../definition/tables/types.ts';
 import { compareOrdered } from '../../../../foundation/language/values/order.ts';
 import { addToGroup } from '../../../../foundation/structures/groups.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { blankedOf, type MemberScope } from './operands.ts';
+import type { UnfoldedCode, UnfoldedFunction } from './unfolded.ts';
 
 /** What finding classes reads of the tables lowering finished. */
 interface FoldTables {
-  readonly functions: readonly FunctionDefinition[];
+  readonly functions: readonly UnfoldedFunction[];
   readonly types: readonly TypeDefinition[];
   /** Each function's spelled key, by index. */
   readonly keys: readonly string[];
@@ -63,7 +61,7 @@ export const classesApart: ClassesOf = ({ functions }) =>
   functions.map((_, index): FoldClass => [index]);
 
 /** The class `entry` is in: its family and shape, or one of its own where it can't fold. */
-function classOf(tables: FoldTables, entry: FunctionDefinition, index: FunctionId): string {
+function classOf(tables: FoldTables, entry: UnfoldedFunction, index: FunctionId): string {
   if (
     entry.kind !== 'code' ||
     tables.unshared.has(index) ||
@@ -74,10 +72,11 @@ function classOf(tables: FoldTables, entry: FunctionDefinition, index: FunctionI
   return `${bodyOf(tables.functions, index)}:${shapeOf({ entry, types: tables.types })}`;
 }
 
-function shapeOf(scope: MemberScope & { readonly entry: CodeFunction }): string {
-  const { name: _, body: __, registers, instructions, ...rest } = scope.entry;
+function shapeOf(scope: MemberScope & { readonly entry: UnfoldedCode }): string {
+  const { name: _, body: __, registers, instructions, items, ...rest } = scope.entry;
   return encodeJson([
     rest,
+    items?.length ?? 0,
     registers.map(({ type, borrowed }) => [representationOf(scope.types, type), borrowed]),
     instructions.map((each) => blankedOf(each, scope)),
   ]);

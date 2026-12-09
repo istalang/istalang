@@ -45,6 +45,7 @@ import {
 } from './entries.ts';
 import { type ClassesOf, classesApart, foldClasses } from './folding/classes.ts';
 import { folded } from './folding/index.ts';
+import type { UnfoldedFunction } from './folding/unfolded.ts';
 import { FunctionTable, firstPending, type PendingOrder } from './function-table.ts';
 import { type EntryKeys, entryKeysOf } from './instances/entry-keys.ts';
 import type { NestedInstance } from './instances/index.ts';
@@ -293,7 +294,7 @@ export class DefinitionTables {
   }
 
   /** Lowers, by `lowerEntry`, every entry asked for so far and every entry those ask for. */
-  lowerReached(lowerEntry: (entry: LoweredEntry) => FunctionDefinition): void {
+  lowerReached(lowerEntry: (entry: LoweredEntry) => UnfoldedFunction): void {
     this.#functions.lowerReached(lowerEntry);
   }
 

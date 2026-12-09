@@ -39,7 +39,8 @@ type; and the instantiated code states each plain entry's arity beside its entri
   (`currentClosure`). A shared entry's prologue reads its dictionary's items, `const d =
   D[cl.dictionary]`, where it reads a slot (`dictionaries.ts`): `D` holds each dictionary's items as
   compiled code reads them, `I` each dictionary's instance closure, which a direct call to a shared
-  entry passes as `cl` (`I[n]` fixed, `d[k]` from a slot, `cl` its own). A call leaving parameters out passes them absent, and the prologue computes
+  entry passes as `cl` (`I[n]` fixed, `d[k]` from a slot, `cl` its own); a slot read by pass is
+  `d[k][rN]`, its `passes` item an array by pass, `rN` the loop's counter. A call leaving parameters out passes them absent, and the prologue computes
   their defaults (`given`).
 - **Async entries** are resumable functions over a frame record, `fN(frame)`: registers come back
   from `frame.registers`, and the body is a `switch (pc)` over the instructions. A `park` stops
