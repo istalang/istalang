@@ -193,6 +193,12 @@ describe("validation of code's parts", () => {
         'it builds Flag in register 0, held unlike its type.',
       ],
       [
+        'a cell whose slot names a type held unlike its register',
+        { kind: 'newCell', span, dst: 0, value: 3, type: { slot: 0 } },
+        [[typed(4)]],
+        'it builds Flag in register 0, held unlike its type.',
+      ],
+      [
         'a variant whose slot is past its enum',
         { kind: 'variant', span, dst: 1, variant: { slot: 0 }, fields: [] },
         [[{ kind: 'variant', variant: 5 }]],
