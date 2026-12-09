@@ -30,9 +30,10 @@ import { decodeJson, encodeJson, NestingError } from '../formats/codec.ts';
 import type { TypeId } from '../table-ids.ts';
 import { hasRole } from '../tables/type-facts.ts';
 import type { RunType, TypeReference } from '../tables/types.ts';
+import { arrayValue, variantValue } from './builders.ts';
 import { maximumDepth } from './depth.ts';
 import { closureFreeMap } from './equality.ts';
-import { arrayValue, elementsOf, mapValueOf, variantValue } from './kinds.ts';
+import { elementsOf, mapValueOf } from './kinds.ts';
 import { type CompositeValue, isComposite, type Value } from './values.ts';
 
 /** A member of `Json`, by what its values are. */

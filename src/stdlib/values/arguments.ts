@@ -9,8 +9,8 @@
  * one throws a TypeError rather than panicking.
  */
 
+import { arrayValue } from '../../definition/values/builders.ts';
 import { declaredVariant, optionalValueOf } from '../../definition/values/declared-values.ts';
-import { arrayValue } from '../../definition/values/kinds.ts';
 import { isComposite, type Value } from '../../definition/values/values.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { NativeContext } from '../../runtime/natives/index.ts';

@@ -16,7 +16,7 @@
  *   future; one let go of first is withdrawn.
  */
 
-import { arrayValue } from '../../../definition/values/kinds.ts';
+import { arrayValue } from '../../../definition/values/builders.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import type { Future } from '../../run/objects/future.ts';
 import type { Run } from '../../run/run.ts';

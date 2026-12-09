@@ -12,7 +12,8 @@ import {
   parameterKey,
   referenceKey,
 } from '../../definition/keys/native-keys.ts';
-import { mapValueOf, tupleValue } from '../../definition/values/kinds.ts';
+import { tupleValue } from '../../definition/values/builders.ts';
+import { mapValueOf } from '../../definition/values/kinds.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { operatorFunctions } from '../../foundation/language/well-known/implicit-calls.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';

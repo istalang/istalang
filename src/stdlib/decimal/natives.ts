@@ -6,7 +6,7 @@
  */
 
 import type { NativeKeys } from '../../definition/keys/native-keys.ts';
-import { tupleValue } from '../../definition/values/kinds.ts';
+import { tupleValue } from '../../definition/values/builders.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { decimalPayload } from '../../foundation/language/values/decimal.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';

@@ -5,7 +5,7 @@
  */
 
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import { externValue } from './kinds.ts';
+import { externValue } from './builders.ts';
 import { type ExternValue, isComposite, type Value } from './values.ts';
 
 /** A handle of `Instance` type entry `type` to the instance `name`. */
