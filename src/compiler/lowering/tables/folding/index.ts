@@ -141,5 +141,8 @@ function sharedName(
   if (own === undefined) {
     return unreachable('A shared entry is a family member, named in parts.');
   }
+  if (others.some((each) => each?.length !== own.length)) {
+    unreachable('The members of one family spell their names in the same parts.');
+  }
   return own.map((part, at) => (others.every((each) => each?.[at] === part) ? part : '_')).join('');
 }

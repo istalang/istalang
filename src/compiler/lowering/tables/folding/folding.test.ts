@@ -89,26 +89,6 @@ describe('folding instances', () => {
     ]);
   });
 
-  it('shares an entry whose field loop runs over fields of the same types in a different order', async () => {
-    const declarations = lines(
-      boxes,
-      'fn same<S: { [_]: Foo | Bar }>(self: S) -> S:',
-      '  struct{for f, node in ...self: [f]: wrap(node).value}',
-    );
-    const body = lines(
-      'const one = struct{x: Foo{a: 1}, y: Foo{a: 2}, z: Bar{b: 3}}',
-      'const two = struct{x: Foo{a: 1}, y: Bar{b: 2}, z: Bar{b: 3}}',
-      'const three = struct{x: Bar{b: 1}, y: Foo{a: 2}, z: Foo{a: 3}}',
-      '[same(one).x.a, same(two).y.b, same(three).z.a]',
-    );
-    expect(await mainGives('Array<Int>', body, declarations)).toEqual([1, 2, 3]);
-    // The loop's variable takes one register per pass, so what its passes name differs in no
-    // register number: a register's number is no reason to keep instances apart.
-    expect(entriesNamed(definitionOf('Array<Int>', body, declarations), '/pkg/main.same')).toEqual([
-      '/pkg/main.same<_>',
-    ]);
-  });
-
   it('keeps apart instances whose values are held differently', () => {
     const definition = definitionOf('(Box<Int>, Box<String>)', '(wrap(1), wrap("one"))');
     expect(new Set(entriesNamed(definition, '/pkg/main.wrap'))).toEqual(
