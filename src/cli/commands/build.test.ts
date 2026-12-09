@@ -163,6 +163,34 @@ describe('ista build', () => {
     expect(readFileSync(release, 'utf8').length).toBeLessThan(readFileSync(debug, 'utf8').length);
   });
 
+  it('builds for release a panic and a failing extern alike, their traces empty (§12)', async () => {
+    const root = project({
+      'main.ista': [
+        'extern live async fn ask() -> Int',
+        'live async fn main() -> Int: div(100, await ask())',
+        '',
+      ].join('\n'),
+    });
+    const [debug, release] = [output(), output()];
+    expect((await ista(root, 'build', 'main.ista', '--out', debug)).code).toBe(0);
+    expect((await ista(root, 'build', 'main.ista', '--out', release, '--release')).code).toBe(0);
+    const zero = "{ externs: { '/pkg/main.ask()': () => Promise.resolve(0n) } }";
+    const trace = (path: string) =>
+      printed(
+        path,
+        `const ended = await program.start(${zero});\nconsole.log(JSON.stringify([ended.kind, ended.message, ended.trace]));`,
+      );
+    const [kind, message, tracedDebug] = JSON.parse(trace(debug)) as [string, string, string];
+    const [kindRelease, messageRelease, tracedRelease] = JSON.parse(trace(release)) as [
+      string,
+      string,
+      string,
+    ];
+    expect(tracedDebug).toContain('/pkg/main.main');
+    expect([kindRelease, tracedRelease]).toEqual([kind, '']);
+    expect(messageRelease).toBe(message);
+  });
+
   it('writes nothing for a program with errors, reporting them', async () => {
     const root = project({ 'main.ista': 'live async fn main() -> Int: "no"\n' });
     const out = output();
