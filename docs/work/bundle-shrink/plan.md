@@ -1,5 +1,5 @@
 ---
-description: plan for shrinking browser delivery — type dictionaries (one entry per representation), witness tables, one derived codec, and release builds; process, phases, acceptance — read before forking or examining a bundle-shrink phase
+description: plan for shrinking browser delivery — type dictionaries (one entry per representation), one derived codec, and release builds; process, phases, acceptance — read before forking or examining a bundle-shrink phase
 owner: tech-lead
 status: active
 applies_to: istalang
@@ -15,14 +15,20 @@ Ideas and measurements: `ideas.md`. Decisions: `design.md`. Evidence: `research-
 ## Process
 
 **Phases cut by the contracts they change.** P2b–P4 make more instances' code equal so they
-fold; each is re-scoped from P2a's measured leftovers before it starts. The `types` table, the dictionaries table and the
-instance references tables hold are shared roots (`design.md` Contracts), each with one
-owner phase, ordered before every reader. *Why:* by payoff the boundary and the release build
-look independent; by contract they read what the dictionary chain changes. An in-process host
-keeps JSON's shape (human, 2026-12-09), so the boundary changes only through P4's codec.
+fold, scoped from P2a's leftovers by cause (`research-raw/unfolded-groups.md`, 2026-12-09).
+The `types` table, the dictionaries table and the instance references tables hold are shared
+roots (`design.md` Contracts), each with one owner phase, ordered before every reader. *Why:*
+by payoff the boundary and the release build look independent; by contract they read what
+the dictionary chain changes. An in-process host keeps JSON's shape (human, 2026-12-09), so
+the boundary changes only through P4's codec.
 
-- **Order:** {P0 ∥ P1} → P2a → P2b → P2c → P3 → P4 → P6b; P6a beside them from P0.
-  P2a carries the plumbing and the biggest read class first, so the speed gate fires early.
+- **Order:** {P0 ∥ P1} → P2a → P2b → {P2c ∥ P2d ∥ P6b} → P4; P6a beside them from P0.
+  P2b first: it reshapes `folding/`, which every later slot kind extends. P2c, P2d and P6b
+  touch disjoint lowering, runtime and codegen code; each adds slot kinds only through
+  `folding/operands.ts` `foldables` and `DictionaryItem` (owner P2b; additions merge
+  one at a time, the later one rebasing). P4 needs P2d's run-time field walk.
+- **Re-scope (2026-12-09):** witness tables (old P3) dropped: no unfolded entry differs in a
+  witness call's callee shape. Representation stays a fold barrier (design.md 1).
 - **Examiners:** reviewer and qa on every phase, except P1's qa (behaviour-neutral:
   byte-equal Definitions are its test) and P0's qa (a bench, no behaviour). Merge review last;
   before it, the lead runs the browser bench form on the integrated branch.
@@ -67,37 +73,41 @@ representation. A `Box<Foo>` built in a shared entry is `==`, prints, encodes an
 snapshot as one built concretely; `transient` state stays per instantiation. Change p50
 measured. Full suite green.
 
-## P2b · Remaining type reads
+## P2b · Folding gaps
 
-Behavioural. Differences, type tests, field indices, computed, associated, mapped, keyof and
-indexed types through the dictionary; the `types` table gains the facts these reads use
-(`design.md` Contracts).
+Structural first, then behavioural. `unfolded-groups.md` quality list 1–9: one production
+reference walk in `definition/` (replacing `unsharedOf`'s and the test kit's), types'
+function references by schema walk, no `-1` or `body ?? index` punning, no renamer through
+`sharedOf`; Q221. Then: a closure's target from a slot as a call's is (the refinement
+fixpoint goes); `variantField.variant` foldable; one register per field-loop pass; a
+fold-on/off differential sweep over examples and corpus (Q222).
 
-**Accept:** in `supplier-demo`, a declaration whose code calls no witness and has no field loop
-over a parameter has one entry per tuple of representations and marks. Full suite green.
+**Accept:** the differential sweep passes; on `supplierForm` `views.build`, `model.List.make`
+and `prelude._cursor` lose their (g)/(vf) entries (≈ −23 entries, −45 KB raw); full suite
+green.
 
-## P2c · Field loops at run time
+## P2c · Optional layout independent of its member
 
-Behavioural. A field loop over a parameter runs at run time over the dictionary's per-field
-sub-dictionaries instead of being unrolled.
+Behavioural. Cause (b)+(e): a `T?` match, widening or `None` test lowers to code whose shape
+doesn't depend on how many variants `T` contributes (switch arity, re-tag switches, a
+`variant` wrap present or not); a `keyof` literal union to `String` alike. Spec unchanged.
 
-**Accept:** `views.build`'s `draw` has one entry per representation tuple; field-loop suites
-pass unchanged.
+**Accept:** `views.draw`, `Field.read`, `setJson`, `toJson`, `Hidden.seen` have no two
+entries differing only by `T`'s member count; union and optional suites pass unchanged.
 
-## P3 · Witness tables
+## P2d · Field loops at run time
 
-Behavioural. `design.md` Dictionaries 5: requirement calls and shape entries through the
-dictionary's witness tables; `any` values carry their member's table (value format bump); the
-per-trait dispatch entries and lowering's rewriting of `any` entries go.
+Behavioural. Cause (a): a field loop over a parameter runs at run time over the dictionary's
+per-field items instead of being unrolled.
 
-**Accept:** in `supplier-demo`, no declaration has two entries with equal representations and
-marks, except derived codecs (P4). One code path calls a witness. The `any` and trait-object
-suites pass unchanged.
+**Accept:** `model.read`, `model.seen`, `Group.make` and `views.build`'s cases have one entry
+per representation tuple; field-loop suites pass unchanged.
 
 ## P4 · One derived codec
 
-Behavioural. `design.md` Codecs: one generic codec per direction over the dictionary; one
-`_written` and one `_remember`; the `types` table gains the codec facts (`design.md` Contracts).
+Behavioural. `design.md` Codecs: one generic codec per direction over the dictionary, a part's
+codec called through a slot; one `_written` and one `_remember`; the `types` table gains the
+codec facts (`design.md` Contracts).
 
 **Accept:** `_toJson`, `_fromJson`, `_written`, `_remember` each have one entry per
 representation; a declared codec still wins at any depth; every codec and persistence test
@@ -116,7 +126,7 @@ the bench reports its payload.
 
 ## P6b · Tables baked into the JS
 
-Behavioural. Constants (dictionaries included) as JS literals, closures pointing at JS
+Behavioural. Debug info as one optional source table (Q223). Constants and dictionaries as JS literals, closures pointing at JS
 functions, arities and extern and start signatures at their sites; only the tables the run
 reads remain.
 

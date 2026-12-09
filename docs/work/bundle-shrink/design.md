@@ -40,15 +40,14 @@ otherwise. Evidence: `ideas.md`, `research-raw/`.
    of `supplierForm` −45%.
 4. **Values built in a shared entry carry the real type**, the index its dictionary gives, so
    `==`, printing, encoding, disposal and snapshots see what a concrete instance would.
-5. **One way to call a witness.** A requirement call in any entry, and a call through an `any`
-   value, go through a witness table: an `any` value carries its member's (Swift's
-   existential). The per-trait `switch` entries, and lowering's rewriting of `any` entries as
-   types reach them, go. This reverses `definition.md`'s rejection of run-time descriptors.
+5. **Witness calls stay as lowered** (2026-12-09): no unfolded entry differs in a witness
+   call's callee shape (`research-raw/unfolded-groups.md`), so witness tables and `any`
+   values carrying them buy nothing; a callee that differs per instance is a dictionary slot.
 6. **Per-instantiation state** (`transient` variables) is keyed by (function, dictionary,
    register). Closure `==` ignores the dictionary: a dictionary is a function of its instance.
 7. **Persistence:** dictionaries are a table of a Definition, which a snapshot already pins
    by hash, so no data migrates; the formats still change (transients keyed by dictionary in
-   P2a, `any` values carrying a witness table in P3), each a format version bump.
+   P2a), each a format version bump.
 
 ## Contracts
 
@@ -59,14 +58,13 @@ Shared roots, each with one owner phase, landed before any phase reading it:
 | **Instance reference** `{function, dictionary?}`: what a table (`starts[].encode`, `types[].encoder`, a type's `dispose`), runtime state and a snapshot hold for an instance; a direct call names the entry and passes the dictionary | P2a | every later phase |
 | **`types` run-time facts** the type reads use: a difference's subtracted part, literal values | P2b | P4 |
 | **`types` codec facts**: field defaults' and `Default`'s instance references | P4 | P4 |
-| **Witness tables** on dictionaries and `any` values | P3 | P4 |
-| **Dictionaries table** (P2a) and witness tables (P3) | P2a, P3 | P6b bakes them |
+| **Dictionaries table** and its slot kinds (`foldables`, `DictionaryItem`) | P2a; P2b reshapes; P2c, P2d, P4 add kinds | P6b bakes it |
 
 ## Codecs
 
 A derived codec is one generic Ista codec per direction, reading the dictionary's fields,
-variants and members and calling each part's codec through its witness; a declared codec still
-wins (it is the witness). `_written`/`_remember` are one extern each, taking the type. The
+variants and members and calling each part's codec through a dictionary slot; a declared codec
+still wins. `_written`/`_remember` are one extern each, taking the type. The
 `types` table carries what a codec reads and it lacks today: a difference's subtracted part,
 literal values, field defaults' entries, `Default` values.
 
