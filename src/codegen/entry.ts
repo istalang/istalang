@@ -18,7 +18,7 @@
 
 import { endsBlock, operandsOf } from '../definition/instructions/instruction.ts';
 import type { CodeFunction } from '../definition/tables/functions.ts';
-import { dictionaryLines } from './dictionaries.ts';
+import { dictionaryPrologue } from './dictionaries.ts';
 import {
   countedRegisters,
   type EntryScope,
@@ -27,7 +27,7 @@ import {
   resumeCasesFrom,
   resumed,
 } from './instructions.ts';
-import { register } from './registers.ts';
+import { register } from './literal.ts';
 
 /** An entry's function text, its lines, and the instruction each line is, by its position. */
 export interface EmittedEntry {
@@ -112,7 +112,7 @@ function openingLines({ entry, index, onFrames }: Omit<EntryScope, 'jumps'>): st
       lines.push(`  let ${declared.join(', ')};`);
     }
   }
-  lines.push(...dictionaryLines(entry));
+  lines.push(...dictionaryPrologue(entry));
   if (entry.instructions.some(({ kind }) => kind === 'rebound')) {
     lines.push(
       `  const started = ${onFrames ? 'frame.parkedAt === undefined && ' : ''}startsHere(${index});`,

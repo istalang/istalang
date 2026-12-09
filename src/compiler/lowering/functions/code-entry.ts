@@ -31,7 +31,7 @@ export function codeEntry(
   tables: Pick<DefinitionTables, 'treeAt'>,
 ): CodeFunction {
   const { header, mode, parameters, captures, span } = shape;
-  const { registers, instructions } = code.finish(tables.treeAt(header.module), span);
+  const { registers, instructions, spans } = code.finish(tables.treeAt(header.module), span);
   return {
     kind: 'code',
     ...header,
@@ -40,5 +40,6 @@ export function codeEntry(
     captures,
     registers,
     instructions,
+    spans,
   };
 }

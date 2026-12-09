@@ -9,7 +9,7 @@ import { type FunctionDefinition, startsExecution } from '../definition/tables/f
 import { unreachable } from '../foundation/structures/unreachable.ts';
 import { closureCallHelper, directCallArities } from './calling-convention.ts';
 import { instanceClosure, slotRead } from './dictionaries.ts';
-import { register } from './registers.ts';
+import { register } from './literal.ts';
 
 type Call = InstructionOf<'call'>;
 

@@ -4,13 +4,12 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { codeEntry, noSpan, programOf } from '../definition.test-kit.ts';
+import { codeEntry, externEntry, programOf } from '../definition.test-kit.ts';
 import type { Definition } from '../tables/index.ts';
 import type { TypeDefinition } from '../tables/types.ts';
 import type { Value } from '../values/values.ts';
 import { validationIssues } from './index.ts';
 
-const span = noSpan;
 const unit = { kind: 'primitive', name: 'Unit' } as const;
 const outside = { kind: 'named', type: 9 } as const;
 const common = { arguments: [], disposable: false, heap: false };
@@ -19,8 +18,8 @@ const common = { arguments: [], disposable: false, heap: false };
 const entry = codeEntry(
   [{ type: unit, borrowed: false }],
   [
-    { kind: 'constant', span, dst: 0, constant: 0 },
-    { kind: 'return', span, value: 0, releasing: [] },
+    { kind: 'constant', dst: 0, constant: 0 },
+    { kind: 'return', value: 0, releasing: [] },
   ],
 );
 const valid = programOf([entry]);
@@ -94,20 +93,7 @@ describe("validation of the tables' references", () => {
       "an extern's result outside its table",
       {
         ...valid,
-        functions: [
-          entry,
-          {
-            kind: 'extern',
-            name: 'main.e',
-            module: 0,
-            span,
-            annotations: [],
-            key: 'main.e()',
-            constant: false,
-            parameters: [],
-            result: outside,
-          },
-        ],
+        functions: [entry, { ...externEntry, result: outside }],
       },
       'function 1 (main.e) result: type 9 is outside',
     ],
@@ -131,9 +117,7 @@ describe("validation of the tables' references", () => {
       "a code operand's negative register",
       {
         ...valid,
-        functions: [
-          { ...entry, instructions: [{ kind: 'return', span, value: -1, releasing: [] }] },
-        ],
+        functions: [{ ...entry, instructions: [{ kind: 'return', value: -1, releasing: [] }] }],
       },
       'function 0 (main.f) at 0 (return): register -1 is outside',
     ],

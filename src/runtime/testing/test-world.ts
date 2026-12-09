@@ -20,6 +20,7 @@
 
 import type { TypeId } from '../../definition/table-ids.ts';
 import type { Definition } from '../../definition/tables/index.ts';
+import { runTablesOf } from '../../definition/tables/run-tables.ts';
 import { externValue } from '../../definition/values/kinds.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { jobWaypoint } from '../../foundation/language/well-known/jobs.ts';
@@ -80,7 +81,7 @@ export async function runInWorld(seams: TestSeams, call: WorldCall): Promise<End
     const told = name === testInstance ? message : `Instance ${name} panicked: ${message}`;
     ended ??= { kind: 'failed', message: told, trace, logs };
   };
-  const tested = { definition, hash: version, code: program };
+  const tested = { tables: runTablesOf(definition), hash: version, code: program };
   const world = new DurableWorld(
     {
       natives,

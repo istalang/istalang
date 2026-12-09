@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../compiler/binder/bind.test-kit.ts';
 import { compileTests } from '../../compiler/compile.ts';
-import { codeEntry, programOf, withModeChanged } from '../definition.test-kit.ts';
+import { codeEntry, externEntry, programOf, withModeChanged } from '../definition.test-kit.ts';
 import { encodeDefinition, readDefinition } from '../definition.ts';
 import { validationIssues } from './index.ts';
 
@@ -40,12 +40,19 @@ describe('the call rule over the purpose', () => {
 });
 
 describe('the starts', () => {
-  const program = programOf([codeEntry([], [{ kind: 'unreachable', span: { start: 0, end: 0 } }])]);
+  const program = programOf([codeEntry([], [{ kind: 'unreachable' }])]);
   const start = (key: string) => ({ key, function: 0, encode: { function: 0 } });
 
   it('refuses two starts of one key', () => {
     const issues = validationIssues({ ...program, starts: [start('f()'), start('f()')] });
     expect(issues).toContain('start f(): another start has its key.');
+  });
+
+  it('refuses a start running no code entry', () => {
+    const extern = { ...start('e()'), function: 1 };
+    const functions = [...program.functions, externEntry];
+    const issues = validationIssues({ ...program, functions, starts: [extern] });
+    expect(issues).toContain('start e(): it runs no code entry.');
   });
 
   it('refuses a main naming no start', () => {
@@ -64,5 +71,13 @@ describe('the starts', () => {
       purpose: { kind: 'program', main: 'main()' },
     });
     expect(issues).toEqual([]);
+  });
+});
+
+describe('a code entry', () => {
+  it('refuses spans of other instructions than its own', () => {
+    const entry = codeEntry([], [{ kind: 'unreachable' }]);
+    const issues = validationIssues(programOf([{ ...entry, spans: [] }]));
+    expect(issues).toContain('function 0 (main.f): 0 spans for 1 instructions.');
   });
 });

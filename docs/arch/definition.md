@@ -1,5 +1,5 @@
 ---
-description: the Definition (compiled program, IR v4, persisted as avsc bytes v13) — tables, typed registers, the instruction families, lifetimes as instructions, starts, and how spec constructs lower; read before changing lowering, codegen, the verifier, or anything persisted
+description: the Definition (compiled program, IR v4, persisted as avsc bytes v14) — tables, typed registers, the instruction families, lifetimes as instructions, starts, and how spec constructs lower; read before changing lowering, codegen, the verifier, or anything persisted
 owner: tech-lead
 status: active
 applies_to: istalang
@@ -22,11 +22,11 @@ A Definition is persisted for an instance's whole life as avsc bytes in a versio
 type is derived from it once (`formats/avro/`), and zod never runs on a Definition. A decoded
 Definition is plain objects, an absent optional field absent, as lowering builds it. avsc is
 imported through its types-only entry; a browser bundle shims the `buffer` and `util` it needs. Everything that
-carries one carries an `EncodedDefinition` (value, bytes, hash) or the text a built module embeds
-(hash and base64 bytes), both made and read by `definition.ts` alone, so a change of encoding stays
-there. The host checks the envelope before admitting an in-memory deployment and when loading a
+carries one carries an `EncodedDefinition` (value, bytes, hash), made and read by `definition.ts`
+alone, so a change of encoding stays there; a built module carries the run tables instead (Run
+tables). The host checks the envelope before admitting an in-memory deployment and when loading a
 stored Definition. Every other version is refused before execution or changes to instance state.
-Version 13 gives a `closure` instruction one `instance` operand, as a call's callee names one: an entry with its dictionary, or a slot's `instance` item. Version 12 makes what only traces, waypoints' locations and messages read optional, so a release build (below, Release builds) leaves it out. Version 11 adds the `dictionaries` table, slot operands, instance references (`{function, dictionary?}`) for a type's `dispose` and encoder and a start's `encode`, and a closure's `dictionary`. Version 10 combines conditional field arguments from v8 with the truncating integer division and remainder operations from v9. Version 7 encoded floored arithmetic at those opcode positions. Definitions from each earlier version require its matching runtime.
+Version 14 moves instructions' spans into their entry's `spans`, one per instruction, and makes names, spans, line starts and `functionKeys` required again: a release build keeps the run tables alone (Run tables). Version 13 gives a `closure` instruction one `instance` operand, as a call's callee names one: an entry with its dictionary, or a slot's `instance` item. Version 12 makes what only traces, waypoints' locations and messages read optional, so a release build (below, Release builds) leaves it out. Version 11 adds the `dictionaries` table, slot operands, instance references (`{function, dictionary?}`) for a type's `dispose` and encoder and a start's `encode`, and a closure's `dictionary`. Version 10 combines conditional field arguments from v8 with the truncating integer division and remainder operations from v9. Version 7 encoded floored arithmetic at those opcode positions. Definitions from each earlier version require its matching runtime.
 An instance stays pinned to its original hash and needs a compatible runtime to resume.
 
 The toolchain's own output is trusted: encoded once, never read back or validated again.
@@ -135,17 +135,25 @@ Because a key names an entry in every program, an entry only the std decides is 
 
 A function entry's `name` is for traces to read; names may repeat. It is the declaration's name qualified by its module's canonical name (`/std/time.delay`, `/std/prelude.Slot.create`). An instance of a generic function spells its type arguments by their table keys (Types and locations): `/pkg/main.show<#/pkg/main.Money<>>`, `/pkg/main.first<|<Int,None>>`; a shared entry spells `_` where its members' names differ (`/std/prelude.onAwait<_, #/std/prelude.Live<>>`), so one name may stand for several instances. A mark parameter is a written type argument, so each mark's instance has a name of its own (`/pkg/main.retry<#/std/prelude.Live<>, Int>`). A function's defaults are computed in its own entry's prologue, so no entry of its own names them. A struct's or variant's fields are the parameters of a function of their own, whose entry, computing the defaults a literal or call leaves out and building the value, is named after the struct, or the variant with its enum (`/pkg/main.Retry`, `/pkg/main.Shape.Circle`); an extern's entry computing its defaults is named as the extern. A lambda or local function (spec §6.4) is an entry per instance of the top-level function holding it, named after that instance and its own name, or where a lambda stands: `/pkg/main.makeCounter.next`, `/pkg/main.run.lambda@12:9`; one in a default is named after the function the default is of. A conversion of parts, its pair's `converting` or `wrapping` entry, is named by both types' table keys and stands in the prelude as a whole, its code's spans too, since it is one entry wherever its pair is met and no site met it first.
 
-## Release builds
+## Run tables
 
-A release build (`ista build --release`, spec §17.3) drops what only traces, waypoints' locations
-and messages read: function names and spans, instructions' spans, modules' line starts, and
-`functionKeys`, which no run reads (`codegen/build/release.ts`). Each is absent, never emptied, so a reader tells
-"not kept" from "empty": a trace has no frame to name (spec §12: empty), a location names its
-module alone, and an extern's messages name it by its key (`externNameOf`). Lowering always writes
-them; the release build drops them from the Definition it lowered, so both builds run the same
-tables. `ista build --start` narrows lowering's roots instead (`lowerStarts`): only the
-starts named (`namesStart`, matching a startable's key, qualified or declared name) are listed, so lowering reaches only what they
-reach.
+A run reads a projection of the Definition, its **run tables** (`definition/tables/run-tables.ts`,
+`runTablesOf`): modules by id, types, the starts with each one's arity, the purpose, and per
+function what the run dispatches on: a code entry's module, `body` and `wrapping`, and the
+`frame` (parameters, captures, registers, instructions) only of an entry that starts an execution,
+whose frames the run builds, parks and restores; an extern entry's `body` and key. Constants,
+dictionaries, extern signatures, arities, names, spans, line starts and keys are not in them:
+the code holds them where it uses them (docs/arch/codegen.md), and what only traces read is the
+code's debug information.
+
+A built module (`ista build`) embeds them as text, the hash and base64 bytes of format
+`istalang-run-tables`, read by `embeddedTables`; the hash is the program's version. A host
+deploying a Definition runs the same projection (`keyedTablesOf`), keyed by the Definition's hash.
+A release build (`--release`, spec §17.3) embeds the same tables as the debug build and leaves the
+debug information out, so its traces are empty (spec §12), a location names its module alone, and
+an extern's messages name it by its key. `ista build --start` narrows lowering's roots instead
+(`lowerStarts`): only the starts named (`namesStart`, matching a startable's key, qualified or
+declared name) are listed, so lowering reaches only what they reach.
 
 ## Types and locations
 

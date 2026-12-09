@@ -3,17 +3,15 @@
  * until a panic or a native asks.
  *
  * - Each instruction is one line of the program's code (codegen/entry.ts), and the code says
- *   which entry and instruction each line runs, so a frame of the program names an instruction by
- *   its line; frames elsewhere (the run, natives, a host) are passed over. Where the program's
+ *   which frame each line shows, so a frame of the program names an instruction by its line; frames elsewhere (the run, natives, a host) are passed over. Where the program's
  *   frames show, and how far their lines moved, comes from `site`, an `Error` made on a known line.
  * - A frame stands in its prologue before its body begins: past the default its last `given`
  *   skips (functions/frame-variables.ts), so a default's trace starts at its caller.
  * - A frame on a frame record shows only from where it last resumed: the stack holds nothing of
  *   what awaited it.
  * - A frame standing at its `rebound` handed its call over to the function bound to its slot
- *   (§18), whose frames stand for it: it runs none of its own code, so it shows none. A `wrapping`
- *   entry, which only converts a widened function value's arguments and result (§8.1), shows
- *   none either: the call is the wrapped function's own.
+ *   (§18), whose frames stand for it, and a `wrapping` entry only converts a widened function
+ *   value's arguments and result (§8.1): neither shows (codegen/program-debug.ts `lineFrameOf`).
  * - A panic is a thrown `Panic`, or a host limit `panicOf` names (a stack overflow is the recursion
  *   panic); anything else thrown is a bug.
  * - The recursion panic's trace starts at the call that nested too deep, the innermost frame
@@ -25,14 +23,14 @@
  *   location. A runtime has no source text, so a location comes from an offset and its module's
  *   line starts (docs/arch/definition.md, "Types and locations"); lines and columns count from 1,
  *   as editors show them.
- * - A release build keeps no lines, names, spans or line starts (codegen/build/release.ts), so its
+ * - What a trace reads of the program is its code's debug information (codegen/program-debug.ts):
+ *   which frame each line shows, names, offsets and line starts. A release build keeps none, so its
  *   traces are empty (§12), and the stack is never read for one; a location it still names is its
  *   module's.
  */
 
-import type { ProgramLines } from '../../../codegen/emit.ts';
-import type { CodeFunction } from '../../../definition/tables/functions.ts';
-import type { Definition } from '../../../definition/tables/index.ts';
+import type { ProgramDebug } from '../../../codegen/program-debug.ts';
+import type { RunTables } from '../../../definition/tables/run-tables.ts';
 import { positionIn } from '../../../foundation/text/line-map.ts';
 import { exhaustsStack, panicOf, wholeStack } from '../../natives/panic.ts';
 
@@ -42,15 +40,19 @@ const frameLocation = /(?<where>[^\s(@]+):(?<line>\d+):\d+\)?\s*$/u;
 /** The line of the program's code `site` is made on (codegen/emit.ts). */
 const siteLine = 2;
 
+/** What tracing reads of a program: its tables' modules and functions, and its debug information. */
+export interface Traced {
+  readonly tables: Pick<RunTables, 'modules' | 'functions'>;
+  readonly debug: ProgramDebug | undefined;
+}
+
 export class Traces {
-  readonly #definition: Definition;
-  readonly #lines: ProgramLines | undefined;
+  readonly #program: Traced;
   readonly #where: string | undefined;
   readonly #shift: number;
 
-  constructor(definition: Definition, lines: ProgramLines | undefined, site: Error) {
-    this.#definition = definition;
-    this.#lines = lines;
+  constructor(program: Traced, site: Error) {
+    this.#program = program;
     const [located] = locations(site.stack);
     this.#where = located?.where;
     this.#shift = located === undefined ? 0 : located.line - siteLine;
@@ -69,22 +71,27 @@ export class Traces {
     const located = this.#located(cause.stack);
     const call = exhaustsStack(cause) ? located.findIndex(({ calling }) => calling) : -1;
     const frames = (call < 0 ? located : located.slice(call)).map(({ frame }) => frame);
-    return { message: panic.message, trace: traceText(this.#definition, frames) };
+    return { message: panic.message, trace: traceText(this.#program, frames) };
   }
 
   /** Where every running frame is, innermost first, as an `Error`'s `trace` reads (§12). */
   here(): string {
-    return traceText(this.#definition, this.#running());
+    return traceText(this.#program, this.#running());
   }
 
   /** The trace of the code a default gives its value to: `here` without a frame in its prologue. */
   callerHere(): string {
-    return callerTraceText(this.#definition, this.#running());
+    return callerTraceText(this.#program, this.#running());
+  }
+
+  /** The name of function `index` messages call it by; `fallback` where the build keeps none. */
+  nameOf(index: number, fallback: string): string {
+    return this.#program.debug?.functions[index]?.name ?? fallback;
   }
 
   /** The program's running frames, innermost first; none read where the code maps no lines. */
   #running(): TracedFrame[] {
-    return this.#lines === undefined
+    return this.#program.debug === undefined
       ? []
       : this.#located(wholeStack('the stack, read for a trace')).map(({ frame }) => frame);
   }
@@ -97,28 +104,36 @@ export class Traces {
     });
   }
 
-  /** The frame standing at program line `line` (1-based), if it runs an instruction of its own. */
+  /** The frame standing at program line `line` (1-based), if it shows. */
   #frameAt(line: number): LocatedFrame | undefined {
-    const [index, pc] = this.#lines?.[line - 1] ?? [];
-    const entry = index === undefined ? undefined : this.#definition.functions[index];
-    if (entry?.kind !== 'code' || entry.wrapping === true || pc === undefined) {
+    const shown = this.#program.debug?.lines[line - 1];
+    if (shown === undefined || shown === null) {
       return undefined;
     }
-    const instruction = entry.instructions[pc];
-    const frame = instruction?.kind === 'rebound' ? undefined : tracedFrameOf(entry, pc);
-    return frame === undefined ? undefined : { frame, calling: instruction?.kind === 'call' };
+    const [index, pc, calling] = shown;
+    const frame = tracedFrameOf(this.#program, index, pc);
+    return frame === undefined ? undefined : { frame, calling: calling === 1 };
   }
 }
 
-/** `entry` standing at instruction `pc`, as a trace names it; none where the build keeps no names. */
-export function tracedFrameOf(entry: CodeFunction, pc: number): TracedFrame | undefined {
-  return entry.name === undefined
+/**
+ * Function `index` standing at instruction `pc`, as a trace names it; none where the build keeps
+ * no names.
+ */
+export function tracedFrameOf(
+  { tables, debug }: Traced,
+  index: number,
+  pc: number,
+): TracedFrame | undefined {
+  const source = debug?.functions[index];
+  const entry = tables.functions[index];
+  return source === undefined || entry?.kind !== 'code'
     ? undefined
     : {
-        name: entry.name,
+        name: source.name,
         module: entry.module,
-        offset: entry.instructions[pc]?.span?.start ?? entry.span?.start,
-        inPrologue: pc < bodyStart(entry),
+        offset: source.offsets[pc] ?? source.offset,
+        inPrologue: pc < source.bodyStart,
       };
 }
 
@@ -126,12 +141,6 @@ export function tracedFrameOf(entry: CodeFunction, pc: number): TracedFrame | un
 interface LocatedFrame {
   readonly frame: TracedFrame;
   readonly calling: boolean;
-}
-
-/** Where `entry`'s body begins: past its last default's, or at its start without one. */
-function bodyStart(entry: CodeFunction): number {
-  const last = entry.instructions.findLast((each) => each.kind === 'given');
-  return last?.kind === 'given' ? last.target + 1 : 0;
 }
 
 /** The location of each frame of `stack`, innermost first. */
@@ -146,17 +155,14 @@ function locations(stack: string | undefined): { readonly where: string; readonl
 export interface TracedFrame {
   readonly name: string;
   readonly module: number;
-  /** The offset in its module's source of the instruction it is at, where the build keeps it. */
-  readonly offset: number | undefined;
+  /** The offset in its module's source of the instruction it is at. */
+  readonly offset: number;
   /** Whether it is computing a default, before its body begins (§6.1). */
   readonly inPrologue: boolean;
 }
 
-/** What locating an offset reads of a program: its modules' line starts. */
-type Located = Pick<Definition, 'modules'>;
-
 /** The trace of `frames`, innermost first. */
-export function traceText(program: Located, frames: readonly TracedFrame[]): string {
+export function traceText(program: Traced, frames: readonly TracedFrame[]): string {
   return frames
     .map((frame) => `at ${frame.name} (${locationOf(program, frame.module, frame.offset)})`)
     .join('\n');
@@ -167,14 +173,22 @@ export function traceText(program: Located, frames: readonly TracedFrame[]): str
  * while it computes a default in its prologue, so the call or literal leaving the default out is
  * the trace's first frame; any other innermost frame is kept.
  */
-function callerTraceText(program: Located, frames: readonly TracedFrame[]): string {
+function callerTraceText(program: Traced, frames: readonly TracedFrame[]): string {
   const [innermost, ...callers] = frames;
   return traceText(program, innermost?.inPrologue === true ? callers : frames);
 }
 
-/** `module:line:column` of an offset in a module's source; the module alone where the build keeps no lines. */
-export function locationOf(program: Located, module: number, offset: number | undefined): string {
-  const { id, lineStarts } = program.modules[module] ?? { id: '?', lineStarts: [0] };
+/**
+ * `module:line:column` of an offset in a module's source; the module alone where the build keeps
+ * no line starts.
+ */
+export function locationOf(
+  { tables, debug }: Traced,
+  module: number,
+  offset: number | undefined,
+): string {
+  const id = tables.modules[module]?.id ?? '?';
+  const lineStarts = debug?.lineStarts[module];
   if (offset === undefined || lineStarts === undefined) {
     return id;
   }

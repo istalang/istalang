@@ -25,20 +25,20 @@ import { z } from 'zod';
 import { codeModes } from '../../foundation/language/well-known/marks.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { type InstructionOf, instruction } from '../instructions/instruction.ts';
-import { type Label, type Register, span } from '../operands.ts';
+import { type Label, offset, type Register } from '../operands.ts';
 import { type FunctionId, functionId, moduleId, type TypeId } from '../table-ids.ts';
 import { value } from '../values/on-disk.ts';
 import type { SlotRead } from './dictionaries.ts';
-import { typeReference } from './types.ts';
+import { type TypeReference, typeReference } from './types.ts';
+
+/** [start, end) offsets into the function's module: the shape of text/Span. */
+const span = z.strictObject({ start: offset, end: offset });
 
 const common = {
-  /**
-   * Qualified and instantiated, `/std/inbox.send<Verdict>`: for traces, waypoints and messages;
-   * like `span`, dropped by a release build (../../codegen/build/release.ts).
-   */
-  name: z.string().optional(),
+  /** Qualified and instantiated, `/std/inbox.send<Verdict>`: for traces, waypoints and messages. */
+  name: z.string(),
   module: moduleId,
-  span: span.optional(),
+  span,
   /** Annotation values in source order, such as `@Suite`. */
   annotations: z.array(value),
   /**
@@ -58,7 +58,7 @@ const registerEntry = z.strictObject({
 
 export type RegisterEntry = z.output<typeof registerEntry>;
 
-const code = z.strictObject({
+export const codeFunction = z.strictObject({
   kind: z.literal('code'),
   ...common,
   mode: codeMode,
@@ -78,6 +78,8 @@ const code = z.strictObject({
   wrapping: z.literal(true).optional(),
   registers: z.array(registerEntry),
   instructions: z.array(instruction).min(1),
+  /** The source each instruction was lowered from, by its position. */
+  spans: z.array(span),
 });
 
 /**
@@ -99,7 +101,7 @@ const external = z.strictObject({
   host: z.strictObject({ declaredType: z.string() }).optional(),
 });
 
-export const functionDefinition = z.discriminatedUnion('kind', [code, external]);
+export const functionDefinition = z.discriminatedUnion('kind', [codeFunction, external]);
 
 export type FunctionDefinition = z.output<typeof functionDefinition>;
 
@@ -107,16 +109,22 @@ export type CodeFunction = Extract<FunctionDefinition, { kind: 'code' }>;
 
 export type ExternFunction = Extract<FunctionDefinition, { kind: 'extern' }>;
 
-/**
- * What messages call an extern: its name, or its key, which a release build
- * (../../codegen/build/release.ts) keeps alone.
- */
-export function externNameOf(entry: ExternFunction): string {
-  return entry.name ?? entry.key;
+/** An extern's signature as its instance has it: what each parameter is, and its result. */
+export interface ExternSignature {
+  readonly parameters: readonly TypeReference[];
+  readonly result: TypeReference;
 }
 
+/** The signature of `entry`, as its native is bound with it. */
+export function externSignatureOf({ parameters, result }: ExternFunction): ExternSignature {
+  return { parameters: parameters.map(({ type }) => type), result };
+}
+
+/** The code a frame steps through: a code entry's instructions, or a run frame's. */
+type FrameCode = Pick<CodeFunction, 'instructions'>;
+
 /** The `park` at `label` in `entry`, where a frame stands parked; undefined where none stands. */
-export function parkAt(entry: CodeFunction, label: Label): InstructionOf<'park'> | undefined {
+export function parkAt(entry: FrameCode, label: Label): InstructionOf<'park'> | undefined {
   const park = entry.instructions[label];
   return park?.kind === 'park' ? park : undefined;
 }
@@ -126,13 +134,13 @@ export function startsExecution(entry: CodeFunction): boolean {
   return entry.mode !== 'simple';
 }
 
-const transientRegisters = new WeakMap<CodeFunction, readonly Register[]>();
+const transientRegisters = new WeakMap<FrameCode, readonly Register[]>();
 
 /**
  * The registers of `entry`'s transients (spec §7.1), the cells its `transient` instructions share.
  * Memoized, the entry being immutable.
  */
-export function transientRegistersOf(entry: CodeFunction): readonly Register[] {
+export function transientRegistersOf(entry: FrameCode): readonly Register[] {
   return memo(transientRegisters, entry, () =>
     entry.instructions.flatMap((each) => (each.kind === 'transient' ? [each.dst] : [])),
   );
@@ -142,7 +150,10 @@ export function transientRegistersOf(entry: CodeFunction): readonly Register[] {
  * Which body entry `index` of `functions` runs, as `==` tells closures apart (§6.4): one per
  * declaration, lambda or local function, however many instances lowering made of it.
  */
-export function bodyOf(functions: readonly FunctionDefinition[], index: FunctionId): FunctionId {
+export function bodyOf(
+  functions: readonly Pick<FunctionDefinition, 'body'>[],
+  index: FunctionId,
+): FunctionId {
   return functions[index]?.body ?? index;
 }
 

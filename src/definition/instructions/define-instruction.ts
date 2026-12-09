@@ -1,16 +1,14 @@
 /**
- * The shape every instruction shares: a `kind`, and the span of source it was lowered from, for
- * traces, panics and the operator's view of where an instance waits, which a release build drops
- * (../../codegen/build/release.ts).
+ * The shape every instruction shares: a `kind`. Where it was lowered from is its entry's
+ * (../tables/functions.ts `spans`), so the tables the run reads carry instructions with no source.
  */
 
 import { z } from 'zod';
-import { span } from '../operands.ts';
 
-/** An instruction schema: `kind` and `span`, plus its own operands. */
+/** An instruction schema: `kind`, plus its own operands. */
 export function defineInstruction<const Kind extends string, Shape extends z.ZodRawShape>(
   kind: Kind,
   shape: Shape,
 ) {
-  return z.strictObject({ kind: z.literal(kind), span: span.optional(), ...shape });
+  return z.strictObject({ kind: z.literal(kind), ...shape });
 }
