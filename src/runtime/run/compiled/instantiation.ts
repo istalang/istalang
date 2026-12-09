@@ -14,8 +14,11 @@ export type Instantiator = (rt: Run) => {
   readonly entries: readonly ((...parameters: never[]) => unknown)[];
 };
 
-/** A program's code: its instantiator, and the instruction each line of its body runs. */
+/**
+ * A program's code: its instantiator, and the instruction each line of its body runs, which a
+ * release build, minified, doesn't map.
+ */
 export interface CompiledProgram {
   readonly instantiate: Instantiator;
-  readonly lines: ProgramLines;
+  readonly lines?: ProgramLines;
 }

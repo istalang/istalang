@@ -131,8 +131,14 @@ function startIssues({ starts, purpose }: Definition): readonly string[] {
   ];
 }
 
-/** Whether each function has a key, the keys ascending, so a key finds its function's number. */
+/**
+ * Whether each function has a key, the keys ascending, so a key finds its function's number; a
+ * release build keeps none.
+ */
 function keyIssues({ functions, functionKeys }: Definition): readonly string[] {
+  if (functionKeys === undefined) {
+    return [];
+  }
   const unordered = functionKeys.findIndex(
     (key, at) => at > 0 && key <= (functionKeys[at - 1] ?? key),
   );

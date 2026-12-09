@@ -11,7 +11,8 @@
  * stencil-measurements.md measured it, so later numbers compare with its: an entry's bytes are its
  * JavaScript function's, and a generic declaration's entries are those its instances and their
  * lambdas run, told by their names (`instanceOf`), overloads together, since no Definition table
- * names a declaration.
+ * names a declaration. Beside it stands what a browser is sent once a program is built for the
+ * start alone and for release (`ista build --start --release`).
  */
 
 import { readFileSync } from 'node:fs';
@@ -19,11 +20,12 @@ import { fileURLToPath } from 'node:url';
 import { brotliCompressSync } from 'node:zlib';
 import { minify } from '@swc/core';
 import { compiledAt } from '../../test/golden/pipeline/index.ts';
-import { builtModule } from '../codegen/built-module.ts';
+import { builtModule, releaseModule } from '../codegen/built-module.ts';
 import { emittedFunction } from '../codegen/emit.ts';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
-import { type EncodedDefinition, encodeDefinition } from '../definition/definition.ts';
+import { encodeDefinition } from '../definition/definition.ts';
 import { reachedFromStarts } from '../definition/reached.test-kit.ts';
+import type { Definition } from '../definition/tables/index.ts';
 import type { HostExterns } from '../runtime/host/boundary/host-natives.ts';
 import type { LiveProgram } from './program.ts';
 
@@ -63,17 +65,21 @@ export function mixByHand(n: bigint): bigint {
 
 const formBuilder = fileURLToPath(new URL('../../examples/FormBuilder/', import.meta.url));
 
-/** FormBuilder's supplier demo, compiled when asked, as only its benchmark and test need it. */
-export function supplierDemo(): EncodedDefinition {
+/**
+ * FormBuilder's supplier demo, compiled when asked, as only its benchmark and test need it: of
+ * every start, or only those `starts` names, as `ista build --start` does.
+ */
+export function supplierDemo(starts?: readonly string[]): Definition {
   const compiled = compiledAt(
     formBuilder,
     'supplier-demo.ista',
     readFileSync(`${formBuilder}supplier-demo.ista`, 'utf8'),
+    starts === undefined ? {} : { starts },
   );
   if ('problem' in compiled) {
     throw new Error(compiled.problem);
   }
-  return encodeDefinition(compiled.definition);
+  return compiled.definition;
 }
 
 export const supplierForm =
@@ -86,20 +92,24 @@ const params = {
 };
 const user = { id: 'u1', name: 'Ann', lang: 'de', role: 'buyer', today: '2026-11-15' };
 
+/** What makes a change of the form: once it shows its view again, the view it shows. */
+type Change = (value: string) => Promise<unknown>;
+
 /** A browser's host of the form: each change is an event `change` hands it. */
-function browser(): {
-  readonly externs: HostExterns;
-  readonly change: (value: string) => Promise<void>;
-} {
+function browser(): { readonly externs: HostExterns; readonly change: Change } {
   let next: ((event: unknown) => void) | undefined;
-  let shown: (() => void) | undefined;
+  let shown: ((view: unknown) => void) | undefined;
+  let view: unknown;
   const externs: HostExterns = {
     '/pkg/forms/form.nextEvent()': () =>
       new Promise((resolve) => {
         next = resolve;
-        shown?.();
+        shown?.(view);
       }),
-    '/pkg/forms/form.show(/pkg/forms/tree.Node)': () => null,
+    '/pkg/forms/form.show(/pkg/forms/tree.Node)': ([tree]) => {
+      view = tree;
+      return null;
+    },
     '/pkg/geo.countries(String)': () => [{ id: 'de', name: 'Germany' }],
     '/pkg/geo.cities(String)': () => [{ id: 'ber', name: 'Berlin' }],
     '/pkg/geo.regions()': () => [{ code: 'eu', name: 'Europe' }],
@@ -111,8 +121,8 @@ function browser(): {
     '/pkg/forms-catalog.get(String)': () => null,
     '/pkg/approvals.ask(String, String)': () => true,
   };
-  const change = (value: string): Promise<void> => {
-    const { promise, resolve } = Promise.withResolvers<void>();
+  const change: Change = (value) => {
+    const { promise, resolve } = Promise.withResolvers<unknown>();
     shown = resolve;
     next?.({ _type: 'Set', key: 'n6', value: JSON.stringify(value) });
     return promise;
@@ -122,9 +132,9 @@ function browser(): {
 
 /**
  * Starts the supplier form in `built` as a browser runs it, through its first change, refused if
- * the form ends instead; what makes each further change, resolved once the form shows its view.
+ * the form ends instead; what makes each further change.
  */
-export async function startedForm(built: LiveProgram): Promise<(value: string) => Promise<void>> {
+export async function startedForm(built: LiveProgram): Promise<Change> {
   const host = browser();
   const ended = built
     .start({ function: supplierForm, arguments: [params, user], externs: host.externs })
@@ -161,6 +171,8 @@ export interface Delivery {
   readonly code: { readonly raw: number; readonly minified: Size };
   /** The module `ista build` writes, every start's. */
   readonly built: Size;
+  /** The module `ista build --start --release` writes for the start alone. */
+  readonly release: Size;
   /** Each generic declaration's, most bytes first. */
   readonly generics: readonly GenericEntries[];
 }
@@ -173,9 +185,14 @@ export interface Delivery {
  */
 const instanceOf = /^(?<declaration>\/[^<]*)</u;
 
-/** What a browser receives for the start keyed `start` of `encoded`. */
-export async function deliveryOf(encoded: EncodedDefinition, start: string): Promise<Delivery> {
-  const { definition } = encoded;
+/**
+ * What a browser receives for the start keyed `start` of `definition`, and of `alone`, the program
+ * built for that start alone.
+ */
+export async function deliveryOf(
+  start: string,
+  { definition, alone }: { readonly definition: Definition; readonly alone: Definition },
+): Promise<Delivery> {
   const reached = [...reachedFromStarts(definition, [start]).functions];
   const code = reached.flatMap((index) => {
     const emitted = emittedFunction(definition, index);
@@ -194,7 +211,8 @@ export async function deliveryOf(encoded: EncodedDefinition, start: string): Pro
   return {
     entries: { all: definition.functions.length, reached: reached.length, code: code.length },
     code: { raw: Buffer.byteLength(text), minified: sizeOf(minified.code) },
-    built: sizeOf(builtModule(encoded)),
+    built: sizeOf(builtModule(encodeDefinition(definition))),
+    release: sizeOf(releaseModule(alone)),
     generics: [...instances]
       .map(([declaration, entries]) => ({
         declaration,
@@ -210,13 +228,14 @@ const listedGenerics = 20;
 
 /** `delivery` as lines a benchmark prints. */
 export function deliveryReport(delivery: Delivery): string {
-  const { entries, code, built, generics } = delivery;
+  const { entries, code, built, release, generics } = delivery;
   const instances = generics.reduce((sum, each) => sum + each.entries, 0);
   const instanceBytes = generics.reduce((sum, each) => sum + each.bytes, 0);
   return [
     `entries: ${entries.all}, reached ${entries.reached}, code ${entries.code}`,
     `reached JS: ${code.raw} B, minified ${code.minified.raw} B, brotli ${code.minified.brotli} B`,
     `built module: ${built.raw} B, brotli ${built.brotli} B`,
+    `release module of the start alone: ${release.raw} B, brotli ${release.brotli} B`,
     `generic declarations: ${generics.length}, their reached code entries ${instances}, ${instanceBytes} B`,
     ...generics
       .slice(0, listedGenerics)

@@ -90,3 +90,10 @@ the instance frozen as it stood.
 
 `lines` maps each emitted line back to its instruction's span, and the run turns a JavaScript stack
 into the program's trace (`run/compiled/traces.ts`), so a panic names the program's frames, not the module's.
+
+## Release builds
+
+`ista build --release` (`built-module.ts`, `releaseModule`) emits from the release Definition
+(docs/arch/definition.md, Release builds), writes no `lines`, and minifies the whole module with swc
+(`@swc/core`, a runtime dependency of the CLI only: the runtime library never imports it). With no
+lines the run reads no stack for a trace, and every trace is empty (spec §12).

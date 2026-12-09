@@ -28,6 +28,7 @@ import { dataOf } from './checker/surface/declared/constant-data.ts';
 import { anyGroupingsIn } from './checker/types/written/spellings/any-grouping.ts';
 import { canonicalConditionsIn } from './checker/types/written/spellings/canonical-conditions.ts';
 import { lower, lowerTests, type Suite } from './lowering/lower.ts';
+import { namesStart } from './lowering/synthesized/boundary/starts.ts';
 import type { ConstantReading } from './program/constant-checks.ts';
 import type { ModuleId } from './program/module-ids.ts';
 import { programModule } from './program/modules.ts';
@@ -108,17 +109,33 @@ type Compilation =
   /** Some module has errors; `diagnose` lists them. */
   | { readonly kind: 'failed' }
   /** The entry module declares no `live async fn main()` (§17.1). */
-  | { readonly kind: 'noMain' };
+  | { readonly kind: 'noMain' }
+  /** Each of `names` names no function a host may start (§17.3). */
+  | { readonly kind: 'unstartable'; readonly names: readonly string[] };
 
-const compiled = new WeakMap<Program, Map<ModuleId, Compilation>>();
+const compiled = new WeakMap<Program, Map<string, Compilation>>();
 
-/** The Definition that runs `entry`'s `main`, when the program has no errors (§17.1). */
-export function compileProgram(program: Program, entry: ModuleId): Compilation {
-  const byEntry = memo(compiled, program, () => new Map<ModuleId, Compilation>());
-  return memo(byEntry, entry, () => compile(program, entry));
+/**
+ * The Definition that runs `entry`'s `main`, when the program has no errors (§17.1); with
+ * `starts`, of only the functions those name (`namesStart`, `ista build --start`), `main` among them
+ * only if named.
+ */
+export function compileProgram(
+  program: Program,
+  entry: ModuleId,
+  starts?: readonly string[],
+): Compilation {
+  const byRoots = memo(compiled, program, () => new Map<string, Compilation>());
+  return memo(byRoots, JSON.stringify([entry, starts ?? null]), () =>
+    compile(program, entry, starts),
+  );
 }
 
-function compile(program: Program, entry: ModuleId): Compilation {
+function compile(
+  program: Program,
+  entry: ModuleId,
+  starts: readonly string[] | undefined,
+): Compilation {
   if (hasErrors(program)) {
     return { kind: 'failed' };
   }
@@ -126,7 +143,13 @@ function compile(program: Program, entry: ModuleId): Compilation {
   if (main === undefined) {
     return { kind: 'noMain' };
   }
-  return { kind: 'compiled', definition: lower(checkProgram(program), main) };
+  const definition = lower(checkProgram(program), main, starts === undefined ? {} : { starts });
+  const unstartable = (starts ?? []).filter(
+    (name) => !definition.starts.some(({ key }) => namesStart(name, key)),
+  );
+  return unstartable.length === 0
+    ? { kind: 'compiled', definition }
+    : { kind: 'unstartable', names: unstartable };
 }
 
 /** A program's tests compiled for running (§18), or why they couldn't be. */

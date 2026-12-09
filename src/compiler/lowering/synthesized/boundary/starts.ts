@@ -223,3 +223,15 @@ function calledTarget(
 function startSpanOf(target: StartTarget) {
   return target.kind === 'FunctionDeclaration' ? target.name.span : target.span;
 }
+
+/**
+ * Whether `name` names the start keyed `key`, as a person names one (`ista build --start`,
+ * §17.3): by the key, by its qualified name, or by its declared name alone, so a name without its
+ * parameters names every overload.
+ */
+export function namesStart(name: string, key: string): boolean {
+  const open = key.indexOf('(');
+  const qualified = open < 0 ? key : key.slice(0, open);
+  const declared = qualified.slice(qualified.lastIndexOf('.') + 1);
+  return name === key || name === qualified || name === declared;
+}

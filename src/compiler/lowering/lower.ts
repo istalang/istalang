@@ -22,7 +22,7 @@ import type { Checker } from '../checker/check.ts';
 import { stdModuleId } from '../program/module-ids.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import { entryKinds, loweredEntry } from './entry-kinds.ts';
-import { listStart, startableOf, startables } from './synthesized/boundary/starts.ts';
+import { listStart, namesStart, startableOf, startables } from './synthesized/boundary/starts.ts';
 import type { PendingOrder } from './tables/function-table.ts';
 import { rootInstance } from './tables/instances/index.ts';
 import { type StdLowering, stdLoweringOf } from './tables/std/std-lowering.ts';
@@ -30,11 +30,14 @@ import { DefinitionTables } from './tables/tables.ts';
 
 /**
  * What a caller may choose of a lowering: the std lowering to take entries over from, the
- * process's by default; and the order entries are lowered in, which a Definition never shows.
+ * process's by default; the order entries are lowered in, which a Definition never shows; and, of
+ * a program, the names of the only functions it lowers starts of (`namesStart`), every startable
+ * one's by default.
  */
 interface LoweringOptions {
   readonly std?: StdLowering;
   readonly order?: PendingOrder;
+  readonly starts?: readonly string[];
 }
 
 /**
@@ -56,8 +59,9 @@ function tablesOf(
 }
 
 /**
- * The Definition of everything `main` and the program's startable functions reach (§17.3): `main` is
- * started through its start entry, as a host starts any of the others.
+ * The Definition of everything `main` and the program's startable functions reach (§17.3), or only
+ * those `options.starts` names: `main` is started through its start entry, as a host starts any of
+ * the others.
  */
 export function lower(
   checker: Checker,
@@ -70,14 +74,17 @@ export function lower(
   if (started === undefined) {
     unreachable("'main' can't be started; the checker should have said why.");
   }
-  const mainKey = listStart(lowering, started);
-  for (const startable of startables(lowering)) {
+  const { starts } = options;
+  const chosen = ({ key }: { readonly key: string }) =>
+    starts === undefined || starts.some((name) => namesStart(name, key));
+  const mainKey = chosen(started) ? listStart(lowering, started) : undefined;
+  for (const startable of startables(lowering).filter(chosen)) {
     listStart(lowering, startable);
   }
   const jobServer = lowerReached(checker, tables);
   return tables.finish({
     kind: 'program',
-    main: mainKey,
+    ...(mainKey === undefined ? {} : { main: mainKey }),
     ...(jobServer === undefined ? {} : { jobServer }),
   });
 }

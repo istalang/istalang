@@ -1,6 +1,7 @@
 /**
  * The shape every instruction shares: a `kind`, and the span of source it was lowered from, for
- * traces, panics and the operator's view of where an instance waits.
+ * traces, panics and the operator's view of where an instance waits, which a release build drops
+ * (../../codegen/release.ts).
  */
 
 import { z } from 'zod';
@@ -11,5 +12,5 @@ export function defineInstruction<const Kind extends string, Shape extends z.Zod
   kind: Kind,
   shape: Shape,
 ) {
-  return z.strictObject({ kind: z.literal(kind), span, ...shape });
+  return z.strictObject({ kind: z.literal(kind), span: span.optional(), ...shape });
 }

@@ -2,7 +2,8 @@
  * `ista build` writes one JavaScript module that a host imports and starts, its runtime library
  * reached as `istalang/live` through the package's own exports, so the module runs as a host
  * installing the package runs it, its ista code and the host's store included, kept in memory; a
- * program with errors writes nothing.
+ * program with errors writes nothing. `--start` keeps only the starts it names, and `--release`
+ * builds what runs alike with empty traces.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -19,6 +20,8 @@ import { ista } from '../cli.test-kit.ts';
 const importsLibrary = /^import \{ program \} from "istalang\/live";/u;
 const panicked = /^panic: /u;
 const reportsError = /error/u;
+/** An outcome whose second item is a trace starting in `main`, at the `Error` literal. */
+const tracedInMain = /^\["8","at \/pkg\/main\.main \(\/pkg\/main:1:59\)/u;
 
 // Inside the package, so its module imports `istalang/live` as an installed package's would.
 const outputs = mkdtempSync(fileURLToPath(new URL('build-', distRoot)));
@@ -34,13 +37,22 @@ function output(): string {
   return join(outputs, `program-${built}.mjs`);
 }
 
+/** What `script` prints, given the program the module at `path` default-exports as `program`. */
+function printed(path: string, script: string): string {
+  const imported = `const { default: program } = await import(${JSON.stringify(pathToFileURL(path).href)});\n`;
+  const run = spawnSync(execPath, ['--input-type=module', '--eval', imported + script], {
+    encoding: 'utf8',
+  });
+  return run.stdout.trim() || run.stderr;
+}
+
 /** What the module at `path` gives when a host starts its `main` with `start`, as JSON text. */
 function started(path: string, start = '{}'): string {
-  const script = `const { default: program } = await import(${JSON.stringify(pathToFileURL(path).href)});
-const ended = await program.start(${start});
-console.log(ended.kind === 'finished' ? ended.text : 'panic: ' + ended.message);`;
-  const run = spawnSync(execPath, ['--input-type=module', '--eval', script], { encoding: 'utf8' });
-  return run.stdout.trim() || run.stderr;
+  return printed(
+    path,
+    `const ended = await program.start(${start});
+console.log(ended.kind === 'finished' ? ended.text : 'panic: ' + ended.message);`,
+  );
 }
 
 describe('ista build', () => {
@@ -92,6 +104,63 @@ describe('ista build', () => {
     const out = output();
     expect((await ista(root, 'build', 'main.ista', '--out', out)).code).toBe(0);
     expect(started(out)).toBe('2');
+  });
+
+  it('keeps only the starts --start names, by key or by name', async () => {
+    const root = project({
+      'main.ista': [
+        'fn add(a: Int, b: Int) -> Int: a + b',
+        'fn add(a: Float, b: Float) -> Float: a + b',
+        'fn other() -> Int: 0',
+        'live async fn main() -> Int: add(1, 2)',
+        '',
+      ].join('\n'),
+    });
+    const out = output();
+    const run = await ista(
+      root,
+      ...['build', 'main.ista', '--out', out, '--start', 'add', '--start', '/pkg/main.other()'],
+    );
+    expect(run.code).toBe(0);
+    expect(printed(out, 'console.log(JSON.stringify(program.starts));')).toBe(
+      JSON.stringify([
+        '/pkg/main.add(Int, Int)',
+        '/pkg/main.add(Float, Float)',
+        '/pkg/main.other()',
+      ]),
+    );
+    expect(started(out, "{ function: '/pkg/main.add(Int, Int)', arguments: [2n, 3n] }")).toBe('5');
+  });
+
+  it('writes nothing for a --start naming no function a host may start', async () => {
+    const root = project({
+      'main.ista': 'live async fn main() -> Int: 1\nfn _generic<T>(t: T) -> T: t\n',
+    });
+    const out = output();
+    const run = await ista(
+      root,
+      ...['build', 'main.ista', '--out', out, '--start', 'main', '--start', '_generic'],
+    );
+    expect(run).toMatchObject({ code: 1, out: '' });
+    expect(run.err).toContain("named '_generic'");
+    expect(run.err).not.toContain("'main'");
+    expect(existsSync(out)).toBe(false);
+  });
+
+  it('builds for release what runs as the debug build does, its traces empty', async () => {
+    const root = project({
+      'main.ista': [
+        'live async fn main() -> Array<String>: [String(twice(4)), Error{message: "m", code: "c"}.trace]',
+        'fn twice(n: Int) -> Int: n * 2',
+        '',
+      ].join('\n'),
+    });
+    const [debug, release] = [output(), output()];
+    expect((await ista(root, 'build', 'main.ista', '--out', debug)).code).toBe(0);
+    expect((await ista(root, 'build', 'main.ista', '--out', release, '--release')).code).toBe(0);
+    expect(started(debug)).toMatch(tracedInMain);
+    expect(started(release)).toBe('["8",""]');
+    expect(readFileSync(release, 'utf8').length).toBeLessThan(readFileSync(debug, 'utf8').length);
   });
 
   it('writes nothing for a program with errors, reporting them', async () => {

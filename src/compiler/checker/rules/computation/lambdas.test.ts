@@ -28,7 +28,10 @@ live async fn main() -> Bool:
   apply(number, 3) == 6 and apply(fraction.action, 1.25) == 2.5 and inside() + outside() == 3`;
   const encoded = readDefinition(compiledEncoded(main).bytes);
   const tags = encoded.definition.functions
-    .filter((entry) => entry.name.endsWith('.inside') || entry.name.endsWith('.outside'))
+    .filter(
+      (entry) =>
+        entry.name?.endsWith('.inside') === true || entry.name?.endsWith('.outside') === true,
+    )
     .flatMap((entry) => entry.annotations);
   const closure = expect.objectContaining({ kind: 'closure', captures: [] });
   expect(tags).toEqual(

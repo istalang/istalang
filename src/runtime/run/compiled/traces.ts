@@ -25,8 +25,12 @@
  *   location. A runtime has no source text, so a location comes from an offset and its module's
  *   line starts (docs/arch/definition.md, "Types and locations"); lines and columns count from 1,
  *   as editors show them.
+ * - A release build keeps no lines, names, spans or line starts (codegen/release.ts), so its
+ *   traces are empty (§12), and the stack is never read for one; a location it still names is its
+ *   module's.
  */
 
+import type { ProgramLines } from '../../../codegen/emit.ts';
 import type { CodeFunction } from '../../../definition/tables/functions.ts';
 import type { Definition } from '../../../definition/tables/index.ts';
 import { positionIn } from '../../../foundation/text/line-map.ts';
@@ -40,15 +44,11 @@ const siteLine = 2;
 
 export class Traces {
   readonly #definition: Definition;
-  readonly #lines: readonly (readonly [number, number] | undefined)[];
+  readonly #lines: ProgramLines | undefined;
   readonly #where: string | undefined;
   readonly #shift: number;
 
-  constructor(
-    definition: Definition,
-    lines: readonly (readonly [number, number] | undefined)[],
-    site: Error,
-  ) {
+  constructor(definition: Definition, lines: ProgramLines | undefined, site: Error) {
     this.#definition = definition;
     this.#lines = lines;
     const [located] = locations(site.stack);
@@ -74,23 +74,19 @@ export class Traces {
 
   /** Where every running frame is, innermost first, as an `Error`'s `trace` reads (§12). */
   here(): string {
-    return this.#of(wholeStack('the stack, read for a trace'));
+    return traceText(this.#definition, this.#running());
   }
 
   /** The trace of the code a default gives its value to: `here` without a frame in its prologue. */
   callerHere(): string {
-    return callerTraceText(
-      this.#definition,
-      this.#frames(wholeStack('the stack, read for a trace')),
-    );
+    return callerTraceText(this.#definition, this.#running());
   }
 
-  #of(stack: string | undefined): string {
-    return traceText(this.#definition, this.#frames(stack));
-  }
-
-  #frames(stack: string | undefined): TracedFrame[] {
-    return this.#located(stack).map(({ frame }) => frame);
+  /** The program's running frames, innermost first; none read where the code maps no lines. */
+  #running(): TracedFrame[] {
+    return this.#lines === undefined
+      ? []
+      : this.#located(wholeStack('the stack, read for a trace')).map(({ frame }) => frame);
   }
 
   /** The program's frames of `stack`, innermost first, each with whether it stands at a `call`. */
@@ -103,23 +99,27 @@ export class Traces {
 
   /** The frame standing at program line `line` (1-based), if it runs an instruction of its own. */
   #frameAt(line: number): LocatedFrame | undefined {
-    const [index, pc] = this.#lines[line - 1] ?? [];
+    const [index, pc] = this.#lines?.[line - 1] ?? [];
     const entry = index === undefined ? undefined : this.#definition.functions[index];
     if (entry?.kind !== 'code' || entry.wrapping === true || pc === undefined) {
       return undefined;
     }
     const instruction = entry.instructions[pc];
-    if (instruction?.kind === 'rebound') {
-      return undefined;
-    }
-    const frame = {
-      name: entry.name,
-      module: entry.module,
-      offset: instruction?.span.start ?? entry.span.start,
-      inPrologue: pc < bodyStart(entry),
-    };
-    return { frame, calling: instruction?.kind === 'call' };
+    const frame = instruction?.kind === 'rebound' ? undefined : tracedFrameOf(entry, pc);
+    return frame === undefined ? undefined : { frame, calling: instruction?.kind === 'call' };
   }
+}
+
+/** `entry` standing at instruction `pc`, as a trace names it; none where the build keeps no names. */
+export function tracedFrameOf(entry: CodeFunction, pc: number): TracedFrame | undefined {
+  return entry.name === undefined
+    ? undefined
+    : {
+        name: entry.name,
+        module: entry.module,
+        offset: entry.instructions[pc]?.span?.start ?? entry.span?.start,
+        inPrologue: pc < bodyStart(entry),
+      };
 }
 
 /** A program frame on the JS stack, and whether it stands at a `call`. */
@@ -143,11 +143,11 @@ function locations(stack: string | undefined): { readonly where: string; readonl
 }
 
 /** What a trace reads of a frame: its function, where it stands, and whether in its prologue. */
-interface TracedFrame {
+export interface TracedFrame {
   readonly name: string;
   readonly module: number;
-  /** The offset in its module's source of the instruction it is at. */
-  readonly offset: number;
+  /** The offset in its module's source of the instruction it is at, where the build keeps it. */
+  readonly offset: number | undefined;
   /** Whether it is computing a default, before its body begins (§6.1). */
   readonly inPrologue: boolean;
 }
@@ -156,7 +156,7 @@ interface TracedFrame {
 type Located = Pick<Definition, 'modules'>;
 
 /** The trace of `frames`, innermost first. */
-function traceText(program: Located, frames: readonly TracedFrame[]): string {
+export function traceText(program: Located, frames: readonly TracedFrame[]): string {
   return frames
     .map((frame) => `at ${frame.name} (${locationOf(program, frame.module, frame.offset)})`)
     .join('\n');
@@ -172,9 +172,12 @@ function callerTraceText(program: Located, frames: readonly TracedFrame[]): stri
   return traceText(program, innermost?.inPrologue === true ? callers : frames);
 }
 
-/** `module:line:column` of an offset in a module's source. */
-export function locationOf(program: Located, module: number, offset: number): string {
+/** `module:line:column` of an offset in a module's source; the module alone where the build keeps no lines. */
+export function locationOf(program: Located, module: number, offset: number | undefined): string {
   const { id, lineStarts } = program.modules[module] ?? { id: '?', lineStarts: [0] };
+  if (offset === undefined || lineStarts === undefined) {
+    return id;
+  }
   const { line, column } = positionIn(lineStarts, offset);
   return `${id}:${line + 1}:${column + 1}`;
 }

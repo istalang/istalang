@@ -115,7 +115,9 @@ function sharedEntry(
       sharing,
     ),
   );
-  const name = sharedName(scopes.map(({ entry }) => entry.name));
+  const name = sharedName(
+    scopes.map(({ entry }) => entry.name ?? unreachable('Lowering names every entry.')),
+  );
   return { entry: { ...own.entry, name, instructions }, items };
 }
 
