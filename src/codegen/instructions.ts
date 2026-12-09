@@ -21,6 +21,7 @@ import {
 } from '../definition/instructions/instruction.ts';
 import type { Place } from '../definition/instructions/places.ts';
 import type { Register } from '../definition/operands.ts';
+import type { SlotRead } from '../definition/tables/dictionaries.ts';
 import {
   type Building,
   builtTypeOf,
@@ -109,11 +110,15 @@ function assigned(dst: Register, expression: string, keep: string): string {
 
 /** A place's path as the runtime walks it: each step's property and position. */
 function pathOf(place: Place): string {
-  return literal(
-    place.path.map((step) =>
-      step.kind === 'tuple' ? ['elements', step.index] : ['fields', step.field],
-    ),
+  const steps = place.path.map((step) =>
+    step.kind === 'tuple' ? `['elements', ${step.index}]` : `['fields', ${fieldOf(step.field)}]`,
   );
+  return `[${steps.join(', ')}]`;
+}
+
+/** A field's position, or the slot's it is read from where instances or passes differ in it. */
+function fieldOf(field: number | SlotRead): string {
+  return typeof field === 'number' ? String(field) : slotRead(field);
 }
 
 /** The helper writing a place, by its root's kind (runtime/run/compiled/places.ts). */
@@ -167,6 +172,13 @@ const emitters: Handlers<EntryScope, Instruction, [], string> = {
       i.dst,
       `{ kind: 'struct', type: ${builtType(scope, i)}, fields: [${i.fields.map(register).join(', ')}] }`,
       made(scope, i.dst) + movedOut(scope, i),
+    ),
+  // Its fields are stored one by one (definition/instructions/data.ts).
+  blankStruct: (scope, i) =>
+    assigned(
+      i.dst,
+      `{ kind: 'struct', type: ${builtType(scope, i)}, fields: [] }`,
+      made(scope, i.dst),
     ),
   variant: (scope, i) =>
     assigned(
@@ -243,7 +255,7 @@ const emitters: Handlers<EntryScope, Instruction, [], string> = {
     ),
   currentClosure: (_, i) => `${register(i.dst)} = cl;`,
   tupleItem: (_, i) => `${register(i.dst)} = ${register(i.src)}.elements[${i.index}];`,
-  structField: (_, i) => `${register(i.dst)} = ${register(i.src)}.fields[${i.field}];`,
+  structField: (_, i) => `${register(i.dst)} = ${register(i.src)}.fields[${fieldOf(i.field)}];`,
   variantField: (_, i) => `${register(i.dst)} = ${register(i.src)}.fields[${i.field}];`,
   equal: (_, i) => `${register(i.dst)} = equal(${register(i.left)}, ${register(i.right)});`,
   not: (_, i) => `${register(i.dst)} = !${register(i.src)};`,

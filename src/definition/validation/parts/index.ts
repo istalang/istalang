@@ -7,7 +7,9 @@
  *   a part's index is checked against the code alone.
  * - A shared entry's register holds one member's type, which only its representation holds for
  *   the others (definition.md, "Dictionaries"): a value built from a slot is checked once per
- *   dictionary, as the type its item names, held as its register's type is.
+ *   dictionary, and once per pass of a field loop run at run time, as the type its item names, held
+ *   as its register's type is. A field read from a slot is of the instance's or pass's own struct,
+ *   which no register's type names: only its item's kind is checked (index.ts).
  * - A recursive alias unfolds in one step to the tuple or function it names (its schema allows
  *   no other); nothing else changes a type's parts.
  */
@@ -16,9 +18,9 @@ import { type Handlers, handlerOf } from '../../../foundation/structures/kind-ta
 import type { Instruction, InstructionOf } from '../../instructions/instruction.ts';
 import type { Place, PlaceStep } from '../../instructions/places.ts';
 import type { Register } from '../../operands.ts';
-import type { SlotRead } from '../../tables/dictionaries.ts';
+import type { DictionaryItem, SlotRead } from '../../tables/dictionaries.ts';
 import type { Field, TypeReference } from '../../tables/types.ts';
-import { builtIntoUnion, builtStruct, builtType, builtVariant } from './built.ts';
+import { builtBlankStruct, builtIntoUnion, builtStruct, builtType, builtVariant } from './built.ts';
 import {
   entryOf,
   type PartScope,
@@ -47,6 +49,7 @@ const noPart = (): undefined => undefined;
 /** What each instruction steps into, checked; exhaustive, so a new kind says whether it does. */
 const partSteps: Handlers<PartScope, Instruction, [], Reached | undefined> = {
   struct: (scope, i) => perInstance(scope, (slots) => builtStruct(scope, i, slots)),
+  blankStruct: (scope, i) => perInstance(scope, (slots) => builtBlankStruct(scope, i, slots)),
   variant: (scope, i) => perInstance(scope, (slots) => builtVariant(scope, i, slots)),
   intoUnion: (scope, i) => perInstance(scope, (slots) => builtIntoUnion(scope, i, slots)),
   literalOf: (scope, i) => literalRead(scope, i.src),
@@ -100,22 +103,35 @@ function issuesOf(reached: Reached | undefined): readonly string[] {
 }
 
 /**
- * The first issue `check` finds in one instance the entry runs as: each dictionary's, or the one
- * an entry that isn't shared runs as.
+ * The first issue `check` finds in one instance the entry runs as, at one pass of its field loops:
+ * each dictionary's, or the one an entry that isn't shared runs as.
  */
 function perInstance(
   scope: PartScope,
   check: (slots: SlotReader) => Reached | undefined,
 ): Reached | undefined {
   const readers: readonly SlotReader[] =
-    scope.dictionaries.length === 0
-      ? [() => undefined]
-      : scope.dictionaries.map(
-          (items) =>
-            ({ slot }) =>
-              items[slot],
-        );
+    scope.dictionaries.length === 0 ? [() => undefined] : scope.dictionaries.flatMap(passReaders);
   return readers.map(check).find((reached) => reached !== undefined && 'issue' in reached);
+}
+
+/** A reader of `items` at each pass the longest of its `passes` items has, or one where none. */
+function passReaders(items: readonly DictionaryItem[]): readonly SlotReader[] {
+  const passes = Math.max(
+    1,
+    ...items.map((item) => (item.kind === 'passes' ? item.items.length : 0)),
+  );
+  return Array.from(
+    { length: passes },
+    (_, pass): SlotReader =>
+      ({ slot, pass: counter }) => {
+        const item = items[slot];
+        if (counter === undefined) {
+          return item?.kind === 'passes' ? undefined : item;
+        }
+        return item?.kind === 'passes' ? item.items[pass] : undefined;
+      },
+  );
 }
 
 /**
@@ -211,8 +227,8 @@ function rootType(scope: PartScope, { root }: Place): Reached | undefined {
     : { type: content };
 }
 
-/** The type `step` reaches from `from`. */
-function stepped(scope: PartScope, from: TypeReference, step: PlaceStep): Reached {
+/** The type `step` reaches from `from`; undefined past a field read from a slot. */
+function stepped(scope: PartScope, from: TypeReference, step: PlaceStep): Reached | undefined {
   const type = unfolded(scope, from);
   const entry = entryOf(scope, type);
   switch (step.kind) {
@@ -222,6 +238,9 @@ function stepped(scope: PartScope, from: TypeReference, step: PlaceStep): Reache
       }
       return within('element', step.index, type.elements, 'tuple');
     case 'field':
+      if (typeof step.field !== 'number') {
+        return undefined;
+      }
       if (entry?.kind !== 'struct') {
         return { issue: `it steps into field ${String(step.field)} of no struct.` };
       }
