@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/codegen
 last_verified: 2026-12-09
-last_updated: 2026-12-09
+last_updated: 2026-12-10
 tags: [codegen, backend, frames, javascript]
 ---
 
@@ -38,7 +38,8 @@ type; and the instantiated code states each plain entry's arity beside its entri
 - **Simple entries** are plain functions, `fN(parameters..., cl)`, `cl` the closure they run as
   (`currentClosure`). A shared entry's prologue reads its dictionary's items, `const d =
   D[cl.dictionary]`, where it reads a slot (`dictionaries.ts`): `D` holds each dictionary's items as
-  compiled code reads them, `I` each dictionary's instance closure, which a direct call to a shared
+  compiled code reads them, `I` each dictionary's instance closure, made from the dictionaries'
+  entries in one map (`[entry…].map(instance)`), which a direct call to a shared
   entry passes as `cl` (`I[n]` fixed, `d[k]` from a slot, `cl` its own); a slot read by pass is
   `d[k][rN]`, its `passes` item an array by pass, `rN` the loop's counter. A call leaving parameters out passes them absent, and the prologue computes
   their defaults (`given`).
@@ -56,13 +57,20 @@ type; and the instantiated code states each plain entry's arity beside its entri
   at a `call` (`run/compiled/traces.ts`), since the stack runs out wherever the depth the run began at puts
   it in the cycle, a helper an instruction calls included.
 
+- **Control** goes through `pc` in a `for (;;) switch (pc)` only where a line goes somewhere other
+  than the next instruction, a case at each position one does (`goTo` records them as lines are
+  emitted): a jump to the next instruction, ending a line, is nothing, so an entry with no other
+  jump is straight-line code. Lowering already leaves out a `jump` to the next instruction
+  (`lowering/functions/written-code.ts`).
+
 ## Lifetimes per register
 
 A register's type gives its lifetime (`definition/tables/type-facts.ts`, `lifetimeOf`): **counted**
 registers get `hold` and `letGo`, **in-place** ones `share` where a value gains a holder, **plain** ones
 nothing. A `letGo` of several registers is one batched call, as is a `return`'s `releasing`, with
-its value too in a frame stopping as its call is disposed (`return STOPPED`); a moved counted operand
-is emptied (`cleared`), so a register never holds what it gave away. `newCell` passes its `dispose` entry, run
+its value too in a frame stopping as its call is disposed (`return STOPPED`); a counted register let
+go of or moved out is emptied (`emptied`), so a register never holds what it gave away; any other
+holds nothing to let go of, so it is left as it is. `newCell` passes its `dispose` entry, run
 as the cell loses its last holder.
 
 An entry with counted registers runs inside a `try` whose `catch` hands them to `unwound` before
@@ -72,6 +80,8 @@ the instance frozen as it stood.
 
 ## Primitives, places and calls
 
+- Composites are built by the run's builders (`tuple`, `struct`, `variant`, `array`, `closure`), each
+  composite's one layout (`definition/values/kinds.ts`), never by object literals of their own.
 - Primitive operations (`Int` `+`, comparisons, string concatenation, ...; `definition/instructions/
   primitive-ops.ts`) compile to inline JavaScript over the run's representation; an extern lowering
   maps to a primitive (`primitiveOfExtern`) has no native: a call of it is the operation, and a

@@ -4,6 +4,8 @@
  *
  * - **Placing** turns each label into the position of the instruction after it, refusing a label
  *   jumped to and never placed, a bug in lowering.
+ * - **A jump to the next instruction is left out,** where control falls anyway: a `return` as the
+ *   last statement, before its epilogue, an `if`'s branch before what follows it.
  */
 
 import {
@@ -48,7 +50,7 @@ export function placedCode(code: readonly Written[]): {
 } {
   const positions = new Map<number, number>();
   const written: WrittenInstruction[] = [];
-  for (const each of code) {
+  for (const each of withoutJumpsToNext(code)) {
     if ('placed' in each) {
       positions.set(each.placed.id, written.length);
     } else {
@@ -72,4 +74,22 @@ export function placedCode(code: readonly Written[]): {
     unreachable(`Labels ${[...unplaced].join(', ')} are jumped to but never placed.`);
   }
   return { written, instructions };
+}
+
+/** `code` less each jump to a label placed right after it, with nothing but labels between. */
+function withoutJumpsToNext(code: readonly Written[]): readonly Written[] {
+  const fallsThrough = (jump: Jumping, at: number): boolean => {
+    for (const next of code.slice(at + 1)) {
+      if (!('placed' in next)) {
+        return false;
+      }
+      if (next.placed.id === jump.target) {
+        return true;
+      }
+    }
+    return false;
+  };
+  return code.filter(
+    (each, at) => 'placed' in each || each.kind !== 'jump' || !fallsThrough(each, at),
+  );
 }

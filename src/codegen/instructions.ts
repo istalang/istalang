@@ -12,6 +12,9 @@
  *   runtime writes along a path, copying each value it reaches that something else holds.
  * - Control goes through `pc` where the entry jumps (entry.ts); an entry running on its frame
  *   record (async today) saves its registers to it at a `park` and returns.
+ * - **Falling through is no jump:** a jump to the next instruction, at the end of an instruction's
+ *   line, is left out, so only the positions lines go to through `pc` are cases (`goTo` records
+ *   them as it writes them).
  */
 
 import {
@@ -49,8 +52,8 @@ export interface EntryScope {
   readonly constants: readonly Value[];
   /** Whether the entry runs on its frame record, saving its registers where it parks. */
   readonly onFrames: boolean;
-  /** Whether control goes through `pc`: the entry jumps somewhere. */
-  readonly jumps: boolean;
+  /** The positions control goes to through `pc`, each recorded as a line going there is emitted. */
+  readonly targets: Set<number>;
 }
 
 /**
@@ -64,9 +67,21 @@ export function countedRegisters(scope: Pick<EntryScope, 'entry' | 'types'>): re
   );
 }
 
-/** Goes on at `target`. */
-function goTo(target: number): string {
+/**
+ * Goes on at `target`, through `pc`; ending the line of the instruction before `next`, nothing where
+ * `target` is `next`, which control falls into.
+ */
+function goTo(scope: EntryScope, target: number, next?: number): string {
+  if (target === next) {
+    return '';
+  }
+  scope.targets.add(target);
   return `pc = ${target}; continue;`;
+}
+
+/** `then` where `condition` holds; nothing where `then` is nothing. */
+function when(condition: string, then: string): string {
+  return then.trim() === '' ? '' : `if (${condition}) { ${then.trim()} }`;
 }
 
 function lifetime(scope: Pick<EntryScope, 'entry' | 'types'>, index: Register) {
@@ -163,7 +178,8 @@ function variantOf(type: string, variant: string, fields: readonly Register[]): 
   return `variant(${type}, ${variant}, ${listed(fields.map(register))})`;
 }
 
-const emitters: Handlers<EntryScope, Instruction, [], string> = {
+/** Each kind's line, of the instruction at `at`. */
+const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
   constant: (scope, i) =>
     assigned(
       i.dst,
@@ -297,14 +313,27 @@ const emitters: Handlers<EntryScope, Instruction, [], string> = {
   },
   reference: (_, i) => `${register(i.dst)} = reference(${rootOf(i.place)}, ${pathOf(i.place)});`,
   // A call sharing a transient shares it on too, so each call's `return` unshares its own.
-  transient: (scope, i) =>
-    `${register(i.dst)} = sharedTransient(${transient(scope, i.dst)}); if (${register(i.dst)} !== undefined) { ${goTo(i.target)} }`,
-  contextConstant: (scope, i) =>
-    `${register(i.dst)} = contextConstant(${literal(i.name)}); if (${register(i.dst)} !== undefined) {${held(scope, i.dst)} ${goTo(i.target)} }`,
+  transient: (scope, i, at) =>
+    `${register(i.dst)} = sharedTransient(${transient(scope, i.dst)}); ${when(`${register(i.dst)} !== undefined`, goTo(scope, i.target, at + 1))}`,
+  contextConstant: (scope, i, at) =>
+    `${register(i.dst)} = contextConstant(${literal(i.name)}); ${when(`${register(i.dst)} !== undefined`, `${held(scope, i.dst)} ${goTo(scope, i.target, at + 1)}`)}`,
   makeContextConstant: (_, i) => `makeContextConstant(${literal(i.name)}, ${register(i.value)});`,
-  jump: (_, i) => goTo(i.target),
-  branch: (_, i) => `pc = ${register(i.condition)} ? ${i.whenTrue} : ${i.whenFalse}; continue;`,
-  switch: (_, i) => {
+  jump: (scope, i, at) => goTo(scope, i.target, at + 1),
+  branch: (scope, i, at) => {
+    const condition = register(i.condition);
+    const next = at + 1;
+    if (i.whenTrue === next || i.whenFalse === next) {
+      const [falling, going] =
+        i.whenTrue === next ? [i.whenFalse, `!${condition}`] : [i.whenTrue, condition];
+      return when(going, goTo(scope, falling, next));
+    }
+    scope.targets.add(i.whenTrue).add(i.whenFalse);
+    return `pc = ${condition} ? ${i.whenTrue} : ${i.whenFalse}; continue;`;
+  },
+  switch: (scope, i) => {
+    for (const each of [...i.targets, ...(i.otherwise === undefined ? [] : [i.otherwise])]) {
+      scope.targets.add(each);
+    }
     const variant = `${register(i.value)}.variant`;
     const position = i.order === undefined ? variant : `${slotRead(i.order)}[${variant}]`;
     const target = `${literal(i.targets)}[${position}]`;
@@ -330,16 +359,18 @@ const emitters: Handlers<EntryScope, Instruction, [], string> = {
   call: (scope, i) => callLine(scope.functions, i),
   currentCall: (scope, i) =>
     `${register(i.dst)} = ${startsExecution(scope.entry) ? 'frame.execution' : 'currentExecution()'};`,
-  given: (_, i) => `if (${register(i.parameter)} !== undefined) { ${goTo(i.target)} }`,
-  rebound: (scope, i) => {
+  given: (scope, i, at) =>
+    when(`${register(i.parameter)} !== undefined`, goTo(scope, i.target, at + 1)),
+  rebound: (scope, i, at) => {
     const passed = i.arguments.map(register).join(', ');
     // The register holds an answer only where a bound function gives one, never the marker of none.
     const result = literal(scope.entry.registers[i.dst]?.type);
-    return `if (!started) { const answer = rebound(${scope.index}, [${passed}], ${result}); if (answer !== NOT_REBOUND) { ${register(i.dst)} = answer; ${goTo(i.landing)} } }`;
+    return `if (!started) { const answer = rebound(${scope.index}, [${passed}], ${result}); if (answer !== NOT_REBOUND) { ${register(i.dst)} = answer; ${goTo(scope, i.landing, at + 1)} } }`;
   },
-  park: (scope, i) => {
+  // A stop goes on past the line, so it never falls through.
+  park: (scope, i, at) => {
     const saved = scope.entry.registers.map((_, index) => register(index)).join(', ');
-    return `if (frame.stopping) { ${goTo(i.stop)} } frame.parkedAt = ${scope.entry.instructions.indexOf(i)}; frame.registers = [${saved}]; return PARKED;`;
+    return `if (frame.stopping) { ${goTo(scope, i.stop)} } frame.parkedAt = ${at}; frame.registers = [${saved}]; return PARKED;`;
   },
   stopped: () => 'return STOPPED;',
   letGo: (scope, i) => {
@@ -384,8 +415,8 @@ function transientEnds(scope: EntryScope): string {
  * The case a frame parked at `park` resumes at: one of its own past every instruction's (entry.ts),
  * which takes the decision, then falls into the instruction after the `park`.
  */
-export function parkResumeOf(scope: EntryScope, park: InstructionOf<'park'>): number {
-  return resumeCasesFrom(scope.entry) + scope.entry.instructions.indexOf(park);
+export function parkResumeOf(entry: CodeFunction, at: number): number {
+  return resumeCasesFrom(entry) + at;
 }
 
 /** Where the resume cases of `entry`'s parks start, each at its park's label past it. */
@@ -393,12 +424,16 @@ export function resumeCasesFrom(entry: CodeFunction): number {
   return entry.instructions.length;
 }
 
-/** `instruction` of the entry `scope` emits, as a line. */
-export function emitInstruction(scope: EntryScope, instruction: Instruction): string {
-  return handlerOf(emitters, instruction)(scope, instruction);
+/** `instruction`, at `at` of the entry `scope` emits, as a line. */
+export function emitInstruction(scope: EntryScope, instruction: Instruction, at: number): string {
+  return handlerOf(emitters, instruction)(scope, instruction, at);
 }
 
-/** The line a parked frame resumes at, which takes the position its wait was decided for. */
-export function resumed(park: InstructionOf<'park'>): string {
-  return `${register(park.dst)} = frame.decision; frame.decision = undefined; if (${register(park.dst)} === STOP) { ${goTo(park.stop)} }`;
+/**
+ * The line a frame parked at `park`, at `at`, resumes at, which takes the position its wait was
+ * decided for, then falls into the instruction after the `park`.
+ */
+export function resumed(scope: EntryScope, park: InstructionOf<'park'>, at: number): string {
+  const decision = register(park.dst);
+  return `${decision} = frame.decision; frame.decision = undefined; ${when(`${decision} === STOP`, goTo(scope, park.stop, at + 1))}`;
 }
