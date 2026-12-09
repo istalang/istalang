@@ -20,6 +20,7 @@
 
 import type { PlaceStep } from '../../../../definition/instructions/places.ts';
 import type { Register } from '../../../../definition/operands.ts';
+import type { Placement } from '../../../../definition/tables/placement.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { memberHolding, sameNormalForm } from '../../../checker/types/identity/identity.ts';
 import { unfolded } from '../../../checker/types/type/computed-types.ts';
@@ -125,13 +126,13 @@ export function heldIn(
     case 'inAny':
       return heldInAny(context, { value: inside(), from: member, to: holding.any }, span);
     case 'variant': {
-      const fields = isLiteralOrNone(holding.variant) ? [] : [inside()];
-      return memberValue(context, { union: holding.union, member: holding.variant, fields }, span);
+      const held = isLiteralOrNone(holding.variant) ? undefined : inside();
+      return memberValue(context, { union: holding.union, member: holding.variant, held }, span);
     }
     case 'variantInAny': {
       const [variant] = holding.variants;
-      const fields = [heldInAny(context, { value: inside(), from: member, to: variant }, span)];
-      return memberValue(context, { union: holding.union, member: variant, fields }, span);
+      const held = heldInAny(context, { value: inside(), from: member, to: variant }, span);
+      return memberValue(context, { union: holding.union, member: variant, held }, span);
     }
     default: {
       const unhandled: never = holding;
@@ -176,19 +177,46 @@ export function heldInAny(context: CodeContext, { value, from, to }: IntoAny, sp
   return variantAt(context, { type: to, variant, fields: [value] }, span);
 }
 
-/** A value of `union` built as its `member`'s variant, holding `fields`. */
+/** A value of `union` built as its `member`'s variant, holding `held`, where the member has values. */
 interface MemberBuilt {
   readonly union: UnionType;
   readonly member: Type;
-  readonly fields: readonly Register[];
+  readonly held?: Register | undefined;
 }
 
-/** A value of `union` as its `member`'s variant, holding `fields`. */
+/**
+ * A value of `union` as its `member`'s variant: the value `held` put into it, or, for a member with
+ * one value, a literal or `none`, the variant holding nothing.
+ */
 export function memberValue(
   context: CodeContext,
-  { union, member, fields }: MemberBuilt,
+  { union, member, held }: MemberBuilt,
   span: AnchoredSpan,
 ): Register {
   const variant = context.tables.types.unionVariant(union, member);
-  return variantAt(context, { type: union, variant, fields }, span);
+  return held === undefined
+    ? variantAt(context, { type: union, variant, fields: [] }, span)
+    : placedIn(context, { value: held, placement: { kind: 'member', variant } }, union, span);
+}
+
+/** A value, taken, and where it goes in a union (definition/tables/placement.ts). */
+interface Placed {
+  readonly value: Register;
+  readonly placement: Placement;
+}
+
+/**
+ * `value` as a value of `union` where `placement` puts it: the one instruction putting a value into
+ * a union, so how many variants an instantiation gave either type never changes the code's shape.
+ */
+export function placedIn(
+  context: CodeContext,
+  { value, placement }: Placed,
+  union: UnionType,
+  span: AnchoredSpan,
+): Register {
+  const { code } = context;
+  const dst = code.allocate(context.tables.types.reference(union));
+  code.emit({ kind: 'intoUnion', span, dst, src: code.take(value, span), placement });
+  return dst;
 }

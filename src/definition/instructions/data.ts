@@ -17,6 +17,7 @@ import { z } from 'zod';
 import { fieldIndex, register, variantIndex } from '../operands.ts';
 import { constantId } from '../table-ids.ts';
 import { instanceOperand, slotRead } from '../tables/dictionaries.ts';
+import { placement } from '../tables/placement.ts';
 import { defineInstruction } from './define-instruction.ts';
 import { primitiveOp } from './primitive-ops.ts';
 
@@ -51,6 +52,28 @@ const variant = defineInstruction('variant', {
   fields: z.array(register),
   type: slotRead.optional(),
 });
+
+/**
+ * `src`, moved in, as a value of the union `dst`'s type names, or `type` reads, as `struct`'s:
+ * where `placement` says (tables/placement.ts), or a slot's where instances differ (a slot read
+ * tagged `slot`, which a union of objects needs to be told apart on disk). One instruction for every way a value goes into a
+ * union, so code doing it reads alike whatever an instantiation made of either type (§8.1).
+ */
+const intoUnion = defineInstruction('intoUnion', {
+  dst: register,
+  src: register,
+  placement: z.discriminatedUnion('kind', [
+    ...placement.options,
+    z.strictObject({ kind: z.literal('slot'), ...slotRead.shape }),
+  ]),
+  type: slotRead.optional(),
+});
+
+/**
+ * The value a literal union's `src` stands for, as its base's (§4.3): the literal of its variant
+ * (types.ts), so code reading it is alike whatever literals an instantiation's union has.
+ */
+const literalOf = defineInstruction('literalOf', { dst: register, src: register });
 
 /**
  * An array of `elements` in order; a spread's every item, each copied, its register kept (§3.1).
@@ -142,6 +165,8 @@ export const dataInstructions = [
   tuple,
   struct,
   variant,
+  intoUnion,
+  literalOf,
   array,
   map,
   append,

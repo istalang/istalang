@@ -110,6 +110,16 @@ const operandTable: Handlers<undefined, Instruction, [], Partial<Operands>> = {
       ...slotUse(typeof i.variant === 'number' ? undefined : i.variant, 'variant'),
     ],
   }),
+  intoUnion: (_, i) => ({
+    written: [i.dst],
+    read: [i.src],
+    moved: [i.src],
+    slots: [
+      ...slotUse(i.type, 'type'),
+      ...slotUse(i.placement.kind === 'slot' ? i.placement : undefined, 'placement'),
+    ],
+  }),
+  literalOf: (_, i) => ({ written: [i.dst], read: [i.src] }),
   // A spread is read for its items, which the array holds anew.
   array: (_, i) => ({
     written: [i.dst],
