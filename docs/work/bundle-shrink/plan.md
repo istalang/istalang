@@ -106,13 +106,17 @@ per representation tuple; `same<S: {[_]: Foo|Bar}>` over {Foo,Foo,Bar}, {Foo,Bar
 
 ## P4 · One derived codec
 
-Behavioural. Re-scoped (2026-12-09, `reports/p4.md`): a codec run as a run-time field loop
-costs more bytes than its unrolled per-field code (the loop's JS outweighs a field's), so
-derived codecs stay unrolled. What pays: a generic extern (`_written`, `_remember`, any other)
-has one entry, its type arguments read from the dictionary its call passes.
+Behavioural. `design.md` Codecs: a derived codec is one generic codec per direction written in
+`json.ista` (human, 2026-12-09: logic in Ista over bytes, for future native backends),
+walking fields with run-time field loops (P2d) and calling each part's codec through a
+dictionary slot; a declared codec still wins. Lowering's per-type codec synthesis goes.
+A generic extern (`_written`, `_remember`, any other) has one entry, its type arguments read
+from the dictionary its call passes. Measured cost of run-time codec loops on `supplierForm`:
++7–10 KB raw, +0.3–0.5 KB brotli (`reports/p4.md`); accepted.
 
-**Accept:** `_written`, `_remember` one extern entry each; reached JS raw and brotli below
-P2d's; every codec and persistence test passes unchanged.
+**Accept:** no per-type codec body is synthesized by lowering; `_written`, `_remember` one
+extern entry each; a declared codec still wins at any depth; every codec and persistence
+test passes unchanged; bytes and change p50 reported against P2d's.
 
 ## P6a · Release builds
 
