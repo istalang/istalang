@@ -13,18 +13,14 @@
  *   span into its module's text positions, the one place lowering does.
  * - **A jump names its label** until finishing, which turns each into the position it is placed at,
  *   so code written already can still be rewritten (`truncate`), as a field loop run at run time is
- *   (flow/field-loops/); finishing refuses a label jumped to and never placed, a bug in lowering.
+ *   (flow/field-loops/); finishing places them (written-code.ts).
  * - **Its own items** are what its field loops run at run time read by pass (`ownSlot`), one slot
  *   per distinct column.
  */
 
 import { encodeJson } from '../../../definition/formats/codec.ts';
-import {
-  type Instruction,
-  instruction as instructionSchema,
-} from '../../../definition/instructions/instruction.ts';
+import type { Instruction } from '../../../definition/instructions/instruction.ts';
 import type { Register } from '../../../definition/operands.ts';
-import { renumbered } from '../../../definition/references.ts';
 import type { DictionaryItem } from '../../../definition/tables/dictionaries.ts';
 import type { RegisterEntry } from '../../../definition/tables/functions.ts';
 import type { TypeReference } from '../../../definition/tables/types.ts';
@@ -32,29 +28,13 @@ import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 import { type AnchoredSpan, type SegmentBases, spanIn } from '../../syntax/tree/positions.ts';
-
-/** A place in the code, known once the code before it has been written. */
-export interface Label {
-  readonly id: number;
-}
-
-/** Where a test goes: to `matched` when it passes, else to `otherwise`. */
-export interface Branch {
-  readonly matched: Label;
-  readonly otherwise: Label;
-}
-
-/** An instruction as lowering writes it: at the span of the syntax it stands for. */
-export type WrittenInstruction = Instruction extends infer Each
-  ? Each extends Instruction
-    ? Each & { readonly span: AnchoredSpan }
-    : never
-  : never;
-
-type Jumping = Extract<WrittenInstruction, { target: number }>;
-
-/** What the code is written as: instructions, and the labels placed between them. */
-export type Written = WrittenInstruction | { readonly placed: Label };
+import {
+  type Jumping,
+  type Label,
+  placedCode,
+  type Written,
+  type WrittenInstruction,
+} from './written-code.ts';
 
 const intType: TypeReference = { kind: 'primitive', name: 'Int' };
 
@@ -394,31 +374,7 @@ export class CodeWriter {
       this.letGo(this.#result === undefined ? owning() : [...owning(), this.#result], span);
       this.emit({ kind: 'stopped', span });
     }
-    const positions = new Map<number, number>();
-    const written: WrittenInstruction[] = [];
-    for (const each of this.#code) {
-      if ('placed' in each) {
-        positions.set(each.placed.id, written.length);
-      } else {
-        written.push(each);
-      }
-    }
-    const unplaced = new Set<number>();
-    const positionOf = (label: number) => {
-      const position = positions.get(label);
-      if (position === undefined) {
-        unplaced.add(label);
-      }
-      return position ?? label;
-    };
-    // A written instruction is its Definition one with a span, which the rest leaves out; the type
-    // system can't follow that through the union.
-    const instructions = written.map(({ span: _, ...rest }) =>
-      renumbered(instructionSchema, rest as Instruction, { label: positionOf }),
-    );
-    if (unplaced.size > 0) {
-      unreachable(`Labels ${[...unplaced].join(', ')} are jumped to but never placed.`);
-    }
+    const { written, instructions } = placedCode(this.#code);
     const spans = written.map(({ span: at }) => spanIn(tree, at));
     return {
       registers: this.#registers,
