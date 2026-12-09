@@ -17,14 +17,14 @@
  */
 
 import type { ExternSignature } from '../../definition/tables/functions.ts';
-import type { RunTables } from '../../definition/tables/run-tables.ts';
+import { frameOf, type RunTables } from '../../definition/tables/run-tables.ts';
 import { disposeOf } from '../../definition/tables/type-facts.ts';
 import { type RuntimeValues, valueSemanticsOf } from '../../definition/values/equality.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { stackSite } from '../natives/panic.ts';
 import type { HostFilling } from '../natives/run-capabilities.ts';
 import { drawOf } from '../random-draws.ts';
-import { ClosureCalls, directAritiesOf } from './compiled/closure-calls.ts';
+import { ClosureCalls } from './compiled/closure-calls.ts';
 import { Instances } from './compiled/instances.ts';
 import type { CompiledProgram } from './compiled/instantiation.ts';
 import { Places } from './compiled/places.ts';
@@ -108,7 +108,7 @@ export class Run {
    * For each entry, how many parameters it takes where it is a plain function, which a call passing
    * exactly that many runs at once; else -1.
    */
-  readonly directArities: Int16Array;
+  readonly directArities: readonly number[];
   readonly #natives: (index: number, signature: ExternSignature) => Entry;
   readonly #settler: Settler;
   readonly #guard: PanicGuard;
@@ -147,9 +147,9 @@ export class Run {
     });
     this.#natives = bindNatives(this, seams);
     this.closureCalls = new ClosureCalls(this);
-    const { site, entries } = program.instantiate(this);
+    const { site, entries, arities } = program.instantiate(this);
     this.entries = entries;
-    this.directArities = directAritiesOf(tables.functions, entries);
+    this.directArities = arities;
     this.traces = new Traces({ tables, debug: program.debug }, site);
     this.#guard = new PanicGuard(this.instance, this.traces, () => this.lifetimes.passesPanics);
   }
@@ -206,10 +206,10 @@ export class Run {
     if (arity === passed.length) {
       return run(...passed, closure);
     }
-    const entry = this.tables.functions[index];
-    if (entry?.kind === 'code' && entry.frame !== undefined) {
+    if (frameOf(this.tables, index) !== undefined) {
       return this.executions.start(index, passed, closure);
     }
+    const entry = this.tables.functions[index];
     if (entry?.kind !== 'code') {
       return run(...passed);
     }

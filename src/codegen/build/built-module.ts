@@ -26,17 +26,9 @@ export function releaseModule(definition: Definition): string {
   return minified(moduleOf(definition, `{ ${instantiator(body)} }`));
 }
 
-/**
- * `text`, an ES module's, minified: names mangled and code compressed, every function keeping the
- * parameters it declares, which a plain entry's arity is (codegen/calling-convention.ts).
- */
+/** `text`, an ES module's, minified: names mangled and code compressed. */
 function minified(text: string): string {
-  return minifySync(text, {
-    module: true,
-    // biome-ignore lint/style/useNamingConvention: swc's option name.
-    compress: { keep_fargs: true },
-    mangle: true,
-  }).code;
+  return minifySync(text, { module: true, compress: true, mangle: true }).code;
 }
 
 function instantiator(body: string): string {

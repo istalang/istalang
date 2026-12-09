@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { codeEntry, noSpan, programOf } from '../definition.test-kit.ts';
+import { codeEntry, externEntry, programOf } from '../definition.test-kit.ts';
 import type { Definition } from '../tables/index.ts';
 import type { TypeDefinition } from '../tables/types.ts';
 import type { Value } from '../values/values.ts';
@@ -93,20 +93,7 @@ describe("validation of the tables' references", () => {
       "an extern's result outside its table",
       {
         ...valid,
-        functions: [
-          entry,
-          {
-            kind: 'extern',
-            name: 'main.e',
-            module: 0,
-            span: noSpan,
-            annotations: [],
-            key: 'main.e()',
-            constant: false,
-            parameters: [],
-            result: outside,
-          },
-        ],
+        functions: [entry, { ...externEntry, result: outside }],
       },
       'function 1 (main.e) result: type 9 is outside',
     ],

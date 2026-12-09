@@ -14,7 +14,7 @@
  *   starts; a start of the other kind is a lowering bug.
  */
 
-import type { RunFrame, RunTables } from '../../../definition/tables/run-tables.ts';
+import { frameOf, type RunTables } from '../../../definition/tables/run-tables.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { mayCall } from '../../../foundation/language/call-rule.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
@@ -63,12 +63,6 @@ export class Executions {
     this.parkedSinceCommit = false;
   }
 
-  /** The frame of entry `index`, an async code entry's; undefined for any other entry. */
-  frameOf(index: number): RunFrame | undefined {
-    const entry = this.#seams.tables.functions[index];
-    return entry?.kind === 'code' ? entry.frame : undefined;
-  }
-
   /** The execution whose code runs now, as simple code nested in it reads its call (§16). */
   readonly current = (): Execution | undefined => this.#running;
 
@@ -79,7 +73,7 @@ export class Executions {
    */
   start(index: number, passed: readonly Value[], closure: Value | undefined): Future {
     const { tables, instance, lifetimes, newId, startedTransients } = this.#seams;
-    const entry = this.frameOf(index) ?? unreachable(`Entry ${String(index)} has no frame.`);
+    const entry = frameOf(tables, index) ?? unreachable(`Entry ${String(index)} has no frame.`);
     if (!mayCall(instance.kind, entry.mode)) {
       unreachable(
         `A ${instance.kind} instance starts ${entry.mode} code, which the call rule refuses.`,

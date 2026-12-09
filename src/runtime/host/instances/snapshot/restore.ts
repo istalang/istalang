@@ -13,7 +13,7 @@
 
 import type { InstanceReference } from '../../../../definition/tables/dictionaries.ts';
 import { parkAt, transientRegistersOf } from '../../../../definition/tables/functions.ts';
-import type { RunFrame } from '../../../../definition/tables/run-tables.ts';
+import { frameOf, type RunFrame } from '../../../../definition/tables/run-tables.ts';
 import { lifetimeOf } from '../../../../definition/tables/type-facts.ts';
 import { closureOf } from '../../../../definition/values/kinds.ts';
 import { replacingParts } from '../../../../definition/values/replacing.ts';
@@ -285,8 +285,8 @@ function fittingFrame(
   persisted: Extract<PersistedObject, { readonly kind: 'execution' }>,
 ): RunFrame {
   const { id, parkedAt, registers } = persisted;
-  const frame = run.executions.frameOf(persisted.function);
-  const named = run.traces.nameOf(persisted.function) ?? `function ${persisted.function}`;
+  const frame = frameOf(run.tables, persisted.function);
+  const named = run.traces.nameOf(persisted.function, `function ${persisted.function}`);
   const refused = (why: string) =>
     new Refusal('snapshotMismatch', `The snapshot's execution ${id} ${why}.`);
   if (frame === undefined) {

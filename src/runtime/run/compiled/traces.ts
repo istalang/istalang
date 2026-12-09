@@ -84,9 +84,9 @@ export class Traces {
     return callerTraceText(this.#program, this.#running());
   }
 
-  /** The name of function `index` messages call it by; undefined where the build keeps none. */
-  nameOf(index: number): string | undefined {
-    return this.#program.debug?.functions[index]?.name;
+  /** The name of function `index` messages call it by; `fallback` where the build keeps none. */
+  nameOf(index: number, fallback: string): string {
+    return this.#program.debug?.functions[index]?.name ?? fallback;
   }
 
   /** The program's running frames, innermost first; none read where the code maps no lines. */
