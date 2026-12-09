@@ -6,7 +6,7 @@
  *
  * - A debug build maps each line of its code to the instruction it runs, which traces read.
  * - A release build (§17.3) embeds its Definition without what only traces and messages read
- *   (codegen/release.ts), maps no lines, and is minified (swc): its traces are empty (§12).
+ *   (codegen/build/release.ts), maps no lines, and is minified (swc): its traces are empty (§12).
  */
 
 import { minifySync } from '@swc/core';
@@ -14,9 +14,9 @@ import {
   type EncodedDefinition,
   embeddedText,
   encodeDefinition,
-} from '../definition/definition.ts';
-import type { Definition } from '../definition/tables/index.ts';
-import { emitProgram } from './emit.ts';
+} from '../../definition/definition.ts';
+import type { Definition } from '../../definition/tables/index.ts';
+import { emitProgram } from '../emit.ts';
 import { releaseDefinition } from './release.ts';
 
 /** The module of a debug build of `definition`, its code mapping its lines to instructions. */

@@ -6,7 +6,7 @@
  */
 
 import { test as it } from 'vitest';
-import { builtModule } from '../codegen/built-module.ts';
+import { builtModule } from '../codegen/build/built-module.ts';
 import { intLoop, mixByHand } from './bench-programs.test-kit.ts';
 import { builtProgram } from './built-program.test-kit.ts';
 

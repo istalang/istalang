@@ -1,6 +1,6 @@
 /**
- * A module `ista build` writes (codegen/built-module.ts), written inside the package and loaded,
- * for the benchmarks: what they time is the build (`dist/`), which Node loads itself
+ * A module `ista build` writes (codegen/build/built-module.ts), written inside the package and
+ * loaded, for the benchmarks: what they time is the build (`dist/`), which Node loads itself
  * (vitest.config.ts), the module importing the runtime library as `istalang/live` from inside the
  * package.
  */

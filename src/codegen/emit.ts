@@ -5,7 +5,7 @@
  * - **One text, two wrappers.** `emitProgram` gives the body of a function of the run, `rt`,
  *   returning the program's entries; a host in process makes it with `new Function`
  *   (runtime/run/compiled/in-process.ts), and `ista build` writes it as a function of its module
- *   (built-module.ts). Nothing else differs.
+ *   (build/built-module.ts). Nothing else differs.
  * - The body takes the run's helpers into locals once, and binds each extern to its native,
  *   `x<i>`, through the run, which knows the natives table and the host's externs.
  * - Constants that are primitives are written inline; any other is the run's shared table's,

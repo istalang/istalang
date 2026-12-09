@@ -5,9 +5,9 @@
  */
 
 import { expect, it } from 'vitest';
-import { compiledEncoded } from '../compiler/compile.test-kit.ts';
-import { encodeDefinition, readDefinition } from '../definition/definition.ts';
-import type { Definition } from '../definition/tables/index.ts';
+import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
+import { encodeDefinition, readDefinition } from '../../definition/definition.ts';
+import type { Definition } from '../../definition/tables/index.ts';
 import { releaseDefinition } from './release.ts';
 
 const { definition } = compiledEncoded(
