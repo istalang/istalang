@@ -40,7 +40,7 @@ import { conversionName } from '../../tables/instances/instance-keys.ts';
 import { tableKey } from '../../tables/keys/names.ts';
 import { parameterTypeOf } from '../../tables/parameter-types.ts';
 import { convertedIntoAny } from '../../values/into-any.ts';
-import { asBase, intoUnion } from '../../values/members/index.ts';
+import { intoUnion } from '../../values/members/index.ts';
 import { rebuiltAs, tupleOf } from '../../values/struct-values.ts';
 import { entryModeOf } from '../modes.ts';
 import { changesLayout, convertedFuture, partRulesOf, type Rebuilding, rebuilt } from './parts.ts';
@@ -112,9 +112,8 @@ function convertedValue(
         register: tupleOf(context, [typed.register], span),
         type: tupleType([typed.type]),
       };
-    case 'base': {
-      return { register: asBase(context, typed, span), type: baseOfAll(typed.type) };
-    }
+    case 'base':
+      return asBase(context, typed, span);
     case 'untupled': {
       const element = singleElement(typed.type);
       if (element === undefined) {
@@ -143,6 +142,19 @@ function convertedValue(
   }
 }
 
+/**
+ * A value of a literal type, or of a union of literals, as their base (§4.3): a lone literal is its
+ * base's value already; a union's is the literal its variant states (`literalOf`).
+ */
+function asBase(context: CodeContext, typed: TypedValue, span: AnchoredSpan): TypedValue {
+  const type = baseOfAll(typed.type);
+  if (unfolded(typed.type).kind !== 'union') {
+    return { register: typed.register, type };
+  }
+  const register = context.code.allocate(context.tables.types.reference(type));
+  context.code.emit({ kind: 'literalOf', span, dst: register, src: typed.register });
+  return { register, type };
+}
 /**
  * `typed` converted part by part into `to` (§8.1) where that changes its layout, by the entry of
  * the pair: a function's wraps it, any other's rebuilds it.

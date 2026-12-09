@@ -35,15 +35,26 @@ const types: TypeDefinition[] = [
     heap: false,
     variants: [{ name: 'On', fields: [] }],
   },
+  {
+    kind: 'enum',
+    name: 'L',
+    ...common,
+    heap: false,
+    variants: [
+      { name: '="a"', fields: [], literal: 'a' },
+      { name: '="b"', fields: [], literal: 'b' },
+    ],
+  },
 ];
 
-/** Registers: 0 an `S`, 1 an `E`, 2 an `(Int, Int)`, 3 an `Int`, 4 a cell of an `Int`. */
+/** Registers: 0 an `S`, 1 an `E`, 2 an `(Int, Int)`, 3 an `Int`, 4 a cell of an `Int`, 5 an `L`. */
 const registers = [
   { type: { kind: 'named', type: 0 }, borrowed: false },
   { type: { kind: 'named', type: 1 }, borrowed: false },
   { type: { kind: 'tuple', elements: [int, int] }, borrowed: false },
   { type: int, borrowed: false },
   { type: { kind: 'named', type: 2 }, borrowed: false },
+  { type: { kind: 'named', type: 5 }, borrowed: false },
 ] as const satisfies Parameters<typeof codeEntry>[0];
 
 const issuesOf = (instruction: Instruction, dictionaries: readonly DictionaryItem[][] = []) =>
@@ -61,6 +72,24 @@ describe("validation of code's parts", () => {
       'a switch over some, with otherwise',
       { kind: 'switch', value: 1, targets: [0], otherwise: 0 },
     ],
+    [
+      'a value into its member',
+      { kind: 'intoUnion', dst: 1, src: 3, placement: { kind: 'member', variant: 0 } },
+    ],
+    [
+      'a union into itself',
+      { kind: 'intoUnion', dst: 1, src: 1, placement: { kind: 'itself' } },
+    ],
+    [
+      'a union into another, member by member',
+      {
+        kind: 'intoUnion',
+        dst: 1,
+        src: 5,
+        placement: { kind: 'members', variants: [{ literalIn: 0 }, null] },
+      },
+    ],
+    ['the literal of a union of literals', { kind: 'literalOf', dst: 3, src: 5 }],
     [
       "a cell's content",
       { kind: 'load', dst: 3, place: { root: { kind: 'cell', register: 4 }, path: [] } },
@@ -102,6 +131,26 @@ describe("validation of code's parts", () => {
       'a variant of too many fields',
       { kind: 'variant', dst: 1, variant: 1, fields: [3] },
       "its 1 fields aren't E.B's 0.",
+    ],
+    [
+      'a value into a member holding nothing',
+      { kind: 'intoUnion', dst: 1, src: 3, placement: { kind: 'member', variant: 1 } },
+      "its 1 fields aren't E.B's 0.",
+    ],
+    [
+      'a value into a struct',
+      { kind: 'intoUnion', dst: 0, src: 3, placement: { kind: 'member', variant: 0 } },
+      'it builds a union in register 0, of no enum.',
+    ],
+    [
+      'a member into a variant past the union',
+      { kind: 'intoUnion', dst: 1, src: 5, placement: { kind: 'members', variants: [2, 0] } },
+      "variant 2 is outside the E's 2.",
+    ],
+    [
+      'the literal of a union of no literals',
+      { kind: 'literalOf', dst: 3, src: 1 },
+      'it reads the literal of register 1, of no union of literals.',
     ],
     [
       "a struct's field past its fields",
@@ -204,7 +253,7 @@ describe("validation of code's parts", () => {
         'a switch whose order lands outside its targets',
         { kind: 'switch', value: 1, targets: [0, 0], order: { slot: 0 } },
         [[{ kind: 'targets', targets: [1, 2] }]],
-        "its order [1,2] doesn't reorder its 2 targets.",
+        'its order [1,2] lands outside its 2 targets.',
       ],
     ])('refuses %s', (_, instruction, dictionaries, issue) => {
       expect(issuesOf(instruction, dictionaries)).toEqual([`here: ${issue}`]);

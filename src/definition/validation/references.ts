@@ -111,6 +111,7 @@ function dictionaryHoldings({ function: shared, items }: Dictionary, where: stri
           return instanceAt(at, item);
         case 'variant':
         case 'targets':
+        case 'placement':
           return [];
         default: {
           const unhandled: never = item;

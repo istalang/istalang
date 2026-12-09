@@ -50,7 +50,7 @@ const helpers = [
     Array.from({ length: directCallArities + 1 }, (_, count) => closureCallHelper(count)),
   ],
   ['rt.lifetimes', ['hold', 'share', 'letGo', 'unwound']],
-  ['rt.builders', ['items', 'entries', 'cell', 'append', 'appendEntry']],
+  ['rt.builders', ['items', 'entries', 'cell', 'append', 'appendEntry', 'intoUnion', 'literalOf']],
   [
     'rt.primitives',
     ['nonZero', 'intPower', 'shiftLeft', 'shiftRight', 'floatCompare', 'intFromFloat'],

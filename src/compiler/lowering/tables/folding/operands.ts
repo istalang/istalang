@@ -67,6 +67,7 @@ type FoldableKind =
   | 'struct'
   | 'variant'
   | 'variantField'
+  | 'intoUnion'
   | 'newCell'
   | 'switch'
   | 'closure'
@@ -118,20 +119,43 @@ const foldables: { readonly [Kind in FoldableKind]: Foldable<InstructionOf<Kind>
     },
   },
   switch: {
-    blanked: ({ targets, ...rest }) => ({ ...rest, targets: [...targets].sort((a, b) => a - b) }),
+    blanked: ({ targets, ...rest }) => ({ ...rest, targets: distinctTargets(targets) }),
     shared: (each, sharing) => {
       const [first] = each;
       const shared = first ?? unreachable('A class has members.');
       if (allAlike(each.map((i) => i.targets))) {
         return shared;
       }
+      const targets = distinctTargets(shared.targets);
       const order = sharing.slot(
         each.map((i) => ({
           kind: 'targets',
-          targets: i.targets.map((target) => shared.targets.indexOf(target)),
+          targets: i.targets.map((target) => targets.indexOf(target)),
         })),
       );
-      return { ...shared, order };
+      return { ...shared, targets, order };
+    },
+  },
+  intoUnion: {
+    blanked: ({ placement: _, ...rest }) => rest,
+    shared: (each, sharing) => {
+      const placements = each.map((i) =>
+        i.placement.kind === 'slot' ? unreachable('Lowering reads no slot.') : i.placement,
+      );
+      const placed = sharedOr(each, sharing, {
+        item: (_, at): DictionaryItem => ({
+          kind: 'placement',
+          placement: placements[at] ?? unreachable(`No member ${String(at)}.`),
+        }),
+        differing: (slot) => ({ placement: { kind: 'slot' as const, ...slot } }),
+      });
+      return placements.every(({ kind }) => kind === 'itself')
+        ? placed
+        : sharedOr(each, sharing, {
+            item: builtTypeItem(sharing),
+            differing: (type) => ({ type }),
+            same: placed,
+          });
     },
   },
   closure: {
@@ -288,6 +312,11 @@ function memberAt(sharing: Sharing, at: number): Sharing['members'][number] {
 /** An operand lowering wrote, never yet read from a slot. */
 function plainOf(operand: number | SlotRead): number {
   return typeof operand === 'number' ? operand : unreachable('Lowering reads no slot.');
+}
+
+/** A switch's targets, each once, in order: what its members' orders index (`switch`). */
+function distinctTargets(targets: readonly number[]): number[] {
+  return [...new Set(targets)].sort((a, b) => a - b);
 }
 
 /** Whether `values` are alike, part for part: each read as canonical text once. */

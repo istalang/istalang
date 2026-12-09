@@ -13,12 +13,12 @@
  */
 
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
-import type { Instruction } from '../../instructions/instruction.ts';
+import type { Instruction, InstructionOf } from '../../instructions/instruction.ts';
 import type { Place, PlaceStep } from '../../instructions/places.ts';
 import type { Register } from '../../operands.ts';
 import type { SlotRead } from '../../tables/dictionaries.ts';
 import type { Field, TypeReference } from '../../tables/types.ts';
-import { builtStruct, builtType, builtVariant } from './built.ts';
+import { builtIntoUnion, builtStruct, builtType, builtVariant } from './built.ts';
 import {
   entryOf,
   type PartScope,
@@ -48,9 +48,10 @@ const noPart = (): undefined => undefined;
 const partSteps: Handlers<PartScope, Instruction, [], Reached | undefined> = {
   struct: (scope, i) => perInstance(scope, (slots) => builtStruct(scope, i, slots)),
   variant: (scope, i) => perInstance(scope, (slots) => builtVariant(scope, i, slots)),
+  intoUnion: (scope, i) => perInstance(scope, (slots) => builtIntoUnion(scope, i, slots)),
+  literalOf: (scope, i) => literalRead(scope, i.src),
   switch: (scope, i) =>
-    switched(scope, i.value, i.targets.length, i.otherwise !== undefined) ??
-    perInstance(scope, (slots) => ordered(i.order, i.targets.length, slots)),
+    switched(scope, i) ?? perInstance(scope, (slots) => ordered(i.order, i.targets.length, slots)),
   tupleItem: (scope, i) => placeType(scope, partOf(i.src, { kind: 'tuple', index: i.index })),
   structField: (scope, i) => placeType(scope, partOf(i.src, { kind: 'field', field: i.field })),
   variantField: (scope, i) =>
@@ -118,8 +119,8 @@ function perInstance(
 }
 
 /**
- * A shared `switch`'s order in one instance: a target for each of its own, each among the
- * switch's targets.
+ * A shared `switch`'s order in one instance: for each variant of its own, up to its last without
+ * `otherwise`, a position among the switch's targets.
  */
 function ordered(
   order: SlotRead | undefined,
@@ -131,35 +132,45 @@ function ordered(
     return undefined;
   }
   const outside = item.targets.find((target) => target < 0 || target >= targets);
-  return item.targets.length === targets && outside === undefined
+  return outside === undefined
     ? undefined
     : {
-        issue: `its order ${JSON.stringify(item.targets)} doesn't reorder its ${String(targets)} targets.`,
+        issue: `its order ${JSON.stringify(item.targets)} lands outside its ${String(targets)} targets.`,
       };
 }
 
-/** A `switch` on `value`: one target per variant at most, and every variant's without `otherwise`. */
-function switched(
-  scope: PartScope,
-  value: Register,
-  targets: number,
-  otherwise: boolean,
-): Reached | undefined {
-  const type = scope.entry.registers[value]?.type;
+/**
+ * A `switch` on an enum; unless an order places its variants (`ordered`), one target per variant
+ * at most, and every variant's without `otherwise`.
+ */
+function switched(scope: PartScope, i: InstructionOf<'switch'>): Reached | undefined {
+  const type = scope.entry.registers[i.value]?.type;
   if (type === undefined) {
     return undefined;
   }
   const entry = entryOf(scope, type);
   if (entry?.kind !== 'enum') {
-    return { issue: `it switches on register ${String(value)}, of no enum.` };
+    return { issue: `it switches on register ${String(i.value)}, of no enum.` };
   }
   const variants = entry.variants.length;
-  if (targets > variants || (!otherwise && targets < variants)) {
+  const targets = i.targets.length;
+  const otherwise = i.otherwise !== undefined;
+  if (i.order === undefined && (targets > variants || (!otherwise && targets < variants))) {
     return {
       issue: `its ${String(targets)} targets don't cover ${entry.name}'s ${String(variants)} variants${otherwise ? '' : ' with no otherwise'}.`,
     };
   }
   return undefined;
+}
+
+/** A literal read of `src`: a union of literals, each of its variants stating one. */
+function literalRead(scope: PartScope, src: Register): Reached | undefined {
+  const type = scope.entry.registers[src]?.type;
+  const entry = type === undefined ? undefined : entryOf(scope, type);
+  return type === undefined ||
+    (entry?.kind === 'enum' && entry.variants.every((each) => each.literal !== undefined))
+    ? undefined
+    : { issue: `it reads the literal of register ${String(src)}, of no union of literals.` };
 }
 
 /** The type of the value at `place`, following its path from its root. */
