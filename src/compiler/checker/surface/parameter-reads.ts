@@ -1,8 +1,9 @@
 /**
- * What a generic function's code reads of its type parameters (§8.1), each read where it reads it:
- * the checker's parametricity answer (rules/parametricity/), which lowering shares instances by. A
- * parameter read nowhere is opaque: one instance per representation of its argument runs every
- * instantiation alike (lowering/tables/instances/stencils.ts).
+ * What a generic function's code reads of its type parameters (§8.1), each read where it reads it,
+ * and whether each is opaque: the checker's parametricity answer (rules/parametricity/), which
+ * lowering shares instances by. An opaque parameter is read nowhere, by the code or by a callee it
+ * is given to: one instance per representation of its argument runs every instantiation alike
+ * (lowering/tables/instances/stencils.ts).
  *
  * - **A read is the cause, with its site and what it reads by,** so one query explains an unshared
  *   instance, and a reader deciding a read differently (a type passed at run time) dispatches on
@@ -11,9 +12,12 @@
  *   tells types apart: a union, a computed, recursive or `any` type, a meet, a difference, a function
  *   type's pack or mark, an `Instance`, or a declared type at an argument its own parameter
  *   constrains; the reader dispatches on its `kind`.
- * - **Calls read what their callee reads:** a callee's parameter given it reads it (`callee`),
- *   reported for a parameter nothing else reads, and only the first: every callee asked is an edge
- *   of the call graph, whose cycles (`cycle`) are answered conservatively, every parameter read.
+ * - **A call giving it to a callee is an edge** (`callee`), listed whether or not the callee reads
+ *   it, so a reader closes over callees itself; only the verdict (`opaque`) asks them, the first
+ *   in the order calls are reached, since every callee asked is an edge of the memo's call graph,
+ *   whose cycles (`cycle`) answer conservatively, every parameter read.
+ * - **By class:** witnesses are `bound` and `requirement`; a field loop's type is a `shape`; a
+ *   codec is a `native` (an extern per type) or a callee's read.
  */
 
 import type { TypeBinder } from '../../syntax/declarations/binders.ts';
@@ -41,7 +45,8 @@ import type { ResolvedCall } from './calls/resolved-call.ts';
  *   each derived from the types an instantiation makes.
  * - `perInstance`: state per instance: a `transient` variable, or a mock replacing its entry.
  * - `native`: an extern not `@_Parametric`, whose native may read its type arguments.
- * - `callee`: given to `callee`'s type argument at `position`, which it reads.
+ * - `callee`: given to `callee`'s type argument at `position`, read as the callee reads it, and
+ *   read outright where the callee declares no type parameter there.
  * - `cycle`: the function's answer is asked within its own computation, another way than calling
  *   itself with its own parameters.
  */
@@ -72,10 +77,17 @@ export type ParameterRead =
       readonly position: number;
     };
 
-/** What a function's code reads of each of its type parameters, every one a key. */
-export type ParameterReads = ReadonlyMap<TypeBinder, readonly ParameterRead[]>;
+/** What a function's code reads of one type parameter, and whether it is read nowhere. */
+export interface ParameterReading {
+  readonly reads: readonly ParameterRead[];
+  /** No read but calls giving it to callees reading it nowhere, or to the function itself. */
+  readonly opaque: boolean;
+}
 
-/** Whether `reads` holds no read of `parameter`, one of its function's own. */
+/** What a function's code reads of each of its type parameters, every one a key. */
+export type ParameterReads = ReadonlyMap<TypeBinder, ParameterReading>;
+
+/** Whether `parameter`, one of the function's own, is read nowhere. */
 export function isOpaque(reads: ParameterReads, parameter: TypeBinder): boolean {
-  return reads.get(parameter)?.length === 0;
+  return reads.get(parameter)?.opaque === true;
 }

@@ -38,7 +38,7 @@ import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import { callSubstitution } from '../../surface/calls/witness-closing.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';
-import { bodyFlowOf, defaultsFlows } from '../flow/function-code.ts';
+import { bodyFlowOf, codeBodiesOf, codeFlowsOf, hasBody } from '../flow/function-code.ts';
 import type { AnalysisContext } from './analysis/body.ts';
 import { type Analysis, analyze, referenceParameters } from './analysis/index.ts';
 import { Declared, defaultsFound, withDefaults } from './declared.ts';
@@ -52,7 +52,6 @@ import {
   type FunctionAnalysis,
   type GroupAnalyses,
   groupOf,
-  hasBody,
   hasCode,
   sameGroupAnalyses,
 } from './groups.ts';
@@ -208,16 +207,8 @@ export class Lifetimes {
    */
   #calleesOf(caller: FunctionDeclaration): readonly FunctionDeclaration[] {
     const checker = this.#checker;
-    const calls = [
-      ...((hasBody(caller) ? checker.bodyOf(caller)?.madeCalls() : undefined) ?? []),
-      ...(checker.defaultsOf(caller)?.madeCalls() ?? []),
-    ];
-    const flows = [
-      ...(hasBody(caller) ? [bodyFlowOf(checker, caller)] : []).filter(
-        (flow) => flow !== undefined,
-      ),
-      ...defaultsFlows(checker, caller).map(({ flow }) => flow),
-    ];
+    const calls = codeBodiesOf(checker, caller).flatMap((body) => body.madeCalls());
+    const flows = codeFlowsOf(checker, caller);
     const callees = new Set(
       [
         ...calls.flatMap(({ call }) => [

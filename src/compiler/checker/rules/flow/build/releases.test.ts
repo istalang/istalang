@@ -5,7 +5,12 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import type { FlowFunction, Operation, ValueId } from '../../../surface/flow/flow-ir.ts';
+import type {
+  FlowFunction,
+  Operation,
+  OperationOf,
+  ValueId,
+} from '../../../surface/flow/flow-ir.ts';
 import { subjectFlow } from './flow.test-kit.ts';
 
 /** How many times `flow` releases the variable named `name`, and by what. */
@@ -27,11 +32,9 @@ function releasesOf(flow: FlowFunction, name: string): readonly string[] {
 function operationsOf<Kind extends Operation['op']>(
   flow: FlowFunction,
   op: Kind,
-): readonly Extract<Operation, { op: Kind }>[] {
+): readonly OperationOf<Kind>[] {
   return flow.blocks.flatMap(({ operations }) =>
-    operations.filter(
-      (operation): operation is Extract<Operation, { op: Kind }> => operation.op === op,
-    ),
+    operations.filter((operation): operation is OperationOf<Kind> => operation.op === op),
   );
 }
 

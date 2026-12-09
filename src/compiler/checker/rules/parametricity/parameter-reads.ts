@@ -16,10 +16,11 @@
  * - Every call its code reaches (rules/reach/index.ts: written, made by the language, a wait's, a
  *   type's `dispose`) reads it where it instantiates a requirement through it, or gives it in a
  *   type read by its layout, or to a callee parameter read.
- * - Callees are asked only of a parameter nothing else reads, in the order its calls are reached,
- *   up to the first that reads it: every answer asked is an edge of the call graph, and each cycle
- *   is answered conservatively. A call of the function itself giving each parameter itself reads
- *   nothing new; any other cycle answers its table's stand-in, every parameter read.
+ * - A call giving it to a callee is listed as an edge (`callee`) without asking the callee. The
+ *   verdict (`opaque`) asks callees only of a parameter nothing else reads, in the order its calls
+ *   are reached, up to the first reading it: every answer asked is an edge of the call graph, and
+ *   each cycle is answered conservatively. A call of the function itself giving each parameter
+ *   itself reads nothing new; any other cycle answers its table's stand-in, every parameter read.
  */
 
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
@@ -39,6 +40,7 @@ import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import {
   isOpaque,
   type ParameterRead,
+  type ParameterReading,
   type ParameterReads,
 } from '../../surface/parameter-reads.ts';
 import { mentions } from '../../types/parts/type-parts.ts';
@@ -88,11 +90,16 @@ export function parameterReadsQuery(
       mocked().has(declaration)
         ? readEverywhere(declaration, 'perInstance')
         : parameterReadsOf(checker, declaration, query),
-    equal: sameEntries(sameItems(sameProperties)),
+    equal: sameEntries(sameReading),
     cyclic: { standIn: (declaration) => readEverywhere(declaration, 'cycle') },
   });
   const query = (declaration: FunctionDeclaration): ParameterReads => table.get(declaration);
   return query;
+}
+
+/** Whether two readings of a parameter are alike: their reads, item by item, and their verdict. */
+function sameReading(first: ParameterReading, second: ParameterReading): boolean {
+  return first.opaque === second.opaque && sameItems(sameProperties)(first.reads, second.reads);
 }
 
 /** Every type parameter of `declaration` read as `kind`, at its name. */
@@ -100,8 +107,8 @@ function readEverywhere(
   declaration: FunctionDeclaration,
   kind: 'perInstance' | 'native' | 'cycle',
 ): ParameterReads {
-  const read: ParameterRead = { kind, at: declaration.name };
-  return new Map(typeParametersOf(declaration.typeParameters).map((each) => [each, [read]]));
+  const reading: ParameterReading = { reads: [{ kind, at: declaration.name }], opaque: false };
+  return new Map(typeParametersOf(declaration.typeParameters).map((each) => [each, reading]));
 }
 
 /** What `declaration`'s code reads of its type parameters; `readsOf` answers it of a callee. */
@@ -117,9 +124,9 @@ function parameterReadsOf(
   const code = declaration.isExtern ? undefined : new Code(checker, declaration);
   return new Map(
     own.map((parameter) => {
-      const found = [...conditionReads(checker, own, parameter), ...(code?.reads(parameter) ?? [])];
-      const asking = found.length === 0 ? readsOf : undefined;
-      return [parameter, [...found, ...(code?.callReads(parameter, asking) ?? [])]];
+      const read = [...conditionReads(checker, own, parameter), ...(code?.reads(parameter) ?? [])];
+      const opaque = read.length === 0 && (code?.callsOpaque(parameter, readsOf) ?? true);
+      return [parameter, { reads: [...read, ...(code?.callReads(parameter) ?? [])], opaque }];
     }),
   );
 }
@@ -131,12 +138,18 @@ function isParametric(checker: Reader, declaration: FunctionDeclaration): boolea
 
 /**
  * How a call gives a parameter to one of its type arguments: not at all, or to the function
- * itself as that very parameter (`none`); in a type that reads it; or to a callee's parameter.
+ * itself as that very parameter (`none`); in a type that reads it; or to a callee, at its type
+ * parameter `given`, none where it declares none there.
  */
 type Giving =
   | { readonly kind: 'none' }
   | { readonly kind: 'read'; readonly reads: readonly ParameterRead[] }
-  | { readonly kind: 'callee'; readonly callee: FunctionDeclaration; readonly given: TypeBinder };
+  | {
+      readonly kind: 'callee';
+      readonly callee: FunctionDeclaration;
+      readonly position: number;
+      readonly given: TypeBinder | undefined;
+    };
 
 /** What one function's code reads of its type parameters. */
 class Code {
@@ -158,7 +171,7 @@ class Code {
     const checker = this.#checker;
     const declaration = this.#declaration;
     const laidOut = (type: Type, at: NodeOf<string>) => this.#laidOut(type, parameter, at);
-    const reading: Reading = { parameter, laidOut, names: (type) => mentions(type, parameter) };
+    const reading: Reading = { parameter, laidOut, mentions: (type) => mentions(type, parameter) };
     this.#flows ??= codeFlowsOf(checker, declaration);
     return [
       ...checker.parametersOf(declaration).flatMap(({ node, type }) => laidOut(type, node)),
@@ -167,29 +180,40 @@ class Code {
     ];
   }
 
-  /**
-   * What the calls the code reaches read of `parameter`; with `asking`, also the first callee
-   * reading it, asked in the order its calls give it, until a call reads it (the banner).
-   */
-  callReads(parameter: TypeBinder, asking: ReadsOf | undefined): readonly ParameterRead[] {
-    const reads: ParameterRead[] = [];
-    let readsOf = asking;
-    for (const reached of this.#calls()) {
-      for (const [position, giving] of this.#givings(reached, parameter).entries()) {
-        if (giving.kind === 'read') {
-          reads.push(...giving.reads);
-          readsOf = undefined;
-        } else if (
-          giving.kind === 'callee' &&
-          readsOf !== undefined &&
-          !isOpaque(readsOf(giving.callee), giving.given)
-        ) {
-          reads.push({ kind: 'callee', at: reached.site, callee: giving.callee, position });
-          readsOf = undefined;
+  /** What the calls the code reaches read of `parameter`, each callee given it an edge. */
+  callReads(parameter: TypeBinder): readonly ParameterRead[] {
+    return this.#calls().flatMap(({ site, call }) =>
+      this.#givings({ site, call }, parameter).flatMap((giving): readonly ParameterRead[] => {
+        switch (giving.kind) {
+          case 'none':
+            return [];
+          case 'read':
+            return giving.reads;
+          case 'callee':
+            return [{ kind: 'callee', at: site, callee: giving.callee, position: giving.position }];
+          default: {
+            const unhandled: never = giving;
+            return unhandled;
+          }
         }
-      }
-    }
-    return reads;
+      }),
+    );
+  }
+
+  /**
+   * Whether the calls the code reaches leave `parameter` opaque: none reads it, and the callees
+   * given it, asked in order up to the first reading it (the banner), read it nowhere.
+   */
+  callsOpaque(parameter: TypeBinder, readsOf: ReadsOf): boolean {
+    return this.#calls().every((reached) =>
+      this.#givings(reached, parameter).every(
+        (giving) =>
+          giving.kind === 'none' ||
+          (giving.kind === 'callee' &&
+            giving.given !== undefined &&
+            isOpaque(readsOf(giving.callee), giving.given)),
+      ),
+    );
   }
 
   /** The reads of `parameter` by the layout of `type`, at `at` (type-reads.ts). */
@@ -227,17 +251,11 @@ class Code {
         return { kind: 'read', reads: laidOut };
       }
       const given = calleeParameters[position];
-      if (given === undefined) {
-        return {
-          kind: 'read',
-          reads: [{ kind: 'callee', at: site, callee: call.function, position }],
-        };
-      }
       const itself =
         call.function === this.#declaration &&
         argument.kind === 'parameter' &&
         argument.declaration === given;
-      return itself ? { kind: 'none' } : { kind: 'callee', callee: call.function, given };
+      return itself ? { kind: 'none' } : { kind: 'callee', callee: call.function, position, given };
     });
   }
 }

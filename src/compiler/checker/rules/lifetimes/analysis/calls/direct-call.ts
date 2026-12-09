@@ -5,14 +5,14 @@
  */
 
 import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
-import type { Argument, Operation } from '../../../../surface/flow/flow-ir.ts';
+import type { Argument, OperationOf } from '../../../../surface/flow/flow-ir.ts';
 import { inputKey } from '../../input.ts';
 import type { CallSummary } from '../../summaries/producer.ts';
 import { type At, closureBindings, functionBindings } from '../state/bindings.ts';
 import { applySummary } from './calls.ts';
 import { withDefaults } from './given.ts';
 
-type DirectCall = Extract<Operation, { op: 'call' }>;
+type DirectCall = OperationOf<'call'>;
 
 /** A known nullary closure. Only copies preserving the callable retain this identity. */
 function producerAt({ state }: At, argument: Argument | undefined) {

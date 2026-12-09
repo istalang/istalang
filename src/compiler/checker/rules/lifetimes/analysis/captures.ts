@@ -5,7 +5,7 @@
  */
 
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
-import type { FlowFunction, Operation } from '../../../surface/flow/flow-ir.ts';
+import type { FlowFunction, OperationOf } from '../../../surface/flow/flow-ir.ts';
 import { inputKey } from '../input.ts';
 import { escapingCycles } from '../summaries/escaping.ts';
 import type { Conversion } from '../summaries/summary-items.ts';
@@ -31,7 +31,7 @@ function slotsOf(nodes: Nodes, closure: MadeClosure, root: NodeId) {
 
 export function captureClosure(
   { analysis, state }: At,
-  { into, parts, site }: Extract<Operation, { op: 'make' }>,
+  { into, parts, site }: OperationOf<'make'>,
   flow: FlowFunction,
 ): readonly Conversion[] {
   const found = analysis.analyzeNested(flow, site, analysis.nodes.typeOf(into));
