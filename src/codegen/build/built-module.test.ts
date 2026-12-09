@@ -4,6 +4,7 @@
  * build's code keeps its debug information and a release build's none.
  */
 
+import { runInNewContext } from 'node:vm';
 import { expect, it } from 'vitest';
 import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
 import { embeddedTables, runTablesOf } from '../../definition/tables/run-tables.ts';
@@ -22,12 +23,13 @@ const { definition } = compiledEncoded(
   ].join('\n'),
 );
 
-/** The string of hash and base64 a module embeds its tables as. */
-const embeddedString = /["'](?<text>[0-9a-f]+:[A-Za-z0-9+/=]+)["']/u;
+/** The string literal a module passes its tables in, `program`'s first argument, in either quote. */
+const embeddedLiteral = /\((?<literal>(?<quote>["'])(?:\\.|(?!\k<quote>)[^\\])*\k<quote>)/u;
 
 /** The text `module` embeds its tables as. */
 function embedded(module: string): string {
-  return embeddedString.exec(module)?.groups?.text ?? '';
+  const literal = embeddedLiteral.exec(module)?.groups?.literal;
+  return literal === undefined ? '' : String(runInNewContext(literal));
 }
 
 it('embeds the same run tables in a debug and a release build, as the run reads them', () => {
@@ -54,4 +56,17 @@ it('keeps instructions of only the entries that start an execution', () => {
 it('keeps the debug information with a debug build alone', () => {
   expect(builtModule(definition)).toContain('debug:');
   expect(releaseModule(definition)).not.toContain('debug:');
+});
+
+it("keeps no label of a type: its name, its fields' annotations", () => {
+  const { types } = embeddedTables(embedded(releaseModule(definition))).tables;
+  const fields = types.flatMap((entry) => {
+    if (entry.kind === 'struct') {
+      return entry.fields;
+    }
+    return entry.kind === 'enum' ? entry.variants.flatMap((variant) => variant.fields) : [];
+  });
+  expect(types.filter((entry) => Object.hasOwn(entry, 'name'))).toEqual([]);
+  expect(fields.filter((field) => Object.hasOwn(field, 'annotations'))).toEqual([]);
+  expect(fields).not.toEqual([]);
 });

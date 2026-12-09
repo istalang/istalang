@@ -29,7 +29,7 @@ import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { decodeJson, encodeJson, NestingError } from '../formats/codec.ts';
 import type { TypeId } from '../table-ids.ts';
 import { hasRole } from '../tables/type-facts.ts';
-import type { TypeDefinition, TypeReference } from '../tables/types.ts';
+import type { RunType, TypeReference } from '../tables/types.ts';
 import { maximumDepth } from './depth.ts';
 import { closureFreeMap } from './equality.ts';
 import { elementsOf, mapValueOf } from './kinds.ts';
@@ -46,15 +46,15 @@ export interface JsonType {
   readonly members: readonly JsonMember[];
 }
 
-const jsonTypes = new WeakMap<readonly TypeDefinition[], JsonType | undefined>();
+const jsonTypes = new WeakMap<readonly RunType[], JsonType | undefined>();
 
 /** Where `types` holds `Json`, looked up once per table; undefined for a program without it. */
-function jsonTypeIn(types: readonly TypeDefinition[]): JsonType | undefined {
+function jsonTypeIn(types: readonly RunType[]): JsonType | undefined {
   return memo(jsonTypes, types, () => findJsonType(types));
 }
 
 /** Where `types` holds `Json`, which code that handles `Json` values knows it does. */
-export function jsonTypeOf(types: readonly TypeDefinition[]): JsonType {
+export function jsonTypeOf(types: readonly RunType[]): JsonType {
   const shape = jsonTypeIn(types);
   if (shape === undefined) {
     unreachable('A Json value reached a program without the Json type.');
@@ -62,7 +62,7 @@ export function jsonTypeOf(types: readonly TypeDefinition[]): JsonType {
   return shape;
 }
 
-function findJsonType(types: readonly TypeDefinition[]): JsonType | undefined {
+function findJsonType(types: readonly RunType[]): JsonType | undefined {
   const type = types.findIndex((_entry, index) => hasRole(types, index, 'json'));
   const entry = types[type];
   if (entry?.kind !== 'enum') {
@@ -75,7 +75,7 @@ function findJsonType(types: readonly TypeDefinition[]): JsonType | undefined {
 
 /** The member whose variant's one field has the type `reference`; `None`'s holds nothing. */
 function memberHolding(
-  types: readonly TypeDefinition[],
+  types: readonly RunType[],
   reference: TypeReference | undefined,
 ): JsonMember {
   switch (reference?.kind) {

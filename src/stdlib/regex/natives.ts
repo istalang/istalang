@@ -13,7 +13,7 @@
 import { RE2JS } from 're2js';
 import type { NativeKeys } from '../../definition/keys/native-keys.ts';
 import type { TypeId } from '../../definition/table-ids.ts';
-import type { TypeDefinition } from '../../definition/tables/types.ts';
+import type { RunType } from '../../definition/tables/types.ts';
 import { fieldValueOf, structOf } from '../../definition/values/declared-values.ts';
 import { closureFreeMap } from '../../definition/values/equality.ts';
 import type { Value } from '../../definition/values/values.ts';
@@ -74,7 +74,7 @@ function programOf(context: Pick<NativeContext, 'types'>, regex: Value | undefin
 
 /** Builds each `_Found` (type entry `found`) in `whole`, given in the order they occur. */
 function foundBuilder(
-  types: readonly TypeDefinition[],
+  types: readonly RunType[],
   found: TypeId,
   whole: string,
 ): (match: RegExpMatchArray) => Value {

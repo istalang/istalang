@@ -23,7 +23,7 @@
 
 import type { TypeId } from '../../definition/table-ids.ts';
 import type { ExternSignature } from '../../definition/tables/extern-signature.ts';
-import type { TypeDefinition } from '../../definition/tables/types.ts';
+import type { RunType } from '../../definition/tables/types.ts';
 import type { RuntimeValues } from '../../definition/values/equality.ts';
 import type { Value } from '../../definition/values/values.ts';
 import type { WithContexts, WithInstances, WithTesting } from './instance-capabilities.ts';
@@ -51,8 +51,8 @@ export interface NativeContext {
    * native of a generic extern knows which instance it runs for (`/std/json._written<T>`).
    */
   readonly signature: ExternSignature;
-  /** The Definition's types, which the extern's types index, for building values of them. */
-  readonly types: readonly TypeDefinition[];
+  /** The program's types as a run reads them, which the extern's types index, for building values of them. */
+  readonly types: readonly RunType[];
   /** `==` and map keys over the program's values (§19.3, §10.2), its maps' tables kept. */
   readonly values: Pick<RuntimeValues, 'entryPosition' | 'entryValue'>;
   /** The instance whose code called the native, as its host names it (§17.1). */

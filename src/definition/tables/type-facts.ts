@@ -7,7 +7,7 @@
 import type { PrimitiveName } from '../../foundation/language/primitives.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { InstanceReference } from './instance-reference.ts';
-import type { EnumRole, ExternRole, TypeDefinition, TypeReference } from './types.ts';
+import type { EnumRole, ExternRole, RunType, TypeReference } from './types.ts';
 
 /** The type-table entries `reference` names, at any depth. */
 export function typesIn(reference: TypeReference): readonly number[] {
@@ -33,7 +33,7 @@ export function typesIn(reference: TypeReference): readonly number[] {
  * Whether a value of `reference` may reach a disposable: a function value may, its type not saying
  * what it captured (§16), and a reference reaches what its place holds.
  */
-function reachesDisposable(types: readonly TypeDefinition[], reference: TypeReference): boolean {
+function reachesDisposable(types: readonly RunType[], reference: TypeReference): boolean {
   switch (reference.kind) {
     case 'primitive':
       return false;
@@ -63,7 +63,7 @@ export type Lifetime = 'counted' | 'inPlace' | 'plain';
  * says only that its values are allocations: a host value's and a shared struct's change behind
  * their own seams, so they are `plain`.
  */
-export function lifetimeOf(types: readonly TypeDefinition[], reference: TypeReference): Lifetime {
+export function lifetimeOf(types: readonly RunType[], reference: TypeReference): Lifetime {
   if (reachesDisposable(types, reference)) {
     return 'counted';
   }
@@ -114,7 +114,7 @@ export function sameRepresentation(first: Representation, second: Representation
 
 /** The representation of values of `reference` (`Representation`). */
 export function representationOf(
-  types: readonly TypeDefinition[],
+  types: readonly RunType[],
   reference: TypeReference,
 ): Representation {
   const lifetime = lifetimeOf(types, reference);
@@ -140,7 +140,7 @@ export function representationOf(
 
 /** Whether type entry `type` of `types` has `role`, an extern type's or an enum's. */
 export function hasRole(
-  types: readonly TypeDefinition[],
+  types: readonly RunType[],
   type: number,
   role: ExternRole | EnumRole,
 ): boolean {
@@ -153,7 +153,7 @@ export function hasRole(
  * of `types` (§17.4); undefined when no codec writes `T`.
  */
 export function outcomeEncoderOf(
-  types: readonly TypeDefinition[],
+  types: readonly RunType[],
   type: number,
 ): InstanceReference | undefined {
   const entry = types[type];
@@ -165,16 +165,13 @@ export function outcomeEncoderOf(
  * (§16): a host's type declaring a `dispose`, so its values have an identity of their own. Any
  * other host type's values are its host's JSON, as plain as an int.
  */
-export function isResourceType(types: readonly TypeDefinition[], type: number): boolean {
+export function isResourceType(types: readonly RunType[], type: number): boolean {
   const entry = types[type];
   return entry?.kind === 'extern' && entry.role === undefined && entry.dispose !== undefined;
 }
 
 /** The `dispose` a value of type entry `type` of `types` runs when it loses its last holder. */
-export function disposeOf(
-  types: readonly TypeDefinition[],
-  type: number,
-): InstanceReference | undefined {
+export function disposeOf(types: readonly RunType[], type: number): InstanceReference | undefined {
   const entry = types[type];
   return entry?.kind === 'shared' || entry?.kind === 'extern' ? entry.dispose : undefined;
 }

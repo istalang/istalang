@@ -28,7 +28,7 @@
  */
 
 import { lifetimeOf } from '../../../definition/tables/type-facts.ts';
-import type { TypeDefinition, TypeReference } from '../../../definition/tables/types.ts';
+import type { RunType, TypeReference } from '../../../definition/tables/types.ts';
 import { forgetDepth } from '../../../definition/values/depth.ts';
 import type { RuntimeValues } from '../../../definition/values/equality.ts';
 import { forgetPlainOf } from '../../../definition/values/json-values.ts';
@@ -59,14 +59,14 @@ export class Lifetimes {
   /** What the run wrote values as (written-json.ts), each `Json` held for good. */
   readonly written = new WrittenJson((json) => this.share(json));
   readonly #dispose: Disposer;
-  readonly #types: readonly TypeDefinition[];
+  readonly #types: readonly RunType[];
   readonly #values: RuntimeValues;
   /** The objects that lost their last holder, waiting for the round collecting them. */
   #zeros: RunObject[] | undefined;
   /** Whether a disposal's panic stops none of the others (`disposingPastPanics`). */
   #passesPanics = false;
 
-  constructor(dispose: Disposer, types: readonly TypeDefinition[], values: RuntimeValues) {
+  constructor(dispose: Disposer, types: readonly RunType[], values: RuntimeValues) {
     this.#dispose = dispose;
     this.#types = types;
     this.#values = values;
@@ -347,7 +347,7 @@ function releaseObject(object: RunObject, zeros: RunObject[]): void {
 
 /** The parts of `node`, of `type`, each with its type; a closure's captures, untyped, are held as functions are. */
 function typedParts(
-  types: readonly TypeDefinition[],
+  types: readonly RunType[],
   node: CompositeValue,
   type: TypeReference,
 ): [Value, TypeReference][] {
@@ -385,7 +385,7 @@ function typedParts(
  * an array's elements, or a map's keys and values alternately.
  */
 function itemTypeOf(
-  types: readonly TypeDefinition[],
+  types: readonly RunType[],
   type: TypeReference,
   at: number,
 ): TypeReference | undefined {
