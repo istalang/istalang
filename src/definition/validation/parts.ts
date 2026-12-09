@@ -77,7 +77,7 @@ const partSteps: Handlers<PartScope, Instruction, [], Reached | undefined> = {
   not: noPart,
   order: noPart,
   primitive: noPart,
-  newCell: noPart,
+  newCell: (scope, i) => perInstance(scope, (slots) => builtType(scope, i, slots)),
   transient: noPart,
   contextConstant: noPart,
   makeContextConstant: noPart,
