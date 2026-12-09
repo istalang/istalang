@@ -65,7 +65,8 @@ const externs = {
 async function mainOf(text: string): Promise<string> {
   const program = await builtProgram(text);
   const ended = await program.start({ externs });
-  return ended.kind === 'finished' ? ended.text : `${ended.kind}: ${ended.message}`;
+  if (ended.kind === 'finished') return ended.text;
+  return ended.kind === 'panicked' ? `panicked: ${ended.message}` : ended.kind;
 }
 
 const origin = '{"x":0,"y":0}';
