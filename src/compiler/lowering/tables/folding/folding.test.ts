@@ -5,12 +5,12 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import type { Definition } from '../../../../definition/tables/index.ts';
 import { heard, leases } from '../../../../runtime/host/instance-ends.test-kit.ts';
 import { startToEnd, testRuntime } from '../../../../runtime/runtime.test-kit.ts';
 import { mainGives } from '../../../../stdlib/prelude/prelude.test-kit.ts';
 import { compiledEncoded } from '../../../compile.test-kit.ts';
 import { lines } from '../../../parser/parse.test-kit.ts';
+import { definitionOf, entriesNamed, sharedEntries } from './folding.test-kit.ts';
 
 /** Two structs held alike, in place, a generic box of either, and their text. */
 const boxes = lines(
@@ -25,37 +25,13 @@ const boxes = lines(
   'fn toString<T: Shown>(self: Box<T>) -> String: `Box(${self.value})`',
 );
 
-/** The Definition of a program whose `main` gives `result` by `body`, beside `declarations`. */
-function definitionOf(result: string, body: string, declarations = boxes): Definition {
-  return compiledEncoded(
-    lines(
-      declarations,
-      "import * as runtime from '/std/runtime'",
-      `live async fn main() -> ${result}: await runtime.run(runtime.id()) _main()`,
-      `ista async fn _main() -> ${result}:`,
-      ...body.split('\n').map((line) => `  ${line}`),
-    ),
-  ).definition;
-}
-
-/** The names of `definition`'s entries a dictionary is of, each with how many it has. */
-function sharedEntries(definition: Definition): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const { function: shared } of definition.dictionaries) {
-    const name = definition.functions[shared]?.name ?? '';
-    counts.set(name, (counts.get(name) ?? 0) + 1);
-  }
-  return counts;
-}
-
-/** The names of `definition`'s entries starting with `prefix`. */
-function entriesNamed(definition: Definition, prefix: string): string[] {
-  return definition.functions.flatMap(({ name }) => (name?.startsWith(prefix) ? [name] : []));
-}
-
 describe('folding instances', () => {
   it('shares one entry among instances whose code differs only in what a slot holds', () => {
-    const definition = definitionOf('(Box<Foo>, Box<Bar>)', '(wrap(Foo{a: 1}), wrap(Bar{b: 2}))');
+    const definition = definitionOf(
+      '(Box<Foo>, Box<Bar>)',
+      '(wrap(Foo{a: 1}), wrap(Bar{b: 2}))',
+      boxes,
+    );
     expect(entriesNamed(definition, '/pkg/main.wrap')).toEqual(['/pkg/main.wrap<_>']);
     expect(sharedEntries(definition).get('/pkg/main.wrap<_>')).toBe(2);
   });
@@ -90,7 +66,7 @@ describe('folding instances', () => {
   });
 
   it('keeps apart instances whose values are held differently', () => {
-    const definition = definitionOf('(Box<Int>, Box<String>)', '(wrap(1), wrap("one"))');
+    const definition = definitionOf('(Box<Int>, Box<String>)', '(wrap(1), wrap("one"))', boxes);
     expect(new Set(entriesNamed(definition, '/pkg/main.wrap'))).toEqual(
       new Set(['/pkg/main.wrap<Int>', '/pkg/main.wrap<String>']),
     );
