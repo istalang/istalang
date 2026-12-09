@@ -5,6 +5,7 @@ import type { Span } from '../../../../foundation/text/span.ts';
 import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import { programModule } from '../../../program/modules.ts';
+import type { SyntaxTree } from '../../../syntax/tree/index.ts';
 import { spanIn } from '../../../syntax/tree/positions.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
 import { nestedSpanOf } from '../../functions/bodies.ts';
@@ -62,14 +63,14 @@ function bodyKey(keys: EntryKeys, owner: BodyOwner): string {
  */
 export type NameParts = readonly string[];
 
-/** Where `nested` stands: its owner's module, and its span there. */
+/** Where `nested` stands: its owner's module, its span there, and that module's tree. */
 export function nestedPlace(
   checker: LoweringChecker,
   nested: NestedInstance,
-): { readonly module: ModuleId; readonly span: Span } {
+): { readonly module: ModuleId; readonly span: Span; readonly tree: SyntaxTree } {
   const module = ownerModule(checker, nested.owner);
   const { tree } = programModule(checker.program, module);
-  return { module, span: spanIn(tree, nestedSpanOf(checker.program, module, nested.node)) };
+  return { module, tree, span: spanIn(tree, nestedSpanOf(checker.program, module, nested.node)) };
 }
 
 /** A nested function's name: its owner's, then its own name, or the line and column of a lambda. */
@@ -82,8 +83,7 @@ export function nestedNameParts(checker: LoweringChecker, nested: NestedInstance
 }
 
 function lambdaPosition(checker: LoweringChecker, nested: NestedInstance): string {
-  const { module, span } = nestedPlace(checker, nested);
-  const { tree } = programModule(checker.program, module);
+  const { tree, span } = nestedPlace(checker, nested);
   const { line, column } = lineMapOf(tree.source).positionAt(span.start);
   return `${line + 1}:${column + 1}`;
 }

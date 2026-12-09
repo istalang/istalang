@@ -68,10 +68,8 @@ export function closureLiteral(operand: InstanceOperand, captures: string): stri
       const carried = dictionary === undefined ? '' : `, dictionary: ${dictionary}`;
       return `{ kind: 'closure', function: ${operand.function}, captures: [${captures}]${carried} }`;
     }
-    case 'slot': {
-      const instance = slotRead(operand);
-      return `{ kind: 'closure', function: ${instance}.function, captures: [${captures}], dictionary: ${instance}.dictionary }`;
-    }
+    case 'slot':
+      return `{ ...${slotRead(operand)}, captures: [${captures}] }`;
     default: {
       const unhandled: never = operand;
       return unhandled;
