@@ -76,17 +76,22 @@ export function dictionaryPrologue(entry: CodeFunction): readonly string[] {
   return reads ? ['  const d = D[cl.dictionary];'] : [];
 }
 
-/** The closure a call of an entry passes it, the instance `operand` names; none for no instance. */
-export function instanceClosure(operand: DictionaryOperand | undefined): string {
-  switch (operand?.kind) {
-    case undefined:
-      return 'undefined';
+/** The instance a dictionary operand names, as code reads it: its closure, and its dictionary. */
+interface InstanceRead {
+  readonly closure: string;
+  readonly dictionary: string;
+}
+
+function instanceRead(operand: DictionaryOperand): InstanceRead {
+  switch (operand.kind) {
     case 'fixed':
-      return `I[${operand.dictionary}]`;
-    case 'slot':
-      return slotRead(operand);
+      return { closure: `I[${operand.dictionary}]`, dictionary: String(operand.dictionary) };
+    case 'slot': {
+      const closure = slotRead(operand);
+      return { closure, dictionary: `${closure}.dictionary` };
+    }
     case 'own':
-      return 'cl';
+      return { closure: 'cl', dictionary: 'cl.dictionary' };
     default: {
       const unhandled: never = operand;
       return unhandled;
@@ -94,39 +99,18 @@ export function instanceClosure(operand: DictionaryOperand | undefined): string 
   }
 }
 
-/** The dictionary a closure of the instance `operand` names carries; undefined for none. */
-function closureDictionary(operand: DictionaryOperand | undefined): string | undefined {
-  switch (operand?.kind) {
-    case undefined:
-      return undefined;
-    case 'fixed':
-      return String(operand.dictionary);
-    case 'slot':
-      return `${slotRead(operand)}.dictionary`;
-    case 'own':
-      return 'cl.dictionary';
-    default: {
-      const unhandled: never = operand;
-      return unhandled;
-    }
-  }
+/** The closure a call of an entry passes it, the instance `operand` names; none for no instance. */
+export function instanceClosure(operand: DictionaryOperand | undefined): string {
+  return operand === undefined ? 'undefined' : instanceRead(operand).closure;
 }
 
 /** A closure of the instance `operand` names, carrying the registers `captures` spells. */
 export function closureLiteral(operand: InstanceOperand, captures: string): string {
-  switch (operand.kind) {
-    case 'function': {
-      const dictionary = closureDictionary(operand.dictionary);
-      const carried = dictionary === undefined ? '' : `, ${dictionary}`;
-      return `closure(${operand.function}, [${captures}]${carried})`;
-    }
-    case 'slot': {
-      const instance = slotRead(operand);
-      return `closure(${instance}.function, [${captures}], ${instance}.dictionary)`;
-    }
-    default: {
-      const unhandled: never = operand;
-      return unhandled;
-    }
+  if (operand.kind === 'slot') {
+    const { closure, dictionary } = instanceRead(operand);
+    return `closure(${closure}.function, [${captures}], ${dictionary})`;
   }
+  const carried =
+    operand.dictionary === undefined ? '' : `, ${instanceRead(operand.dictionary).dictionary}`;
+  return `closure(${operand.function}, [${captures}]${carried})`;
 }
