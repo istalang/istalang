@@ -48,7 +48,7 @@ it('the supplier form reaches no more entries of a declaration than folding leav
   expect(reached.length).toBeLessThanOrEqual(codeCeiling);
 });
 
-it('the supplier form reaches one entry for each extern: a generic extern folds whatever its types (§ P4)', {
+it('the supplier form reaches one entry for each extern: a generic extern folds whatever its types', {
   timeout: slowTestTimeout,
 }, () => {
   const definition = supplierDemo();
