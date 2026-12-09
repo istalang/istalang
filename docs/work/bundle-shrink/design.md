@@ -62,11 +62,10 @@ Shared roots, each with one owner phase, landed before any phase reading it:
 
 ## Codecs
 
-A derived codec is one generic Ista codec per direction, reading the dictionary's fields,
-variants and members and calling each part's codec through a dictionary slot; a declared codec
-still wins. `_written`/`_remember` are one extern each, taking the type. The
-`types` table carries what a codec reads and it lacks today: a difference's subtracted part,
-literal values, field defaults' entries, `Default` values.
+Derived codecs stay generated per type by lowering (human, 2026-12-10): the output is IR, so a
+native backend compiles it as any other code; a generic Ista codec would need reflection over
+annotations, initializers, variants and tuples that §5.5 rules out. A generic extern
+(`_written`, `_remember`) folds to one entry, taking its types from the dictionary (P4).
 
 ## Boundary
 

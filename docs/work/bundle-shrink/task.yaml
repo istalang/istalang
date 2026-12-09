@@ -19,7 +19,7 @@ phases:
     needs: [p2b]
     worktree: own
   - id: p4
-    title: One derived codec
+    title: Generic externs fold
     needs: [p2d]
   - id: p6a
     title: Release builds
