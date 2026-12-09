@@ -27,11 +27,14 @@ export function dictionaryTableLines(
   dictionaries: readonly Dictionary[],
   constants: readonly Value[],
 ): readonly string[] {
-  const instances = dictionaries.map((each, at) => `instance(${each.function}, ${at})`);
+  const entries = dictionaries.map((each) => each.function);
   const items = dictionaries.map(
     ({ items: each }) => `[${each.map((item) => itemExpression(item, constants)).join(', ')}]`,
   );
-  return [`const I = [${instances.join(', ')}];`, `const D = [${items.join(', ')}];`];
+  return [
+    `const I = ${literal(entries)}.map((entry, at) => instance(entry, at));`,
+    `const D = [${items.join(', ')}];`,
+  ];
 }
 
 /**
