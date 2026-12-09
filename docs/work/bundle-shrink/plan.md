@@ -22,7 +22,7 @@ by payoff the boundary and the release build look independent; by contract they 
 the dictionary chain changes. An in-process host keeps JSON's shape (human, 2026-12-09), so
 the boundary changes only through P4's codec.
 
-- **Order:** {P0 ∥ P1} → P2a → P2b → {P2c ∥ P2d ∥ P6b} → P4; P6a beside them from P0.
+- **Order:** {P0 ∥ P1} → P2a → P2b → {P2c ∥ P2d ∥ P6b} → P4 → P5; P6a beside them from P0.
   P2b first: it reshapes `folding/`, which every later slot kind extends. P2c, P2d and P6b
   touch disjoint lowering, runtime and codegen code; each adds slot kinds only through
   `folding/operands.ts` `foldables` and `DictionaryItem` (owner P2b; additions merge
@@ -115,6 +115,16 @@ has one entry, its differing signature types read from the dictionary its call p
 **Accept:** every generic extern reached from `supplierForm` has one entry (host externs and
 rebindable builds excepted); release module bytes below P2d's; every codec, extern and
 persistence test passes unchanged.
+
+## P5 · Run tables shrink
+
+Behavioural. Measured on P4's release module of `supplierForm` (75,338 B brotli): its run
+tables are 17.8 KB brotli as hash + base64 of the binary format, 12.6 KB as JSON; `types` is
+301 KB of their JSON. A built module embeds its run tables in a form brotli compresses (its
+hash still over their bytes), and `types` keeps only what a run reads.
+
+**Accept:** release module brotli below P4's; debug and release keep one hash; built-module,
+snapshot and persistence tests pass unchanged; the run-tables format version bumps.
 
 ## P6a · Release builds
 
