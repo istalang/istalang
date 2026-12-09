@@ -22,7 +22,7 @@ nothing else.
 The code holds every table only it reads, so the run reads the run tables alone
 (docs/arch/definition.md, Run tables): a constant is a literal where it is read, or `k<i>`, made and
 shared once before any entry (`literal.ts`); dictionaries are `D` and `I` (below); an extern's
-native is bound with its signature (`rt.native(i, signature)`), or, for an extern its instances share, once per instance with the signature its closure's dictionary completes (`rt.sharedNative(i, (cl) => signature)`, its calls passing the closure last as a code entry's do); a `rebound` passes its register's
+native is bound with its signature (`rt.native(i, signature)`), or, for an extern its instances share, once per instance with the signature its closure's dictionary completes (`rt.sharedNative(i, signature, (cl) => D[cl.dictionary])`, which completes the signature as `externSignatureOf` does, its calls passing the closure last as a code entry's do); a `rebound` passes its register's
 type; and the instantiated code states each plain entry's arity beside its entries (`arities`,
 `plainArityOf`), so the run reflects on no function.
 

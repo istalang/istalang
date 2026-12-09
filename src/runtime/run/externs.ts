@@ -13,7 +13,13 @@
  *   extern as it loads, and calls few of them.
  */
 
-import type { ExternSignature } from '../../definition/tables/extern-signature.ts';
+import type { DictionaryItem } from '../../definition/tables/dictionaries.ts';
+import {
+  type ExternSignature,
+  externSignatureOf,
+  type SharedSignature,
+} from '../../definition/tables/extern-signature.ts';
+import { rebindsFunctions } from '../../definition/tables/index.ts';
 import type { RunTables } from '../../definition/tables/run-tables.ts';
 import { lifetimeOf } from '../../definition/tables/type-facts.ts';
 import type { TypeReference } from '../../definition/tables/types.ts';
@@ -85,7 +91,7 @@ export function bindNatives(
     const references = signature.parameters.flatMap((parameter, at) =>
       parameter.kind === 'reference' ? [at] : [],
     );
-    const rebindable = run.tables.purpose.kind === 'tests';
+    const rebindable = rebindsFunctions(run.tables.purpose);
     return ((...given: Value[]) => {
       if (rebindable && !run.slots.startsHere(index)) {
         const answer = run.slots.rebound(index, given, signature.result);
@@ -228,23 +234,26 @@ function requireNatives(
   }
 }
 
+/** The items of the dictionary the closure a call passes last carries. */
+export type ItemsOf = (closure: ClosureOf<Value>) => readonly DictionaryItem[];
+
 /**
- * A native shared by the instances of a generic extern, bound by `bind` once per instance, with the
- * signature `signatureOf` reads of the closure its call passes last, which carries the instance's
- * dictionary.
+ * A native shared by the instances of a generic extern, bound by `bind` once per instance, with
+ * `signature` completed by the items of the dictionary the closure its call passes last carries.
  */
-export function perInstance(
+export function boundPerInstance(
   bind: (signature: ExternSignature) => Entry,
-  signatureOf: (closure: ClosureOf<Value>) => ExternSignature,
-): (...given: Value[]) => unknown {
+  signature: SharedSignature,
+  itemsOf: ItemsOf,
+): Entry {
   const bound = new Map<number | undefined, (...given: Value[]) => unknown>();
-  return (...given) => {
+  return ((...given: Value[]) => {
     const closure = given.pop() as ClosureOf<Value>;
     const native = memo(
       bound,
       closure.dictionary,
-      () => bind(signatureOf(closure)) as (...given: Value[]) => unknown,
+      () => bind(externSignatureOf(signature, itemsOf(closure))) as (...given: Value[]) => unknown,
     );
     return native(...given);
-  };
+  }) as Entry;
 }

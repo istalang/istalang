@@ -33,7 +33,7 @@ import type {
   FunctionDefinition,
   SignatureType,
 } from '../../../../definition/tables/functions.ts';
-import { type Definition, tables } from '../../../../definition/tables/index.ts';
+import { type Definition, rebindsFunctions, tables } from '../../../../definition/tables/index.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { NameParts } from '../instances/instance-keys.ts';
@@ -58,7 +58,7 @@ export function folded(
 ): { readonly definition: Omit<Definition, 'functionKeys'>; readonly keys: readonly string[] } {
   const { keys } = numbering;
   const unshared = unsharedOf(unfolded);
-  const rebindable = unfolded.purpose.kind === 'tests';
+  const rebindable = rebindsFunctions(unfolded.purpose);
   const classes = classesOf({ ...unfolded, keys, unshared, rebindable });
   const carriesItems = (entry: FunctionId) => {
     const definition = unfolded.functions[entry];

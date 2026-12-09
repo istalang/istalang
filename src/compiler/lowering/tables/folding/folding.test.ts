@@ -1,14 +1,19 @@
 /**
  * Folding end to end (docs/arch/definition.md, "Generics"): which instances share an entry, and
  * that a value an instance builds in a shared entry is the one it builds concretely, as `==`,
- * printing, encoding and a snapshot read back see it, with transients kept per instance.
+ * printing, encoding and a snapshot read back see it, with transients kept per instance; and a
+ * generic extern's instances sharing one, except where a test may rebind each.
  */
 
 import { describe, expect, it } from 'vitest';
+import { readsDictionary } from '../../../../definition/tables/extern-signature.ts';
+import { renderDiagnostics } from '../../../../foundation/diagnostics/render.ts';
 import { heard, leases } from '../../../../runtime/host/instance-ends.test-kit.ts';
 import { startToEnd, testRuntime } from '../../../../runtime/runtime.test-kit.ts';
 import { mainGives } from '../../../../stdlib/prelude/prelude.test-kit.ts';
+import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { compiledEncoded } from '../../../compile.test-kit.ts';
+import { compileTests, diagnose } from '../../../compile.ts';
 import { lines } from '../../../parser/parse.test-kit.ts';
 import { definitionOf, entriesNamed, sharedEntries } from './folding.test-kit.ts';
 
@@ -246,5 +251,46 @@ describe('folding instances', () => {
     await wakeAt(20n);
     const state = await wakeAt(30n);
     expect(state).toMatchObject({ kind: 'finished', outcome: 212n });
+  });
+});
+
+describe('folding externs', () => {
+  /** Lengths of arrays held three ways: of an Int, a String and a struct. */
+  const lengths = '[1].length() + ["a"].length() + [Foo{a: 1}].length()';
+
+  it("shares one entry among a generic extern's instances, each dictionary holding its types", async () => {
+    expect(await mainGives('Int', lengths, boxes)).toBe(3);
+    const definition = definitionOf('Int', lengths, boxes);
+    const [shared, ...others] = entriesNamed(definition, '/std/prelude.length');
+    expect(others).toEqual([]);
+    const index = definition.functions.findIndex(({ name }) => name === shared);
+    const entry = definition.functions[index];
+    expect(entry?.kind === 'extern' && readsDictionary(entry)).toBe(true);
+    const items = definition.dictionaries.flatMap((each) =>
+      each.function === index ? [each.items] : [],
+    );
+    expect(items.length).toBeGreaterThanOrEqual(3);
+    expect(items.flat().every(({ kind }) => kind === 'signatureType')).toBe(true);
+  });
+
+  it('keeps every instance apart in a build a test may rebind', () => {
+    const source = lines(
+      boxes,
+      'import assert, Suite, Test, test from "/std/testing"',
+      '@Suite{"lengths"}',
+      `fn suite() -> Array<Test>: [test("all", fn(): assert(${lengths} == 3))]`,
+    );
+    const program = stdProgramOf({ 'main.test.ista': source });
+    const compiled = compileTests(program);
+    if (compiled.kind !== 'compiled') {
+      const problems = renderDiagnostics(diagnose(program));
+      throw new Error(`The test module didn't compile:\n${problems.join('\n')}`);
+    }
+    const { functions } = compiled.definition;
+    const instances = entriesNamed(compiled.definition, '/std/prelude.length');
+    expect(instances.length).toBeGreaterThanOrEqual(3);
+    expect(functions.every((entry) => entry.kind !== 'extern' || !readsDictionary(entry))).toBe(
+      true,
+    );
   });
 });

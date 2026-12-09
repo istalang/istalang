@@ -59,6 +59,11 @@ const purpose = z.discriminatedUnion('kind', [program, tests]);
 
 export type Purpose = z.output<typeof purpose>;
 
+/** Whether a test may rebind any function of a Definition built for `purpose` (§18): one run by tests. */
+export function rebindsFunctions({ kind }: Purpose): boolean {
+  return kind === 'tests';
+}
+
 export const tables = z.strictObject({
   modules: z.array(sourceModule),
   types: z.array(typeDefinition),

@@ -64,6 +64,27 @@ describe('the starts', () => {
     expect(issues).toContain('start e(): it runs no code entry.');
   });
 
+  /** `program` with a shared extern reading its result from slot 0, and one dictionary of it. */
+  const sharingExtern = (items: DictionaryItem[]) =>
+    validationIssues({
+      ...program,
+      functions: [...program.functions, { ...externEntry, result: { kind: 'slot', slot: 0 } }],
+      functionKeys: [...program.functionKeys, BigInt(program.functions.length)],
+      dictionaries: [...program.dictionaries, { function: program.functions.length, items }],
+    });
+
+  it("passes a shared extern's dictionary holding the type its signature reads", () => {
+    const unit = { kind: 'primitive', name: 'Unit' } as const;
+    expect(sharingExtern([{ kind: 'signatureType', type: unit }])).toEqual([]);
+  });
+
+  it("refuses a shared extern's dictionary lacking the type its signature reads", () => {
+    const lacking = 'main.e reads slot 0 as a type, which it lacks';
+    expect(sharingExtern([]).some((issue) => issue.includes(lacking))).toBe(true);
+    const field = sharingExtern([{ kind: 'field', field: 0 }]);
+    expect(field.some((issue) => issue.includes(lacking))).toBe(true);
+  });
+
   it('refuses a main naming no start', () => {
     const issues = validationIssues({
       ...program,
