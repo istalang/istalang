@@ -92,15 +92,23 @@ function made(scope: EntryScope, index: Register): string {
 }
 
 /**
- * Empties each register `instruction` moves out of (`operandsOf`), where letting go of it would
- * count, but one it writes again: their holder is now what the instruction made.
+ * Empties each of `registers` holding a counted value, as it is let go of or moved out, so a panic
+ * unwinding lets go of none twice (`countedRegisters`); any other holds nothing to let go of.
  */
-function movedOut(scope: EntryScope, instruction: Instruction): string {
-  const { moved, written } = operandsOf(instruction);
-  return moved
-    .filter((each) => !written.includes(each) && lifetime(scope, each) === 'counted')
+function emptied(scope: EntryScope, registers: readonly Register[]): string {
+  return registers
+    .filter((each) => lifetime(scope, each) === 'counted')
     .map((each) => ` ${register(each)} = undefined;`)
     .join('');
+}
+
+/** Empties each register `instruction` moves out of (`operandsOf`) but writes again. */
+function movedOut(scope: EntryScope, instruction: Instruction): string {
+  const { moved, written } = operandsOf(instruction);
+  return emptied(
+    scope,
+    moved.filter((each) => !written.includes(each)),
+  );
 }
 
 /** `dst = expression`, then what its holding takes. */
@@ -336,8 +344,9 @@ const emitters: Handlers<EntryScope, Instruction, [], string> = {
   stopped: () => 'return STOPPED;',
   letGo: (scope, i) => {
     const counted = i.registers.filter((each) => lifetime(scope, each) === 'counted');
-    const released = counted.length === 0 ? '' : `letGo(${counted.map(register).join(', ')}); `;
-    return released + i.registers.map((each) => `${register(each)} = undefined;`).join(' ');
+    return counted.length === 0
+      ? ''
+      : `letGo(${counted.map(register).join(', ')});${emptied(scope, counted)}`;
   },
 };
 
