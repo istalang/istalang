@@ -14,6 +14,8 @@
  *   gaps, their keys with them.
  * - **A shared entry's name** spells `_` for each part of its members' names they differ in, by the
  *   parts lowering spelled them in (`NameParts`).
+ * - **An entry's own items** (what its field loops run at run time read by pass) lead each member's
+ *   dictionary, its class's slots after them; such an entry has a dictionary even alone in its class.
  */
 
 import { encodeJson } from '../../../../definition/formats/codec.ts';
@@ -52,8 +54,16 @@ export function folded(
   classesOf: ClassesOf,
 ): { readonly definition: Omit<Definition, 'functionKeys'>; readonly keys: readonly string[] } {
   const { keys } = numbering;
-  const classes = classesOf({ ...unfolded, keys, unshared: unsharedOf(unfolded) });
-  const instances = instancesOf(classes, keys);
+  const unshared = unsharedOf(unfolded);
+  const classes = classesOf({ ...unfolded, keys, unshared });
+  const carriesItems = (entry: FunctionId) => {
+    const definition = unfolded.functions[entry];
+    const carries = definition?.kind === 'code' && definition.items !== undefined;
+    return carries && unshared.has(entry)
+      ? unreachable('An entry run with no closure runs no field loop at run time.')
+      : carries;
+  };
+  const instances = instancesOf(classes, keys, carriesItems);
   const instanceOf: InstanceOf = (entry) => instances.get(entry) ?? { function: entry };
   const named = renumbered(unfoldedTables, unfolded, {
     instance: ({ function: entry }) => instanceOf(entry),
@@ -67,8 +77,10 @@ export function folded(
     for (const [at, member] of members.entries()) {
       const instance = instances.get(member);
       if (instance !== undefined) {
+        const memberEntry = named.functions[member];
+        const ownItems = memberEntry?.kind === 'code' ? (memberEntry.items ?? []) : [];
         const memberItems = items.map((column) => column[at] ?? unreachable('An item per member.'));
-        dictionaries[instance.dictionary] = { function: own, items: memberItems };
+        dictionaries[instance.dictionary] = { function: own, items: [...ownItems, ...memberItems] };
       }
     }
   }
@@ -111,6 +123,7 @@ function classEntry(
   if (ownEntry.kind !== 'code') {
     return { entry: ownEntry, items: [] };
   }
+  const { items: ownItems = [], ...shared } = ownEntry;
   const scopes = members.map((index) => {
     const entry = functions[index];
     return entry?.kind === 'code' ? { entry, types, index } : unreachable('Only code folds.');
@@ -120,7 +133,8 @@ function classEntry(
   const sharing: Sharing = {
     members: scopes,
     instanceOf,
-    slot: (column) => memo(slots, encodeJson(column), () => ({ slot: items.push(column) - 1 })),
+    slot: (column) =>
+      memo(slots, encodeJson(column), () => ({ slot: ownItems.length + items.push(column) - 1 })),
   };
   const instructions = ownEntry.instructions.map((_, at) =>
     sharedOf(
@@ -129,7 +143,7 @@ function classEntry(
     ),
   );
   const name = members.length > 1 ? sharedName(scopes, numbering.nameParts) : ownEntry.name;
-  return { entry: { ...ownEntry, ...(name === undefined ? {} : { name }), instructions }, items };
+  return { entry: { ...shared, ...(name === undefined ? {} : { name }), instructions }, items };
 }
 
 /** The name of the entry `members` share: their name parts joined, `_` for each they differ in. */

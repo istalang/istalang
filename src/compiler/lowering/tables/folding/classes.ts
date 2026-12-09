@@ -6,8 +6,9 @@
  *   (`bodyOf`); only its members are compared.
  * - **Every entry is in one class,** of one where it folds with no other.
  * - **A shape** is an entry with its name and `body` left out, each register by its
- *   representation and whether it borrows, and each instruction with its foldable operands
- *   blanked: a fold never changes how a value is held.
+ *   representation and whether it borrows, each instruction with its foldable operands blanked,
+ *   and its own items by their count, each member's going to its dictionary: a fold never changes
+ *   how a value is held.
  * - **Compared as canonical text** (`encodeJson`), keys in order, so how lowering spelled an
  *   instruction never splits a class. An integer and a float print alike, which only annotations
  *   hold as values, the same in every instance of a declaration.
@@ -75,9 +76,10 @@ function classOf(tables: FoldTables, entry: FunctionDefinition, index: FunctionI
 }
 
 function shapeOf(scope: MemberScope & { readonly entry: CodeFunction }): string {
-  const { name: _, body: __, registers, instructions, ...rest } = scope.entry;
+  const { name: _, body: __, registers, instructions, items, ...rest } = scope.entry;
   return encodeJson([
     rest,
+    items?.length ?? 0,
     registers.map(({ type, borrowed }) => [representationOf(scope.types, type), borrowed]),
     instructions.map((each) => blankedOf(each, scope)),
   ]);
