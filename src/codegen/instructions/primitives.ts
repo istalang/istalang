@@ -7,7 +7,7 @@
  * comparison also supplies the result for an unordered pair.
  */
 
-import type { PrimitiveOp } from '../definition/instructions/primitive-ops.ts';
+import type { PrimitiveOp } from '../../definition/instructions/primitive-ops.ts';
 
 const compare = (left: string, right: string) =>
   `(${left} < ${right} ? -1n : ${left} > ${right} ? 1n : 0n)`;

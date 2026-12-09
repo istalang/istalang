@@ -1,15 +1,15 @@
 /**
- * A `call` as one line of JavaScript (instructions.ts): an entry called directly by its function,
- * `f<i>`, given the closure of the instance called, an async one started, an extern's native
- * called, and a function value called through the run.
+ * A `call` as one line of JavaScript (instructions/index.ts): an entry called directly by its
+ * function, `f<i>`, given the closure of the instance called, an async one started, an extern's
+ * native called, and a function value called through the run.
  */
 
-import type { InstructionOf } from '../definition/instructions/instruction.ts';
-import { type FunctionDefinition, startsExecution } from '../definition/tables/functions.ts';
-import { unreachable } from '../foundation/structures/unreachable.ts';
-import { closureCallHelper, directCallArities } from './calling-convention.ts';
-import { instanceClosure, slotRead } from './dictionaries.ts';
-import { register } from './literal.ts';
+import type { InstructionOf } from '../../definition/instructions/instruction.ts';
+import { type FunctionDefinition, startsExecution } from '../../definition/tables/functions.ts';
+import { unreachable } from '../../foundation/structures/unreachable.ts';
+import { closureCallHelper, directCallArities } from '../calling-convention.ts';
+import { register } from '../literal.ts';
+import { instanceClosure, slotRead } from './dictionary-reads.ts';
 
 type Call = InstructionOf<'call'>;
 

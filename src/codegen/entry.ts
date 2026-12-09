@@ -5,10 +5,10 @@
  *   loads its registers from the record, runs from the start or from the `park` it stands at
  *   (`frame.parkedAt`, an IR label), and at a `park` saves every register and its label and returns, so a suspended frame is data the run keeps, spills and restores. Any other
  *   entry is a plain function, `f<i>(...parameters, closure)`, its registers locals.
- * - **Control** goes through `pc` and a `switch` only where the entry jumps, a case at each position
- *   a line goes to (instructions.ts `goTo`), so its lines are emitted before its cases are placed; a
- *   parked frame resumes at a case of its own past every instruction's, which takes the decision and
- *   falls into the instruction after the `park`.
+ * - **Control** goes through `pc` and a `switch` only where the entry jumps, a case at each
+ *   position a line goes to (instructions/index.ts `goTo`), so its lines are emitted before its
+ *   cases are placed; a parked frame resumes at a case of its own past every instruction's, which
+ *   takes the decision and falls into the instruction after the `park`.
  * - **One instruction per line**, so a frame on the JS stack names its instruction by its line
  *   (`lines`), which traces read.
  * - **A shared entry** reading its dictionary takes it from its closure as it enters
@@ -27,7 +27,7 @@ import {
   parkResumeOf,
   resumeCasesFrom,
   resumed,
-} from './instructions.ts';
+} from './instructions/index.ts';
 import { register } from './literal.ts';
 
 /** An entry's function text, its lines, and the instruction each line is, by its position. */

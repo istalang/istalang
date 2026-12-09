@@ -6,9 +6,9 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { codeEntry } from '../definition/definition.test-kit.ts';
-import type { Instruction } from '../definition/instructions/instruction.ts';
-import { type EntryScope, emitInstruction } from './instructions.ts';
+import { codeEntry } from '../../definition/definition.test-kit.ts';
+import type { Instruction } from '../../definition/instructions/instruction.ts';
+import { type EntryScope, emitInstruction } from './index.ts';
 
 const scopeOf = (): EntryScope => ({
   index: 0,

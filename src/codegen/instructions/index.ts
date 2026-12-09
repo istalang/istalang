@@ -1,5 +1,5 @@
 /**
- * Each instruction as one line of JavaScript (entry.ts), one emitter per kind.
+ * Each instruction as one line of JavaScript (../entry.ts), one emitter per kind.
  *
  * - **Registers are locals,** `r<n>`. A value is held as the runtime represents it in memory
  *   (definition/values/values.ts); a handle is the runtime object itself.
@@ -10,7 +10,7 @@
  *   value needs neither. A construction's new value is held by its register.
  * - **Places:** a step into a tuple is its `elements`, into a struct or variant its `fields`; the
  *   runtime writes along a path, copying each value it reaches that something else holds.
- * - Control goes through `pc` where the entry jumps (entry.ts); an entry running on its frame
+ * - Control goes through `pc` where the entry jumps (../entry.ts); an entry running on its frame
  *   record (async today) saves its registers to it at a `park` and returns.
  * - **Falling through is no jump:** a jump to the next instruction, at the end of an instruction's
  *   line, is left out, so only the positions lines go to through `pc` are cases, each recorded by
@@ -21,10 +21,10 @@ import {
   type Instruction,
   type InstructionOf,
   operandsOf,
-} from '../definition/instructions/instruction.ts';
-import type { Place } from '../definition/instructions/places.ts';
-import type { Register } from '../definition/operands.ts';
-import type { SlotRead } from '../definition/tables/dictionaries.ts';
+} from '../../definition/instructions/instruction.ts';
+import type { Place } from '../../definition/instructions/places.ts';
+import type { Register } from '../../definition/operands.ts';
+import type { SlotRead } from '../../definition/tables/dictionaries.ts';
 import {
   type Building,
   builtTypeOf,
@@ -32,16 +32,16 @@ import {
   type FunctionDefinition,
   startsExecution,
   transientRegistersOf,
-} from '../definition/tables/functions.ts';
-import { disposeOf, lifetimeOf } from '../definition/tables/type-facts.ts';
-import type { TypeDefinition } from '../definition/tables/types.ts';
-import type { Value } from '../definition/values/values.ts';
-import { type Handlers, handlerOf } from '../foundation/structures/kind-table.ts';
-import { unreachable } from '../foundation/structures/unreachable.ts';
+} from '../../definition/tables/functions.ts';
+import { disposeOf, lifetimeOf } from '../../definition/tables/type-facts.ts';
+import type { TypeDefinition } from '../../definition/tables/types.ts';
+import type { Value } from '../../definition/values/values.ts';
+import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
+import { unreachable } from '../../foundation/structures/unreachable.ts';
+import { constantExpression, literal, register } from '../literal.ts';
 import { callLine } from './calls.ts';
 import { goesThrough, goTo, when } from './control.ts';
-import { closureLiteral, slotRead } from './dictionaries.ts';
-import { constantExpression, literal, register } from './literal.ts';
+import { closureLiteral, slotRead } from './dictionary-reads.ts';
 import { primitiveExpressions } from './primitives.ts';
 
 /** What emitting one entry's instructions reads. */
@@ -55,7 +55,7 @@ export interface EntryScope {
   readonly onFrames: boolean;
   /**
    * Where control goes through `pc`: the recorder emitting writes each position a line goes to into
-   * (`goesThrough`), its one effect, from which the entry places its cases (entry.ts).
+   * (`goesThrough`), its one effect, from which the entry places its cases (../entry.ts).
    */
   readonly jumps: Set<number>;
 }
@@ -397,8 +397,8 @@ function transientEnds(scope: EntryScope): string {
 }
 
 /**
- * The case a frame parked at `park` resumes at: one of its own past every instruction's (entry.ts),
- * which takes the decision, then falls into the instruction after the `park`.
+ * The case a frame parked at `park` resumes at: one of its own past every instruction's
+ * (../entry.ts), which takes the decision, then falls into the instruction after the `park`.
  */
 export function parkResumeOf(entry: CodeFunction, at: number): number {
   return resumeCasesFrom(entry) + at;
