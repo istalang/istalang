@@ -12,7 +12,8 @@
  *   dictionaries are a slot, or the running one's own where each member calls itself; different
  *   entries are called through a slot's instance closure. A closure's members name one entry, as
  *   classes are refined to.
- * - **One member** is how every entry left unshared names the instances that folded.
+ * - **A class of one** shares its code as any class does: every operand is alike, so it names the
+ *   instances it calls and reads no slot.
  */
 
 import { encodeJson } from '../../../../definition/formats/codec.ts';
@@ -105,9 +106,9 @@ const foldables: { readonly [Kind in FoldableKind]: Foldable<InstructionOf<Kind>
   switch: {
     blanked: ({ targets, ...rest }) => ({ ...rest, targets: [...targets].sort((a, b) => a - b) }),
     shared: (each, sharing) => {
-      const [first, ...others] = each;
+      const [first] = each;
       const shared = first ?? unreachable('A class has members.');
-      if (others.every((i) => alike(i.targets, shared.targets))) {
+      if (allAlike(each.map((i) => i.targets))) {
         return shared;
       }
       const order = sharing.slot(
@@ -274,15 +275,12 @@ function plainOf(operand: number | SlotRead): number {
   return typeof operand === 'number' ? operand : unreachable('Lowering reads no slot.');
 }
 
-/** Whether `values` are alike, part for part. */
+/** Whether `values` are alike, part for part: each read as canonical text once. */
 function allAlike(values: readonly unknown[]): boolean {
   const [first, ...others] = values;
-  return others.every((each) => alike(each, first));
-}
-
-function alike(first: unknown, second: unknown): boolean {
-  return (
-    first === second ||
-    (first !== undefined && second !== undefined && encodeJson(first) === encodeJson(second))
-  );
+  if (others.every((each) => each === first)) {
+    return true;
+  }
+  const texts = values.map((each) => (each === undefined ? undefined : encodeJson(each)));
+  return texts.every((each) => each === texts[0]);
 }

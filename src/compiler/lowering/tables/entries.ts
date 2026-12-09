@@ -24,8 +24,10 @@ import type {
   ExternConstantDeclaration,
 } from '../../syntax/declarations/index.ts';
 import type { Dispatch } from '../calls/closed-calls.ts';
+import type { LoweringChecker } from '../declared-types.ts';
 import type { EntryKeys } from './instances/entry-keys.ts';
 import type { ConversionEntry, NestedInstance } from './instances/index.ts';
+import type { NameParts } from './instances/instance-keys.ts';
 
 /** An extern a host implements: a function, or a constant. */
 export type HostExternDeclaration = FunctionDeclaration | ExternConstantDeclaration;
@@ -81,11 +83,15 @@ export interface EntryIdentity<Kind extends EntryKind> {
   /** What tells the entry apart within its kind: equal for two entries that are one. */
   readonly identity: (keys: EntryKeys, entry: EntryOf<Kind>) => string;
   /**
-   * The source function the entry runs, as `==` reads its closures (§6.4): equal for two entries
-   * lowered from one declaration, lambda or local function; none for an entry that is a body of
-   * its own.
+   * The source function the entry runs, as `==` reads its closures (§6.4), for an entry of a family
+   * lowered from one declaration, lambda or local function; none for a body of its own.
    */
-  readonly body?: (keys: EntryKeys, entry: EntryOf<Kind>) => string;
+  readonly body?: {
+    /** Equal for two entries of one family. */
+    readonly key: (keys: EntryKeys, entry: EntryOf<Kind>) => string;
+    /** The entry's name in parts, the places of which its family's members share. */
+    readonly nameParts: (checker: LoweringChecker, entry: EntryOf<Kind>) => NameParts;
+  };
   /** Whether the entry is closing: written first once the worklist is empty (the banner). */
   readonly closing?: true;
 }

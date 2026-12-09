@@ -35,6 +35,7 @@ import { addToGroup } from '../../../../foundation/structures/groups.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
+import type { FamilyMember } from '../function-table.ts';
 import type { RequestKind, RequestOwner, TableRequest } from '../requests.ts';
 
 /** How a kept entry's references move between a program's numbers and the cache's. */
@@ -46,10 +47,10 @@ export interface Lowered<Entry> {
   readonly requests: readonly TableRequest[];
 }
 
-/** A function entry as lowering left it, with the key of the source function it runs, if any. */
+/** A function entry as lowering left it, with its family, if any. */
 export interface LoweredFunction extends Lowered<FunctionDefinition> {
-  /** What tells its source function from others (`EntryIdentity.body`); none for its own body. */
-  readonly body: string | undefined;
+  /** Its family (`EntryIdentity.body`); none for a body of its own. */
+  readonly family: FamilyMember | undefined;
 }
 
 /** How a program numbers what the entries it lowered refer to: each number's key. */
@@ -166,7 +167,10 @@ export class KeptEntries {
     for (const [index, function_] of lowered.functions) {
       if (kept.has(ownerKey({ kind: 'function', index }))) {
         const key = lowered.keys.function(index);
-        this.#functions.set(key, { ...keyed(functionDefinition, function_), body: function_.body });
+        this.#functions.set(key, {
+          ...keyed(functionDefinition, function_),
+          family: function_.family,
+        });
       }
     }
     for (const [index, type] of lowered.types) {

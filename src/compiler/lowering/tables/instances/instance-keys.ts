@@ -1,10 +1,22 @@
 /** Instance keys and names: how an instance of an owner or a nested body is keyed and spelled. */
 
+import { lineMapOf } from '../../../../foundation/text/line-map.ts';
+import type { Span } from '../../../../foundation/text/span.ts';
 import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
+import { programModule } from '../../../program/modules.ts';
+import { spanIn } from '../../../syntax/tree/positions.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
+import { nestedSpanOf } from '../../functions/bodies.ts';
 import { qualifiedNameOf, tableKey } from '../keys/names.ts';
 import type { EntryKeys } from './entry-keys.ts';
-import { type BodyOwner, type ConversionEntry, hasInstance, type NestedInstance } from './index.ts';
+import {
+  type BodyOwner,
+  type ConversionEntry,
+  hasInstance,
+  type NestedInstance,
+  ownerModule,
+} from './index.ts';
 
 /** A conversion's name: both types' table keys. */
 export function conversionName(checker: LoweringChecker, entry: ConversionEntry): string {
@@ -43,25 +55,46 @@ function bodyKey(keys: EntryKeys, owner: BodyOwner): string {
   }
 }
 
-/** A nested function's name: its owner's, then its own name, or where a lambda stands. */
-export function nestedName(
+/**
+ * An entry's name in parts, which spell it joined: the members of a family (`EntryIdentity.body`)
+ * have their parts in the same places, each type argument and field a part of its own, so a shared
+ * entry's name spells `_` for a part its members differ in (../folding/).
+ */
+export type NameParts = readonly string[];
+
+/** Where `nested` stands: its owner's module, and its span there. */
+export function nestedPlace(
   checker: LoweringChecker,
   nested: NestedInstance,
-  where: string,
-): string {
-  const { node } = nested;
-  const own = node.name === undefined ? `lambda@${where}` : node.name.text;
-  const passes = (nested.owner.passes ?? []).map(({ field }) => `[${field}]`);
-  return `${ownerName(checker, nested.owner)}${passes.join('')}.${own}`;
+): { readonly module: ModuleId; readonly span: Span } {
+  const module = ownerModule(checker, nested.owner);
+  const { tree } = programModule(checker.program, module);
+  return { module, span: spanIn(tree, nestedSpanOf(checker.program, module, nested.node)) };
 }
 
-function ownerName(checker: LoweringChecker, owner: BodyOwner): string {
+/** A nested function's name: its owner's, then its own name, or the line and column of a lambda. */
+export function nestedNameParts(checker: LoweringChecker, nested: NestedInstance): NameParts {
+  const { node } = nested;
+  const own =
+    node.name === undefined ? `lambda@${lambdaPosition(checker, nested)}` : node.name.text;
+  const passes = (nested.owner.passes ?? []).flatMap(({ field }) => ['[', field, ']']);
+  return [...ownerNameParts(checker, nested.owner), ...passes, `.${own}`];
+}
+
+function lambdaPosition(checker: LoweringChecker, nested: NestedInstance): string {
+  const { module, span } = nestedPlace(checker, nested);
+  const { tree } = programModule(checker.program, module);
+  const { line, column } = lineMapOf(tree.source).positionAt(span.start);
+  return `${line + 1}:${column + 1}`;
+}
+
+function ownerNameParts(checker: LoweringChecker, owner: BodyOwner): NameParts {
   if (owner.kind === 'annotation') {
-    return `${owner.module}.annotation`;
+    return [`${owner.module}.annotation`];
   }
   return hasInstance(owner)
-    ? instanceName(checker, owner.instance)
-    : qualifiedNameOf(checker, owner.declaration);
+    ? instanceNameParts(checker, owner.instance)
+    : [qualifiedNameOf(checker, owner.declaration)];
 }
 
 /** The key two instances share exactly when they are one entry. */
@@ -74,9 +107,15 @@ export function instanceKey(keys: EntryKeys, instance: FunctionInstance): string
  * An instance's name in the Definition (definition.md, "Names"): the declaration's, with its type
  * arguments' table keys.
  */
-export function instanceName(checker: LoweringChecker, instance: FunctionInstance): string {
+export function instanceNameParts(checker: LoweringChecker, instance: FunctionInstance): NameParts {
   const { declaration, typeArguments } = instance;
-  const spelled = typeArguments.map((type) => tableKey(checker, type));
-  const generic = spelled.length === 0 ? '' : `<${spelled.join(', ')}>`;
-  return `${qualifiedNameOf(checker, declaration)}${generic}`;
+  const name = qualifiedNameOf(checker, declaration);
+  if (typeArguments.length === 0) {
+    return [name];
+  }
+  const spelled = typeArguments.flatMap((type, at) => [
+    at === 0 ? '<' : ', ',
+    tableKey(checker, type),
+  ]);
+  return [name, ...spelled, '>'];
 }

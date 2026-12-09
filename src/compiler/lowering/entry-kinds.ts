@@ -39,7 +39,12 @@ import type {
   LoweredEntry,
   StartTarget,
 } from './tables/entries.ts';
-import { instanceKey, nestedKey } from './tables/instances/instance-keys.ts';
+import {
+  instanceKey,
+  instanceNameParts,
+  nestedKey,
+  nestedNameParts,
+} from './tables/instances/instance-keys.ts';
 import { type OwnEntry, ownEntryOf } from './tables/instances/own-entries.ts';
 import { keyOf } from './tables/keys/extern-keys.ts';
 import { qualifiedNameOf } from './tables/keys/names.ts';
@@ -50,10 +55,16 @@ interface EntryKindRow<Kind extends EntryKind> extends EntryIdentity<Kind> {
   readonly entry: (lowering: Lowering, entry: EntryOf<Kind>) => FunctionDefinition;
 }
 
+/** The family of an entry lowered from a declaration's instance: the declaration's. */
+const instanceBody: EntryIdentity<'instance' | 'externDefaults'>['body'] = {
+  key: (keys, { instance }) => keys.declaration(instance.declaration),
+  nameParts: (checker, { instance }) => instanceNameParts(checker, instance),
+};
+
 export const entryKinds: { readonly [Kind in EntryKind]: EntryKindRow<Kind> } = {
   instance: {
     identity: (keys, { instance }) => instanceKey(keys, instance),
-    body: (keys, { instance }) => keys.declaration(instance.declaration),
+    body: instanceBody,
     entry: (lowering, { instance }) => {
       const own = ownEntryOf(lowering, instance);
       return handlerOf(ownEntries, own)(lowering, own, instance);
@@ -61,12 +72,15 @@ export const entryKinds: { readonly [Kind in EntryKind]: EntryKindRow<Kind> } = 
   },
   externDefaults: {
     identity: (keys, { instance }) => instanceKey(keys, instance),
-    body: (keys, { instance }) => keys.declaration(instance.declaration),
+    body: instanceBody,
     entry: (lowering, { instance }) => externDefaultsEntry(lowering, instance),
   },
   nested: {
     identity: (keys, { nested }) => nestedKey(keys, nested),
-    body: (keys, { nested }) => keys.node(nested.node.span, nested.owner),
+    body: {
+      key: (keys, { nested }) => keys.node(nested.node.span, nested.owner),
+      nameParts: (checker, { nested }) => nestedNameParts(checker, nested),
+    },
     entry: (lowering, { nested }) => nestedLowering(lowering, nested).lowerNested(nested.node),
   },
   hostNative: {

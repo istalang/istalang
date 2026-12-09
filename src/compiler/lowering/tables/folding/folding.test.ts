@@ -60,6 +60,19 @@ describe('folding instances', () => {
     expect(sharedEntries(definition).get('/pkg/main.wrap<_>')).toBe(2);
   });
 
+  it('names a shared entry `_` in each type argument its members differ in', () => {
+    const declarations = lines(
+      boxes,
+      'fn tagged<T, U>(value: T, tag: U) -> Box<T>: Box{value: value}',
+    );
+    const definition = definitionOf(
+      '(Box<Foo>, Box<Bar>)',
+      '(tagged(Foo{a: 1}, 1), tagged(Bar{b: 2}, 2))',
+      declarations,
+    );
+    expect(entriesNamed(definition, '/pkg/main.tagged')).toEqual(['/pkg/main.tagged<_, Int>']);
+  });
+
   it('keeps apart instances whose values are held differently', () => {
     const definition = definitionOf('(Box<Int>, Box<String>)', '(wrap(1), wrap("one"))');
     expect(new Set(entriesNamed(definition, '/pkg/main.wrap'))).toEqual(
@@ -101,7 +114,7 @@ describe('folding instances', () => {
         entry.name === name && entry.kind === 'code' ? entry.instructions : [],
       );
     expect(
-      code('/pkg/main.describe<_>').some((i) => i.kind === 'switch' && i.order !== undefined),
+      code('/pkg/main.describe<_, _>').some((i) => i.kind === 'switch' && i.order !== undefined),
     ).toBe(true);
     expect(
       code('/pkg/main.depth<_>').some(
