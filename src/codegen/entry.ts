@@ -5,9 +5,10 @@
  *   loads its registers from the record, runs from the start or from the `park` it stands at
  *   (`frame.parkedAt`, an IR label), and at a `park` saves every register and its label and returns, so a suspended frame is data the run keeps, spills and restores. Any other
  *   entry is a plain function, `f<i>(...parameters, closure)`, its registers locals.
- * - **Control** goes through `pc` and a `switch` only where the entry jumps; a parked frame resumes
- *   at a case of its own past every instruction's, which takes the decision and falls into the
- *   instruction after the `park`.
+ * - **Control** goes through `pc` and a `switch` only where the entry jumps, a case at each position
+ *   a line goes to (instructions.ts `goTo`), so its lines are emitted before its cases are placed; a
+ *   parked frame resumes at a case of its own past every instruction's, which takes the decision and
+ *   falls into the instruction after the `park`.
  * - **One instruction per line**, so a frame on the JS stack names its instruction by its line
  *   (`lines`), which traces read.
  * - **A shared entry** reading its dictionary takes it from its closure as it enters
@@ -16,8 +17,7 @@
  *   the run does only where it passes the panic over (`unwound`, a termination's disposal).
  */
 
-import { endsBlock, operandsOf } from '../definition/instructions/instruction.ts';
-import type { CodeFunction } from '../definition/tables/functions.ts';
+import { endsBlock } from '../definition/instructions/instruction.ts';
 import { dictionaryPrologue } from './dictionaries.ts';
 import {
   countedRegisters,
@@ -37,11 +37,17 @@ export interface EmittedEntry {
 }
 
 /** The function of the entry `scope` describes. */
-export function emitEntry(scope: Omit<EntryScope, 'jumps'>): EmittedEntry {
+export function emitEntry(scope: Omit<EntryScope, 'targets'>): EmittedEntry {
   const { entry, onFrames } = scope;
-  const targets = jumpTargets(entry);
-  const jumps = targets.size > 0 || onFrames;
-  const full: EntryScope = { ...scope, jumps };
+  const full: EntryScope = { ...scope, targets: new Set() };
+  const emitted = entry.instructions.map((instruction, pc) => ({
+    text: emitInstruction(full, instruction, pc),
+    resume:
+      instruction.kind === 'park'
+        ? { at: parkResumeOf(entry, pc), text: resumed(full, instruction, pc) }
+        : undefined,
+  }));
+  const jumps = full.targets.size > 0 || onFrames;
   const lines: string[] = [];
   const instructions: number[] = [];
   const line = (text: string, at = -1) => {
@@ -64,14 +70,14 @@ export function emitEntry(scope: Omit<EntryScope, 'jumps'>): EmittedEntry {
     line('  for (;;) switch (pc) {');
     line('  case 0:');
   }
-  entry.instructions.forEach((instruction, pc) => {
-    if (jumps && pc > 0 && targets.has(pc)) {
+  emitted.forEach(({ text, resume }, pc) => {
+    if (jumps && pc > 0 && full.targets.has(pc)) {
       line(`  case ${pc}:`);
     }
-    line(`    ${emitInstruction(full, instruction)}`, pc);
-    if (instruction.kind === 'park') {
-      line(`  case ${parkResumeOf(full, instruction)}:`);
-      line(`    ${resumed(instruction)}`, pc);
+    line(`    ${text}`, pc);
+    if (resume !== undefined) {
+      line(`  case ${resume.at}:`);
+      line(`    ${resume.text}`, pc);
     }
   });
   if (jumps) {
@@ -91,7 +97,7 @@ export function emitEntry(scope: Omit<EntryScope, 'jumps'>): EmittedEntry {
  * to its slot may replace its call, whether the call is a start, taken as it enters, before its
  * prologue may call the function again.
  */
-function openingLines({ entry, index, onFrames }: Omit<EntryScope, 'jumps'>): string[] {
+function openingLines({ entry, index, onFrames }: Omit<EntryScope, 'targets'>): string[] {
   const registers = entry.registers.map((_, each) => register(each));
   const parameters = entry.parameters.length;
   const lines: string[] = [];
@@ -119,9 +125,4 @@ function openingLines({ entry, index, onFrames }: Omit<EntryScope, 'jumps'>): st
     );
   }
   return lines;
-}
-
-/** The instructions some instruction of `entry` jumps to. */
-function jumpTargets(entry: CodeFunction): Set<number> {
-  return new Set(entry.instructions.flatMap((instruction) => operandsOf(instruction).labels));
 }
