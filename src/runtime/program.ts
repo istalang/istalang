@@ -13,7 +13,7 @@
  *   trace.
  */
 
-import type { KeyedDefinition } from '../definition/definition.ts';
+import type { KeyedTables } from '../definition/tables/run-tables.ts';
 import { jsonTypeOf, plainOfJson } from '../definition/values/json-values.ts';
 import type { HostBinding } from './host/binding.ts';
 import { DurableWorld } from './host/durable-world.ts';
@@ -61,13 +61,13 @@ interface LiveCode {
  * the start, committed at every await as any host's are (§14).
  */
 export async function startLive(
-  { definition, hash }: KeyedDefinition,
+  { tables, hash }: KeyedTables,
   binding: StartBinding,
   start: Start,
   live: LiveCode,
 ): Promise<LiveRun> {
   const logs: LogRecord[] = [];
-  const program = { definition, hash, code: live.code };
+  const program = { tables, hash, code: live.code };
   const { readBack } = live;
   const world = new DurableWorld(
     {
@@ -89,7 +89,7 @@ export async function startLive(
       return {
         end: {
           kind: 'finished',
-          outcome: plainOfJson(state.encoded ?? state.outcome, jsonTypeOf(definition.types)),
+          outcome: plainOfJson(state.encoded ?? state.outcome, jsonTypeOf(tables.types)),
           text: started.outcomeText(state),
         },
         logs,

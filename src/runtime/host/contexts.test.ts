@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
 import type { EncodedDefinition } from '../../definition/definition.ts';
+import { keyedTablesOf } from '../../definition/tables/run-tables.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { stdNatives } from '../../stdlib/natives.ts';
@@ -201,7 +202,7 @@ describe('a context', () => {
         '  await runtime.run("o1") slowQuery()',
       ),
     );
-    const program = { ...encoded, code: compiledInProcess(encoded.definition) };
+    const program = { ...keyedTablesOf(encoded), code: compiledInProcess(encoded.definition) };
     const logged: string[] = [];
     const world = new DurableWorld(
       {
@@ -220,7 +221,7 @@ describe('a context', () => {
     // An open runtime has the world run the store's work: its instances' timers.
     world.open(host, new Future(host.newId()), () => null);
     const invoked = async (instance: string, entry: string): Promise<ContextCallEnd> => {
-      const function_ = program.definition.functions.findIndex(({ name }) => name === entry);
+      const function_ = encoded.definition.functions.findIndex(({ name }) => name === entry);
       const closure: Value = { kind: 'closure', function: function_, captures: [] };
       let ended: ContextCallEnd | undefined;
       world.invokeIn(host, instance, { closure, passed: [], hears: () => true }, (end) => {

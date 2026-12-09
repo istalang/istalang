@@ -27,7 +27,7 @@ import {
   resumeCasesFrom,
   resumed,
 } from './instructions.ts';
-import { register } from './registers.ts';
+import { register } from './literal.ts';
 
 /** An entry's function text, its lines, and the instruction each line is, by its position. */
 export interface EmittedEntry {

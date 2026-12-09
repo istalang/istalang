@@ -57,7 +57,7 @@ export function capabilitiesOf(run: Run, seams: CapabilitySeams): NativeCapabili
     },
     instances: {
       spawn: (closure, type, options) => {
-        const encoder = outcomeEncoderOf(run.definition.types, type);
+        const encoder = outcomeEncoderOf(run.tables.types, type);
         return instanceHandle(type, run.world.spawn(run, closure, { options, encoder }));
       },
       ended: (name) => run.watchEnd(name) as unknown as Value,
@@ -125,7 +125,7 @@ function contextsOf(run: Run): NativeContexts {
       return future as unknown as Value;
     },
     jobServer: () => {
-      const { purpose } = run.definition;
+      const { purpose } = run.tables;
       return purpose.kind === 'program' && purpose.jobServer !== undefined
         ? ({ kind: 'closure', function: purpose.jobServer, captures: [] } as Value)
         : undefined;

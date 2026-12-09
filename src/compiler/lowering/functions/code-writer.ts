@@ -21,6 +21,7 @@ import type { RegisterEntry } from '../../../definition/tables/functions.ts';
 import type { TypeReference } from '../../../definition/tables/types.ts';
 import { addToGroup } from '../../../foundation/structures/groups.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import type { Span } from '../../../foundation/text/span.ts';
 import { type AnchoredSpan, type SegmentBases, spanIn } from '../../syntax/tree/positions.ts';
 
 /** A place in the code, known once the code before it has been written. */
@@ -37,7 +38,7 @@ export interface Branch {
 /** An instruction as lowering writes it: at the span of the syntax it stands for. */
 export type WrittenInstruction = Instruction extends infer Each
   ? Each extends Instruction
-    ? Omit<Each, 'span'> & { readonly span: AnchoredSpan }
+    ? Each & { readonly span: AnchoredSpan }
     : never
   : never;
 
@@ -47,10 +48,11 @@ const intType: TypeReference = { kind: 'primitive', name: 'Int' };
 
 export const boolType: TypeReference = { kind: 'primitive', name: 'Bool' };
 
-/** A code entry's code as written. */
+/** A code entry's code as written, with the source each instruction stands for. */
 interface WrittenCode {
   readonly registers: RegisterEntry[];
   readonly instructions: Instruction[];
+  readonly spans: Span[];
 }
 
 export class CodeWriter {
@@ -379,12 +381,11 @@ export class CodeWriter {
       const labels = [...this.#patches.keys()].join(', ');
       unreachable(`Labels ${labels} are jumped to but never placed.`);
     }
-    // A written instruction differs from its Definition one by its span alone, which the spread
-    // replaces; the type system can't follow that through the union.
-    const instructions = this.#instructions.map(
-      ({ span: written, ...rest }) => ({ ...rest, span: spanIn(tree, written) }) as Instruction,
-    );
-    return { registers: this.#registers, instructions };
+    // A written instruction is its Definition one with a span, which the rest leaves out; the type
+    // system can't follow that through the union.
+    const instructions = this.#instructions.map(({ span: _, ...rest }) => rest as Instruction);
+    const spans = this.#instructions.map(({ span: written }) => spanIn(tree, written));
+    return { registers: this.#registers, instructions, spans };
   }
 
   /** Emits `instruction`, whose `target` becomes where `target` is placed. */

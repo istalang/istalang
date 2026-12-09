@@ -10,6 +10,7 @@
  *   move every line after and so the instruction each line names (entry.ts).
  */
 
+import type { Register } from '../definition/operands.ts';
 import type { Value } from '../definition/values/values.ts';
 
 /**
@@ -73,3 +74,5 @@ function objectLiteral(data: object | null): string {
 function stringLiteral(text: string): string {
   return JSON.stringify(text).replaceAll('\u2028', '\\u2028').replaceAll('\u2029', '\\u2029');
 }
+
+export const register = (index: Register): string => `r${index}`;

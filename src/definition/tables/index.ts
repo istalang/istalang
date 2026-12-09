@@ -22,11 +22,11 @@ import { dictionary, instanceReference } from './dictionaries.ts';
 import { functionDefinition } from './functions.ts';
 import { typeDefinition } from './types.ts';
 
-const sourceModule = z.strictObject({
+export const sourceModule = z.strictObject({
   /** The module id the resolver produced. */
   id: z.string(),
-  /** The UTF-16 offset where each line starts; the first is 0. A release build drops them. */
-  lineStarts: z.array(offset).min(1).optional(),
+  /** The UTF-16 offset where each line starts; the first is 0. */
+  lineStarts: z.array(offset).min(1),
 });
 
 /**
@@ -64,9 +64,9 @@ export const tables = z.strictObject({
   functions: z.array(functionDefinition),
   /**
    * Each function's key (../keys/function-keys.ts), ascending: a function's number is its key's
-   * place. A release build drops them.
+   * place.
    */
-  functionKeys: z.array(z.bigint()).optional(),
+  functionKeys: z.array(z.bigint()),
   constants: z.array(value),
   /** What each instantiation of a shared entry reads where its instances differ (dictionaries.ts). */
   dictionaries: z.array(dictionary),

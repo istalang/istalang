@@ -21,6 +21,7 @@ import type { ModuleId } from '../../../src/compiler/program/module-ids.ts';
 import type { Program } from '../../../src/compiler/program/program.ts';
 import { encodeDefinition } from '../../../src/definition/definition.ts';
 import type { Definition } from '../../../src/definition/tables/index.ts';
+import { keyedTablesOf } from '../../../src/definition/tables/run-tables.ts';
 import { isError } from '../../../src/foundation/diagnostics/diagnostic.ts';
 import { moduleIdIn } from '../../../src/project/file-loader.test-kit.ts';
 import { tempProject } from '../../../src/project/project.test-kit.ts';
@@ -142,7 +143,12 @@ async function shownByRun(
   };
   const code = compiledInProcess(definition);
   const live = readBack === undefined ? { code } : { code, readBack: () => readBack(definition) };
-  const { end, logs } = await startLive(encodeDefinition(definition), binding, start, live);
+  const { end, logs } = await startLive(
+    keyedTablesOf(encodeDefinition(definition)),
+    binding,
+    start,
+    live,
+  );
   const shown = { logs: logs.map(logLine), hostCalls: host.calls };
   switch (end.kind) {
     case 'finished':

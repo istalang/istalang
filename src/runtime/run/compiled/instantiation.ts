@@ -5,7 +5,7 @@
  * host in process makes it from the emitted text (in-process.ts).
  */
 
-import type { ProgramLines } from '../../../codegen/emit.ts';
+import type { ProgramDebug } from '../../../codegen/program-debug.ts';
 import type { Run } from '../run.ts';
 
 /** What instantiates a program over a run: its entries, and the site its traces start at. */
@@ -14,11 +14,8 @@ export type Instantiator = (rt: Run) => {
   readonly entries: readonly ((...parameters: never[]) => unknown)[];
 };
 
-/**
- * A program's code: its instantiator, and the instruction each line of its body runs, which a
- * release build, minified, doesn't map.
- */
+/** A program's code: its instantiator, and its debug information, which a release build lacks. */
 export interface CompiledProgram {
   readonly instantiate: Instantiator;
-  readonly lines?: ProgramLines;
+  readonly debug?: ProgramDebug;
 }

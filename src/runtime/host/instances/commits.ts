@@ -23,7 +23,7 @@ import type { Resident } from './resident.ts';
 import { type PersistedStatus, type Snapshot, snapshotFormat } from './snapshot/format.ts';
 import { restore } from './snapshot/restore.ts';
 import { snapshotOf, TooDeep } from './snapshot/write.ts';
-import { parkedAt } from './waiting.ts';
+import { parkedAt, tracedOf } from './waiting.ts';
 
 /** What committing needs of the world. */
 export interface CommitSeams {
@@ -106,9 +106,8 @@ function statusOf(end: InstanceEnd | undefined, startedAt: bigint): PersistedSta
 /** Where the await a too-deep commit panics at stands, as a trace. */
 function tooDeepTrace(resident: Resident): string {
   const parked = resident.run.executions.lastParked;
-  const at = parked === undefined ? undefined : parkedAt(resident.program.definition, parked.frame);
-  const { definition } = resident.program;
-  return traceText(definition, at?.frame === undefined ? [] : [at.frame]);
+  const at = parked === undefined ? undefined : parkedAt(resident.program, parked.frame);
+  return traceText(tracedOf(resident.program), at?.frame === undefined ? [] : [at.frame]);
 }
 
 /** What every snapshot of `resident` states besides its run: its program, status and options. */

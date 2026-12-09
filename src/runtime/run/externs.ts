@@ -13,12 +13,8 @@
  *   extern as it loads, and calls few of them.
  */
 
-import {
-  type ExternFunction,
-  type ExternSignature,
-  externNameOf,
-} from '../../definition/tables/functions.ts';
-import type { Definition } from '../../definition/tables/index.ts';
+import type { ExternSignature } from '../../definition/tables/functions.ts';
+import type { RunTables } from '../../definition/tables/run-tables.ts';
 import { lifetimeOf } from '../../definition/tables/type-facts.ts';
 import type { TypeReference } from '../../definition/tables/types.ts';
 import type { CompositeValue, Value } from '../../definition/values/values.ts';
@@ -58,11 +54,11 @@ export interface RunSeams {
 type Entry = (...parameters: never[]) => unknown;
 
 /** The programs found to have a native for every extern, by the natives found to implement them. */
-const implemented = new WeakMap<Natives, WeakSet<Definition>>();
+const implemented = new WeakMap<Natives, WeakSet<RunTables>>();
 
 /** Refuses `definition` where `natives` lacks one of its externs; once for each pair. */
-function requireImplemented(definition: Definition, natives: Natives): void {
-  const programs = memo(implemented, natives, () => new WeakSet<Definition>());
+function requireImplemented(definition: RunTables, natives: Natives): void {
+  const programs = memo(implemented, natives, () => new WeakSet<RunTables>());
   if (!programs.has(definition)) {
     requireNatives(definition.functions, natives);
     programs.add(definition);
@@ -77,19 +73,19 @@ export function bindNatives(
   run: Run,
   binding: RunSeams,
 ): (index: number, signature: ExternSignature) => Entry {
-  const { definition } = run;
-  const { functions } = definition;
-  requireImplemented(definition, binding.natives);
+  const { tables } = run;
+  const { functions } = tables;
+  requireImplemented(tables, binding.natives);
   const capabilities = capabilitiesOf(run, binding);
   return (index, signature) => {
-    const entry = functions[index] as ExternFunction;
-    const native = binding.natives[entry.key] as Native;
+    const { key } = functions[index] as { readonly key: string };
+    const native = binding.natives[key] as Native;
     let current: readonly Value[] = [];
     let context: FullNativeContext | undefined;
     const references = signature.parameters.flatMap((parameter, at) =>
       parameter.kind === 'reference' ? [at] : [],
     );
-    const rebindable = run.definition.purpose.kind === 'tests';
+    const rebindable = run.tables.purpose.kind === 'tests';
     return ((...given: Value[]) => {
       if (rebindable && !run.slots.startsHere(index)) {
         const answer = run.slots.rebound(index, given, signature.result);
@@ -106,7 +102,7 @@ export function bindNatives(
           : given.map((value, at) =>
               references.includes(at) ? deref(value as unknown as Reference) : value,
             );
-      context ??= contextOf(run, entry, signature, {
+      context ??= contextOf(run, externNameOf(run, index, key), signature, {
         binding,
         capabilities,
         passed: () => current,
@@ -122,10 +118,15 @@ export function bindNatives(
   };
 }
 
-/** The context the native of `entry` runs in: its own call, and the run's capabilities. */
+/** What messages call extern `index`, keyed `key`: its name, or its key where the build keeps none. */
+function externNameOf(run: Run, index: number, key: string): string {
+  return run.traces.nameOf(index) ?? key;
+}
+
+/** The context the native named `name` runs in: its own call, and the run's capabilities. */
 function contextOf(
   run: Run,
-  entry: ExternFunction,
+  name: string,
   signature: ExternSignature,
   {
     binding,
@@ -139,10 +140,10 @@ function contextOf(
 ): FullNativeContext {
   return {
     ...capabilities,
-    name: externNameOf(entry),
+    name,
     resultType: signature.result.kind === 'named' ? signature.result.type : undefined,
     signature,
-    types: run.definition.types,
+    types: run.tables.types,
     values: run.values,
     get instance() {
       return run.instance.name;
@@ -153,9 +154,7 @@ function contextOf(
       const parameter = signature.parameters[position];
       const collection = parameter?.kind === 'reference' ? parameter.to : undefined;
       if (collection === undefined) {
-        return unreachable(
-          `${externNameOf(entry)} changes parameter ${position}, which is no reference.`,
-        );
+        return unreachable(`${name} changes parameter ${position}, which is no reference.`);
       }
       return changesOf(run, passed()[position] as unknown as Reference, collection);
     },
@@ -171,7 +170,7 @@ function contextOf(
  * as it was; those it removes let go of, when counted.
  */
 function changesOf(run: Run, reference: Reference, type: TypeReference): ValueChanges {
-  const counted = lifetimeOf(run.definition.types, type) === 'counted';
+  const counted = lifetimeOf(run.tables.types, type) === 'counted';
   const unique = (): CompositeValue => {
     const { cell, path } = reference;
     const { root, node } = run.lifetimes.opened(cell.value, path);

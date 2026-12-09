@@ -85,6 +85,11 @@ function codeIssues(scope: PartScope, where: string, definition: Definition): re
   if (last !== undefined && !endsBlock(last)) {
     issues.push(`${where}: its last instruction, ${last.kind}, runs off the end.`);
   }
+  if (entry.spans.length !== instructions.length) {
+    issues.push(
+      `${where}: ${String(entry.spans.length)} spans for ${String(instructions.length)} instructions.`,
+    );
+  }
   if (entry.wrapping === true && entry.captures === 0) {
     issues.push(`${where}: it wraps a function value, yet captures none.`);
   }
@@ -131,14 +136,8 @@ function startIssues({ starts, purpose }: Definition): readonly string[] {
   ];
 }
 
-/**
- * Whether each function has a key, the keys ascending, so a key finds its function's number; a
- * release build keeps none.
- */
+/** Whether each function has a key, the keys ascending, so a key finds its function's number. */
 function keyIssues({ functions, functionKeys }: Definition): readonly string[] {
-  if (functionKeys === undefined) {
-    return [];
-  }
   const unordered = functionKeys.findIndex(
     (key, at) => at > 0 && key <= (functionKeys[at - 1] ?? key),
   );

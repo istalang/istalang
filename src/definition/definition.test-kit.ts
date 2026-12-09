@@ -34,6 +34,7 @@ export function codeEntry(
     captures: 0,
     registers: [...registers],
     instructions: [...instructions],
+    spans: instructions.map(() => noSpan),
   };
 }
 

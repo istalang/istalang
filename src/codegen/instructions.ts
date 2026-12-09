@@ -36,9 +36,8 @@ import { type Handlers, handlerOf } from '../foundation/structures/kind-table.ts
 import { unreachable } from '../foundation/structures/unreachable.ts';
 import { callLine } from './calls.ts';
 import { closureLiteral, slotRead } from './dictionaries.ts';
-import { constantExpression, literal } from './literal.ts';
+import { constantExpression, literal, register } from './literal.ts';
 import { primitiveExpressions } from './primitives.ts';
-import { register } from './registers.ts';
 
 /** What emitting one entry's instructions reads. */
 export interface EntryScope {

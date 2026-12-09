@@ -13,6 +13,7 @@
  *   the entry, so no jump target moves.
  */
 
+import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { type Instruction, operandsOf, successorsOf } from '../instructions/instruction.ts';
 import type { Register } from '../operands.ts';
 import type { CodeFunction } from '../tables/functions.ts';
@@ -89,14 +90,15 @@ function replaced(
   if (instructions.length === 1) {
     return { ...code, instructions: code.instructions.with(pc, first) };
   }
-  const { span } = first;
+  const span = code.spans[pc] ?? unreachable(`No instruction ${String(pc)}.`);
+  const added = [...instructions, { kind: 'jump', target: pc + 1 } as const];
   return {
     ...code,
     instructions: [
-      ...code.instructions.with(pc, { kind: 'jump', span, target: code.instructions.length }),
-      ...instructions,
-      { kind: 'jump', span, target: pc + 1 },
+      ...code.instructions.with(pc, { kind: 'jump', target: code.instructions.length }),
+      ...added,
     ],
+    spans: [...code.spans, ...added.map(() => span)],
   };
 }
 

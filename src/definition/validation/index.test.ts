@@ -40,7 +40,7 @@ describe('the call rule over the purpose', () => {
 });
 
 describe('the starts', () => {
-  const program = programOf([codeEntry([], [{ kind: 'unreachable', span: { start: 0, end: 0 } }])]);
+  const program = programOf([codeEntry([], [{ kind: 'unreachable' }])]);
   const start = (key: string) => ({ key, function: 0, encode: { function: 0 } });
 
   it('refuses two starts of one key', () => {
@@ -64,5 +64,13 @@ describe('the starts', () => {
       purpose: { kind: 'program', main: 'main()' },
     });
     expect(issues).toEqual([]);
+  });
+});
+
+describe('a code entry', () => {
+  it('refuses spans of other instructions than its own', () => {
+    const entry = codeEntry([], [{ kind: 'unreachable' }]);
+    const issues = validationIssues(programOf([{ ...entry, spans: [] }]));
+    expect(issues).toContain('function 0 (main.f): 0 spans for 1 instructions.');
   });
 });

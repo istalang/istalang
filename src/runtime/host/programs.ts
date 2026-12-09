@@ -14,7 +14,7 @@
  *   (runtime/natives/run-capabilities.ts `HostFilling`).
  */
 
-import type { Definition } from '../../definition/tables/index.ts';
+import type { RunTables } from '../../definition/tables/run-tables.ts';
 import { jsonText, jsonTypeOf } from '../../definition/values/json-values.ts';
 import type { Value } from '../../definition/values/values.ts';
 import type { Advanced, Finished, LogRecord, StartOptions } from '../instance-state.ts';
@@ -34,7 +34,7 @@ interface StartRequest extends StartOptions {
 
 export interface DeployedProgram {
   readonly hash: string;
-  readonly definition: Definition;
+  readonly tables: RunTables;
   /** Starts the function `request` names, `main` by default, as the live run `name`. */
   readonly start: (name: string, request?: StartRequest) => Promise<Advanced>;
   /** A finished instance's outcome as JSON text. */
@@ -43,15 +43,15 @@ export interface DeployedProgram {
 
 /** `program`, deployed to `world`: what a host starts and reads of it. */
 export function deployed(world: DurableWorld, program: WorldProgram): DeployedProgram {
-  const { definition, hash } = program;
+  const { tables, hash } = program;
   return {
     hash,
-    definition,
+    tables,
     start: (name, request = {}) => hostTurn(() => started(world, program, name, request)),
     outcomeText: (finished) =>
       finished.encoded === undefined
         ? plainText(finished.outcome)
-        : jsonText(finished.encoded, jsonTypeOf(definition.types)),
+        : jsonText(finished.encoded, jsonTypeOf(tables.types)),
   };
 }
 
@@ -62,15 +62,15 @@ async function started(
   name: string,
   request: StartRequest,
 ): Promise<Advanced> {
-  const { definition } = program;
+  const { tables } = program;
   const passed = request.arguments ?? [];
-  const start = startOf(definition, request.function, passed.length);
+  const start = startOf(tables, request.function, passed.length);
   const logs: LogRecord[] = [];
   const run = world.liveRun(program, name, (record) => logs.push(record), request);
   try {
     const given = run.call(
       start.function,
-      passed.map((each) => jsonIn(definition, each)),
+      passed.map((each) => jsonIn(tables, each)),
     );
     const outcome = await settled(world, given);
     if (outcome === undefined) {
@@ -83,7 +83,7 @@ async function started(
     world.endLive(run);
     // The instances it reached go on as far as they can without waiting, as a host runs any other.
     world.drain();
-    checkJsonOut(definition, encoded);
+    checkJsonOut(tables, encoded);
     return { state: { kind: 'finished', outcome, encoded }, spawned: [], logs };
   } catch (error) {
     const { message, trace } = run.traces.panicOf(error);
