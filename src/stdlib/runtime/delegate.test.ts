@@ -179,7 +179,10 @@ describe('delegate', () => {
       const { purpose, functions } = definition;
       const jobServer = purpose.kind === 'program' ? purpose.jobServer : undefined;
       const named = jobServer === undefined ? undefined : functions[jobServer]?.name;
-      return [named, functions.some((entry) => entry.name.startsWith('/std/runtime._nextWork'))];
+      return [
+        named,
+        functions.some((entry) => entry.name?.startsWith('/std/runtime._nextWork') === true),
+      ];
     };
     expect(served(purchase)).toEqual(['/std/runtime._serve', true]);
     const plain = compiledEncoded(

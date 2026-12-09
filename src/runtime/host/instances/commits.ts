@@ -14,6 +14,7 @@
  */
 
 import { bytesToHex } from '@noble/hashes/utils.js';
+import { traceText } from '../../run/compiled/traces.ts';
 import type { InstanceEnd } from '../../run/instances/instances.ts';
 import type { Run } from '../../run/run.ts';
 import type { InstanceStore } from '../../store.ts';
@@ -106,7 +107,8 @@ function statusOf(end: InstanceEnd | undefined, startedAt: bigint): PersistedSta
 function tooDeepTrace(resident: Resident): string {
   const parked = resident.run.executions.lastParked;
   const at = parked === undefined ? undefined : parkedAt(resident.program.definition, parked.frame);
-  return at === undefined ? '' : `at ${at.function} (${at.location})`;
+  const { definition } = resident.program;
+  return traceText(definition, at?.frame === undefined ? [] : [at.frame]);
 }
 
 /** What every snapshot of `resident` states besides its run: its program, status and options. */

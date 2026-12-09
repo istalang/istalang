@@ -21,6 +21,7 @@
 
 import { randomBytes, randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
+import { encodeDefinition } from '../../definition/definition.ts';
 import { FormatError } from '../../definition/formats/format.ts';
 import { realTime } from '../../runtime/clock.ts';
 import type { HostReports } from '../../runtime/host/binding.ts';
@@ -136,7 +137,7 @@ async function start(
     return compiled.exit;
   }
   const outcome = await unlessRefused(environment, async () => {
-    const deployed = runtime.deploy(compiled.encoded);
+    const deployed = runtime.deploy(encodeDefinition(compiled.definition));
     const name = randomUUID();
     if (options.store !== undefined) {
       environment.writeError(`ista: run ${name}\n`);

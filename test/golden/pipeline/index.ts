@@ -56,23 +56,27 @@ export interface Compiled {
   readonly definition: Definition;
 }
 
-/**
- * The module `text` at `path` in `directory` compiled, `prepare` done first to the program it
- * loaded into if given, such as numbering its identities in an order of its own; or the first
- * error it reports.
- */
+/** What a compile may choose: what is done first to the program, and the starts it keeps. */
+interface CompileChoices {
+  /** Done to the program loaded, such as numbering its identities in an order of its own. */
+  readonly prepare?: (program: Program, module: ModuleId) => void;
+  /** The only starts kept, as `ista build --start` names them. */
+  readonly starts?: readonly string[];
+}
+
+/** The module `text` at `path` in `directory` compiled as `choices` say; or the first error it reports. */
 export function compiledAt(
   directory: string,
   path: string,
   text: string,
-  prepare?: (program: Program, module: ModuleId) => void,
+  { prepare, starts }: CompileChoices = {},
 ): Compiled | { readonly problem: string } {
   const id = moduleIdIn(join(directory, path), directory);
   const { program } = loadProject(directory, [], {
     buffers: [{ id, label: path, read: () => text }],
   });
   prepare?.(program, id);
-  const compilation = compileProgram(program, id);
+  const compilation = compileProgram(program, id, starts);
   if (compilation.kind === 'compiled') {
     return { program, entry: id, definition: compilation.definition };
   }
