@@ -12,7 +12,12 @@ import { type Handlers, handlerOf } from '../../foundation/structures/kind-table
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Label, Register } from '../operands.ts';
 import type { ConstantId, DictionaryId, FunctionId } from '../table-ids.ts';
-import type { DictionaryItem, DictionaryOperand, SlotRead } from '../tables/dictionaries.ts';
+import type {
+  DictionaryItem,
+  DictionaryOperand,
+  InstanceOperand,
+  SlotRead,
+} from '../tables/dictionaries.ts';
 import { callInstructions } from './calls.ts';
 import { controlInstructions } from './control.ts';
 import { dataInstructions } from './data.ts';
@@ -132,8 +137,7 @@ const operandTable: Handlers<undefined, Instruction, [], Partial<Operands>> = {
     written: [i.dst],
     read: i.captures,
     moved: i.captures,
-    functions: [i.function],
-    ...dictionaryUse(i.dictionary),
+    ...instanceUse(i.instance),
   }),
   currentClosure: (_, i) => ({ written: [i.dst] }),
   tupleItem: (_, i) => ({ written: [i.dst], read: [i.src] }),
@@ -183,7 +187,7 @@ const operandTable: Handlers<undefined, Instruction, [], Partial<Operands>> = {
         }
       }),
     ],
-    ...calleeUse(i.callee),
+    ...(i.callee.kind === 'value' ? {} : instanceUse(i.callee)),
   }),
   currentCall: (_, i) => ({ written: [i.dst] }),
   given: (_, i) => ({ read: [i.parameter], labels: [i.target] }),
@@ -193,17 +197,15 @@ const operandTable: Handlers<undefined, Instruction, [], Partial<Operands>> = {
   letGo: (_, i) => ({ read: i.registers }),
 };
 
-/** What a call's callee refers to: an entry and its dictionary, or a slot naming an instance. */
-function calleeUse(callee: InstructionOf<'call'>['callee']): Partial<Operands> {
-  switch (callee.kind) {
+/** What an instance operand refers to: an entry and its dictionary, or a slot naming an instance. */
+function instanceUse(operand: InstanceOperand): Partial<Operands> {
+  switch (operand.kind) {
     case 'function':
-      return { functions: [callee.function], ...dictionaryUse(callee.dictionary) };
+      return { functions: [operand.function], ...dictionaryUse(operand.dictionary) };
     case 'slot':
-      return { slots: [{ slot: callee.slot, kind: 'instance' }] };
-    case 'value':
-      return {};
+      return { slots: [{ slot: operand.slot, kind: 'instance' }] };
     default: {
-      const unhandled: never = callee;
+      const unhandled: never = operand;
       return unhandled;
     }
   }

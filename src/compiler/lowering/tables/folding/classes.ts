@@ -8,9 +8,6 @@
  * - **A shape** is an entry with its name and `body` left out, each register by its
  *   representation and whether it borrows, and each instruction with its foldable operands
  *   blanked: a fold never changes how a value is held.
- * - **Refined by closures:** members of a class make closures of one class, so a closure the shared
- *   entry makes is of one entry, its dictionary differing at most. Refining runs until no class
- *   splits.
  * - **Compared as canonical text** (`encodeJson`), keys in order, so how lowering spelled an
  *   instruction never splits a class. An integer and a float print alike, which only annotations
  *   hold as values, the same in every instance of a declaration.
@@ -29,7 +26,6 @@ import { representationOf } from '../../../../definition/tables/type-facts.ts';
 import type { TypeDefinition } from '../../../../definition/tables/types.ts';
 import { compareOrdered } from '../../../../foundation/language/values/order.ts';
 import { addToGroup } from '../../../../foundation/structures/groups.ts';
-import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { blankedOf, type MemberScope } from './operands.ts';
 
@@ -52,20 +48,9 @@ export type ClassesOf = (tables: FoldTables) => readonly FoldClass[];
 /** Each entry's class, of the entries whose code differs only in what a dictionary holds. */
 export const foldClasses: ClassesOf = (tables) => {
   const { functions, keys } = tables;
-  let classes = numbered(functions.map((entry, index) => initialClass(tables, entry, index)));
-  for (;;) {
-    const current = classes;
-    const refined = numbered(
-      current.map((own, index) => refinedClass(functions[index], own, current)),
-    );
-    if (distinct(refined) === distinct(current)) {
-      break;
-    }
-    classes = refined;
-  }
-  const members = new Map<number, FunctionId[]>();
-  classes.forEach((own, index) => {
-    addToGroup(members, own, index);
+  const members = new Map<string, FunctionId[]>();
+  functions.forEach((entry, index) => {
+    addToGroup(members, classOf(tables, entry, index), index);
   });
   return [...members.values()].map((each) => {
     const [least, ...others] = each.sort((a, b) => compareOrdered(keys[a] ?? '', keys[b] ?? ''));
@@ -77,8 +62,8 @@ export const foldClasses: ClassesOf = (tables) => {
 export const classesApart: ClassesOf = ({ functions }) =>
   functions.map((_, index): FoldClass => [index]);
 
-/** The class `entry` starts in: its family and shape, or one of its own where it can't fold. */
-function initialClass(tables: FoldTables, entry: FunctionDefinition, index: FunctionId): string {
+/** The class `entry` is in: its family and shape, or one of its own where it can't fold. */
+function classOf(tables: FoldTables, entry: FunctionDefinition, index: FunctionId): string {
   if (
     entry.kind !== 'code' ||
     tables.unshared.has(index) ||
@@ -87,31 +72,6 @@ function initialClass(tables: FoldTables, entry: FunctionDefinition, index: Func
     return `${index}`;
   }
   return `${bodyOf(tables.functions, index)}:${shapeOf({ entry, types: tables.types })}`;
-}
-
-/** Class `own`, told apart by the classes of the entries the closures of `entry` are of. */
-function refinedClass(
-  entry: FunctionDefinition | undefined,
-  own: number,
-  classes: readonly number[],
-): string {
-  const made =
-    entry?.kind === 'code'
-      ? entry.instructions.flatMap((each) =>
-          each.kind === 'closure' ? [classes[each.function]] : [],
-        )
-      : [];
-  return [own, ...made].join(':');
-}
-
-/** Each class by a number of its own, one per distinct text. */
-function numbered(classes: readonly string[]): readonly number[] {
-  const numbers = new Map<string, number>();
-  return classes.map((each) => memo(numbers, each, () => numbers.size));
-}
-
-function distinct(classes: readonly number[]): number {
-  return new Set(classes).size;
 }
 
 function shapeOf(scope: MemberScope & { readonly entry: CodeFunction }): string {

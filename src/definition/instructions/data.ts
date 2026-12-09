@@ -15,8 +15,8 @@
 
 import { z } from 'zod';
 import { fieldIndex, register, variantIndex } from '../operands.ts';
-import { constantId, functionId } from '../table-ids.ts';
-import { dictionaryOperand, slotRead } from '../tables/dictionaries.ts';
+import { constantId } from '../table-ids.ts';
+import { instanceOperand, slotRead } from '../tables/dictionaries.ts';
 import { defineInstruction } from './define-instruction.ts';
 import { primitiveOp } from './primitive-ops.ts';
 
@@ -86,12 +86,11 @@ const appendEntry = defineInstruction('appendEntry', {
   value: register,
 });
 
-/** A closure of `function` carrying `captures` (§6.4), and `dictionary` where it is shared. */
+/** A closure of `instance` carrying `captures` (§6.4). */
 const closure = defineInstruction('closure', {
   dst: register,
-  function: functionId,
+  instance: instanceOperand,
   captures: z.array(register),
-  dictionary: dictionaryOperand.optional(),
 });
 
 /** The closure the running code entry runs as, borrowed: a local `fn`'s own name (§6.4). */

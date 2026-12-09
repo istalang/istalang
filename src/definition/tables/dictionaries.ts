@@ -56,13 +56,31 @@ export type SlotRead = z.output<typeof slotRead>;
  * The dictionary a closure of a shared entry carries: a fixed one, the one an `instance` item of
  * the running entry's dictionary names, or the running entry's own.
  */
-export const dictionaryOperand = z.discriminatedUnion('kind', [
+const dictionaryOperand = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('fixed'), dictionary: dictionaryId }),
   z.strictObject({ kind: z.literal('slot'), slot }),
   z.strictObject({ kind: z.literal('own') }),
 ]);
 
 export type DictionaryOperand = z.output<typeof dictionaryOperand>;
+
+/** An entry an instruction names, with the dictionary of its instance where it is shared. */
+export const entryOperand = z.strictObject({
+  kind: z.literal('function'),
+  function: functionId,
+  dictionary: dictionaryOperand.optional(),
+});
+
+/** The instance an `instance` item of the running entry's dictionary names. */
+export const slotOperand = z.strictObject({ kind: z.literal('slot'), slot });
+
+/**
+ * The instance a call or a closure names: an entry, or a slot's where the instances of the running
+ * entry name different entries.
+ */
+export const instanceOperand = z.discriminatedUnion('kind', [entryOperand, slotOperand]);
+
+export type InstanceOperand = z.output<typeof instanceOperand>;
 
 /** One instantiation of the shared code entry `function`: what each of its slots reads. */
 export const dictionary = z.strictObject({ function: functionId, items: z.array(item) });
