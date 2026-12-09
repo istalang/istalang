@@ -11,8 +11,8 @@
  *   holder it is read under. A disposed object holds nothing, its disposal having let go of it.
  */
 
-import type { InstanceReference } from '../../../../definition/tables/dictionaries.ts';
 import { parkAt, transientRegistersOf } from '../../../../definition/tables/functions.ts';
+import type { InstanceReference } from '../../../../definition/tables/instance-reference.ts';
 import { frameOf, type RunFrame } from '../../../../definition/tables/run-tables.ts';
 import { lifetimeOf } from '../../../../definition/tables/type-facts.ts';
 import { closureOf } from '../../../../definition/values/kinds.ts';

@@ -17,7 +17,7 @@
  */
 
 import type { FunctionId, TypeId } from '../../../../definition/table-ids.ts';
-import type { InstanceReference } from '../../../../definition/tables/dictionaries.ts';
+import type { InstanceReference } from '../../../../definition/tables/instance-reference.ts';
 import type {
   EnumRole,
   ExternRole,

@@ -9,7 +9,7 @@
  */
 
 import type { TypeId } from '../../../definition/table-ids.ts';
-import type { InstanceReference } from '../../../definition/tables/dictionaries.ts';
+import type { InstanceReference } from '../../../definition/tables/instance-reference.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import type { Inspection, SpawnOptions } from '../../instance-state.ts';
 import type { ContextCall, TestWatch } from '../../natives/instance-capabilities.ts';

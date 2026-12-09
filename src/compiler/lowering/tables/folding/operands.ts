@@ -31,7 +31,6 @@ import type {
   DictionaryItem,
   DictionaryOperand,
   InstanceOperand,
-  InstanceReference,
   SlotRead,
 } from '../../../../definition/tables/dictionaries.ts';
 import {
@@ -39,6 +38,7 @@ import {
   builtTypeOf,
   type CodeFunction,
 } from '../../../../definition/tables/functions.ts';
+import type { InstanceReference } from '../../../../definition/tables/instance-reference.ts';
 import { disposeOf } from '../../../../definition/tables/type-facts.ts';
 import type { TypeDefinition } from '../../../../definition/tables/types.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';

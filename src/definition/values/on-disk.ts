@@ -12,7 +12,7 @@ import { avroForms } from '../formats/avro/forms.ts';
 import { exactIntegers } from '../formats/codec.ts';
 import { variantIndex } from '../operands.ts';
 import { objectId, typeId } from '../table-ids.ts';
-import { instanceReference } from '../tables/dictionaries.ts';
+import { instanceReference } from '../tables/instance-reference.ts';
 import { type SpecialFloat, specialFloats, type Value, type ValueOnDisk } from './values.ts';
 
 /** A language `Int`: any JSON integer on disk, a bigint in memory. */

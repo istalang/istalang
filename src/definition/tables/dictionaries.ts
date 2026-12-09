@@ -20,18 +20,8 @@
 import { z } from 'zod';
 import { fieldIndex, register, variantIndex } from '../operands.ts';
 import { constantId, dictionaryId, functionId, indexSchema, typeId } from '../table-ids.ts';
+import { instanceReference } from './instance-reference.ts';
 import { placement } from './placement.ts';
-
-/**
- * An instance: an entry, and the dictionary its closure carries where the entry is shared; what a
- * table refers to an instance by (a start's encoder, a type's `dispose` and encoder).
- */
-export const instanceReference = z.strictObject({
-  function: functionId,
-  dictionary: dictionaryId.optional(),
-});
-
-export type InstanceReference = z.output<typeof instanceReference>;
 
 /** What an instruction reads of one slot, for one instance or one pass, by the kind it expects. */
 const passItem = [
