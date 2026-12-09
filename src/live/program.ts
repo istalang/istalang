@@ -3,7 +3,7 @@
  * default-exports `program(…)` over its Definition, as definition/definition.ts embeds it, and its
  * code, which a host starts as any host starts a program (runtime/program.ts), on the std's natives.
  *
- * - The module brings its code, emitted once at build time, so starting it emits nothing again, and
+ * - The module brings its code, compiled once at build time, so starting it compiles nothing, and
  *   its Definition with its hash, the toolchain's own, so it is decoded alone: neither validated
  *   nor encoded again to key it.
  * - A start names a function by key, `main` without one, with its arguments as JSON and the host's
@@ -14,13 +14,13 @@
  *   the platform's random bytes unless the host gives one.
  */
 
-import type { EmittedProgram } from '../codegen/emit.ts';
 import { embeddedDefinition } from '../definition/definition.ts';
 import { type Clock, realTime } from '../runtime/clock.ts';
 import type { HostExterns } from '../runtime/host/boundary/host-natives.ts';
 import type { LogRecord } from '../runtime/instance-state.ts';
 import { type LiveEnd, startLive } from '../runtime/program.ts';
 import { seedBytes } from '../runtime/random-draws.ts';
+import type { CompiledProgram } from '../runtime/run/compiled/instantiation.ts';
 import { stdNatives } from '../stdlib/natives.ts';
 
 /** What a host starts a program with. */
@@ -45,8 +45,8 @@ export interface LiveProgram {
   readonly start: (start?: LiveStart) => Promise<LiveEnded>;
 }
 
-/** The program a Definition's embedded `text` and its emitted `code` make, started by a host. */
-export function program(text: string, code: EmittedProgram): LiveProgram {
+/** The program a Definition's embedded `text` and its built `code` make, started by a host. */
+export function program(text: string, code: CompiledProgram): LiveProgram {
   const keyed = embeddedDefinition(text);
   return {
     starts: keyed.definition.starts.map(({ key }) => key),

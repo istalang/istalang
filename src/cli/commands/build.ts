@@ -13,7 +13,7 @@
 
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { builtModule } from '../../codegen/emit.ts';
+import { builtModule } from '../../codegen/built-module.ts';
 import {
   type CliEnvironment,
   type CommandDefinition,

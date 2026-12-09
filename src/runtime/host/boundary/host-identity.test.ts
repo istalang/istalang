@@ -9,6 +9,7 @@ import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
 import { stdNatives } from '../../../stdlib/natives.ts';
 import { ManualClock } from '../../clock.ts';
 import { startLive } from '../../program.ts';
+import { compiledInProcess } from '../../run/compiled/in-process.ts';
 import { startToEnd, testRuntime, testSeed } from '../../runtime.test-kit.ts';
 import type { HostExterns } from './host-natives.ts';
 
@@ -237,7 +238,12 @@ describe('a value given to a host again', () => {
       clock: new ManualClock(),
       seed: testSeed,
     };
-    const { end } = await startLive(program, binding);
+    const { end } = await startLive(
+      program,
+      binding,
+      {},
+      { code: compiledInProcess(program.definition) },
+    );
     if (end.kind !== 'finished') {
       throw new Error(`The program didn't finish: ${JSON.stringify(end)}`);
     }

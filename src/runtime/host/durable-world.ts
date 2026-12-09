@@ -427,7 +427,7 @@ export class DurableWorld implements World {
   /** A run of `program`, as the instance, on the clock, seed and log `made` gives, of this world. */
   #run(program: WorldProgram, made: Pick<RunSeams, 'instance' | 'clock' | 'seed' | 'log'>): Run {
     const seams = { ...made, natives: this.#natives, world: this, version: program.hash };
-    return new Run(program.definition, program.emitted, seams);
+    return new Run(program.definition, program.code, seams);
   }
 
   #residentOfRun(run: Run): Resident | undefined {
