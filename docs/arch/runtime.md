@@ -18,7 +18,7 @@ interpreter; a live run is a run that never commits.
 
 - Every instance is a `Run` (`run/run.ts`) of its own: its objects, ready queue, timers, transients,
   holders' counts, and the program's code instantiated over it (`function(rt)`, made once per
-  program, `run/compiled/instantiation.ts`: a built module's, or compiled in process), so nothing one instance holds is ever another's. A run's `instance` names it and says whether it is durable
+  program, `run/compiled/instantiation.ts`: a built module's, or compiled in process), so nothing one instance holds is ever another's. A run reads the program's run tables (docs/arch/definition.md, Run tables), never its Definition, and what only traces and messages read from the code's debug information, which a release build lacks (`Traces.nameOf`, docs/arch/codegen.md, Traces). A run's `instance` names it and says whether it is durable
   (ista) or the live run a host started.
 - Runs meet only through a `World` (`run/instances/world.ts`): a call into a context, a spawn, a wait on an
   instance's end, each given the future it settles. What crosses is a sendable value, deep-copied

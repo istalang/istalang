@@ -5,8 +5,8 @@
  */
 
 import { hexToBytes } from '@noble/hashes/utils.js';
-import type { KeyedDefinition } from '../../../definition/definition.ts';
 import type { InstanceReference } from '../../../definition/tables/dictionaries.ts';
+import type { KeyedTables } from '../../../definition/tables/run-tables.ts';
 import { copied } from '../../../definition/values/replacing.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import type { LogRecord } from '../../instance-state.ts';
@@ -17,8 +17,8 @@ import type { Run } from '../../run/run.ts';
 import type { PersistedStatus, Replay, Snapshot } from './snapshot/format.ts';
 import { hearsNothing, rootInvocation } from './snapshot/restore.ts';
 
-/** The program a world runs: its Definition, the hash the store keys it by, its code. */
-export interface WorldProgram extends KeyedDefinition {
+/** The program a world runs: the tables its run reads, the hash it is known by, its code. */
+export interface WorldProgram extends KeyedTables {
   readonly code: CompiledProgram;
 }
 

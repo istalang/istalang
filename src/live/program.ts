@@ -14,7 +14,7 @@
  *   the platform's random bytes unless the host gives one.
  */
 
-import { embeddedDefinition } from '../definition/definition.ts';
+import { embeddedTables } from '../definition/tables/run-tables.ts';
 import { type Clock, realTime } from '../runtime/clock.ts';
 import type { HostExterns } from '../runtime/host/boundary/host-natives.ts';
 import type { LogRecord } from '../runtime/instance-state.ts';
@@ -47,9 +47,9 @@ export interface LiveProgram {
 
 /** The program a Definition's embedded `text` and its built `code` make, started by a host. */
 export function program(text: string, code: CompiledProgram): LiveProgram {
-  const keyed = embeddedDefinition(text);
+  const keyed = embeddedTables(text);
   return {
-    starts: keyed.definition.starts.map(({ key }) => key),
+    starts: keyed.tables.starts.map(({ key }) => key),
     start: async (start = {}) => {
       const { end, logs } = await startLive(
         keyed,

@@ -345,7 +345,8 @@ src/
     alias-rewrites/     written function aliases and unambiguous identifier replacements for formatting and quick fixes
     compile.ts          pipeline coordinator and public compiler API
   definition/           contract: the compiled program (docs/arch/definition.md): its tables (tables/: their shapes,
-                        the function table, types and the facts read off them: type-facts.ts), operands, table ids (table-ids.ts);
+                        the function table, types and the facts read off them: type-facts.ts; what a run reads of a Definition, and
+                        the text a built module embeds it as: run-tables.ts), operands, table ids (table-ids.ts);
                         keys/ (extern keys, and how a natives table spells them: native-keys.ts); values/ (persisted values, read through their
                         declarations, JSON as values, their `==` and map keys, instance handles, a value rebuilt with parts
                         replaced: replacing.ts); formats/ (the canonical JSON codec and the versioned
@@ -436,8 +437,8 @@ src/
                         codec/ reads and writes each schema type side by side, every check its types can't state in its decoder; the one
                         writer of schema source; root-manifest link edits over the tree; the constant checks a program reports problems
                         by; the 6000 block); manifests arrive as data the compiler read (program/constant-checks.ts)
-  codegen/              a Definition as JavaScript (docs/arch/codegen.md): emit.ts (the entry), build/ (the module `ista build` writes, debug or release, and what a release drops of a Definition), calling-convention.ts (`runsOnFrames`: which entries are written over a frame record), entry.ts (one entry as one function), instructions.ts (one writer per instruction), primitives.ts (inline primitive operations), literal.ts
-  live/                 the `istalang/live` entry (program.ts): a built program's module default-exports `program(…)` over its Definition's text and code, which a host starts by key, on the std's natives; it reaches the run through `runtime/program.ts`, no Node built-in and no emitter
+  codegen/              a Definition as JavaScript (docs/arch/codegen.md): emit.ts (the entry), build/ (the module `ista build` writes, debug or release), program-debug.ts (what only traces read, kept with the code), calling-convention.ts (`runsOnFrames`: which entries are written over a frame record), entry.ts (one entry as one function), instructions.ts (one writer per instruction), primitives.ts (inline primitive operations), literal.ts
+  live/                 the `istalang/live` entry (program.ts): a built program's module default-exports `program(…)` over its run tables' text and code, which a host starts by key, on the std's natives; it reaches the run through `runtime/program.ts`, no Node built-in and no emitter
   cli/                  main.ts executable, cli.ts root, command.ts (the command seam), compile-entry.ts (the program a command runs or
                         builds), directory-store.ts (the InstanceStore of --store), host-module.ts (the host externs of --host), report.ts
                         (diagnostics output), log-lines.ts (a log record as one line of JSON), commands/ (one module per subcommand;

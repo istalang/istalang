@@ -16,16 +16,16 @@
  * - **Natives** are bound per extern when the program loads (externs.ts).
  */
 
-import { startsExecution } from '../../definition/tables/functions.ts';
-import type { Definition } from '../../definition/tables/index.ts';
+import type { ExternSignature } from '../../definition/tables/functions.ts';
+import { frameOf, type RunTables } from '../../definition/tables/run-tables.ts';
 import { disposeOf } from '../../definition/tables/type-facts.ts';
 import { type RuntimeValues, valueSemanticsOf } from '../../definition/values/equality.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { stackSite } from '../natives/panic.ts';
 import type { HostFilling } from '../natives/run-capabilities.ts';
 import { drawOf } from '../random-draws.ts';
-import { ClosureCalls, directAritiesOf } from './compiled/closure-calls.ts';
-import { Dictionaries } from './compiled/dictionaries.ts';
+import { ClosureCalls } from './compiled/closure-calls.ts';
+import { Instances } from './compiled/instances.ts';
 import type { CompiledProgram } from './compiled/instantiation.ts';
 import { Places } from './compiled/places.ts';
 import { calledPrimitives, unreachableHere } from './compiled/primitives.ts';
@@ -66,10 +66,9 @@ interface PersistedRun {
 }
 
 export class Run {
-  readonly definition: Definition;
-  readonly constants: readonly Value[];
-  /** The Definition's dictionaries, as compiled code reads them, and its instances' closures. */
-  readonly dictionaries: Dictionaries;
+  readonly tables: RunTables;
+  /** The closures instances run as, which compiled code and the tables' instance references name. */
+  readonly instances: Instances;
   /** The instance this run is: every execution of it is the instance's. */
   readonly instance: Instance;
   /** The instances beside it, which it reaches only through the world. */
@@ -105,25 +104,25 @@ export class Run {
   onArrivalTaken: ((input: (run: Run) => void) => void) | undefined;
   /** The compiled entries, by function index, once its program is instantiated over it. */
   readonly entries: readonly Entry[];
-  readonly #directArities: Int16Array;
-  readonly #natives: (index: number) => Entry;
+  /**
+   * For each entry, how many parameters it takes where it is a plain function, which a call passing
+   * exactly that many runs at once; else -1.
+   */
+  readonly directArities: readonly number[];
+  readonly #natives: (index: number, signature: ExternSignature) => Entry;
   readonly #settler: Settler;
   readonly #guard: PanicGuard;
   #objects = 0;
 
-  constructor(definition: Definition, program: CompiledProgram, seams: RunSeams) {
-    this.definition = definition;
-    this.constants = definition.constants;
+  constructor(tables: RunTables, program: CompiledProgram, seams: RunSeams) {
+    this.tables = tables;
     this.instance = seams.instance;
     this.world = seams.world;
     this.seed = seams.seed;
     this.slots = new Slots(this);
-    this.values = valueSemanticsOf(definition.functions);
-    this.lifetimes = new Lifetimes(disposerOf(this.#disposal()), definition.types, this.values);
-    for (const constant of this.constants) {
-      this.lifetimes.share(constant);
-    }
-    this.dictionaries = new Dictionaries(definition, this.constants, this.lifetimes.share);
+    this.values = valueSemanticsOf(tables.functions);
+    this.lifetimes = new Lifetimes(disposerOf(this.#disposal()), tables.types, this.values);
+    this.instances = new Instances(this.lifetimes.share);
     this.places = new Places(this.lifetimes);
     this.builders = new ValueBuilders(this.lifetimes, this.values, () => this.newId());
     this.#settler = new Settler(
@@ -136,7 +135,7 @@ export class Run {
       (future, value) => this.settle(future, value),
     );
     this.executions = new Executions({
-      definition,
+      tables,
       instance: this.instance,
       lifetimes: this.lifetimes,
       queue: this.queue,
@@ -147,11 +146,11 @@ export class Run {
       guarded: (run) => this.#guard.guarded(run),
     });
     this.#natives = bindNatives(this, seams);
-    this.closureCalls = new ClosureCalls(this, definition);
-    this.#directArities = directAritiesOf(definition);
-    const { site, entries } = program.instantiate(this);
+    this.closureCalls = new ClosureCalls(this);
+    const { site, entries, arities } = program.instantiate(this);
     this.entries = entries;
-    this.traces = new Traces(definition, program.lines, site);
+    this.directArities = arities;
+    this.traces = new Traces({ tables, debug: program.debug }, site);
     this.#guard = new PanicGuard(this.instance, this.traces, () => this.lifetimes.passesPanics);
   }
 
@@ -161,8 +160,8 @@ export class Run {
       weakReferences: this.weakReferences,
       resources: this.resources,
       disposeOf: (type) => {
-        const dispose = disposeOf(this.definition.types, type);
-        return dispose === undefined ? undefined : this.dictionaries.closureOf(dispose);
+        const dispose = disposeOf(this.tables.types, type);
+        return dispose === undefined ? undefined : this.instances.of(dispose);
       },
       passesPanics: () => this.lifetimes.passesPanics,
       callApart: (closure, args) =>
@@ -203,18 +202,19 @@ export class Run {
   /** Calls entry `index` with `passed`, `closure` the function value it runs as. */
   call(index: number, passed: readonly Value[], closure?: Value): unknown {
     const run = this.entries[index] as (...given: unknown[]) => unknown;
-    if (this.#directArities[index] === passed.length) {
+    const arity = this.directArities[index] ?? -1;
+    if (arity === passed.length) {
       return run(...passed, closure);
     }
-    const entry = this.definition.functions[index];
-    if (entry?.kind === 'code' && startsExecution(entry)) {
+    if (frameOf(this.tables, index) !== undefined) {
       return this.executions.start(index, passed, closure);
     }
+    const entry = this.tables.functions[index];
     if (entry?.kind !== 'code') {
       return run(...passed);
     }
     // A call leaving parameters out passes them absent, which the prologue computes (§6.1).
-    const leftOut = Array.from({ length: entry.parameters.length - passed.length });
+    const leftOut = Array.from({ length: arity - passed.length });
     return run(...passed, ...leftOut, closure);
   }
 
@@ -224,9 +224,9 @@ export class Run {
 
   readonly unreachableHere = unreachableHere;
 
-  /** The native bound to extern `index`. */
-  native(index: number): Entry {
-    return this.#natives(index);
+  /** The native bound to extern `index`, of `signature`. */
+  native(index: number, signature: ExternSignature): Entry {
+    return this.#natives(index, signature);
   }
 
   /** The instance's next random draw (§19.2 `random`): a segment run again draws the same ones (§14). */

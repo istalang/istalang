@@ -14,8 +14,7 @@
  *   starts; a start of the other kind is a lowering bug.
  */
 
-import type { CodeFunction } from '../../../definition/tables/functions.ts';
-import type { Definition } from '../../../definition/tables/index.ts';
+import { frameOf, type RunTables } from '../../../definition/tables/run-tables.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { mayCall } from '../../../foundation/language/call-rule.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
@@ -35,7 +34,7 @@ export const STOP = Symbol('stop');
 
 /** What executions need of their run. */
 interface ExecutionSeams {
-  readonly definition: Definition;
+  readonly tables: RunTables;
   readonly instance: Instance;
   readonly lifetimes: Lifetimes;
   readonly queue: ReadyQueue;
@@ -73,8 +72,8 @@ export class Executions {
    * visible here, until it ends.
    */
   start(index: number, passed: readonly Value[], closure: Value | undefined): Future {
-    const { definition, instance, lifetimes, newId, startedTransients } = this.#seams;
-    const entry = definition.functions[index] as CodeFunction;
+    const { tables, instance, lifetimes, newId, startedTransients } = this.#seams;
+    const entry = frameOf(tables, index) ?? unreachable(`Entry ${String(index)} has no frame.`);
     if (!mayCall(instance.kind, entry.mode)) {
       unreachable(
         `A ${instance.kind} instance starts ${entry.mode} code, which the call rule refuses.`,

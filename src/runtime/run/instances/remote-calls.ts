@@ -111,7 +111,7 @@ function followed(
 /** `value`, given by the holder, as it arrives in `caller`: each host value in it the caller's own. */
 function arrived(caller: Run, value: Value, within: boolean): Value {
   return crossing(value, within, (part) =>
-    isResourceType(caller.definition.types, part.type)
+    isResourceType(caller.tables.types, part.type)
       ? (caller.resources.of(part.type, part.payload, () => caller.newId()) as unknown as Value)
       : part,
   );
@@ -145,5 +145,5 @@ function hostJson(part: ExternValue): Value {
 
 /** What a future of type `type` settles with: its first type argument. */
 function awaitedIn(caller: Run, type: TypeReference): TypeReference | undefined {
-  return type.kind === 'named' ? caller.definition.types[type.type]?.arguments[0] : undefined;
+  return type.kind === 'named' ? caller.tables.types[type.type]?.arguments[0] : undefined;
 }

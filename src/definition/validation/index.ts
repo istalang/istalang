@@ -9,6 +9,7 @@
  *   part code steps into lands among its type's parts, and a struct or variant is built in a
  *   register of its entry's type (./parts.ts).
  * - The purpose's `main` names a start, and no two starts share a key: a host starts one by key.
+ *   Each start runs a code entry, whose parameters its arity is.
  * - Every code entry ends where no path runs off its end, and one `wrapping` a function value
  *   captures it, as a start follows it there (§18).
  * - The call rule (foundation/language/call-rule.ts) over the entries the purpose names, which the
@@ -85,6 +86,11 @@ function codeIssues(scope: PartScope, where: string, definition: Definition): re
   if (last !== undefined && !endsBlock(last)) {
     issues.push(`${where}: its last instruction, ${last.kind}, runs off the end.`);
   }
+  if (entry.spans.length !== instructions.length) {
+    issues.push(
+      `${where}: ${String(entry.spans.length)} spans for ${String(instructions.length)} instructions.`,
+    );
+  }
   if (entry.wrapping === true && entry.captures === 0) {
     issues.push(`${where}: it wraps a function value, yet captures none.`);
   }
@@ -121,24 +127,20 @@ function atInstruction(where: string, pc: number, { kind }: Instruction): string
 }
 
 /** Starts a host can't tell apart by key, and a `main` naming none. */
-function startIssues({ starts, purpose }: Definition): readonly string[] {
+function startIssues({ starts, purpose, functions }: Definition): readonly string[] {
   const keys = starts.map(({ key }) => key);
+  const runningNoCode = starts.filter((start) => functions[start.function]?.kind !== 'code');
   const repeated = keys.filter((key, at) => keys.indexOf(key) !== at);
   const main = purpose.kind === 'program' ? purpose.main : undefined;
   return [
     ...[...new Set(repeated)].map((key) => `start ${key}: another start has its key.`),
+    ...runningNoCode.map(({ key }) => `start ${key}: it runs no code entry.`),
     ...(main === undefined || keys.includes(main) ? [] : [`main: no start has key ${main}.`]),
   ];
 }
 
-/**
- * Whether each function has a key, the keys ascending, so a key finds its function's number; a
- * release build keeps none.
- */
+/** Whether each function has a key, the keys ascending, so a key finds its function's number. */
 function keyIssues({ functions, functionKeys }: Definition): readonly string[] {
-  if (functionKeys === undefined) {
-    return [];
-  }
   const unordered = functionKeys.findIndex(
     (key, at) => at > 0 && key <= (functionKeys[at - 1] ?? key),
   );

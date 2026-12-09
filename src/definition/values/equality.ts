@@ -25,13 +25,15 @@ export type MapValue = MapOf<Value>;
 /** `==` and maps over the values of one program. */
 export type RuntimeValues = ValueSemantics<Value>;
 
-const semantics = new WeakMap<readonly FunctionDefinition[], RuntimeValues>();
+const semantics = new WeakMap<readonly Pick<FunctionDefinition, 'body'>[], RuntimeValues>();
 
 /**
  * `==` and maps over the values of the program whose function table is `functions`: one per table,
  * so every run of a bound program shares the tables of its maps' keys.
  */
-export function valueSemanticsOf(functions: readonly FunctionDefinition[]): RuntimeValues {
+export function valueSemanticsOf(
+  functions: readonly Pick<FunctionDefinition, 'body'>[],
+): RuntimeValues {
   return memo(semantics, functions, () => {
     const body = (index: number) => bodyOf(functions, index);
     return new ValueSemantics<Value>({
@@ -58,7 +60,7 @@ export function closureFreeMap(entries: readonly (readonly [Value, Value])[]): M
   return valueSemanticsOf(noFunctions).mapOf(entries);
 }
 
-const noFunctions: readonly FunctionDefinition[] = [];
+const noFunctions: readonly Pick<FunctionDefinition, 'body'>[] = [];
 
 /** Whether two composites agree on everything but their parts. */
 function sameHead(

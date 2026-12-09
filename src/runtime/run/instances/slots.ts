@@ -83,14 +83,12 @@ export class Slots {
   }
 
   /**
-   * What the function bound to entry `index` gives for `passed`, bound here or in an instance this
-   * one was spawned from; `NOT_REBOUND` where none is bound.
+   * What the function bound to entry `index`, giving values of `result`, gives for `passed`, bound
+   * here or in an instance this one was spawned from; `NOT_REBOUND` where none is bound.
    */
-  readonly rebound = (index: number, passed: readonly Value[]): unknown => {
+  readonly rebound = (index: number, passed: readonly Value[], result: TypeReference): unknown => {
     const held = this.#heldFor(index);
-    return held === undefined
-      ? NOT_REBOUND
-      : calledIn(this.#run, held, passed, this.#resultType(index));
+    return held === undefined ? NOT_REBOUND : calledIn(this.#run, held, passed, result);
   };
 
   #heldFor(index: number): HeldFunction | undefined {
@@ -133,7 +131,7 @@ export class Slots {
 
   /** The function a start of `closure` starts: its own, or, widened, the one it wraps. */
   #startedFunction(closure: Closure): number {
-    const entry = this.#run.definition.functions[closure.function];
+    const entry = this.#run.tables.functions[closure.function];
     if (entry?.kind !== 'code' || entry.wrapping !== true) {
       return closure.function;
     }
@@ -141,16 +139,5 @@ export class Slots {
     return this.#startedFunction(
       (wrapped as Closure | undefined) ?? unreachable('A wrapping entry captures what it wraps.'),
     );
-  }
-
-  /** What entry `index` gives: an extern's result, or what a bound function of a code entry gives. */
-  #resultType(index: number): TypeReference {
-    const entry = this.#run.definition.functions[index];
-    if (entry?.kind === 'extern') {
-      return entry.result;
-    }
-    const rebound = entry?.instructions.find((each) => each.kind === 'rebound');
-    const type = rebound === undefined ? undefined : entry?.registers[rebound.dst]?.type;
-    return type ?? unreachable(`Entry ${String(index)} is rebound nowhere.`);
   }
 }

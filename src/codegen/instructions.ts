@@ -36,9 +36,8 @@ import { type Handlers, handlerOf } from '../foundation/structures/kind-table.ts
 import { unreachable } from '../foundation/structures/unreachable.ts';
 import { callLine } from './calls.ts';
 import { closureLiteral, slotRead } from './dictionaries.ts';
-import { literal } from './literal.ts';
+import { constantExpression, literal, register } from './literal.ts';
 import { primitiveExpressions } from './primitives.ts';
-import { register } from './registers.ts';
 
 /** What emitting one entry's instructions reads. */
 export interface EntryScope {
@@ -108,12 +107,6 @@ function assigned(dst: Register, expression: string, keep: string): string {
   return `${register(dst)} = ${expression};${keep}`;
 }
 
-/** The expression of constant `index`: a primitive inline, anything else the shared table's. */
-function constantExpression(scope: EntryScope, index: number): string {
-  const value = scope.constants[index];
-  return value === null || typeof value !== 'object' ? literal(value) : `K[${index}]`;
-}
-
 /** A place's path as the runtime walks it: each step's property and position. */
 function pathOf(place: Place): string {
   return literal(
@@ -151,7 +144,9 @@ const emitters: Handlers<EntryScope, Instruction, [], string> = {
   constant: (scope, i) =>
     assigned(
       i.dst,
-      typeof i.constant === 'number' ? constantExpression(scope, i.constant) : slotRead(i.constant),
+      typeof i.constant === 'number'
+        ? constantExpression(scope.constants, i.constant)
+        : slotRead(i.constant),
       '',
     ),
   move: (scope, i) => assigned(i.dst, register(i.src), movedOut(scope, i)),
@@ -289,7 +284,8 @@ const emitters: Handlers<EntryScope, Instruction, [], string> = {
   rebound: (scope, i) => {
     const passed = i.arguments.map(register).join(', ');
     // The register holds an answer only where a bound function gives one, never the marker of none.
-    return `if (!started) { const answer = rebound(${scope.index}, [${passed}]); if (answer !== NOT_REBOUND) { ${register(i.dst)} = answer; ${goTo(i.landing)} } }`;
+    const result = literal(scope.entry.registers[i.dst]?.type);
+    return `if (!started) { const answer = rebound(${scope.index}, [${passed}], ${result}); if (answer !== NOT_REBOUND) { ${register(i.dst)} = answer; ${goTo(i.landing)} } }`;
   },
   park: (scope, i) => {
     const saved = scope.entry.registers.map((_, index) => register(index)).join(', ');

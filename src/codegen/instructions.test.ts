@@ -5,11 +5,9 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { codeEntry, noSpan } from '../definition/definition.test-kit.ts';
+import { codeEntry } from '../definition/definition.test-kit.ts';
 import type { InstructionOf } from '../definition/instructions/instruction.ts';
 import { type EntryScope, emitInstruction } from './instructions.ts';
-
-const span = noSpan;
 
 const scope: EntryScope = {
   index: 0,
@@ -38,14 +36,14 @@ describe('a switch', () => {
   const targets = [3, 5];
 
   it('goes to the target of its variant', () => {
-    expect(target({ kind: 'switch', span, value: 0, targets }, 1)).toBe(5);
+    expect(target({ kind: 'switch', value: 0, targets }, 1)).toBe(5);
   });
 
   it('goes to `otherwise` past its targets', () => {
-    expect(target({ kind: 'switch', span, value: 0, targets, otherwise: 7 }, 2)).toBe(7);
+    expect(target({ kind: 'switch', value: 0, targets, otherwise: 7 }, 2)).toBe(7);
   });
 
   it('breaks an invariant past its targets with no `otherwise`', () => {
-    expect(() => target({ kind: 'switch', span, value: 0, targets }, 2)).toThrow(Unreachable);
+    expect(() => target({ kind: 'switch', value: 0, targets }, 2)).toThrow(Unreachable);
   });
 });

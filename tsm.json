@@ -150,6 +150,8 @@
       // The Definition IR lowering writes (architecture, Layers: definition/ is a contract).
       // The function table.
       "src/definition/tables/functions.ts",
+      // The run tables: what a run reads of a program, its readers across run/ and host/.
+      "src/definition/tables/run-tables.ts",
       // How a Definition's references renumber.
       "src/definition/references.ts",
       // Primitive operations.
@@ -506,8 +508,8 @@
     "max-exports-for": [
       // The function table's schema and types, and the readers of an entry that codegen,
       // validation, folding and the run share (where a park, a transient or a built value's type
-      // is, what names an extern).
-      "src/definition/tables/functions.ts=12",
+      // is, the signature an extern's native is bound by, which the code bakes and the run reads).
+      "src/definition/tables/functions.ts=14",
       // One id schema and its type per table a Definition or a snapshot refers into.
       "src/definition/table-ids.ts=12",
       // A trait by identity: the union of declared and converted traits, a converted one's parts and
