@@ -22,7 +22,7 @@ by payoff the boundary and the release build look independent; by contract they 
 the dictionary chain changes. An in-process host keeps JSON's shape (human, 2026-12-09), so
 the boundary changes only through P4's codec.
 
-- **Order:** {P0 ∥ P1} → P2a → P2b → {P2c ∥ P2d ∥ P6b} → P4 → P5; P6a beside them from P0.
+- **Order:** {P0 ∥ P1} → P2a → P2b → {P2c ∥ P2d ∥ P6b} → P4 → P5 → P7; P6a beside them from P0.
   P2b first: it reshapes `folding/`, which every later slot kind extends. P2c, P2d and P6b
   touch disjoint lowering, runtime and codegen code; each adds slot kinds only through
   `folding/operands.ts` `foldables` and `DictionaryItem` (owner P2b; additions merge
@@ -125,6 +125,20 @@ hash still over their bytes), and `types` keeps only what a run reads.
 
 **Accept:** release module brotli below P4's; debug and release keep one hash; built-module,
 snapshot and persistence tests pass unchanged; the run-tables format version bumps.
+
+## P7 · Lean emission
+
+Behavioural, generic, from `research-raw/emission-and-dictionaries.md` (2026-12-10, human
+go): lowering emits no jump to the next instruction and codegen treats fallthrough as no
+target; releasing a register clears only counted ones, as moving out does (one rule); value
+literals through shared builders, the value layout in one home; the instances table derived
+from function ids; a dictionary only where its entry reads a slot; signature types slotted
+only where the run or the native reads them, and baked as bare types. Structured control
+flow (P70) and FormBuilder's generator (P71) are filed.
+
+**Accept:** release module of `supplierForm` ≤ 545 KB raw and ≤ 58 KB brotli (P5: 678 KB /
+68.3 KB); change p50 within the 1.5× gate; every codegen, runtime and example suite passes
+unchanged.
 
 ## P6a · Release builds
 

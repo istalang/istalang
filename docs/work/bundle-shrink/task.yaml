@@ -32,3 +32,7 @@ phases:
     title: Tables baked into the JS
     needs: [p2b, p6a]
     worktree: own
+  - id: p7
+    title: Lean emission
+    needs: [p5]
+    worktree: own
