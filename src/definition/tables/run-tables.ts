@@ -10,17 +10,20 @@
  *   a plain entry is its compiled function alone, whose arity the code states
  *   (codegen/calling-convention.ts `plainArityOf`).
  * - **A start states how many arguments it takes,** which a host is held to before anything runs.
+ * - **A type is its facts** (types.ts `runType`): a run reads no entry's name and no field's
+ *   annotations.
  * - Derived from a Definition alone (`runTablesOf`), memoized by it, never stored beside it; its
- *   bytes, embedded in a built module, are the program's identity there, as a Definition's are in a
- *   store.
+ *   text, embedded in a built module, is the program's identity there, as a Definition's bytes are
+ *   in a store. It is JSON, not the Definition's binary format: a module goes to a browser
+ *   compressed, and JSON's repeated keys compress where binary as base64 text does not.
  */
 
 import { z } from 'zod';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import { base64Of, bytesOfBase64 } from '../../foundation/text/base64.ts';
 import type { KeyedDefinition } from '../definition.ts';
-import { contentHash, defineBinaryFormat } from '../formats/binary-format.ts';
+import { contentHash } from '../formats/binary-format.ts';
+import { defineFormat } from '../formats/format.ts';
 import { functionId, moduleId } from '../table-ids.ts';
 import {
   type CodeFunction,
@@ -29,6 +32,7 @@ import {
   startsExecution,
 } from './functions.ts';
 import { type Definition, sourceModule, start, tables } from './index.ts';
+import { type Field, type RunType, runType, type TypeDefinition } from './types.ts';
 
 const frame = codeFunction
   .pick({ parameters: true, captures: true, registers: true, instructions: true })
@@ -60,7 +64,7 @@ type RunFunction = z.output<typeof runFunction>;
 
 const runTables = z.strictObject({
   modules: z.array(sourceModule.pick({ id: true })),
-  types: tables.shape.types,
+  types: z.array(runType),
   functions: z.array(runFunction),
   starts: z.array(start.extend({ arity: z.int().nonnegative() })),
   purpose: tables.shape.purpose,
@@ -95,7 +99,7 @@ export function keyedTablesOf({ definition, hash }: KeyedDefinition): KeyedTable
 export function runTablesOf(definition: Definition): RunTables {
   return memo(projections, definition, () => ({
     modules: definition.modules.map(({ id }) => ({ id })),
-    types: definition.types,
+    types: definition.types.map(runTypeOf),
     functions: definition.functions.map(runFunctionOf),
     starts: definition.starts.map((each) => ({
       ...each,
@@ -103,6 +107,27 @@ export function runTablesOf(definition: Definition): RunTables {
     })),
     purpose: definition.purpose,
   }));
+}
+
+function runTypeOf({ name: _label, ...entry }: TypeDefinition): RunType {
+  switch (entry.kind) {
+    case 'struct':
+      return { ...entry, fields: entry.fields.map(runFieldOf) };
+    case 'enum':
+      return {
+        ...entry,
+        variants: entry.variants.map((variant) => ({
+          ...variant,
+          fields: variant.fields.map(runFieldOf),
+        })),
+      };
+    default:
+      return entry;
+  }
+}
+
+function runFieldOf({ name, type }: Field): Pick<Field, 'name' | 'type'> {
+  return { name, type };
 }
 
 function runFunctionOf(entry: FunctionDefinition): RunFunction {
@@ -137,22 +162,22 @@ function arityOf(entry: FunctionDefinition | undefined): number {
     : unreachable('A start runs no code entry, which validation refuses.');
 }
 
-const runTablesFormat = defineBinaryFormat('istalang-run-tables', 1, runTables);
+const runTablesFormat = defineFormat('istalang-run-tables', 2, runTables);
 
-/** Where the hash ends in embedded run tables' text, their bytes following. */
+/** Where the hash ends in embedded run tables' text, their text following. */
 const embeddedSeparator = ':';
 
-/** The text a built module embeds `program`'s tables as, the toolchain's own: hash and bytes. */
+/** The text a built module embeds `program`'s tables as, the toolchain's own: hash and text. */
 export function embeddedText(program: RunTables): string {
-  const bytes = runTablesFormat.write(program);
-  return `${contentHash(bytes)}${embeddedSeparator}${base64Of(bytes)}`;
+  const text = runTablesFormat.write(program);
+  return `${contentHash(new TextEncoder().encode(text))}${embeddedSeparator}${text}`;
 }
 
 /** The run tables a built module embedded as `text`, the toolchain's own: decoded alone. */
 export function embeddedTables(text: string): KeyedTables {
   const separator = text.indexOf(embeddedSeparator);
   return {
-    tables: runTablesFormat.read(bytesOfBase64(text.slice(separator + 1))),
+    tables: runTablesFormat.read(text.slice(separator + 1)),
     hash: text.slice(0, separator),
   };
 }

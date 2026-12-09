@@ -12,9 +12,9 @@
  *   struct, §5.4), an extern type the runtime or a host implements, and a recursive alias that
  *   unfolds to a structural type (§4.6, `type Step = fn(Int) -> Step`), which a reference holding
  *   it would otherwise never end.
- * - **Labels, not identity.** An entry is its index; `name` and `arguments` serve traces and
- *   messages. A role marks what the runtime must know of an entry beyond its natives, set by
- *   lowering from the checker's entities, never from a std spelling.
+ * - **Labels, not identity.** An entry is its index; its `name` labels it for messages, and a
+ *   run reads no label (`runType`). A role marks what the runtime must know of an entry beyond its
+ *   natives, set by lowering from the checker's entities, never from a std spelling.
  */
 
 import { z } from 'zod';
@@ -77,47 +77,16 @@ const field = z.strictObject({
 
 export type Field = z.output<typeof field>;
 
-/** What every entry states: its label, and its reach facts. */
-const common = {
-  /** A declared type's module-qualified name, `/std/time.Duration`; any other's table key. */
-  name: z.string(),
-  arguments: z.array(typeReference),
-  disposable: z.boolean(),
-  heap: z.boolean(),
-};
-
-const struct = z.strictObject({ kind: z.literal('struct'), ...common, fields: z.array(field) });
+/** A field as a run reads it: annotations are read only where code is lowered. */
+const runField = field.omit({ annotations: true });
 
 /**
- * What the runtime makes of an enum's values: a `json` enum is the json module's `Json`, JSON held
+ * What a run reads of an enum's values: a `json` enum is the json module's `Json`, JSON held
  * as a value, which the host boundary moves across (§17.4).
  */
 const enumRole = z.enum(['json']);
 
 export type EnumRole = z.output<typeof enumRole>;
-
-const enumeration = z.strictObject({
-  kind: z.literal('enum'),
-  ...common,
-  variants: z.array(
-    z.strictObject({
-      name: z.string(),
-      fields: z.array(field),
-      /** A union's literal member's one value, which its variant holds nothing of (§4.3). */
-      literal: literalValue.optional(),
-    }),
-  ),
-  role: enumRole.optional(),
-});
-
-/** A shared struct's handle (§5.4): a cell holding a value of the struct entry `value`. */
-const shared = z.strictObject({
-  kind: z.literal('shared'),
-  ...common,
-  value: typeId,
-  /** The declared `dispose`'s instance, run when the handle loses its last holder (§16). */
-  dispose: instanceReference.optional(),
-});
 
 /**
  * What the runtime makes of an extern type's values: every `Array<T>`, every `Map<K, V>`, every
@@ -130,33 +99,70 @@ const externRole = z.enum(['array', 'map', 'cell', 'weakRef', 'instance', 'call'
 export type ExternRole = z.output<typeof externRole>;
 
 /**
- * A type the runtime or a host implements: a role's, or a host's, whose values are its JSON, or
- * resource objects when it declares a `dispose` (§16, §17.2).
+ * The table's kinds, over `fields` and `label`, the shapes of a field and of what labels an entry:
+ * a Definition's (`typeDefinition`), and what a run reads (`runType`), which no label is.
  */
-const external = z.strictObject({
-  kind: z.literal('extern'),
-  ...common,
-  role: externRole.optional(),
-  dispose: instanceReference.optional(),
-  /**
-   * An `Instance<T>` entry's, when a codec writes `T`: the instance encoding the outcome of every
-   * instance spawned as one (§17.1), whichever native spawns it.
-   */
-  encoder: instanceReference.optional(),
-});
+function typeEntries<Fields extends z.ZodType, Label extends z.ZodRawShape>(
+  fields: Fields,
+  label: Label,
+) {
+  /** What every entry states: its label, and its reach facts. */
+  const common = {
+    ...label,
+    arguments: z.array(typeReference),
+    disposable: z.boolean(),
+    heap: z.boolean(),
+  };
+  return z.discriminatedUnion('kind', [
+    z.strictObject({ kind: z.literal('struct'), ...common, fields: z.array(fields) }),
+    z.strictObject({
+      kind: z.literal('enum'),
+      ...common,
+      variants: z.array(
+        z.strictObject({
+          name: z.string(),
+          fields: z.array(fields),
+          /** A union's literal member's one value, which its variant holds nothing of (§4.3). */
+          literal: literalValue.optional(),
+        }),
+      ),
+      role: enumRole.optional(),
+    }),
+    /** A shared struct's handle (§5.4): a cell holding a value of the struct entry `value`. */
+    z.strictObject({
+      kind: z.literal('shared'),
+      ...common,
+      value: typeId,
+      /** The declared `dispose`'s instance, run when the handle loses its last holder (§16). */
+      dispose: instanceReference.optional(),
+    }),
+    /**
+     * A type the runtime or a host implements: a role's, or a host's, whose values are its JSON,
+     * or resource objects when it declares a `dispose` (§16, §17.2).
+     */
+    z.strictObject({
+      kind: z.literal('extern'),
+      ...common,
+      role: externRole.optional(),
+      dispose: instanceReference.optional(),
+      /**
+       * An `Instance<T>` entry's, when a codec writes `T`: the instance encoding the outcome of
+       * every instance spawned as one (§17.1), whichever native spawns it.
+       */
+      encoder: instanceReference.optional(),
+    }),
+    z.strictObject({ kind: z.literal('alias'), ...common, type: structuralReference }),
+  ]);
+}
 
-const recursiveAlias = z.strictObject({
-  kind: z.literal('alias'),
-  ...common,
-  type: structuralReference,
+export const typeDefinition = typeEntries(field, {
+  /** A declared type's module-qualified name, `/std/time.Duration`; any other's table key. */
+  name: z.string(),
 });
-
-export const typeDefinition = z.discriminatedUnion('kind', [
-  struct,
-  enumeration,
-  shared,
-  external,
-  recursiveAlias,
-]);
 
 export type TypeDefinition = z.output<typeof typeDefinition>;
+
+/** A type entry as a run reads it (run-tables.ts): its facts without its labels. */
+export const runType = typeEntries(runField, {});
+
+export type RunType = z.output<typeof runType>;

@@ -83,7 +83,7 @@ tags: [reuse, lowering, definition, ir, instructions]
 - A Definition never depends on the order lowering reached its entries: anything chosen among entries (a closure's `body`, an `any` type's variant order, a conversion's place) is chosen by key once lowering is done or rewritten until it is final, never taken from what was met first; `lowering-order.test.ts` and the sweep's `stdReuse` row hold it.
 - An `any` type's variants are ordered by table key, so an index may move as lowering meets more of them: read it only through `TypeTable.anyVariant` or `anyMembers` while an entry is being written, which notes the read (`FunctionTable.variantsRead`) so the entry is written again once the type grows; never keep one anywhere else (a constant, a type entry, another entry's state).
 - An entry is a function of its key alone, never of where or in which order lowering met it: a conversion of parts, and an entry serving a converted trait, stands in the prelude (`languageSite`), an entry serving a declared trait at it (`traitSite`, `synthesized/sites.ts`), never at a site that asked for it.
-- Never recognize a `Definition` type by name string at runtime; use `TypeDefinition.role` (`hasRole`, `isResourceType` in `src/definition/tables/type-facts.ts`).
+- Never recognize a `Definition` type by name string at runtime; use the entry's `role` (`hasRole`, `isResourceType` in `src/definition/tables/type-facts.ts`).
 - The lowering writes every point a register lets go its flow says, and the runtime never infers a scope (`src/definition/instructions/lifetimes.ts`): `letGo` at a block's end on every exit, a statement's or header's end and `drop`, and `return` letting go of every register.
 
 ## Recipes

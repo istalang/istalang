@@ -8,7 +8,7 @@
 import { unionLayout } from '../../foundation/language/well-known/variants.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { TypeId } from '../table-ids.ts';
-import type { TypeDefinition, TypeReference } from '../tables/types.ts';
+import type { RunType, TypeReference } from '../tables/types.ts';
 import { isComposite, type Value } from './values.ts';
 
 /** Fields given by name, as a struct or a variant is built. */
@@ -25,11 +25,7 @@ export function namedType(reference: TypeReference | undefined): TypeId {
 }
 
 /** Type argument `position` of type entry `type`, a named type: `T` of an `Array<T>`. */
-export function typeArgumentOf(
-  types: readonly TypeDefinition[],
-  type: TypeId,
-  position: number,
-): TypeId {
+export function typeArgumentOf(types: readonly RunType[], type: TypeId, position: number): TypeId {
   return namedType(types[type]?.arguments[position]);
 }
 
@@ -49,11 +45,7 @@ function inDeclaredOrder(
 }
 
 /** A struct of type entry `type` with `fields` by name. */
-export function structOf(
-  types: readonly TypeDefinition[],
-  type: TypeId,
-  fields: NamedFields,
-): Value {
+export function structOf(types: readonly RunType[], type: TypeId, fields: NamedFields): Value {
   const declared = types[type];
   if (declared?.kind !== 'struct') {
     unreachable(`Type ${type} isn't a struct.`);
@@ -62,7 +54,7 @@ export function structOf(
 }
 
 /** The variant a value actually holds, as its type declares it. */
-export function declaredVariant(types: readonly TypeDefinition[], value: Value | undefined) {
+export function declaredVariant(types: readonly RunType[], value: Value | undefined) {
   if (value === undefined || !isComposite(value) || value.kind !== 'variant') {
     unreachable('Expected an enum.');
   }
@@ -73,7 +65,7 @@ export function declaredVariant(types: readonly TypeDefinition[], value: Value |
 
 /** Field `name` of a struct or variant value, read through its declared field order. */
 export function fieldValueOf(
-  types: readonly TypeDefinition[],
+  types: readonly RunType[],
   value: Value | undefined,
   name: string,
 ): Value {
@@ -92,7 +84,7 @@ export function fieldValueOf(
 }
 
 /** Where enum entry `type` has variant `name`, with its declared fields. */
-function variantShape(types: readonly TypeDefinition[], type: TypeId, name: string) {
+function variantShape(types: readonly RunType[], type: TypeId, name: string) {
   const declared = types[type];
   const variants = declared?.kind === 'enum' ? declared.variants : [];
   const variant = variants.findIndex((each) => each.name === name);
@@ -105,7 +97,7 @@ function variantShape(types: readonly TypeDefinition[], type: TypeId, name: stri
 
 /** The value optional `optional` holds, read by its declared variant; undefined for `none`. */
 export function optionalValueOf(
-  types: readonly TypeDefinition[],
+  types: readonly RunType[],
   optional: Value | undefined,
 ): Value | undefined {
   if (optional === undefined || !isComposite(optional) || optional.kind !== 'variant') {

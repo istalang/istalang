@@ -166,8 +166,6 @@
       "src/definition/instructions/instruction.ts",
       // What a type entry tells lowering, codegen and the runtime.
       "src/definition/tables/type-facts.ts",
-      // Every persisted format goes through it (AGENTS.md).
-      "src/definition/formats/format.ts",
       // The versioned binary envelope and content hashes every persisted binary shares.
       "src/definition/formats/binary-format.ts",
       // The value model's one walk that replaces a composite's parts.

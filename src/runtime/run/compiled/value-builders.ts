@@ -8,7 +8,7 @@
  */
 
 import type { Placement } from '../../../definition/tables/placement.ts';
-import type { TypeDefinition } from '../../../definition/tables/types.ts';
+import type { RunType } from '../../../definition/tables/types.ts';
 import type { RuntimeValues } from '../../../definition/values/equality.ts';
 import type { CompositeValue, Value } from '../../../definition/values/values.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
@@ -21,12 +21,12 @@ export class ValueBuilders {
   readonly #lifetimes: Lifetimes;
   readonly #values: RuntimeValues;
   readonly #newId: () => number;
-  readonly #types: readonly TypeDefinition[];
+  readonly #types: readonly RunType[];
 
   constructor(
     lifetimes: Lifetimes,
     values: RuntimeValues,
-    types: readonly TypeDefinition[],
+    types: readonly RunType[],
     newId: () => number,
   ) {
     this.#lifetimes = lifetimes;
