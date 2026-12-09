@@ -8,6 +8,7 @@
  * on frames, since its execution parks.
  */
 
+import { readsDictionary } from '../definition/tables/extern-signature.ts';
 import {
   type CodeFunction,
   type FunctionDefinition,
@@ -21,10 +22,12 @@ export function runsOnFrames(entry: CodeFunction): boolean {
 
 /**
  * How many arguments `entry` takes where it is a plain function, its closure aside, which a call
- * passing exactly that many runs at once; -1 for any other entry.
+ * passing exactly that many runs at once; -1 for any other entry. An extern its instances share is
+ * one, as it reads its instance from the closure.
  */
 export function plainArityOf(entry: FunctionDefinition): number {
-  return entry.kind === 'code' && !runsOnFrames(entry) ? entry.parameters.length : -1;
+  const plain = entry.kind === 'code' ? !runsOnFrames(entry) : readsDictionary(entry);
+  return plain ? entry.parameters.length : -1;
 }
 
 /**

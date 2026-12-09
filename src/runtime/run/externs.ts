@@ -13,11 +13,11 @@
  *   extern as it loads, and calls few of them.
  */
 
-import type { ExternSignature } from '../../definition/tables/functions.ts';
+import type { ExternSignature } from '../../definition/tables/extern-signature.ts';
 import type { RunTables } from '../../definition/tables/run-tables.ts';
 import { lifetimeOf } from '../../definition/tables/type-facts.ts';
 import type { TypeReference } from '../../definition/tables/types.ts';
-import type { CompositeValue, Value } from '../../definition/values/values.ts';
+import type { ClosureOf, CompositeValue, Value } from '../../definition/values/values.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Clock } from '../clock.ts';
@@ -226,4 +226,25 @@ function requireNatives(
   if (missing.length > 0) {
     throw new Refusal('missingNatives', `No native implements ${missing.join(', ')}.`);
   }
+}
+
+/**
+ * A native shared by the instances of a generic extern, bound by `bind` once per instance, with the
+ * signature `signatureOf` reads of the closure its call passes last, which carries the instance's
+ * dictionary.
+ */
+export function perInstance(
+  bind: (signature: ExternSignature) => Entry,
+  signatureOf: (closure: ClosureOf<Value>) => ExternSignature,
+): (...given: Value[]) => unknown {
+  const bound = new Map<number | undefined, (...given: Value[]) => unknown>();
+  return (...given) => {
+    const closure = given.pop() as ClosureOf<Value>;
+    const native = memo(
+      bound,
+      closure.dictionary,
+      () => bind(signatureOf(closure)) as (...given: Value[]) => unknown,
+    );
+    return native(...given);
+  };
 }

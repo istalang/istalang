@@ -15,7 +15,8 @@
  * - Emitting is one pass over the IR, cheap beside checking and lowering, so nothing is cached.
  */
 
-import { externSignatureOf } from '../definition/tables/functions.ts';
+import { externSignatureOf, readsDictionary } from '../definition/tables/extern-signature.ts';
+import type { ExternFunction, SignatureType } from '../definition/tables/functions.ts';
 import type { Definition } from '../definition/tables/index.ts';
 import {
   closureCallHelper,
@@ -23,7 +24,7 @@ import {
   plainArityOf,
   runsOnFrames,
 } from './calling-convention.ts';
-import { dictionaryTableLines } from './dictionaries.ts';
+import { dictionaryTableLines, slotRead } from './dictionaries.ts';
 import { type EmittedEntry, emitEntry } from './entry.ts';
 import { constantLines, literal } from './literal.ts';
 import { type LineFrame, lineFrameOf, type ProgramDebug, sourcesOf } from './program-debug.ts';
@@ -98,7 +99,7 @@ export function emitProgram(
   for (const index of order) {
     const entry = functions[index];
     if (entry?.kind === 'extern') {
-      line(`const x${index} = rt.native(${index}, ${literal(externSignatureOf(entry))});`);
+      line(externBinding(index, entry));
     }
   }
   for (const index of order) {
@@ -127,4 +128,18 @@ export function emittedFunction(definition: Definition, index: number): EmittedE
   return entry?.kind === 'code'
     ? emitEntry({ index, entry, functions, types, constants, onFrames: runsOnFrames(entry) })
     : undefined;
+}
+
+/**
+ * The line binding extern `index`'s native: with its signature, or, where the instances of a generic
+ * extern share it, per instance with the signature its closure's dictionary completes.
+ */
+function externBinding(index: number, entry: ExternFunction): string {
+  if (!readsDictionary(entry)) {
+    return `const x${index} = rt.native(${index}, ${literal(externSignatureOf(entry))});`;
+  }
+  const typeOf = (type: SignatureType) => (type.kind === 'slot' ? slotRead(type) : literal(type));
+  const parameters = entry.parameters.map(({ type }) => typeOf(type)).join(', ');
+  const signature = `{ parameters: [${parameters}], result: ${typeOf(entry.result)} }`;
+  return `const x${index} = rt.sharedNative(${index}, (cl) => { const d = D[cl.dictionary]; return ${signature}; });`;
 }

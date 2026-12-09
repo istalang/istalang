@@ -14,6 +14,8 @@
  *   gaps, their keys with them.
  * - **A shared entry's name** spells `_` for each part of its members' names they differ in, by the
  *   parts lowering spelled them in (`NameParts`).
+ * - **An extern's instances** share its entry with a slot for each type of its signature they differ
+ *   in (`sharedExtern`), its dictionary holding the types.
  * - **An entry's own items** (what its field loops run at run time read by pass) lead each member's
  *   dictionary, its class's slots after them; such an entry has a dictionary even alone in its class.
  */
@@ -26,7 +28,11 @@ import type {
   DictionaryItem,
   SlotRead,
 } from '../../../../definition/tables/dictionaries.ts';
-import type { FunctionDefinition } from '../../../../definition/tables/functions.ts';
+import type {
+  ExternFunction,
+  FunctionDefinition,
+  SignatureType,
+} from '../../../../definition/tables/functions.ts';
 import { type Definition, tables } from '../../../../definition/tables/index.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -34,7 +40,7 @@ import type { NameParts } from '../instances/instance-keys.ts';
 import type { ClassesOf, FoldClass } from './classes.ts';
 import { type InstanceOf, instancesOf } from './instances.ts';
 import { allAlike, type Sharing, sharedOf } from './operands.ts';
-import { type Unfolded, unfoldedTables } from './unfolded.ts';
+import { type Unfolded, type UnfoldedFunction, unfoldedTables } from './unfolded.ts';
 
 /** How lowering numbered the entries: each one's key, and each family member's name in parts. */
 export interface EntryNumbering {
@@ -52,7 +58,8 @@ export function folded(
 ): { readonly definition: Omit<Definition, 'functionKeys'>; readonly keys: readonly string[] } {
   const { keys } = numbering;
   const unshared = unsharedOf(unfolded);
-  const classes = classesOf({ ...unfolded, keys, unshared });
+  const rebindable = unfolded.purpose.kind === 'tests';
+  const classes = classesOf({ ...unfolded, keys, unshared, rebindable });
   const carriesItems = (entry: FunctionId) => {
     const definition = unfolded.functions[entry];
     const carries = definition?.kind === 'code' && definition.items !== undefined;
@@ -117,8 +124,8 @@ function classEntry(
 ): { readonly entry: FunctionDefinition; readonly items: readonly (readonly DictionaryItem[])[] } {
   const [own] = members;
   const ownEntry = functions[own] ?? unreachable(`No function ${String(own)}.`);
-  if (ownEntry.kind !== 'code') {
-    return { entry: ownEntry, items: [] };
+  if (ownEntry.kind === 'extern') {
+    return sharedExtern(functions, members, numbering);
   }
   const { items: ownItems = [], ...shared } = ownEntry;
   const scopes = members.map((index) => {
@@ -142,6 +149,52 @@ function classEntry(
   );
   const name = members.length > 1 ? sharedName(scopes, numbering.nameParts) : ownEntry.name;
   return { entry: { ...shared, ...(name === undefined ? {} : { name }), instructions }, items };
+}
+
+/**
+ * The extern `members` share, its signature reading each type they differ in from a slot, and each
+ * slot's items, by member.
+ */
+function sharedExtern(
+  functions: readonly UnfoldedFunction[],
+  members: FoldClass,
+  numbering: EntryNumbering,
+): { readonly entry: FunctionDefinition; readonly items: readonly (readonly DictionaryItem[])[] } {
+  const externs = members.map((index) => {
+    const entry = functions[index];
+    return entry?.kind === 'extern'
+      ? { entry, index }
+      : unreachable('An extern folds with externs.');
+  });
+  const [{ entry: own }] = externs as [(typeof externs)[number], ...typeof externs];
+  if (externs.length === 1) {
+    return { entry: own, items: [] };
+  }
+  const items: (readonly DictionaryItem[])[] = [];
+  const shared = (typeAt: (entry: ExternFunction) => SignatureType): SignatureType => {
+    const types = externs.map(({ entry }) => typeAt(entry));
+    const [first] = types;
+    if (first === undefined || first.kind === 'slot') {
+      return unreachable('An unfolded extern names its types.');
+    }
+    const spelled = encodeJson(first);
+    if (types.every((type) => encodeJson(type) === spelled)) {
+      return first;
+    }
+    const column = types.map(
+      (type): DictionaryItem =>
+        type.kind === 'slot'
+          ? unreachable('An unfolded extern names its types.')
+          : { kind: 'signatureType', type },
+    );
+    return { kind: 'slot', slot: items.push(column) - 1 };
+  };
+  const parameters = own.parameters.map((_, at) => ({
+    type: shared((entry) => entry.parameters[at]?.type ?? unreachable('Members take alike.')),
+  }));
+  const result = shared((entry) => entry.result);
+  const name = sharedName(externs, numbering.nameParts);
+  return { entry: { ...own, name, parameters, result }, items };
 }
 
 /** The name of the entry `members` share: their name parts joined, `_` for each they differ in. */

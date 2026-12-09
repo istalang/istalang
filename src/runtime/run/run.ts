@@ -16,11 +16,11 @@
  * - **Natives** are bound per extern when the program loads (externs.ts).
  */
 
-import type { ExternSignature } from '../../definition/tables/functions.ts';
+import type { ExternSignature } from '../../definition/tables/extern-signature.ts';
 import { frameOf, type RunTables } from '../../definition/tables/run-tables.ts';
 import { disposeOf } from '../../definition/tables/type-facts.ts';
 import { type RuntimeValues, valueSemanticsOf } from '../../definition/values/equality.ts';
-import type { Value } from '../../definition/values/values.ts';
+import type { ClosureOf, Value } from '../../definition/values/values.ts';
 import { stackSite } from '../natives/panic.ts';
 import type { HostFilling } from '../natives/run-capabilities.ts';
 import { drawOf } from '../random-draws.ts';
@@ -37,7 +37,7 @@ import { type PersistedReady, type Ready, ReadyQueue } from './executions/ready-
 import { Settler, type Settling } from './executions/settling.ts';
 import { type Timer, Timers } from './executions/timers.ts';
 import { Transients } from './executions/transients.ts';
-import { bindNatives, type RunSeams } from './externs.ts';
+import { bindNatives, perInstance, type RunSeams } from './externs.ts';
 import { type DisposalSeams, disposerOf } from './holders/disposal.ts';
 import { Lifetimes } from './holders/lifetimes.ts';
 import { Resources } from './holders/resources.ts';
@@ -227,6 +227,11 @@ export class Run {
   /** The native bound to extern `index`, of `signature`. */
   native(index: number, signature: ExternSignature): Entry {
     return this.#natives(index, signature);
+  }
+
+  /** The native bound to extern `index`, shared by instances: per instance (externs.ts). */
+  sharedNative(index: number, signatureOf: (closure: ClosureOf<Value>) => ExternSignature): Entry {
+    return perInstance((signature) => this.#natives(index, signature), signatureOf) as Entry;
   }
 
   /** The instance's next random draw (§19.2 `random`): a segment run again draws the same ones (§14). */
