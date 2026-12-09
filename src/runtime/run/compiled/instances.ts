@@ -9,6 +9,7 @@
  */
 
 import type { InstanceReference } from '../../../definition/tables/instance-reference.ts';
+import { closureValue } from '../../../definition/values/kinds.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 
@@ -24,10 +25,7 @@ export class Instances {
   /** The closure the instance of entry `entry`, of `dictionary` where it is shared, runs as. */
   readonly closureOf = (entry: number, dictionary?: number): Value =>
     memo(this.#closures, `${entry}/${dictionary ?? ''}`, () => {
-      const closure: Value =
-        dictionary === undefined
-          ? { kind: 'closure', function: entry, captures: [] }
-          : { kind: 'closure', function: entry, captures: [], dictionary };
+      const closure = closureValue(entry, [], dictionary);
       this.#share(closure);
       return closure;
     });

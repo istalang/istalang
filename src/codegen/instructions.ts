@@ -145,9 +145,14 @@ function builtType(scope: EntryScope, built: Building): string {
   return typeof type === 'number' ? String(type) : slotRead(type);
 }
 
+/** The registers `values` as an array's elements. */
+function listed(values: readonly string[]): string {
+  return `[${values.join(', ')}]`;
+}
+
 /** A new variant `variant` of the enum entry `type`, holding `fields`. */
 function variantOf(type: string, variant: string, fields: readonly Register[]): string {
-  return `{ kind: 'variant', type: ${type}, variant: ${variant}, fields: [${fields.map(register).join(', ')}] }`;
+  return `variant(${type}, ${variant}, ${listed(fields.map(register))})`;
 }
 
 const emitters: Handlers<EntryScope, Instruction, [], string> = {
@@ -164,22 +169,18 @@ const emitters: Handlers<EntryScope, Instruction, [], string> = {
   tuple: (scope, i) =>
     assigned(
       i.dst,
-      `{ kind: 'tuple', elements: [${i.elements.map(register).join(', ')}] }`,
+      `tuple(${listed(i.elements.map(register))})`,
       made(scope, i.dst) + movedOut(scope, i),
     ),
   struct: (scope, i) =>
     assigned(
       i.dst,
-      `{ kind: 'struct', type: ${builtType(scope, i)}, fields: [${i.fields.map(register).join(', ')}] }`,
+      `struct(${builtType(scope, i)}, ${listed(i.fields.map(register))})`,
       made(scope, i.dst) + movedOut(scope, i),
     ),
   // Its fields are stored one by one (definition/instructions/data.ts).
   blankStruct: (scope, i) =>
-    assigned(
-      i.dst,
-      `{ kind: 'struct', type: ${builtType(scope, i)}, fields: [] }`,
-      made(scope, i.dst),
-    ),
+    assigned(i.dst, `struct(${builtType(scope, i)}, [])`, made(scope, i.dst)),
   variant: (scope, i) =>
     assigned(
       i.dst,
@@ -219,11 +220,7 @@ const emitters: Handlers<EntryScope, Instruction, [], string> = {
     const items = i.elements.map((element) =>
       element.spread ? `...items(${register(element.value)}, ${counted})` : register(element.value),
     );
-    return assigned(
-      i.dst,
-      `{ kind: 'array', elements: [${items.join(', ')}] }`,
-      made(scope, i.dst) + movedOut(scope, i),
-    );
+    return assigned(i.dst, `array(${listed(items)})`, made(scope, i.dst) + movedOut(scope, i));
   },
   map: (scope, i) => {
     const counted = lifetime(scope, i.dst) === 'counted';

@@ -1,15 +1,23 @@
 /**
- * What compiled code builds values with beyond a literal: a spread's items and a map spread's
- * entries, each held again by the value they are copied into; an array or a `Map` being built,
- * appended to in place where nothing else holds it (holders/lifetimes.ts `owned`); a value put into
- * a union where its placement says, which a shared entry reads from its dictionary, and a literal
- * union's value as its literal, read off its type; and a new cell
- * (§7.3, §6.4), held by the register it lands in when its value is counted.
+ * What compiled code builds values with: a composite, by its one layout
+ * (definition/values/kinds.ts); a spread's items and a map spread's entries, each held again by the
+ * value they are copied into; an array or a `Map` being built, appended to in place where nothing
+ * else holds it (holders/lifetimes.ts `owned`); a value put into a union where its placement says,
+ * which a shared entry reads from its dictionary, and a literal union's value as its literal, read
+ * off its type; and a new cell (§7.3, §6.4), held by the register it lands in when its value is
+ * counted.
  */
 
 import type { Placement } from '../../../definition/tables/placement.ts';
 import type { RunType } from '../../../definition/tables/types.ts';
 import type { RuntimeValues } from '../../../definition/values/equality.ts';
+import {
+  arrayValue,
+  closureValue,
+  structValue,
+  tupleValue,
+  variantValue,
+} from '../../../definition/values/kinds.ts';
 import type { CompositeValue, Value } from '../../../definition/values/values.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Lifetimes } from '../holders/lifetimes.ts';
@@ -34,6 +42,12 @@ export class ValueBuilders {
     this.#newId = newId;
     this.#types = types;
   }
+
+  readonly tuple = tupleValue;
+  readonly struct = structValue;
+  readonly variant = variantValue;
+  readonly array = arrayValue;
+  readonly closure = closureValue;
 
   /** The items of the array `value`, each held again when `counted`, as a spread copies them. */
   readonly items = (value: Value, counted: boolean): readonly Value[] => {
@@ -79,12 +93,11 @@ export class ValueBuilders {
     counted: boolean,
   ): Value => {
     const built = (variant: number, fields: readonly Value[]): Value => {
-      const made: VariantValue = {
-        kind: 'variant',
-        type: type ?? unreachable('A variant is built of a named type.'),
+      const made = variantValue(
+        type ?? unreachable('A variant is built of a named type.'),
         variant,
-        fields: [...fields],
-      };
+        [...fields],
+      );
       if (counted) {
         this.#lifetimes.hold(made);
       }
