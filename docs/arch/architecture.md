@@ -439,7 +439,7 @@ src/
                         writer of schema source; root-manifest link edits over the tree; the constant checks a program reports problems
                         by; the 6000 block); manifests arrive as data the compiler read (program/constant-checks.ts)
   codegen/              a Definition as JavaScript (docs/arch/codegen.md): emit.ts (the entry), build/ (the module `ista build` writes, debug or release), program-debug.ts (what only traces read, kept with the code), calling-convention.ts (`runsOnFrames`: which entries are written over a frame record), entry.ts (one entry as one function), instructions.ts (one writer per instruction), primitives.ts (inline primitive operations), literal.ts
-  live/                 the `istalang/live` entry (program.ts): a built program's module default-exports `program(…)` over its run tables' text and code, which a host starts by key, on the std's natives; it reaches the run through `runtime/program.ts`, no Node built-in and no emitter
+  live/                 the `istalang/live` entry (program.ts): a built program's module default-exports `program(…)` over its run tables and code, values of the module, which a host starts by key, on the std's natives; it reaches the run through `runtime/program.ts`, no Node built-in and no emitter
   cli/                  main.ts executable, cli.ts root, command.ts (the command seam), compile-entry.ts (the program a command runs or
                         builds), directory-store.ts (the InstanceStore of --store), host-module.ts (the host externs of --host), report.ts
                         (diagnostics output), log-lines.ts (a log record as one line of JSON), commands/ (one module per subcommand;

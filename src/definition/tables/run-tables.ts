@@ -14,9 +14,9 @@
  * - Derived from a Definition alone (`runTablesOf`), memoized by it, never stored beside it.
  * - **Embedded as values, keyed by their text.** A built module holds them as a literal of its
  *   code (`embeddedOf`), which a browser receives compressed and its engine parses with the
- *   module, so a start decodes nothing; the hash of their canonical JSON text is the program's
- *   identity there, as a Definition's bytes are in a store. Being the toolchain's own, they are
- *   checked for their format and version alone (`embeddedTables`).
+ *   module, so a start runs no decoder of its own; the hash of their canonical JSON text is the
+ *   program's identity there, as a Definition's bytes are in a store. Being the toolchain's own,
+ *   they are checked for their format and version alone (`embeddedTables`).
  */
 
 import { z } from 'zod';
