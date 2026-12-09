@@ -24,7 +24,7 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { ancestorsOf, parentOf } from '../../../syntax/tree/traversal.ts';
 import type { FunctionContext } from '../../context.ts';
 import type { CodeWriter, Label } from '../../functions/code-writer.ts';
-import type { FlowLayout, PassVisit } from '../layout.ts';
+import { chainsOf, type FlowLayout, type PassVisit, passKey } from '../layout.ts';
 import type { PassScope } from '../variables.ts';
 import { type AlignedPasses, alignedPasses, instructionOf, type WrittenPass } from './aligned.ts';
 import { type ComprehensionScope, passesGive } from './comprehensions.ts';
@@ -42,8 +42,19 @@ export interface LoopHost {
   readonly instantiated: boolean;
   /** What finding the comprehension a loop builds reads. */
   readonly comprehensionScope: () => ComprehensionScope;
-  /** Gives each value in a register of `moved` the register it maps to; forgets those from `cut`. */
-  readonly moveValues: (moved: ReadonlyMap<Register, Register>, cut: Register) => void;
+  /**
+   * Drops the code written since `position` and the registers allocated since there were
+   * `registers`, the passes a loop run at run time keeps its first of, each value in a register of
+   * `asFirst` given the register it maps to.
+   */
+  readonly keepFirstPass: (rewind: FirstPassKept) => void;
+}
+
+/** What a loop run at run time keeps of its passes' code (`LoopHost.keepFirstPass`). */
+export interface FirstPassKept {
+  readonly position: number;
+  readonly registers: Register;
+  readonly asFirst: ReadonlyMap<Register, Register>;
 }
 
 /** Where a pass's code and registers begin and end. */
@@ -65,6 +76,8 @@ export class FieldLoops {
   readonly #scattered = new Set<string>();
   /** The struct a loop run at run time stored each comprehension's part in, by the part. */
   readonly #comprehended = new Map<ValueId, Register>();
+  /** Each variable's pass scope in a block, by the block and the variable's name (`scopeOf`). */
+  readonly #scopes = new Map<BlockId, Map<object, PassScope>>();
 
   constructor(layout: FlowLayout, host: LoopHost) {
     this.#layout = layout;
@@ -80,13 +93,20 @@ export class FieldLoops {
     if (variable.kind !== 'variable' || passes.length === 0) {
       return '';
     }
-    const context = this.#host.context();
-    const { tree } = programModule(context.checker.program, context.module);
-    const holders = new Set(ancestorsOf(tree, variable.entity.name));
-    return passes
-      .filter(({ header }) => holders.has(parentOf(tree, header) ?? header))
-      .map(passKey)
-      .join('');
+    const { name } = variable.entity;
+    return memo(
+      memo(this.#scopes, block, () => new Map()),
+      name,
+      () => {
+        const context = this.#host.context();
+        const { tree } = programModule(context.checker.program, context.module);
+        const holders = new Set(ancestorsOf(tree, name));
+        return passes
+          .filter(({ header }) => holders.has(parentOf(tree, header) ?? header))
+          .map(passKey)
+          .join('');
+      },
+    );
   }
 
   /** The struct a loop run at run time stored `parts`' comprehension's in, if one did. */
@@ -188,28 +208,13 @@ export class FieldLoops {
     if (gives.kind === 'more') {
       return;
     }
-    this.#host.moveValues(asFirst, cut);
-    code.truncate(first.start, cut);
+    this.#host.keepFirstPass({ position: first.start, registers: cut, asFirst });
     const comprehension = gives.kind === 'comprehension' ? gives.comprehension : undefined;
     const struct = writeRunTimeLoop(context, aligned, comprehension);
     for (const part of struct === undefined ? [] : (comprehension?.parts ?? [])) {
       this.#comprehended.set(part, struct as Register);
     }
   }
-}
-
-/** A pass's key among its loop's: its loop's top and its field. */
-function passKey({ top, field }: PassVisit): string {
-  return `[${String(top)}:${field}]`;
-}
-
-/** Each pass's key: its loop's passes it is in, outermost first (`passKey`). */
-function chainsOf(passes: readonly PassVisit[]): readonly string[] {
-  let chain = '';
-  return passes.map((visit) => {
-    chain += passKey(visit);
-    return chain;
-  });
 }
 
 /** The key of the loop of the pass at `depth`: the passes it is in, and its top. */

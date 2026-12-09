@@ -9,7 +9,6 @@
  * to its native by key, beside code computing its defaults for a call leaving them out.
  */
 
-import type { FunctionDefinition } from '../../definition/tables/functions.ts';
 import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { type FunctionInstance, substitutionOf } from '../checker/surface/calls/witness-closing.ts';
@@ -39,6 +38,7 @@ import type {
   LoweredEntry,
   StartTarget,
 } from './tables/entries.ts';
+import type { UnfoldedFunction } from './tables/folding/unfolded.ts';
 import {
   instanceKey,
   instanceNameParts,
@@ -52,7 +52,7 @@ import { parameterTypeOf } from './tables/parameter-types.ts';
 
 /** One kind of entry: how the tables tell two apart, and what lowering makes of one. */
 interface EntryKindRow<Kind extends EntryKind> extends EntryIdentity<Kind> {
-  readonly entry: (lowering: Lowering, entry: EntryOf<Kind>) => FunctionDefinition;
+  readonly entry: (lowering: Lowering, entry: EntryOf<Kind>) => UnfoldedFunction;
 }
 
 /** The family of an entry lowered from a declaration's instance: the declaration's. */
@@ -141,7 +141,7 @@ export const entryKinds: { readonly [Kind in EntryKind]: EntryKindRow<Kind> } = 
 };
 
 /** The entry `entry` stands for. */
-export function loweredEntry(lowering: Lowering, entry: LoweredEntry): FunctionDefinition {
+export function loweredEntry(lowering: Lowering, entry: LoweredEntry): UnfoldedFunction {
   const row = entryKinds[entry.kind] as EntryKindRow<EntryKind>;
   return row.entry(lowering, entry);
 }
@@ -155,7 +155,7 @@ function startedBy(lowering: Lowering, target: StartTarget) {
 }
 
 /** The entry of an instance, by what its own entry is made of. */
-const ownEntries: Handlers<Lowering, OwnEntry, [FunctionInstance], FunctionDefinition> = {
+const ownEntries: Handlers<Lowering, OwnEntry, [FunctionInstance], UnfoldedFunction> = {
   struct: (lowering, _, instance) => structEntry(lowering, instance),
   constructor: (lowering, _, instance) => constructorEntry(lowering, instance),
   derivedCodec: (lowering, { direction }, instance) =>
@@ -167,7 +167,7 @@ const ownEntries: Handlers<Lowering, OwnEntry, [FunctionInstance], FunctionDefin
 };
 
 /** The code of `instance`'s function, its body. */
-function bodyEntry(lowering: Lowering, instance: FunctionInstance): FunctionDefinition {
+function bodyEntry(lowering: Lowering, instance: FunctionInstance): UnfoldedFunction {
   const { checker } = lowering;
   const { declaration } = instance;
   const lowered = instanceLowering(lowering, instance);
@@ -179,7 +179,7 @@ function bodyEntry(lowering: Lowering, instance: FunctionInstance): FunctionDefi
 }
 
 /** The entry binding `instance`, an extern, to its native by key, with its instance's types. */
-function nativeEntry(lowering: Lowering, instance: FunctionInstance): FunctionDefinition {
+function nativeEntry(lowering: Lowering, instance: FunctionInstance): UnfoldedFunction {
   const { checker, tables } = lowering;
   const { declaration } = instance;
   const substitution = substitutionOf(instance);

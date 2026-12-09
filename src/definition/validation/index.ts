@@ -109,9 +109,6 @@ function codeIssues(scope: PartScope, where: string, definition: Definition): re
   if (entry.wrapping === true && entry.captures === 0) {
     issues.push(`${where}: it wraps a function value, yet captures none.`);
   }
-  if (entry.items !== undefined) {
-    issues.push(`${where}: it carries items its dictionaries hold once folded.`);
-  }
   return issues;
 }
 

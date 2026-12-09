@@ -72,6 +72,20 @@ export function layoutOf(flow: FlowFunction): FlowLayout {
   };
 }
 
+/** A pass's key among its loop's: its loop's top and its field. */
+export function passKey({ top, field }: PassVisit): string {
+  return `[${String(top)}:${field}]`;
+}
+
+/** Each pass's key in a block's `passes`: the passes it is in, outermost first (`passKey`). */
+export function chainsOf(passes: readonly PassVisit[]): readonly string[] {
+  let chain = '';
+  return passes.map((visit) => {
+    chain += passKey(visit);
+    return chain;
+  });
+}
+
 /** `order` with the blocks of each pass together, where its first block is, nested passes too. */
 function passesTogether(
   order: readonly BlockId[],
@@ -79,11 +93,7 @@ function passesTogether(
 ): readonly BlockId[] {
   const together: BlockId[] = [];
   const written = new Set<BlockId>();
-  const passAt = (block: BlockId, depth: number) =>
-    passesOf(block)
-      .slice(0, depth + 1)
-      .map(({ top, field }) => `${String(top)}:${field}`)
-      .join(' ');
+  const passAt = (block: BlockId, depth: number) => chainsOf(passesOf(block))[depth];
   const write = (blocks: readonly BlockId[], depth: number): void => {
     for (const block of blocks.filter((each) => !written.has(each))) {
       if (passesOf(block)[depth] === undefined) {

@@ -28,7 +28,7 @@ import { type InstructionOf, instruction } from '../instructions/instruction.ts'
 import { type Label, offset, type Register } from '../operands.ts';
 import { type FunctionId, functionId, moduleId, type TypeId } from '../table-ids.ts';
 import { value } from '../values/on-disk.ts';
-import { dictionary, type SlotRead } from './dictionaries.ts';
+import type { SlotRead } from './dictionaries.ts';
 import { type TypeReference, typeReference } from './types.ts';
 
 /** [start, end) offsets into the function's module: the shape of text/Span. */
@@ -80,12 +80,6 @@ export const codeFunction = z.strictObject({
   instructions: z.array(instruction).min(1),
   /** The source each instruction was lowered from, by its position. */
   spans: z.array(span),
-  /**
-   * What the field loops it runs at run time read by pass, as lowering writes it: folding moves
-   * them to the front of each of its instances' dictionaries (definition.md, "Field loops"), so a
-   * folded Definition's entries carry none.
-   */
-  items: dictionary.shape.items.optional(),
 });
 
 /**
