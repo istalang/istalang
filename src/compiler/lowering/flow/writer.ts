@@ -20,7 +20,7 @@
  *   flow's for those passes (`FunctionContext.inFieldPasses`), never one swapped in and back.
  * - **A pass's code stands alone:** a variable it declares is its own (variables.ts `PassScope`),
  *   what writing that variable allocated beside it too, and going on to its loop's top goes to its
- *   end, a label of its own placed where its code ends.
+ *   end (field-loops/), which may run the loop's passes as one code at run time.
  */
 
 import type { Place } from '../../../definition/instructions/places.ts';
@@ -37,15 +37,15 @@ import type {
   ValueId,
 } from '../../checker/surface/flow/flow-ir.ts';
 import type { Type } from '../../checker/types/type/index.ts';
-import { programModule } from '../../program/modules.ts';
 import type { NumericSource } from '../../syntax/expressions/literals/numbers.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
-import { ancestorsOf, parentOf } from '../../syntax/tree/traversal.ts';
 import type { FunctionContext, TypedValue } from '../context.ts';
 import type { Label } from '../functions/code-writer.ts';
 import { exitWriters } from './exits.ts';
+import type { ComprehensionScope } from './field-loops/comprehensions.ts';
+import { FieldLoops } from './field-loops/index.ts';
 import { type FlowEnd, givenInline } from './flow-end.ts';
-import { type FlowLayout, layoutOf, type PassVisit } from './layout.ts';
+import { type FlowLayout, layoutOf } from './layout.ts';
 import { operationWriters } from './operations.ts';
 import { heldReads, readFactsOf } from './reads/held-reads.ts';
 import { type FlowUses, usesOf } from './reads/uses.ts';
@@ -87,8 +87,7 @@ export class FlowWriter {
   /** What each value's operations allocated beside it, by the value and the pass scope it is in. */
   readonly #extras = new Map<string, readonly Register[]>();
   readonly #labels = new Map<BlockId, Label>();
-  /** Where each field loop's pass ends, by its loop's top and its field. */
-  readonly #passEnds = new Map<string, Label>();
+  readonly #loops: FieldLoops;
   /** How many registers the entry had where each block written so far began. */
   readonly #started = new Map<BlockId, number>();
   readonly #uses: FlowUses;
@@ -115,11 +114,19 @@ export class FlowWriter {
     this.declaring = declaringWrites(flow);
     this.#uses = usesOf(flow);
     this.waits = new FlowWaits(flow);
+    this.#loops = new FieldLoops(this.#layout, {
+      context: () => this.context,
+      comprehensionScope: () => this.#comprehensionScope(),
+      moveValues: (moved, cut) => this.#moveValues(moved, cut),
+    });
   }
 
   /** The context the block being written reads (`#contexts`). */
   get context(): FunctionContext {
-    const block = this.#block;
+    return this.#contextOf(this.#block);
+  }
+
+  #contextOf(block: BlockId): FunctionContext {
     return memo(this.#contexts, block, () =>
       this.#context.inFieldPasses(this.#layout.passesOf(block)),
     );
@@ -131,8 +138,9 @@ export class FlowWriter {
     const { order } = this.#layout;
     this.#held = heldReads(this.flow, readFactsOf(this));
     for (const [position, block] of order.entries()) {
-      this.#endPassesLeft(order[position - 1], block);
+      this.#loops.leaving(order[position - 1], block);
       this.#block = block;
+      this.#loops.entering(block);
       this.#next = order[position + 1];
       code.place(this.labelOf(block));
       this.#started.set(block, code.registerCount);
@@ -243,24 +251,8 @@ export class FlowWriter {
     );
   }
 
-  /**
-   * The passes the block being written is in whose loop declares `variable`, each a pass of its
-   * own; none for a value no field loop declares.
-   */
   #passScope(variable: FlowValue): PassScope {
-    if (variable.kind !== 'variable') {
-      return '';
-    }
-    const passes = this.#layout.passesOf(this.#block);
-    if (passes.length === 0) {
-      return '';
-    }
-    const { tree } = programModule(this.context.checker.program, this.context.module);
-    const holders = new Set(ancestorsOf(tree, variable.entity.name));
-    return passes
-      .filter(({ header }) => holders.has(parentOf(tree, header) ?? header))
-      .map(passKey)
-      .join('');
+    return this.#loops.scopeOf(this.#block, variable);
   }
 
   /** The key `value`'s extras are kept by: its own, in the pass scope it is in. */
@@ -382,37 +374,47 @@ export class FlowWriter {
         span,
       );
     }
-    const ended = this.#layout.passesOf(this.#block).find(({ top }) => top === block);
-    if (ended !== undefined) {
-      if (this.#next === undefined || this.#inPass(this.#next, ended)) {
-        this.context.code.jump(this.#passEnd(ended), span);
-      }
-    } else if (target !== this.#next) {
+    const ended = this.#loops.goneToTop(this.#block, block, this.#next, span);
+    if (!ended && target !== this.#next) {
       this.context.code.jump(this.labelOf(target), span);
     }
   }
 
-  /** The label where the pass `visit` ends. */
-  #passEnd(visit: PassVisit): Label {
-    return memo(this.#passEnds, passKey(visit), () => this.context.code.newLabel());
+  /** The struct a field loop run at run time stored `parts`' comprehension's in, if one did. */
+  comprehendedInto(parts: readonly ValueId[]): Register | undefined {
+    return this.#loops.comprehendedInto(parts);
   }
 
-  /** Whether `block` is written in the pass `visit`. */
-  #inPass(block: BlockId, visit: PassVisit): boolean {
-    const key = passKey(visit);
-    return this.#layout.passesOf(block).some((each) => passKey(each) === key);
+  #comprehensionScope(): ComprehensionScope {
+    return {
+      context: this.context,
+      values: this.#registers,
+      reads: this.#uses.reads,
+      operationAt: ({ block, index }) => this.flow.blocks[block]?.operations[index],
+      madeType: ({ into }, { block }) =>
+        concreteType(
+          this.#contextOf(block),
+          this.valueOf(into).type ?? unreachable(`Value ${into} was never checked.`),
+        ),
+      registerOf: (value) => this.registerOf(value),
+    };
   }
 
-  /** Places where the passes `left` was in and `entered` isn't end, innermost first. */
-  #endPassesLeft(left: BlockId | undefined, entered: BlockId): void {
-    if (left === undefined) {
-      return;
+  /**
+   * Gives each value in a register of `moved` the register it maps to, as a field loop run at run
+   * time keeps its first pass's alone, and forgets the variables from `cut`, which it drops.
+   */
+  #moveValues(moved: ReadonlyMap<Register, Register>, cut: Register): void {
+    for (const [value, register] of this.#registers) {
+      this.#registers.set(value, moved.get(register) ?? register);
     }
-    for (const visit of this.#layout.passesOf(left).toReversed()) {
-      if (!this.#inPass(entered, visit)) {
-        this.context.code.place(this.#passEnd(visit));
-      }
+    for (const [key, extras] of this.#extras) {
+      this.#extras.set(
+        key,
+        extras.map((register) => moved.get(register) ?? register),
+      );
     }
+    this.context.variables.forget(cut);
   }
 
   /** Jumps to `block` from code written before the next block begins, as a landing is. */
@@ -431,11 +433,6 @@ export class FlowWriter {
       this.context.code.jump(this.#after, span);
     }
   }
-}
-
-/** A pass's key: its loop's top and its field. */
-function passKey({ top, field }: PassVisit): string {
-  return `[${top}:${field}]`;
 }
 
 function writerOf(operation: Operation): (writer: FlowWriter, operation: Operation) => void {

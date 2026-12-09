@@ -56,6 +56,22 @@ export class VariableRegisters {
   registerOf(declaring: Identifier, key: string): Register | undefined {
     return this.#registers.get(declaring)?.get(key);
   }
+
+  /** Forgets the variables in registers from `cut`, which the entry dropped. */
+  forget(cut: Register): void {
+    for (const byKey of this.#registers.values()) {
+      for (const [key, register] of byKey) {
+        if (register >= cut) {
+          byKey.delete(key);
+        }
+      }
+    }
+    for (const register of this.#variables) {
+      if (register >= cut) {
+        this.#variables.delete(register);
+      }
+    }
+  }
 }
 
 /**

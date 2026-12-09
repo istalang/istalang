@@ -12,18 +12,23 @@
  * - An instruction is written at the span of the syntax it stands for, and finishing turns every
  *   span into its module's text positions, the one place lowering does.
  * - **A jump names its label** until finishing, which turns each into the position it is placed at,
- *   so code written already can still be moved (`spliced`); finishing refuses a label jumped to and
- *   never placed, a bug in lowering.
+ *   so code written already can still be rewritten (`truncate`), as a field loop run at run time is
+ *   (flow/field-loops/); finishing refuses a label jumped to and never placed, a bug in lowering.
+ * - **Its own items** are what its field loops run at run time read by pass (`ownSlot`), one slot
+ *   per distinct column.
  */
 
+import { encodeJson } from '../../../definition/formats/codec.ts';
 import {
   type Instruction,
   instruction as instructionSchema,
 } from '../../../definition/instructions/instruction.ts';
 import type { Register } from '../../../definition/operands.ts';
 import { renumbered } from '../../../definition/references.ts';
+import type { DictionaryItem } from '../../../definition/tables/dictionaries.ts';
 import type { RegisterEntry } from '../../../definition/tables/functions.ts';
 import type { TypeReference } from '../../../definition/tables/types.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 import { type AnchoredSpan, type SegmentBases, spanIn } from '../../syntax/tree/positions.ts';
@@ -49,7 +54,7 @@ export type WrittenInstruction = Instruction extends infer Each
 type Jumping = Extract<WrittenInstruction, { target: number }>;
 
 /** What the code is written as: instructions, and the labels placed between them. */
-type Written = WrittenInstruction | { readonly placed: Label };
+export type Written = WrittenInstruction | { readonly placed: Label };
 
 const intType: TypeReference = { kind: 'primitive', name: 'Int' };
 
@@ -60,6 +65,7 @@ interface WrittenCode {
   readonly registers: RegisterEntry[];
   readonly instructions: Instruction[];
   readonly spans: Span[];
+  readonly items: DictionaryItem[] | undefined;
 }
 
 export class CodeWriter {
@@ -69,6 +75,8 @@ export class CodeWriter {
   readonly #pinned = new Set<Register>();
   readonly #taken = new Set<Register>();
   readonly #transients = new Set<Register>();
+  readonly #items: DictionaryItem[] = [];
+  readonly #slots = new Map<string, number>();
   #result: Register | undefined;
   readonly #resultType: TypeReference;
   readonly #epilogue: Label;
@@ -100,6 +108,52 @@ export class CodeWriter {
   /** How many registers are allocated so far. */
   get registerCount(): number {
     return this.#registers.length;
+  }
+
+  /** The register the entry's value is returned from, once a `return` allocated it. */
+  get result(): Register | undefined {
+    return this.#result;
+  }
+
+  /** How much code is written so far: where the next instruction or label goes. */
+  get position(): number {
+    return this.#code.length;
+  }
+
+  /** The code written since there was `position` of it. */
+  writtenSince(position: number): readonly Written[] {
+    return this.#code.slice(position);
+  }
+
+  /** Each register allocated so far, by number. */
+  get registers(): readonly RegisterEntry[] {
+    return this.#registers;
+  }
+
+  /** Writes `code`, as written elsewhere already. */
+  append(code: readonly Written[]): void {
+    this.#code.push(...code);
+  }
+
+  /**
+   * Drops the code written since `position` and the registers allocated since there were
+   * `registers`, which nothing kept refers to.
+   */
+  truncate(position: number, registers: number): void {
+    this.#code.length = position;
+    this.#registers.length = registers;
+    for (const held of [this.#pinned, this.#taken, this.#transients]) {
+      for (const register of held) {
+        if (register >= registers) {
+          held.delete(register);
+        }
+      }
+    }
+  }
+
+  /** The slot of the entry's own items holding `item`: one slot per distinct item. */
+  ownSlot(item: DictionaryItem): number {
+    return memo(this.#slots, encodeJson(item), () => this.#items.push(item) - 1);
   }
 
   /** The registers allocated since there were `first`, in order. */
@@ -366,7 +420,12 @@ export class CodeWriter {
       unreachable(`Labels ${[...unplaced].join(', ')} are jumped to but never placed.`);
     }
     const spans = written.map(({ span: at }) => spanIn(tree, at));
-    return { registers: this.#registers, instructions, spans };
+    return {
+      registers: this.#registers,
+      instructions,
+      spans,
+      items: this.#items.length === 0 ? undefined : this.#items,
+    };
   }
 
   /** Emits `instruction`, its `target` the label `target`. */
