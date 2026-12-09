@@ -15,7 +15,8 @@
  * - **Taken over as lowered:** a program taking an entry over asks for the set lowering it asked
  *   for (../requests.ts), so its tables hold everything lowering the entry itself would have put
  *   there, and, as a Definition never shows the order lowering went in, it is the one the program
- *   gets with nothing kept.
+ *   gets with nothing kept. An entry is kept before folding shares it (../folding/), so it names
+ *   no dictionary.
  */
 
 import { z } from 'zod';
@@ -34,7 +35,10 @@ import { addToGroup } from '../../../../foundation/structures/groups.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
-import type { RequestOwner, TableRequest } from '../requests.ts';
+import type { RequestKind, RequestOwner, TableRequest } from '../requests.ts';
+
+/** How a kept entry's references move between a program's numbers and the cache's. */
+type KeptRenumbering = Required<Pick<Renumbering, RequestKind>>;
 
 /** An entry as lowering left it, with what lowering it asked of the tables. */
 export interface Lowered<Entry> {
@@ -133,7 +137,7 @@ export class KeptEntries {
     return renumbered(schema, kept.definition, fromKeys);
   }
 
-  #fromKeys(numbering: KeyNumbering): Required<Renumbering> {
+  #fromKeys(numbering: KeyNumbering): KeptRenumbering {
     const ids = this.#ids;
     const references = {
       function: (id: number) => numbering.function(keyOf(ids.function, id)),
@@ -181,7 +185,7 @@ export class KeptEntries {
       : this.#types.has(keys.type(owner.index));
   }
 
-  #toKeys(keys: ProgramKeys): Required<Renumbering> {
+  #toKeys(keys: ProgramKeys): KeptRenumbering {
     const ids = this.#ids;
     const references = {
       function: (index: number) => idOf(ids.function, keys.function(index)),

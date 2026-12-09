@@ -42,7 +42,7 @@ export function isHandleType(type: Type): type is NominalType {
  * The value behind `handle`: a shared struct's, or behind a union of them, the union of each one's,
  * since a value is one of them (proposal 22 decision 38); undefined for another type.
  */
-export function valuesBehind(
+function valuesBehind(
   checker: Pick<CheckerContext, 'sharedValueOf' | 'typeRules'>,
   handle: Type,
 ): Type | undefined {

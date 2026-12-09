@@ -1,6 +1,7 @@
 /**
  * Transients (§7.1): the cell the outermost call of a function makes for each of its transients,
- * which every call nested in it shares, by function and register.
+ * which every call nested in it shares, by the function's instance and register: a shared entry's
+ * instances, told apart by their dictionaries, each have their own.
  *
  * - **Scopes.** Code sees its execution's scope, or the run's own outside every execution. A scope
  *   starts from the cells visible where its execution started (`kept`), and each call sharing one
@@ -15,7 +16,7 @@
  */
 
 import type { Register } from '../../../definition/operands.ts';
-import type { FunctionId } from '../../../definition/table-ids.ts';
+import type { DictionaryId, FunctionId } from '../../../definition/table-ids.ts';
 import type { Cell } from '../objects/cell.ts';
 import { TransientScope } from '../objects/transient-scope.ts';
 import type { Run } from '../run.ts';
@@ -31,31 +32,44 @@ export class Transients {
   }
 
   /**
-   * The cell a call this one is nested in shares of the transient in `register` of `function`,
-   * shared on by this call and held by it; undefined where none has made it.
+   * The cell a call this one is nested in shares of the transient in `register` of `function`'s
+   * instance of `dictionary`, shared on by this call and held by it; undefined where none has made
+   * it.
    */
-  readonly sharedTransient = (function_: FunctionId, register: Register): Cell | undefined => {
+  readonly sharedTransient = (
+    function_: FunctionId,
+    dictionary: DictionaryId | undefined,
+    register: Register,
+  ): Cell | undefined => {
     const scope = this.#scope();
-    const cell = scope.visible(function_, register);
+    const transient = { function: function_, dictionary, register };
+    const cell = scope.visible(transient);
     if (cell !== undefined) {
       this.#hold(cell);
-      scope.share(function_, register, cell);
+      scope.share(transient, cell);
     }
     return cell;
   };
 
   /** Shares `cell`, which this call just made, with the calls nested in it. */
-  readonly shareTransient = (function_: FunctionId, register: Register, cell: Cell): void => {
-    this.#scope().share(function_, register, cell);
+  readonly shareTransient = (
+    function_: FunctionId,
+    dictionary: DictionaryId | undefined,
+    register: Register,
+    cell: Cell,
+  ): void => {
+    this.#scope().share({ function: function_, dictionary, register }, cell);
   };
 
   /** Takes back this call's share of `cell` as it returns, letting go of it. */
   readonly unshareTransient = (
     function_: FunctionId,
+    dictionary: DictionaryId | undefined,
     register: Register,
     cell: Cell | undefined,
   ): void => {
-    if (cell !== undefined && this.#scope().unshare(function_, register, cell) && cell.counted) {
+    const transient = { function: function_, dictionary, register };
+    if (cell !== undefined && this.#scope().unshare(transient, cell) && cell.counted) {
       this.#run.lifetimes.letGo(cell);
     }
   };

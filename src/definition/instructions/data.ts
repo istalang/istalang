@@ -16,11 +16,15 @@
 import { z } from 'zod';
 import { fieldIndex, register, variantIndex } from '../operands.ts';
 import { constantId, functionId } from '../table-ids.ts';
+import { dictionaryOperand, slotRead } from '../tables/dictionaries.ts';
 import { defineInstruction } from './define-instruction.ts';
 import { primitiveOp } from './primitive-ops.ts';
 
-/** A constant of the Definition's table, owned by `dst`. */
-const constant = defineInstruction('constant', { dst: register, constant: constantId });
+/** A constant of the Definition's table, or of the running entry's dictionary, owned by `dst`. */
+const constant = defineInstruction('constant', {
+  dst: register,
+  constant: z.union([constantId, slotRead]),
+});
 
 /** Hands `src`'s value on to `dst`, emptying `src`. */
 const move = defineInstruction('move', { dst: register, src: register });
@@ -30,14 +34,22 @@ const copy = defineInstruction('copy', { dst: register, src: register });
 
 const tuple = defineInstruction('tuple', { dst: register, elements: z.array(register) });
 
-/** A struct of the entry `dst`'s type names, its fields in its entry's order. */
-const struct = defineInstruction('struct', { dst: register, fields: z.array(register) });
+/**
+ * A struct of the entry `dst`'s type names, its fields in its entry's order; of the entry `type`
+ * reads where it is set, of the same layout (a shared entry's instances differ there).
+ */
+const struct = defineInstruction('struct', {
+  dst: register,
+  fields: z.array(register),
+  type: slotRead.optional(),
+});
 
-/** Variant `variant` of the enum entry `dst`'s type names. */
+/** Variant `variant` of the enum entry `dst`'s type names, or `type` reads, as `struct`'s. */
 const variant = defineInstruction('variant', {
   dst: register,
-  variant: variantIndex,
+  variant: z.union([variantIndex, slotRead]),
   fields: z.array(register),
+  type: slotRead.optional(),
 });
 
 /**
@@ -74,11 +86,12 @@ const appendEntry = defineInstruction('appendEntry', {
   value: register,
 });
 
-/** A closure of `function` carrying `captures` (§6.4). */
+/** A closure of `function` carrying `captures` (§6.4), and `dictionary` where it is shared. */
 const closure = defineInstruction('closure', {
   dst: register,
   function: functionId,
   captures: z.array(register),
+  dictionary: dictionaryOperand.optional(),
 });
 
 /** The closure the running code entry runs as, borrowed: a local `fn`'s own name (§6.4). */

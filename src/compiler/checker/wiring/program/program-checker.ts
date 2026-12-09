@@ -100,7 +100,6 @@ import { BodyChecker } from '../body/body-checker/index.ts';
 import type { BodyRoots } from '../body/body-checker/roots.ts';
 import type { BodyKind } from '../body/body-kinds.ts';
 import { isStdInput, programInputs, recordedBindings } from './program-inputs.ts';
-import { programParametricity } from './program-parametricity.ts';
 import { programTypeRules } from './program-type-rules.ts';
 import { standardNames } from './standard-names.ts';
 import { valueProducers } from './value-producers.ts';
@@ -146,8 +145,6 @@ export class ProgramChecker implements CheckerContext {
   readonly blockOf: CheckerContext['blockOf'] = (m, d) => this.inputs.bodyOf(m, d);
   readonly #resolvedTypes: ResolvedTypes;
   readonly traitRecordOf: CheckerContext['traitRecordOf'];
-  readonly parameterReadsOf: CheckerContext['parameterReadsOf'];
-  readonly mockedFunctions: CheckerContext['mockedFunctions'];
   readonly reachedCalls: CheckerContext['reachedCalls'];
   readonly disposalOf: CheckerContext['disposalOf'];
   readonly disposeKindsOf: CheckerContext['disposeKindsOf'];
@@ -241,8 +238,6 @@ export class ProgramChecker implements CheckerContext {
     this.rootGoals = programRootGoals(this, rootSearch);
     this.lookup = new Lookup(this);
     this.reachedCalls = reachedCallsQuery(this);
-    ({ mockedFunctions: this.mockedFunctions, parameterReadsOf: this.parameterReadsOf } =
-      programParametricity(this));
   }
 
   readonly reachesDisposable = (type: Type): boolean => this.lifetimes.reachesDisposable(type);

@@ -48,6 +48,7 @@ export function programOf(functions: readonly FunctionDefinition[]): Definition 
     functions: [...functions],
     functionKeys: functions.map((_, at) => BigInt(at)),
     constants: [null],
+    dictionaries: [],
     starts: [],
     purpose: { kind: 'program' },
   };

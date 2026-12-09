@@ -32,7 +32,6 @@
       // The program's checker and the program-wide passes it runs.
       "src/compiler/checker/wiring/program/program-checker.ts",
       "src/compiler/checker/wiring/program/program-type-rules.ts",
-      "src/compiler/checker/wiring/program/program-parametricity.ts",
       // A body's checker: dispatches every construct and pass.
       "src/compiler/checker/wiring/body/body-checker/index.ts",
       "src/compiler/checker/wiring/body/body-checker/diagnose.ts",
@@ -488,6 +487,9 @@
       "src/compiler/checker/constructs/declarations/conditions/resolve.ts"
     ],
     "max-entries-for": [
+      // The Definition's tables: one module per table, and one folder per pass over them (instance
+      // keys, key order, the std's reuse, type layouts, folding).
+      "src/compiler/lowering/tables=11",
       // The representation layer: one file per subject of the type model, functions/ and fields/ grouped.
       "src/compiler/checker/types/type=20",
       // Each sub-folder is one depcruise layer (typeModelLayers, inference, traits).
@@ -502,6 +504,8 @@
       "src/compiler/checker/diagnostics=17"
     ],
     "max-exports-for": [
+      // One id schema and its type per table a Definition or a snapshot refers into.
+      "src/definition/table-ids.ts=12",
       // A trait by identity: the union of declared and converted traits, a converted one's parts and
       // its one constructor, and the readers every rule asks instead of reading a trait as syntax.
       "src/compiler/checker/types/type/traits/trait.ts=11",

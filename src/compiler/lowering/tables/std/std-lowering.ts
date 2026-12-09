@@ -7,8 +7,7 @@
  *   over other std sources (a test laying its own over the shipped ones) never meets another's
  *   entries.
  * - **Per build:** by what changes how the std's entries lower: whether the build is a test build,
- *   whose functions' slots are rebindable (`DefinitionTables.rebindable`), and the std functions
- *   its test modules mock, by their keys, whose instances are never shared across types.
+ *   whose functions' slots are rebindable (`DefinitionTables.rebindable`).
  */
 
 import { utf8ToBytes } from '@noble/hashes/utils.js';
@@ -21,8 +20,6 @@ import { KeptEntries } from './kept-entries.ts';
 /** What changes how the std's entries lower (the banner). */
 interface Build {
   readonly rebindable: boolean;
-  /** The keys of the std functions the program's test modules mock (../instances/entry-keys.ts). */
-  readonly mocked: readonly string[];
 }
 
 /** The entries kept of the programs over one std, per build. */
@@ -30,9 +27,8 @@ export class StdLowering {
   readonly #builds = new Map<string, KeptEntries>();
 
   /** The entries kept of the programs lowered for `build`. */
-  of({ rebindable, mocked }: Build): KeptEntries {
-    const key = `${rebindable ? 'rebindable' : 'fixed'}:${[...mocked].sort(compareOrdered).join(',')}`;
-    return memo(this.#builds, key, () => new KeptEntries());
+  of({ rebindable }: Build): KeptEntries {
+    return memo(this.#builds, rebindable ? 'rebindable' : 'fixed', () => new KeptEntries());
   }
 }
 

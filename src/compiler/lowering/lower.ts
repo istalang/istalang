@@ -24,7 +24,6 @@ import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import { entryKinds, loweredEntry } from './entry-kinds.ts';
 import { listStart, startableOf, startables } from './synthesized/boundary/starts.ts';
 import type { PendingOrder } from './tables/function-table.ts';
-import { entryKeysOf } from './tables/instances/entry-keys.ts';
 import { rootInstance } from './tables/instances/index.ts';
 import { type StdLowering, stdLoweringOf } from './tables/std/std-lowering.ts';
 import { DefinitionTables } from './tables/tables.ts';
@@ -40,19 +39,14 @@ interface LoweringOptions {
 
 /**
  * The tables of `checker`'s program, a test build's functions' slots `rebindable` (§18), taking over
- * the entries `std` kept for the build: what changes how the std's entries lower, which the std
- * functions its test modules mock do too, as they are never shared across types.
+ * the entries `std` kept for the build.
  */
 function tablesOf(
   checker: Checker,
   rebindable: boolean,
   { std = stdLoweringOf(checker.program), order }: LoweringOptions,
 ): DefinitionTables {
-  const keys = entryKeysOf(checker);
-  const mocked = [...checker.mockedFunctions()]
-    .filter((declaration) => checker.isStd(checker.moduleOf(declaration)))
-    .map((declaration) => keys.declaration(declaration));
-  const kept = std.of({ rebindable, mocked });
+  const kept = std.of({ rebindable });
   return new DefinitionTables(checker, {
     rebindable,
     identities: entryKinds,

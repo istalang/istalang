@@ -8,6 +8,7 @@
 
 import { z } from 'zod';
 import { label, register } from '../operands.ts';
+import { slotRead } from '../tables/dictionaries.ts';
 import { defineInstruction } from './define-instruction.ts';
 
 const jump = defineInstruction('jump', { target: label });
@@ -20,12 +21,15 @@ const branch = defineInstruction('branch', {
 
 /**
  * Jumps by the variant of an enum value: `targets[i]` handles variant i, `otherwise` every variant
- * past the targets, so a test for one variant needn't list the rest.
+ * past the targets, so a test for one variant needn't list the rest. Where `order` is set, a
+ * `targets` item of the running entry's dictionary gives each variant's position in `targets`
+ * (a shared entry's instances order their enums' variants apart).
  */
 const switchVariant = defineInstruction('switch', {
   value: register,
   targets: z.array(label),
   otherwise: label.optional(),
+  order: slotRead.optional(),
 });
 
 /**

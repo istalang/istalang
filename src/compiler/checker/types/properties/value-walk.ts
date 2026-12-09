@@ -3,7 +3,7 @@
  * what values hold folds over, so each property says only what a part says itself and how parts'
  * answers combine: sendability and relevance (traits/derived/sendability.ts), must-use, the data
  * kind (value-kinds.ts), handle reach (rules/lifetimes/type-facts/type-reach.ts), finiteness
- * (finiteness.ts) and the layouts that read a type parameter (rules/parametricity/type-reads.ts).
+ * (finiteness.ts).
  *
  * - A type holds what its parts hold, one level down by its kind (`heldPartsOf`): a tuple's elements,
  *   an anonymous struct's fields, a union's members, a mapped type's fields and value, and a
@@ -13,8 +13,8 @@
  *   parts are one step down (`guaranteedTypesOf`), not `askGuaranteed`'s whole descent, since the
  *   walk itself visits each part, its path ending every cycle.
  * - Questions differ only in how a declared type, an unreduced type `match` and a function hold
- *   parts, so those are the view's: what a value keeps (`heldView`), what code handling it may come
- *   to hold (`handledView`, the data kind's), and what its layout reads (`laidOutView`). A search
+ *   parts, so those are the view's: what a value keeps (`heldView`) and what code handling it may
+ *   come to hold (`handledView`, the data kind's). A search
  *   for known storage also visits what an opaque type's bounds guarantee it holds: the named fields
  *   of a record, and the type it is within.
  * - A type reached again on its own path is not walked into again (coinductive): it says only what
@@ -93,19 +93,6 @@ export function handledView(reader: WrittenReader): ValueView {
     nominal: (type) => writtenFieldTypes(reader, type),
     match: (type) => caseTypesOf(reader, type),
     function: none,
-  };
-}
-
-/**
- * What a value's layout reads (§8.1): a declared type's fields, its shared value's and its
- * variants', an extern type's arguments, and a function type's parameters and result, which its
- * calls lay out.
- */
-export function laidOutView(reader: FieldReader): ValueView {
-  return {
-    nominal: (type) => checkedFieldTypes(reader, type),
-    match: none,
-    function: (type) => [...type.parameters.map((parameter) => parameter.type), type.result],
   };
 }
 

@@ -6,8 +6,8 @@
  *   locations for `Error.trace` (§12), a panic's trace, `waitingAt()` (§18) and the operator.
  * - **A start** is what a host may start by key (§17.3): a code entry lowering wrote around the
  *   function, which decodes the arguments from JSON and calls it, giving what it gives, an async
- *   one's future unawaited, so the runtime runs a start as any call; its `encode` entry writes the
- *   outcome as JSON once it settles (docs/arch/boundary.md).
+ *   one's future unawaited, so the runtime runs a start as any call; its `encode` instance writes
+ *   the outcome as JSON once it settles (docs/arch/boundary.md).
  * - **What the program is for** is one of two shapes: a program, with the start a host starts
  *   naming none (`main`'s) and the loop serving the jobs of the instances it drives (§14) when it
  *   delegates; or a test build (§18), with every `@Suite` and the testing module's code listing a
@@ -18,6 +18,7 @@ import { z } from 'zod';
 import { offset } from '../operands.ts';
 import { functionId } from '../table-ids.ts';
 import { value } from '../values/on-disk.ts';
+import { dictionary, instanceReference } from './dictionaries.ts';
 import { functionDefinition } from './functions.ts';
 import { typeDefinition } from './types.ts';
 
@@ -33,7 +34,11 @@ const sourceModule = z.strictObject({
  * gives what it gives, an async one's future unawaited; and the entry encoding its outcome as
  * `Json`, which a runtime calls as the outcome settles, with no wait between.
  */
-const start = z.strictObject({ key: z.string(), function: functionId, encode: functionId });
+export const start = z.strictObject({
+  key: z.string(),
+  function: functionId,
+  encode: instanceReference,
+});
 
 const program = z.strictObject({
   kind: z.literal('program'),
@@ -63,6 +68,8 @@ export const tables = z.strictObject({
    */
   functionKeys: z.array(z.bigint()),
   constants: z.array(value),
+  /** What each instantiation of a shared entry reads where its instances differ (dictionaries.ts). */
+  dictionaries: z.array(dictionary),
   starts: z.array(start),
   purpose,
 });

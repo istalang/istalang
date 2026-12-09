@@ -10,21 +10,24 @@
  *   instruction after the `park`.
  * - **One instruction per line**, so a frame on the JS stack names its instruction by its line
  *   (`lines`), which traces read.
+ * - **A shared entry** reading its dictionary takes it from its closure as it enters
+ *   (dictionaries.ts).
  * - **A panic unwinding** through an entry holding counted values has it let go of them, which
  *   the run does only where it passes the panic over (`unwound`, a termination's disposal).
  */
 
 import { endsBlock, operandsOf } from '../definition/instructions/instruction.ts';
 import type { CodeFunction } from '../definition/tables/functions.ts';
+import { dictionaryLines } from './dictionaries.ts';
 import {
   countedRegisters,
   type EntryScope,
   emitInstruction,
   parkResumeOf,
-  register,
   resumeCasesFrom,
   resumed,
 } from './instructions.ts';
+import { register } from './registers.ts';
 
 /** An entry's function text, its lines, and the instruction each line is, by its position. */
 export interface EmittedEntry {
@@ -109,6 +112,7 @@ function openingLines({ entry, index, onFrames }: Omit<EntryScope, 'jumps'>): st
       lines.push(`  let ${declared.join(', ')};`);
     }
   }
+  lines.push(...dictionaryLines(entry));
   if (entry.instructions.some(({ kind }) => kind === 'rebound')) {
     lines.push(
       `  const started = ${onFrames ? 'frame.parkedAt === undefined && ' : ''}startsHere(${index});`,

@@ -22,9 +22,8 @@
 
 import { languageModules, wellKnown } from '../../../foundation/language/well-known/index.ts';
 import { testingFunctions } from '../../../foundation/language/well-known/testing.ts';
-import { sameMembers } from '../../../foundation/structures/equality.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
-import { constructedVariant, functionsOf } from '../../syntax/declarations/field-defaults.ts';
+import { constructedVariant } from '../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import { argumentValue } from '../../syntax/expressions/calls/arguments.ts';
 import type { Call } from '../../syntax/expressions/calls/index.ts';
@@ -51,7 +50,6 @@ import { typeText } from '../types/text/type-text.ts';
 import { kindType } from '../types/type/functions/code-kinds.ts';
 import type { Type } from '../types/type/index.ts';
 import { arrayElement } from '../types/type/well-known.ts';
-import { codeBodiesOf } from './flow/function-code.ts';
 
 /**
  * Checks each of `calls`, a body's, that calls `mock` or `handle`; where the mocks' targets are
@@ -90,51 +88,6 @@ function writtenTarget(site: Call, mock: FunctionCall) {
   const target = argument === undefined ? undefined : unparenthesized(argumentValue(argument));
   const recorded = target === undefined ? undefined : namingOf(target);
   return { argument, target, recorded };
-}
-
-/** `mockedFunctions` over `checker`'s entries: one entry, computed once per revision. */
-export function mockedFunctionsQuery(
-  checker: Parameters<typeof mockedFunctions>[0] & Pick<CheckerContext, 'entries'>,
-): CheckerContext['mockedFunctions'] {
-  const table = checker.entries.table({
-    name: 'mocked functions',
-    compute: () => mockedFunctions(checker),
-    equal: sameMembers,
-  });
-  return () => table.get(undefined);
-}
-
-/**
- * The functions the program's test modules mock (§18). A mock binds a function-table entry's slot,
- * so an instance of one stays its own, never shared across types (rules/parametricity/).
- */
-function mockedFunctions(
-  checker: Pick<CheckerContext, 'inputs' | 'bodyOf' | 'defaultsOf' | 'languageFunctions'>,
-): ReadonlySet<FunctionDeclaration> {
-  const { inputs } = checker;
-  const mocks = checker.languageFunctions(languageModules.testing, testingFunctions.mock);
-  const testing = inputs.role(languageModules.testing);
-  // Only a test module may import testing (§18), and only one running mocks anything: the testing
-  // module's own code mocks only for it.
-  const tests =
-    testing === undefined
-      ? []
-      : inputs.modules().filter((module) => inputs.importedBy(module).includes(testing));
-  const mocking = testing === undefined || tests.length === 0 ? [] : [testing, ...tests];
-  const bodies = mocking
-    .flatMap((module) => functionsOf({ items: inputs.itemsOf(module) }))
-    .flatMap((declaration) => codeBodiesOf(checker, declaration));
-  const mocked = bodies.flatMap((body) =>
-    body.madeCalls().flatMap(({ kind, site, call }) => {
-      if (kind !== 'call' || call.kind !== 'function' || !mocks.includes(call.function)) {
-        return [];
-      }
-      const { recorded } = isWrittenCall(site) ? writtenTarget(site, call) : {};
-      const named = recorded === undefined ? undefined : body?.functionValues.get(recorded);
-      return named?.kind === 'function' ? [named.function] : [];
-    }),
-  );
-  return new Set(mocked);
 }
 
 /** `target`, where it may name a function as a value (§6.4). */

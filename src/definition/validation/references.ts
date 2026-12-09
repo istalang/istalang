@@ -10,13 +10,14 @@
  */
 
 import { pushAll } from '../../foundation/structures/stack.ts';
+import type { Dictionary, InstanceReference } from '../tables/dictionaries.ts';
 import type { FunctionDefinition } from '../tables/functions.ts';
 import type { Definition } from '../tables/index.ts';
 import { typesIn } from '../tables/type-facts.ts';
 import type { Field, TypeDefinition, TypeReference } from '../tables/types.ts';
-import { childValues, isComposite, type Value } from '../values/values.ts';
+import { type CompositeValue, childValues, isComposite, type Value } from '../values/values.ts';
 
-type Table = 'type' | 'function' | 'module';
+type Table = 'type' | 'function' | 'module' | 'constant' | 'dictionary';
 
 /** An index into one of the tables. */
 interface Index {
@@ -54,6 +55,8 @@ export function referenceIssues(definition: Definition): readonly string[] {
     type: definition.types.length,
     function: definition.functions.length,
     module: definition.modules.length,
+    constant: definition.constants.length,
+    dictionary: definition.dictionaries.length,
   };
   const outside = ({ table, index }: Index) => outsideIssue(table, index, sizes[table]);
   const issuesOf = (held: Held): readonly (string | undefined)[] => {
@@ -84,10 +87,37 @@ function holdingsOf(definition: Definition): readonly Holding[] {
       functionHoldings(entry, `function ${String(at)} (${entry.name})`),
     ),
     ...definition.constants.map((value, at) => valueAt(`constant ${String(at)}`, value)),
+    ...definition.dictionaries.flatMap((entry, at) =>
+      dictionaryHoldings(entry, `dictionary ${String(at)}`),
+    ),
     ...definition.starts.flatMap((start) => [
       ...functionAt(`start ${start.key}`, start.function),
-      ...functionAt(`start ${start.key}'s encoding`, start.encode),
+      ...instanceAt(`start ${start.key}'s encoding`, start.encode),
     ]),
+  ];
+}
+
+function dictionaryHoldings({ function: shared, items }: Dictionary, where: string): Holding[] {
+  return [
+    ...functionAt(`${where} function`, shared),
+    ...items.flatMap((item, slot): readonly Holding[] => {
+      const at = `${where} slot ${String(slot)}`;
+      switch (item.kind) {
+        case 'type':
+          return [indexAt(at, 'type', item.type)];
+        case 'constant':
+          return [indexAt(at, 'constant', item.constant)];
+        case 'instance':
+          return instanceAt(at, item);
+        case 'variant':
+        case 'targets':
+          return [];
+        default: {
+          const unhandled: never = item;
+          return unhandled;
+        }
+      }
+    }),
   ];
 }
 
@@ -106,14 +136,14 @@ function typeHoldings(entry: TypeDefinition, where: string): readonly Holding[] 
     case 'shared':
       return [
         ...declared,
-        { where: `${where} value`, held: { kind: 'index', table: 'type', index: entry.value } },
-        ...functionAt(`${where} dispose`, entry.dispose),
+        indexAt(`${where} value`, 'type', entry.value),
+        ...instanceAt(`${where} dispose`, entry.dispose),
       ];
     case 'extern':
       return [
         ...declared,
-        ...functionAt(`${where} dispose`, entry.dispose),
-        ...functionAt(`${where} encoder`, entry.encoder),
+        ...instanceAt(`${where} dispose`, entry.dispose),
+        ...instanceAt(`${where} encoder`, entry.encoder),
       ];
     case 'alias':
       return [...declared, typeAt(`${where} aliased`, entry.type)];
@@ -133,7 +163,7 @@ function fieldHoldings(fields: readonly Field[], owner: string): readonly Holdin
 
 function functionHoldings(entry: FunctionDefinition, where: string): readonly Holding[] {
   const common = [
-    { where: `${where} module`, held: { kind: 'index', table: 'module', index: entry.module } },
+    indexAt(`${where} module`, 'module', entry.module),
     ...functionAt(`${where} body`, entry.body),
     ...entry.annotations.map((value) => valueAt(`${where} annotation`, value)),
   ] as const;
@@ -157,8 +187,24 @@ function valueAt(where: string, value: Value): Holding {
   return { where, held: { kind: 'value', value } };
 }
 
+function indexAt(where: string, table: Table, index: number): Holding {
+  return { where, held: { kind: 'index', table, index } };
+}
+
 function functionAt(where: string, index: number | undefined): readonly Holding[] {
-  return index === undefined ? [] : [{ where, held: { kind: 'index', table: 'function', index } }];
+  return index === undefined ? [] : [indexAt(where, 'function', index)];
+}
+
+/** The entry and the dictionary an instance reference names. */
+function instanceAt(where: string, instance: InstanceReference | undefined): readonly Holding[] {
+  if (instance === undefined) {
+    return [];
+  }
+  const { function: entry, dictionary } = instance;
+  return [
+    indexAt(where, 'function', entry),
+    ...(dictionary === undefined ? [] : [indexAt(`${where} dictionary`, 'dictionary', dictionary)]),
+  ];
 }
 
 /** What `value` holds at any depth that breaks the rules above, through `outside` for its indices. */
@@ -170,15 +216,33 @@ function valueIssues(
   const pending: Value[] = [value];
   for (let part = pending.pop(); part !== undefined; part = pending.pop()) {
     if (isComposite(part)) {
-      if (part.kind === 'struct' || part.kind === 'variant' || part.kind === 'extern') {
-        issues.push(outside({ table: 'type', index: part.type }));
-      } else if (part.kind === 'closure') {
-        issues.push(outside({ table: 'function', index: part.function }));
-      } else if (part.kind === 'handle') {
-        issues.push(`holds a handle, to object ${String(part.object)}.`);
-      }
+      issues.push(...ownIssues(part, outside));
       pushAll(pending, childValues(part));
     }
   }
   return issues;
+}
+
+/** What `part` itself holds that breaks the rules above, its parts apart. */
+function ownIssues(
+  part: CompositeValue,
+  outside: (index: Index) => string | undefined,
+): readonly (string | undefined)[] {
+  switch (part.kind) {
+    case 'struct':
+    case 'variant':
+    case 'extern':
+      return [outside({ table: 'type', index: part.type })];
+    case 'closure':
+      return [
+        outside({ table: 'function', index: part.function }),
+        ...(part.dictionary === undefined
+          ? []
+          : [outside({ table: 'dictionary', index: part.dictionary })]),
+      ];
+    case 'handle':
+      return [`holds a handle, to object ${String(part.object)}.`];
+    default:
+      return [];
+  }
 }

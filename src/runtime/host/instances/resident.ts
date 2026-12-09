@@ -47,8 +47,8 @@ export class Resident {
   /** The instances it was spawned from, nearest first (§17.1). */
   readonly lineage: readonly string[];
   crashEveryAwait: boolean;
-  /** The entry encoding its outcome, a spawned instance's whose type a codec writes (§17.4). */
-  encoder: number | undefined;
+  /** The closure encoding its outcome, a spawned instance's whose type a codec writes (§17.4). */
+  encoder: Value | undefined;
   /** Whether its panic terminates it at once, as an isolated instance's does (§17.1). */
   terminatesOnPanic = false;
   status: PersistedStatus;

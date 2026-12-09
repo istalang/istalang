@@ -7,8 +7,6 @@
  *
  * - A request goes to the entry being lowered or laid out; one made outside every entry, as `lower`
  *   lists the starts, belongs to none.
- * - What the tables compute once and keep (an instance's sharing) is captured, so a later ask that
- *   reuses the result records the requests computing it made.
  */
 
 import type { Renumbering } from '../../../definition/references.ts';
@@ -16,8 +14,11 @@ import { memo } from '../../../foundation/structures/memo/index.ts';
 import { withPushed } from '../../../foundation/structures/stack.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 
-/** A kind of table a request asks of, as references are renumbered by. */
-type RequestKind = keyof Renumbering;
+/**
+ * A kind of table a request asks of, as references are renumbered by: no dictionary, which folding
+ * makes once lowering is done (folding/).
+ */
+export type RequestKind = Exclude<keyof Renumbering, 'dictionary'>;
 
 /** A request for an entry of a table, by its index there. */
 export interface TableRequest {
@@ -60,22 +61,6 @@ export class TableRequests {
   during<T>(owner: RequestOwner, run: () => T): T {
     const set = memo(this.#sets[owner.kind], owner.index, () => new Set<number>());
     return withPushed(this.#working, set, run);
-  }
-
-  /** What `run` gives with the requests it made, which are also the current entry's. */
-  captured<T>(run: () => T): { readonly result: T; readonly requests: readonly TableRequest[] } {
-    const set = new Set<number>();
-    const result = withPushed(this.#working, set, run);
-    const requests = [...set].map(requestOf);
-    this.replayed(requests);
-    return { result, requests };
-  }
-
-  /** Records `requests` again, as the current entry's. */
-  replayed(requests: readonly TableRequest[]): void {
-    for (const request of requests) {
-      this.#working.at(-1)?.add(codeOf(request));
-    }
   }
 
   /** The requests `owner` made. */

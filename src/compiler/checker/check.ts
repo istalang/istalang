@@ -35,7 +35,6 @@ import type { ConstantForm } from './surface/declared/constant-form.ts';
 import type { JsonFormQueries } from './surface/declared/json-form.ts';
 import type { LookupQueries } from './surface/denotation.ts';
 import type { KeySource, LiteralKey } from './surface/fields/checked-keys.ts';
-import type { ParameterReads } from './surface/parameter-reads.ts';
 import type { Fit } from './types/fitting/fit/index.ts';
 import type { TypedProducer } from './types/fitting/producer.ts';
 import type { TypeKeys } from './types/identity/type-keys.ts';
@@ -218,17 +217,6 @@ export interface Checker {
    * (design.md §9.1).
    */
   readonly reachesDisposable: (type: Type) => boolean;
-  /**
-   * What a function's code reads of each of its type parameters, each read where it reads it
-   * (surface/parameter-reads.ts): lowering compiles one instance per representation of the
-   * arguments of those it reads nowhere (rules/parametricity/).
-   */
-  readonly parameterReadsOf: (declaration: FunctionDeclaration) => ParameterReads;
-  /**
-   * The functions the program's test modules mock (§18), whose instances are never shared across
-   * types (rules/testing.ts).
-   */
-  readonly mockedFunctions: () => ReadonlySet<FunctionDeclaration>;
   /** What tools ask by position: what names denote, the body holding a node (lookup/). */
   readonly lookup: LookupQueries;
 }

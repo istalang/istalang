@@ -30,13 +30,13 @@ import type { WeakReferences } from './weak-references.ts';
 export interface DisposalSeams {
   readonly weakReferences: WeakReferences;
   readonly resources: Resources;
-  /** The entry of the `dispose` of extern type entry `type`, if it declares one. */
-  readonly disposeOf: (type: number) => number | undefined;
+  /** The closure of the `dispose` of extern type entry `type`, if it declares one. */
+  readonly disposeOf: (type: number) => Value | undefined;
   /**
-   * Runs entry `index`, a declared `dispose`, on `disposed`, disposing what its code lets go of
-   * before going on.
+   * Runs `dispose`, the closure of a declared `dispose`, on `disposed`, disposing what its code
+   * lets go of before going on.
    */
-  readonly runDispose: (index: number, disposed: Value) => void;
+  readonly runDispose: (dispose: Value, disposed: Value) => void;
   /** Whether a dispose's panic is passed over now (`Lifetimes.disposingPastPanics`). */
   readonly passesPanics: () => boolean;
   /** Calls the closure `closure` with nothing, as code a disposal runs, its let-gos apart (§16). */
@@ -79,10 +79,10 @@ function releasedBy(object: RunObject, seams: DisposalSeams): readonly Value[] {
   return [];
 }
 
-/** Runs the declared `dispose` `index` on `disposed`, its panic passed over where `seams` say. */
-function runDispose(seams: DisposalSeams, index: number, disposed: Value): void {
+/** Runs the declared `dispose` closure on `disposed`, its panic passed over where `seams` say. */
+function runDispose(seams: DisposalSeams, dispose: Value, disposed: Value): void {
   try {
-    seams.runDispose(index, disposed);
+    seams.runDispose(dispose, disposed);
   } catch (error) {
     if (!(seams.passesPanics() && panicOf(error) !== undefined)) {
       throw error;

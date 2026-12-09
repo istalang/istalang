@@ -19,7 +19,13 @@ import { z } from 'zod';
 import { contentHashText } from '../../../../definition/formats/binary-format.ts';
 import { defineFormat } from '../../../../definition/formats/format.ts';
 import { count, label, register as registerIndex } from '../../../../definition/operands.ts';
-import { bindingId, functionId, objectId, typeId } from '../../../../definition/table-ids.ts';
+import {
+  bindingId,
+  dictionaryId,
+  functionId,
+  objectId,
+  typeId,
+} from '../../../../definition/table-ids.ts';
 import { externPayload, integer, value } from '../../../../definition/values/on-disk.ts';
 
 const step = z.tuple([z.enum(['elements', 'fields']), count]);
@@ -43,7 +49,8 @@ const object = z.discriminatedUnion('kind', [
     ...identity,
     value,
     counted: z.boolean(),
-    dispose: functionId.optional(),
+    /** The closure of its shared struct's declared `dispose` (§16). */
+    dispose: value.optional(),
   }),
   z.strictObject({
     kind: z.literal('future'),
@@ -66,7 +73,14 @@ const object = z.discriminatedUnion('kind', [
     awaiting: z.array(value),
     /** The transients' cells visible where it started (§7.1), which it keeps. */
     transients: z
-      .array(z.strictObject({ function: functionId, register: registerIndex, cell: objectId }))
+      .array(
+        z.strictObject({
+          function: functionId,
+          dictionary: dictionaryId.optional(),
+          register: registerIndex,
+          cell: objectId,
+        }),
+      )
       .optional(),
   }),
   /**
@@ -132,8 +146,8 @@ const body = z.strictObject({
   crashEveryAwait: z.boolean(),
   /** Whether its panic terminates it at once, an isolated instance's (§17.1 `runtime.isolate`). */
   terminatesOnPanic: z.boolean(),
-  /** The entry encoding the outcome of a spawned instance, when a codec writes it (§17.4). */
-  encoder: functionId.optional(),
+  /** The closure encoding the outcome of a spawned instance, when a codec writes it (§17.4). */
+  encoder: value.optional(),
   objects: z.array(object),
   /** The executions that haven't ended, in the order they started. */
   live: z.array(objectId),
@@ -158,4 +172,7 @@ const body = z.strictObject({
 
 export type Snapshot = z.output<typeof body>;
 
-export const snapshotFormat = defineFormat('istalang-snapshot', 2, body);
+/** The format's version: 3 keeps the dictionary of a closure and of a transient's instance. */
+const version = 3;
+
+export const snapshotFormat = defineFormat('istalang-snapshot', version, body);

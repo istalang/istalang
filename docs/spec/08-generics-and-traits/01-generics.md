@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-12-06
+last_updated: 2026-12-09
 tags: [language, spec]
 ---
 
@@ -63,7 +63,7 @@ fn swap<A, B>(p: Pair<A, B>) -> Pair<B, A>:
   - A struct's or an enum's is derived from where it occurs in what its values hold: a field is covariant, a function type's parameter and pack flip the direction (`fn(T) -> Unit` takes a `T` in), its mark and sendability keep it (a `sendable` function serves where a plain one is), an `any` type's trait passes it on as its trait's variance says (§8.3), and a handle's type argument, a `&`, a `-`, an associated type, a field's type by key, `keyof`, a mapped type and a type `match` make it invariant; one occurring nowhere is covariant. A member parameter (`S in U`) is invariant, each member being its own instantiation. Written before it, `gives` (covariant) or `takes` (contravariant) asserts what it derives, a compile error where it doesn't (`struct Sink<gives T> { take: fn(T) -> Unit }`).
   - An extern value's is written, since nothing derives it: `extern struct Array<gives T>`, `extern struct Map<K, gives V>`; one written with neither word is invariant. `Future`'s value is invariant but for one addition: a `Future<Never>`, which never gives a value, is a future of every value of its kind (§6.4). `gives` promises the runtime rebuilds a value at a wider argument, which a host's values meet by their JSON reading alike.
   - A handle's are invariant (§7.2, §5.4): a value put in through one copy is read through every other, so a `Slot<Int>` is no `Slot<Int?>`, and neither word is written on one. A function's, a trait's and an alias's type parameters take neither: each call infers a function's, a trait's are derived where it is used through `any`, and an alias is the type it names. A one-element tuple converts into its element, and back, only as a whole value (§4.5).
-- **Compiled per instantiation.** A generic function or type is compiled once for each set of concrete type arguments it is used with, so every call has a fixed target and the runtime never needs types to make one (§8.2). A generic function or type that would need endlessly many instantiations, such as `f<T>` calling `f<Array<T>>`, or `struct W<T>` with a field of type `W<(T,)>?`, is therefore a compile error, and so is a type `match` reducing to itself that way, `W<T>` to `W<Array<T>>` (§4.6).
+- **Compiled per instantiation.** A generic function or type is compiled for each set of concrete type arguments it is used with, so every call has a fixed target and the runtime never needs types to make one (§8.2). Instantiations whose compiled code differs only in what it names (a type, a constant, a callee), each held alike, may share one body that reads those from the instantiation at run time; that is unobservable: a value built there has its instantiation's type for `==`, printing, encoding and snapshots, and each instantiation keeps its own `transient` state (§7.1). A generic function or type that would need endlessly many instantiations, such as `f<T>` calling `f<Array<T>>`, or `struct W<T>` with a field of type `W<(T,)>?`, is therefore a compile error, and so is a type `match` reducing to itself that way, `W<T>` to `W<Array<T>>` (§4.6).
 
 ```ista
 fn logged<...A, R>(f: fn(...A) -> R) -> fn(...A) -> R:

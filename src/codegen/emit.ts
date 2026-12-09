@@ -8,7 +8,8 @@
  * - The body takes the run's helpers into locals once, and binds each extern to its native,
  *   `x<i>`, through the run, which knows the natives table and the host's externs.
  * - Constants that are primitives are written inline; any other is the run's shared table's,
- *   `K[i]`, built once and never changed in place.
+ *   `K[i]`, built once and never changed in place. Dictionaries' items and instances' closures are
+ *   the run's too, `D` and `I` (dictionaries.ts).
  * - Emitting is one pass over the IR, cheap beside checking and lowering, so nothing is cached.
  */
 
@@ -46,6 +47,7 @@ const helpers = [
   ],
   ['rt.places', ['load', 'storeRegister', 'storeCell', 'storeReference', 'reference']],
   ['rt.transients', ['sharedTransient', 'shareTransient', 'unshareTransient']],
+  ['rt.dictionaries', ['items: D', 'instances: I', 'disposer']],
   ['rt.executions', ['current: currentExecution']],
   ['rt.slots', ['rebound', 'startsHere']],
   ['rt.signals', ['parked: PARKED', 'stopped: STOPPED', 'stop: STOP', 'notRebound: NOT_REBOUND']],

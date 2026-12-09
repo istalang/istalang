@@ -36,6 +36,7 @@ const ofConstants = (constants: Definition['constants']): Definition => ({
   functions: [],
   functionKeys: [],
   constants,
+  dictionaries: [],
   starts: [],
   purpose: { kind: 'program' },
 });

@@ -13,6 +13,7 @@ import { type Handlers, handlerOf } from '../../foundation/structures/kind-table
 import type { Instruction } from '../instructions/instruction.ts';
 import type { Place, PlaceStep } from '../instructions/places.ts';
 import type { Register } from '../operands.ts';
+import type { SlotRead } from '../tables/dictionaries.ts';
 import type { CodeFunction } from '../tables/functions.ts';
 import type { Field, TypeDefinition, TypeReference } from '../tables/types.ts';
 import { outsideIssue } from './references.ts';
@@ -137,15 +138,22 @@ function builtStruct(scope: PartScope, dst: Register, fields: number): Reached |
   return counted(`its ${String(fields)} fields`, fields, entry.fields.length, entry.name);
 }
 
+/**
+ * A variant built in `dst`: of an enum, and, where its variant is known here rather than read from
+ * a dictionary, of that variant's fields.
+ */
 function builtVariant(
   scope: PartScope,
   dst: Register,
-  variant: number,
+  variant: number | SlotRead,
   fields: number,
 ): Reached | undefined {
   const built = builtEntry(scope, { dst, kind: 'enum', what: 'a variant' });
   if (built === undefined || 'issue' in built) {
     return built;
+  }
+  if (typeof variant !== 'number') {
+    return undefined;
   }
   const { entry } = built;
   const declared = partAt('variant', variant, entry.variants, entry.name);

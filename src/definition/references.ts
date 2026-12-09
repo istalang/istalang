@@ -1,8 +1,8 @@
 /**
- * A Definition's references into its own tables, functions, types, constants and modules, found by
- * walking its schema, where each kind has a schema of its own (table-ids.ts), never by knowing its
- * shapes: an instruction or a table field that comes to refer to an entry is walked as it is
- * declared.
+ * A Definition's references into its own tables, functions, types, constants, modules and
+ * dictionaries, found by walking its schema, where each kind has a schema of its own
+ * (table-ids.ts), never by knowing its shapes: an instruction or a table field that comes to refer
+ * to an entry is walked as it is declared.
  *
  * - **Compiled once per schema** and kept: a part whose schema holds no reference is passed on as it
  *   is, never visited. A recursive schema is taken to hold one.
@@ -14,7 +14,7 @@
 
 import type { z } from 'zod';
 import { branchChooser, discriminatorOf, unionBranches } from './formats/avro/branches.ts';
-import { constantId, functionId, moduleId, typeId } from './table-ids.ts';
+import { constantId, dictionaryId, functionId, moduleId, typeId } from './table-ids.ts';
 
 /** A zod schema of any kind, as the walk reads it. */
 type ZodSchema = z.core.$ZodType;
@@ -25,6 +25,7 @@ export interface Renumbering {
   readonly type?: (id: number) => number;
   readonly constant?: (id: number) => number;
   readonly module?: (id: number) => number;
+  readonly dictionary?: (id: number) => number;
 }
 
 /** `value`, of `schema`, with each reference it holds renumbered by `renumbering`. */
@@ -43,6 +44,7 @@ const referenceKinds = new Map<ZodSchema, keyof Renumbering>([
   [typeId, 'type'],
   [constantId, 'constant'],
   [moduleId, 'module'],
+  [dictionaryId, 'dictionary'],
 ]);
 
 /** Each schema's walk, undefined where it holds no reference; one being compiled stands for itself. */
