@@ -19,7 +19,8 @@ type Composite<Kind extends CompositeValue['kind']> = Extract<CompositeValue, { 
 
 /**
  * `init` as a constructor of plain objects: their prototype `Object.prototype`, their own fields
- * those `init` sets, in its order.
+ * those `init` sets, in its order. Plain, not a class's: values also come as literals (constants,
+ * decoded snapshots), and every reader, codec and test treats a value as the plain data it spells.
  */
 function plainConstructor<Args extends unknown[], Made>(
   init: (this: Made, ...given: Args) => void,
