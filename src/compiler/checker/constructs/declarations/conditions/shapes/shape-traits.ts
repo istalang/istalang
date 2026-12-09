@@ -9,7 +9,7 @@
 
 import { distributedOf } from '../../../../types/conditions/reading/distributed.ts';
 import { relationBoundOf } from '../../../../types/conditions/reading/guarantees.ts';
-import { openKeysIn } from '../../../../types/parts/type-parts.ts';
+import { mentions } from '../../../../types/parts/type-parts.ts';
 import type { Condition, Shape } from '../../../../types/type/conditions/conditions.ts';
 import type { TraitBound, Type } from '../../../../types/type/index.ts';
 import { convertedTrait } from '../../../../types/type/traits/trait.ts';
@@ -36,7 +36,7 @@ export function shapeTraits(shape: Shape): ShapeConversion {
   for (const { field, condition, declared } of shape.entries) {
     const given = givenType(condition);
     const namesSelf =
-      given !== undefined && shape.self !== undefined && openKeysIn(given).includes(shape.self);
+      given !== undefined && shape.self !== undefined && mentions(given, shape.self);
     if (given === undefined || namesSelf) {
       return { kind: 'entry', field, namesSelf };
     }

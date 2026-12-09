@@ -4,7 +4,7 @@
  * strength, the role relating a pair bounds what they mention with, and the occurs check.
  */
 
-import { openKeysIn } from '../../../../parts/type-parts.ts';
+import { mentions } from '../../../../parts/type-parts.ts';
 import type { OpenKey, Type } from '../../../../type/index.ts';
 import {
   type Bound,
@@ -33,5 +33,5 @@ export function weakerOf(first: BoundRole, second: BoundRole): BoundSource {
 /** Whether `type` holds `parameter` inside it, being more than `parameter` alone. */
 export function holdsItself(parameter: OpenKey, type: Type): boolean {
   const alone = type.kind === 'variable' || type.kind === 'parameter';
-  return !alone && openKeysIn(type).includes(parameter);
+  return !alone && mentions(type, parameter);
 }

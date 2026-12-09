@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-24
-last_updated: 2026-12-06
+last_updated: 2026-12-09
 tags: [reuse, checker, types, fitting, variance, patterns, flow]
 ---
 
@@ -87,7 +87,9 @@ tags: [reuse, checker, types, fitting, variance, patterns, flow]
 - ask, from a tool, which names a module reads by name rather than through a declaration: what each trait requires, and every shape's entries, written or converted from a struct type by `extends` or `any` (§8.2, proposal 22 Rule 1; what rename refuses) → `Checker.lookup.namesReadByName` (`src/compiler/checker/lookup/names-read-by-name.ts`)
 - find where a field a shape or a converted trait reads was declared (tools only, never compared or keyed) → `FieldSource` on `ShapeEntry.declared` and `TraitBound.declared` (`src/compiler/checker/types/type/conditions/conditions.ts`), set where a shape is built and kept through meets and substitution
 - search whether a type holds a matching part at any depth (`Future`, `Result`, disposable), list every type it holds, or what it holds one level down → `heldTypes`, `typesHeld`, `heldPartsOf` (`src/compiler/checker/types/properties/value-walk.ts`), which must-use and reach read through `heldView`: a struct's fields as laid out (`fieldsOf`, a default-typed field's included), a shared struct's value, an enum's variants' fields, a meet's sides, a difference's `of`, and what an extern type's `@Holds` names, else every type argument (`Checker.externHeldOf`; `WeakRef` holds nothing, `Instance` its argument); a function, a type parameter and an `any` hold nothing there. Data kinds read `handledView` instead, written types and every extern type argument, so finding a kind never checks a field's default
-- which type parameters a function's code uses only opaquely, so its instances may be shared (§8.1) → `checker.opaqueParametersOf` (`src/compiler/checker/rules/parametricity/opaque-parameters.ts`)
+- what a function's code reads of each type parameter, each read's kind and site, so its instances may be shared where it reads nothing (§8.1), and why one isn't → `checker.parameterReadsOf`, `ParameterRead`, `isOpaque` (`src/compiler/checker/surface/parameter-reads.ts`, computed in `src/compiler/checker/rules/parametricity/parameter-reads.ts`)
+- whether a type mentions a type parameter or variable, or one of a set → `mentions`, `mentionsAnyOf` (`src/compiler/checker/types/parts/type-parts.ts`), never `openKeysIn(type).includes(…)` of your own
+- a function's code as the rules read it, its body and its defaults: their checked bodies, their flows → `codeBodiesOf`, `codeFlowsOf`, `bodyFlowOf`, `defaultsFlows` (`src/compiler/checker/rules/flow/function-code.ts`)
 - the data kinds the values of a type hold (proposal 8, Rule 2), one type within `Persistence`, `Never` for none → `CheckerContext.valueKindsOf`, kept by `programKinds` (`src/compiler/checker/types/properties/kind-entries.ts`) over one walk per declaration whose parts the type arguments decide are composed again per instantiation → `declaredKindsOf` (`DeclaredKinds`: `marks`, `dependent`), `composedKindsOf`, `heldKindsOf`, `walkedKindsOf`, `partsDecidedBy` (`src/compiler/checker/types/properties/value-kinds.ts`); the one kind several types' values hold together → `oneKindHeldBy` (`src/compiler/checker/types/marks/marks.ts`); the model for any property of a type computed per declaration and composed per use
 - check whether a declaration or type is host-provided (non-std `extern`) → `isHostExtern`, `isHostType` (`src/compiler/checker/surface/declared/host-externs.ts`)
 - check whether an extern's types cross the host JSON boundary → `checkHostBoundary`, `crossesToHost` (`src/compiler/checker/rules/boundary/host-boundary.ts`)

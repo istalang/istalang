@@ -27,7 +27,7 @@ import { type ConversionRules, type Fitting, matchConversion } from '../../fitti
 import { joiningOf } from '../../fitting/join.ts';
 import { UnfoldingPairs } from '../../identity/unfolding-pairs.ts';
 import type { Substitution } from '../../parts/substitution.ts';
-import { openKeysIn } from '../../parts/type-parts.ts';
+import { mentionsAnyOf, openKeysIn } from '../../parts/type-parts.ts';
 import { budgetReadingOf } from '../../type/answers.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
 import { errorType, isPrimitive } from '../../type/primitives.ts';
@@ -426,6 +426,6 @@ export class ConstraintSystem {
 
   /** Whether `type` mentions one of the variables this system holds. */
   mentionsVariable(type: Type): boolean {
-    return openKeysIn(type).some((key) => this.#variables.has(key));
+    return mentionsAnyOf(type, this.#variables);
   }
 }

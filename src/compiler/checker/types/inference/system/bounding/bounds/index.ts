@@ -37,7 +37,7 @@
 import { sameNumberSource } from '../../../../../../syntax/expressions/literals/numbers.ts';
 import type { Admits } from '../../../../fitting/expected.ts';
 import type { TypedProducer } from '../../../../fitting/producer.ts';
-import { openKeysIn } from '../../../../parts/type-parts.ts';
+import { mentions } from '../../../../parts/type-parts.ts';
 import type { OpenKey, Type } from '../../../../type/index.ts';
 import {
   asLower,
@@ -412,7 +412,7 @@ export class BoundStore {
    * pair stays pending, agreeing for now, for settling to check once it has substituted them.
    */
   #deeper(parameter: OpenKey, types: readonly Type[], relate: () => boolean): boolean {
-    const mentionsItself = types.some((type) => openKeysIn(type).includes(parameter));
+    const mentionsItself = types.some((type) => mentions(type, parameter));
     if (mentionsItself || this.#depth >= maximumDepth) {
       return true;
     }

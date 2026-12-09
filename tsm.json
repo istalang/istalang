@@ -568,7 +568,7 @@
       // Fitting's API.
       "src/compiler/checker/types/fitting/fit/index.ts=13",
       // The flow IR's node vocabulary: its ids, values, operations, blocks and function.
-      "src/compiler/checker/surface/flow/flow-ir.ts=13",
+      "src/compiler/checker/surface/flow/flow-ir.ts=14",
       // The Shape union, its variants and their constructors.
       "src/compiler/checker/constructs/patterns/exhaustiveness/shape-forms.ts=12"
     ]

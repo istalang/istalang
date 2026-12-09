@@ -30,7 +30,7 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { variablesOf } from '../../../types/conditions/condition/index.ts';
 import { guaranteedBy, holdingTypeOf } from '../../../types/conditions/reading/guarantees.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
-import { openKeysIn } from '../../../types/parts/type-parts.ts';
+import { mentions, openKeysIn } from '../../../types/parts/type-parts.ts';
 import type { Condition } from '../../../types/type/conditions/conditions.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
 import { typeChildren } from '../../../types/type/type-children.ts';
@@ -154,7 +154,7 @@ function caseReading(own: ReadonlySet<OpenKey>, subject: Type, pattern: Conditio
     openKeysIn(type).filter((each): each is TypeBinder => own.has(each));
   const sources = new Map<OpenKey, readonly TypeBinder[]>(
     variablesOf(pattern).map(({ variable: parameter }) => {
-      const innermost = rebuilt.findLast((each) => openKeysIn(each.pattern).includes(parameter));
+      const innermost = rebuilt.findLast((each) => mentions(each.pattern, parameter));
       return [parameter, ownIn(innermost?.subject ?? subject)];
     }),
   );

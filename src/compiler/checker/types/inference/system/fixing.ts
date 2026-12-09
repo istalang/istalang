@@ -14,7 +14,7 @@
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { Substitution } from '../../parts/substitution.ts';
 import { substitute } from '../../parts/substitution.ts';
-import { openKeysIn } from '../../parts/type-parts.ts';
+import { mentionsAnyOf, openKeysIn } from '../../parts/type-parts.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
 import {
   expectedChoiceOf,
@@ -177,7 +177,7 @@ function settledByFree(
   settling: Settling,
   { near, view, told }: StuckFixing,
 ): Type | undefined {
-  const isFree = ({ type }: Bound) => !openKeysIn(type).some((key) => near.has(key));
+  const isFree = ({ type }: Bound) => !mentionsAnyOf(type, near);
   const { equal, lower, upper } = view.boundsOf(variable);
   const free = {
     equal: equal !== undefined && isFree(equal) ? equal : undefined,

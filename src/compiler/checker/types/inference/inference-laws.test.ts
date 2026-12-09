@@ -19,7 +19,7 @@ import { isEmpty } from '../algebra/questions.ts';
 import { universe } from '../algebra/universe.test-kit.ts';
 import { fitOf } from '../fitting/fit/index.ts';
 import { substitute } from '../parts/substitution.ts';
-import { openKeysIn } from '../parts/type-parts.ts';
+import { mentions, openKeysIn } from '../parts/type-parts.ts';
 import { typeText } from '../text/type-text.ts';
 import { functionType } from '../type/functions/function-types.ts';
 import type { OpenKey, Type } from '../type/index.ts';
@@ -30,7 +30,7 @@ import { Inference } from './infer.ts';
 const { fitting, rules, types, named } = universe();
 const opened = named('T');
 const [variable] = openKeysIn(opened) as [OpenKey];
-const others = types.filter((each) => !openKeysIn(each).includes(variable));
+const others = types.filter((each) => !mentions(each, variable));
 const inhabited = others.filter((each) => isEmpty(each, rules).kind === 'no');
 const fits = (found: Type, expected: Type) => fitOf(found, expected, fitting) !== undefined;
 const at = (type: Type, given: Type) => substitute(type, new Map([[variable, given]]), rules);
@@ -172,7 +172,7 @@ describe('inference, against fitting and the algebra', () => {
   it('takes a value of a meet over a type decided now where it takes its other part', () => {
     const sought = named('U');
     const [finding] = openKeysIn(sought) as [OpenKey];
-    const parts = inhabited.filter((each) => !openKeysIn(each).includes(finding));
+    const parts = inhabited.filter((each) => !mentions(each, finding));
     const broken = brokenBy(parts, Object.values(holes), (part, hole) => {
       const expected = hole(sought);
       if (!new Inference([finding], fitting).match(expected, hole(part))) {

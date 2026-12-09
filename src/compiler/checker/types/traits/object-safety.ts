@@ -19,7 +19,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { CheckerContext } from '../../contexts/context.ts';
 import { kindOfFunction } from '../marks/function-kinds.ts';
 import { substitute } from '../parts/substitution.ts';
-import { openKeysIn } from '../parts/type-parts.ts';
+import { mentions } from '../parts/type-parts.ts';
 import type { FunctionUnsafety, Unsafety } from '../type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../type/index.ts';
 import { parameterType } from '../type/index.ts';
@@ -36,7 +36,7 @@ export function objectUnsafety(
 ): Unsafety | undefined {
   const { trait } = traitBound;
   const self = parameterType(trait);
-  const mentionsSelf = (type: Type) => openKeysIn(type).includes(trait);
+  const mentionsSelf = (type: Type) => mentions(type, trait);
   const substitution = traitBoundSubstitution(traitBound, self);
   for (const getter of requirementsOf(checker.traitRecordOf(trait), 'getter')) {
     if (mentionsSelf(getterResultFor(checker, traitBound, getter, self))) {

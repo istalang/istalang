@@ -21,12 +21,18 @@
 
 import type { Argument as DefinitionArgument } from '../../../definition/instructions/calls.ts';
 import type { Register } from '../../../definition/operands.ts';
+import type { HandlersBy } from '../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { isKeyedFit } from '../../checker/surface/body/checked-fit.ts';
 import { equalityFit } from '../../checker/surface/body/equality-fit.ts';
 import type { ConstantForm } from '../../checker/surface/declared/constant-form.ts';
 import { literalTypeForm } from '../../checker/surface/declared/literal-forms.ts';
-import type { Argument, Operation, ValueId } from '../../checker/surface/flow/flow-ir.ts';
+import type {
+  Argument,
+  Operation,
+  OperationOf,
+  ValueId,
+} from '../../checker/surface/flow/flow-ir.ts';
 import { mayBeNone } from '../../checker/types/algebra/index.ts';
 import { mayHold } from '../../checker/types/type/answers.ts';
 import type { Type } from '../../checker/types/type/index.ts';
@@ -48,11 +54,7 @@ import { globalRead, partRead } from './places/parts.ts';
 import { awaited, caseResolverOf } from './waits/index.ts';
 import type { FlowWriter } from './writer.ts';
 
-type Of<Op extends Operation['op']> = Extract<Operation, { readonly op: Op }>;
-
-export const operationWriters: {
-  readonly [Op in Operation['op']]: (writer: FlowWriter, operation: Of<Op>) => void;
-} = {
+export const operationWriters: HandlersBy<'op', FlowWriter, Operation, [], void> = {
   compute: (writer, operation) =>
     writer.define(operation.into, computed(writer, operation), operation.site.span, operation),
   make: (writer, operation) =>
@@ -80,7 +82,7 @@ export const operationWriters: {
 
 function computed(
   writer: FlowWriter,
-  { into, computation, operands, site }: Of<'compute'>,
+  { into, computation, operands, site }: OperationOf<'compute'>,
 ): Register {
   const { context } = writer;
   const { span } = site;
@@ -123,7 +125,10 @@ function constantOf(
     : context.constant(constantValue(context.tables, form), type, span);
 }
 
-function made(writer: FlowWriter, { into, made: what, parts, site }: Of<'make'>): Register {
+function made(
+  writer: FlowWriter,
+  { into, made: what, parts, site }: OperationOf<'make'>,
+): Register {
   const { context } = writer;
   const { code, tables } = context;
   const { span } = site;
@@ -242,7 +247,7 @@ function structMade(
     : unreachable(`A struct of a ${type.kind} type is made.`);
 }
 
-function copied(writer: FlowWriter, operation: Of<'copy'>): void {
+function copied(writer: FlowWriter, operation: OperationOf<'copy'>): void {
   const { into, from, fit, site } = operation;
   const source = writer.valueOf(from);
   const { span } = site;
@@ -314,7 +319,7 @@ function compareOperands(
   return result;
 }
 
-function called(writer: FlowWriter, operation: Of<'call'>): void {
+function called(writer: FlowWriter, operation: OperationOf<'call'>): void {
   const { into, call, role, arguments: given, site } = operation;
   const { context } = writer;
   const { span } = site;
@@ -355,7 +360,7 @@ function awaitedIn(given: readonly Argument[], span: AnchoredSpan): ValueId {
     : unreachable(`What an await at ${span.from} waits on is no value.`);
 }
 
-function calledValue(writer: FlowWriter, operation: Of<'callValue'>): void {
+function calledValue(writer: FlowWriter, operation: OperationOf<'callValue'>): void {
   const { into, callee, arguments: given, spreads, site } = operation;
   const { context } = writer;
   const { span } = site;

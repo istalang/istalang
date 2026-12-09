@@ -38,10 +38,11 @@ import {
 import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import { waitCalls, waitCaseOfCall } from '../../surface/calls/wait-calls.ts';
 import { substitute, substitutionFor } from '../../types/parts/substitution.ts';
-import { openKeysIn } from '../../types/parts/type-parts.ts';
+import { mentionsAnyOf } from '../../types/parts/type-parts.ts';
 import { heldTypes } from '../../types/properties/value-walk.ts';
 import type { OpenKey, Type } from '../../types/type/index.ts';
 import { wellKnownArguments } from '../../types/type/well-known.ts';
+import { codeBodiesOf } from '../flow/function-code.ts';
 import { calleeClosure } from './callee-closure.ts';
 
 type ReachSeams = Pick<
@@ -118,7 +119,7 @@ function reachedCalls(
   for (const { site, type } of made) {
     for (const held of heldTypes(checker, type)) {
       const key = checker.typeKeys.typeKey(held);
-      if (!first.has(key) && names(held, own)) {
+      if (!first.has(key) && mentionsAnyOf(held, own)) {
         first.set(key, { site, type: held });
       }
     }
@@ -145,9 +146,8 @@ function waitCallsOf(checker: ReachSeams, made: MadeCall): readonly ResolvedCall
 
 /** The types `declaration`'s code makes: each expression's its bodies type, and its signature's. */
 function typesMadeBy(checker: ReachSeams, declaration: FunctionDeclaration): readonly MadeType[] {
-  const bodies = [checker.bodyOf(declaration), checker.defaultsOf(declaration)];
   return [
-    ...bodies.flatMap((body) => body?.madeTypes() ?? []),
+    ...codeBodiesOf(checker, declaration).flatMap((body) => body.madeTypes()),
     ...checker.parametersOf(declaration).map(({ node, type }) => ({ site: node, type })),
     { site: declaration.returnType ?? declaration.name, type: checker.resultOf(declaration) },
   ];
@@ -158,8 +158,8 @@ function writtenCallsOf(
   checker: ReachSeams,
   declaration: FunctionDeclaration,
 ): readonly ReachedCall[] {
-  return [checker.bodyOf(declaration), checker.defaultsOf(declaration)]
-    .flatMap((body) => body?.madeCalls() ?? [])
+  return codeBodiesOf(checker, declaration)
+    .flatMap((body) => body.madeCalls())
     .flatMap((recorded) =>
       [...callsMadeWith(recorded.call), ...waitCallsOf(checker, recorded)].map((call) => ({
         site: recorded.site,
@@ -184,7 +184,7 @@ function leftBy(
 
 /** Whether `call` calls a function whose type arguments name one of `own`, made anew per instance. */
 function passesOn(call: ResolvedCall, own: ReadonlySet<OpenKey>): call is FunctionCall {
-  return call.kind === 'function' && call.typeArguments.some((type) => names(type, own));
+  return call.kind === 'function' && call.typeArguments.some((type) => mentionsAnyOf(type, own));
 }
 
 /** `types`, a callee's, as `call` instantiates them. */
@@ -214,7 +214,7 @@ function unencodedBy(
       const outcome = outcomeOf(checker, part);
       return (
         outcome !== undefined &&
-        names(outcome, parameters) &&
+        mentionsAnyOf(outcome, parameters) &&
         checker.json.codecOf(outcome, 'write') === undefined
       );
     });
@@ -247,9 +247,4 @@ function entryCallsOf(checker: ReachSeams, type: Type): readonly ResolvedCall[] 
 /** The outcome of an instance of `type`, an `Instance<T>`'s `T`; undefined for another type. */
 function outcomeOf(checker: ReachSeams, type: Type): Type | undefined {
   return wellKnownArguments(checker, wellKnown.instance, type)?.[0];
-}
-
-/** Whether `type` names one of `parameters`. */
-function names(type: Type, parameters: ReadonlySet<OpenKey>): boolean {
-  return openKeysIn(type).some((parameter) => parameters.has(parameter));
 }

@@ -146,7 +146,7 @@ export class ProgramChecker implements CheckerContext {
   readonly blockOf: CheckerContext['blockOf'] = (m, d) => this.inputs.bodyOf(m, d);
   readonly #resolvedTypes: ResolvedTypes;
   readonly traitRecordOf: CheckerContext['traitRecordOf'];
-  readonly opaqueParametersOf: CheckerContext['opaqueParametersOf'];
+  readonly parameterReadsOf: CheckerContext['parameterReadsOf'];
   readonly mockedFunctions: CheckerContext['mockedFunctions'];
   readonly reachedCalls: CheckerContext['reachedCalls'];
   readonly disposalOf: CheckerContext['disposalOf'];
@@ -241,7 +241,7 @@ export class ProgramChecker implements CheckerContext {
     this.rootGoals = programRootGoals(this, rootSearch);
     this.lookup = new Lookup(this);
     this.reachedCalls = reachedCallsQuery(this);
-    ({ mockedFunctions: this.mockedFunctions, opaqueParametersOf: this.opaqueParametersOf } =
+    ({ mockedFunctions: this.mockedFunctions, parameterReadsOf: this.parameterReadsOf } =
       programParametricity(this));
   }
 

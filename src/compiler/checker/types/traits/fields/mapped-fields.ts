@@ -9,7 +9,7 @@ import { unionOf } from '../../algebra/index.ts';
 import { shapeOf } from '../../conditions/condition/index.ts';
 import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { noSubstitution, type Substitution, substitute } from '../../parts/substitution.ts';
-import { openKeysIn } from '../../parts/type-parts.ts';
+import { mentions } from '../../parts/type-parts.ts';
 import { isOpaque, type MappedParts, type MappedType } from '../../type/computed-types.ts';
 import type { Condition, Shape } from '../../type/conditions/conditions.ts';
 import {
@@ -86,7 +86,7 @@ export function mappedFields(checker: CheckerContext, of: MappedType) {
         return shapeOf(entries, undefined, checker.typeRules);
       }
       const value = fieldValue(checker, of, keyParameter(of.parameter, rest));
-      const varies = openKeysIn(value).includes(of.parameter) && !isOpaque(value);
+      const varies = mentions(value, of.parameter) && !isOpaque(value);
       return shapeOf(entries, varies ? undefined : entry(value), checker.typeRules);
     },
   };
