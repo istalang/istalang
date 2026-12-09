@@ -6,7 +6,6 @@
 import { expect, it } from 'vitest';
 import { slowTestTimeout } from '../../test/timeouts.ts';
 import { builtModule, releaseModule } from '../codegen/built-module.ts';
-import { encodeDefinition } from '../definition/definition.ts';
 import { reachedFromStarts } from '../definition/reached.test-kit.ts';
 import {
   deliveryOf,
@@ -19,7 +18,7 @@ import {
 import { builtProgram } from './built-program.test-kit.ts';
 
 it('the Int loop finishes with what the loop by hand gives', async () => {
-  const built = await builtProgram(builtModule(intLoop.compiled));
+  const built = await builtProgram(builtModule(intLoop.compiled.definition));
   expect(await built.start(intLoop.start)).toMatchObject({
     kind: 'finished',
     text: String(mixByHand(BigInt(intLoop.iterations))),
@@ -32,9 +31,7 @@ const formAlone = () => supplierDemo(['supplierForm']);
 it('the supplier form shows the same view after a change, built for release alone', {
   timeout: slowTestTimeout,
 }, async () => {
-  const debug = await startedForm(
-    await builtProgram(builtModule(encodeDefinition(supplierDemo()))),
-  );
+  const debug = await startedForm(await builtProgram(builtModule(supplierDemo())));
   const release = await startedForm(await builtProgram(releaseModule(formAlone())));
   const view = await debug('Bolt');
   expect(view).toBeDefined();

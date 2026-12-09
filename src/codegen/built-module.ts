@@ -19,9 +19,10 @@ import type { Definition } from '../definition/tables/index.ts';
 import { emitProgram } from './emit.ts';
 import { releaseDefinition } from './release.ts';
 
-/** The module of a debug build, its code mapping its lines to instructions. */
-export function builtModule(encoded: EncodedDefinition): string {
-  const { body, lines } = emitProgram(encoded.definition);
+/** The module of a debug build of `definition`, its code mapping its lines to instructions. */
+export function builtModule(definition: Definition): string {
+  const encoded = encodeDefinition(definition);
+  const { body, lines } = emitProgram(definition);
   return moduleOf(encoded, `{ lines: ${JSON.stringify(lines)}, ${instantiator(body)} }`);
 }
 

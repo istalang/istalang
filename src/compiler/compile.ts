@@ -27,8 +27,7 @@ import { type Checker, checkProgram } from './checker/check.ts';
 import { dataOf } from './checker/surface/declared/constant-data.ts';
 import { anyGroupingsIn } from './checker/types/written/spellings/any-grouping.ts';
 import { canonicalConditionsIn } from './checker/types/written/spellings/canonical-conditions.ts';
-import { lower, lowerTests, type Suite } from './lowering/lower.ts';
-import { namesStart } from './lowering/synthesized/boundary/starts.ts';
+import { lower, lowerStarts, lowerTests, type Suite } from './lowering/lower.ts';
 import type { ConstantReading } from './program/constant-checks.ts';
 import type { ModuleId } from './program/module-ids.ts';
 import { programModule } from './program/modules.ts';
@@ -143,13 +142,13 @@ function compile(
   if (main === undefined) {
     return { kind: 'noMain' };
   }
-  const definition = lower(checkProgram(program), main, starts === undefined ? {} : { starts });
-  const unstartable = (starts ?? []).filter(
-    (name) => !definition.starts.some(({ key }) => namesStart(name, key)),
-  );
-  return unstartable.length === 0
+  if (starts === undefined) {
+    return { kind: 'compiled', definition: lower(checkProgram(program), main) };
+  }
+  const { definition, unnamed } = lowerStarts(checkProgram(program), main, starts);
+  return unnamed.length === 0
     ? { kind: 'compiled', definition }
-    : { kind: 'unstartable', names: unstartable };
+    : { kind: 'unstartable', names: unnamed };
 }
 
 /** A program's tests compiled for running (§18), or why they couldn't be. */

@@ -22,7 +22,13 @@ import type { Checker } from '../checker/check.ts';
 import { stdModuleId } from '../program/module-ids.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import { entryKinds, loweredEntry } from './entry-kinds.ts';
-import { listStart, namesStart, startableOf, startables } from './synthesized/boundary/starts.ts';
+import {
+  listStart,
+  namesStart,
+  type Startable,
+  startableOf,
+  startables,
+} from './synthesized/boundary/starts.ts';
 import type { PendingOrder } from './tables/function-table.ts';
 import { rootInstance } from './tables/instances/index.ts';
 import { type StdLowering, stdLoweringOf } from './tables/std/std-lowering.ts';
@@ -30,14 +36,11 @@ import { DefinitionTables } from './tables/tables.ts';
 
 /**
  * What a caller may choose of a lowering: the std lowering to take entries over from, the
- * process's by default; the order entries are lowered in, which a Definition never shows; and, of
- * a program, the names of the only functions it lowers starts of (`namesStart`), every startable
- * one's by default.
+ * process's by default; and the order entries are lowered in, which a Definition never shows.
  */
 interface LoweringOptions {
   readonly std?: StdLowering;
   readonly order?: PendingOrder;
-  readonly starts?: readonly string[];
 }
 
 /**
@@ -59,34 +62,63 @@ function tablesOf(
 }
 
 /**
- * The Definition of everything `main` and the program's startable functions reach (§17.3), or only
- * those `options.starts` names: `main` is started through its start entry, as a host starts any of
- * the others.
+ * The Definition of everything `main` and the program's startable functions reach (§17.3): `main` is
+ * started through its start entry, as a host starts any of the others.
  */
 export function lower(
   checker: Checker,
   main: FunctionDeclaration,
   options: LoweringOptions = {},
 ): Definition {
+  return lowerProgram(checker, main, undefined, options).definition;
+}
+
+/**
+ * The Definition of everything the startable functions `names` names reach (`namesStart`,
+ * `ista build --start`), `main` among them only if named; and those of `names` naming none.
+ */
+export function lowerStarts(
+  checker: Checker,
+  main: FunctionDeclaration,
+  names: readonly string[],
+  options: LoweringOptions = {},
+): { readonly definition: Definition; readonly unnamed: readonly string[] } {
+  return lowerProgram(checker, main, names, options);
+}
+
+/** A program's lowering, of every start or only those `names` names. */
+function lowerProgram(
+  checker: Checker,
+  main: FunctionDeclaration,
+  names: readonly string[] | undefined,
+  options: LoweringOptions,
+): { readonly definition: Definition; readonly unnamed: readonly string[] } {
   const tables = tablesOf(checker, false, options);
   const lowering = { checker, tables };
   const started = startableOf(lowering, main);
   if (started === undefined) {
     unreachable("'main' can't be started; the checker should have said why.");
   }
-  const { starts } = options;
-  const chosen = ({ key }: { readonly key: string }) =>
-    starts === undefined || starts.some((name) => namesStart(name, key));
-  const mainKey = chosen(started) ? listStart(lowering, started) : undefined;
-  for (const startable of startables(lowering).filter(chosen)) {
+  const every = startables(lowering);
+  const named = (name: string) => (startable: Startable) => namesStart(checker, name, startable);
+  const chosen =
+    names === undefined
+      ? every
+      : every.filter((startable) => names.some((name) => named(name)(startable)));
+  const mainKey = chosen.some(({ key }) => key === started.key)
+    ? listStart(lowering, started)
+    : undefined;
+  for (const startable of chosen) {
     listStart(lowering, startable);
   }
   const jobServer = lowerReached(checker, tables);
-  return tables.finish({
+  const definition = tables.finish({
     kind: 'program',
     ...(mainKey === undefined ? {} : { main: mainKey }),
     ...(jobServer === undefined ? {} : { jobServer }),
   });
+  const unnamed = (names ?? []).filter((name) => !every.some(named(name)));
+  return { definition, unnamed };
 }
 
 /** A `@Suite` function (§18), with the title its annotation gives. */

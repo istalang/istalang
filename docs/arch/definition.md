@@ -143,8 +143,8 @@ and messages read: function names and spans, instructions' spans, modules' line 
 "not kept" from "empty": a trace has no frame to name (spec §12: empty), a location names its
 module alone, and an extern's messages name it by its key (`externNameOf`). Lowering always writes
 them; the release build drops them from the Definition it lowered, so both builds run the same
-tables. `ista build --start` narrows lowering's roots instead (`LoweringOptions.starts`): only the
-starts named (`namesStart`, `lowering/synthesized/boundary/starts.ts`) are listed, so lowering reaches only what they
+tables. `ista build --start` narrows lowering's roots instead (`lowerStarts`): only the
+starts named (`namesStart`, matching a startable's key, qualified or declared name) are listed, so lowering reaches only what they
 reach.
 
 ## Types and locations

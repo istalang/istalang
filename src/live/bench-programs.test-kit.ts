@@ -23,7 +23,6 @@ import { compiledAt } from '../../test/golden/pipeline/index.ts';
 import { builtModule, releaseModule } from '../codegen/built-module.ts';
 import { emittedFunction } from '../codegen/emit.ts';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
-import { encodeDefinition } from '../definition/definition.ts';
 import { reachedFromStarts } from '../definition/reached.test-kit.ts';
 import type { Definition } from '../definition/tables/index.ts';
 import type { HostExterns } from '../runtime/host/boundary/host-natives.ts';
@@ -211,7 +210,7 @@ export async function deliveryOf(
   return {
     entries: { all: definition.functions.length, reached: reached.length, code: code.length },
     code: { raw: Buffer.byteLength(text), minified: sizeOf(minified.code) },
-    built: sizeOf(builtModule(encodeDefinition(definition))),
+    built: sizeOf(builtModule(definition)),
     release: sizeOf(releaseModule(alone)),
     generics: [...instances]
       .map(([declaration, entries]) => ({
