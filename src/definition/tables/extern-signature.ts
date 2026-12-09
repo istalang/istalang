@@ -18,24 +18,30 @@ export interface ExternSignature {
 /** An extern entry's signature as it names it, a type its instances differ in read from a slot. */
 export type SharedSignature = Pick<ExternFunction, 'parameters' | 'result'>;
 
+/** The type an instance's dictionary holds at a slot its extern's signature reads. */
+export type SignatureTypeAt = (slot: number) => TypeReference;
+
 /**
  * The signature `signature` names, as its native is bound with it for the instance whose dictionary
- * holds `items`; none for an entry no instances share.
+ * holds each type it reads at its slot (`typeAt`); an entry no instances share reads none.
  */
 export function externSignatureOf(
   { parameters, result }: SharedSignature,
-  items: readonly DictionaryItem[] = [],
+  typeAt: SignatureTypeAt = (slot) => unreachable(`An unshared extern reads slot ${slot}.`),
 ): ExternSignature {
-  const typeOf = (type: SignatureType): TypeReference => {
-    if (type.kind !== 'slot') {
-      return type;
-    }
-    const item = items[type.slot];
+  const typeOf = (type: SignatureType): TypeReference =>
+    type.kind === 'slot' ? typeAt(type.slot) : type;
+  return { parameters: parameters.map(({ type }) => typeOf(type)), result: typeOf(result) };
+}
+
+/** The type a Definition's dictionary of `items` holds at `slot`, for `externSignatureOf`. */
+export function signatureTypeIn(items: readonly DictionaryItem[]): SignatureTypeAt {
+  return (slot) => {
+    const item = items[slot];
     return item?.kind === 'signatureType'
       ? item.type
-      : unreachable(`An extern's slot ${String(type.slot)} holds no type.`);
+      : unreachable(`An extern's slot ${String(slot)} holds no type.`);
   };
-  return { parameters: parameters.map(({ type }) => typeOf(type)), result: typeOf(result) };
 }
 
 /** Whether `entry` is shared by instances, its signature reading their dictionaries. */

@@ -21,7 +21,7 @@
 import type { TypeId } from '../../definition/table-ids.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { runTablesOf } from '../../definition/tables/run-tables.ts';
-import { externValue } from '../../definition/values/kinds.ts';
+import { closureValue, externValue } from '../../definition/values/builders.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { jobWaypoint } from '../../foundation/language/well-known/jobs.ts';
 import type { Clock } from '../clock.ts';
@@ -95,7 +95,7 @@ export async function runInWorld(seams: TestSeams, call: WorldCall): Promise<End
   );
   host.world = world;
   const root = world.liveRun(tested, 'host', (record) => logs.push(record));
-  const closure: Value = { kind: 'closure', function: call.function, captures: [] };
+  const closure = closureValue(call.function, []);
   world.invokeIn(
     root,
     testInstance,

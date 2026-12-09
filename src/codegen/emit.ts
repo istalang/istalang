@@ -51,7 +51,23 @@ const helpers = [
     Array.from({ length: directCallArities + 1 }, (_, count) => closureCallHelper(count)),
   ],
   ['rt.lifetimes', ['hold', 'share', 'letGo', 'unwound']],
-  ['rt.builders', ['items', 'entries', 'cell', 'append', 'appendEntry', 'intoUnion', 'literalOf']],
+  [
+    'rt.builders',
+    [
+      'tuple',
+      'struct',
+      'variant',
+      'array',
+      'closure',
+      'items',
+      'entries',
+      'cell',
+      'append',
+      'appendEntry',
+      'intoUnion',
+      'literalOf',
+    ],
+  ],
   [
     'rt.primitives',
     ['nonZero', 'intPower', 'shiftLeft', 'shiftRight', 'floatCompare', 'intFromFloat'],
@@ -133,12 +149,12 @@ export function emittedFunction(definition: Definition, index: number): EmittedE
 /**
  * The line binding extern `index`'s native: with its signature, or, where the instances of a generic
  * extern share it, per instance with the signature its closure's dictionary completes (the run's
- * `externSignatureOf`), each item baked as it is.
+ * `externSignatureOf`), each type baked bare (dictionaries.ts).
  */
 function externBinding(index: number, entry: ExternFunction): string {
   if (!readsDictionary(entry)) {
     return `const x${index} = rt.native(${index}, ${literal(externSignatureOf(entry))});`;
   }
   const signature = literal({ parameters: entry.parameters, result: entry.result });
-  return `const x${index} = rt.sharedNative(${index}, ${signature}, (cl) => D[cl.dictionary]);`;
+  return `const x${index} = rt.sharedNative(${index}, ${signature}, (cl, slot) => D[cl.dictionary][slot]);`;
 }

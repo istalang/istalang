@@ -6,6 +6,7 @@
  */
 
 import type { NativeKeys } from '../../definition/keys/native-keys.ts';
+import { tupleValue } from '../../definition/values/builders.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { decimalPayload } from '../../foundation/language/values/decimal.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
@@ -19,10 +20,7 @@ export const decimalNatives = (keys: NativeKeys): Natives<NativeContext> => ({
     const parts = decimalParts(int(units), -int(scale));
     return resultExtern(context, decimalPayload(parts));
   },
-  [keys.of('_parts', keys.type('Decimal'))]: ([value]) => ({
-    kind: 'tuple',
-    elements: partsOf(value),
-  }),
+  [keys.of('_parts', keys.type('Decimal'))]: ([value]) => tupleValue(partsOf(value)),
 });
 
 /** The units and the scale a Decimal's payload holds. */

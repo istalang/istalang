@@ -18,6 +18,7 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { utf8ToBytes } from '@noble/hashes/utils.js';
 import type { KeyedDefinition } from '../../definition/definition.ts';
 import type { Definition } from '../../definition/tables/index.ts';
+import { closureValue } from '../../definition/values/builders.ts';
 import { fieldValueOf } from '../../definition/values/declared-values.ts';
 import { elementsOf } from '../../definition/values/kinds.ts';
 import type { Value } from '../../definition/values/values.ts';
@@ -140,7 +141,7 @@ async function* runListed(
 
 /** The suite function `suite` as a value, which a listing and a test's run call. */
 function closureOf(suite: number): Value {
-  return { kind: 'closure', function: suite, captures: [] };
+  return closureValue(suite, []);
 }
 
 /** The tests a listing gave, each a `Listed` struct read by its field names. */

@@ -14,6 +14,7 @@ import { sha1 } from '@noble/hashes/legacy.js';
 import { sha256, sha384, sha512 } from '@noble/hashes/sha2.js';
 import { bytesToHex, hexToBytes, utf8ToBytes } from '@noble/hashes/utils.js';
 import type { NativeKeys } from '../../definition/keys/native-keys.ts';
+import { tupleValue } from '../../definition/values/builders.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { base64Of, bytesOfBase64 } from '../../foundation/text/base64.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
@@ -118,5 +119,5 @@ export const cryptoNatives = (keys: NativeKeys): Natives<NativeContext> => {
 
 /** A decoding's text and what is wrong with it, `''` where nothing is. */
 function pair(decoded: string, problem: string): Value {
-  return { kind: 'tuple', elements: [decoded, problem] };
+  return tupleValue([decoded, problem]);
 }

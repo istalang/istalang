@@ -30,6 +30,7 @@ import { decodeJson, encodeJson, NestingError } from '../formats/codec.ts';
 import type { TypeId } from '../table-ids.ts';
 import { hasRole } from '../tables/type-facts.ts';
 import type { RunType, TypeReference } from '../tables/types.ts';
+import { arrayValue, variantValue } from './builders.ts';
 import { maximumDepth } from './depth.ts';
 import { closureFreeMap } from './equality.ts';
 import { elementsOf, mapValueOf } from './kinds.ts';
@@ -217,12 +218,8 @@ export function jsonOfPlain(plain: unknown, shape: JsonType, depth = 0): Value {
   if (depth > maximumDepth) {
     throw nestingError();
   }
-  const of = (member: JsonMember, value?: Value): Value => ({
-    kind: 'variant',
-    type: shape.type,
-    variant: shape.variants[member],
-    fields: value === undefined ? [] : [value],
-  });
+  const of = (member: JsonMember, value?: Value): Value =>
+    variantValue(shape.type, shape.variants[member], value === undefined ? [] : [value]);
   switch (typeof plain) {
     case 'boolean':
       return of('Bool', plain);
@@ -243,7 +240,7 @@ export function jsonOfPlain(plain: unknown, shape: JsonType, depth = 0): Value {
       }
       if (Array.isArray(plain)) {
         const items = plain.map((item: unknown) => jsonOfPlain(item, shape, depth + 1));
-        return of('Array', { kind: 'array', elements: items });
+        return of('Array', arrayValue(items));
       }
       return of(
         'Map',

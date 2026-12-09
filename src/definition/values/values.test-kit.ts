@@ -11,7 +11,7 @@
 import fc from 'fast-check';
 import { exactJson } from '../formats/codec.test-kit.ts';
 import { exactIntegers } from '../formats/codec.ts';
-import { handleTo } from './kinds.ts';
+import { handleTo } from './builders.ts';
 import type { Value } from './values.ts';
 
 interface ValueOptions {

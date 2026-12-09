@@ -7,6 +7,7 @@
  */
 
 import { knownTypeKey, type NativeKeys } from '../../definition/keys/native-keys.ts';
+import { tupleValue } from '../../definition/values/builders.ts';
 import { operatorFunctions } from '../../foundation/language/well-known/implicit-calls.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import {
@@ -41,6 +42,6 @@ export const stringNatives = (keys: NativeKeys): Natives<NativeContext> => ({
     const start = Number(int(offset));
     const point = text(s).codePointAt(start);
     const character = point === undefined ? '' : String.fromCodePoint(point);
-    return { kind: 'tuple', elements: [character, BigInt(start + character.length)] };
+    return tupleValue([character, BigInt(start + character.length)]);
   },
 });

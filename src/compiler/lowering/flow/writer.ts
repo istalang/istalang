@@ -40,7 +40,7 @@ import type { Type } from '../../checker/types/type/index.ts';
 import type { NumericSource } from '../../syntax/expressions/literals/numbers.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { FunctionContext, TypedValue } from '../context.ts';
-import type { Label } from '../functions/code-writer.ts';
+import type { Label } from '../functions/written-code.ts';
 import { exitWriters } from './exits.ts';
 import type { ComprehensionScope } from './field-loops/comprehensions.ts';
 import { FieldLoops, type FirstPassKept } from './field-loops/index.ts';

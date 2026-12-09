@@ -18,7 +18,7 @@ import type { BlockId, BranchTest, Exit } from '../../checker/surface/flow/flow-
 import type { TypeTest } from '../../checker/surface/patterns/checked-tests.ts';
 import { unitType } from '../../checker/types/type/primitives.ts';
 import type { TypedValue } from '../context.ts';
-import type { Branch, Label } from '../functions/code-writer.ts';
+import type { Branch, Label } from '../functions/written-code.ts';
 import { branchOnHeld, branchOnMembers } from '../values/members/tests.ts';
 import { branchOnPresent } from '../values/optionals.ts';
 import { branchOnVariants } from '../values/variant-values.ts';

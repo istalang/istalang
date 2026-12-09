@@ -17,8 +17,8 @@
  */
 
 import { outcomeEncoderOf } from '../../definition/tables/type-facts.ts';
+import { closureValue, externValue } from '../../definition/values/builders.ts';
 import { instanceHandle } from '../../definition/values/instance-handles.ts';
-import { externValue } from '../../definition/values/kinds.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Clock } from '../clock.ts';
@@ -127,7 +127,7 @@ function contextsOf(run: Run): NativeContexts {
     jobServer: () => {
       const { purpose } = run.tables;
       return purpose.kind === 'program' && purpose.jobServer !== undefined
-        ? ({ kind: 'closure', function: purpose.jobServer, captures: [] } as Value)
+        ? closureValue(purpose.jobServer, [])
         : undefined;
     },
   };

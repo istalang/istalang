@@ -9,6 +9,7 @@ import { unionLayout } from '../../foundation/language/well-known/variants.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { TypeId } from '../table-ids.ts';
 import type { RunType, TypeReference } from '../tables/types.ts';
+import { structValue } from './builders.ts';
 import { isComposite, type Value } from './values.ts';
 
 /** Fields given by name, as a struct or a variant is built. */
@@ -50,7 +51,7 @@ export function structOf(types: readonly RunType[], type: TypeId, fields: NamedF
   if (declared?.kind !== 'struct') {
     unreachable(`Type ${type} isn't a struct.`);
   }
-  return { kind: 'struct', type, fields: inDeclaredOrder(declared.fields, fields) };
+  return structValue(type, inDeclaredOrder(declared.fields, fields));
 }
 
 /** The variant a value actually holds, as its type declares it. */

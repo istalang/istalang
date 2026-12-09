@@ -21,7 +21,7 @@ import type { Type } from '../../checker/types/type/index.ts';
 import { isPrimitive, noneType } from '../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext, TypedValue } from '../context.ts';
-import type { Label } from '../functions/code-writer.ts';
+import type { Label } from '../functions/written-code.ts';
 import { holdingOf } from './members/holdings.ts';
 import { oneValueIn, outOfUnion } from './members/index.ts';
 import { jumpIfHeld } from './members/tests.ts';
