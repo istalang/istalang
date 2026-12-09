@@ -57,7 +57,8 @@ export function capabilitiesOf(run: Run, seams: CapabilitySeams): NativeCapabili
     },
     instances: {
       spawn: (closure, type, options) => {
-        const encoder = outcomeEncoderOf(run.definition.types, type);
+        const encoding = outcomeEncoderOf(run.definition.types, type);
+        const encoder = encoding === undefined ? undefined : run.dictionaries.closureOf(encoding);
         return instanceHandle(type, run.world.spawn(run, closure, { options, encoder }));
       },
       ended: (name) => run.watchEnd(name) as unknown as Value,

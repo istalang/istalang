@@ -87,7 +87,6 @@ export const placements: Record<
     }
     return isStd ? undefined : (at) => checkerDiagnostics.keepsOutsideStd(at);
   },
-  parametric: (place) => (place.kind === 'function' && place.isExtern ? undefined : 'elsewhere'),
   any: (place) =>
     place.kind === 'field' || place.kind === 'function' || place.kind === 'struct'
       ? undefined

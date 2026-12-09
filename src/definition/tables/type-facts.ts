@@ -6,6 +6,7 @@
 
 import type { PrimitiveName } from '../../foundation/language/primitives.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
+import type { InstanceReference } from './dictionaries.ts';
 import type { EnumRole, ExternRole, TypeDefinition, TypeReference } from './types.ts';
 
 /** The type-table entries `reference` names, at any depth. */
@@ -94,7 +95,7 @@ export function lifetimeOf(types: readonly TypeDefinition[], reference: TypeRefe
 /**
  * How every backend represents values of a type (definition.md, "Types and locations"): the class
  * whose values each backend holds, passes, stores and lets go of alike, so code typed by one type
- * of a class runs values of any other (a shared instance, lowering/tables/instances/stencils.ts). A
+ * of a class runs values of any other (a shared entry, lowering/tables/folding/). A
  * counted or in-place value is a reference its backend counts; a plain one is a primitive, each of its
  * own width (`Int`, `Float`, …), an enum's bare tag (`tag`), or a pointer it never counts: a run
  * object's or a host value's handle, or a place (`handle`).
@@ -102,14 +103,6 @@ export function lifetimeOf(types: readonly TypeDefinition[], reference: TypeRefe
 export type Representation =
   | { readonly kind: 'primitive'; readonly name: PrimitiveName }
   | { readonly kind: 'tag' | 'handle' | Exclude<Lifetime, 'plain'> };
-
-/** Whether `first` and `second` are one representation. */
-export function sameRepresentation(first: Representation, second: Representation): boolean {
-  return (
-    first.kind === second.kind &&
-    (first.kind !== 'primitive' || (second.kind === 'primitive' && first.name === second.name))
-  );
-}
 
 /** The representation of values of `reference` (`Representation`). */
 export function representationOf(
@@ -148,13 +141,13 @@ export function hasRole(
 }
 
 /**
- * The entry encoding the outcome of an instance spawned as the `Instance<T>` type entry `type` of
- * `types` (§17.4); undefined when no codec writes `T`.
+ * The instance encoding the outcome of an instance spawned as the `Instance<T>` type entry `type`
+ * of `types` (§17.4); undefined when no codec writes `T`.
  */
 export function outcomeEncoderOf(
   types: readonly TypeDefinition[],
   type: number,
-): number | undefined {
+): InstanceReference | undefined {
   const entry = types[type];
   return entry?.kind === 'extern' ? entry.encoder : undefined;
 }
@@ -170,7 +163,10 @@ export function isResourceType(types: readonly TypeDefinition[], type: number): 
 }
 
 /** The `dispose` a value of type entry `type` of `types` runs when it loses its last holder. */
-export function disposeOf(types: readonly TypeDefinition[], type: number): number | undefined {
+export function disposeOf(
+  types: readonly TypeDefinition[],
+  type: number,
+): InstanceReference | undefined {
   const entry = types[type];
   return entry?.kind === 'shared' || entry?.kind === 'extern' ? entry.dispose : undefined;
 }

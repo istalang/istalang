@@ -18,11 +18,22 @@
 import { z } from 'zod';
 import { label, register } from '../operands.ts';
 import { functionId } from '../table-ids.ts';
+import { dictionaryOperand, slotRead } from '../tables/dictionaries.ts';
 import { defineInstruction } from './define-instruction.ts';
 
+/**
+ * An entry, given the dictionary of the instance called where it is shared; a function value; or
+ * the instance an `instance` item of the running entry's dictionary names, where its instances
+ * call different entries.
+ */
 const callee = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('function'), function: functionId }),
+  z.strictObject({
+    kind: z.literal('function'),
+    function: functionId,
+    dictionary: dictionaryOperand.optional(),
+  }),
   z.strictObject({ kind: z.literal('value'), register }),
+  z.strictObject({ kind: z.literal('slot'), ...slotRead.shape }),
 ]);
 
 export type Callee = z.output<typeof callee>;

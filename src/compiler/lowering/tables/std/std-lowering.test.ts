@@ -81,7 +81,7 @@ const programs = [
     files: { 'main.test.ista': flatMapTests('    _ = 0') },
   },
   {
-    name: 'a test module mocking that std generic, never shared across types where mocked',
+    name: 'a test module mocking that std generic',
     files: {
       'main.test.ista': flatMapTests(
         '    const mockMap = mock(map<Int, Array<String>, Never>, fn(xs: Array<Int>, f: fn(Int) -> Array<String>) -> Array<Array<String>>: [["m"]])',

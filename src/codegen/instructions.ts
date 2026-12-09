@@ -21,6 +21,7 @@ import {
 } from '../definition/instructions/instruction.ts';
 import type { Place } from '../definition/instructions/places.ts';
 import type { Register } from '../definition/operands.ts';
+import type { SlotRead } from '../definition/tables/dictionaries.ts';
 import {
   type CodeFunction,
   type FunctionDefinition,
@@ -32,9 +33,11 @@ import type { TypeDefinition } from '../definition/tables/types.ts';
 import type { Value } from '../definition/values/values.ts';
 import { type Handlers, handlerOf } from '../foundation/structures/kind-table.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
-import { closureCallHelper, directCallArities } from './calling-convention.ts';
+import { callLine } from './calls.ts';
+import { closureDictionary, slotRead } from './dictionaries.ts';
 import { literal } from './literal.ts';
 import { primitiveExpressions } from './primitives.ts';
+import { register } from './registers.ts';
 
 /** What emitting one entry's instructions reads. */
 export interface EntryScope {
@@ -48,8 +51,6 @@ export interface EntryScope {
   /** Whether control goes through `pc`: the entry jumps somewhere. */
   readonly jumps: boolean;
 }
-
-export const register = (index: Register): string => `r${index}`;
 
 /**
  * The registers of `scope`'s entry holding counted values, which it lets go of as a panic passed
@@ -133,58 +134,30 @@ function rootOf(place: Place): string {
   return `${literal(place.root.kind)}, ${register(place.root.register)}`;
 }
 
-/** The arguments of a call, an omitted one `undefined`. */
-function argumentsOf(call: InstructionOf<'call'>): string {
-  return call.arguments
-    .map((argument) => {
-      switch (argument.kind) {
-        case 'omitted':
-          return 'undefined';
-        case 'value':
-          return register(argument.register);
-        case 'whenGiven':
-          return `${register(argument.condition)} ? ${register(argument.register)} : undefined`;
-        default: {
-          const unhandled: never = argument;
-          return unreachable(`Unknown call argument ${String(unhandled)}.`);
-        }
-      }
-    })
-    .join(', ');
-}
-
 /**
- * A call of the function value in `callee` with `count` arguments, `passed`: as they are through
- * the run's helper for that many (`closureCallHelper`), which runs a plain entry at once, or in an
- * array past `directCallArities`.
+ * The type entry a value built in `dst` is: the one its slot reads where the entry is shared, else
+ * the one `dst`'s type names (validation holds it to a struct or an enum).
  */
-function closureCall(callee: string, count: number, passed: string): string {
-  return count <= directCallArities
-    ? `${closureCallHelper(count)}(${[callee, passed].filter((part) => part !== '').join(', ')})`
-    : `callValue(${callee}, [${passed}])`;
-}
-
-/** The entry `dst`'s type names, a struct or enum code builds there (validation holds it to one). */
-function builtType(scope: EntryScope, dst: Register): number {
+function builtType(
+  scope: EntryScope,
+  { dst, type: read }: { readonly dst: Register; readonly type?: SlotRead | undefined },
+): string {
+  if (read !== undefined) {
+    return slotRead(read);
+  }
   const type = scope.entry.registers[dst]?.type;
   return type?.kind === 'named'
-    ? type.type
+    ? String(type.type)
     : unreachable(`Register ${String(dst)} names no entry.`);
 }
 
-/** The expression calling the entry `index` with `passed`: as its kind is called. */
-function callExpression(scope: EntryScope, index: number, passed: string): string {
-  const callee = scope.functions[index];
-  if (callee === undefined || callee.kind === 'extern') {
-    return `x${index}(${passed})`;
-  }
-  return startsExecution(callee)
-    ? `start(${index}, [${passed}], undefined)`
-    : `f${index}(${passed}${passed === '' ? '' : ', '}undefined)`;
-}
-
 const emitters: Handlers<EntryScope, Instruction, [], string> = {
-  constant: (scope, i) => assigned(i.dst, constantExpression(scope, i.constant), ''),
+  constant: (scope, i) =>
+    assigned(
+      i.dst,
+      typeof i.constant === 'number' ? constantExpression(scope, i.constant) : slotRead(i.constant),
+      '',
+    ),
   move: (scope, i) => assigned(i.dst, register(i.src), movedOut(scope, i)),
   copy: (scope, i) => assigned(i.dst, register(i.src), held(scope, i.dst)),
   tuple: (scope, i) =>
@@ -196,13 +169,13 @@ const emitters: Handlers<EntryScope, Instruction, [], string> = {
   struct: (scope, i) =>
     assigned(
       i.dst,
-      `{ kind: 'struct', type: ${builtType(scope, i.dst)}, fields: [${i.fields.map(register).join(', ')}] }`,
+      `{ kind: 'struct', type: ${builtType(scope, i)}, fields: [${i.fields.map(register).join(', ')}] }`,
       made(scope, i.dst) + movedOut(scope, i),
     ),
   variant: (scope, i) =>
     assigned(
       i.dst,
-      `{ kind: 'variant', type: ${builtType(scope, i.dst)}, variant: ${i.variant}, fields: [${i.fields.map(register).join(', ')}] }`,
+      `{ kind: 'variant', type: ${builtType(scope, i)}, variant: ${typeof i.variant === 'number' ? i.variant : slotRead(i.variant)}, fields: [${i.fields.map(register).join(', ')}] }`,
       made(scope, i.dst) + movedOut(scope, i),
     ),
   array: (scope, i) => {
@@ -238,12 +211,15 @@ const emitters: Handlers<EntryScope, Instruction, [], string> = {
       `appendEntry(${register(i.collection)}, ${register(i.key)}, ${register(i.value)}, ${lifetime(scope, i.dst) === 'counted'})`,
       movedOut(scope, i),
     ),
-  closure: (scope, i) =>
-    assigned(
+  closure: (scope, i) => {
+    const dictionary = closureDictionary(i.dictionary);
+    const carried = dictionary === undefined ? '' : `, dictionary: ${dictionary}`;
+    return assigned(
       i.dst,
-      `{ kind: 'closure', function: ${i.function}, captures: [${i.captures.map(register).join(', ')}] }`,
+      `{ kind: 'closure', function: ${i.function}, captures: [${i.captures.map(register).join(', ')}]${carried} }`,
       made(scope, i.dst) + movedOut(scope, i),
-    ),
+    );
+  },
   currentClosure: (_, i) => `${register(i.dst)} = cl;`,
   tupleItem: (_, i) => `${register(i.dst)} = ${register(i.src)}.elements[${i.index}];`,
   structField: (_, i) => `${register(i.dst)} = ${register(i.src)}.fields[${i.field}];`,
@@ -259,11 +235,10 @@ const emitters: Handlers<EntryScope, Instruction, [], string> = {
   newCell: (scope, i) => {
     const counted = lifetime(scope, i.dst) === 'counted';
     const shared = transientRegistersOf(scope.entry).includes(i.dst);
-    const type = scope.entry.registers[i.dst]?.type;
-    const dispose = type?.kind === 'named' ? disposeOf(scope.types, type.type) : undefined;
-    const made_ = `${register(i.dst)} = cell(${register(i.value)}, ${counted}${dispose === undefined ? '' : `, ${dispose}`});${movedOut(scope, i)}`;
+    const dispose = disposing(scope, i);
+    const made_ = `${register(i.dst)} = cell(${register(i.value)}, ${counted}${dispose});${movedOut(scope, i)}`;
     return shared
-      ? `${made_} shareTransient(${scope.index}, ${i.dst}, ${register(i.dst)});`
+      ? `${made_} shareTransient(${transient(scope, i.dst)}, ${register(i.dst)});`
       : made_;
   },
   load: (scope, i) => {
@@ -285,14 +260,16 @@ const emitters: Handlers<EntryScope, Instruction, [], string> = {
   reference: (_, i) => `${register(i.dst)} = reference(${rootOf(i.place)}, ${pathOf(i.place)});`,
   // A call sharing a transient shares it on too, so each call's `return` unshares its own.
   transient: (scope, i) =>
-    `${register(i.dst)} = sharedTransient(${scope.index}, ${i.dst}); if (${register(i.dst)} !== undefined) { ${goTo(i.target)} }`,
+    `${register(i.dst)} = sharedTransient(${transient(scope, i.dst)}); if (${register(i.dst)} !== undefined) { ${goTo(i.target)} }`,
   contextConstant: (scope, i) =>
     `${register(i.dst)} = contextConstant(${literal(i.name)}); if (${register(i.dst)} !== undefined) {${held(scope, i.dst)} ${goTo(i.target)} }`,
   makeContextConstant: (_, i) => `makeContextConstant(${literal(i.name)}, ${register(i.value)});`,
   jump: (_, i) => goTo(i.target),
   branch: (_, i) => `pc = ${register(i.condition)} ? ${i.whenTrue} : ${i.whenFalse}; continue;`,
   switch: (_, i) => {
-    const target = `${literal(i.targets)}[${register(i.value)}.variant]`;
+    const variant = `${register(i.value)}.variant`;
+    const position = i.order === undefined ? variant : `${slotRead(i.order)}[${variant}]`;
+    const target = `${literal(i.targets)}[${position}]`;
     // Without `otherwise`, the targets cover every variant (definition/instructions/control.ts).
     return i.otherwise === undefined
       ? `pc = ${target}; if (pc === undefined) { throw unreachableHere(); } continue;`
@@ -312,14 +289,7 @@ const emitters: Handlers<EntryScope, Instruction, [], string> = {
     return `if (frame.stopping) { ${stopping} } ${returned}`;
   },
   unreachable: () => 'throw unreachableHere();',
-  call: (scope, i) => {
-    const passed = argumentsOf(i);
-    const called =
-      i.callee.kind === 'function'
-        ? callExpression(scope, i.callee.function, passed)
-        : closureCall(register(i.callee.register), i.arguments.length, passed);
-    return `${register(i.dst)} = ${called};`;
-  },
+  call: (scope, i) => callLine(scope.functions, i),
   currentCall: (scope, i) =>
     `${register(i.dst)} = ${startsExecution(scope.entry) ? 'frame.execution' : 'currentExecution()'};`,
   given: (_, i) => `if (${register(i.parameter)} !== undefined) { ${goTo(i.target)} }`,
@@ -340,10 +310,32 @@ const emitters: Handlers<EntryScope, Instruction, [], string> = {
   },
 };
 
+/**
+ * The transient in `dst` of the running instance, by its entry, its dictionary, where the entry is
+ * shared, and its register: each instance of a shared entry has its own.
+ */
+function transient(scope: EntryScope, dst: Register): string {
+  return `${scope.index}, cl?.dictionary, ${dst}`;
+}
+
+/**
+ * What `newCell` passes to dispose of its cell: the closure of the `dispose` its type declares, the
+ * run's for the type its slot reads where the entry is shared; nothing for a type with none.
+ */
+function disposing(scope: EntryScope, i: InstructionOf<'newCell'>): string {
+  if (i.type !== undefined) {
+    return `, disposer(${slotRead(i.type)})`;
+  }
+  const type = scope.entry.registers[i.dst]?.type;
+  return type?.kind === 'named' && disposeOf(scope.types, type.type) !== undefined
+    ? `, disposer(${type.type})`
+    : '';
+}
+
 /** Before a `return`: the transients this call shared stop being shared with calls nested later. */
 function transientEnds(scope: EntryScope): string {
   return transientRegistersOf(scope.entry)
-    .map((each) => `unshareTransient(${scope.index}, ${each}, ${register(each)}); `)
+    .map((each) => `unshareTransient(${transient(scope, each)}, ${register(each)}); `)
     .join('');
 }
 

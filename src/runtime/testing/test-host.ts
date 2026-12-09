@@ -13,7 +13,9 @@ import { Panic } from '../natives/panic.ts';
 export function unmockedExterns(definition: Definition, natives: Natives): Natives {
   const { types } = definition;
   const releasing = new Set(
-    types.flatMap((_, type) => (isResourceType(types, type) ? [disposeOf(types, type)] : [])),
+    types.flatMap((_, type) =>
+      isResourceType(types, type) ? [disposeOf(types, type)?.function] : [],
+    ),
   );
   const nothing: Native = () => null;
   return Object.fromEntries(

@@ -43,10 +43,10 @@ export interface World {
   readonly testing?: TestingWorld;
 }
 
-/** How an instance is spawned: its options, and the entry encoding its outcome, if a codec does. */
+/** How an instance is spawned: its options, and the closure encoding its outcome, if a codec does. */
 export interface Spawning {
   readonly options: SpawnOptions;
-  readonly encoder: number | undefined;
+  readonly encoder: Value | undefined;
 }
 
 /** What a test's code asks of its world (§18, testing.ista). */

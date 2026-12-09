@@ -44,15 +44,15 @@ import {
   type LoweredEntry,
   type StartTarget,
 } from './entries.ts';
+import { folded } from './folding/index.ts';
 import { FunctionTable, firstPending, type PendingOrder } from './function-table.ts';
 import { type EntryKeys, entryKeysOf } from './instances/entry-keys.ts';
 import { type NestedInstance, ownerModule } from './instances/index.ts';
 import { instanceName, nestedName } from './instances/instance-keys.ts';
 import { ownEntryOf } from './instances/own-entries.ts';
-import { holdsStandIn, Stencils } from './instances/stencils.ts';
 import { orderedByKeys } from './keys/key-order.ts';
 import { qualifiedNameOf } from './keys/names.ts';
-import { type TableRequest, TableRequests } from './requests.ts';
+import { TableRequests } from './requests.ts';
 import type { KeptEntries } from './std/kept-entries.ts';
 import { StdReuse } from './std/std-reuse.ts';
 import { TypeTable } from './type-table/index.ts';
@@ -73,13 +73,6 @@ export class DefinitionTables {
   readonly #identities: EntryIdentities;
   readonly #keys: EntryKeys;
   readonly #starts: Definition['starts'][number][] = [];
-  /** How instances are shared (instances/stencils.ts). */
-  readonly #stencils: Stencils;
-  /** Each instance entry as shared, by its own key, with what sharing it asked of the tables. */
-  readonly #sharedEntries = new Map<
-    string,
-    { readonly entry: LoweredEntry; readonly requests: readonly TableRequest[] }
-  >();
   readonly #requests = new TableRequests();
   /** Entries taken over from programs over the same std, and offered to them (std/std-reuse.ts). */
   readonly #std: StdReuse;
@@ -117,12 +110,10 @@ export class DefinitionTables {
         functionIndex: (instance) => this.index({ kind: 'instance', instance }),
         callIndex: (call) => this.callIndex(call),
         annotationValues: (annotations) => annotationValues(this, annotations),
-        holdsStandIn: (type) => holdsStandIn(checker, type),
         declared: this.declared,
       },
       { requests, variantsRead: (any, count) => this.#functions.variantsRead(any, count) },
     );
-    this.#stencils = new Stencils(checker, this.types, this.declared);
     this.#functions = new FunctionTable({
       identities,
       keys: this.#keys,
@@ -254,54 +245,19 @@ export class DefinitionTables {
    * The index of `entry`, numbered the first time it is asked for, then lowered from the worklist,
    * or, a closing entry, written once the worklist is empty and again as its `any` type grows.
    */
-  index(given: LoweredEntry): FunctionId {
-    this.#refuseStandInConversion(given);
-    const entry = this.#shared(given);
+  index(entry: LoweredEntry): FunctionId {
     return this.#std.index(this.#keyOf(entry), entry);
   }
 
   /** The index of `entry`; undefined while nothing asked for it. */
   numbered(entry: LoweredEntry): FunctionId | undefined {
-    return this.#functions.numbered(this.#keyOf(this.#shared(entry)));
+    return this.#functions.numbered(this.#keyOf(entry));
   }
 
   /** What tells `entry` apart from every other: its kind, then its identity within it. */
   #keyOf(entry: LoweredEntry): string {
     const { identity } = identityOf(this.#identities, entry);
     return `${entry.kind}:${identity(this.#keys, entry)}`;
-  }
-
-  /** `entry` as it is keyed and lowered: an instance as shared (instances/stencils.ts). */
-  #shared(entry: LoweredEntry): LoweredEntry {
-    if (entry.kind !== 'instance' && entry.kind !== 'externDefaults') {
-      return entry;
-    }
-    const key = this.#keyOf(entry);
-    const known = this.#sharedEntries.get(key);
-    if (known !== undefined) {
-      this.#requests.replayed(known.requests);
-      return known.entry;
-    }
-    const { result, requests } = this.#requests.captured(
-      (): LoweredEntry => ({ ...entry, instance: this.#stencils.shared(entry.instance) }),
-    );
-    this.#sharedEntries.set(key, { entry: result, requests });
-    return result;
-  }
-
-  /**
-   * Crashes where a conversion of parts meets a shared instance's stand-in: lowering derives its
-   * rebuild from the two types' shapes, which parametricity keeps every parameter of concrete
-   * (instances/stencils.ts `holdsStandIn`).
-   */
-  #refuseStandInConversion(entry: LoweredEntry): void {
-    const converting = entry.kind === 'converting' || entry.kind === 'wrapping';
-    if (
-      converting &&
-      (holdsStandIn(this.#checker, entry.from) || holdsStandIn(this.#checker, entry.to))
-    ) {
-      unreachable(`A conversion of ${entry.kind} parts meets a shared instance's stand-in.`);
-    }
   }
 
   /**
@@ -320,7 +276,7 @@ export class DefinitionTables {
    */
   startIndex(target: StartTarget, key: string, encoder: ClosedCall): FunctionId {
     const index = this.index({ kind: 'start', target });
-    const encode = this.callIndex(encoder);
+    const encode = { function: this.callIndex(encoder) };
     if (!this.#starts.some((start) => start.function === index)) {
       this.#starts.push({ key, function: index, encode });
     }
@@ -332,11 +288,14 @@ export class DefinitionTables {
     this.#functions.lowerReached(lowerEntry);
   }
 
-  /** The finished tables, every referenced function lowered, for `purpose`, numbered by key. */
+  /**
+   * The finished tables, every referenced function lowered, for `purpose`: folded once the std
+   * took what it keeps, then numbered by key.
+   */
   finish(purpose: Purpose): Definition {
     const { functions, keys } = this.#functions.finished();
     this.#std.offer({ functionKeys: keys, modules: this.#modules, constants: this.#constants });
-    return orderedByKeys(
+    const shared = folded(
       {
         modules: this.#modules,
         types: [...this.types.entries],
@@ -345,7 +304,8 @@ export class DefinitionTables {
         starts: this.#starts,
         purpose,
       },
-      { functions: keys, types: this.types.keys },
+      keys,
     );
+    return orderedByKeys(shared.definition, { functions: shared.keys, types: this.types.keys });
   }
 }

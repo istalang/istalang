@@ -17,6 +17,7 @@
  */
 
 import type { FunctionId, TypeId } from '../../../../definition/table-ids.ts';
+import type { InstanceReference } from '../../../../definition/tables/dictionaries.ts';
 import type {
   EnumRole,
   ExternRole,
@@ -25,13 +26,11 @@ import type {
 } from '../../../../definition/tables/types.ts';
 import type { Value } from '../../../../definition/values/values.ts';
 import { unionLayout } from '../../../../foundation/language/well-known/variants.ts';
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Disposal } from '../../../checker/check.ts';
 import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing.ts';
 import type { CheckedAnnotation } from '../../../checker/surface/declared/checked-annotation.ts';
 import type {
   AnonymousStructType,
-  AnyType,
   FieldMember,
   NominalType,
   Type,
@@ -52,8 +51,6 @@ export interface TypeTableSeams {
   readonly callIndex: (call: ClosedCall) => FunctionId;
   /** The persisted values of annotations the checker computed (§5.5). */
   readonly annotationValues: (annotations: readonly CheckedAnnotation[]) => Value[];
-  /** Whether a type holds a shared instance's stand-in, which no layout by members may meet. */
-  readonly holdsStandIn: (type: Type) => boolean;
   /** Lowering's one reader of declared types (../../declared-types.ts). */
   readonly declared: DeclaredTypes;
 }
@@ -105,17 +102,6 @@ export function factsOf(checker: LoweringChecker, type: Type): EntryFacts {
   return { disposable: checker.reachesDisposable(type), heap: true };
 }
 
-/** Crashes where a stand-in reaches a layout ordered by its members' types (stencils.ts). */
-export function refuseStandIn(
-  context: Pick<LayoutContext, 'checker' | 'seams'>,
-  member: Type,
-  within: AnyType | UnionType,
-): void {
-  if (context.seams.holdsStandIn(member)) {
-    unreachable(`${tableKey(context.checker, within)} holds a shared instance's stand-in.`);
-  }
-}
-
 /** The entry of a declared type: a struct, a shared struct, an enum or an extern type. */
 function declaredLayout(
   context: LayoutContext,
@@ -135,7 +121,7 @@ function declaredLayout(
    * An extern entry, with its role if it has one: a host type, or a shared struct the std knows;
    * an instance's with the entry encoding its outcome.
    */
-  const extern = (role: ExternRole | undefined, encoder?: FunctionId): TypeDefinition => ({
+  const extern = (role: ExternRole | undefined, encoder?: InstanceReference): TypeDefinition => ({
     kind: 'extern',
     ...head,
     ...(role === undefined ? {} : { role }),
@@ -190,17 +176,17 @@ function enumLayout(
 }
 
 /** The entry encoding the outcome of an instance of `instance`, `Instance<T>`: `T`'s codec's. */
-function outcomeEncoder(context: LayoutContext, instance: NominalType): FunctionId | undefined {
+function outcomeEncoder(
+  context: LayoutContext,
+  instance: NominalType,
+): InstanceReference | undefined {
   const [outcome] = instance.arguments;
   const codec = outcome === undefined ? undefined : outcomeCodecCall(context.checker, outcome);
-  return codec === undefined ? undefined : context.seams.callIndex(codec);
+  return codec === undefined ? undefined : { function: context.seams.callIndex(codec) };
 }
 
 /** A union's enum: a variant per member, its value in the one field, a one-value member none. */
 function unionLayoutOf(context: LayoutContext, type: UnionType): TypeDefinition {
-  for (const member of type.members) {
-    refuseStandIn(context, member, type);
-  }
   const { checker } = context;
   const variants = context.unionMembers(type).map((member) => ({
     name: tableKey(checker, member),
@@ -227,11 +213,13 @@ function unionLayoutOf(context: LayoutContext, type: UnionType): TypeDefinition 
 }
 
 /** The entry of the `dispose` a value of `type` runs as it loses its last holder (§16). */
-function disposeOf(context: LayoutContext, type: NominalType): FunctionId | undefined {
+function disposeOf(context: LayoutContext, type: NominalType): InstanceReference | undefined {
   const disposal: Disposal = context.checker.disposalOf(type);
-  return disposal.kind === 'function'
-    ? context.seams.functionIndex(closeFunctionCall(disposal.call, undefined, context.checker))
-    : undefined;
+  if (disposal.kind !== 'function') {
+    return undefined;
+  }
+  const call = closeFunctionCall(disposal.call, undefined, context.checker);
+  return { function: context.seams.functionIndex(call) };
 }
 
 function fieldsOf(context: LayoutContext, fields: readonly FieldMember[]) {

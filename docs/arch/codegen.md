@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/codegen
 last_verified: 2026-11-16
-last_updated: 2026-11-17
+last_updated: 2026-12-09
 tags: [codegen, backend, frames, javascript]
 ---
 
@@ -24,7 +24,10 @@ what each instruction says and nothing else.
   backend's `runsOnFrames` (`calling-convention.ts`), which only the entry's shape reads. Every
   entry that starts an execution runs on frames; today no other does.
 - **Simple entries** are plain functions, `fN(parameters..., cl)`, `cl` the closure they run as
-  (`currentClosure`). A call leaving parameters out passes them absent, and the prologue computes
+  (`currentClosure`). A shared entry's prologue reads its dictionary's items, `const d =
+  D[cl.dictionary]`, where it reads a slot (`dictionaries.ts`): `D` holds each dictionary's items as
+  compiled code reads them, `I` each dictionary's instance closure, which a direct call to a shared
+  entry passes as `cl` (`I[n]` fixed, `d[k]` from a slot, `cl` its own). A call leaving parameters out passes them absent, and the prologue computes
   their defaults (`given`).
 - **Async entries** are resumable functions over a frame record, `fN(frame)`: registers come back
   from `frame.registers`, and the body is a `switch (pc)` over the instructions. A `park` stops
@@ -72,7 +75,7 @@ the instance frozen as it stood.
 - `rebound` asks the run (`Slots.rebound`), and writes its register only with an answer, never with
   the run's marker of none (`NOT_REBOUND`); a call that is a start asks nothing, which it learns as
   it enters (`startsHere`), before its prologue may call the function again.
-- A transient's cell is shared by function and register in the running execution's scope
+- A transient's cell is shared by function, dictionary and register in the running execution's scope
   (`run/executions/transients.ts`): a call finding one shares it on (`sharedTransient`), one making it shares
   its own (`shareTransient`), and each call's `return` takes back and lets go of its own share
   (`unshareTransient`, spec §7.1). An async call keeps the cells visible where it started until it

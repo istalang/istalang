@@ -19,8 +19,9 @@
 
 import { z } from 'zod';
 import { primitiveNames } from '../../foundation/language/primitives.ts';
-import { functionId, typeId } from '../table-ids.ts';
+import { typeId } from '../table-ids.ts';
 import { value } from '../values/on-disk.ts';
+import { instanceReference } from './dictionaries.ts';
 
 const primitive = z.strictObject({ kind: z.literal('primitive'), name: z.enum(primitiveNames) });
 
@@ -107,8 +108,8 @@ const shared = z.strictObject({
   kind: z.literal('shared'),
   ...common,
   value: typeId,
-  /** The declared `dispose`, run when the handle loses its last holder (§16). */
-  dispose: functionId.optional(),
+  /** The declared `dispose`'s instance, run when the handle loses its last holder (§16). */
+  dispose: instanceReference.optional(),
 });
 
 /**
@@ -129,12 +130,12 @@ const external = z.strictObject({
   kind: z.literal('extern'),
   ...common,
   role: externRole.optional(),
-  dispose: functionId.optional(),
+  dispose: instanceReference.optional(),
   /**
-   * An `Instance<T>` entry's, when a codec writes `T`: the entry encoding the outcome of every
+   * An `Instance<T>` entry's, when a codec writes `T`: the instance encoding the outcome of every
    * instance spawned as one (§17.1), whichever native spawns it.
    */
-  encoder: functionId.optional(),
+  encoder: instanceReference.optional(),
 });
 
 const recursiveAlias = z.strictObject({

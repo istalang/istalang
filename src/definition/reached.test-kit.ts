@@ -1,6 +1,6 @@
 /**
- * What a Definition's starts reach: every function, type and constant a path of references leads
- * to, for a measurement of what a program narrowed to those starts would ship.
+ * What a Definition's starts reach: every function, type, constant and dictionary a path of
+ * references leads to, for a measurement of what a program narrowed to those starts would ship.
  *
  * References are found by walking each table's schema (references.ts), so a reference a new
  * instruction or table field makes is followed as it is declared. A closure's `body` is followed
@@ -9,8 +9,9 @@
 
 import { nodesReachedFrom } from '../foundation/structures/graphs/reachable.ts';
 import { type Renumbering, renumbered } from './references.ts';
+import { dictionary } from './tables/dictionaries.ts';
 import { functionDefinition } from './tables/functions.ts';
-import type { Definition } from './tables/index.ts';
+import { type Definition, start } from './tables/index.ts';
 import { typeDefinition } from './tables/types.ts';
 import { value } from './values/on-disk.ts';
 
@@ -19,6 +20,7 @@ export interface Reached {
   readonly functions: ReadonlySet<number>;
   readonly types: ReadonlySet<number>;
   readonly constants: ReadonlySet<number>;
+  readonly dictionaries: ReadonlySet<number>;
 }
 
 type Table = keyof Reached;
@@ -29,16 +31,17 @@ type Node = `${Table}:${number}`;
 /** What `definition`'s starts keyed `keys` reach: their entries and their outcome's encoders. */
 export function reachedFromStarts(definition: Definition, keys: readonly string[]): Reached {
   const roots = keys.flatMap((key) => {
-    const start = definition.starts.find((each) => each.key === key);
-    if (start === undefined) {
+    const found = definition.starts.find((each) => each.key === key);
+    if (found === undefined) {
       throw new Error(`No start is keyed ${key}.`);
     }
-    return [start.function, start.encode].map((index): Node => `functions:${index}`);
+    return referencesIn(start, found);
   });
   const reached: Record<Table, Set<number>> = {
     functions: new Set(),
     types: new Set(),
     constants: new Set(),
+    dictionaries: new Set(),
   };
   for (const node of nodesReachedFrom(roots, (from) => referencesOf(definition, from))) {
     const [table, index] = node.split(':') as [Table, string];
@@ -47,10 +50,21 @@ export function reachedFromStarts(definition: Definition, keys: readonly string[
   return reached;
 }
 
+const schemas = {
+  functions: functionDefinition,
+  types: typeDefinition,
+  constants: value,
+  dictionaries: dictionary,
+};
+
 /** The entries `node`'s entry refers to. */
 function referencesOf(definition: Definition, node: Node): readonly Node[] {
   const [table, at] = node.split(':') as [Table, string];
-  const index = Number(at);
+  return referencesIn(schemas[table], definition[table][Number(at)]);
+}
+
+/** The entries `part`, of `schema`, refers to. */
+function referencesIn(schema: Parameters<typeof renumbered>[0], part: unknown): readonly Node[] {
   const references: Node[] = [];
   const noting =
     (into: Table) =>
@@ -62,8 +76,8 @@ function referencesOf(definition: Definition, node: Node): readonly Node[] {
     function: noting('functions'),
     type: noting('types'),
     constant: noting('constants'),
+    dictionary: noting('dictionaries'),
   };
-  const schemas = { functions: functionDefinition, types: typeDefinition, constants: value };
-  renumbered(schemas[table], definition[table][index], renumbering);
+  renumbered(schema, part, renumbering);
   return references;
 }

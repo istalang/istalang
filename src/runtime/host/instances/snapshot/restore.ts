@@ -19,6 +19,7 @@ import {
 } from '../../../../definition/tables/functions.ts';
 import type { Definition } from '../../../../definition/tables/index.ts';
 import { lifetimeOf } from '../../../../definition/tables/type-facts.ts';
+import { closureOf } from '../../../../definition/values/kinds.ts';
 import { replacingParts } from '../../../../definition/values/replacing.ts';
 import type { Value } from '../../../../definition/values/values.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
@@ -320,10 +321,11 @@ function transientsOf(
     cell: object(cell) as Cell,
   }));
   const scope = new TransientScope(kept);
+  const { dictionary } = closureOf(frame.closure) ?? {};
   for (const register of transientRegistersOf(entry)) {
     const cell = frame.registers[register];
     if (cell instanceof Cell) {
-      scope.share(frame.function, register, cell);
+      scope.share({ function: frame.function, dictionary, register }, cell);
     }
   }
   return scope;
@@ -342,7 +344,7 @@ function registerOf(register: PersistedRegister, { object, restored }: Reading):
 }
 
 /** The invocation of an instance's spawned call: its return finishes the instance (§17.1). */
-export function rootInvocation(run: Run, encoder: number | undefined): Invocation {
+export function rootInvocation(run: Run, encoder: Value | undefined): Invocation {
   return {
     answer: (end) => {
       if (end.kind === 'unanswered') {
@@ -367,10 +369,11 @@ function finished(
   run: Run,
   outcome: Value,
   holder: Value,
-  encoder: number | undefined,
+  encoder: Value | undefined,
 ): InstanceEnd {
   try {
-    const encoded = encoder === undefined ? {} : { encoded: run.call(encoder, [outcome]) as Value };
+    const encoded =
+      encoder === undefined ? {} : { encoded: run.callValue(encoder, [outcome]) as Value };
     run.finish([holder]);
     return { kind: 'finished', outcome, ...encoded };
   } catch (error) {

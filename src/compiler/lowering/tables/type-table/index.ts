@@ -28,11 +28,6 @@
  */
 
 import type { TypeId } from '../../../../definition/table-ids.ts';
-import {
-  type Representation,
-  representationOf,
-  typesIn,
-} from '../../../../definition/tables/type-facts.ts';
 import type {
   StructuralReference,
   TypeDefinition,
@@ -62,7 +57,6 @@ import {
   factsOf,
   type LayoutContext,
   layoutOf,
-  refuseStandIn,
   type TypeTableSeams,
 } from './layouts.ts';
 
@@ -184,16 +178,6 @@ export class TypeTable {
     return recursive.kind === 'recursive' ? this.reference(recursive) : this.#structural(type);
   }
 
-  /**
-   * How every backend represents values of `type` (definition `representationOf`); undefined while
-   * an entry that says so is still being laid out, as a recursive type's is while its layout runs.
-   */
-  representationOf(type: Type): Representation | undefined {
-    const reference = this.reference(type);
-    const laidOut = typesIn(reference).every((index) => this.#entries[index] !== placeholder);
-    return laidOut ? representationOf(this.entries, reference) : undefined;
-  }
-
   /** The index of the type entry for `type`. */
   index(type: EntryType): TypeId {
     return this.#entryOf(type, () => layoutOf(this.#layoutContext, type));
@@ -232,7 +216,6 @@ export class TypeTable {
    */
   anyVariant(type: AnyType, member: Type): HeldVariant {
     const held = baseOf(member);
-    refuseStandIn(this.#layoutContext, held, type);
     const { index, entry } = this.#anyEntry(type);
     const { members } = entry;
     const name = tableKey(this.#checker, held);

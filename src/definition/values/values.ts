@@ -47,6 +47,8 @@ export interface ClosureOf<Child> {
   kind: 'closure';
   function: number;
   captures: Child[];
+  /** Its instance's dictionary, where its entry is shared (../tables/dictionaries.ts). */
+  dictionary?: number | undefined;
 }
 export interface ExternValue {
   kind: 'extern';

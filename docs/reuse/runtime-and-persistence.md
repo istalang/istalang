@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-17
-last_updated: 2026-11-23
+last_updated: 2026-12-09
 tags: [reuse, runtime, snapshot, persistence, lifetimes, host]
 ---
 
@@ -22,6 +22,7 @@ How the run works: docs/arch/runtime.md.
 - bytes as base64 and back, in Node and a browser → `base64Of`, `bytesOfBase64` (`src/foundation/text/base64.ts`)
 - read or write an instance's snapshot → `snapshotFormat`, `Snapshot` (`src/runtime/host/instances/snapshot/format.ts`); write one from a run → `snapshotOf`, `TooDeep` (`host/instances/snapshot/write.ts`); read one back into a fresh run → `restore`, `rootInvocation` (`host/instances/snapshot/restore.ts`)
 - a run of one instance: calls, starts, parks, the ready queue, settling futures, timers, host fillings, its random draws → `Run` (`src/runtime/run/run.ts`); what a snapshot keeps of it beside its objects → `Run.persisted`, `Run.restored`
+- run an instance a table names (a start's encoder, a type's `dispose` or outcome encoder, a dictionary's item) → its closure, `Run.dictionaries.closureOf`; a dictionary's items as compiled code reads them → `Dictionaries` (`src/runtime/run/compiled/dictionaries.ts`)
 - act on a run's object from outside it, in whichever run of its instance the turn lands in, the turn kept as an input a segment run again applies again → `Arrivals.arrive`, `Arrivals.succeededBy` (`src/runtime/run/instances/arrivals.ts`), `Run.onArrivalTaken`
 - the run's objects: cells, resources, futures, executions with frame records, weak references, references → `src/runtime/run/objects/`
 - run code so an ista instance's panic ends it at the outermost guarded call, whatever calls it started → `PanicGuard` (`src/runtime/run/executions/panic-guard.ts`)

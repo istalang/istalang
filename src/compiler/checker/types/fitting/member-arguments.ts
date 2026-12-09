@@ -143,7 +143,7 @@ export type MemberUnionReader = Pick<CheckerContext, 'conditionOf'>;
  * after its `in`, known without resolving it, so a union's own members are asked of while it
  * resolves; or, an `infer` variable, where it stands (§4.6).
  */
-export function standsForOneMember(parameter: TypeBinder, reader: MemberUnionReader): boolean {
+function standsForOneMember(parameter: TypeBinder, reader: MemberUnionReader): boolean {
   return (
     writtenMemberOf(parameter) !== undefined ||
     memberUnionOf(reader.conditionOf(parameter)) !== undefined

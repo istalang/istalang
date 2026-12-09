@@ -3,7 +3,9 @@
  * index it follows (docs/arch/definition.md, "Validation").
  *
  * - Every index lands in its table: the tables' own references to each other (./references.ts),
- *   a code entry's operands (registers, labels, functions, constants) and the purpose's. Every
+ *   a code entry's operands (registers, labels, functions, constants, dictionaries) and the
+ *   purpose's. Every dictionary is of a code entry, holding an item of the kind each slot its code
+ *   reads expects. Every
  *   part code steps into lands among its type's parts, and a struct or variant is built in a
  *   register of its entry's type (./parts.ts).
  * - The purpose's `main` names a start, and no two starts share a key: a host starts one by key.
@@ -32,6 +34,7 @@ export function validationIssues(definition: Definition): readonly string[] {
     ...referenceIssues(definition),
     ...startIssues(definition),
     ...keyIssues(definition),
+    ...dictionaryIssues(definition),
   ];
   const { functions } = definition;
   for (const { function: called, caller, where } of purposeCalls(definition.purpose)) {
@@ -70,6 +73,7 @@ function codeIssues(entry: CodeFunction, where: string, definition: Definition):
     within('label', operands.labels, instructions.length, 'code');
     within('function', operands.functions, definition.functions.length);
     within('constant', operands.constants, definition.constants.length);
+    within('dictionary', operands.dictionaries, definition.dictionaries.length);
   });
   issues.push(
     ...partIssues(entry, definition.types, (pc, instruction) =>
@@ -84,6 +88,30 @@ function codeIssues(entry: CodeFunction, where: string, definition: Definition):
     issues.push(`${where}: it wraps a function value, yet captures none.`);
   }
   return issues;
+}
+
+/** Dictionaries of no code entry, or missing an item, or of another kind, a slot of it reads. */
+function dictionaryIssues({ dictionaries, functions }: Definition): readonly string[] {
+  return dictionaries.flatMap(({ function: shared, items }, at) => {
+    const where = `dictionary ${String(at)}`;
+    const entry = functions[shared];
+    if (entry === undefined) {
+      return [];
+    }
+    if (entry.kind !== 'code') {
+      return [`${where}: ${entry.name} is no code entry.`];
+    }
+    return entry.instructions.flatMap((each) =>
+      operandsOf(each).slots.flatMap(({ slot, kind }) => {
+        const found = items[slot]?.kind;
+        return found === kind
+          ? []
+          : [
+              `${where}: ${entry.name} reads slot ${String(slot)} as ${kind}, which holds ${found ?? 'nothing'}.`,
+            ];
+      }),
+    );
+  });
 }
 
 /** Where instruction `pc` of the entry at `where` is, for an issue. */

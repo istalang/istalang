@@ -17,6 +17,7 @@
 
 import { z } from 'zod';
 import { fieldIndex, label, register, variantIndex } from '../operands.ts';
+import { slotRead } from '../tables/dictionaries.ts';
 import { defineInstruction } from './define-instruction.ts';
 
 const root = z.discriminatedUnion('kind', [
@@ -37,8 +38,15 @@ const place = z.strictObject({ root, path: z.array(step) });
 
 export type Place = z.output<typeof place>;
 
-/** A new cell holding `value`, moved in; `dst`'s type is the cell's or the shared struct's. */
-const newCell = defineInstruction('newCell', { dst: register, value: register });
+/**
+ * A new cell holding `value`, moved in; `dst`'s type is the cell's or the shared struct's, or
+ * `type` reads it, as `struct`'s.
+ */
+const newCell = defineInstruction('newCell', {
+  dst: register,
+  value: register,
+  type: slotRead.optional(),
+});
 
 /**
  * `dst` another holder of the value at `place`, or, a borrowed register, a borrow of it, valid

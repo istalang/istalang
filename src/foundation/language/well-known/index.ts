@@ -137,16 +137,6 @@ export const wellKnown = {
    */
   holds: { role: 'lifetimes', name: 'Holds' },
   keeps: { role: 'lifetimes', name: 'Keeps' },
-  /**
-   * The stand-ins a shared instance takes for a type parameter its code uses only opaquely, one per
-   * representation a primitive isn't (§8.1), and the annotation on a std extern whose native reads
-   * no type argument.
-   */
-  handleStandIn: { role: 'prelude', name: '_Handle' },
-  tagStandIn: { role: 'prelude', name: '_Tag' },
-  inPlaceStandIn: { role: 'prelude', name: '_InPlace' },
-  countedStandIn: { role: 'prelude', name: '_Counted' },
-  parametric: { role: 'prelude', name: '_Parametric' },
   /** The annotation of a function returning a suite's tests (§18). */
   suite: { role: 'testing', name: 'Suite' },
   /** What a suite function returns a list of (§18). */

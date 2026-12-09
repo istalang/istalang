@@ -1,12 +1,10 @@
 /** Instance keys and names: how an instance of an owner or a nested body is keyed and spelled. */
 
 import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing.ts';
-import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
 import { qualifiedNameOf, tableKey } from '../keys/names.ts';
 import type { EntryKeys } from './entry-keys.ts';
 import { type BodyOwner, type ConversionEntry, hasInstance, type NestedInstance } from './index.ts';
-import { isStandIn } from './stencils.ts';
 
 /** A conversion's name: both types' table keys. */
 export function conversionName(checker: LoweringChecker, entry: ConversionEntry): string {
@@ -74,17 +72,11 @@ export function instanceKey(keys: EntryKeys, instance: FunctionInstance): string
 
 /**
  * An instance's name in the Definition (definition.md, "Names"): the declaration's, with its type
- * arguments' table keys, a stand-in spelled as the parameter it stands for (stencils.ts).
+ * arguments' table keys.
  */
 export function instanceName(checker: LoweringChecker, instance: FunctionInstance): string {
   const { declaration, typeArguments } = instance;
-  const parameters = typeParametersOf(declaration.typeParameters);
-  const spelled = typeArguments.map((type, position) => {
-    const parameter = parameters[position];
-    return parameter !== undefined && isStandIn(checker, type)
-      ? parameter.name.text
-      : tableKey(checker, type);
-  });
+  const spelled = typeArguments.map((type) => tableKey(checker, type));
   const generic = spelled.length === 0 ? '' : `<${spelled.join(', ')}>`;
   return `${qualifiedNameOf(checker, declaration)}${generic}`;
 }

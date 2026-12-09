@@ -19,13 +19,13 @@
 import type { EmittedProgram } from '../../codegen/emit.ts';
 import { startsExecution } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
-import { disposeOf } from '../../definition/tables/type-facts.ts';
 import { type RuntimeValues, valueSemanticsOf } from '../../definition/values/equality.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { stackSite } from '../natives/panic.ts';
 import type { HostFilling } from '../natives/run-capabilities.ts';
 import { drawOf } from '../random-draws.ts';
 import { ClosureCalls, directAritiesOf } from './compiled/closure-calls.ts';
+import { Dictionaries } from './compiled/dictionaries.ts';
 import { instantiatorOf } from './compiled/instantiation.ts';
 import { Places } from './compiled/places.ts';
 import { calledPrimitives, unreachableHere } from './compiled/primitives.ts';
@@ -68,6 +68,8 @@ interface PersistedRun {
 export class Run {
   readonly definition: Definition;
   readonly constants: readonly Value[];
+  /** The Definition's dictionaries, as compiled code reads them, and its instances' closures. */
+  readonly dictionaries: Dictionaries;
   /** The instance this run is: every execution of it is the instance's. */
   readonly instance: Instance;
   /** The instances beside it, which it reaches only through the world. */
@@ -121,6 +123,7 @@ export class Run {
     for (const constant of this.constants) {
       this.lifetimes.share(constant);
     }
+    this.dictionaries = new Dictionaries(definition, this.constants, this.lifetimes.share);
     this.places = new Places(this.lifetimes);
     this.builders = new ValueBuilders(this.lifetimes, this.values, () => this.newId());
     this.#settler = new Settler(
@@ -157,9 +160,11 @@ export class Run {
     return {
       weakReferences: this.weakReferences,
       resources: this.resources,
-      disposeOf: (type) => disposeOf(this.definition.types, type),
-      runDispose: (index, disposed) =>
-        this.lifetimes.apart(() => this.lifetimes.letGo(this.call(index, [disposed]) as Value)),
+      disposeOf: (type) => this.dictionaries.disposer(type),
+      runDispose: (dispose, disposed) =>
+        this.lifetimes.apart(() =>
+          this.lifetimes.letGo(this.callValue(dispose, [disposed]) as Value),
+        ),
       passesPanics: () => this.lifetimes.passesPanics,
       callApart: (closure) =>
         this.lifetimes.apart(() => this.lifetimes.letGo(this.callValue(closure, []) as Value)),

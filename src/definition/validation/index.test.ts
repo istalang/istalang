@@ -41,7 +41,7 @@ describe('the call rule over the purpose', () => {
 
 describe('the starts', () => {
   const program = programOf([codeEntry([], [{ kind: 'unreachable', span: { start: 0, end: 0 } }])]);
-  const start = (key: string) => ({ key, function: 0, encode: 0 });
+  const start = (key: string) => ({ key, function: 0, encode: { function: 0 } });
 
   it('refuses two starts of one key', () => {
     const issues = validationIssues({ ...program, starts: [start('f()'), start('f()')] });

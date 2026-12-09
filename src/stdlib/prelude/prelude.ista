@@ -505,20 +505,16 @@ K fn _decided<K in Persistence>(wait: _Wait<K>) -> Int:
   -1
 
 # The run's primitives the futures above stand on (ir-first design, decision 6).
-@_Parametric
 extern K fn _settled<T, K in Persistence>(future: Future<T, K>) -> Bool
 
-@_Parametric
 extern K fn _valueOf<T, K in Persistence>(future: Future<T, K>) -> T
 
 # What waits on `future`, pending, once something came to wait on it (`_wait`): none or one.
-@_Parametric
 extern K fn _waitersOf<T, K in Persistence>(future: Future<T, K>) -> Array<_Waiters<T, K>>
 
 # Has `future` keep `waiters` until it settles, calling `arrived` with its value then, or `disposed`
 # as it is disposed first, as code its disposal runs: what that lets go of is disposed at once (§16).
 @Keeps{["future": ["waiters", "arrived", "disposed"]]}
-@_Parametric
 extern K fn _wait<T, K in Persistence>(
   future: Future<T, K>
   waiters: _Waiters<T, K>
@@ -526,14 +522,11 @@ extern K fn _wait<T, K in Persistence>(
   disposed: Fn<(), Unit, K>
 )
 
-@_Parametric
 extern K fn _pendingFuture<T, K in Persistence>() -> Future<T, K>
 
-@_Parametric
 extern K fn _settle<T, K in Persistence>(future: Future<T, K>, value: T)
 
 # Settles each of `futures` with `value`, as one event.
-@_Parametric
 extern K fn _settleAll<T, K in Persistence>(futures: Array<Future<T, K>>, value: T)
 
 extern K fn _later<K in Persistence>(callback: Fn<(), Unit, K>)
@@ -756,7 +749,6 @@ extern shared struct _Cell<T>
 # so a slot is ista data, which only ista code handles (proposal 8, Rule 6); a slot dies along with
 # the values in it, so its disposal lets go of its contents, disposed in the slot's own round before
 # anything created before them.
-@_Parametric
 extern K fn dispose<T, K in Persistence>(self: Future<T, K>)
 
 ista fn dispose<T>(self: Slot<T>): self->contents = []
@@ -794,40 +786,31 @@ extern fn panic(message: String) -> Never
 # Collections (§19.2, §10.2, §8.4). Indexing panics outside the bounds, while `at` and `get` return an
 # optional. Every sequence position counts a negative index from the end. A string
 # counts code points. Methods taking a function are code, below, since only code calls one.
-@_Parametric
 extern fn length<T>(self: Array<T>) -> Int
 
 fn at<T>(self: Array<T>, index: Int) -> T?:
   const position = _positionOf(index, self.length())
   if position == -1: none else: self[position]
 
-@_Parametric
 extern fn push<T>(self: &Array<T>, item: T)
 
 fn pop<T>(self: &Array<T>) -> T?:
   if self.length() == 0: none else: self._popLast()
 
 # Removes and gives the last item of an array, which has one.
-@_Parametric
 extern fn _popLast<T>(self: &Array<T>) -> T
 
 @Warn{"write xs[a..b]"}
-@_Parametric
 extern fn slice<T>(self: Array<T>, start: Int = 0, end: Int? = none) -> Array<T>
 
-@_Parametric
 extern fn op_index<T>(self: Array<T>, key: Int) -> T
 
-@_Parametric
 extern fn op_index<T>(self: Array<T>, key: Range) -> Array<T>
 
-@_Parametric
 extern fn op_setIndex<T>(self: &Array<T>, key: Int, value: T)
 
-@_Parametric
 extern fn op_setIndex<T>(self: &Array<T>, key: Range, value: Array<T>)
 
-@_Parametric
 extern fn Array.default<T>() -> Array<T>
 
 fn indexOf<T>(self: Array<T>, item: T) -> Int:
@@ -866,13 +849,10 @@ fn join(self: Array<String>, separator: String) -> String:
 
 # What an array pattern reads once its length test passed (§11.3): the item `offset` from the start,
 # or from the end when negative, and the items between the first `before` and the last `after`.
-@_Parametric
 extern fn _patternItem<T>(self: Array<T>, offset: Int) -> T
 
-@_Parametric
 extern fn _patternRest<T>(self: Array<T>, before: Int, after: Int) -> Array<T>
 
-@_Parametric
 extern fn size<K, V>(self: Map<K, V>) -> Int
 
 fn get<K, V>(self: Map<K, V>, key: K) -> V?:
@@ -880,26 +860,19 @@ fn get<K, V>(self: Map<K, V>, key: K) -> V?:
   if position == -1: none else: self._valueAt(position)
 
 # Where `key`'s entry is in a map's own order; -1 where it has none.
-@_Parametric
 extern fn _find<K, V>(self: Map<K, V>, key: K) -> Int
 
 # The value of the entry at `position` in a map's own order.
-@_Parametric
 extern fn _valueAt<K, V>(self: Map<K, V>, position: Int) -> V
 
-@_Parametric
 extern fn has<K, V>(self: Map<K, V>, key: K) -> Bool
 
-@_Parametric
 extern fn delete<K, V>(self: &Map<K, V>, key: K) -> Bool
 
-@_Parametric
 extern fn op_index<K, V>(self: Map<K, V>, key: K) -> V
 
-@_Parametric
 extern fn op_setIndex<K, V>(self: &Map<K, V>, key: K, value: V)
 
-@_Parametric
 extern fn Map.default<K, V>() -> Map<K, V>
 
 @Warn{"write m[k] = v"}
@@ -1049,7 +1022,6 @@ fn _cursor<T>(count: Int?, item: fn(Int) -> T) -> fn() -> Step<T>:
   next
 
 # The entry at `position` in a map's own order.
-@_Parametric
 extern fn _entryAt<K, V>(self: Map<K, V>, position: Int) -> (K, V)
 
 # Where the running frames are, innermost first, from the code that called for the value: the
@@ -1155,15 +1127,3 @@ struct AliasFor { name: String }
 # Names the suspension point of the statement it annotates, for tests and operators (§18).
 struct Waypoint { label: String }
 
-# Shared instances (§8.1): an instance is compiled once for every type of one representation at a
-# type parameter its code uses only opaquely (tables/instances/stencils.ts), taking a primitive for its
-# own, else one of these stand-ins: a pointer its backend never counts, an enum's bare tag, a value
-# changed in place where unique, a value that may reach a disposable. No value is of them.
-extern struct _Handle
-enum _Tag { Tag }
-struct _InPlace
-struct _Counted { reaches: fn() }
-
-# On a std extern function: its native reads none of its type arguments, so one entry serves every
-# type of one representation at each (`_Handle`).
-struct _Parametric
