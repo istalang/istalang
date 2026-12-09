@@ -7,8 +7,8 @@
  * runs as the debug one does, but its traces are empty (§12).
  */
 
-import type { FunctionDefinition } from '../definition/tables/functions.ts';
-import type { Definition } from '../definition/tables/index.ts';
+import type { FunctionDefinition } from '../../definition/tables/functions.ts';
+import type { Definition } from '../../definition/tables/index.ts';
 
 /** `definition` without what a release build drops. */
 export function releaseDefinition(definition: Definition): Definition {

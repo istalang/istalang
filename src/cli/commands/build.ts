@@ -9,7 +9,7 @@
  * - `--start`, repeatable, keeps only the starts it names (§17.3): a key, or a function's name,
  *   which names its overloads; `main` is one only if named. Lowering then reaches only what they
  *   reach.
- * - `--release` builds for release (codegen/built-module.ts): no names, source locations or
+ * - `--release` builds for release (codegen/build/built-module.ts): no names, source locations or
  *   function keys, minified; its traces are empty (§12).
  *
  * Nothing is written unless the whole program checks clean. Diagnostics, warnings included, go to
@@ -20,7 +20,7 @@
 
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { builtModule, releaseModule } from '../../codegen/built-module.ts';
+import { builtModule, releaseModule } from '../../codegen/build/built-module.ts';
 import {
   type CliEnvironment,
   type CommandDefinition,

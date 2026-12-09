@@ -139,7 +139,7 @@ A function entry's `name` is for traces to read; names may repeat. It is the dec
 
 A release build (`ista build --release`, spec §17.3) drops what only traces, waypoints' locations
 and messages read: function names and spans, instructions' spans, modules' line starts, and
-`functionKeys`, which no run reads (`codegen/release.ts`). Each is absent, never emptied, so a reader tells
+`functionKeys`, which no run reads (`codegen/build/release.ts`). Each is absent, never emptied, so a reader tells
 "not kept" from "empty": a trace has no frame to name (spec §12: empty), a location names its
 module alone, and an extern's messages name it by its key (`externNameOf`). Lowering always writes
 them; the release build drops them from the Definition it lowered, so both builds run the same

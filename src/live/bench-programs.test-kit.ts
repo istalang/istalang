@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { brotliCompressSync } from 'node:zlib';
 import { minify } from '@swc/core';
 import { compiledAt } from '../../test/golden/pipeline/index.ts';
-import { builtModule, releaseModule } from '../codegen/built-module.ts';
+import { builtModule, releaseModule } from '../codegen/build/built-module.ts';
 import { emittedFunction } from '../codegen/emit.ts';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
 import { reachedFromStarts } from '../definition/reached.test-kit.ts';

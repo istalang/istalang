@@ -1,8 +1,8 @@
 /**
  * A program's code as the run takes it: one function instantiating its entries over a run, made
  * once per program, so every run of it, an instance's, a rerun's or a snapshot's read-back, pays
- * nothing to compile it. A built module writes it as a function (codegen/built-module.ts); a host
- * in process makes it from the emitted text (in-process.ts).
+ * nothing to compile it. A built module writes it as a function (codegen/build/built-module.ts); a
+ * host in process makes it from the emitted text (in-process.ts).
  */
 
 import type { ProgramLines } from '../../../codegen/emit.ts';

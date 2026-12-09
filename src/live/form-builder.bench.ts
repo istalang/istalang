@@ -13,7 +13,7 @@
 
 import { stdout } from 'node:process';
 import { test as it } from 'vitest';
-import { builtModule } from '../codegen/built-module.ts';
+import { builtModule } from '../codegen/build/built-module.ts';
 import {
   deliveryOf,
   deliveryReport,

@@ -34,7 +34,7 @@ import { typeReference } from './types.ts';
 const common = {
   /**
    * Qualified and instantiated, `/std/inbox.send<Verdict>`: for traces, waypoints and messages;
-   * like `span`, dropped by a release build (../../codegen/release.ts).
+   * like `span`, dropped by a release build (../../codegen/build/release.ts).
    */
   name: z.string().optional(),
   module: moduleId,
@@ -109,7 +109,7 @@ export type ExternFunction = Extract<FunctionDefinition, { kind: 'extern' }>;
 
 /**
  * What messages call an extern: its name, or its key, which a release build
- * (../../codegen/release.ts) keeps alone.
+ * (../../codegen/build/release.ts) keeps alone.
  */
 export function externNameOf(entry: ExternFunction): string {
   return entry.name ?? entry.key;

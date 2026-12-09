@@ -25,7 +25,7 @@
  *   location. A runtime has no source text, so a location comes from an offset and its module's
  *   line starts (docs/arch/definition.md, "Types and locations"); lines and columns count from 1,
  *   as editors show them.
- * - A release build keeps no lines, names, spans or line starts (codegen/release.ts), so its
+ * - A release build keeps no lines, names, spans or line starts (codegen/build/release.ts), so its
  *   traces are empty (§12), and the stack is never read for one; a location it still names is its
  *   module's.
  */
