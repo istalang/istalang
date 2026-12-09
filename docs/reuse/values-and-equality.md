@@ -13,8 +13,8 @@ tags: [reuse, values, equality, maps, json, natives, runtime]
 ## Units
 
 - narrow a `Value` to composite, array, map or closure → `isComposite` (`src/definition/values/values.ts`), `elementsOf`, `mapValueOf`, `handleTarget`, `closureOf` (`src/definition/values/kinds.ts`)
-- build a tuple, struct, variant, array or closure, from TypeScript or compiled code (the run's `builders`) → `tupleValue`, `structValue`, `variantValue`, `arrayValue`, `closureValue` (`src/definition/values/kinds.ts`), each composite's one layout
-- make a handle to a heap object, or a value of an extern type holding its payload → `handleTo`, `externValue` (`src/definition/values/kinds.ts`)
+- build a tuple, struct, variant, array or closure, from TypeScript or compiled code (the run's `builders`) → `tupleValue`, `structValue`, `variantValue`, `arrayValue`, `closureValue` (`src/definition/values/builders.ts`), each composite's one layout
+- make a handle to a heap object, or a value of an extern type holding its payload → `handleTo`, `externValue` (`src/definition/values/builders.ts`)
 - read or replace a composite's children or depth, or get the maximum persisted value depth → `childValues`, `withChildValues` (`src/definition/values/values.ts`), `depthOf`, `maximumDepth` (`src/definition/values/depth.ts`)
 - rebuild a value with some of its parts replaced, at any depth, on a stack of its own → `replacingParts` (`src/definition/values/replacing.ts`)
 - build a struct, read a struct or variant field by name, or read the selected variant → `structOf`, `fieldValueOf`, `declaredVariant` (`src/definition/values/declared-values.ts`)
@@ -43,7 +43,7 @@ tags: [reuse, values, equality, maps, json, natives, runtime]
 ## One-way rules
 
 - Build and read structs, variants, `Optional`, `Result` and `Error` by declared name (`declared-values.ts`, `values/arguments.ts`, `values/results.ts`), never by positional index.
-- Narrow closures with `closureOf` and handles with `handleTarget`, and make handles with `handleTo`, extern values with `externValue` and every other composite with its builder (`src/definition/values/kinds.ts`), never with ad-hoc `isComposite(v) && v.kind === ...` checks or `{ kind: … }` literals, emitted code included.
+- Narrow closures with `closureOf` and handles with `handleTarget` (`src/definition/values/kinds.ts`), and make handles with `handleTo`, extern values with `externValue` and every other composite with its builder (`src/definition/values/builders.ts`), never with ad-hoc `isComposite(v) && v.kind === ...` checks or `{ kind: … }` literals, emitted code included.
 - Values are immutable to everything but `Lifetimes.owned` (`src/runtime/run/holders/lifetimes.ts`) and `mapOf`'s own build: never mutate `fields`, `elements`, `entries` or `captures` elsewhere; write what `owned` gives, or rebuild with `withChildValues`.
 - Data keyed by a node's identity (summaries, hashes, maps' tables, the JSON written of it, the host's object of it) is forgotten by `Lifetimes.owned` as it gives a node to change in place: a new cache keyed by a composite joins it there, and a cache keeping values holds them for good (`WrittenJson`, which shares them).
 - A composite is shared by identity: a copy, a part a rebuild kept, a constant every instance reads, and a value in a snapshot restored twice in memory can be one object. Data keyed by a composite's identity (a `WeakMap`, as `values.ts`'s summaries) describes the value wherever it is; what describes one place or one instance's use of it is kept per instance, never on the value.

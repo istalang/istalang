@@ -7,7 +7,7 @@
  */
 
 import type { Register } from '../../../definition/operands.ts';
-import { externValue } from '../../../definition/values/kinds.ts';
+import { externValue } from '../../../definition/values/builders.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { decimalPayload } from '../../../foundation/language/values/decimal.ts';
 import type { CheckedAnnotation } from '../../checker/surface/declared/checked-annotation.ts';

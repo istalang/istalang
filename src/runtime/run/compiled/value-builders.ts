@@ -10,14 +10,14 @@
 
 import type { Placement } from '../../../definition/tables/placement.ts';
 import type { RunType } from '../../../definition/tables/types.ts';
-import type { RuntimeValues } from '../../../definition/values/equality.ts';
 import {
   arrayValue,
   closureValue,
   structValue,
   tupleValue,
   variantValue,
-} from '../../../definition/values/kinds.ts';
+} from '../../../definition/values/builders.ts';
+import type { RuntimeValues } from '../../../definition/values/equality.ts';
 import type { CompositeValue, Value } from '../../../definition/values/values.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Lifetimes } from '../holders/lifetimes.ts';

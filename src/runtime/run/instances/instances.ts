@@ -13,7 +13,7 @@
  *   after its parent; its end settles what waits on its `result()`.
  */
 
-import { arrayValue, tupleValue } from '../../../definition/values/kinds.ts';
+import { arrayValue, tupleValue } from '../../../definition/values/builders.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import type { Persistence } from '../../../foundation/language/well-known/marks.ts';
 import type { Future } from '../objects/future.ts';

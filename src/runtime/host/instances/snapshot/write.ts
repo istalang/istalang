@@ -11,8 +11,8 @@
  */
 
 import { bytesToHex } from '@noble/hashes/utils.js';
+import { handleTo } from '../../../../definition/values/builders.ts';
 import { depthOf, maximumDepth } from '../../../../definition/values/depth.ts';
-import { handleTo } from '../../../../definition/values/kinds.ts';
 import { replacingParts } from '../../../../definition/values/replacing.ts';
 import type { Value } from '../../../../definition/values/values.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';

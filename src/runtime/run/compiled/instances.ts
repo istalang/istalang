@@ -9,7 +9,7 @@
  */
 
 import type { InstanceReference } from '../../../definition/tables/instance-reference.ts';
-import { closureValue } from '../../../definition/values/kinds.ts';
+import { closureValue } from '../../../definition/values/builders.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 

@@ -9,7 +9,7 @@ import { unionLayout } from '../../foundation/language/well-known/variants.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { TypeId } from '../table-ids.ts';
 import type { RunType, TypeReference } from '../tables/types.ts';
-import { structValue } from './kinds.ts';
+import { structValue } from './builders.ts';
 import { isComposite, type Value } from './values.ts';
 
 /** Fields given by name, as a struct or a variant is built. */

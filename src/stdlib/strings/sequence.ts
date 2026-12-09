@@ -7,7 +7,7 @@
  */
 
 import { knownTypeKey, type NativeKeys } from '../../definition/keys/native-keys.ts';
-import { tupleValue } from '../../definition/values/kinds.ts';
+import { tupleValue } from '../../definition/values/builders.ts';
 import { operatorFunctions } from '../../foundation/language/well-known/implicit-calls.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import {

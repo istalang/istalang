@@ -176,8 +176,10 @@
       "src/definition/values/json-values.ts",
       // Reading a value of a declared type by name, for natives and the test runner.
       "src/definition/values/declared-values.ts",
-      // Building and narrowing one kind of value.
+      // Narrowing a value to one kind.
       "src/definition/values/kinds.ts",
+      // Each kind of value's one layout, which every builder of one, compiled code included, goes through.
+      "src/definition/values/builders.ts",
       // A value's persistable depth (§14) and its cache.
       "src/definition/values/depth.ts",
       // How a natives table spells its keys, read by the std and the primitive operations.

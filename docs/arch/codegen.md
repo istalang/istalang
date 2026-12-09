@@ -81,7 +81,7 @@ the instance frozen as it stood.
 ## Primitives, places and calls
 
 - Composites are built by the run's builders (`tuple`, `struct`, `variant`, `array`, `closure`), each
-  composite's one layout (`definition/values/kinds.ts`), never by object literals of their own.
+  composite's one layout (`definition/values/builders.ts`), never by object literals of their own.
 - Primitive operations (`Int` `+`, comparisons, string concatenation, ...; `definition/instructions/
   primitive-ops.ts`) compile to inline JavaScript over the run's representation; an extern lowering
   maps to a primitive (`primitiveOfExtern`) has no native: a call of it is the operation, and a
