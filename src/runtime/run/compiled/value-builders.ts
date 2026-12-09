@@ -1,6 +1,6 @@
 /**
  * What compiled code builds values with: a composite, by its one layout
- * (definition/values/kinds.ts); a spread's items and a map spread's entries, each held again by the
+ * (definition/values/builders.ts); a spread's items and a map spread's entries, each held again by the
  * value they are copied into; an array or a `Map` being built, appended to in place where nothing
  * else holds it (holders/lifetimes.ts `owned`); a value put into a union where its placement says,
  * which a shared entry reads from its dictionary, and a literal union's value as its literal, read
