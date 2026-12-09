@@ -5,7 +5,7 @@
  */
 
 import type { FunctionCall, RequirementCall } from '../../../../surface/calls/resolved-call.ts';
-import type { Operation } from '../../../../surface/flow/flow-ir.ts';
+import type { OperationOf } from '../../../../surface/flow/flow-ir.ts';
 import { boundBy, joinedSummaries } from '../../summaries/composition.ts';
 import { type At, functionBindings } from '../state/bindings.ts';
 import { applySummary } from './calls.ts';
@@ -14,7 +14,7 @@ import { withDefaults } from './given.ts';
 /** `operation`, a call through `call`'s requirement, as a call of each of `witnesses`. */
 export function dispatchedCall(
   at: At,
-  operation: Extract<Operation, { op: 'call' }>,
+  operation: OperationOf<'call'>,
   call: RequirementCall,
   witnesses: readonly FunctionCall[],
 ): void {

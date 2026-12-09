@@ -11,7 +11,7 @@ import { checkedAfterStd } from '../../../compile.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { ParameterRead } from '../../surface/parameter-reads.ts';
+import type { ParameterReading } from '../../surface/parameter-reads.ts';
 
 /** `name`, which `main` declares among `lines`, and what its code reads of each type parameter. */
 function readsOf(
@@ -19,7 +19,7 @@ function readsOf(
   ...lines: string[]
 ): {
   readonly declaration: FunctionDeclaration;
-  readonly reads: ReadonlyMap<string, readonly ParameterRead[]>;
+  readonly reads: ReadonlyMap<string, ParameterReading>;
 } {
   const program = stdProgramOf({ 'main.ista': lines.join('\n') });
   const checker = checkedAfterStd(program);
@@ -34,10 +34,17 @@ function readsOf(
   };
 }
 
-/** The kinds of what `name` reads of its type parameter `parameter`, each once. */
-function kindsRead(parameter: string, name: string, ...lines: string[]): readonly string[] {
-  const read = readsOf(name, ...lines).reads.get(parameter) ?? [];
-  return [...new Set(read.map(({ kind }) => kind))];
+/** Whether `name` reads its type parameter `parameter` nowhere, and the kinds it reads it as. */
+function readingOf(
+  parameter: string,
+  name: string,
+  ...lines: string[]
+): { readonly opaque: boolean | undefined; readonly kinds: readonly string[] } {
+  const reading = readsOf(name, ...lines).reads.get(parameter);
+  return {
+    opaque: reading?.opaque,
+    kinds: [...new Set(reading?.reads.map(({ kind }) => kind))],
+  };
 }
 
 const box = 'struct Box<T>:\n  value: T';
@@ -60,7 +67,14 @@ describe('a type parameter read nowhere', () => {
     ['awaited', 'ista async fn f<T>(x: Future<T, Ista>) -> T: await x'],
     ['named by no part of its signature', 'fn f<T>(n: Int) -> Int: n'],
   ])('is opaque: %s', (_, declarations) => {
-    expect(kindsRead('T', 'f', declarations)).toEqual([]);
+    expect(readingOf('T', 'f', declarations).opaque).toBe(true);
+  });
+
+  it('lists a callee given it, reading it nowhere, as an edge', () => {
+    expect(readingOf('T', 'f', 'fn g<T>(x: T) -> T: x\nfn f<T>(x: T) -> T: g(x)')).toEqual({
+      opaque: true,
+      kinds: ['callee'],
+    });
   });
 });
 
@@ -87,12 +101,19 @@ describe('a type parameter read', () => {
       'perInstance',
     ],
   ])('reports it: %s', (_, declarations, kind) => {
-    expect(kindsRead('T', 'f', declarations)).toContain(kind);
+    const { opaque, kinds } = readingOf('T', 'f', declarations);
+    expect([opaque, kinds.includes(kind)]).toEqual([false, true]);
+  });
+
+  it('lists a callee given it beside what its own code reads', () => {
+    expect(readingOf('T', 'f', `${perInstance}\nfn f<T>(x: T) -> T?: g(x)`).kinds).toEqual(
+      expect.arrayContaining(['layout', 'callee']),
+    );
   });
 
   it('is read where it is read: a union in the result, a bound at its binder', () => {
     const { declaration, reads } = readsOf('f', 'fn f<T: Stringable>(x: T) -> T?: x');
-    const read = reads.get('T') ?? [];
+    const read = reads.get('T')?.reads ?? [];
     expect(read.find(({ kind }) => kind === 'layout')?.at).toBe(declaration.returnType);
     expect(read.find(({ kind }) => kind === 'bound')?.at).toBe(
       typeParametersOf(declaration.typeParameters)[0],
@@ -105,7 +126,7 @@ describe('a type parameter read', () => {
       'fn g<A, B>(a: A, b: B) -> B:\n  transient let n = 0\n  b',
       'fn f<T>(x: T) -> T: g(0, x)',
     );
-    const callee = (reads.get('T') ?? []).find((read) => read.kind === 'callee');
+    const callee = reads.get('T')?.reads.find((read) => read.kind === 'callee');
     expect(callee?.kind === 'callee' ? [callee.callee.name.text, callee.position] : []).toEqual([
       'g',
       1,
@@ -114,7 +135,7 @@ describe('a type parameter read', () => {
 
   it('leaves another parameter opaque', () => {
     const { reads } = readsOf('f', 'fn f<A, B>(a: A, b: B) -> (A, B?): (a, b)');
-    expect([reads.get('A'), (reads.get('B') ?? []).length > 0]).toEqual([[], true]);
+    expect([reads.get('A')?.opaque, reads.get('B')?.opaque]).toEqual([true, false]);
   });
 });
 
@@ -137,7 +158,9 @@ describe('a function a test mocks', () => {
     const checker = checkedAfterStd(program);
     expect(checker.diagnosticsOf(idOf('keep.test.ista'))).toEqual([]);
     const [keep] = checker.topLevelFunctions(idOf('main.ista'), 'keep');
-    const reads = keep === undefined ? [] : [...checker.parameterReadsOf(keep).values()].flat();
-    expect(reads.map(({ kind }) => kind)).toEqual(['perInstance']);
+    const readings = keep === undefined ? [] : [...checker.parameterReadsOf(keep).values()];
+    expect(readings.map(({ reads, opaque }) => [reads.map(({ kind }) => kind), opaque])).toEqual([
+      [['perInstance'], false],
+    ]);
   });
 });

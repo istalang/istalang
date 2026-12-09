@@ -12,9 +12,9 @@
 import { compareOrdered } from '../../../../foundation/language/values/order.ts';
 import { sameItems } from '../../../../foundation/structures/equality.ts';
 import { cyclicEdges } from '../../../../foundation/structures/graphs/strongly-connected.ts';
-import { isFieldsFunction } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import { defaultValuesOf } from '../../../syntax/expressions/closures/parameters.ts';
+import { hasBody } from '../flow/function-code.ts';
 import type { Analysis } from './analysis/index.ts';
 import { type DefaultsFound, noDefaults } from './declared.ts';
 import { emptySummary, sameSummary } from './summaries/summary.ts';
@@ -48,15 +48,6 @@ export function groupOf(
     return compareOrdered(firstModule, secondModule) || firstAt - secondAt;
   };
   return [...members].sort(before);
-}
-
-/**
- * Whether `declaration` is written with a body: neither an extern nor a fields function. Read off
- * its declaration, so an edit inside a body leaves what asks alone; a body the parser lost is
- * analysed as doing nothing, its error reported elsewhere.
- */
-export function hasBody(declaration: FunctionDeclaration): boolean {
-  return !(declaration.isExtern || isFieldsFunction(declaration));
 }
 
 /** Whether `declaration` runs code of its own when called: a body, or defaults it writes. */

@@ -28,7 +28,7 @@ import {
   witnessCalls,
 } from '../../../surface/calls/resolved-call.ts';
 import { memberWitness } from '../../../surface/calls/witness-closing.ts';
-import type { FlowFunction, Operation } from '../../../surface/flow/flow-ir.ts';
+import type { FlowFunction, OperationOf } from '../../../surface/flow/flow-ir.ts';
 import {
   conversionParts,
   type PartRules,
@@ -124,7 +124,7 @@ export function witnessesConvertedIn(
 /** A copy's types and fit, where checking fitted it and both its values' types are known. */
 export function copiedTypes(
   flow: FlowFunction,
-  { from, into, fit }: Extract<Operation, { op: 'copy' }>,
+  { from, into, fit }: OperationOf<'copy'>,
 ): { readonly from: Type; readonly into: Type; readonly fit: WrittenFit } | undefined {
   const fromType = flow.values[from]?.type;
   const intoType = flow.values[into]?.type;

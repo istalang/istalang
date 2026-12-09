@@ -46,7 +46,7 @@ export interface Reading {
   /** The reads of the parameter by the layout of `type`, at `at` (type-reads.ts). */
   readonly laidOut: (type: Type, at: NodeOf<string>) => readonly ParameterRead[];
   /** Whether `type` names the parameter at all. */
-  readonly names: (type: Type) => boolean;
+  readonly mentions: (type: Type) => boolean;
 }
 
 /** A reading of one flow, at the node an operation or test runs for: its values' types too. */
@@ -141,7 +141,7 @@ const makes: Handlers<FlowReading, Made, [], Reads> = {
 /** Whether the type of `value` names the parameter. */
 function valueNamed(reading: FlowReading, value: ValueId): boolean {
   const type = reading.typeOf(value);
-  return type !== undefined && reading.names(type);
+  return type !== undefined && reading.mentions(type);
 }
 
 /** A read as `kind`, at `at`, of the first of `types` naming the parameter, if one does. */
@@ -151,7 +151,7 @@ function typeRead(
   types: readonly (Type | undefined)[],
   at: NodeOf<string>,
 ): Reads {
-  const type = types.find((each) => each !== undefined && reading.names(each));
+  const type = types.find((each) => each !== undefined && reading.mentions(each));
   return type === undefined ? none : [{ kind, at, type }];
 }
 

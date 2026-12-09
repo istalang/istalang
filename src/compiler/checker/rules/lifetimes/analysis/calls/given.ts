@@ -10,7 +10,7 @@
  *   graph lets their types (`watchedValue`), ended after that use.
  */
 
-import type { Operation } from '../../../../surface/flow/flow-ir.ts';
+import type { OperationOf } from '../../../../surface/flow/flow-ir.ts';
 import { type Input, inputKey } from '../../input.ts';
 import type { GivenValue, Summary } from '../../summaries/summary.ts';
 import type { ResultRelation } from '../../summaries/summary-items.ts';
@@ -21,7 +21,7 @@ import type { NodeId } from '../state/node-numbering.ts';
 import type { ReachState } from '../state/reach-state.ts';
 import { relateByTypes } from '../unseen/index.ts';
 
-type CallOperation = Extract<Operation, { readonly op: 'call' }>;
+type CallOperation = OperationOf<'call'>;
 
 /**
  * The call's result, related to what it was given as the summary says; to what owns each place it

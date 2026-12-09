@@ -28,7 +28,7 @@ import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type {
   Argument,
-  Operation,
+  OperationOf,
   Part,
   Place,
   ValueId,
@@ -58,10 +58,7 @@ import {
 import { laidOutFieldOf } from './parts.ts';
 
 /** Writes `value` at `place`, or appends it to the array or `Map` being built there. */
-export function writePlace(
-  writer: FlowWriter,
-  operation: Extract<Operation, { readonly op: 'write' }>,
-): void {
+export function writePlace(writer: FlowWriter, operation: OperationOf<'write'>): void {
   const { place, value, site } = operation;
   const { span } = site;
   if (place.path.at(-1)?.part.kind === 'item') {

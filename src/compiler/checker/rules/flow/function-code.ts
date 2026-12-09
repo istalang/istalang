@@ -1,9 +1,12 @@
 /**
  * A function's code, as the rules reading what it runs see it: its body and the defaults its
  * parameters compute (§6.1), each checked as a body of its own, so a call leaving an argument out
- * runs what that default does. A rule asking what a function's code does reads both, here.
+ * runs what that default does. A rule asking what a function's code does reads both, here. An
+ * extern or a fields function has no body of its own, told by its declaration, so asking never
+ * reads a body entry for it.
  */
 
+import { isFieldsFunction } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { CheckedBody, FlowChecker } from '../../surface/body/checked-body.ts';
@@ -19,14 +22,22 @@ interface DefaultFlow {
   readonly flow: FlowFunction;
 }
 
+/**
+ * Whether `declaration` is written with a body: neither an extern nor a fields function. Read off
+ * its declaration, so an edit inside a body leaves what asks alone; a body the parser lost reads
+ * as no code, its error reported elsewhere.
+ */
+export function hasBody(declaration: FunctionDeclaration): boolean {
+  return !(declaration.isExtern || isFieldsFunction(declaration));
+}
+
 /** The checked bodies of `declaration`'s code: its body's and its defaults', those it has. */
 export function codeBodiesOf(
   checker: CodeReader,
   declaration: FunctionDeclaration,
 ): readonly CheckedBody[] {
-  return [checker.bodyOf(declaration), checker.defaultsOf(declaration)].filter(
-    (body) => body !== undefined,
-  );
+  const body = hasBody(declaration) ? checker.bodyOf(declaration) : undefined;
+  return [body, checker.defaultsOf(declaration)].filter((each) => each !== undefined);
 }
 
 /** The flows of `declaration`'s code: its body's, then each default's. */
@@ -46,7 +57,9 @@ export function bodyFlowOf(
   checker: FlowReader,
   declaration: FunctionDeclaration,
 ): FlowFunction | undefined {
-  const block = checker.inputs.bodyOf(checker.moduleOf(declaration), declaration);
+  const block = hasBody(declaration)
+    ? checker.inputs.bodyOf(checker.moduleOf(declaration), declaration)
+    : undefined;
   return block === undefined ? undefined : checker.bodyOf(declaration)?.flowOf(block, checker);
 }
 

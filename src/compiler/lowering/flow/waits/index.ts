@@ -22,7 +22,7 @@ import type {
   BlockId,
   BranchTest,
   FlowFunction,
-  Operation,
+  OperationOf,
   ValueId,
 } from '../../../checker/surface/flow/flow-ir.ts';
 import { persistenceOf } from '../../../checker/types/type/functions/code-kinds.ts';
@@ -47,9 +47,7 @@ import { waypointAt } from './waypoints.ts';
  * Where the flow waits: an `await`'s `suspend` or a `select`'s test. Not their syntax node, which
  * a field loop writes once per field (§5.5), each copy a wait of its own.
  */
-type WaitSite =
-  | Extract<Operation, { readonly op: 'suspend' }>
-  | Extract<BranchTest, { readonly kind: 'select' }>;
+type WaitSite = OperationOf<'suspend'> | Extract<BranchTest, { readonly kind: 'select' }>;
 
 /** A wait of the flow: where it waits, and its cases' futures, in order. */
 interface FlowWait {
@@ -164,10 +162,7 @@ function resolverArguments(writer: FlowWriter, closed: ClosedCall): readonly [Ty
 }
 
 /** An `await` (`suspend` at one): parks until its case decides its wait, then takes its value. */
-export function awaited(
-  writer: FlowWriter,
-  suspend: Extract<Operation, { readonly op: 'suspend' }>,
-) {
+export function awaited(writer: FlowWriter, suspend: OperationOf<'suspend'>) {
   const { site } = suspend;
   if (site.kind !== 'Await') {
     return;

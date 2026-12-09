@@ -244,7 +244,8 @@ src/
                                                                  function's signature holds of a kind, and every value its checked body
                                                                  and defaults compute, run where declarations are checked); beneath them flow/, building
                                                                  a checked body's flow IR (build/, one table per kind of node) and forward rules over it
-                                                                 (solve.ts)
+                                                                 (solve.ts), and a function's code as rules read it, its body and defaults, their
+                                                                 checked bodies and flows (function-code.ts: lifetimes, reach, testing, parametricity)
       constructs/                                                per-construct rules, layers in this order:
         agreement/                                               producers agreeing on one type, and the placeholders an open agreement settles;
                                                                  producers of one generic type linked through one instance of it (shared-instances.ts)
