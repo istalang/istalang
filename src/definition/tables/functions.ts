@@ -136,10 +136,7 @@ export function bodyOf(functions: readonly FunctionDefinition[], index: Function
 }
 
 /** An instruction building a struct, a variant or a cell in `dst`, its type read from `type` if shared. */
-export interface Building {
-  readonly dst: Register;
-  readonly type?: SlotRead | undefined;
-}
+export type Building = InstructionOf<'struct' | 'variant' | 'newCell'>;
 
 /**
  * The named type `building` builds a value of: the slot it reads in a shared entry, else its

@@ -504,6 +504,9 @@
       "src/compiler/checker/diagnostics=17"
     ],
     "max-exports-for": [
+      // The function table's schema and types, and the readers of a code entry that codegen,
+      // validation and folding share (where a park, a transient or a built value's type is).
+      "src/definition/tables/functions.ts=11",
       // One id schema and its type per table a Definition or a snapshot refers into.
       "src/definition/table-ids.ts=12",
       // A trait by identity: the union of declared and converted traits, a converted one's parts and
