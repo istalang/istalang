@@ -11,7 +11,7 @@
 
 import { pushAll } from '../../foundation/structures/stack.ts';
 import type { Dictionary, DictionaryItem } from '../tables/dictionaries.ts';
-import type { FunctionDefinition } from '../tables/functions.ts';
+import type { FunctionDefinition, SignatureType } from '../tables/functions.ts';
 import type { Definition } from '../tables/index.ts';
 import type { InstanceReference } from '../tables/instance-reference.ts';
 import { typesIn } from '../tables/type-facts.ts';
@@ -114,6 +114,8 @@ function itemHoldings(item: DictionaryItem, at: string): readonly Holding[] {
       return [indexAt(at, 'constant', item.constant)];
     case 'instance':
       return instanceAt(at, item);
+    case 'signatureType':
+      return [typeAt(at, item.type)];
     case 'passes':
       return item.items.flatMap((passed, pass) =>
         itemHoldings(passed, `${at} pass ${String(pass)}`),
@@ -183,9 +185,14 @@ function functionHoldings(entry: FunctionDefinition, where: string): readonly Ho
       ]
     : [
         ...common,
-        ...entry.parameters.map(({ type }) => typeAt(`${where} parameter`, type)),
-        typeAt(`${where} result`, entry.result),
+        ...entry.parameters.flatMap(({ type }) => signatureTypeAt(`${where} parameter`, type)),
+        ...signatureTypeAt(`${where} result`, entry.result),
       ];
+}
+
+/** A type an extern's signature names, where it names one rather than reading its dictionary. */
+function signatureTypeAt(where: string, type: SignatureType): readonly Holding[] {
+  return type.kind === 'slot' ? [] : [typeAt(where, type)];
 }
 
 function typeAt(where: string, type: TypeReference): Holding {

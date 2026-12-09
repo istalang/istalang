@@ -22,7 +22,7 @@
  */
 
 import type { TypeId } from '../../definition/table-ids.ts';
-import type { ExternSignature } from '../../definition/tables/functions.ts';
+import type { ExternSignature } from '../../definition/tables/extern-signature.ts';
 import type { TypeDefinition } from '../../definition/tables/types.ts';
 import type { RuntimeValues } from '../../definition/values/equality.ts';
 import type { Value } from '../../definition/values/values.ts';

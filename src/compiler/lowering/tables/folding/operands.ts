@@ -49,8 +49,8 @@ export interface MemberScope {
   readonly types: readonly TypeDefinition[];
 }
 
-/** An item for one instance or one pass: any but a field loop's for each of its passes. */
-export type PassItem = Exclude<DictionaryItem, { readonly kind: 'passes' }>;
+/** An item code reads for one instance or one pass: neither a field loop's per pass nor an extern's type. */
+export type PassItem = Exclude<DictionaryItem, { readonly kind: 'passes' | 'signatureType' }>;
 
 /** What sharing one instruction among a class's members reads, and where it puts a slot. */
 export interface Sharing {

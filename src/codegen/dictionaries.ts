@@ -56,6 +56,8 @@ function itemExpression(item: DictionaryItem, constants: readonly Value[]): stri
       return constantExpression(constants, item.constant);
     case 'instance':
       return item.dictionary === undefined ? `instance(${item.function})` : `I[${item.dictionary}]`;
+    case 'signatureType':
+      return literal(item.type);
     default: {
       const unhandled: never = item;
       return unhandled;

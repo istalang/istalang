@@ -22,6 +22,7 @@ import { fieldIndex, register, variantIndex } from '../operands.ts';
 import { constantId, dictionaryId, functionId, indexSchema, typeId } from '../table-ids.ts';
 import { instanceReference } from './instance-reference.ts';
 import { placement } from './placement.ts';
+import { typeReference } from './types.ts';
 
 /** What an instruction reads of one slot, for one instance or one pass, by the kind it expects. */
 const passItem = [
@@ -40,9 +41,13 @@ const passItem = [
   z.strictObject({ kind: z.literal('instance'), ...instanceReference.shape }),
 ] as const;
 
-/** What one slot of a dictionary holds: an item, or a field loop's item for each of its passes. */
+/**
+ * What one slot of a dictionary holds: an item, a field loop's item for each of its passes, or a type
+ * the signature of an extern its instances share names (functions.ts `signatureType`).
+ */
 const dictionaryItem = z.discriminatedUnion('kind', [
   ...passItem,
+  z.strictObject({ kind: z.literal('signatureType'), type: typeReference }),
   z.strictObject({
     kind: z.literal('passes'),
     items: z.array(z.discriminatedUnion('kind', [...passItem])),

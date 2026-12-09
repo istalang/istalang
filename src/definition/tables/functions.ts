@@ -18,7 +18,9 @@
  *   leaving out its defaults calls a code entry computing them, then the extern.
  * - **An extern is its key and signature.** Its native gets every capability the run has, typed by
  *   those it uses (runtime/natives/), and holds what it keeps itself (§5.5), as natives are
- *   written per backend; so binding needs nothing more of it.
+ *   written per backend; so binding needs nothing more of it. The instances of a generic extern
+ *   share one entry as code instances do, a type they differ in read from the dictionary their call
+ *   passes (`signatureType`), so its native is bound once per instance it runs as.
  */
 
 import { z } from 'zod';
@@ -26,10 +28,10 @@ import { codeModes } from '../../foundation/language/well-known/marks.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { type InstructionOf, instruction } from '../instructions/instruction.ts';
 import { type Label, offset, type Register } from '../operands.ts';
-import { type FunctionId, functionId, moduleId, type TypeId } from '../table-ids.ts';
+import { type FunctionId, functionId, indexSchema, moduleId, type TypeId } from '../table-ids.ts';
 import { value } from '../values/on-disk.ts';
 import type { SlotRead } from './dictionaries.ts';
-import { type TypeReference, typeReference } from './types.ts';
+import { typeReference } from './types.ts';
 
 /** [start, end) offsets into the function's module: the shape of text/Span. */
 const span = z.strictObject({ start: offset, end: offset });
@@ -87,13 +89,25 @@ export const codeFunction = z.strictObject({
  * `/std/time.at(Time)`, so overloads get distinct keys while every instantiation of a generic extern
  * shares one native (docs/arch/definition.md, "Externs"). An extern constant has no parameters.
  */
+/**
+ * A type an extern's signature names: a fixed one, or, in an entry the instances of a generic extern
+ * share, the type of the instance called, which its dictionary holds at `slot` (a `signatureType`
+ * item) where they differ.
+ */
+const signatureType = z.discriminatedUnion('kind', [
+  ...typeReference.options,
+  z.strictObject({ kind: z.literal('slot'), slot: indexSchema() }),
+]);
+
+export type SignatureType = z.output<typeof signatureType>;
+
 const external = z.strictObject({
   kind: z.literal('extern'),
   ...common,
   key: z.string(),
   constant: z.boolean(),
-  parameters: z.array(z.strictObject({ type: typeReference })),
-  result: typeReference,
+  parameters: z.array(z.strictObject({ type: signatureType })),
+  result: signatureType,
   /**
    * For an extern a host implements, the type the host provides as declared, spelled as keys spell
    * types: a function's result, a constant's type. The runtime holds the host to it (§17.2).
@@ -108,17 +122,6 @@ export type FunctionDefinition = z.output<typeof functionDefinition>;
 export type CodeFunction = Extract<FunctionDefinition, { kind: 'code' }>;
 
 export type ExternFunction = Extract<FunctionDefinition, { kind: 'extern' }>;
-
-/** An extern's signature as its instance has it: what each parameter is, and its result. */
-export interface ExternSignature {
-  readonly parameters: readonly TypeReference[];
-  readonly result: TypeReference;
-}
-
-/** The signature of `entry`, as its native is bound with it. */
-export function externSignatureOf({ parameters, result }: ExternFunction): ExternSignature {
-  return { parameters: parameters.map(({ type }) => type), result };
-}
 
 /** The code a frame steps through: a code entry's instructions, or a run frame's. */
 type FrameCode = Pick<CodeFunction, 'instructions'>;

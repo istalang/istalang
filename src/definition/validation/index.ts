@@ -4,9 +4,9 @@
  *
  * - Every index lands in its table: the tables' own references to each other (./references.ts),
  *   a code entry's operands (registers, labels, functions, constants, dictionaries) and the
- *   purpose's. Every dictionary is of a code entry, holding an item of the kind each slot its code
- *   reads expects; one a pass reads holds that item for each pass, as many as every other its pass
- *   counter reads. Every
+ *   purpose's. Every dictionary holds an item of the kind each slot its entry's code reads expects,
+ *   or a type where a shared extern's signature reads one; one a pass reads holds that item for each
+ *   pass, as many as every other its pass counter reads. Every
  *   part code steps into lands among its type's parts, and a struct or variant is built in a
  *   register of its entry's type (./parts/).
  * - The purpose's `main` names a start, and no two starts share a key: a host starts one by key.
@@ -113,8 +113,8 @@ function codeIssues(scope: PartScope, where: string, definition: Definition): re
 }
 
 /**
- * Dictionaries of no code entry, or missing an item, or of another kind, a slot of it reads; or
- * holding a pass's items, as many for each slot one pass counter reads.
+ * Dictionaries missing an item, or of another kind, a slot of their entry's code or extern
+ * signature reads; or holding a pass's items, as many for each slot one pass counter reads.
  */
 function dictionaryIssues({ dictionaries, functions }: Definition): readonly string[] {
   return dictionaries.flatMap(({ function: shared, items }, at) => {
@@ -123,8 +123,12 @@ function dictionaryIssues({ dictionaries, functions }: Definition): readonly str
     if (entry === undefined) {
       return [];
     }
-    if (entry.kind !== 'code') {
-      return [`${where}: ${entry.name} is no code entry.`];
+    if (entry.kind === 'extern') {
+      return [...entry.parameters.map(({ type }) => type), entry.result].flatMap((type) =>
+        type.kind !== 'slot' || items[type.slot]?.kind === 'signatureType'
+          ? []
+          : [`${where}: ${entry.name} reads slot ${String(type.slot)} as a type, which it lacks.`],
+      );
     }
     const passCounts = new Map<number, number>();
     return entry.instructions.flatMap((each) =>
