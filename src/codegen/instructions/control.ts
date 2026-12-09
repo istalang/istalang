@@ -1,7 +1,7 @@
 /**
- * Control as a line writes it (instructions.ts): going on at a position through `pc`, recorded in
- * the entry's `jumps` so the entry places a case there (entry.ts), and nothing where the position is
- * the next instruction's, which control falls into.
+ * Control as a line writes it (instructions/index.ts): going on at a position through `pc`,
+ * recorded in the entry's `jumps` so the entry places a case there (../entry.ts), and nothing where
+ * the position is the next instruction's, which control falls into.
  */
 
 /**

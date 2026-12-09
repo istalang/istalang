@@ -1,12 +1,12 @@
 /**
- * The primitive operations as compiled code runs them (codegen/primitives.ts, calling primitives.ts
- * where one panics or differs from JavaScript's operator), right on any input: checked as
- * properties of integer and float arithmetic rather than a few chosen values.
+ * The primitive operations as compiled code runs them (codegen/instructions/primitives.ts, calling
+ * primitives.ts where one panics or differs from JavaScript's operator), right on any input:
+ * checked as properties of integer and float arithmetic rather than a few chosen values.
  */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { primitiveExpressions } from '../../../codegen/primitives.ts';
+import { primitiveExpressions } from '../../../codegen/instructions/primitives.ts';
 import type { PrimitiveOp } from '../../../definition/instructions/primitive-ops.ts';
 import { Panic } from '../../natives/panic.ts';
 import { calledPrimitives } from './primitives.ts';

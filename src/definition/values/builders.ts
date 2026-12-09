@@ -3,7 +3,8 @@
  * value.
  *
  * - **The one home of each composite's layout** as code builds it: TypeScript and compiled code
- *   alike (codegen/instructions.ts calls these through the run), so a layout changes here alone.
+ *   alike (codegen/instructions/index.ts calls these through the run), so a layout changes here
+ *   alone.
  * - A builder takes the array it is given as the value's own, copying nothing: its caller made it.
  */
 

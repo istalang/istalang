@@ -1,8 +1,8 @@
 /**
- * The guards and operations generated code uses where JavaScript differs from Istalang:
- * arithmetic failures raise a language Panic, float comparisons include an unordered case, and
- * control reaching code no path reaches throws (a lowering bug).
- * The backend emits bigint division and remainder over a checked divisor (codegen/primitives.ts).
+ * The guards and operations generated code uses where JavaScript differs from Istalang: arithmetic
+ * failures raise a language Panic, float comparisons include an unordered case, and control
+ * reaching code no path reaches throws (a lowering bug). The backend emits bigint division and
+ * remainder over a checked divisor (codegen/instructions/primitives.ts).
  */
 
 import { Unreachable } from '../../../foundation/structures/unreachable.ts';

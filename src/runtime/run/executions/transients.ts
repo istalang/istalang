@@ -21,7 +21,7 @@ import type { Cell } from '../objects/cell.ts';
 import { TransientScope } from '../objects/transient-scope.ts';
 import type { Run } from '../run.ts';
 
-/** The run's transients, as compiled code shares them (codegen/instructions.ts). */
+/** The run's transients, as compiled code shares them (codegen/instructions/index.ts). */
 export class Transients {
   readonly #outside = new TransientScope();
   readonly #run: Pick<Run, 'executions' | 'lifetimes'>;

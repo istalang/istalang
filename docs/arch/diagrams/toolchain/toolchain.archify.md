@@ -138,7 +138,7 @@ The CLI picks every implementation at its composition root: `memoryStore` or `di
 | Checker handlers | node kind (six tables) | `checker/constructs/expressions/expressions.ts`, `statements/`, `declarations/`, `types/written/resolve-type.ts` |
 | Flow constructs | node kind | `checker/rules/flow/build/expressions/index.ts`, `checker/rules/flow/build/statements.ts` |
 | Lowering writers | flow operation and exit kind | `lowering/flow/operations.ts`, `lowering/flow/exits.ts` |
-| Codegen emitters | instruction kind | `codegen/instructions.ts` |
+| Codegen emitters | instruction kind | `codegen/instructions/index.ts` |
 | Completion | place kind and subject kind | `editor/language-service/completion/` |
 | LSP providers, CLI commands, std natives | request, command, extern key | `editor/lsp/providers/`, `cli/commands/`, `stdlib/natives.ts` |
 
