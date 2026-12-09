@@ -18,6 +18,9 @@
  * - **Each block is written inside the passes of the field loops it is in** (§11.2), so its calls
  *   close and its nested functions are keyed there: through a context of its own, derived from the
  *   flow's for those passes (`FunctionContext.inFieldPasses`), never one swapped in and back.
+ * - **A pass's code stands alone:** a variable it declares is its own (variables.ts `PassScope`),
+ *   what writing that variable allocated beside it too, and going on to its loop's top goes to its
+ *   end, a label of its own placed where its code ends.
  */
 
 import type { Place } from '../../../definition/instructions/places.ts';
@@ -34,13 +37,15 @@ import type {
   ValueId,
 } from '../../checker/surface/flow/flow-ir.ts';
 import type { Type } from '../../checker/types/type/index.ts';
+import { programModule } from '../../program/modules.ts';
 import type { NumericSource } from '../../syntax/expressions/literals/numbers.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
+import { ancestorsOf, parentOf } from '../../syntax/tree/traversal.ts';
 import type { FunctionContext, TypedValue } from '../context.ts';
 import type { Label } from '../functions/code-writer.ts';
 import { exitWriters } from './exits.ts';
 import { type FlowEnd, givenInline } from './flow-end.ts';
-import { type FlowLayout, layoutOf } from './layout.ts';
+import { type FlowLayout, layoutOf, type PassVisit } from './layout.ts';
 import { operationWriters } from './operations.ts';
 import { heldReads, readFactsOf } from './reads/held-reads.ts';
 import { type FlowUses, usesOf } from './reads/uses.ts';
@@ -48,6 +53,7 @@ import {
   concreteType,
   declaringWrites,
   knownVariableRegister,
+  type PassScope,
   variableRegister,
   variableType,
   writeCell,
@@ -78,8 +84,11 @@ export class FlowWriter {
   readonly #registers = new Map<ValueId, Register>();
   /** The values whose register is another's, a variable's read at a name: nothing releases them. */
   readonly #aliases = new Set<ValueId>();
-  readonly #extras = new Map<ValueId, readonly Register[]>();
+  /** What each value's operations allocated beside it, by the value and the pass scope it is in. */
+  readonly #extras = new Map<string, readonly Register[]>();
   readonly #labels = new Map<BlockId, Label>();
+  /** Where each field loop's pass ends, by its loop's top and its field. */
+  readonly #passEnds = new Map<string, Label>();
   /** How many registers the entry had where each block written so far began. */
   readonly #started = new Map<BlockId, number>();
   readonly #uses: FlowUses;
@@ -122,6 +131,7 @@ export class FlowWriter {
     const { order } = this.#layout;
     this.#held = heldReads(this.flow, readFactsOf(this));
     for (const [position, block] of order.entries()) {
+      this.#endPassesLeft(order[position - 1], block);
       this.#block = block;
       this.#next = order[position + 1];
       code.place(this.labelOf(block));
@@ -152,7 +162,8 @@ export class FlowWriter {
       if (own === undefined) {
         code.letGo(extras, operation.site.span);
       } else if (extras.length > 0) {
-        this.#extras.set(own, [...(this.#extras.get(own) ?? []), ...extras]);
+        const key = this.#extrasKey(own);
+        this.#extras.set(key, [...(this.#extras.get(key) ?? []), ...extras]);
       }
     }
     exitWriters[exit.kind](this, exit as never);
@@ -207,7 +218,12 @@ export class FlowWriter {
     if (flowValue.kind !== 'variable') {
       return unreachable(`Value ${value} is read before anything gave it.`);
     }
-    const register = variableRegister(this.context, flowValue, this.typeOf(value));
+    const type = this.typeOf(value);
+    const register = variableRegister(this.context, {
+      value: flowValue,
+      type,
+      scope: this.#passScope(flowValue),
+    });
     this.context.code.pin(register);
     return register;
   }
@@ -218,9 +234,38 @@ export class FlowWriter {
     return (
       this.#registers.get(value) ??
       (flowValue.kind === 'variable'
-        ? knownVariableRegister(this.context, flowValue, this.typeOf(value))
+        ? knownVariableRegister(this.context, {
+            value: flowValue,
+            type: this.typeOf(value),
+            scope: this.#passScope(flowValue),
+          })
         : undefined)
     );
+  }
+
+  /**
+   * The passes the block being written is in whose loop declares `variable`, each a pass of its
+   * own; none for a value no field loop declares.
+   */
+  #passScope(variable: FlowValue): PassScope {
+    if (variable.kind !== 'variable') {
+      return '';
+    }
+    const passes = this.#layout.passesOf(this.#block);
+    if (passes.length === 0) {
+      return '';
+    }
+    const { tree } = programModule(this.context.checker.program, this.context.module);
+    const holders = new Set(ancestorsOf(tree, variable.entity.name));
+    return passes
+      .filter(({ header }) => holders.has(parentOf(tree, header) ?? header))
+      .map(passKey)
+      .join('');
+  }
+
+  /** The key `value`'s extras are kept by: its own, in the pass scope it is in. */
+  #extrasKey(value: ValueId): string {
+    return `${value}${this.#passScope(this.valueOf(value))}`;
   }
 
   /** Makes `register` `value`'s; a variable's, or a value read twice, is copied where taken. */
@@ -308,7 +353,9 @@ export class FlowWriter {
         return [];
       }
       const known = this.#knownRegister(value);
-      return known === undefined ? [] : [known, ...(this.#extras.get(value) ?? [])];
+      return known === undefined
+        ? []
+        : [known, ...(this.#extras.get(this.#extrasKey(value)) ?? [])];
     });
     return [...new Set(registers)];
   }
@@ -335,8 +382,36 @@ export class FlowWriter {
         span,
       );
     }
-    if (target !== this.#next) {
+    const ended = this.#layout.passesOf(this.#block).find(({ top }) => top === block);
+    if (ended !== undefined) {
+      if (this.#next === undefined || this.#inPass(this.#next, ended)) {
+        this.context.code.jump(this.#passEnd(ended), span);
+      }
+    } else if (target !== this.#next) {
       this.context.code.jump(this.labelOf(target), span);
+    }
+  }
+
+  /** The label where the pass `visit` ends. */
+  #passEnd(visit: PassVisit): Label {
+    return memo(this.#passEnds, passKey(visit), () => this.context.code.newLabel());
+  }
+
+  /** Whether `block` is written in the pass `visit`. */
+  #inPass(block: BlockId, visit: PassVisit): boolean {
+    const key = passKey(visit);
+    return this.#layout.passesOf(block).some((each) => passKey(each) === key);
+  }
+
+  /** Places where the passes `left` was in and `entered` isn't end, innermost first. */
+  #endPassesLeft(left: BlockId | undefined, entered: BlockId): void {
+    if (left === undefined) {
+      return;
+    }
+    for (const visit of this.#layout.passesOf(left).toReversed()) {
+      if (!this.#inPass(entered, visit)) {
+        this.context.code.place(this.#passEnd(visit));
+      }
     }
   }
 
@@ -356,6 +431,11 @@ export class FlowWriter {
       this.context.code.jump(this.#after, span);
     }
   }
+}
+
+/** A pass's key: its loop's top and its field. */
+function passKey({ top, field }: PassVisit): string {
+  return `[${top}:${field}]`;
 }
 
 function writerOf(operation: Operation): (writer: FlowWriter, operation: Operation) => void {
