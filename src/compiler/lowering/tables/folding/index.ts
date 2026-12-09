@@ -18,6 +18,9 @@
  *   in (`sharedExtern`), its dictionary holding the types.
  * - **An entry's own items** (what its field loops run at run time read by pass) lead each member's
  *   dictionary, its class's slots after them; such an entry has a dictionary even alone in its class.
+ * - **A dictionary only where it is read:** a class whose entry reads no slot, carries no items and
+ *   keeps no state per instance (a transient) has none, its members one instance. Folding again
+ *   without them can only make more operands alike, so it stops once every class left reads its own.
  */
 
 import { encodeJson } from '../../../../definition/formats/codec.ts';
@@ -28,10 +31,11 @@ import type {
   DictionaryItem,
   SlotRead,
 } from '../../../../definition/tables/dictionaries.ts';
-import type {
-  ExternFunction,
-  FunctionDefinition,
-  SignatureType,
+import {
+  type ExternFunction,
+  type FunctionDefinition,
+  type SignatureType,
+  transientRegistersOf,
 } from '../../../../definition/tables/functions.ts';
 import { type Definition, rebindsFunctions, tables } from '../../../../definition/tables/index.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
@@ -67,27 +71,76 @@ export function folded(
       ? unreachable('An entry run with no closure runs no field loop at run time.')
       : carries;
   };
-  const instances = instancesOf(classes, keys, carriesItems);
-  const instanceOf: InstanceOf = (entry) => instances.get(entry) ?? { function: entry };
+  let carrying = classes.filter((members) => members.length > 1 || carriesItems(members[0]));
+  for (;;) {
+    const pass = foldedBy(unfolded, classes, { carrying, numbering });
+    const reading = carrying.filter(
+      (members) => carriesItems(members[0]) || readsItsDictionary(pass.shared.get(members)),
+    );
+    if (reading.length === carrying.length) {
+      return numberedByKey(pass, keys);
+    }
+    carrying = reading;
+  }
+}
+
+/** Whether the members of a class, sharing `entry` with `items`, read a dictionary of their own. */
+function readsItsDictionary(shared: ClassEntry | undefined): boolean {
+  const { entry, items } = shared ?? unreachable('An entry per class.');
+  return items.length > 0 || (entry.kind === 'code' && transientRegistersOf(entry).length > 0);
+}
+
+/** A folding of `classes`, those `carrying` a dictionary per member. */
+interface FoldPass {
+  readonly named: Unfolded;
+  readonly shared: ReadonlyMap<FoldClass, ClassEntry>;
+  readonly dictionaries: Dictionary[];
+}
+
+function foldedBy(
+  unfolded: Unfolded,
+  classes: readonly FoldClass[],
+  {
+    carrying,
+    numbering,
+  }: { readonly carrying: readonly FoldClass[]; readonly numbering: EntryNumbering },
+): FoldPass {
+  const instances = instancesOf(carrying, numbering.keys);
+  const sharedBy = new Map(
+    classes.flatMap(([own, ...others]) => others.map((member) => [member, own])),
+  );
+  const instanceOf: InstanceOf = (entry) =>
+    instances.get(entry) ?? { function: sharedBy.get(entry) ?? entry };
   const named = renumbered(unfoldedTables, unfolded, {
     instance: ({ function: entry }) => instanceOf(entry),
   });
   const dictionaries: Dictionary[] = [];
-  const entries = new Map<FunctionId, FunctionDefinition>();
+  const shared = new Map<FoldClass, ClassEntry>();
   for (const members of classes) {
     const [own] = members;
-    const { entry, items } = classEntry(named, members, { instanceOf, numbering });
-    entries.set(own, entry);
+    const folding = classEntry(named, members, { instanceOf, numbering });
+    shared.set(members, folding);
     for (const [at, member] of members.entries()) {
       const instance = instances.get(member);
       if (instance !== undefined) {
         const memberEntry = named.functions[member];
         const ownItems = memberEntry?.kind === 'code' ? (memberEntry.items ?? []) : [];
-        const memberItems = items.map((column) => column[at] ?? unreachable('An item per member.'));
+        const memberItems = folding.items.map(
+          (column) => column[at] ?? unreachable('An item per member.'),
+        );
         dictionaries[instance.dictionary] = { function: own, items: [...ownItems, ...memberItems] };
       }
     }
   }
+  return { named, shared, dictionaries };
+}
+
+/** `pass`'s program, its entries left numbered in order, with `keys`, the keys of the entries left. */
+function numberedByKey(
+  { named, shared, dictionaries }: FoldPass,
+  keys: readonly string[],
+): { readonly definition: Omit<Definition, 'functionKeys'>; readonly keys: readonly string[] } {
+  const entries = new Map([...shared].map(([[own], { entry }]) => [own, entry]));
   const left = [...entries.keys()].sort((a, b) => a - b);
   const landing = new Map(left.map((index, at) => [index, at]));
   const definition = renumbered(
@@ -114,6 +167,12 @@ function unsharedOf({ starts, purpose }: Pick<Unfolded, 'starts' | 'purpose'>): 
 interface ClassScope {
   readonly instanceOf: InstanceOf;
   readonly numbering: EntryNumbering;
+}
+
+/** The entry a class's members share, and each slot's items, by member. */
+interface ClassEntry {
+  readonly entry: FunctionDefinition;
+  readonly items: readonly (readonly DictionaryItem[])[];
 }
 
 /** The entry `members` share, and each slot's items, by member. */
