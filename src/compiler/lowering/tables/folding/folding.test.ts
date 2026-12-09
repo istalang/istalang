@@ -98,7 +98,7 @@ describe('folding instances', () => {
       'struct Abc { a: Int }',
       'struct Zed { z: Int }',
       'fn describe<A, B>(value: A | B) -> String: if value is A: "first" else: "second"',
-      'fn depth<T>(value: T, n: Int) -> Int: if n == 0: 0 else: 1 + depth(value, n - 1)',
+      'fn depth<T>(value: T, n: Int) -> Int: if n == 0: 0 else: 1 + depth(Box{value: value}.value, n - 1)',
     );
     const body = lines(
       'const abc: Abc | Zed = Abc{a: 1}',
@@ -119,6 +119,21 @@ describe('folding instances', () => {
           i.kind === 'call' && i.callee.kind === 'function' && i.callee.dictionary?.kind === 'own',
       ),
     ).toBe(true);
+  });
+
+  it('makes instances whose code differs in nothing one instance, with no dictionary', async () => {
+    const declarations = lines(
+      boxes,
+      'fn depth<T>(value: T, n: Int) -> Int: if n == 0: 0 else: 1 + depth(value, n - 1)',
+    );
+    const body = '`${depth(Foo{a: 1}, 3)}${depth(Bar{b: 1}, 2)}`';
+    expect(await mainGives('String', body, declarations)).toBe('32');
+    const { functions, dictionaries } = definitionOf('String', body, declarations);
+    const depths = functions.flatMap((entry, at) =>
+      entry.name.startsWith('/pkg/main.depth<') ? [at] : [],
+    );
+    expect(depths).toHaveLength(1);
+    expect(dictionaries.filter((each) => depths.includes(each.function))).toEqual([]);
   });
 
   it('keeps a transient per instance of a shared entry', async () => {

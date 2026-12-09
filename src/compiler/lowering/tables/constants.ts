@@ -7,7 +7,14 @@
  */
 
 import type { Register } from '../../../definition/operands.ts';
-import { externValue } from '../../../definition/values/kinds.ts';
+import {
+  arrayValue,
+  closureValue,
+  externValue,
+  structValue,
+  tupleValue,
+  variantValue,
+} from '../../../definition/values/builders.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { decimalPayload } from '../../../foundation/language/values/decimal.ts';
 import type { CheckedAnnotation } from '../../checker/surface/declared/checked-annotation.ts';
@@ -49,20 +56,14 @@ export function constantValue(tables: DefinitionTables, form: ConstantForm): Val
       const index = tables.types.index(type);
       const fields = form.fields.map((field) => constantValue(tables, field));
       return form.kind === 'struct'
-        ? { kind: 'struct', type: index, fields }
-        : {
-            kind: 'variant',
-            type: index,
-            variant: variantIndexOf(tables.declared, type, form.name),
-            fields,
-          };
+        ? structValue(index, fields)
+        : variantValue(index, variantIndexOf(tables.declared, type, form.name), fields);
     }
     case 'tuple':
-    case 'array':
-      return {
-        kind: form.kind,
-        elements: form.elements.map((element) => constantValue(tables, element)),
-      };
+    case 'array': {
+      const elements = form.elements.map((element) => constantValue(tables, element));
+      return form.kind === 'tuple' ? tupleValue(elements) : arrayValue(elements);
+    }
     case 'map':
       return {
         kind: 'map',
@@ -74,17 +75,10 @@ export function constantValue(tables: DefinitionTables, form: ConstantForm): Val
     case 'member':
       return unionConstant(tables, form);
     case 'function':
-      return {
-        kind: 'closure',
-        function: tables.index({
-          kind: 'nested',
-          nested: {
-            owner: form.owner,
-            node: form.lambda,
-          },
-        }),
-        captures: [],
-      };
+      return closureValue(
+        tables.index({ kind: 'nested', nested: { owner: form.owner, node: form.lambda } }),
+        [],
+      );
     default: {
       const unhandled: never = form;
       return unhandled;
@@ -106,12 +100,11 @@ function unionConstant(
     return constantValue(tables, form.value);
   }
   const member = concrete(form.member);
-  return {
-    kind: 'variant',
-    type: tables.types.index(union),
-    variant: tables.types.unionVariant(union, member),
-    fields: isLiteralOrNone(member) ? [] : [constantValue(tables, form.value)],
-  };
+  return variantValue(
+    tables.types.index(union),
+    tables.types.unionVariant(union, member),
+    isLiteralOrNone(member) ? [] : [constantValue(tables, form.value)],
+  );
 }
 
 /** The values of `annotations`, as an entry carries them for tools to read (§5.5). */

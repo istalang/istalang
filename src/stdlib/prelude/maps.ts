@@ -12,6 +12,7 @@ import {
   parameterKey,
   referenceKey,
 } from '../../definition/keys/native-keys.ts';
+import { tupleValue } from '../../definition/values/builders.ts';
 import { mapValueOf } from '../../definition/values/kinds.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { operatorFunctions } from '../../foundation/language/well-known/implicit-calls.ts';
@@ -26,10 +27,7 @@ const valueType = parameterKey('V');
 const map = knownTypeKey(wellKnown.map, keyType, valueType);
 
 /** An entry as the `(key, value)` tuple a program sees. */
-const entryTuple = ([key, value]: readonly [Value, Value]): Value => ({
-  kind: 'tuple',
-  elements: [key, value],
-});
+const entryTuple = ([key, value]: readonly [Value, Value]): Value => tupleValue([key, value]);
 
 export const mapNatives = (keys: NativeKeys): Natives<NativeContext> => ({
   [keys.of('size', map)]: ([m]) => BigInt(mapValueOf(m).entries.length),

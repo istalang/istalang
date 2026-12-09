@@ -24,7 +24,7 @@ import type { RegisterEntry } from '../../../../definition/tables/functions.ts';
 import { representationOf } from '../../../../definition/tables/type-facts.ts';
 import type { TypeDefinition } from '../../../../definition/tables/types.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { Label, Written } from '../../functions/code-writer.ts';
+import type { Label, Written } from '../../functions/written-code.ts';
 import {
   blankedOf,
   type MemberScope,

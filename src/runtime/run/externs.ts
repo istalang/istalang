@@ -13,7 +13,6 @@
  *   extern as it loads, and calls few of them.
  */
 
-import type { DictionaryItem } from '../../definition/tables/dictionaries.ts';
 import {
   type ExternSignature,
   externSignatureOf,
@@ -234,17 +233,17 @@ function requireNatives(
   }
 }
 
-/** The items of the dictionary the closure a call passes last carries. */
-export type ItemsOf = (closure: ClosureOf<Value>) => readonly DictionaryItem[];
+/** The type the dictionary the closure a call passes last carries holds at `slot`. */
+export type SignatureTypeOf = (closure: ClosureOf<Value>, slot: number) => TypeReference;
 
 /**
  * A native shared by the instances of a generic extern, bound by `bind` once per instance, with
- * `signature` completed by the items of the dictionary the closure its call passes last carries.
+ * `signature` completed by the types of the dictionary the closure its call passes last carries.
  */
 export function boundPerInstance(
   bind: (signature: ExternSignature) => Entry,
   signature: SharedSignature,
-  itemsOf: ItemsOf,
+  typeOf: SignatureTypeOf,
 ): Entry {
   const bound = new Map<number | undefined, (...given: Value[]) => unknown>();
   return ((...given: Value[]) => {
@@ -252,7 +251,10 @@ export function boundPerInstance(
     const native = memo(
       bound,
       closure.dictionary,
-      () => bind(externSignatureOf(signature, itemsOf(closure))) as (...given: Value[]) => unknown,
+      () =>
+        bind(externSignatureOf(signature, (slot) => typeOf(closure, slot))) as (
+          ...given: Value[]
+        ) => unknown,
     );
     return native(...given);
   }) as Entry;

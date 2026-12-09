@@ -4,6 +4,7 @@
  */
 
 import { knownTypeKey, type NativeKeys } from '../../definition/keys/native-keys.ts';
+import { tupleValue } from '../../definition/values/builders.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import { bounded, countOf, firstOf, rangeOf, reaches } from '../ranges.ts';
@@ -15,7 +16,7 @@ export const rangeNatives = (keys: NativeKeys): Natives<NativeContext> => ({
   [keys.of('_first', range)]: ([value], context) => firstOf(rangeOf(context, value), 'Iterating'),
   [keys.of('_boundedSteps', range)]: ([value], context) => {
     const span = bounded(rangeOf(context, value), 'Iterating');
-    return { kind: 'tuple', elements: [span.start, countOf(span)] };
+    return tupleValue([span.start, countOf(span)]);
   },
   [keys.of('includes', range, 'Int')]: ([value, item], context) =>
     reaches(rangeOf(context, value), int(item)),

@@ -304,7 +304,7 @@ src/
                                                                  its prologue computing the defaults a call leaves out among them (frame-variables.ts), the
                                                                  entries built from parameters with no body (built-entries.ts), the kind an entry runs in:
                                                                  its function's, concrete per instance, or simple when its body never waits (modes.ts),
-                                                                 fits, its code and labels (code-writer.ts), and the written body lowering compiles (bodies.ts)
+                                                                 fits, its code and labels (code-writer.ts, written-code.ts), and the written body lowering compiles (bodies.ts)
       tables/                                                    the interned tables (functions in function-table.ts, types in type-table/), the std's entries kept per process and taken over by key (std/: std-lowering.ts, kept-entries.ts, std-reuse.ts; what each entry asked of the tables in requests.ts); keys/, beneath instances/, type-table/ and std/: qualified names and table keys
                                                                  (names.ts), extern and start keys (extern-keys.ts), the order keys number a Definition in (key-order.ts); compile-time constants,
                                                                  function instances (one entry per instantiation), and what each instance's

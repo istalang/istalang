@@ -16,6 +16,7 @@
  *   future; one let go of first is withdrawn.
  */
 
+import { arrayValue } from '../../../definition/values/builders.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import type { Future } from '../../run/objects/future.ts';
 import type { Run } from '../../run/run.ts';
@@ -121,7 +122,7 @@ export class OpenRuntimes {
     const { future } = wait;
     this.#waits.set(wait, (names) =>
       waiter.arrivals.arrive(future, (run, answered) =>
-        run.settle(answered, { kind: 'array', elements: [...names] }),
+        run.settle(answered, arrayValue([...names])),
       ),
     );
     future.cancels.push(() => this.#waits.delete(wait));

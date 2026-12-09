@@ -17,7 +17,7 @@
 
 import { isResourceType } from '../../../definition/tables/type-facts.ts';
 import type { TypeReference } from '../../../definition/tables/types.ts';
-import { externValue } from '../../../definition/values/kinds.ts';
+import { externValue } from '../../../definition/values/builders.ts';
 import { replacingParts } from '../../../definition/values/replacing.ts';
 import type { ExternValue, Value } from '../../../definition/values/values.ts';
 import { Panic } from '../../natives/panic.ts';
