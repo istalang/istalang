@@ -7,10 +7,19 @@ import type { InstructionOf } from '../../instructions/instruction.ts';
 import type { Register } from '../../operands.ts';
 import type { SlotRead } from '../../tables/dictionaries.ts';
 import { type Building, builtTypeOf } from '../../tables/functions.ts';
-import type { Placement } from '../../tables/placement.ts';
+import type { MemberPlacement, Placement } from '../../tables/placement.ts';
 import { representationOf, sameRepresentation } from '../../tables/type-facts.ts';
 import type { TypeDefinition, TypeReference } from '../../tables/types.ts';
-import { counted, type PartScope, partAt, type Reached, type SlotReader } from './scope.ts';
+import {
+  counted,
+  entryOf,
+  type PartScope,
+  partAt,
+  type Reached,
+  type SlotReader,
+} from './scope.ts';
+
+type EnumEntry = Extract<TypeDefinition, { kind: 'enum' }>;
 
 /**
  * The type `building` builds in one instance: its register's, or the type its slot's item names,
@@ -163,15 +172,66 @@ export function builtIntoUnion(
           `${entry.name}.${declared.part.name}`,
         );
   }
-  for (const variant of placement.variants) {
-    const into = typeof variant === 'object' ? variant?.literalIn : variant;
-    const declared =
-      into === undefined ? undefined : partAt('variant', into, entry.variants, entry.name);
-    if (declared !== undefined && 'issue' in declared) {
-      return declared;
+  return membersPlaced(scope, i, { entry, variants: placement.variants });
+}
+
+/**
+ * A union's value put into the union `entry` variant by variant, each where `variants` says.
+ * An inline placement is every instance's, so the register's union is each one's source; a slot's
+ * differs by instance, whose source union no register states.
+ */
+function membersPlaced(
+  scope: PartScope,
+  i: InstructionOf<'intoUnion'>,
+  { entry, variants }: { readonly entry: EnumEntry; readonly variants: readonly MemberPlacement[] },
+): Reached | undefined {
+  const held = scope.entry.registers[i.src]?.type;
+  const source =
+    i.placement.kind === 'slot' || held === undefined ? undefined : entryOf(scope, held);
+  if (source?.kind === 'enum' && source.variants.length !== variants.length) {
+    return {
+      issue: `its ${String(variants.length)} placements aren't ${source.name}'s ${String(source.variants.length)} variants.`,
+    };
+  }
+  for (const [at, variant] of variants.entries()) {
+    const from = source?.kind === 'enum' ? source.variants[at] : undefined;
+    const placed = variant === null ? undefined : memberPlaced(entry, variant, from);
+    if (placed !== undefined) {
+      return placed;
     }
   }
   return undefined;
+}
+
+/**
+ * Where one member goes in the union `entry`: a variant it has, holding what the member's variant
+ * `from` holds where its source is known, or, a literal, its base's variant of the one field.
+ */
+function memberPlaced(
+  entry: EnumEntry,
+  placement: Exclude<MemberPlacement, null>,
+  from: EnumEntry['variants'][number] | undefined,
+): Reached | undefined {
+  const literal = typeof placement === 'object';
+  const into = literal ? placement.literalIn : placement;
+  const declared = partAt('variant', into, entry.variants, entry.name);
+  if ('issue' in declared) {
+    return declared;
+  }
+  const what = `${entry.name}.${declared.part.name}`;
+  if (literal) {
+    return from !== undefined && from.literal === undefined
+      ? { issue: `variant ${from.name} goes into ${what} as a literal, which it isn't.` }
+      : counted('its 1 fields', 1, declared.part.fields.length, what);
+  }
+  return from === undefined
+    ? undefined
+    : counted(
+        `${from.name}'s ${String(from.fields.length)} fields`,
+        from.fields.length,
+        declared.part.fields.length,
+        what,
+      );
 }
 
 /** The placement `placement` names in one instance; undefined where its slot's item is missing. */

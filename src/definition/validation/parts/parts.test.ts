@@ -76,10 +76,7 @@ describe("validation of code's parts", () => {
       'a value into its member',
       { kind: 'intoUnion', dst: 1, src: 3, placement: { kind: 'member', variant: 0 } },
     ],
-    [
-      'a union into itself',
-      { kind: 'intoUnion', dst: 1, src: 1, placement: { kind: 'itself' } },
-    ],
+    ['a union into itself', { kind: 'intoUnion', dst: 1, src: 1, placement: { kind: 'itself' } }],
     [
       'a union into another, member by member',
       {
@@ -146,6 +143,26 @@ describe("validation of code's parts", () => {
       'a member into a variant past the union',
       { kind: 'intoUnion', dst: 1, src: 5, placement: { kind: 'members', variants: [2, 0] } },
       "variant 2 is outside the E's 2.",
+    ],
+    [
+      'a union into another, its placements fewer than its variants',
+      { kind: 'intoUnion', dst: 1, src: 5, placement: { kind: 'members', variants: [null] } },
+      "its 1 placements aren't L's 2 variants.",
+    ],
+    [
+      'a literal into a valued variant as its same member',
+      { kind: 'intoUnion', dst: 1, src: 5, placement: { kind: 'members', variants: [0, null] } },
+      `="a"'s 0 fields aren't E.A's 1.`,
+    ],
+    [
+      'a valued member into its base as a literal',
+      {
+        kind: 'intoUnion',
+        dst: 1,
+        src: 1,
+        placement: { kind: 'members', variants: [{ literalIn: 0 }, null] },
+      },
+      "variant A goes into E.A as a literal, which it isn't.",
     ],
     [
       'the literal of a union of no literals',

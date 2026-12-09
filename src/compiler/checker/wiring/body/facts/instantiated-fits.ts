@@ -45,9 +45,9 @@ export function instantiatedFits(
 }
 
 /**
- * `step`, a value the generic body put into a union: still put into it where the instantiation
- * made the value that union already (`T` into `T?` at `T = Int?`), so every instance's code puts
- * it there alike, its own instance's placement telling where (lowering/values/members/).
+ * `step`, of a value the generic body puts into a union: still a step into that union where the
+ * instantiation made the value one already (`T` into `T?` at `T = Int?`), since what the body does
+ * is the same in every instance; how it lands is the instance's own (lowering/values/members/).
  */
 function intoUnionAlways(step: FitStep): FitStep {
   const union = unfolded(step.to);
