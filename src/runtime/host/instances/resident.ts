@@ -7,6 +7,7 @@
 import { hexToBytes } from '@noble/hashes/utils.js';
 import type { EmittedProgram } from '../../../codegen/emit.ts';
 import type { KeyedDefinition } from '../../../definition/definition.ts';
+import type { InstanceReference } from '../../../definition/tables/dictionaries.ts';
 import { copied } from '../../../definition/values/replacing.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import type { LogRecord } from '../../instance-state.ts';
@@ -47,8 +48,8 @@ export class Resident {
   /** The instances it was spawned from, nearest first (§17.1). */
   readonly lineage: readonly string[];
   crashEveryAwait: boolean;
-  /** The closure encoding its outcome, a spawned instance's whose type a codec writes (§17.4). */
-  encoder: Value | undefined;
+  /** The instance encoding its outcome, a spawned instance's whose type a codec writes (§17.4). */
+  encoder: InstanceReference | undefined;
   /** Whether its panic terminates it at once, as an isolated instance's does (§17.1). */
   terminatesOnPanic = false;
   status: PersistedStatus;

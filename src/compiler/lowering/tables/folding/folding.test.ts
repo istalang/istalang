@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { Definition } from '../../../../definition/tables/index.ts';
+import { heard, leases } from '../../../../runtime/host/instance-ends.test-kit.ts';
 import { startToEnd, testRuntime } from '../../../../runtime/runtime.test-kit.ts';
 import { mainGives } from '../../../../stdlib/prelude/prelude.test-kit.ts';
 import { compiledEncoded } from '../../../compile.test-kit.ts';
@@ -152,5 +153,93 @@ describe('folding instances', () => {
     again.clock.set(10n);
     const { state } = await again.runtime.wake('p/1');
     expect(state).toMatchObject({ kind: 'finished', outcome: true });
+  });
+
+  it('keeps what a shared entry builds equal as a map key, through a trait object and through JSON', async () => {
+    const declarations = lines(
+      boxes,
+      'fn asShown<T: Shown>(x: T) -> any(Shown): x',
+      'fn keyed<T>(x: T, y: T) -> Map<Box<T>, Int>:',
+      '  let m: Map<Box<T>, Int> = [:]',
+      '  m[wrap(x)] = 1',
+      '  m[wrap(y)] = 2',
+      '  m',
+      'fn viaJson<T: json.Encodable & json.Decodable>(x: T) -> Result<Box<T>>:',
+      '  json.decode<Box<T>>(json.encode(wrap(x)))',
+    );
+    const body = lines(
+      'const same = keyed(Foo{a: 1}, Foo{a: 1})',
+      'const apart = keyed(Bar{b: 1}, Bar{b: 2})',
+      '[`${same.size()}${apart.size()}${same[Box{value: Foo{a: 1}}]}${apart[Box{value: Bar{b: 2}}]}`,',
+      ' `${asShown(Foo{a: 1})}${asShown(wrap(Bar{b: 2}))}`,',
+      ' `${viaJson(Foo{a: 1}) == Ok(Box{value: Foo{a: 1}})}${viaJson(Bar{b: 2}) == Ok(Box{value: Bar{b: 2}})}`]',
+    );
+    expect(await mainGives('Array<String>', body, declarations)).toEqual([
+      '1222',
+      'Foo(1)Box(Bar(2))',
+      'truetrue',
+    ]);
+  });
+
+  it('equals two function values of one body whichever instance made them, told apart by captures', async () => {
+    const declarations = lines(boxes, 'fn mk<T>(x: T, n: Int) -> fn() -> Int: fn(): n');
+    const body =
+      'const one = mk(Foo{a: 1}, 1)\n[one == mk(Bar{b: 1}, 1), one == mk(Bar{b: 1}, 2), one == mk(1, 1)]';
+    expect(await mainGives('Array<Bool>', body, declarations)).toEqual([true, false, true]);
+  });
+
+  it('disposes a disposable a shared entry holds, as one held concretely, in reverse creation order', async () => {
+    const text = compiledEncoded(
+      lines(
+        ...leases,
+        'shared struct Other { name: String }',
+        'fn dispose(self: Other): log.info("disposed other " + self->name)',
+        'struct Box<T> { value: T }',
+        'fn wrap<T>(value: T) -> Box<T>: Box{value: value}',
+        'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
+        'ista async fn _main() -> Int:',
+        '  const a = wrap(new Lease{name: "a"})',
+        '  const b = wrap(new Other{name: "b"})',
+        '  0',
+      ),
+    );
+    expect(entriesNamed(text.definition, '/pkg/main.wrap')).toEqual(['/pkg/main.wrap<_>']);
+    const { test, logged } = heard();
+    await startToEnd(test, text, { instance: 'p' });
+    expect(logged.get('p')).toEqual(['disposed other b', 'disposed a']);
+  });
+
+  it('keeps an async transient per instance of a shared entry across snapshots', async () => {
+    const program = lines(
+      boxes,
+      "import * as runtime from '/std/runtime'",
+      "import * as time from '/std/time'",
+      'ista async fn tally<T>(value: T, inner: ista async fn() -> Int) -> Int:',
+      '  transient let count = 0',
+      '  count += 1',
+      '  await time.delay(10ms)',
+      '  (await inner()) * 10 + count',
+      'ista async fn leaf() -> Int: 0',
+      'ista async fn child() -> Int:',
+      '  await tally(Foo{a: 1}, ista async fn(): await tally(Bar{b: 1}, ista async fn(): await tally(Foo{a: 2}, leaf)))',
+      'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
+      'ista async fn _main() -> Int:',
+      '  _ = spawn child()',
+      '  0',
+    );
+    const encoded = compiledEncoded(program);
+    expect(entriesNamed(encoded.definition, '/pkg/main.tally')).toEqual(['/pkg/main.tally<_>']);
+    const first = testRuntime();
+    await startToEnd(first, encoded, { instance: 'p' });
+    // The inner tally<Foo> counts 2 on the outer one's count, which tally<Bar> doesn't share.
+    const wakeAt = async (at: bigint) => {
+      const resumed = testRuntime({ store: first.store, clock: first.clock });
+      resumed.clock.set(at);
+      return (await resumed.runtime.wake('p/1')).state;
+    };
+    await wakeAt(10n);
+    await wakeAt(20n);
+    const state = await wakeAt(30n);
+    expect(state).toMatchObject({ kind: 'finished', outcome: 212n });
   });
 });

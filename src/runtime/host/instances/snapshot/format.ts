@@ -26,6 +26,7 @@ import {
   objectId,
   typeId,
 } from '../../../../definition/table-ids.ts';
+import { instanceReference } from '../../../../definition/tables/dictionaries.ts';
 import { externPayload, integer, value } from '../../../../definition/values/on-disk.ts';
 
 const step = z.tuple([z.enum(['elements', 'fields']), count]);
@@ -49,8 +50,8 @@ const object = z.discriminatedUnion('kind', [
     ...identity,
     value,
     counted: z.boolean(),
-    /** The closure of its shared struct's declared `dispose` (§16). */
-    dispose: value.optional(),
+    /** Its shared struct's type, whose declared `dispose` runs as it goes (§16). */
+    disposing: typeId.optional(),
   }),
   z.strictObject({
     kind: z.literal('future'),
@@ -147,7 +148,7 @@ const body = z.strictObject({
   /** Whether its panic terminates it at once, an isolated instance's (§17.1 `runtime.isolate`). */
   terminatesOnPanic: z.boolean(),
   /** The closure encoding the outcome of a spawned instance, when a codec writes it (§17.4). */
-  encoder: value.optional(),
+  encoder: instanceReference.optional(),
   objects: z.array(object),
   /** The executions that haven't ended, in the order they started. */
   live: z.array(objectId),

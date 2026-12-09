@@ -140,7 +140,7 @@ function fieldsOf(object: RunObject, { named, persisted }: Naming): PersistedObj
       id,
       value: persisted(object.value),
       counted: object.counted,
-      ...(object.dispose === undefined ? {} : { dispose: object.dispose }),
+      ...(object.disposing === undefined ? {} : { disposing: object.disposing }),
     };
   }
   if (object instanceof Future) {

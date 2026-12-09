@@ -10,10 +10,14 @@
  * - **Refined by closures:** members of a class make closures of one class, so a closure the shared
  *   entry makes is of one entry, its dictionary differing at most. Refining runs until no class
  *   splits.
+ * - **Compared as canonical text** (`encodeJson`), keys in order, so how lowering spelled an
+ *   instruction never splits a class. An integer and a float print alike, which only annotations
+ *   hold as values, the same in every instance of a declaration.
  * - **Left out:** an entry called with no closure (`unshared`: a start, what the purpose names), and
  *   one a test may rebind (`rebound`), whose binding names its own entry.
  */
 
+import { encodeJson } from '../../../../definition/formats/codec.ts';
 import type { FunctionId } from '../../../../definition/table-ids.ts';
 import type { CodeFunction, FunctionDefinition } from '../../../../definition/tables/functions.ts';
 import { representationOf } from '../../../../definition/tables/type-facts.ts';
@@ -95,16 +99,9 @@ function distinct(classes: readonly number[]): number {
 
 function shapeOf(scope: MemberScope & { readonly entry: CodeFunction }): string {
   const { name: _, body: __, registers, instructions, ...rest } = scope.entry;
-  return textOf([
+  return encodeJson([
     rest,
     registers.map(({ type, borrowed }) => [representationOf(scope.types, type), borrowed]),
     instructions.map((each) => blankedOf(each, scope)),
   ]);
-}
-
-/** `value` as text, its integers apart from its numbers. */
-function textOf(value: unknown): string {
-  return JSON.stringify(value, (_, part: unknown) =>
-    typeof part === 'bigint' ? `${part}n` : part,
-  );
 }

@@ -26,8 +26,9 @@ import { codeModes } from '../../foundation/language/well-known/marks.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { type InstructionOf, instruction } from '../instructions/instruction.ts';
 import { type Label, type Register, span } from '../operands.ts';
-import { type FunctionId, functionId, moduleId } from '../table-ids.ts';
+import { type FunctionId, functionId, moduleId, type TypeId } from '../table-ids.ts';
 import { value } from '../values/on-disk.ts';
+import type { SlotRead } from './dictionaries.ts';
 import { typeReference } from './types.ts';
 
 const common = {
@@ -132,4 +133,25 @@ export function transientRegistersOf(entry: CodeFunction): readonly Register[] {
  */
 export function bodyOf(functions: readonly FunctionDefinition[], index: FunctionId): FunctionId {
   return functions[index]?.body ?? index;
+}
+
+/** An instruction building a struct, a variant or a cell in `dst`, its type read from `type` if shared. */
+export interface Building {
+  readonly dst: Register;
+  readonly type?: SlotRead | undefined;
+}
+
+/**
+ * The named type `building` builds a value of: the slot it reads in a shared entry, else its
+ * register's type; undefined where that names no entry.
+ */
+export function builtTypeOf(
+  entry: CodeFunction,
+  { dst, type }: Building,
+): TypeId | SlotRead | undefined {
+  if (type !== undefined) {
+    return type;
+  }
+  const held = entry.registers[dst]?.type;
+  return held?.kind === 'named' ? held.type : undefined;
 }

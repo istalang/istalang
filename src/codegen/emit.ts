@@ -47,7 +47,7 @@ const helpers = [
   ],
   ['rt.places', ['load', 'storeRegister', 'storeCell', 'storeReference', 'reference']],
   ['rt.transients', ['sharedTransient', 'shareTransient', 'unshareTransient']],
-  ['rt.dictionaries', ['items: D', 'instances: I', 'disposer']],
+  ['rt.dictionaries', ['items: D', 'instances: I']],
   ['rt.executions', ['current: currentExecution']],
   ['rt.slots', ['rebound', 'startsHere']],
   ['rt.signals', ['parked: PARKED', 'stopped: STOPPED', 'stop: STOP', 'notRebound: NOT_REBOUND']],

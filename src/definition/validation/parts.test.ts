@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { codeEntry, noSpan, programOf } from '../definition.test-kit.ts';
 import type { Instruction } from '../instructions/instruction.ts';
+import type { DictionaryItem } from '../tables/dictionaries.ts';
 import type { TypeDefinition } from '../tables/types.ts';
 import { validationIssues } from './index.ts';
 import { partIssues } from './parts.ts';
@@ -27,6 +28,14 @@ const types: TypeDefinition[] = [
     ],
   },
   { kind: 'extern', name: '_Cell<Int>', ...common, arguments: [int], role: 'cell' },
+  { kind: 'struct', name: 'T', ...common, fields: [field('a')] },
+  {
+    kind: 'enum',
+    name: 'Flag',
+    ...common,
+    heap: false,
+    variants: [{ name: 'On', fields: [] }],
+  },
 ];
 
 /** Registers: 0 an `S`, 1 an `E`, 2 an `(Int, Int)`, 3 an `Int`, 4 a cell of an `Int`. */
@@ -38,8 +47,8 @@ const registers = [
   { type: { kind: 'named', type: 2 }, borrowed: false },
 ] as const satisfies Parameters<typeof codeEntry>[0];
 
-const issuesOf = (instruction: Instruction) =>
-  partIssues(codeEntry(registers, [instruction]), types, () => 'here');
+const issuesOf = (instruction: Instruction, dictionaries: readonly DictionaryItem[][] = []) =>
+  partIssues({ entry: codeEntry(registers, [instruction]), types, dictionaries }, () => 'here');
 
 describe("validation of code's parts", () => {
   it.each<[string, Instruction]>([
@@ -154,6 +163,50 @@ describe("validation of code's parts", () => {
     ],
   ])('refuses %s', (_, instruction, issue) => {
     expect(issuesOf(instruction)).toEqual([`here: ${issue}`]);
+  });
+
+  describe('in a shared entry, once per dictionary', () => {
+    const typed = (type: number): DictionaryItem => ({ kind: 'type', type });
+    const sharedStruct: Instruction = {
+      kind: 'struct',
+      span,
+      dst: 0,
+      type: { slot: 0 },
+      fields: [3, 3],
+    };
+
+    it('passes a value built as the type its slot names, held alike, of its parts', () => {
+      expect(issuesOf(sharedStruct, [[typed(0)], [typed(0)]])).toEqual([]);
+    });
+
+    it.each<[string, Instruction, DictionaryItem[][], string]>([
+      [
+        'a struct whose slot names a type of other fields',
+        sharedStruct,
+        [[typed(0)], [typed(3)]],
+        "its 2 fields aren't T's 1.",
+      ],
+      [
+        'a struct whose slot names a type held unlike its register',
+        sharedStruct,
+        [[typed(4)]],
+        'it builds Flag in register 0, held unlike its type.',
+      ],
+      [
+        'a variant whose slot is past its enum',
+        { kind: 'variant', span, dst: 1, variant: { slot: 0 }, fields: [] },
+        [[{ kind: 'variant', variant: 5 }]],
+        "variant 5 is outside the E's 2.",
+      ],
+      [
+        'a switch whose order lands outside its targets',
+        { kind: 'switch', span, value: 1, targets: [0, 0], order: { slot: 0 } },
+        [[{ kind: 'targets', targets: [1, 2] }]],
+        "its order [1,2] doesn't reorder its 2 targets.",
+      ],
+    ])('refuses %s', (_, instruction, dictionaries, issue) => {
+      expect(issuesOf(instruction, dictionaries)).toEqual([`here: ${issue}`]);
+    });
   });
 
   it('refuses a Definition whose code steps outside a part, naming where', () => {

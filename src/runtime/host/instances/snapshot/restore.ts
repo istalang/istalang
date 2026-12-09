@@ -11,6 +11,7 @@
  *   holder it is read under. A disposed object holds nothing, its disposal having let go of it.
  */
 
+import type { InstanceReference } from '../../../../definition/tables/dictionaries.ts';
 import {
   type CodeFunction,
   parkAt,
@@ -142,7 +143,7 @@ const makers: Handlers<
   void
 > = {
   cell: ({ objects }, cell) => {
-    objects.set(cell.id, new Cell(cell.id, null, cell.counted, cell.dispose));
+    objects.set(cell.id, new Cell(cell.id, null, cell.counted, cell.disposing));
   },
   future: ({ objects }, future) => {
     if (!objects.has(future.id)) {
@@ -344,7 +345,7 @@ function registerOf(register: PersistedRegister, { object, restored }: Reading):
 }
 
 /** The invocation of an instance's spawned call: its return finishes the instance (§17.1). */
-export function rootInvocation(run: Run, encoder: Value | undefined): Invocation {
+export function rootInvocation(run: Run, encoder: InstanceReference | undefined): Invocation {
   return {
     answer: (end) => {
       if (end.kind === 'unanswered') {
@@ -369,11 +370,13 @@ function finished(
   run: Run,
   outcome: Value,
   holder: Value,
-  encoder: Value | undefined,
+  encoder: InstanceReference | undefined,
 ): InstanceEnd {
   try {
     const encoded =
-      encoder === undefined ? {} : { encoded: run.callValue(encoder, [outcome]) as Value };
+      encoder === undefined
+        ? {}
+        : { encoded: run.callValue(run.dictionaries.closureOf(encoder), [outcome]) as Value };
     run.finish([holder]);
     return { kind: 'finished', outcome, ...encoded };
   } catch (error) {

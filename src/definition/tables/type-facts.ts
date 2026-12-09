@@ -104,6 +104,14 @@ export type Representation =
   | { readonly kind: 'primitive'; readonly name: PrimitiveName }
   | { readonly kind: 'tag' | 'handle' | Exclude<Lifetime, 'plain'> };
 
+/** Whether values of two representations are held alike. */
+export function sameRepresentation(first: Representation, second: Representation): boolean {
+  return (
+    first.kind === second.kind &&
+    (first.kind !== 'primitive' || (second.kind === 'primitive' && first.name === second.name))
+  );
+}
+
 /** The representation of values of `reference` (`Representation`). */
 export function representationOf(
   types: readonly TypeDefinition[],

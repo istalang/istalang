@@ -30,17 +30,15 @@ import type { WeakReferences } from './weak-references.ts';
 export interface DisposalSeams {
   readonly weakReferences: WeakReferences;
   readonly resources: Resources;
-  /** The closure of the `dispose` of extern type entry `type`, if it declares one. */
+  /** The closure of the `dispose` type entry `type` declares, if it declares one. */
   readonly disposeOf: (type: number) => Value | undefined;
-  /**
-   * Runs `dispose`, the closure of a declared `dispose`, on `disposed`, disposing what its code
-   * lets go of before going on.
-   */
-  readonly runDispose: (dispose: Value, disposed: Value) => void;
   /** Whether a dispose's panic is passed over now (`Lifetimes.disposingPastPanics`). */
   readonly passesPanics: () => boolean;
-  /** Calls the closure `closure` with nothing, as code a disposal runs, its let-gos apart (§16). */
-  readonly callApart: (closure: Value) => void;
+  /**
+   * Calls the closure `closure` on `args`, as code a disposal runs, disposing what it lets go of
+   * apart, before going on (§16).
+   */
+  readonly callApart: (closure: Value, args: readonly Value[]) => void;
   readonly letGo: (...values: (Value | undefined)[]) => void;
   readonly stop: (execution: Execution) => void;
   readonly settle: (future: Future, value: Value) => void;
@@ -60,8 +58,8 @@ export function disposerOf(seams: DisposalSeams): Disposer {
 
 function releasedBy(object: RunObject, seams: DisposalSeams): readonly Value[] {
   if (object instanceof Cell) {
-    if (object.dispose !== undefined) {
-      runDispose(seams, object.dispose, object as unknown as Value);
+    if (object.disposing !== undefined) {
+      disposeAs(seams, object.disposing, object);
     }
     return object.counted ? [object.value] : [];
   }
@@ -71,18 +69,22 @@ function releasedBy(object: RunObject, seams: DisposalSeams): readonly Value[] {
   if (object instanceof Resource) {
     seams.resources.released(object);
     object.release?.();
-    const dispose = seams.disposeOf(object.type);
-    if (dispose !== undefined) {
-      runDispose(seams, dispose, object as unknown as Value);
-    }
+    disposeAs(seams, object.type, object);
   }
   return [];
 }
 
-/** Runs the declared `dispose` closure on `disposed`, its panic passed over where `seams` say. */
-function runDispose(seams: DisposalSeams, dispose: Value, disposed: Value): void {
+/**
+ * Runs on `disposed` the `dispose` its type entry `type` declares, if any, its panic passed over
+ * where `seams` say.
+ */
+function disposeAs(seams: DisposalSeams, type: number, disposed: RunObject): void {
+  const dispose = seams.disposeOf(type);
+  if (dispose === undefined) {
+    return;
+  }
   try {
-    seams.runDispose(dispose, disposed);
+    seams.callApart(dispose, [disposed as unknown as Value]);
   } catch (error) {
     if (!(seams.passesPanics() && panicOf(error) !== undefined)) {
       throw error;
@@ -98,7 +100,7 @@ function releasedByFuture(future: Future, seams: DisposalSeams): readonly Value[
       cancel();
     }
     if (waiting !== undefined) {
-      seams.callApart(waiting.disposed);
+      seams.callApart(waiting.disposed, []);
     }
   }
   if (future.execution !== undefined) {

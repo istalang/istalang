@@ -15,6 +15,7 @@
  * - **One member** is how every entry left unshared names the instances that folded.
  */
 
+import { encodeJson } from '../../../../definition/formats/codec.ts';
 import type {
   Instruction,
   InstructionOf,
@@ -26,7 +27,11 @@ import type {
   InstanceReference,
   SlotRead,
 } from '../../../../definition/tables/dictionaries.ts';
-import type { CodeFunction } from '../../../../definition/tables/functions.ts';
+import {
+  type Building,
+  builtTypeOf,
+  type CodeFunction,
+} from '../../../../definition/tables/functions.ts';
 import { disposeOf } from '../../../../definition/tables/type-facts.ts';
 import type { TypeDefinition } from '../../../../definition/tables/types.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -85,10 +90,10 @@ const foldables: { readonly [Kind in FoldableKind]: Foldable<InstructionOf<Kind>
     },
   },
   newCell: {
-    blanked: (i, scope) => ({ ...i, disposes: cellDispose(scope, i.dst) !== undefined }),
+    blanked: (i, scope) => ({ ...i, disposes: cellDispose(scope, i) !== undefined }),
     shared: (each, sharing) => {
       const [first] = each;
-      const disposes = each.map((i, at) => cellDispose(memberAt(sharing, at), i.dst));
+      const disposes = each.map((i, at) => cellDispose(memberAt(sharing, at), i));
       return allAlike(disposes)
         ? (first ?? unreachable('A class has members.'))
         : sharedOr(each, sharing, {
@@ -205,22 +210,26 @@ function sharedOr<Instruction>(
   return allAlike(items) ? same : { ...same, ...differing(sharing.slot(items)) };
 }
 
-/** The item of the type each member builds a value of in an instruction's `dst`. */
-function builtTypeItem(
-  sharing: Sharing,
-): (instruction: { readonly dst: number }, at: number) => DictionaryItem {
-  return ({ dst }, at) => {
-    const type = memberAt(sharing, at).entry.registers[dst]?.type;
-    return type?.kind === 'named'
-      ? { kind: 'type', type: type.type }
-      : unreachable(`Register ${String(dst)} builds no named type.`);
-  };
+/** The item of the type each member builds a value of. */
+function builtTypeItem(sharing: Sharing): (instruction: Building, at: number) => DictionaryItem {
+  return (building, at) => ({ kind: 'type', type: builtTypeIn(memberAt(sharing, at), building) });
 }
 
 /** The `dispose` a cell made in `dst` runs: its named type's, if it declares one. */
-function cellDispose({ entry, types }: MemberScope, dst: number): InstanceReference | undefined {
-  const type = entry.registers[dst]?.type;
-  return type?.kind === 'named' ? disposeOf(types, type.type) : undefined;
+function cellDispose(
+  { entry, types }: MemberScope,
+  building: Building,
+): InstanceReference | undefined {
+  const type = builtTypeOf(entry, building);
+  return typeof type === 'number' ? disposeOf(types, type) : undefined;
+}
+
+/** The named type a member, lowered and never read from a slot, builds a value of. */
+function builtTypeIn({ entry }: MemberScope, building: Building): number {
+  const type = builtTypeOf(entry, building);
+  return typeof type === 'number'
+    ? type
+    : unreachable(`Register ${String(building.dst)} builds no named type.`);
 }
 
 /**
@@ -272,5 +281,8 @@ function allAlike(values: readonly unknown[]): boolean {
 }
 
 function alike(first: unknown, second: unknown): boolean {
-  return JSON.stringify(first) === JSON.stringify(second);
+  return (
+    first === second ||
+    (first !== undefined && second !== undefined && encodeJson(first) === encodeJson(second))
+  );
 }
