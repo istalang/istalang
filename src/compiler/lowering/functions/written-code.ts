@@ -79,8 +79,9 @@ export function placedCode(code: readonly Written[]): {
 /** `code` less each jump to a label placed right after it, with nothing but labels between. */
 function withoutJumpsToNext(code: readonly Written[]): readonly Written[] {
   const fallsThrough = (jump: Jumping, at: number): boolean => {
-    for (const next of code.slice(at + 1)) {
-      if (!('placed' in next)) {
+    for (let after = at + 1; after < code.length; after += 1) {
+      const next = code[after];
+      if (next === undefined || !('placed' in next)) {
         return false;
       }
       if (next.placed.id === jump.target) {
