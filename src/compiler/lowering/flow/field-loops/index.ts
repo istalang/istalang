@@ -34,6 +34,12 @@ import { leadingLabels, writeRunTimeLoop } from './run-time-loop.ts';
 export interface LoopHost {
   /** The context of the block being written. */
   readonly context: () => FunctionContext;
+  /**
+   * Whether the entry is an instance of a generic declaration: only such instances share an entry
+   * (tables/folding/), which a loop run at run time is for, and only they run with a closure, whose
+   * dictionary holds what its passes read.
+   */
+  readonly instantiated: boolean;
   /** What finding the comprehension a loop builds reads. */
   readonly comprehensionScope: () => ComprehensionScope;
   /** Gives each value in a register of `moved` the register it maps to; forgets those from `cut`. */
@@ -161,7 +167,12 @@ export class FieldLoops {
     const passes = contiguous(written, code);
     const [first] = written;
     const cut = passes?.[0]?.registers.to;
-    if (passes === undefined || first === undefined || cut === undefined) {
+    if (
+      !this.#host.instantiated ||
+      passes === undefined ||
+      first === undefined ||
+      cut === undefined
+    ) {
       return;
     }
     const scope = { registers: code.registers, types: tables.types.entries, shared: code.result };

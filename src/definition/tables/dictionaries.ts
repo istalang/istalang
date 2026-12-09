@@ -51,7 +51,7 @@ const passItem = [
 ] as const;
 
 /** What one slot of a dictionary holds: an item, or a field loop's item for each of its passes. */
-export const dictionaryItem = z.discriminatedUnion('kind', [
+const dictionaryItem = z.discriminatedUnion('kind', [
   ...passItem,
   z.strictObject({
     kind: z.literal('passes'),
@@ -60,9 +60,6 @@ export const dictionaryItem = z.discriminatedUnion('kind', [
 ]);
 
 export type DictionaryItem = z.output<typeof dictionaryItem>;
-
-/** An item for one instance or one pass: any but a field loop's for each of its passes. */
-export type PassItem = Exclude<DictionaryItem, { readonly kind: 'passes' }>;
 
 /** An item of the dictionary the running entry's closure carries, by its position. */
 const slot = indexSchema();

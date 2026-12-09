@@ -11,12 +11,12 @@
  */
 
 import type { Register } from '../../../../definition/operands.ts';
-import type { PassItem } from '../../../../definition/tables/dictionaries.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { intType } from '../../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { FunctionContext } from '../../context.ts';
 import { boolType, type Label, type Written } from '../../functions/code-writer.ts';
+import type { PassItem } from '../../tables/folding/operands.ts';
 import { type AlignedPasses, sharedPasses } from './aligned.ts';
 import type { Comprehension } from './comprehensions.ts';
 
@@ -51,6 +51,7 @@ export function writeRunTimeLoop(
     members: aligned.members.map((member) => ({ ...member, index: undefined })),
     instanceOf: (entry) => ({ function: entry }),
     slot: byPass,
+    alike: () => false,
   });
   code.append(shared.slice(entries.length));
   if (struct !== undefined && comprehension !== undefined) {

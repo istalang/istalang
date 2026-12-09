@@ -116,6 +116,7 @@ export class FlowWriter {
     this.waits = new FlowWaits(flow);
     this.#loops = new FieldLoops(this.#layout, {
       context: () => this.context,
+      instantiated: this.#context.substitution().size > 0,
       comprehensionScope: () => this.#comprehensionScope(),
       moveValues: (moved, cut) => this.#moveValues(moved, cut),
     });

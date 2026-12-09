@@ -8,15 +8,15 @@
  *   The n-th of each pass's stands for the first pass's n-th.
  * - **Never alike:** a pass referring to another pass's own register or label, a register held unlike
  *   the first pass's, or code a run-time loop can't run: a `park` or `rebound`, whose landing a
- *   snapshot or a test names, a transient, whose cell is its call's, and a slot read by pass, a
- *   field loop's nested in it run at run time already.
+ *   snapshot or a test names, and a transient, whose cell is its call's.
+ * - **A loop nested** in the passes, run at run time already, reads the same items by pass in each,
+ *   its counter being each pass's own; where its items differ by pass the passes aren't alike.
  */
 
 import { encodeJson } from '../../../../definition/formats/codec.ts';
 import {
   type Instruction,
   instruction as instructionSchema,
-  operandsOf,
 } from '../../../../definition/instructions/instruction.ts';
 import type { Register } from '../../../../definition/operands.ts';
 import { renumbered } from '../../../../definition/references.ts';
@@ -196,9 +196,7 @@ function alike(passes: readonly (readonly Written[])[], members: readonly Member
         return other !== undefined && 'placed' in other && other.placed.id === each.placed.id;
       });
     }
-    const instruction = instructionOf(each);
-    const { slots } = operandsOf(instruction);
-    if (refused.has(instruction.kind) || slots.some(({ pass }) => pass !== undefined)) {
+    if (refused.has(instructionOf(each).kind)) {
       return false;
     }
     const shapes = passes.map((pass, index) => {
