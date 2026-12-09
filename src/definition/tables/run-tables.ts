@@ -10,12 +10,13 @@
  *   a plain entry is its compiled function alone, whose arity the code states
  *   (codegen/calling-convention.ts `plainArityOf`).
  * - **A start states how many arguments it takes,** which a host is held to before anything runs.
- * - **A type is its facts** (types.ts `runType`): a run reads no entry's name and no field's
- *   annotations.
- * - Derived from a Definition alone (`runTablesOf`), memoized by it, never stored beside it; its
- *   text, embedded in a built module, is the program's identity there, as a Definition's bytes are
- *   in a store. It is JSON, not the Definition's binary format: a module goes to a browser
- *   compressed, and JSON's repeated keys compress where binary as base64 text does not.
+ * - **A type is its facts** (types.ts `runType`): no entry's name, no field's annotations.
+ * - Derived from a Definition alone (`runTablesOf`), memoized by it, never stored beside it.
+ * - **Embedded as values, keyed by their text.** A built module holds them as a literal of its
+ *   code (`embeddedOf`), which a browser receives compressed and its engine parses with the
+ *   module, so a start decodes nothing; the hash of their canonical JSON text is the program's
+ *   identity there, as a Definition's bytes are in a store. Being the toolchain's own, they are
+ *   checked for their format and version alone (`embeddedTables`).
  */
 
 import { z } from 'zod';
@@ -23,7 +24,7 @@ import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { KeyedDefinition } from '../definition.ts';
 import { contentHash } from '../formats/binary-format.ts';
-import { defineFormat } from '../formats/format.ts';
+import { defineFormat, requireEnvelope } from '../formats/format.ts';
 import { functionId, moduleId } from '../table-ids.ts';
 import {
   type CodeFunction,
@@ -109,7 +110,7 @@ export function runTablesOf(definition: Definition): RunTables {
   }));
 }
 
-function runTypeOf({ name: _label, ...entry }: TypeDefinition): RunType {
+function runTypeOf({ name: _entryName, ...entry }: TypeDefinition): RunType {
   switch (entry.kind) {
     case 'struct':
       return { ...entry, fields: entry.fields.map(runFieldOf) };
@@ -126,8 +127,8 @@ function runTypeOf({ name: _label, ...entry }: TypeDefinition): RunType {
   }
 }
 
-function runFieldOf({ name, type }: Field): Pick<Field, 'name' | 'type'> {
-  return { name, type };
+function runFieldOf({ annotations: _lowered, ...field }: Field): Omit<Field, 'annotations'> {
+  return field;
 }
 
 function runFunctionOf(entry: FunctionDefinition): RunFunction {
@@ -164,20 +165,21 @@ function arityOf(entry: FunctionDefinition | undefined): number {
 
 const runTablesFormat = defineFormat('istalang-run-tables', 2, runTables);
 
-/** Where the hash ends in embedded run tables' text, their text following. */
-const embeddedSeparator = ':';
-
-/** The text a built module embeds `program`'s tables as, the toolchain's own: hash and text. */
-export function embeddedText(program: RunTables): string {
-  const text = runTablesFormat.write(program);
-  return `${contentHash(new TextEncoder().encode(text))}${embeddedSeparator}${text}`;
+/** Run tables as a built module embeds them: in their format's envelope, with their hash. */
+export interface EmbeddedTables extends KeyedTables {
+  readonly format: string;
+  readonly version: number;
 }
 
-/** The run tables a built module embedded as `text`, the toolchain's own: decoded alone. */
-export function embeddedTables(text: string): KeyedTables {
-  const separator = text.indexOf(embeddedSeparator);
-  return {
-    tables: runTablesFormat.read(text.slice(separator + 1)),
-    hash: text.slice(0, separator),
-  };
+/** `program`'s tables as a built module embeds them, hashed over their format's canonical text. */
+export function embeddedOf(program: RunTables): EmbeddedTables {
+  const { name, version, write } = runTablesFormat;
+  const hash = contentHash(new TextEncoder().encode(write(program)));
+  return { format: name, version, hash, tables: program };
+}
+
+/** The run tables a built module embedded, the toolchain's own: refused only of another format. */
+export function embeddedTables({ format, version, ...keyed }: EmbeddedTables): KeyedTables {
+  requireEnvelope(runTablesFormat.name, runTablesFormat.version, { format, version });
+  return keyed;
 }

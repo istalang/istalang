@@ -156,8 +156,8 @@ A function entry's `name` is for traces to read; names may repeat. It is the dec
 ## Run tables
 
 A run reads a projection of the Definition, its **run tables** (`definition/tables/run-tables.ts`,
-`runTablesOf`): modules by id, types without their labels (no entry's name, no field's
-annotations: `runType`), the starts with each one's arity, the purpose, and per
+`runTablesOf`): modules by id, types with no entry name and no field annotations (`runType`;
+field and variant names stay, natives read fields by name), the starts with each one's arity, the purpose, and per
 function what the run dispatches on: a code entry's module, `body` and `wrapping`, and the
 `frame` (parameters, captures, registers, instructions) only of an entry that starts an execution,
 whose frames the run builds, parks and restores; an extern entry's `body` and key. Constants,
@@ -165,10 +165,11 @@ dictionaries, extern signatures, arities, names, spans, line starts and keys are
 the code holds them where it uses them (docs/arch/codegen.md), and what only traces read is the
 code's debug information.
 
-A built module (`ista build`) embeds them as text, the hash and canonical JSON of format
-`istalang-run-tables` (v2), read by `embeddedTables`; the hash, over that JSON, is the program's
-version. JSON, not the Definition's binary format: a module reaches a browser compressed, and
-binary as base64 compresses worse than JSON's repeated keys. A host
+A built module (`ista build`) embeds them as a literal of its code (`embeddedOf`), in the envelope
+of format `istalang-run-tables` (v2) with the hash of their canonical JSON text in that format,
+which is the program's version. As code, they reach a browser compressed as the rest of the module
+does (binary as base64 text compresses far worse) and are parsed with it: a start decodes nothing,
+and `embeddedTables` checks their format and version alone. A host
 deploying a Definition runs the same projection (`keyedTablesOf`), keyed by the Definition's hash.
 A release build (`--release`, spec §17.3) embeds the same tables as the debug build and leaves the
 debug information out, so its traces are empty (spec §12), a location names its module alone, and

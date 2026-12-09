@@ -1,8 +1,9 @@
 /**
  * The module `ista build` writes: the runtime library's `program` over the tables its run reads, as
  * definition/tables/run-tables.ts embeds them, and the program's code as a function of the module,
- * which the run instantiates (runtime/run/compiled/instantiation.ts). Being code, not text, it is
- * parsed with the module, and a page whose policy forbids evaluating text runs it.
+ * which the run instantiates (runtime/run/compiled/instantiation.ts). Both are code, not text:
+ * parsed with the module, so a start decodes nothing, and a page whose policy forbids evaluating
+ * text runs it.
  *
  * - A debug build keeps the code's debug information (../program-debug.ts), which traces read.
  * - A release build (§17.3) keeps none, and is minified (swc): its traces are empty (§12). Its
@@ -11,8 +12,9 @@
 
 import { minifySync } from '@swc/core';
 import type { Definition } from '../../definition/tables/index.ts';
-import { embeddedText, runTablesOf } from '../../definition/tables/run-tables.ts';
+import { embeddedOf, runTablesOf } from '../../definition/tables/run-tables.ts';
 import { emitProgram } from '../emit.ts';
+import { literal } from '../literal.ts';
 
 /** The module of a debug build of `definition`, its code keeping its debug information. */
 export function builtModule(definition: Definition): string {
@@ -36,6 +38,6 @@ function instantiator(body: string): string {
 }
 
 function moduleOf(definition: Definition, code: string): string {
-  const text = JSON.stringify(embeddedText(runTablesOf(definition)));
-  return `import { program } from "istalang/live";\n\nexport default program(${text}, ${code});\n`;
+  const tables = literal(embeddedOf(runTablesOf(definition)));
+  return `import { program } from "istalang/live";\n\nexport default program(${tables}, ${code});\n`;
 }

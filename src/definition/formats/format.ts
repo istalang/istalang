@@ -1,6 +1,7 @@
 /**
  * Versioned persisted formats: the envelope every one has, and the JSON formats (snapshots, extern
- * signatures); a Definition is binary (binary-format.ts) in the same envelope.
+ * signatures, the run tables' text a built module is keyed by); a Definition is binary
+ * (binary-format.ts) in the same envelope.
  *
  * Each is persisted for an instance's whole life, so each is `{format, version, body}`. The body
  * is nested rather than spread beside the envelope's keys, so no body field can ever collide with
