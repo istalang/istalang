@@ -15,6 +15,9 @@
  *   different entries are a slot's instance.
  * - **A class of one** shares its code as any class does: every operand is alike, so it names the
  *   instances it calls and reads no slot.
+ * - **A slot an entry reads already** is its own, a field loop's per pass (field-loops/): part of
+ *   the shape, each member's item its own (index.ts), so it is shared as it is.
+ * - **The passes of a field loop** share their code as instances do (field-loops/), each a member.
  */
 
 import { encodeJson } from '../../../../definition/formats/codec.ts';
@@ -22,6 +25,7 @@ import type {
   Instruction,
   InstructionOf,
 } from '../../../../definition/instructions/instruction.ts';
+import type { Place } from '../../../../definition/instructions/places.ts';
 import type { FunctionId } from '../../../../definition/table-ids.ts';
 import type {
   DictionaryItem,
@@ -41,18 +45,30 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 
 /** What the entry an instruction stands in reads of its program. */
 export interface MemberScope {
-  readonly entry: CodeFunction;
+  readonly entry: Pick<CodeFunction, 'registers' | 'captures'>;
   readonly types: readonly TypeDefinition[];
 }
 
+/** An item for one instance or one pass: any but a field loop's for each of its passes. */
+export type PassItem = Exclude<DictionaryItem, { readonly kind: 'passes' }>;
+
 /** What sharing one instruction among a class's members reads, and where it puts a slot. */
 export interface Sharing {
-  /** The members, their shared entry's first, each with the index it was lowered at. */
-  readonly members: readonly (MemberScope & { readonly index: FunctionId })[];
+  /**
+   * The members, their shared entry's first, each with the index it was lowered at; a field loop's
+   * passes, which are no entries, with none.
+   */
+  readonly members: readonly (MemberScope & { readonly index: FunctionId | undefined })[];
   /** The instance an entry folded into, or the entry itself where it didn't. */
   readonly instanceOf: (entry: FunctionId) => InstanceReference;
   /** The slot holding each member's item, by member. */
-  readonly slot: (items: readonly DictionaryItem[]) => SlotRead;
+  readonly slot: (items: readonly PassItem[]) => SlotRead;
+  /**
+   * Whether the members' `values` are one the shared entry holds alike, needing no slot: a
+   * class's where they are equal (`allAlike`); never a loop's passes', so that instances whose
+   * passes differ in what they read and those whose passes don't share one shape.
+   */
+  readonly alike: (values: readonly unknown[]) => boolean;
 }
 
 interface Foldable<Instruction> {
@@ -65,41 +81,90 @@ interface Foldable<Instruction> {
 type FoldableKind =
   | 'constant'
   | 'struct'
+  | 'blankStruct'
   | 'variant'
   | 'variantField'
   | 'intoUnion'
+  | 'structField'
   | 'newCell'
   | 'switch'
   | 'closure'
-  | 'call';
+  | 'call'
+  | 'load'
+  | 'store'
+  | 'reference';
+
+/** A struct or a struct still blank, its type read from a slot where members differ in it. */
+const structFoldable = { blanked: (i) => i, shared: sharedBuiltType } satisfies Foldable<Building>;
+
+/** An instruction reaching a place, the fields its path steps into read from slots where members differ. */
+function placeFoldable<Reaching extends { readonly place: Place }>(): Foldable<Reaching> {
+  return {
+    blanked: (i) => ({ ...i, place: blankedPlace(i.place) }),
+    shared: (each, sharing) => {
+      const [first = unreachable('A class has members.')] = each;
+      const path = first.place.path.map((step, at) => {
+        if (step.kind !== 'field' || typeof step.field !== 'number') {
+          return step;
+        }
+        const items = each.map(
+          ({ place }): PassItem => ({
+            kind: 'field',
+            field: fieldOf(place.path[at] ?? unreachable('Members step alike.')),
+          }),
+        );
+        return sharing.alike(items) ? step : { ...step, field: sharing.slot(items) };
+      });
+      return { ...first, place: { ...first.place, path } };
+    },
+  };
+}
 
 const foldables: { readonly [Kind in FoldableKind]: Foldable<InstructionOf<Kind>> } = {
   constant: {
-    blanked: ({ constant: _, ...rest }) => rest,
+    blanked: (i) => (typeof i.constant === 'number' ? { ...i, constant: undefined } : i),
     shared: (each, sharing) =>
-      sharedOr(each, sharing, {
-        item: (i) => ({ kind: 'constant', constant: plainOf(i.constant) }),
-        differing: (constant) => ({ constant }),
-      }),
+      ownOr(
+        each,
+        ({ constant }) => constant,
+        () =>
+          sharedOr(each, sharing, {
+            item: (i) => ({ kind: 'constant', constant: plainOf(i.constant) }),
+            differing: (constant) => ({ constant }),
+          }),
+      ),
   },
-  struct: {
-    blanked: (i) => i,
-    shared: (each, sharing) =>
-      sharedOr(each, sharing, { item: builtTypeItem(sharing), differing: (type) => ({ type }) }),
-  },
+  struct: structFoldable,
+  blankStruct: structFoldable,
   variant: {
-    blanked: ({ variant: _, ...rest }) => rest,
+    blanked: (i) => (typeof i.variant === 'number' ? { ...i, variant: undefined } : i),
     shared: (each, sharing) => {
-      const typed = sharedOr(each, sharing, {
-        item: builtTypeItem(sharing),
-        differing: (type) => ({ type }),
-      });
-      return sharedOr(each, sharing, {
-        item: (i) => ({ kind: 'variant', variant: plainOf(i.variant) }),
-        differing: (variant) => ({ variant }),
-        same: typed,
-      });
+      const typed = sharedBuiltType(each, sharing);
+      return ownOr(
+        each,
+        ({ variant }) => variant,
+        () =>
+          sharedOr(each, sharing, {
+            item: (i) => ({ kind: 'variant', variant: plainOf(i.variant) }),
+            differing: (variant) => ({ variant }),
+            same: typed,
+          }),
+        typed,
+      );
     },
+  },
+  structField: {
+    blanked: (i) => (typeof i.field === 'number' ? { ...i, field: undefined } : i),
+    shared: (each, sharing) =>
+      ownOr(
+        each,
+        ({ field }) => field,
+        () =>
+          sharedOr(each, sharing, {
+            item: (i) => ({ kind: 'field', field: plainOf(i.field) }),
+            differing: (field) => ({ field }),
+          }),
+      ),
   },
   variantField: {
     blanked: ({ variant: _, ...rest }) => rest,
@@ -112,10 +177,7 @@ const foldables: { readonly [Kind in FoldableKind]: Foldable<InstructionOf<Kind>
       const disposes = each.map((i, at) => cellDispose(memberAt(sharing, at), i));
       return allAlike(disposes)
         ? (first ?? unreachable('A class has members.'))
-        : sharedOr(each, sharing, {
-            item: builtTypeItem(sharing),
-            differing: (type) => ({ type }),
-          });
+        : sharedBuiltType(each, sharing);
     },
   },
   switch: {
@@ -123,7 +185,7 @@ const foldables: { readonly [Kind in FoldableKind]: Foldable<InstructionOf<Kind>
     shared: (each, sharing) => {
       const [first] = each;
       const shared = first ?? unreachable('A class has members.');
-      if (allAlike(each.map((i) => i.targets))) {
+      if (sharing.alike(each.map((i) => i.targets))) {
         return shared;
       }
       const targets = distinctTargets(shared.targets);
@@ -137,40 +199,47 @@ const foldables: { readonly [Kind in FoldableKind]: Foldable<InstructionOf<Kind>
     },
   },
   intoUnion: {
-    blanked: ({ placement: _, ...rest }) => rest,
+    blanked: (i) => (i.placement.kind === 'slot' ? i : { ...i, placement: undefined }),
     shared: (each, sharing) => {
-      const placements = each.map((i) =>
-        i.placement.kind === 'slot' ? unreachable('Lowering reads no slot.') : i.placement,
-      );
-      const placed = sharedOr(each, sharing, {
-        item: (_, at): DictionaryItem => ({
-          kind: 'placement',
-          placement: placements[at] ?? unreachable(`No member ${String(at)}.`),
-        }),
-        differing: (slot) => ({ placement: { kind: 'slot' as const, ...slot } }),
-      });
-      return placements.every(({ kind }) => kind === 'itself')
+      const [first = unreachable('A class has members.')] = each;
+      const placements =
+        first.placement.kind === 'slot'
+          ? undefined
+          : each.map((i) =>
+              i.placement.kind === 'slot' ? unreachable('Members place alike.') : i.placement,
+            );
+      const placed =
+        placements === undefined
+          ? first
+          : sharedOr(each, sharing, {
+              item: (_, at): PassItem => ({
+                kind: 'placement',
+                placement: placements[at] ?? unreachable(`No member ${String(at)}.`),
+              }),
+              differing: (slot) => ({ placement: { kind: 'slot' as const, ...slot } }),
+            });
+      const { type } = sharedBuiltType(each, sharing);
+      return placements?.every(({ kind }) => kind === 'itself') || type === undefined
         ? placed
-        : sharedOr(each, sharing, {
-            item: builtTypeItem(sharing),
-            differing: (type) => ({ type }),
-            same: placed,
-          });
+        : { ...placed, type };
     },
   },
   closure: {
-    blanked: ({ instance: _, ...rest }) => rest,
+    blanked: (i) => (i.instance.kind === 'slot' ? i : { ...i, instance: undefined }),
     shared: (each, sharing) => {
       const [first = unreachable('A class has members.')] = each;
+      if (first.instance.kind === 'slot') {
+        return first;
+      }
       const named = each.map((i) => namedBy(i.instance, sharing));
       return { ...first, instance: sharedInstance(named, sharing, false) };
     },
   },
   call: {
-    blanked: (i) => (i.callee.kind === 'value' ? i : { ...i, callee: { kind: i.callee.kind } }),
+    blanked: (i) => (i.callee.kind === 'function' ? { ...i, callee: { kind: i.callee.kind } } : i),
     shared: (each, sharing) => {
       const [first = unreachable('A class has members.')] = each;
-      if (first.callee.kind === 'value') {
+      if (first.callee.kind !== 'function') {
         return first;
       }
       const named = each.map(({ callee }) =>
@@ -185,6 +254,9 @@ const foldables: { readonly [Kind in FoldableKind]: Foldable<InstructionOf<Kind>
       return { ...first, callee: sharedInstance(named, sharing, calledSelf) };
     },
   },
+  load: placeFoldable(),
+  store: placeFoldable(),
+  reference: placeFoldable(),
 };
 
 /** The kinds of instruction that fold, each as `Foldable` over any instruction. */
@@ -204,9 +276,39 @@ export function sharedOf(each: readonly Instruction[], sharing: Sharing): Instru
   return foldableKinds.get(shared.kind)?.shared(each, sharing) ?? shared;
 }
 
+/**
+ * The instruction `each` member's are shared into: the first, where `operand` of it reads a slot
+ * of its own (the banner), else `shared`'s; `same`, if given, stands for the first.
+ */
+function ownOr<Instruction>(
+  each: readonly Instruction[],
+  operand: (instruction: Instruction) => unknown,
+  shared: () => Instruction,
+  same?: Instruction,
+): Instruction {
+  const [first = unreachable('A class has members.')] = each;
+  const read = operand(first);
+  return typeof read === 'object' && read !== null ? (same ?? first) : shared();
+}
+
+/** `place` with the fields its path steps into blanked, where it names them. */
+function blankedPlace(place: Place): unknown {
+  return {
+    ...place,
+    path: place.path.map((step) =>
+      step.kind === 'field' && typeof step.field === 'number' ? { kind: step.kind } : step,
+    ),
+  };
+}
+
+/** The field a step lowering wrote steps into. */
+function fieldOf(step: Place['path'][number]): number {
+  return step.kind === 'field' ? plainOf(step.field) : unreachable('Members step alike.');
+}
+
 /** How one operand of `Instruction` is shared: each member's item, and the operand reading a slot. */
 interface SharedOperand<Instruction> {
-  readonly item: (instruction: Instruction, at: number) => DictionaryItem;
+  readonly item: (instruction: Instruction, at: number) => PassItem;
   readonly differing: (slot: SlotRead) => Partial<Instruction>;
   /** The instruction the operand is shared into; `each`'s first unless given. */
   readonly same?: Instruction;
@@ -226,11 +328,24 @@ function sharedOr<Instruction>(
   }: SharedOperand<Instruction>,
 ): Instruction {
   const items = each.map(item);
-  return allAlike(items) ? same : { ...same, ...differing(sharing.slot(items)) };
+  return sharing.alike(items) ? same : { ...same, ...differing(sharing.slot(items)) };
+}
+
+/**
+ * The first of `each` building, its type read from a slot where members build different ones;
+ * the first as it is where it reads its type from a slot of its own already.
+ */
+function sharedBuiltType<Built extends Building>(each: readonly Built[], sharing: Sharing): Built {
+  const [first = unreachable('A class has members.')] = each;
+  if (first.type !== undefined) {
+    return first;
+  }
+  const items = each.map(builtTypeItem(sharing));
+  return sharing.alike(items) ? first : { ...first, type: sharing.slot(items) };
 }
 
 /** The item of the type each member builds a value of. */
-function builtTypeItem(sharing: Sharing): (instruction: Building, at: number) => DictionaryItem {
+function builtTypeItem(sharing: Sharing): (instruction: Building, at: number) => PassItem {
   return (building, at) => ({ kind: 'type', type: builtTypeIn(memberAt(sharing, at), building) });
 }
 
@@ -269,7 +384,9 @@ function sharedInstance(
   sharing: Sharing,
   calledSelf: boolean,
 ): InstanceOperand {
-  const entry = commonEntry(named);
+  const entry = sharing.alike(named.map((instance) => instance.function))
+    ? named[0]?.function
+    : undefined;
   const slotted = () => sharing.slot(named.map((instance) => ({ kind: 'instance', ...instance })));
   if (entry === undefined) {
     return { kind: 'slot', ...slotted() };
@@ -286,7 +403,7 @@ function sharedDictionary(
   slotted: () => SlotRead,
 ): DictionaryOperand | undefined {
   const [first] = named;
-  if (allAlike(named)) {
+  if (sharing.alike(named)) {
     return first?.dictionary === undefined
       ? undefined
       : { kind: 'fixed', dictionary: first.dictionary };
@@ -295,14 +412,6 @@ function sharedDictionary(
     return { kind: 'own' };
   }
   return { kind: 'slot', ...slotted() };
-}
-
-/** The entry every instance of `named` is of; undefined where they differ. */
-function commonEntry(named: readonly InstanceReference[]): FunctionId | undefined {
-  const [first, ...others] = named;
-  return first !== undefined && others.every((each) => each.function === first.function)
-    ? first.function
-    : undefined;
 }
 
 function memberAt(sharing: Sharing, at: number): Sharing['members'][number] {
@@ -320,7 +429,7 @@ function distinctTargets(targets: readonly number[]): number[] {
 }
 
 /** Whether `values` are alike, part for part: each read as canonical text once. */
-function allAlike(values: readonly unknown[]): boolean {
+export function allAlike(values: readonly unknown[]): boolean {
   const [first, ...others] = values;
   if (others.every((each) => each === first)) {
     return true;

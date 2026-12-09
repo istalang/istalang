@@ -1,7 +1,8 @@
 /**
  * A Definition's references into its own tables, functions, types, constants, modules and
- * dictionaries, found by walking its schema, where each kind has a schema of its own
- * (table-ids.ts), never by knowing its shapes: an instruction or a table field that comes to refer
+ * dictionaries, and an instruction's into its code entry, registers and labels, found by walking
+ * its schema, where each kind has a schema of its own (table-ids.ts, operands.ts), never by
+ * knowing its shapes: an instruction or a table field that comes to refer
  * to an entry is walked as it is declared. An instance reference is an object holding
  * `instanceReference`'s fields (tables/dictionaries.ts), so it is found the same way.
  *
@@ -15,6 +16,7 @@
 
 import type { z } from 'zod';
 import { branchChooser, discriminatorOf, unionBranches } from './formats/avro/branches.ts';
+import { label, register } from './operands.ts';
 import { constantId, dictionaryId, functionId, moduleId, typeId } from './table-ids.ts';
 import { type InstanceReference, instanceReference } from './tables/dictionaries.ts';
 
@@ -24,11 +26,16 @@ type ZodSchema = z.core.$ZodType;
 /** A kind of table a Definition refers into. */
 export type ReferenceKind = 'function' | 'type' | 'constant' | 'module' | 'dictionary';
 
+/** A kind of reference an instruction makes into its own code entry: a register, or a label. */
+type CodeReferenceKind = 'register' | 'label';
+
 /**
  * The new number of each kind of reference, by its old one; a kind left out keeps its numbers. An
  * instance reference is renamed by `instance`, once its own references are renumbered.
  */
-export type Renumbering = { readonly [Kind in ReferenceKind]?: (id: number) => number } & {
+export type Renumbering = {
+  readonly [Kind in ReferenceKind | CodeReferenceKind]?: (id: number) => number;
+} & {
   readonly instance?: (reference: InstanceReference) => InstanceReference;
 };
 
@@ -66,12 +73,14 @@ interface Walk {
   visit: (value: unknown, renumbering: Renumbering) => unknown;
 }
 
-const referenceKinds = new Map<ZodSchema, ReferenceKind>([
+const referenceKinds = new Map<ZodSchema, ReferenceKind | CodeReferenceKind>([
   [functionId, 'function'],
   [typeId, 'type'],
   [constantId, 'constant'],
   [moduleId, 'module'],
   [dictionaryId, 'dictionary'],
+  [register, 'register'],
+  [label, 'label'],
 ]);
 
 /** Each schema's walk, undefined where it holds no reference; one being compiled stands for itself. */

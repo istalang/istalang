@@ -85,16 +85,35 @@ function builtEntry<Kind extends 'struct' | 'enum'>(
     : { issue: `it builds ${what} in register ${String(dst)}, of no ${kind}.` };
 }
 
+/** The struct entry `i` builds in one instance, else the issue; its fields aren't counted. */
+function structBuilt(
+  scope: PartScope,
+  i: InstructionOf<'struct' | 'blankStruct'>,
+  slots: SlotReader,
+): ReturnType<typeof builtEntry<'struct'>> {
+  return builtEntry(scope, builtType(scope, i, slots), {
+    dst: i.dst,
+    kind: 'struct',
+    what: 'a struct',
+  });
+}
+
+/** A blank struct built in one instance: of a struct, its fields stored after. */
+export function builtBlankStruct(
+  scope: PartScope,
+  i: InstructionOf<'blankStruct'>,
+  slots: SlotReader,
+): Reached | undefined {
+  const built = structBuilt(scope, i, slots);
+  return built !== undefined && 'issue' in built ? built : undefined;
+}
+
 export function builtStruct(
   scope: PartScope,
   i: InstructionOf<'struct'>,
   slots: SlotReader,
 ): Reached | undefined {
-  const built = builtEntry(scope, builtType(scope, i, slots), {
-    dst: i.dst,
-    kind: 'struct',
-    what: 'a struct',
-  });
+  const built = structBuilt(scope, i, slots);
   if (built === undefined || 'issue' in built) {
     return built;
   }

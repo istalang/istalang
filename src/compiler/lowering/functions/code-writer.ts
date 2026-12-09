@@ -11,15 +11,24 @@
  *   Letting go of an empty register does nothing, so the epilogues list every owning register.
  * - An instruction is written at the span of the syntax it stands for, and finishing turns every
  *   span into its module's text positions, the one place lowering does.
- * - A jump to a label not yet placed is patched when the label is placed, so code is written in one
- *   pass; finishing refuses a label jumped to and never placed, a bug in lowering.
+ * - **A jump names its label** until finishing, which turns each into the position it is placed at,
+ *   so code written already can still be rewritten (`truncate`), as a field loop run at run time is
+ *   (flow/field-loops/); finishing refuses a label jumped to and never placed, a bug in lowering.
+ * - **Its own items** are what its field loops run at run time read by pass (`ownSlot`), one slot
+ *   per distinct column.
  */
 
-import type { Instruction } from '../../../definition/instructions/instruction.ts';
+import { encodeJson } from '../../../definition/formats/codec.ts';
+import {
+  type Instruction,
+  instruction as instructionSchema,
+} from '../../../definition/instructions/instruction.ts';
 import type { Register } from '../../../definition/operands.ts';
+import { renumbered } from '../../../definition/references.ts';
+import type { DictionaryItem } from '../../../definition/tables/dictionaries.ts';
 import type { RegisterEntry } from '../../../definition/tables/functions.ts';
 import type { TypeReference } from '../../../definition/tables/types.ts';
-import { addToGroup } from '../../../foundation/structures/groups.ts';
+import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 import { type AnchoredSpan, type SegmentBases, spanIn } from '../../syntax/tree/positions.ts';
@@ -44,6 +53,9 @@ export type WrittenInstruction = Instruction extends infer Each
 
 type Jumping = Extract<WrittenInstruction, { target: number }>;
 
+/** What the code is written as: instructions, and the labels placed between them. */
+export type Written = WrittenInstruction | { readonly placed: Label };
+
 const intType: TypeReference = { kind: 'primitive', name: 'Int' };
 
 export const boolType: TypeReference = { kind: 'primitive', name: 'Bool' };
@@ -53,17 +65,18 @@ interface WrittenCode {
   readonly registers: RegisterEntry[];
   readonly instructions: Instruction[];
   readonly spans: Span[];
+  readonly items: DictionaryItem[] | undefined;
 }
 
 export class CodeWriter {
-  readonly #instructions: WrittenInstruction[] = [];
+  readonly #code: Written[] = [];
   readonly #registers: RegisterEntry[] = [];
-  readonly #placed = new Map<number, number>();
-  readonly #patches = new Map<number, ((position: number) => void)[]>();
   #labels = 0;
   readonly #pinned = new Set<Register>();
   readonly #taken = new Set<Register>();
   readonly #transients = new Set<Register>();
+  readonly #items: DictionaryItem[] = [];
+  readonly #slots = new Map<string, number>();
   #result: Register | undefined;
   readonly #resultType: TypeReference;
   readonly #epilogue: Label;
@@ -97,6 +110,52 @@ export class CodeWriter {
     return this.#registers.length;
   }
 
+  /** The register the entry's value is returned from, once a `return` allocated it. */
+  get result(): Register | undefined {
+    return this.#result;
+  }
+
+  /** How much code is written so far: where the next instruction or label goes. */
+  get position(): number {
+    return this.#code.length;
+  }
+
+  /** The code written since there was `position` of it. */
+  writtenSince(position: number): readonly Written[] {
+    return this.#code.slice(position);
+  }
+
+  /** Each register allocated so far, by number. */
+  get registers(): readonly RegisterEntry[] {
+    return this.#registers;
+  }
+
+  /** Writes `code`, as written elsewhere already. */
+  append(code: readonly Written[]): void {
+    this.#code.push(...code);
+  }
+
+  /**
+   * Drops the code written since `position` and the registers allocated since there were
+   * `registers`, which nothing kept refers to.
+   */
+  truncate(position: number, registers: number): void {
+    this.#code.length = position;
+    this.#registers.length = registers;
+    for (const held of [this.#pinned, this.#taken, this.#transients]) {
+      for (const register of held) {
+        if (register >= registers) {
+          held.delete(register);
+        }
+      }
+    }
+  }
+
+  /** The slot of the entry's own items holding `item`: one slot per distinct item. */
+  ownSlot(item: DictionaryItem): number {
+    return memo(this.#slots, encodeJson(item), () => this.#items.push(item) - 1);
+  }
+
   /** The registers allocated since there were `first`, in order. */
   registersSince(first: number): readonly Register[] {
     return Array.from({ length: this.#registers.length - first }, (_, at) => first + at);
@@ -111,7 +170,7 @@ export class CodeWriter {
   }
 
   emit(instruction: WrittenInstruction): void {
-    this.#instructions.push(instruction);
+    this.#code.push(instruction);
   }
 
   /** A fresh register owning another holder of `src`'s value. */
@@ -211,12 +270,7 @@ export class CodeWriter {
 
   /** Places `label` at the next instruction. */
   place(label: Label): void {
-    const position = this.#instructions.length;
-    this.#placed.set(label.id, position);
-    for (const patch of this.#patches.get(label.id) ?? []) {
-      patch(position);
-    }
-    this.#patches.delete(label.id);
+    this.#code.push({ placed: label });
   }
 
   jump(target: Label, span: AnchoredSpan): void {
@@ -224,20 +278,7 @@ export class CodeWriter {
   }
 
   branch(condition: Register, whenTrue: Label, whenFalse: Label, span: AnchoredSpan): void {
-    const instruction: Extract<WrittenInstruction, { kind: 'branch' }> = {
-      kind: 'branch',
-      span,
-      condition,
-      whenTrue: 0,
-      whenFalse: 0,
-    };
-    this.emit(instruction);
-    this.#refer(whenTrue, (position) => {
-      instruction.whenTrue = position;
-    });
-    this.#refer(whenFalse, (position) => {
-      instruction.whenFalse = position;
-    });
+    this.emit({ kind: 'branch', span, condition, whenTrue: whenTrue.id, whenFalse: whenFalse.id });
   }
 
   /** Jumps to `target` when the call gave parameter `parameter`, skipping its default (§6.1). */
@@ -275,17 +316,7 @@ export class CodeWriter {
     const dst = this.allocate(given);
     const landing = this.newLabel();
     const body = this.newLabel();
-    const instruction: Extract<WrittenInstruction, { kind: 'rebound' }> = {
-      kind: 'rebound',
-      span,
-      dst,
-      arguments: [...passed],
-      landing: 0,
-    };
-    this.emit(instruction);
-    this.#refer(landing, (position) => {
-      instruction.landing = position;
-    });
+    this.emit({ kind: 'rebound', span, dst, arguments: [...passed], landing: landing.id });
     this.jump(body, span);
     this.place(landing);
     this.return(answered(dst), span);
@@ -306,23 +337,13 @@ export class CodeWriter {
       }
       return;
     }
-    const instruction: Extract<WrittenInstruction, { kind: 'switch' }> = {
+    this.emit({
       kind: 'switch',
       span,
       value,
-      targets: targets.map(() => 0),
-    };
-    this.emit(instruction);
-    for (const [index, target] of targets.entries()) {
-      this.#refer(target, (position) => {
-        instruction.targets[index] = position;
-      });
-    }
-    if (otherwise !== undefined) {
-      this.#refer(otherwise, (position) => {
-        instruction.otherwise = position;
-      });
-    }
+      targets: targets.map(({ id }) => id),
+      ...(otherwise === undefined ? {} : { otherwise: otherwise.id }),
+    });
   }
 
   /**
@@ -332,16 +353,12 @@ export class CodeWriter {
   park(waypoint: string | undefined, span: AnchoredSpan): Register {
     this.#parks = true;
     const dst = this.allocate(intType);
-    const instruction: Extract<WrittenInstruction, { kind: 'park' }> = {
+    this.emit({
       kind: 'park',
       span,
       dst,
-      stop: 0,
+      stop: this.#stopEpilogue.id,
       ...(waypoint === undefined ? {} : { waypoint }),
-    };
-    this.emit(instruction);
-    this.#refer(this.#stopEpilogue, (position) => {
-      instruction.stop = position;
     });
     return dst;
   }
@@ -377,32 +394,42 @@ export class CodeWriter {
       this.letGo(this.#result === undefined ? owning() : [...owning(), this.#result], span);
       this.emit({ kind: 'stopped', span });
     }
-    if (this.#patches.size > 0) {
-      const labels = [...this.#patches.keys()].join(', ');
-      unreachable(`Labels ${labels} are jumped to but never placed.`);
+    const positions = new Map<number, number>();
+    const written: WrittenInstruction[] = [];
+    for (const each of this.#code) {
+      if ('placed' in each) {
+        positions.set(each.placed.id, written.length);
+      } else {
+        written.push(each);
+      }
     }
+    const unplaced = new Set<number>();
+    const positionOf = (label: number) => {
+      const position = positions.get(label);
+      if (position === undefined) {
+        unplaced.add(label);
+      }
+      return position ?? label;
+    };
     // A written instruction is its Definition one with a span, which the rest leaves out; the type
     // system can't follow that through the union.
-    const instructions = this.#instructions.map(({ span: _, ...rest }) => rest as Instruction);
-    const spans = this.#instructions.map(({ span: written }) => spanIn(tree, written));
-    return { registers: this.#registers, instructions, spans };
-  }
-
-  /** Emits `instruction`, whose `target` becomes where `target` is placed. */
-  #emitJumping(instruction: Jumping, target: Label): void {
-    this.emit(instruction);
-    this.#refer(target, (position) => {
-      instruction.target = position;
-    });
-  }
-
-  /** Sets a label's position into an instruction now, or when the label is placed. */
-  #refer(label: Label, patch: (position: number) => void): void {
-    const position = this.#placed.get(label.id);
-    if (position === undefined) {
-      addToGroup(this.#patches, label.id, patch);
-    } else {
-      patch(position);
+    const instructions = written.map(({ span: _, ...rest }) =>
+      renumbered(instructionSchema, rest as Instruction, { label: positionOf }),
+    );
+    if (unplaced.size > 0) {
+      unreachable(`Labels ${[...unplaced].join(', ')} are jumped to but never placed.`);
     }
+    const spans = written.map(({ span: at }) => spanIn(tree, at));
+    return {
+      registers: this.#registers,
+      instructions,
+      spans,
+      items: this.#items.length === 0 ? undefined : this.#items,
+    };
+  }
+
+  /** Emits `instruction`, its `target` the label `target`. */
+  #emitJumping(instruction: Jumping, target: Label): void {
+    this.emit({ ...instruction, target: target.id });
   }
 }

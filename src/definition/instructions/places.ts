@@ -28,7 +28,7 @@ const root = z.discriminatedUnion('kind', [
 
 const step = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('tuple'), index: fieldIndex }),
-  z.strictObject({ kind: z.literal('field'), field: fieldIndex }),
+  z.strictObject({ kind: z.literal('field'), field: z.union([fieldIndex, slotRead]) }),
   z.strictObject({ kind: z.literal('variant'), variant: variantIndex, field: fieldIndex }),
 ]);
 

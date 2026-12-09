@@ -49,6 +49,7 @@ import { equal, negated, ordered } from '../values/operators.ts';
 import { noneOf } from '../values/optionals.ts';
 import { structValue, tupleOf } from '../values/struct-values.ts';
 import { variantAt } from '../values/variant-values.ts';
+import { storeFields } from './field-loops/comprehensions.ts';
 import { passedArguments, rootKindOf, writePlace } from './places/index.ts';
 import { globalRead, partRead } from './places/parts.ts';
 import { awaited, caseResolverOf } from './waits/index.ts';
@@ -248,15 +249,25 @@ function structMade(
   }: { readonly fields: readonly (string | undefined)[]; readonly parts: readonly ValueId[] },
   span: AnchoredSpan,
 ): Register {
-  // A pass visiting no field is never written, so its part is never read.
+  // A pass visiting no field is never written, so its part is never read; a comprehension's parts
+  // a field loop run at run time stored are in its struct already.
+  const struct = writer.loops.comprehendedInto(parts);
   const named = new Map(
-    fields.flatMap((name, index) =>
-      name === undefined ? [] : [[name, writer.registerOf(parts[index] as ValueId)] as const],
-    ),
+    fields.flatMap((name, index) => {
+      const part = parts[index] as ValueId;
+      return name === undefined || (struct !== undefined && writer.loops.comprehendedInto([part]))
+        ? []
+        : [[name, writer.registerOf(part)] as const];
+    }),
   );
-  return type.kind === 'nominal' || type.kind === 'anonymous'
-    ? structValue(writer.context, type, named, span)
-    : unreachable(`A struct of a ${type.kind} type is made.`);
+  if (type.kind !== 'nominal' && type.kind !== 'anonymous') {
+    return unreachable(`A struct of a ${type.kind} type is made.`);
+  }
+  if (struct === undefined) {
+    return structValue(writer.context, type, named, span);
+  }
+  storeFields(writer.context, { struct, type, named }, span);
+  return struct;
 }
 
 function copied(writer: FlowWriter, operation: OperationOf<'copy'>): void {

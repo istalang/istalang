@@ -59,15 +59,33 @@ export interface Operands {
 
 type DictionaryItemKind = DictionaryItem['kind'];
 
-/** A slot an instruction reads, and the kind of item it expects there (tables/dictionaries.ts). */
-interface SlotUse {
+/**
+ * A slot an instruction reads, and the kind of item it expects there (tables/dictionaries.ts); of
+ * a `passes` item, the pass the register `pass` counts.
+ */
+export interface SlotUse {
   readonly slot: number;
-  readonly kind: DictionaryItemKind;
+  readonly kind: Exclude<DictionaryItemKind, 'passes'>;
+  readonly pass: Register | undefined;
 }
 
 /** What `operand`, read where an item of `kind` is expected, reads of the dictionary. */
-function slotUse(operand: SlotRead | undefined, kind: DictionaryItemKind): SlotUse[] {
-  return operand === undefined ? [] : [{ slot: operand.slot, kind }];
+function slotUse(operand: SlotRead | undefined, kind: SlotUse['kind']): SlotUse[] {
+  return operand === undefined ? [] : [{ slot: operand.slot, kind, pass: operand.pass }];
+}
+
+/** What `operand`, a part's index or a slot read where its instances or passes differ, reads. */
+function indexUse(operand: number | SlotRead, kind: SlotUse['kind']): SlotUse[] {
+  return typeof operand === 'number' ? [] : slotUse(operand, kind);
+}
+
+/** What the steps of `place` read of the dictionary: the fields read from a slot. */
+function placeUse(place: Place): Partial<Operands> {
+  return {
+    slots: place.path.flatMap((step) =>
+      step.kind === 'field' ? indexUse(step.field, 'field') : [],
+    ),
+  };
 }
 
 /** The dictionary `operand` names, or the slot it reads it from. */
@@ -79,7 +97,7 @@ function dictionaryUse(operand: DictionaryOperand | undefined): Partial<Operands
     case 'fixed':
       return { dictionaries: [operand.dictionary] };
     case 'slot':
-      return { slots: [{ slot: operand.slot, kind: 'instance' }] };
+      return { slots: slotUse(operand, 'instance') };
     default: {
       const unhandled: never = operand;
       return unhandled;
@@ -101,14 +119,12 @@ const operandTable: Handlers<undefined, Instruction, [], Partial<Operands>> = {
     moved: i.fields,
     slots: slotUse(i.type, 'type'),
   }),
+  blankStruct: (_, i) => ({ written: [i.dst], slots: slotUse(i.type, 'type') }),
   variant: (_, i) => ({
     written: [i.dst],
     read: i.fields,
     moved: i.fields,
-    slots: [
-      ...slotUse(i.type, 'type'),
-      ...slotUse(typeof i.variant === 'number' ? undefined : i.variant, 'variant'),
-    ],
+    slots: [...slotUse(i.type, 'type'), ...indexUse(i.variant, 'variant')],
   }),
   intoUnion: (_, i) => ({
     written: [i.dst],
@@ -151,7 +167,7 @@ const operandTable: Handlers<undefined, Instruction, [], Partial<Operands>> = {
   }),
   currentClosure: (_, i) => ({ written: [i.dst] }),
   tupleItem: (_, i) => ({ written: [i.dst], read: [i.src] }),
-  structField: (_, i) => ({ written: [i.dst], read: [i.src] }),
+  structField: (_, i) => ({ written: [i.dst], read: [i.src], slots: indexUse(i.field, 'field') }),
   variantField: (_, i) => ({ written: [i.dst], read: [i.src] }),
   equal: (_, i) => ({ written: [i.dst], read: [i.left, i.right] }),
   not: (_, i) => ({ written: [i.dst], read: [i.src] }),
@@ -163,9 +179,13 @@ const operandTable: Handlers<undefined, Instruction, [], Partial<Operands>> = {
     moved: [i.value],
     slots: slotUse(i.type, 'type'),
   }),
-  load: (_, i) => ({ written: [i.dst], read: [placeRoot(i.place)] }),
-  store: (_, i) => ({ read: [placeRoot(i.place), i.value], moved: [i.value] }),
-  reference: (_, i) => ({ written: [i.dst], read: [placeRoot(i.place)] }),
+  load: (_, i) => ({ written: [i.dst], read: [placeRoot(i.place)], ...placeUse(i.place) }),
+  store: (_, i) => ({
+    read: [placeRoot(i.place), i.value],
+    moved: [i.value],
+    ...placeUse(i.place),
+  }),
+  reference: (_, i) => ({ written: [i.dst], read: [placeRoot(i.place)], ...placeUse(i.place) }),
   transient: (_, i) => ({ written: [i.dst], labels: [i.target] }),
   contextConstant: (_, i) => ({ written: [i.dst], labels: [i.target] }),
   makeContextConstant: (_, i) => ({ read: [i.value] }),
@@ -213,7 +233,7 @@ function instanceUse(operand: InstanceOperand): Partial<Operands> {
     case 'function':
       return { functions: [operand.function], ...dictionaryUse(operand.dictionary) };
     case 'slot':
-      return { slots: [{ slot: operand.slot, kind: 'instance' }] };
+      return { slots: slotUse(operand, 'instance') };
     default: {
       const unhandled: never = operand;
       return unhandled;

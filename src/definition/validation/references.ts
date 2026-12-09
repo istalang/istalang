@@ -10,7 +10,7 @@
  */
 
 import { pushAll } from '../../foundation/structures/stack.ts';
-import type { Dictionary, InstanceReference } from '../tables/dictionaries.ts';
+import type { Dictionary, DictionaryItem, InstanceReference } from '../tables/dictionaries.ts';
 import type { FunctionDefinition } from '../tables/functions.ts';
 import type { Definition } from '../tables/index.ts';
 import { typesIn } from '../tables/type-facts.ts';
@@ -100,26 +100,33 @@ function holdingsOf(definition: Definition): readonly Holding[] {
 function dictionaryHoldings({ function: shared, items }: Dictionary, where: string): Holding[] {
   return [
     ...functionAt(`${where} function`, shared),
-    ...items.flatMap((item, slot): readonly Holding[] => {
-      const at = `${where} slot ${String(slot)}`;
-      switch (item.kind) {
-        case 'type':
-          return [indexAt(at, 'type', item.type)];
-        case 'constant':
-          return [indexAt(at, 'constant', item.constant)];
-        case 'instance':
-          return instanceAt(at, item);
-        case 'variant':
-        case 'targets':
-        case 'placement':
-          return [];
-        default: {
-          const unhandled: never = item;
-          return unhandled;
-        }
-      }
-    }),
+    ...items.flatMap((item, slot) => itemHoldings(item, `${where} slot ${String(slot)}`)),
   ];
+}
+
+/** What `item`, at `at`, refers to: a pass's items each. */
+function itemHoldings(item: DictionaryItem, at: string): readonly Holding[] {
+  switch (item.kind) {
+    case 'type':
+      return [indexAt(at, 'type', item.type)];
+    case 'constant':
+      return [indexAt(at, 'constant', item.constant)];
+    case 'instance':
+      return instanceAt(at, item);
+    case 'passes':
+      return item.items.flatMap((passed, pass) =>
+        itemHoldings(passed, `${at} pass ${String(pass)}`),
+      );
+    case 'variant':
+    case 'targets':
+    case 'placement':
+    case 'field':
+      return [];
+    default: {
+      const unhandled: never = item;
+      return unhandled;
+    }
+  }
 }
 
 function typeHoldings(entry: TypeDefinition, where: string): readonly Holding[] {

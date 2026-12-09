@@ -23,10 +23,6 @@ import { z } from 'zod';
 import { encodeJson } from '../../../../definition/formats/codec.ts';
 import { type Renumbering, renumbered } from '../../../../definition/references.ts';
 import type { FunctionId, TypeId } from '../../../../definition/table-ids.ts';
-import {
-  type FunctionDefinition,
-  functionDefinition,
-} from '../../../../definition/tables/functions.ts';
 import { type TypeDefinition, typeDefinition } from '../../../../definition/tables/types.ts';
 import { value } from '../../../../definition/values/on-disk.ts';
 import type { Value } from '../../../../definition/values/values.ts';
@@ -35,6 +31,7 @@ import { addToGroup } from '../../../../foundation/structures/groups.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
+import { type UnfoldedFunction, unfoldedFunction } from '../folding/unfolded.ts';
 import type { FamilyMember } from '../function-table.ts';
 import type { RequestKind, RequestOwner, TableRequest } from '../requests.ts';
 
@@ -48,7 +45,7 @@ export interface Lowered<Entry> {
 }
 
 /** A function entry as lowering left it, with its family, if any. */
-export interface LoweredFunction extends Lowered<FunctionDefinition> {
+export interface LoweredFunction extends Lowered<UnfoldedFunction> {
   /** Its family (`EntryIdentity.body`); none for a body of its own. */
   readonly family: FamilyMember | undefined;
 }
@@ -121,8 +118,8 @@ export class KeptEntries {
   }
 
   /** `kept`'s function entry, numbered by `numbering` once it asked again for what it asked. */
-  adoptedFunction(kept: LoweredFunction, numbering: KeyNumbering): FunctionDefinition {
-    return this.#adopted(functionDefinition, kept, numbering);
+  adoptedFunction(kept: LoweredFunction, numbering: KeyNumbering): UnfoldedFunction {
+    return this.#adopted(unfoldedFunction, kept, numbering);
   }
 
   /** `kept`'s type entry, numbered by `numbering` once it asked again for what it asked. */
@@ -168,7 +165,7 @@ export class KeptEntries {
       if (kept.has(ownerKey({ kind: 'function', index }))) {
         const key = lowered.keys.function(index);
         this.#functions.set(key, {
-          ...keyed(functionDefinition, function_),
+          ...keyed(unfoldedFunction, function_),
           family: function_.family,
         });
       }
