@@ -1,17 +1,28 @@
 /**
- * The programs the live benchmarks time (int-loop.bench.ts, form-builder.bench.ts), and how each
- * is started. Benchmarks never run in `npm run verify`, so bench-programs.test.ts runs each once,
- * as its benchmark does: a key or a host that no longer fits fails there, not unseen.
+ * The programs the live benchmarks time (int-loop.bench.ts, form-builder.bench.ts), how each is
+ * started, and what a browser receives for a start. Benchmarks never run in `npm run verify`, so
+ * bench-programs.test.ts runs each once, as its benchmark does: a key or a host that no longer
+ * fits fails there, not unseen.
  *
  * Start and extern keys are spelled as a host spells them (§17.3), the contract a test holds them
  * to.
+ *
+ * What a browser receives is measured as docs/work/bundle-shrink/research-raw/
+ * stencil-measurements.md measured it, so later numbers compare with its: an entry's bytes are its
+ * JavaScript function's, and a generic declaration's entries are those its instances and their
+ * lambdas run, told by their names (`instanceOf`), overloads together, since no Definition table
+ * names a declaration.
  */
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { brotliCompressSync } from 'node:zlib';
+import { minify } from '@swc/core';
 import { compiledAt } from '../../test/golden/pipeline/index.ts';
+import { builtModule, emittedFunction } from '../codegen/emit.ts';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
 import { type EncodedDefinition, encodeDefinition } from '../definition/definition.ts';
+import { reachedFromStarts } from '../definition/reached.test-kit.ts';
 import type { HostExterns } from '../runtime/host/boundary/host-natives.ts';
 import type { LiveProgram } from './program.ts';
 
@@ -64,7 +75,7 @@ export function supplierDemo(): EncodedDefinition {
   return encodeDefinition(compiled.definition);
 }
 
-const supplierForm =
+export const supplierForm =
   '/pkg/supplier.gen.supplierForm(/pkg/supplier.gen.SupplierParams, /pkg/forms/form.User)';
 const params = {
   region: 'eu',
@@ -123,4 +134,91 @@ export async function startedForm(built: LiveProgram): Promise<(value: string) =
     });
   await Promise.race([host.change('Acme'), ended]);
   return host.change;
+}
+
+/** A text's size in bytes as written, and as a server sends it, brotli-compressed. */
+interface Size {
+  readonly raw: number;
+  readonly brotli: number;
+}
+
+function sizeOf(text: string): Size {
+  return { raw: Buffer.byteLength(text), brotli: brotliCompressSync(text).byteLength };
+}
+
+/** A generic declaration's entries a start reaches, and their JavaScript's bytes. */
+interface GenericEntries {
+  readonly declaration: string;
+  readonly entries: number;
+  readonly bytes: number;
+}
+
+/** What a browser receives for one start of a program. */
+export interface Delivery {
+  readonly entries: { readonly all: number; readonly reached: number; readonly code: number };
+  /** The JavaScript of the code entries the start reaches, as emitted, and minified. */
+  readonly code: { readonly raw: number; readonly minified: Size };
+  /** The module `ista build` writes, every start's. */
+  readonly built: Size;
+  /** Each generic declaration's, most bytes first. */
+  readonly generics: readonly GenericEntries[];
+}
+
+/**
+ * The declaration an instance's entry name spells (`instanceName`, compiler/lowering/tables/
+ * instances/instance-keys.ts): its qualified name, which starts at a module's `/`, then its type
+ * arguments; a lambda's or a field loop's name goes on from its instance's. A `<` elsewhere, in a
+ * conversion's or a union type's name, spells a type.
+ */
+const instanceOf = /^(?<declaration>\/[^<]*)</u;
+
+/** What a browser receives for the start keyed `start` of `encoded`. */
+export async function deliveryOf(encoded: EncodedDefinition, start: string): Promise<Delivery> {
+  const { definition } = encoded;
+  const reached = [...reachedFromStarts(definition, [start]).functions];
+  const code = reached.flatMap((index) => {
+    const emitted = emittedFunction(definition, index);
+    const name = definition.functions[index]?.name ?? '';
+    return emitted === undefined ? [] : [{ name, text: `${emitted.lines.join('\n')}\n` }];
+  });
+  const text = code.map((each) => each.text).join('');
+  const instances = Map.groupBy(
+    code.flatMap(({ name, text: own }) => {
+      const declaration = instanceOf.exec(name)?.groups?.declaration;
+      return declaration === undefined ? [] : [{ declaration, text: own }];
+    }),
+    ({ declaration }) => declaration,
+  );
+  const minified = await minify(text, { compress: true, mangle: true });
+  return {
+    entries: { all: definition.functions.length, reached: reached.length, code: code.length },
+    code: { raw: Buffer.byteLength(text), minified: sizeOf(minified.code) },
+    built: sizeOf(builtModule(encoded)),
+    generics: [...instances]
+      .map(([declaration, entries]) => ({
+        declaration,
+        entries: entries.length,
+        bytes: Buffer.byteLength(entries.map((each) => each.text).join('')),
+      }))
+      .toSorted((a, b) => b.bytes - a.bytes),
+  };
+}
+
+/** How many generic declarations a delivery report lists. */
+const listedGenerics = 20;
+
+/** `delivery` as lines a benchmark prints. */
+export function deliveryReport(delivery: Delivery): string {
+  const { entries, code, built, generics } = delivery;
+  const instances = generics.reduce((sum, each) => sum + each.entries, 0);
+  const instanceBytes = generics.reduce((sum, each) => sum + each.bytes, 0);
+  return [
+    `entries: ${entries.all}, reached ${entries.reached}, code ${entries.code}`,
+    `reached JS: ${code.raw} B, minified ${code.minified.raw} B, brotli ${code.minified.brotli} B`,
+    `built module: ${built.raw} B, brotli ${built.brotli} B`,
+    `generic declarations: ${generics.length}, their reached code entries ${instances}, ${instanceBytes} B`,
+    ...generics
+      .slice(0, listedGenerics)
+      .map((each) => `  ${each.declaration}: ${each.entries} entries, ${each.bytes} B`),
+  ].join('\n');
 }

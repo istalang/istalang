@@ -13,8 +13,7 @@
 
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { builtModule, emitProgram } from '../../codegen/emit.ts';
-import { embeddedText } from '../../definition/definition.ts';
+import { builtModule } from '../../codegen/emit.ts';
 import {
   type CliEnvironment,
   type CommandDefinition,
@@ -48,7 +47,7 @@ function build(
     return compiled.exit;
   }
   const { encoded } = compiled;
-  const text = builtModule(embeddedText(encoded), emitProgram(encoded.definition));
+  const text = builtModule(encoded);
   const out = resolve(environment.cwd, options.out);
   try {
     writeFileSync(out, text);

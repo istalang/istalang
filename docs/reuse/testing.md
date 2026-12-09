@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-12-04
+last_updated: 2026-12-09
 tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 ---
 
@@ -64,7 +64,8 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - a Definition's verified code with a dropped let-go or a dropped or doubled hold, which the verifier must refuse → `brokenMutants` (`src/definition/validation/ownership.test-kit.ts`)
 - read what a run shows as a pipeline-independent observation (ending, log lines, host-call lines) → `Observation`, `logLine`, `hostCallLine`, `panicEnding` (`test/golden/observation.ts`)
 - time the build (`dist/`), the code that ships, in a benchmark, not the sources through vitest's module runner → `built`; the build's folder, for a file written or read there → `distRoot` (`test/built-modules.test-kit.ts`)
-- time a Definition as `ista build` builds it → `builtProgram` (`src/live/built-program.test-kit.ts`); the programs the live benchmarks time, which an ordinary test runs once since benchmarks never run in `verify` → `intLoop`, `mixByHand`, `supplierDemo`, `startedForm` (`src/live/bench-programs.test-kit.ts`)
+- time a Definition as `ista build` builds it → `builtProgram` (`src/live/built-program.test-kit.ts`); the programs the live benchmarks time, which an ordinary test runs once since benchmarks never run in `verify` → `intLoop`, `mixByHand`, `supplierDemo`, `supplierForm`, `startedForm`; what a browser receives for a start (reached entries, their JavaScript raw and minified+brotli, the built module, entries per generic declaration) and its printed form → `deliveryOf`, `deliveryReport` (`src/live/bench-programs.test-kit.ts`)
+- the functions, types and constants a Definition's starts reach through every reference → `reachedFromStarts` (`src/definition/reached.test-kit.ts`); one code entry's JavaScript → `emittedFunction` (`src/codegen/emit.ts`)
 - generate canonical JSON values or non-canonical JSON texts → `exactJson`, `reverseKeys`, `looseText` (`src/definition/formats/codec.test-kit.ts`)
 - a compiled Definition's text edited into one a compiler never writes, a code entry's mode changed → `withModeChanged` (`src/definition/definition.test-kit.ts`)
 - generate programs of writes through arrays, maps, structs, closures and `&` paths, each with what value semantics says it gives → `caseSteps`, `aliasingProgram` (`src/runtime/run/aliasing.test-kit.ts`)
