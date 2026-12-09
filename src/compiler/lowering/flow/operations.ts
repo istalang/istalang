@@ -251,11 +251,11 @@ function structMade(
 ): Register {
   // A pass visiting no field is never written, so its part is never read; a comprehension's parts
   // a field loop run at run time stored are in its struct already.
-  const struct = writer.comprehendedInto(parts);
+  const struct = writer.loops.comprehendedInto(parts);
   const named = new Map(
     fields.flatMap((name, index) => {
       const part = parts[index] as ValueId;
-      return name === undefined || (struct !== undefined && writer.comprehendedInto([part]))
+      return name === undefined || (struct !== undefined && writer.loops.comprehendedInto([part]))
         ? []
         : [[name, writer.registerOf(part)] as const];
     }),

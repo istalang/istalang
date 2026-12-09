@@ -26,7 +26,7 @@ carries one carries an `EncodedDefinition` (value, bytes, hash), made and read b
 alone, so a change of encoding stays there; a built module carries the run tables instead (Run
 tables). The host checks the envelope before admitting an in-memory deployment and when loading a
 stored Definition. Every other version is refused before execution or changes to instance state.
-Version 16 runs a field loop at run time (Field loops): a `passes` and a `field` dictionary item, a slot read by pass (`{slot, pass}`), a `blankStruct` instruction, a `structField`'s field and a place's field step read from a slot, and a code entry's `items` before folding. Version 15 adds `intoUnion`, putting a value into a union where a `placement` item says. Version 14 moves instructions' spans into their entry's `spans`, one per instruction, and makes names, spans, line starts and `functionKeys` required again: a release build keeps the run tables alone (Run tables). Version 13 gives a `closure` instruction one `instance` operand, as a call's callee names one: an entry with its dictionary, or a slot's `instance` item. Version 12 makes what only traces, waypoints' locations and messages read optional, so a release build (below, Release builds) leaves it out. Version 11 adds the `dictionaries` table, slot operands, instance references (`{function, dictionary?}`) for a type's `dispose` and encoder and a start's `encode`, and a closure's `dictionary`. Version 10 combines conditional field arguments from v8 with the truncating integer division and remainder operations from v9. Version 7 encoded floored arithmetic at those opcode positions. Definitions from each earlier version require its matching runtime.
+Version 16 runs a field loop at run time (Field loops): a `passes` and a `field` dictionary item, a slot read by pass (`{slot, pass}`), a `blankStruct` instruction, and a `structField`'s field and a place's field step read from a slot. Version 15 adds `intoUnion`, putting a value into a union where a `placement` item says. Version 14 moves instructions' spans into their entry's `spans`, one per instruction, and makes names, spans, line starts and `functionKeys` required again: a release build keeps the run tables alone (Run tables). Version 13 gives a `closure` instruction one `instance` operand, as a call's callee names one: an entry with its dictionary, or a slot's `instance` item. Version 12 makes what only traces, waypoints' locations and messages read optional, so a release build (below, Release builds) leaves it out. Version 11 adds the `dictionaries` table, slot operands, instance references (`{function, dictionary?}`) for a type's `dispose` and encoder and a start's `encode`, and a closure's `dictionary`. Version 10 combines conditional field arguments from v8 with the truncating integer division and remainder operations from v9. Version 7 encoded floored arithmetic at those opcode positions. Definitions from each earlier version require its matching runtime.
 An instance stays pinned to its original hash and needs a compatible runtime to resume.
 
 The toolchain's own output is trusted: encoded once, never read back or validated again.
@@ -59,9 +59,9 @@ a counter register counting the passes, every operand a slot could hold read fro
 at the counter (`{slot, pass}`), so instances of one representation share one entry whatever fields
 their struct has. Every such operand is read by pass, alike in every pass or not, so a struct of one
 field and one of many lower the same code. A comprehension a loop builds is a `blankStruct` its
-passes store their parts into, each at the field a `field` item names. Lowering writes these items
-as the entry's own `items`; folding puts them first in each of its instances' dictionaries, so a
-folded entry carries none. A loop stays unrolled where its passes differ otherwise (a register
+passes store their parts into, each at the field a `field` item names. Lowering keeps these items
+beside the entry it writes (`lowering/tables/folding/unfolded.ts`), and folding puts them first in
+each of its instances' dictionaries, so no Definition holds them. A loop stays unrolled where its passes differ otherwise (a register
 held differently, a `park`, `rebound` or transient, a reference into another pass), and in an
 entry run with no closure (a start, a suite), which has no dictionary.
 

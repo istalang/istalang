@@ -34,9 +34,7 @@ import type { NameParts } from '../instances/instance-keys.ts';
 import type { ClassesOf, FoldClass } from './classes.ts';
 import { type InstanceOf, instancesOf } from './instances.ts';
 import { allAlike, type Sharing, sharedOf } from './operands.ts';
-
-/** A Definition as lowering finished it, before folding and numbering by key. */
-export type Unfolded = Omit<Definition, 'functionKeys' | 'dictionaries'>;
+import { type Unfolded, unfoldedTables } from './unfolded.ts';
 
 /** How lowering numbered the entries: each one's key, and each family member's name in parts. */
 export interface EntryNumbering {
@@ -44,7 +42,6 @@ export interface EntryNumbering {
   readonly nameParts: ReadonlyMap<FunctionId, NameParts>;
 }
 
-const unfoldedTables = tables.omit({ functionKeys: true, dictionaries: true });
 const foldedTables = tables.omit({ functionKeys: true });
 
 /** `unfolded`, numbered by `numbering`, folded by `classesOf`; the keys of the entries left. */

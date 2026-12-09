@@ -12,17 +12,14 @@
 import type { Place } from '../../../../definition/instructions/places.ts';
 import type { Register } from '../../../../definition/operands.ts';
 import type { TypeReference } from '../../../../definition/tables/types.ts';
-import type {
-  BlockId,
-  Operation,
-  OperationOf,
-  ValueId,
-} from '../../../checker/surface/flow/flow-ir.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import type { BlockId, FlowFunction, ValueId } from '../../../checker/surface/flow/flow-ir.ts';
 import { inFieldOrder } from '../../../checker/types/type/fields/field-order.ts';
-import type { AnonymousStructType, NominalType, Type } from '../../../checker/types/type/index.ts';
+import type { AnonymousStructType, NominalType } from '../../../checker/types/type/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CodeContext, FunctionContext } from '../../context.ts';
 import type { FlowPosition } from '../reads/uses.ts';
+import { concreteType } from '../variables.ts';
 
 /** What a loop's passes give past it: nothing, a comprehension's parts, or what keeps it as written. */
 export type PassesGive =
@@ -44,13 +41,12 @@ export interface Comprehension {
 
 /** What finding a comprehension reads of the flow being written. */
 export interface ComprehensionScope {
-  readonly context: FunctionContext;
+  readonly flow: FlowFunction;
+  /** The context the block `block` is written in. */
+  readonly contextOf: (block: BlockId) => FunctionContext;
   /** The register of each value given one so far. */
   readonly values: ReadonlyMap<ValueId, Register>;
   readonly reads: ReadonlyMap<ValueId, readonly FlowPosition[]>;
-  readonly operationAt: (position: FlowPosition) => Operation | undefined;
-  /** The type of what `made` makes, as the block at `position` reads it. */
-  readonly madeType: (made: OperationOf<'make'>, position: FlowPosition) => Type;
   readonly registerOf: (value: ValueId) => Register;
 }
 
@@ -86,14 +82,15 @@ export function passesGive(
     readonly inLoop: (block: BlockId) => boolean;
   },
 ): PassesGive {
-  const { operationAt, registerOf } = scope;
+  const { flow, contextOf, registerOf } = scope;
   const readPast = readPastOf(scope, owns, inLoop);
   if (readPast.size === 0) {
     return { kind: 'nothing' };
   }
   const positions = [...readPast.values()].flat();
   const [position] = positions;
-  const made = position === undefined ? undefined : operationAt(position);
+  const made =
+    position === undefined ? undefined : flow.blocks[position.block]?.operations[position.index];
   const one = positions.every(
     (each) => each.block === position?.block && each.index === position.index,
   );
@@ -111,9 +108,14 @@ export function passesGive(
       each[0] !== undefined &&
       (asFirst.get(registerOf(each[0])) ?? registerOf(each[0])) === part,
   );
-  const type = scope.madeType(made, position);
+  const context = contextOf(position.block);
+  const checked = flow.values[made.into]?.type;
+  const type = concreteType(
+    context,
+    checked ?? unreachable(`Value ${made.into} was never checked.`),
+  );
   const struct = type.kind === 'nominal' || type.kind === 'anonymous' ? type : undefined;
-  const { declared, types } = scope.context.tables;
+  const { declared, types } = context.tables;
   if (
     !single ||
     part === undefined ||

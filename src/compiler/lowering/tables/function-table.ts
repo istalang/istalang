@@ -19,12 +19,12 @@
  */
 
 import type { FunctionId, TypeId } from '../../../definition/table-ids.ts';
-import type { FunctionDefinition } from '../../../definition/tables/functions.ts';
 import { compareOrdered } from '../../../foundation/language/values/order.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { LoweringChecker } from '../declared-types.ts';
 import { type EntryIdentities, identityOf, type LoweredEntry } from './entries.ts';
+import type { UnfoldedFunction } from './folding/unfolded.ts';
 import type { EntryKeys } from './instances/entry-keys.ts';
 import type { NameParts } from './instances/instance-keys.ts';
 import type { TableRequests } from './requests.ts';
@@ -37,9 +37,7 @@ interface Numbered {
 }
 
 /** An entry still to be written: one to lower, or one another program lowered to take over. */
-type Pending =
-  | Numbered
-  | { readonly index: FunctionId; readonly adopted: () => FunctionDefinition };
+type Pending = Numbered | { readonly index: FunctionId; readonly adopted: () => UnfoldedFunction };
 
 /** An entry of a family (`EntryIdentity.body`): its source function's key, and its name in parts. */
 export interface FamilyMember {
@@ -49,7 +47,7 @@ export interface FamilyMember {
 
 /** An entry this program lowered from its kind, not one it took over. */
 export interface LoweredHere extends Numbered {
-  readonly definition: FunctionDefinition;
+  readonly definition: UnfoldedFunction;
   /** Its family; none for a body of its own. */
   readonly family: FamilyMember | undefined;
 }
@@ -72,7 +70,7 @@ interface FunctionTableSeams {
 
 export class FunctionTable {
   readonly #seams: FunctionTableSeams;
-  readonly #definitions: (FunctionDefinition | undefined)[] = [];
+  readonly #definitions: (UnfoldedFunction | undefined)[] = [];
   readonly #indexes = new Map<string, FunctionId>();
   readonly #pending: Pending[] = [];
   /** Closing entries not written yet, written once nothing is pending. */
@@ -113,7 +111,7 @@ export class FunctionTable {
   adopt(
     key: string,
     family: FamilyMember | undefined,
-    adopted: () => FunctionDefinition,
+    adopted: () => UnfoldedFunction,
   ): FunctionId {
     return this.#numbered(key, (index) => {
       this.#numberFamily(index, family);
@@ -149,7 +147,7 @@ export class FunctionTable {
    * pending ones, then, once none is left, each closing entry not yet written for every variant its
    * `any` type has.
    */
-  lowerReached(lowerEntry: (entry: LoweredEntry) => FunctionDefinition): void {
+  lowerReached(lowerEntry: (entry: LoweredEntry) => UnfoldedFunction): void {
     for (let next = this.#nextPending(); next !== undefined; next = this.#nextPending()) {
       const pending = next;
       this.#variantReads.delete(pending.index);
@@ -212,7 +210,7 @@ export class FunctionTable {
    * parts of each family's members.
    */
   finished(): {
-    readonly functions: FunctionDefinition[];
+    readonly functions: UnfoldedFunction[];
     readonly keys: readonly string[];
     readonly nameParts: ReadonlyMap<FunctionId, NameParts>;
   } {

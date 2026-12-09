@@ -43,7 +43,7 @@ import type { FunctionContext, TypedValue } from '../context.ts';
 import type { Label } from '../functions/code-writer.ts';
 import { exitWriters } from './exits.ts';
 import type { ComprehensionScope } from './field-loops/comprehensions.ts';
-import { FieldLoops } from './field-loops/index.ts';
+import { FieldLoops, type FirstPassKept } from './field-loops/index.ts';
 import { type FlowEnd, givenInline } from './flow-end.ts';
 import { type FlowLayout, layoutOf } from './layout.ts';
 import { operationWriters } from './operations.ts';
@@ -87,7 +87,8 @@ export class FlowWriter {
   /** What each value's operations allocated beside it, by the value and the pass scope it is in. */
   readonly #extras = new Map<string, readonly Register[]>();
   readonly #labels = new Map<BlockId, Label>();
-  readonly #loops: FieldLoops;
+  /** The field loops being written, and the comprehensions those run at run time built. */
+  readonly loops: FieldLoops;
   /** How many registers the entry had where each block written so far began. */
   readonly #started = new Map<BlockId, number>();
   readonly #uses: FlowUses;
@@ -114,11 +115,11 @@ export class FlowWriter {
     this.declaring = declaringWrites(flow);
     this.#uses = usesOf(flow);
     this.waits = new FlowWaits(flow);
-    this.#loops = new FieldLoops(this.#layout, {
+    this.loops = new FieldLoops(this.#layout, {
       context: () => this.context,
       instantiated: this.#context.substitution().size > 0,
       comprehensionScope: () => this.#comprehensionScope(),
-      moveValues: (moved, cut) => this.#moveValues(moved, cut),
+      keepFirstPass: (kept) => this.#keepFirstPass(kept),
     });
   }
 
@@ -139,9 +140,9 @@ export class FlowWriter {
     const { order } = this.#layout;
     this.#held = heldReads(this.flow, readFactsOf(this));
     for (const [position, block] of order.entries()) {
-      this.#loops.leaving(order[position - 1], block);
+      this.loops.leaving(order[position - 1], block);
       this.#block = block;
-      this.#loops.entering(block);
+      this.loops.entering(block);
       this.#next = order[position + 1];
       code.place(this.labelOf(block));
       this.#started.set(block, code.registerCount);
@@ -253,7 +254,7 @@ export class FlowWriter {
   }
 
   #passScope(variable: FlowValue): PassScope {
-    return this.#loops.scopeOf(this.#block, variable);
+    return this.loops.scopeOf(this.#block, variable);
   }
 
   /** The key `value`'s extras are kept by: its own, in the pass scope it is in. */
@@ -375,47 +376,48 @@ export class FlowWriter {
         span,
       );
     }
-    const ended = this.#loops.goneToTop(this.#block, block, this.#next, span);
+    const ended = this.loops.goneToTop(this.#block, block, this.#next, span);
     if (!ended && target !== this.#next) {
       this.context.code.jump(this.labelOf(target), span);
     }
   }
 
-  /** The struct a field loop run at run time stored `parts`' comprehension's in, if one did. */
-  comprehendedInto(parts: readonly ValueId[]): Register | undefined {
-    return this.#loops.comprehendedInto(parts);
-  }
-
   #comprehensionScope(): ComprehensionScope {
     return {
-      context: this.context,
+      flow: this.flow,
+      contextOf: (block) => this.#contextOf(block),
       values: this.#registers,
       reads: this.#uses.reads,
-      operationAt: ({ block, index }) => this.flow.blocks[block]?.operations[index],
-      madeType: ({ into }, { block }) =>
-        concreteType(
-          this.#contextOf(block),
-          this.valueOf(into).type ?? unreachable(`Value ${into} was never checked.`),
-        ),
       registerOf: (value) => this.registerOf(value),
     };
   }
 
   /**
-   * Gives each value in a register of `moved` the register it maps to, as a field loop run at run
-   * time keeps its first pass's alone, and forgets the variables from `cut`, which it drops.
+   * Keeps a loop's first pass alone (`LoopHost.keepFirstPass`): the one place what was written for
+   * the passes it drops is rolled back, so state kept by register or by block joins it here.
    */
-  #moveValues(moved: ReadonlyMap<Register, Register>, cut: Register): void {
+  #keepFirstPass({ position, registers, asFirst }: FirstPassKept): void {
+    this.context.code.truncate(position, registers);
+    this.context.variables.forget(registers);
+    const kept = (register: Register) => asFirst.get(register) ?? register;
     for (const [value, register] of this.#registers) {
-      this.#registers.set(value, moved.get(register) ?? register);
+      if (kept(register) < registers) {
+        this.#registers.set(value, kept(register));
+      } else {
+        this.#registers.delete(value);
+      }
     }
     for (const [key, extras] of this.#extras) {
       this.#extras.set(
         key,
-        extras.map((register) => moved.get(register) ?? register),
+        extras.map(kept).filter((register) => register < registers),
       );
     }
-    this.context.variables.forget(cut);
+    for (const [block, started] of this.#started) {
+      if (started >= registers) {
+        this.#started.delete(block);
+      }
+    }
   }
 
   /** Jumps to `block` from code written before the next block begins, as a landing is. */
