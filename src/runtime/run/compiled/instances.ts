@@ -8,7 +8,7 @@
  *   (codegen/emit.ts), through `closureOf`, so a closure a table names is the one code holds.
  */
 
-import type { InstanceReference } from '../../../definition/tables/dictionaries.ts';
+import type { InstanceReference } from '../../../definition/tables/instance-reference.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 

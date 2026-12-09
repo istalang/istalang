@@ -26,7 +26,7 @@ import {
   objectId,
   typeId,
 } from '../../../../definition/table-ids.ts';
-import { instanceReference } from '../../../../definition/tables/dictionaries.ts';
+import { instanceReference } from '../../../../definition/tables/instance-reference.ts';
 import { externPayload, integer, value } from '../../../../definition/values/on-disk.ts';
 
 const step = z.tuple([z.enum(['elements', 'fields']), count]);

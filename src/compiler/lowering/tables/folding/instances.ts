@@ -6,7 +6,7 @@
  */
 
 import type { DictionaryId, FunctionId } from '../../../../definition/table-ids.ts';
-import type { InstanceReference } from '../../../../definition/tables/dictionaries.ts';
+import type { InstanceReference } from '../../../../definition/tables/instance-reference.ts';
 import { compareOrdered } from '../../../../foundation/language/values/order.ts';
 import type { FoldClass } from './classes.ts';
 

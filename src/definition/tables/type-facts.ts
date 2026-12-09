@@ -6,7 +6,7 @@
 
 import type { PrimitiveName } from '../../foundation/language/primitives.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import type { InstanceReference } from './dictionaries.ts';
+import type { InstanceReference } from './instance-reference.ts';
 import type { EnumRole, ExternRole, TypeDefinition, TypeReference } from './types.ts';
 
 /** The type-table entries `reference` names, at any depth. */

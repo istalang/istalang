@@ -18,8 +18,9 @@ import { z } from 'zod';
 import { offset } from '../operands.ts';
 import { functionId } from '../table-ids.ts';
 import { value } from '../values/on-disk.ts';
-import { dictionary, instanceReference } from './dictionaries.ts';
+import { dictionary } from './dictionaries.ts';
 import { functionDefinition } from './functions.ts';
+import { instanceReference } from './instance-reference.ts';
 import { typeDefinition } from './types.ts';
 
 export const sourceModule = z.strictObject({

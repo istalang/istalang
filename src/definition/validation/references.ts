@@ -10,9 +10,10 @@
  */
 
 import { pushAll } from '../../foundation/structures/stack.ts';
-import type { Dictionary, DictionaryItem, InstanceReference } from '../tables/dictionaries.ts';
+import type { Dictionary, DictionaryItem } from '../tables/dictionaries.ts';
 import type { FunctionDefinition } from '../tables/functions.ts';
 import type { Definition } from '../tables/index.ts';
+import type { InstanceReference } from '../tables/instance-reference.ts';
 import { typesIn } from '../tables/type-facts.ts';
 import type { Field, TypeDefinition, TypeReference } from '../tables/types.ts';
 import { type CompositeValue, childValues, isComposite, type Value } from '../values/values.ts';

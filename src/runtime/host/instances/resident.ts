@@ -5,7 +5,7 @@
  */
 
 import { hexToBytes } from '@noble/hashes/utils.js';
-import type { InstanceReference } from '../../../definition/tables/dictionaries.ts';
+import type { InstanceReference } from '../../../definition/tables/instance-reference.ts';
 import type { KeyedTables } from '../../../definition/tables/run-tables.ts';
 import { copied } from '../../../definition/values/replacing.ts';
 import type { Value } from '../../../definition/values/values.ts';

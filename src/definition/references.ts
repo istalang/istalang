@@ -4,7 +4,7 @@
  * its schema, where each kind has a schema of its own (table-ids.ts, operands.ts), never by
  * knowing its shapes: an instruction or a table field that comes to refer
  * to an entry is walked as it is declared. An instance reference is an object holding
- * `instanceReference`'s fields (tables/dictionaries.ts), so it is found the same way.
+ * `instanceReference`'s fields (tables/instance-reference.ts), so it is found the same way.
  *
  * - **Compiled once per schema** and kept: a part whose schema holds no reference is passed on as it
  *   is, never visited. A recursive schema is taken to hold one.
@@ -18,7 +18,7 @@ import type { z } from 'zod';
 import { branchChooser, discriminatorOf, unionBranches } from './formats/avro/branches.ts';
 import { label, register } from './operands.ts';
 import { constantId, dictionaryId, functionId, moduleId, typeId } from './table-ids.ts';
-import { type InstanceReference, instanceReference } from './tables/dictionaries.ts';
+import { type InstanceReference, instanceReference } from './tables/instance-reference.ts';
 
 /** A zod schema of any kind, as the walk reads it. */
 type ZodSchema = z.core.$ZodType;
