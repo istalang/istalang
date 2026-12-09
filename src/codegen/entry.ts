@@ -27,7 +27,7 @@ import {
 } from './instructions.ts';
 
 /** An entry's function text, its lines, and the instruction each line is, by its position. */
-interface EmittedEntry {
+export interface EmittedEntry {
   readonly lines: readonly string[];
   /** The instruction each line runs, by the line's position in `lines`; -1 for no instruction. */
   readonly instructions: readonly number[];

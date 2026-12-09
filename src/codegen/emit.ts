@@ -12,9 +12,10 @@
  * - Emitting is one pass over the IR, cheap beside checking and lowering, so nothing is cached.
  */
 
+import { type EncodedDefinition, embeddedText } from '../definition/definition.ts';
 import type { Definition } from '../definition/tables/index.ts';
 import { closureCallHelper, directCallArities, runsOnFrames } from './calling-convention.ts';
-import { emitEntry } from './entry.ts';
+import { type EmittedEntry, emitEntry } from './entry.ts';
 
 /**
  * The helpers the body takes into locals, by the part of the run (runtime/run/run.ts) holding them;
@@ -65,7 +66,7 @@ export function emitProgram(
   definition: Definition,
   order: readonly number[] = [...definition.functions.keys()],
 ): EmittedProgram {
-  const { functions, types, constants } = definition;
+  const { functions } = definition;
   const body: string[] = [];
   const lines: (readonly [number, number] | undefined)[] = [];
   const line = (text: string, at?: readonly [number, number]) => {
@@ -83,20 +84,9 @@ export function emitProgram(
       line(`const x${index} = rt.native(${index});`);
     }
   }
-  const code = order.flatMap((index) => {
-    const entry = functions[index];
-    return entry?.kind === 'code' ? [{ index, entry }] : [];
-  });
-  for (const { index, entry } of code) {
-    const emitted = emitEntry({
-      index,
-      entry,
-      functions,
-      types,
-      constants,
-      onFrames: runsOnFrames(entry),
-    });
-    emitted.lines.forEach((text, at) => {
+  for (const index of order) {
+    const emitted = emittedFunction(definition, index);
+    emitted?.lines.forEach((text, at) => {
       const instruction = emitted.instructions[at] ?? -1;
       line(text, instruction < 0 ? undefined : [index, instruction]);
     });
@@ -108,11 +98,21 @@ export function emitProgram(
   return { body: body.join('\n'), lines };
 }
 
+/** The JavaScript function of `definition`'s entry `index`; none for an extern. */
+export function emittedFunction(definition: Definition, index: number): EmittedEntry | undefined {
+  const { functions, types, constants } = definition;
+  const entry = functions[index];
+  return entry?.kind === 'code'
+    ? emitEntry({ index, entry, functions, types, constants, onFrames: runsOnFrames(entry) })
+    : undefined;
+}
+
 /**
  * The module of a built program: the runtime library's `program` over its Definition, as the text
  * definition/definition.ts embeds it, and its code.
  */
-export function builtModule(definition: string, code: EmittedProgram): string {
-  const made = `program(${JSON.stringify(definition)}, ${JSON.stringify(code)})`;
+export function builtModule(encoded: EncodedDefinition): string {
+  const code = emitProgram(encoded.definition);
+  const made = `program(${JSON.stringify(embeddedText(encoded))}, ${JSON.stringify(code)})`;
   return `import { program } from "istalang/live";\n\nexport default ${made};\n`;
 }
