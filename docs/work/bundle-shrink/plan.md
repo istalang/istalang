@@ -106,13 +106,13 @@ per representation tuple; `same<S: {[_]: Foo|Bar}>` over {Foo,Foo,Bar}, {Foo,Bar
 
 ## P4 · One derived codec
 
-Behavioural. `design.md` Codecs: one generic codec per direction over the dictionary, a part's
-codec called through a slot; one `_written` and one `_remember`; the `types` table gains the
-codec facts (`design.md` Contracts).
+Behavioural. Re-scoped (2026-12-09, `reports/p4.md`): a codec run as a run-time field loop
+costs more bytes than its unrolled per-field code (the loop's JS outweighs a field's), so
+derived codecs stay unrolled. What pays: a generic extern (`_written`, `_remember`, any other)
+has one entry, its type arguments read from the dictionary its call passes.
 
-**Accept:** `_toJson`, `_fromJson`, `_written`, `_remember` each have one entry per
-representation; a declared codec still wins at any depth; every codec and persistence test
-passes unchanged.
+**Accept:** `_written`, `_remember` one extern entry each; reached JS raw and brotli below
+P2d's; every codec and persistence test passes unchanged.
 
 ## P6a · Release builds
 
