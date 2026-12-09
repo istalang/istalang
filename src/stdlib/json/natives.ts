@@ -28,7 +28,7 @@ import {
   jsonTypeOf,
   plainOfJson,
 } from '../../definition/values/json-values.ts';
-import { externValue, handleTarget } from '../../definition/values/kinds.ts';
+import { externValue, handleTarget, tupleValue } from '../../definition/values/kinds.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { codecHelpers } from '../../foundation/language/well-known/codecs.ts';
 import { wellKnown } from '../../foundation/language/well-known/index.ts';
@@ -68,12 +68,12 @@ export const jsonNatives = (
   [keys.of('_read', 'String')]: ([source], context) => {
     try {
       const read = jsonOfText(text(source), jsonTypeOf(context.types));
-      return { kind: 'tuple', elements: [arrayOf([read]), ''] };
+      return tupleValue([arrayOf([read]), '']);
     } catch (error) {
       if (!(error instanceof JsonError)) {
         throw error;
       }
-      return { kind: 'tuple', elements: [arrayOf([]), `Not JSON: ${error.message}`] };
+      return tupleValue([arrayOf([]), `Not JSON: ${error.message}`]);
     }
   },
   [keys.of('_refuse', 'String')]: ([message]) => {

@@ -117,11 +117,13 @@ export function closureLiteral(operand: InstanceOperand, captures: string): stri
   switch (operand.kind) {
     case 'function': {
       const dictionary = closureDictionary(operand.dictionary);
-      const carried = dictionary === undefined ? '' : `, dictionary: ${dictionary}`;
-      return `{ kind: 'closure', function: ${operand.function}, captures: [${captures}]${carried} }`;
+      const carried = dictionary === undefined ? '' : `, ${dictionary}`;
+      return `closure(${operand.function}, [${captures}]${carried})`;
     }
-    case 'slot':
-      return `{ ...${slotRead(operand)}, captures: [${captures}] }`;
+    case 'slot': {
+      const instance = slotRead(operand);
+      return `closure(${instance}.function, [${captures}], ${instance}.dictionary)`;
+    }
     default: {
       const unhandled: never = operand;
       return unhandled;

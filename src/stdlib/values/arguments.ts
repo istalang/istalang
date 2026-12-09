@@ -10,6 +10,7 @@
  */
 
 import { declaredVariant, optionalValueOf } from '../../definition/values/declared-values.ts';
+import { arrayValue } from '../../definition/values/kinds.ts';
 import { isComposite, type Value } from '../../definition/values/values.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { NativeContext } from '../../runtime/natives/index.ts';
@@ -59,7 +60,7 @@ export function textPayloadOf(value: Value | undefined): string {
 }
 
 export function arrayOf(elements: readonly Value[]): Value {
-  return { kind: 'array', elements: [...elements] };
+  return arrayValue([...elements]);
 }
 
 /** The `Int` inside an optional argument, such as a slice's `end`, or undefined for `none`. */

@@ -13,6 +13,7 @@
  *   after its parent; its end settles what waits on its `result()`.
  */
 
+import { arrayValue, tupleValue } from '../../../definition/values/kinds.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import type { Persistence } from '../../../foundation/language/well-known/marks.ts';
 import type { Future } from '../objects/future.ts';
@@ -83,10 +84,8 @@ export class Instance {
  * with its panic's message and trace, which the std's Istalang makes the `Result` code reads.
  */
 export function instanceEnding(end: ContextCallEnd): Value {
-  const tuple = (outcome: readonly Value[], message: string, trace: string): Value => ({
-    kind: 'tuple',
-    elements: [{ kind: 'array', elements: [...outcome] }, message, trace],
-  });
+  const tuple = (outcome: readonly Value[], message: string, trace: string): Value =>
+    tupleValue([arrayValue([...outcome]), message, trace]);
   switch (end.kind) {
     case 'finished':
       return tuple([end.outcome], '', '');
