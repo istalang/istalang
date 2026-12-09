@@ -21,8 +21,9 @@ import {
 } from '../definition/instructions/instruction.ts';
 import type { Place } from '../definition/instructions/places.ts';
 import type { Register } from '../definition/operands.ts';
-import type { SlotRead } from '../definition/tables/dictionaries.ts';
 import {
+  type Building,
+  builtTypeOf,
   type CodeFunction,
   type FunctionDefinition,
   startsExecution,
@@ -138,17 +139,12 @@ function rootOf(place: Place): string {
  * The type entry a value built in `dst` is: the one its slot reads where the entry is shared, else
  * the one `dst`'s type names (validation holds it to a struct or an enum).
  */
-function builtType(
-  scope: EntryScope,
-  { dst, type: read }: { readonly dst: Register; readonly type?: SlotRead | undefined },
-): string {
-  if (read !== undefined) {
-    return slotRead(read);
+function builtType(scope: EntryScope, built: Building): string {
+  const type = builtTypeOf(scope.entry, built);
+  if (type === undefined) {
+    return unreachable(`Register ${String(built.dst)} names no entry.`);
   }
-  const type = scope.entry.registers[dst]?.type;
-  return type?.kind === 'named'
-    ? String(type.type)
-    : unreachable(`Register ${String(dst)} names no entry.`);
+  return typeof type === 'number' ? String(type) : slotRead(type);
 }
 
 const emitters: Handlers<EntryScope, Instruction, [], string> = {
@@ -319,17 +315,18 @@ function transient(scope: EntryScope, dst: Register): string {
 }
 
 /**
- * What `newCell` passes to dispose of its cell: the closure of the `dispose` its type declares, the
- * run's for the type its slot reads where the entry is shared; nothing for a type with none.
+ * What `newCell` passes to dispose of its cell: the type entry whose declared `dispose` it runs,
+ * the slot's where the entry is shared; nothing for a type with none.
  */
 function disposing(scope: EntryScope, i: InstructionOf<'newCell'>): string {
-  if (i.type !== undefined) {
-    return `, disposer(${slotRead(i.type)})`;
+  const type = builtTypeOf(scope.entry, i);
+  if (type === undefined) {
+    return '';
   }
-  const type = scope.entry.registers[i.dst]?.type;
-  return type?.kind === 'named' && disposeOf(scope.types, type.type) !== undefined
-    ? `, disposer(${type.type})`
-    : '';
+  if (typeof type !== 'number') {
+    return `, ${slotRead(type)}`;
+  }
+  return disposeOf(scope.types, type) === undefined ? '' : `, ${String(type)}`;
 }
 
 /** Before a `return`: the transients this call shared stop being shared with calls nested later. */

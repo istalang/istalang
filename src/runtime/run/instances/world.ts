@@ -9,6 +9,7 @@
  */
 
 import type { TypeId } from '../../../definition/table-ids.ts';
+import type { InstanceReference } from '../../../definition/tables/dictionaries.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import type { Inspection, SpawnOptions } from '../../instance-state.ts';
 import type { ContextCall, TestWatch } from '../../natives/instance-capabilities.ts';
@@ -43,10 +44,10 @@ export interface World {
   readonly testing?: TestingWorld;
 }
 
-/** How an instance is spawned: its options, and the closure encoding its outcome, if a codec does. */
+/** How an instance is spawned: its options, and the instance encoding its outcome, if a codec does. */
 export interface Spawning {
   readonly options: SpawnOptions;
-  readonly encoder: Value | undefined;
+  readonly encoder: InstanceReference | undefined;
 }
 
 /** What a test's code asks of its world (§18, testing.ista). */

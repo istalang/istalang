@@ -6,14 +6,13 @@
  *   item are values code holds, so each run marks them shared, never counting or changing one.
  * - **Instances are closures** (`closureOf`), one per dictionary, carrying it, or per entry with no
  *   dictionary: what a direct call passes as its callee's closure, a call through a slot calls, a
- *   type's `dispose` (`disposer`) and a start's encoder run as.
+ *   type's `dispose` and a start's encoder run as.
  * - **Dictionaries refer to each other in cycles**, so every instance's closure is made before any
  *   item names one.
  */
 
 import type { Dictionary, InstanceReference } from '../../../definition/tables/dictionaries.ts';
 import type { Definition } from '../../../definition/tables/index.ts';
-import { disposeOf } from '../../../definition/tables/type-facts.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
@@ -28,16 +27,14 @@ export class Dictionaries {
   readonly instances: readonly Value[];
   readonly #plain = new Map<number, Value>();
   readonly #share: (value: Value) => void;
-  readonly #definition: Pick<Definition, 'dictionaries' | 'types'>;
 
   /** Of `definition`, its constants read as `constants`, each value made marked by `share`. */
   constructor(
-    definition: Pick<Definition, 'dictionaries' | 'types'>,
+    definition: Pick<Definition, 'dictionaries'>,
     constants: readonly Value[],
     share: (value: Value) => void,
   ) {
     this.#share = share;
-    this.#definition = definition;
     this.instances = definition.dictionaries.map((dictionary, at) =>
       this.#made({ kind: 'closure', function: dictionary.function, captures: [], dictionary: at }),
     );
@@ -54,12 +51,6 @@ export class Dictionaries {
     }
     return this.instances[dictionary] ?? unreachable(`No dictionary ${String(dictionary)}.`);
   }
-
-  /** The closure of the `dispose` type entry `type` declares, which its values run as they go. */
-  readonly disposer = (type: number): Value | undefined => {
-    const dispose = disposeOf(this.#definition.types, type);
-    return dispose === undefined ? undefined : this.closureOf(dispose);
-  };
 
   #made(closure: Value): Value {
     this.#share(closure);

@@ -19,6 +19,7 @@
 import type { EmittedProgram } from '../../codegen/emit.ts';
 import { startsExecution } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
+import { disposeOf } from '../../definition/tables/type-facts.ts';
 import { type RuntimeValues, valueSemanticsOf } from '../../definition/values/equality.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { stackSite } from '../natives/panic.ts';
@@ -160,14 +161,13 @@ export class Run {
     return {
       weakReferences: this.weakReferences,
       resources: this.resources,
-      disposeOf: (type) => this.dictionaries.disposer(type),
-      runDispose: (dispose, disposed) =>
-        this.lifetimes.apart(() =>
-          this.lifetimes.letGo(this.callValue(dispose, [disposed]) as Value),
-        ),
+      disposeOf: (type) => {
+        const dispose = disposeOf(this.definition.types, type);
+        return dispose === undefined ? undefined : this.dictionaries.closureOf(dispose);
+      },
       passesPanics: () => this.lifetimes.passesPanics,
-      callApart: (closure) =>
-        this.lifetimes.apart(() => this.lifetimes.letGo(this.callValue(closure, []) as Value)),
+      callApart: (closure, args) =>
+        this.lifetimes.apart(() => this.lifetimes.letGo(this.callValue(closure, args) as Value)),
       letGo: (...values) => this.lifetimes.letGo(...values),
       stop: (execution) => this.executions.stop(execution),
       settle: (future, value) => this.settle(future, value),

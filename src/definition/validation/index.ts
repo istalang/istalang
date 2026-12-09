@@ -22,10 +22,9 @@
 import { mayCall } from '../../foundation/language/call-rule.ts';
 import type { CodeMode } from '../../foundation/language/well-known/marks.ts';
 import { endsBlock, type Instruction, operandsOf } from '../instructions/instruction.ts';
-import type { CodeFunction } from '../tables/functions.ts';
 import type { Definition, Purpose } from '../tables/index.ts';
 import { ownershipIssues } from './ownership.ts';
-import { partIssues } from './parts.ts';
+import { type PartScope, partIssues } from './parts.ts';
 import { outsideIssue, referenceIssues } from './references.ts';
 
 /** Every way `definition` breaks the rules above, each a message naming where. */
@@ -37,6 +36,7 @@ export function validationIssues(definition: Definition): readonly string[] {
     ...dictionaryIssues(definition),
   ];
   const { functions } = definition;
+  const dictionariesOf = Map.groupBy(definition.dictionaries, (each) => each.function);
   for (const { function: called, caller, where } of purposeCalls(definition.purpose)) {
     const outside = outsideIssue('function', called, functions.length);
     if (outside !== undefined) {
@@ -49,14 +49,19 @@ export function validationIssues(definition: Definition): readonly string[] {
   }
   functions.forEach((entry, index) => {
     if (entry.kind === 'code') {
-      issues.push(...codeIssues(entry, `function ${String(index)} (${entry.name})`, definition));
+      const dictionaries = (dictionariesOf.get(index) ?? []).map(({ items }) => items);
+      const where = `function ${String(index)} (${entry.name})`;
+      issues.push(
+        ...codeIssues({ entry, types: definition.types, dictionaries }, where, definition),
+      );
       issues.push(...ownershipIssues(entry).map((issue) => `${entry.name}: ${issue}`));
     }
   });
   return issues;
 }
 
-function codeIssues(entry: CodeFunction, where: string, definition: Definition): readonly string[] {
+function codeIssues(scope: PartScope, where: string, definition: Definition): readonly string[] {
+  const { entry } = scope;
   const issues: string[] = [];
   const { instructions, registers } = entry;
   instructions.forEach((each, pc) => {
@@ -75,11 +80,7 @@ function codeIssues(entry: CodeFunction, where: string, definition: Definition):
     within('constant', operands.constants, definition.constants.length);
     within('dictionary', operands.dictionaries, definition.dictionaries.length);
   });
-  issues.push(
-    ...partIssues(entry, definition.types, (pc, instruction) =>
-      atInstruction(where, pc, instruction),
-    ),
-  );
+  issues.push(...partIssues(scope, (pc, instruction) => atInstruction(where, pc, instruction)));
   const last = instructions.at(-1);
   if (last !== undefined && !endsBlock(last)) {
     issues.push(`${where}: its last instruction, ${last.kind}, runs off the end.`);

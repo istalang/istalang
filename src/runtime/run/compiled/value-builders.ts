@@ -53,11 +53,11 @@ export class ValueBuilders {
   };
 
   /**
-   * A new cell holding `value`, held by the register it lands in when `counted`; a shared struct's
-   * runs entry `dispose` as it is let go of.
+   * A new cell holding `value`, held by the register it lands in when `counted`; a shared struct's,
+   * of type entry `disposing`, runs the `dispose` it declares as it is let go of.
    */
-  readonly cell = (value: Value, counted: boolean, dispose?: Value): Cell => {
-    const made = new Cell(this.#newId(), value, counted, dispose);
+  readonly cell = (value: Value, counted: boolean, disposing?: number): Cell => {
+    const made = new Cell(this.#newId(), value, counted, disposing);
     made.count = counted ? 1 : 0;
     return made;
   };

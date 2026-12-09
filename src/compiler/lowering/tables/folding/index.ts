@@ -10,6 +10,7 @@
  *   left are renumbered over the gaps, their keys with them.
  */
 
+import { encodeJson } from '../../../../definition/formats/codec.ts';
 import { type Renumbering, renumbered } from '../../../../definition/references.ts';
 import type { FunctionId } from '../../../../definition/table-ids.ts';
 import type {
@@ -106,7 +107,7 @@ function sharedEntry(
   const sharing: Sharing = {
     members: scopes,
     instanceOf,
-    slot: (column) => memo(slots, JSON.stringify(column), () => ({ slot: items.push(column) - 1 })),
+    slot: (column) => memo(slots, encodeJson(column), () => ({ slot: items.push(column) - 1 })),
   };
   const instructions = own.entry.instructions.map((_, at) =>
     sharedOf(

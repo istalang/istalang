@@ -10,13 +10,13 @@ export class Cell extends RunObject {
   value: Value;
   /** Whether what it holds is counted: its type reaches a disposable. */
   readonly counted: boolean;
-  /** The closure of the `dispose` a shared struct's handle declares (§16), run as it is let go of. */
-  readonly dispose: Value | undefined;
+  /** A shared struct's type entry, whose declared `dispose` (§16) runs as it is let go of. */
+  readonly disposing: number | undefined;
 
-  constructor(id: number, value: Value, counted: boolean, dispose?: Value) {
+  constructor(id: number, value: Value, counted: boolean, disposing?: number) {
     super(id);
     this.value = value;
     this.counted = counted;
-    this.dispose = dispose;
+    this.disposing = disposing;
   }
 }
