@@ -21,6 +21,9 @@ phases:
   - id: p4
     title: Generic externs fold
     needs: [p2d]
+  - id: p5
+    title: Run tables shrink
+    needs: [p4, p6b]
   - id: p6a
     title: Release builds
     needs: [p0]
