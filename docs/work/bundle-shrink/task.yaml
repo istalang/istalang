@@ -8,21 +8,24 @@ phases:
     title: Dictionaries and unions
     needs: [p0, p1]
   - id: p2b
-    title: Remaining type reads
+    title: Folding gaps
     needs: [p2a]
   - id: p2c
+    title: Optional layout independent of its member
+    needs: [p2b]
+    worktree: own
+  - id: p2d
     title: Field loops at run time
     needs: [p2b]
-  - id: p3
-    title: Witness tables
-    needs: [p2c]
+    worktree: own
   - id: p4
     title: One derived codec
-    needs: [p3]
+    needs: [p2d]
   - id: p6a
     title: Release builds
     needs: [p0]
     worktree: own
   - id: p6b
     title: Tables baked into the JS
-    needs: [p4, p6a]
+    needs: [p2b, p6a]
+    worktree: own
