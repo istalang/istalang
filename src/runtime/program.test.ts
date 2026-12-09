@@ -9,6 +9,7 @@ import { lines } from '../compiler/parser/parse.test-kit.ts';
 import { stdNatives } from '../stdlib/natives.ts';
 import { ManualClock } from './clock.ts';
 import { startLive } from './program.ts';
+import { compiledInProcess } from './run/compiled/in-process.ts';
 import { testRuntime, testSeed } from './runtime.test-kit.ts';
 
 describe('a start', () => {
@@ -26,7 +27,12 @@ describe('a start', () => {
       ),
     );
     const binding = { natives: stdNatives, clock: new ManualClock(), seed: testSeed };
-    const { end } = await startLive(program, binding);
+    const { end } = await startLive(
+      program,
+      binding,
+      {},
+      { code: compiledInProcess(program.definition) },
+    );
     expect(end.kind).toBe('finished');
     const drawn = end.kind === 'finished' ? (end.outcome as string[]) : [];
     expect(new Set(drawn).size).toBe(3);
@@ -43,7 +49,12 @@ describe('a start', () => {
       ),
     );
     const binding = { natives: stdNatives, clock: new ManualClock(), seed: testSeed };
-    const { end } = await startLive(program, binding);
+    const { end } = await startLive(
+      program,
+      binding,
+      {},
+      { code: compiledInProcess(program.definition) },
+    );
     const drawn = end.kind === 'finished' ? (end.outcome as string[]) : [];
     expect(new Set(drawn).size).toBe(2);
   });

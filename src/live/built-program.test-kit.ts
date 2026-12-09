@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterAll } from 'vitest';
 import { distRoot } from '../../test/built-modules.test-kit.ts';
-import { builtModule } from '../codegen/emit.ts';
+import { builtModule } from '../codegen/built-module.ts';
 import type { EncodedDefinition } from '../definition/definition.ts';
 import type { LiveProgram } from './program.ts';
 

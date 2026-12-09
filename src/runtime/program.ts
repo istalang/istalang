@@ -3,8 +3,9 @@
  * one host binding (host/binding.ts), with a store of the start's own, serves `ista build`'s output
  * (`istalang/live`) and the goldens as a host's runtime serves `ista run`.
  *
- * - A program is compiled once per Definition (codegen), and each start is a run of its own; a
- *   built program brings its code, compiled when it was built (live/program.ts).
+ * - A start is given the program's code, compiled once: a built program's when it was built
+ *   (live/program.ts), a program in process by its caller (run/compiled/in-process.ts); so the
+ *   runtime library a browser loads reaches no codegen. Each start is a run of its own.
  * - A start runs the start entry its key names, `main`'s with none (host/boundary/starts.ts), with
  *   the host's JSON arguments, and drives the run until the outcome settles: what is ready first,
  *   then what arrives from a host, then the clock to the next timer, while anything is left to wait
@@ -12,15 +13,13 @@
  *   trace.
  */
 
-import { type EmittedProgram, emitProgram } from '../codegen/emit.ts';
 import type { KeyedDefinition } from '../definition/definition.ts';
-import type { Definition } from '../definition/tables/index.ts';
 import { jsonTypeOf, plainOfJson } from '../definition/values/json-values.ts';
-import { memo } from '../foundation/structures/memo/index.ts';
 import type { HostBinding } from './host/binding.ts';
 import { DurableWorld } from './host/durable-world.ts';
 import { deployed } from './host/programs.ts';
 import type { LogRecord } from './instance-state.ts';
+import type { CompiledProgram } from './run/compiled/instantiation.ts';
 import { memoryStore } from './store.ts';
 
 /** What a start is bound to: a host binding but for the store and reports, its own (`startLive`). */
@@ -46,17 +45,15 @@ export interface Start {
   readonly crashEveryAwait?: boolean;
 }
 
-/** The code a start runs: compiled from its Definition once, unless a built program brings it. */
+/** The code a start runs. */
 interface LiveCode {
-  readonly code?: EmittedProgram;
+  readonly code: CompiledProgram;
   /**
    * The code each run read back from a snapshot runs: `code`, but in a test of two builds of one
    * Definition (docs/work/done/ir-first/contracts.md), which gives another.
    */
-  readonly readBack?: () => EmittedProgram;
+  readonly readBack?: () => CompiledProgram;
 }
-
-const emitted = new WeakMap<Definition, EmittedProgram>();
 
 /**
  * Starts `keyed`'s live code as `start` says, bound by `binding`, running `live`'s code; how it
@@ -66,15 +63,11 @@ const emitted = new WeakMap<Definition, EmittedProgram>();
 export async function startLive(
   { definition, hash }: KeyedDefinition,
   binding: StartBinding,
-  start: Start = {},
-  live: LiveCode = {},
+  start: Start,
+  live: LiveCode,
 ): Promise<LiveRun> {
   const logs: LogRecord[] = [];
-  const program = {
-    definition,
-    hash,
-    emitted: live.code ?? memo(emitted, definition, () => emitProgram(definition)),
-  };
+  const program = { definition, hash, code: live.code };
   const { readBack } = live;
   const world = new DurableWorld(
     {
@@ -82,7 +75,7 @@ export async function startLive(
       store: memoryStore(),
       reports: { logs: (records) => logs.push(...records), panicked: () => undefined },
     },
-    () => (readBack === undefined ? program : { ...program, emitted: readBack() }),
+    () => (readBack === undefined ? program : { ...program, code: readBack() }),
   );
   const started = deployed(world, program);
   const { state, logs: own } = await started.start(start.instance ?? 'run', {

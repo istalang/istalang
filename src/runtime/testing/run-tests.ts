@@ -10,13 +10,12 @@
  *   test whose full title lacks its text, without reporting it.
  * - A suite whose listing fails is reported as one failed test, titled by the suite.
  * - Each test's random values come from a seed made from its full title, so a run repeats them.
- * - The program is compiled once, for every world (codegen/emit.ts); an extern the natives lack
+ * - The program is compiled once, for every world (run/compiled/in-process.ts); an extern the natives lack
  *   is the test's host's (test-host.ts).
  */
 
 import { sha256 } from '@noble/hashes/sha2.js';
 import { utf8ToBytes } from '@noble/hashes/utils.js';
-import { emitProgram } from '../../codegen/emit.ts';
 import type { KeyedDefinition } from '../../definition/definition.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { fieldValueOf } from '../../definition/values/declared-values.ts';
@@ -25,6 +24,7 @@ import type { Value } from '../../definition/values/values.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Clock } from '../clock.ts';
 import type { Natives } from '../natives/index.ts';
+import { compiledInProcess } from '../run/compiled/in-process.ts';
 import { unmockedExterns } from './test-host.ts';
 import { type Ended, type Failed, runInWorld, type WorldCall } from './test-world.ts';
 
@@ -75,7 +75,7 @@ export async function* runTests(
   if (purpose.kind !== 'tests') {
     unreachable('This Definition was not built to run tests.');
   }
-  const program = emitProgram(definition);
+  const program = compiledInProcess(definition);
   const natives = { ...options.natives, ...unmockedExterns(definition, options.natives) };
   const run: RunInWorld = (call, title) =>
     runInWorld(

@@ -16,7 +16,6 @@ import { join } from 'node:path';
 import { vi } from 'vitest';
 import { testModules } from '../../../src/cli/commands/test.ts';
 import { loadHostModule } from '../../../src/cli/host-module.ts';
-import type { EmittedProgram } from '../../../src/codegen/emit.ts';
 import { compileProgram, diagnose } from '../../../src/compiler/compile.ts';
 import type { ModuleId } from '../../../src/compiler/program/module-ids.ts';
 import type { Program } from '../../../src/compiler/program/program.ts';
@@ -29,6 +28,8 @@ import { loadProject } from '../../../src/project/project.ts';
 import { ManualClock } from '../../../src/runtime/clock.ts';
 import type { HostExterns } from '../../../src/runtime/host/boundary/host-natives.ts';
 import { type Start, startLive } from '../../../src/runtime/program.ts';
+import { compiledInProcess } from '../../../src/runtime/run/compiled/in-process.ts';
+import type { CompiledProgram } from '../../../src/runtime/run/compiled/instantiation.ts';
 import { stdNatives } from '../../../src/stdlib/natives.ts';
 import { hostCallLine, logLine, type Observation, panicEnding } from '../observation.ts';
 
@@ -120,7 +121,7 @@ async function freshHost(path: string): Promise<HostExterns> {
  * A second build of a Definition, which each run read back from a snapshot runs instead of the
  * first (docs/work/done/ir-first/contracts.md, "Typed-IR gate").
  */
-export type ReadBack = (definition: Definition) => EmittedProgram;
+export type ReadBack = (definition: Definition) => CompiledProgram;
 
 /** What running `definition`'s `main` on the run showed, started as `start` says. */
 async function shownByRun(
@@ -135,7 +136,8 @@ async function shownByRun(
     clock: new ManualClock(),
     seed: new Uint8Array(32),
   };
-  const live = readBack === undefined ? {} : { readBack: () => readBack(definition) };
+  const code = compiledInProcess(definition);
+  const live = readBack === undefined ? { code } : { code, readBack: () => readBack(definition) };
   const { end, logs } = await startLive(encodeDefinition(definition), binding, start, live);
   const shown = { logs: logs.map(logLine), hostCalls: host.calls };
   switch (end.kind) {

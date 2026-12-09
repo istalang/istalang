@@ -3,8 +3,9 @@
  * (src/runtime) over its tables.
  *
  * - **One text, two wrappers.** `emitProgram` gives the body of a function of the run, `rt`,
- *   returning the program's entries; a host in process makes it with `new Function`, and `ista
- *   build` wraps it in an ES module importing the run. Nothing else differs.
+ *   returning the program's entries; a host in process makes it with `new Function`
+ *   (runtime/run/compiled/in-process.ts), and `ista build` writes it as a function of its module
+ *   (built-module.ts). Nothing else differs.
  * - The body takes the run's helpers into locals once, and binds each extern to its native,
  *   `x<i>`, through the run, which knows the natives table and the host's externs.
  * - Constants that are primitives are written inline; any other is the run's shared table's,
@@ -13,7 +14,6 @@
  * - Emitting is one pass over the IR, cheap beside checking and lowering, so nothing is cached.
  */
 
-import { type EncodedDefinition, embeddedText } from '../definition/definition.ts';
 import type { Definition } from '../definition/tables/index.ts';
 import { closureCallHelper, directCallArities, runsOnFrames } from './calling-convention.ts';
 import { type EmittedEntry, emitEntry } from './entry.ts';
@@ -53,11 +53,13 @@ const helpers = [
   ['rt.signals', ['parked: PARKED', 'stopped: STOPPED', 'stop: STOP', 'notRebound: NOT_REBOUND']],
 ] as const;
 
+/** For each line of a program's body, the entry and instruction it runs, or undefined. */
+export type ProgramLines = readonly (readonly [entry: number, instruction: number] | undefined)[];
+
 /** A program's code: the body of a function of the run, and the instruction each line runs. */
 export interface EmittedProgram {
   readonly body: string;
-  /** For each line of `body`, the entry and instruction it runs, or undefined. */
-  readonly lines: readonly (readonly [entry: number, instruction: number] | undefined)[];
+  readonly lines: ProgramLines;
 }
 
 /**
@@ -107,14 +109,4 @@ export function emittedFunction(definition: Definition, index: number): EmittedE
   return entry?.kind === 'code'
     ? emitEntry({ index, entry, functions, types, constants, onFrames: runsOnFrames(entry) })
     : undefined;
-}
-
-/**
- * The module of a built program: the runtime library's `program` over its Definition, as the text
- * definition/definition.ts embeds it, and its code.
- */
-export function builtModule(encoded: EncodedDefinition): string {
-  const code = emitProgram(encoded.definition);
-  const made = `program(${JSON.stringify(embeddedText(encoded))}, ${JSON.stringify(code)})`;
-  return `import { program } from "istalang/live";\n\nexport default ${made};\n`;
 }
