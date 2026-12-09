@@ -73,6 +73,22 @@ describe('folding instances', () => {
     expect(entriesNamed(definition, '/pkg/main.tagged')).toEqual(['/pkg/main.tagged<_, Int>']);
   });
 
+  it('shares an entry making closures of instances that keep apart, each read from a slot', async () => {
+    const declarations = lines(
+      boxes,
+      'struct Baz { c: Int }',
+      'fn first<A, B>(value: A | B) -> Bool: value is A',
+      'fn picker<A, B>() -> fn(A | B) -> Bool: first<A, B>',
+    );
+    const body = '[picker<Foo, Bar>()(Foo{a: 1}), picker<Foo, Bar | Baz>()(Baz{c: 1})]';
+    expect(await mainGives('Array<Bool>', body, declarations)).toEqual([true, false]);
+    const definition = definitionOf('Array<Bool>', body, declarations);
+    expect(entriesNamed(definition, '/pkg/main.first').length).toBe(2);
+    expect(entriesNamed(definition, '/pkg/main.picker')).toEqual([
+      '/pkg/main.picker<#/pkg/main.Foo<>, _>',
+    ]);
+  });
+
   it('keeps apart instances whose values are held differently', () => {
     const definition = definitionOf('(Box<Int>, Box<String>)', '(wrap(1), wrap("one"))');
     expect(new Set(entriesNamed(definition, '/pkg/main.wrap'))).toEqual(

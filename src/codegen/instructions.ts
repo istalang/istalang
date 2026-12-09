@@ -35,7 +35,7 @@ import type { Value } from '../definition/values/values.ts';
 import { type Handlers, handlerOf } from '../foundation/structures/kind-table.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
 import { callLine } from './calls.ts';
-import { closureDictionary, slotRead } from './dictionaries.ts';
+import { closureLiteral, slotRead } from './dictionaries.ts';
 import { literal } from './literal.ts';
 import { primitiveExpressions } from './primitives.ts';
 import { register } from './registers.ts';
@@ -207,15 +207,12 @@ const emitters: Handlers<EntryScope, Instruction, [], string> = {
       `appendEntry(${register(i.collection)}, ${register(i.key)}, ${register(i.value)}, ${lifetime(scope, i.dst) === 'counted'})`,
       movedOut(scope, i),
     ),
-  closure: (scope, i) => {
-    const dictionary = closureDictionary(i.dictionary);
-    const carried = dictionary === undefined ? '' : `, dictionary: ${dictionary}`;
-    return assigned(
+  closure: (scope, i) =>
+    assigned(
       i.dst,
-      `{ kind: 'closure', function: ${i.function}, captures: [${i.captures.map(register).join(', ')}]${carried} }`,
+      closureLiteral(i.instance, i.captures.map(register).join(', ')),
       made(scope, i.dst) + movedOut(scope, i),
-    );
-  },
+    ),
   currentClosure: (_, i) => `${register(i.dst)} = cl;`,
   tupleItem: (_, i) => `${register(i.dst)} = ${register(i.src)}.elements[${i.index}];`,
   structField: (_, i) => `${register(i.dst)} = ${register(i.src)}.fields[${i.field}];`,

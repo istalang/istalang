@@ -171,7 +171,13 @@ function made(
     case 'function': {
       const dst = code.allocate(tables.types.reference(type));
       const callee = tables.callIndex(context.closed(what.call));
-      code.emit({ kind: 'closure', span, dst, function: callee, captures: [] });
+      code.emit({
+        kind: 'closure',
+        span,
+        dst,
+        instance: { kind: 'function', function: callee },
+        captures: [],
+      });
       return dst;
     }
     default: {
@@ -197,7 +203,13 @@ function closureMade(
   const span = nestedSpanOf(context.checker.program, context.module, node);
   const function_ = context.nestedIndex(node);
   const taken = captures.map((capture) => code.take(capture, span));
-  code.emit({ kind: 'closure', span, dst, function: function_, captures: taken });
+  code.emit({
+    kind: 'closure',
+    span,
+    dst,
+    instance: { kind: 'function', function: function_ },
+    captures: taken,
+  });
   return dst;
 }
 

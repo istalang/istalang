@@ -201,7 +201,13 @@ function closureOf(
   const { code } = context;
   const dst = code.allocate(type);
   const taken = captures.map((capture) => code.take(capture, span));
-  code.emit({ kind: 'closure', span, dst, function: entry, captures: taken });
+  code.emit({
+    kind: 'closure',
+    span,
+    dst,
+    instance: { kind: 'function', function: entry },
+    captures: taken,
+  });
   return dst;
 }
 

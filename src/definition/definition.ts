@@ -24,7 +24,7 @@ import { validationIssues } from './validation/index.ts';
 
 const name = 'istalang-definition';
 
-const version = 12;
+const version = 13;
 
 const definitionFormat = defineBinaryFormat(name, version, tables);
 

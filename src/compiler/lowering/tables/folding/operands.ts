@@ -6,12 +6,13 @@
  * - **Blanked and shared in one table,** so an operand is blanked only where a slot can hold it: a
  *   kind or operand left out must be equal for instances to fold.
  * - **Register types** are compared by representation (classes.ts); a struct, variant or cell built
- *   reads its exact type from a slot, so a value carries its own instance's type.
- * - **An instance named** (a call's or a closure's) is the entry it folded into and its dictionary
- *   (`instanceOf`). Members naming one instance name it fixed; one shared entry's different
- *   dictionaries are a slot, or the running one's own where each member calls itself; different
- *   entries are called through a slot's instance closure. A closure's members name one entry, as
- *   classes are refined to.
+ *   reads its exact type from a slot, so a value carries its own instance's type. What only states a
+ *   register's type, as the variant a `variantField` reads a field of, is the shared entry's own
+ *   member's, as its registers' types are: the run reads the field by its index alone.
+ * - **An instance named** (a call's or a closure's, one operand) is the entry it folded into and
+ *   its dictionary (`instanceOf`). Members naming one instance name it fixed; one shared entry's
+ *   different dictionaries are a slot, or the running one's own where each member calls itself;
+ *   different entries are a slot's instance.
  * - **A class of one** shares its code as any class does: every operand is alike, so it names the
  *   instances it calls and reads no slot.
  */
@@ -25,6 +26,7 @@ import type { FunctionId } from '../../../../definition/table-ids.ts';
 import type {
   DictionaryItem,
   DictionaryOperand,
+  InstanceOperand,
   InstanceReference,
   SlotRead,
 } from '../../../../definition/tables/dictionaries.ts';
@@ -60,7 +62,15 @@ interface Foldable<Instruction> {
   readonly shared: (each: readonly Instruction[], sharing: Sharing) => Instruction;
 }
 
-type FoldableKind = 'constant' | 'struct' | 'variant' | 'newCell' | 'switch' | 'closure' | 'call';
+type FoldableKind =
+  | 'constant'
+  | 'struct'
+  | 'variant'
+  | 'variantField'
+  | 'newCell'
+  | 'switch'
+  | 'closure'
+  | 'call';
 
 const foldables: { readonly [Kind in FoldableKind]: Foldable<InstructionOf<Kind>> } = {
   constant: {
@@ -89,6 +99,10 @@ const foldables: { readonly [Kind in FoldableKind]: Foldable<InstructionOf<Kind>
         same: typed,
       });
     },
+  },
+  variantField: {
+    blanked: ({ variant: _, ...rest }) => rest,
+    shared: ([first = unreachable('A class has members.')]) => first,
   },
   newCell: {
     blanked: (i, scope) => ({ ...i, disposes: cellDispose(scope, i) !== undefined }),
@@ -121,50 +135,30 @@ const foldables: { readonly [Kind in FoldableKind]: Foldable<InstructionOf<Kind>
     },
   },
   closure: {
-    blanked: ({ function: _, ...rest }) => rest,
+    blanked: ({ instance: _, ...rest }) => rest,
     shared: (each, sharing) => {
-      const [first] = each;
-      const named = each.map((i) => sharing.instanceOf(i.function));
-      const entry = commonEntry(named) ?? unreachable("A closure's members name one entry.");
-      const dictionary = dictionaryOperand(named, sharing, false);
-      return {
-        ...(first ?? unreachable('A class has members.')),
-        function: entry,
-        ...(dictionary === undefined ? {} : { dictionary }),
-      };
+      const [first = unreachable('A class has members.')] = each;
+      const named = each.map((i) => namedBy(i.instance, sharing));
+      return { ...first, instance: sharedInstance(named, sharing, false) };
     },
   },
   call: {
-    blanked: (i) => (i.callee.kind === 'function' ? { ...i, callee: { kind: i.callee.kind } } : i),
+    blanked: (i) => (i.callee.kind === 'value' ? i : { ...i, callee: { kind: i.callee.kind } }),
     shared: (each, sharing) => {
-      const [first] = each;
-      const shared = first ?? unreachable('A class has members.');
-      if (shared.callee.kind !== 'function') {
-        return shared;
+      const [first = unreachable('A class has members.')] = each;
+      if (first.callee.kind === 'value') {
+        return first;
       }
-      const named = each.map((i) =>
-        i.callee.kind === 'function'
-          ? sharing.instanceOf(i.callee.function)
-          : unreachable("A class's members call alike."),
+      const named = each.map(({ callee }) =>
+        callee.kind === 'value'
+          ? unreachable("A class's members call alike.")
+          : namedBy(callee, sharing),
       );
-      const entry = commonEntry(named);
-      if (entry === undefined) {
-        const slot = sharing.slot(named.map((instance) => ({ kind: 'instance', ...instance })));
-        return { ...shared, callee: { kind: 'slot', ...slot } };
-      }
       const calledSelf = each.every(
-        (i, at) =>
-          i.callee.kind === 'function' && i.callee.function === memberAt(sharing, at).index,
+        ({ callee }, at) =>
+          callee.kind === 'function' && callee.function === memberAt(sharing, at).index,
       );
-      const dictionary = dictionaryOperand(named, sharing, calledSelf);
-      return {
-        ...shared,
-        callee: {
-          kind: 'function',
-          function: entry,
-          ...(dictionary === undefined ? {} : { dictionary }),
-        },
-      };
+      return { ...first, callee: sharedInstance(named, sharing, calledSelf) };
     },
   },
 };
@@ -233,15 +227,39 @@ function builtTypeIn({ entry }: MemberScope, building: Building): number {
     : unreachable(`Register ${String(building.dst)} builds no named type.`);
 }
 
+/** The instance `operand`, as lowering wrote it, names: an entry, never yet a slot's. */
+function namedBy(operand: InstanceOperand, sharing: Sharing): InstanceReference {
+  return operand.kind === 'function'
+    ? sharing.instanceOf(operand.function)
+    : unreachable('Lowering reads no slot.');
+}
+
 /**
- * The dictionary a call or closure of one shared entry passes, the instances it names being
- * `named`: none or a fixed one where all name one instance, the running one's own where every
- * member names itself (`calledSelf`, with nothing captured), else a slot.
+ * The operand naming, in the shared entry, the instances `named` by member: the entry they are all
+ * of, with no dictionary or a fixed one where all name one instance, the running one's own where
+ * every member names itself (`calledSelf`, with nothing captured), else a slot's; a slot's instance
+ * where they name different entries.
  */
-function dictionaryOperand(
+function sharedInstance(
   named: readonly InstanceReference[],
   sharing: Sharing,
   calledSelf: boolean,
+): InstanceOperand {
+  const entry = commonEntry(named);
+  const slotted = () => sharing.slot(named.map((instance) => ({ kind: 'instance', ...instance })));
+  if (entry === undefined) {
+    return { kind: 'slot', ...slotted() };
+  }
+  const dictionary = sharedDictionary(named, sharing, calledSelf, slotted);
+  return { kind: 'function', function: entry, ...(dictionary === undefined ? {} : { dictionary }) };
+}
+
+/** The dictionary the instances `named` of one entry pass: none, a fixed one, the own or a slot's. */
+function sharedDictionary(
+  named: readonly InstanceReference[],
+  sharing: Sharing,
+  calledSelf: boolean,
+  slotted: () => SlotRead,
 ): DictionaryOperand | undefined {
   const [first] = named;
   if (allAlike(named)) {
@@ -249,13 +267,10 @@ function dictionaryOperand(
       ? undefined
       : { kind: 'fixed', dictionary: first.dictionary };
   }
-  if (calledSelf && sharing.members.every(({ entry }) => entry.captures === 0)) {
+  if (calledSelf && sharing.members.every((member) => member.entry.captures === 0)) {
     return { kind: 'own' };
   }
-  return {
-    kind: 'slot',
-    ...sharing.slot(named.map((instance) => ({ kind: 'instance', ...instance }))),
-  };
+  return { kind: 'slot', ...slotted() };
 }
 
 /** The entry every instance of `named` is of; undefined where they differ. */

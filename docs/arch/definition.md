@@ -1,5 +1,5 @@
 ---
-description: the Definition (compiled program, IR v4, persisted as avsc bytes v12) — tables, typed registers, the instruction families, lifetimes as instructions, starts, and how spec constructs lower; read before changing lowering, codegen, the verifier, or anything persisted
+description: the Definition (compiled program, IR v4, persisted as avsc bytes v13) — tables, typed registers, the instruction families, lifetimes as instructions, starts, and how spec constructs lower; read before changing lowering, codegen, the verifier, or anything persisted
 owner: tech-lead
 status: active
 applies_to: istalang
@@ -26,7 +26,7 @@ carries one carries an `EncodedDefinition` (value, bytes, hash) or the text a bu
 (hash and base64 bytes), both made and read by `definition.ts` alone, so a change of encoding stays
 there. The host checks the envelope before admitting an in-memory deployment and when loading a
 stored Definition. Every other version is refused before execution or changes to instance state.
-Version 12 makes what only traces, waypoints' locations and messages read optional, so a release build (below, Release builds) leaves it out. Version 11 adds the `dictionaries` table, slot operands, instance references (`{function, dictionary?}`) for a type's `dispose` and encoder and a start's `encode`, and a closure's `dictionary`. Version 10 combines conditional field arguments from v8 with the truncating integer division and remainder operations from v9. Version 7 encoded floored arithmetic at those opcode positions. Definitions from each earlier version require its matching runtime.
+Version 13 gives a `closure` instruction one `instance` operand, as a call's callee names one: an entry with its dictionary, or a slot's `instance` item. Version 12 makes what only traces, waypoints' locations and messages read optional, so a release build (below, Release builds) leaves it out. Version 11 adds the `dictionaries` table, slot operands, instance references (`{function, dictionary?}`) for a type's `dispose` and encoder and a start's `encode`, and a closure's `dictionary`. Version 10 combines conditional field arguments from v8 with the truncating integer division and remainder operations from v9. Version 7 encoded floored arithmetic at those opcode positions. Definitions from each earlier version require its matching runtime.
 An instance stays pinned to its original hash and needs a compatible runtime to resume.
 
 The toolchain's own output is trusted: encoded once, never read back or validated again.
@@ -47,7 +47,7 @@ The toolchain's own output is trusted: encoded once, never read back or validate
 
 ## Dictionaries
 
-`dictionaries` lists one dictionary per instance folded into a shared entry: the entry (`function`) and an item per slot, of the kind the instruction reading it expects (`type`, `variant`, `targets`, `constant`, `instance`). A closure of a shared entry carries its instance's dictionary (`ClosureOf.dictionary`), in the slot the calling convention already gives a closure; a call names the callee's dictionary as fixed, a slot's `instance`, or the running entry's own. A table naming an instance (a type's `dispose`, an outcome's encoder, a start's `encode`) names it as `{function, dictionary?}`. Closure `==` ignores the dictionary: `body` already tells instances apart, and a dictionary is a function of its instance. Values built in a shared entry carry the type id their dictionary gives, so `==`, printing, encoding, disposal and snapshots see what a concrete instance would. Validation checks every slot read against its item's kind.
+`dictionaries` lists one dictionary per instance folded into a shared entry: the entry (`function`) and an item per slot, of the kind the instruction reading it expects (`type`, `variant`, `targets`, `constant`, `instance`). A closure of a shared entry carries its instance's dictionary (`ClosureOf.dictionary`), in the slot the calling convention already gives a closure; a call's callee and a closure's `instance` name an instance alike: an entry, with its dictionary fixed, a slot's `instance` item's, or the running entry's own; or, where the instances of the running entry name different entries, a slot's `instance` item. A `variantField`'s variant states its source register's type, so a shared entry's is its own member's, as its registers' types are. A table naming an instance (a type's `dispose`, an outcome's encoder, a start's `encode`) names it as `{function, dictionary?}`. Closure `==` ignores the dictionary: `body` already tells instances apart, and a dictionary is a function of its instance. Values built in a shared entry carry the type id their dictionary gives, so `==`, printing, encoding, disposal and snapshots see what a concrete instance would. Validation checks every slot read against its item's kind.
 
 ## Validation
 

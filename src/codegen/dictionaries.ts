@@ -6,7 +6,11 @@
  */
 
 import { operandsOf } from '../definition/instructions/instruction.ts';
-import type { DictionaryOperand, SlotRead } from '../definition/tables/dictionaries.ts';
+import type {
+  DictionaryOperand,
+  InstanceOperand,
+  SlotRead,
+} from '../definition/tables/dictionaries.ts';
 import type { CodeFunction } from '../definition/tables/functions.ts';
 
 /** The item slot `read` of the running entry's dictionary holds. */
@@ -39,7 +43,7 @@ export function instanceClosure(operand: DictionaryOperand | undefined): string 
 }
 
 /** The dictionary a closure of the instance `operand` names carries; undefined for none. */
-export function closureDictionary(operand: DictionaryOperand | undefined): string | undefined {
+function closureDictionary(operand: DictionaryOperand | undefined): string | undefined {
   switch (operand?.kind) {
     case undefined:
       return undefined;
@@ -49,6 +53,25 @@ export function closureDictionary(operand: DictionaryOperand | undefined): strin
       return `${slotRead(operand)}.dictionary`;
     case 'own':
       return 'cl.dictionary';
+    default: {
+      const unhandled: never = operand;
+      return unhandled;
+    }
+  }
+}
+
+/** A closure of the instance `operand` names, carrying the registers `captures` spells. */
+export function closureLiteral(operand: InstanceOperand, captures: string): string {
+  switch (operand.kind) {
+    case 'function': {
+      const dictionary = closureDictionary(operand.dictionary);
+      const carried = dictionary === undefined ? '' : `, dictionary: ${dictionary}`;
+      return `{ kind: 'closure', function: ${operand.function}, captures: [${captures}]${carried} }`;
+    }
+    case 'slot': {
+      const instance = slotRead(operand);
+      return `{ kind: 'closure', function: ${instance}.function, captures: [${captures}], dictionary: ${instance}.dictionary }`;
+    }
     default: {
       const unhandled: never = operand;
       return unhandled;
