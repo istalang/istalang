@@ -9,7 +9,7 @@
  *   lists the starts, belongs to none.
  */
 
-import type { Renumbering } from '../../../definition/references.ts';
+import type { ReferenceKind } from '../../../definition/references.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import { withPushed } from '../../../foundation/structures/stack.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
@@ -18,7 +18,7 @@ import { unreachable } from '../../../foundation/structures/unreachable.ts';
  * A kind of table a request asks of, as references are renumbered by: no dictionary, which folding
  * makes once lowering is done (folding/).
  */
-export type RequestKind = Exclude<keyof Renumbering, 'dictionary'>;
+export type RequestKind = Exclude<ReferenceKind, 'dictionary'>;
 
 /** A request for an entry of a table, by its index there. */
 export interface TableRequest {

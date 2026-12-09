@@ -8,7 +8,7 @@
  */
 
 import { nodesReachedFrom } from '../foundation/structures/graphs/reachable.ts';
-import { type Renumbering, renumbered } from './references.ts';
+import { type ReferenceKind, referencesIn } from './references.ts';
 import { dictionary } from './tables/dictionaries.ts';
 import { functionDefinition } from './tables/functions.ts';
 import { type Definition, start } from './tables/index.ts';
@@ -35,7 +35,7 @@ export function reachedFromStarts(definition: Definition, keys: readonly string[
     if (found === undefined) {
       throw new Error(`No start is keyed ${key}.`);
     }
-    return referencesIn(start, found);
+    return referencesOf(start, found);
   });
   const reached: Record<Table, Set<number>> = {
     functions: new Set(),
@@ -43,7 +43,7 @@ export function reachedFromStarts(definition: Definition, keys: readonly string[
     constants: new Set(),
     dictionaries: new Set(),
   };
-  for (const node of nodesReachedFrom(roots, (from) => referencesOf(definition, from))) {
+  for (const node of nodesReachedFrom(roots, (from) => referencedBy(definition, from))) {
     const [table, index] = node.split(':') as [Table, string];
     reached[table].add(Number(index));
   }
@@ -58,26 +58,21 @@ const schemas = {
 };
 
 /** The entries `node`'s entry refers to. */
-function referencesOf(definition: Definition, node: Node): readonly Node[] {
+function referencedBy(definition: Definition, node: Node): readonly Node[] {
   const [table, at] = node.split(':') as [Table, string];
-  return referencesIn(schemas[table], definition[table][Number(at)]);
+  return referencesOf(schemas[table], definition[table][Number(at)]);
 }
 
-/** The entries `part`, of `schema`, refers to. */
-function referencesIn(schema: Parameters<typeof renumbered>[0], part: unknown): readonly Node[] {
-  const references: Node[] = [];
-  const noting =
-    (into: Table) =>
-    (id: number): number => {
-      references.push(`${into}:${id}`);
-      return id;
-    };
-  const renumbering: Renumbering = {
-    function: noting('functions'),
-    type: noting('types'),
-    constant: noting('constants'),
-    dictionary: noting('dictionaries'),
-  };
-  renumbered(schema, part, renumbering);
-  return references;
+/** The entries `part`, of `schema`, refers to; a module is no entry a start reaches. */
+function referencesOf(schema: Parameters<typeof referencesIn>[0], part: unknown): readonly Node[] {
+  return referencesIn(schema, part).flatMap(({ kind, id }) =>
+    kind === 'module' ? [] : [`${tableOf[kind]}:${id}` as const],
+  );
 }
+
+const tableOf = {
+  function: 'functions',
+  type: 'types',
+  constant: 'constants',
+  dictionary: 'dictionaries',
+} as const satisfies Record<Exclude<ReferenceKind, 'module'>, Table>;

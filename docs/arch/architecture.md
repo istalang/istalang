@@ -312,7 +312,8 @@ src/
                                                                  (instances/entry-keys.ts, instance-keys.ts); instances folded once lowered (folding/: a declaration's
                                                                  instances whose code is equal up to operands of equal representation share one
                                                                  entry, each differing operand a slot of a dictionary per instance; operands.ts
-                                                                 the foldable operands, classes.ts the classes, shared-names.ts the names);
+                                                                 the foldable operands, classes.ts the classes, index.ts the entries and names,
+                                                                 a shared one's spelled `_` per name part its members differ in, instance-keys.ts `NameParts`);
                                                                  each entry's source body (`body`, from the kind table),
                                                                  which closure `==` reads (§6.4)
       calls/                                                     what a call closed inside one instance targets (closed-calls.ts: its

@@ -4,6 +4,7 @@
  */
 
 import { crashEveryAwait } from './checks/crash-every-await.ts';
+import { folding } from './checks/folding.ts';
 import { formatting } from './checks/formatting.ts';
 import { golden } from './checks/golden.ts';
 import { numbering } from './checks/numbering.ts';
@@ -19,7 +20,8 @@ type CheckKind =
   | 'formatting'
   | 'numbering'
   | 'ownership'
-  | 'stdReuse';
+  | 'stdReuse'
+  | 'folding';
 
 export const checks = {
   golden,
@@ -29,4 +31,5 @@ export const checks = {
   numbering,
   ownership,
   stdReuse,
+  folding,
 } satisfies Record<CheckKind, Check>;

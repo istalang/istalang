@@ -23,8 +23,10 @@ import type { FunctionDefinition } from '../../../definition/tables/functions.ts
 import { compareOrdered } from '../../../foundation/language/values/order.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import type { LoweringChecker } from '../declared-types.ts';
 import { type EntryIdentities, identityOf, type LoweredEntry } from './entries.ts';
 import type { EntryKeys } from './instances/entry-keys.ts';
+import type { NameParts } from './instances/instance-keys.ts';
 import type { TableRequests } from './requests.ts';
 import type { TypeTable } from './type-table/index.ts';
 
@@ -39,11 +41,17 @@ type Pending =
   | Numbered
   | { readonly index: FunctionId; readonly adopted: () => FunctionDefinition };
 
+/** An entry of a family (`EntryIdentity.body`): its source function's key, and its name in parts. */
+export interface FamilyMember {
+  readonly body: string;
+  readonly nameParts: NameParts;
+}
+
 /** An entry this program lowered from its kind, not one it took over. */
 export interface LoweredHere extends Numbered {
   readonly definition: FunctionDefinition;
-  /** The key of the source function it runs (`EntryIdentity.body`); none for its own body. */
-  readonly body: string | undefined;
+  /** Its family; none for a body of its own. */
+  readonly family: FamilyMember | undefined;
 }
 
 /** Which of `count` pending entries, the first asked for first, is lowered next. */
@@ -54,6 +62,7 @@ export const firstPending: PendingOrder = () => 0;
 
 /** What the function table reads of the tables around it. */
 interface FunctionTableSeams {
+  readonly checker: LoweringChecker;
   readonly identities: EntryIdentities;
   readonly keys: EntryKeys;
   readonly types: TypeTable;
@@ -68,8 +77,8 @@ export class FunctionTable {
   readonly #pending: Pending[] = [];
   /** Closing entries not written yet, written once nothing is pending. */
   readonly #closing: Numbered[] = [];
-  /** The key of the source function each entry runs (`EntryIdentity.body`), where it runs one. */
-  readonly #bodyKeys = new Map<FunctionId, string>();
+  /** The family of each entry of one (`EntryIdentity.body`). */
+  readonly #families = new Map<FunctionId, FamilyMember>();
   /** Each entry lowered here from its kind, by index. */
   readonly #lowered = new Map<FunctionId, LoweredEntry>();
   /** The entry being written, which reads of an `any` type's variants are noted for. */
@@ -85,9 +94,13 @@ export class FunctionTable {
   index(key: string, entry: LoweredEntry): FunctionId {
     return this.#numbered(key, (index) => {
       const { closing, body } = identityOf(this.#seams.identities, entry);
-      const bodyKey =
-        body === undefined ? undefined : `${entry.kind}:${body(this.#seams.keys, entry)}`;
-      this.#numberBody(bodyKey, index);
+      this.#numberFamily(
+        index,
+        body && {
+          body: `${entry.kind}:${body.key(this.#seams.keys, entry)}`,
+          nameParts: body.nameParts(this.#seams.checker, entry),
+        },
+      );
       this.#lowered.set(index, entry);
       (closing === true ? this.#closing : this.#pending).push({ index, entry });
     });
@@ -97,9 +110,13 @@ export class FunctionTable {
    * The index of the entry keyed `key`, numbered and queued the first time it is asked for, as
    * `index` numbers one, to be written by `adopted` (std/std-reuse.ts) in place of being lowered.
    */
-  adopt(key: string, bodyKey: string | undefined, adopted: () => FunctionDefinition): FunctionId {
+  adopt(
+    key: string,
+    family: FamilyMember | undefined,
+    adopted: () => FunctionDefinition,
+  ): FunctionId {
     return this.#numbered(key, (index) => {
-      this.#numberBody(bodyKey, index);
+      this.#numberFamily(index, family);
       this.#pending.push({ index, adopted });
     });
   }
@@ -120,10 +137,10 @@ export class FunctionTable {
     return this.#indexes.get(key);
   }
 
-  /** Notes that entry `index` runs the source function `bodyKey` names (`EntryIdentity.body`). */
-  #numberBody(bodyKey: string | undefined, index: FunctionId): void {
-    if (bodyKey !== undefined) {
-      this.#bodyKeys.set(index, bodyKey);
+  /** Notes that entry `index` is of `family`, where it is of one. */
+  #numberFamily(index: FunctionId, family: FamilyMember | undefined): void {
+    if (family !== undefined) {
+      this.#families.set(index, family);
     }
   }
 
@@ -162,12 +179,12 @@ export class FunctionTable {
   /** Each entry lowered here from its kind, every pending one written. */
   *loweredHere(): Iterable<LoweredHere> {
     for (const [index, entry] of this.#lowered) {
-      const body = this.#bodyKeys.get(index);
+      const family = this.#families.get(index);
       const definition = this.#definitions[index];
       if (definition === undefined) {
         unreachable(`Function ${String(index)} was referenced but never lowered.`);
       }
-      yield { index, entry, definition, body };
+      yield { index, entry, definition, family };
     }
   }
 
@@ -190,8 +207,15 @@ export class FunctionTable {
     return undefined;
   }
 
-  /** Every entry, each with its `body`, and the keys they were numbered by, in index order. */
-  finished(): { readonly functions: FunctionDefinition[]; readonly keys: readonly string[] } {
+  /**
+   * Every entry, each with its `body`, the keys they were numbered by, in index order, and the name
+   * parts of each family's members.
+   */
+  finished(): {
+    readonly functions: FunctionDefinition[];
+    readonly keys: readonly string[];
+    readonly nameParts: ReadonlyMap<FunctionId, NameParts>;
+  } {
     const keys = [...this.#indexes].sort(([, a], [, b]) => a - b).map(([key]) => key);
     const bodies = this.#bodies(keys);
     const functions = this.#definitions.map((entry, index) => {
@@ -201,21 +225,24 @@ export class FunctionTable {
       const body = bodies.get(index);
       return body === undefined || body === index ? entry : { ...entry, body };
     });
-    return { functions, keys };
+    const nameParts = new Map(
+      [...this.#families].map(([index, { nameParts: parts }]) => [index, parts]),
+    );
+    return { functions, keys, nameParts };
   }
 
   /** Each entry running a source function, by index, with the one of least key running it. */
   #bodies(keys: readonly string[]): ReadonlyMap<FunctionId, FunctionId> {
     const keyOf = (index: FunctionId) => keys[index] ?? unreachable(`${index} has no key.`);
     const least = new Map<string, FunctionId>();
-    for (const [index, bodyKey] of this.#bodyKeys) {
-      const known = least.get(bodyKey);
+    for (const [index, { body }] of this.#families) {
+      const known = least.get(body);
       if (known === undefined || compareOrdered(keyOf(index), keyOf(known)) < 0) {
-        least.set(bodyKey, index);
+        least.set(body, index);
       }
     }
     return new Map(
-      [...this.#bodyKeys].map(([index, bodyKey]) => [index, least.get(bodyKey) ?? index]),
+      [...this.#families].map(([index, { body }]) => [index, least.get(body) ?? index]),
     );
   }
 }

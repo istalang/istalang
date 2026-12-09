@@ -35,7 +35,6 @@ import type { SyntaxTree } from '../../syntax/tree/index.ts';
 import { type AnchoredSpan, spanIn } from '../../syntax/tree/positions.ts';
 import { type ClosedCall, leavesOut } from '../calls/closed-calls.ts';
 import { type DeclaredTypes, declaredTypesOf } from '../declared-types.ts';
-import { nestedSpanOf } from '../functions/bodies.ts';
 import { annotationValues } from './constants.ts';
 import {
   type EntryIdentities,
@@ -44,11 +43,12 @@ import {
   type LoweredEntry,
   type StartTarget,
 } from './entries.ts';
+import { type ClassesOf, classesApart, foldClasses } from './folding/classes.ts';
 import { folded } from './folding/index.ts';
 import { FunctionTable, firstPending, type PendingOrder } from './function-table.ts';
 import { type EntryKeys, entryKeysOf } from './instances/entry-keys.ts';
-import { type NestedInstance, ownerModule } from './instances/index.ts';
-import { instanceName, nestedName } from './instances/instance-keys.ts';
+import type { NestedInstance } from './instances/index.ts';
+import { instanceNameParts, nestedNameParts, nestedPlace } from './instances/instance-keys.ts';
 import { ownEntryOf } from './instances/own-entries.ts';
 import { orderedByKeys } from './keys/key-order.ts';
 import { qualifiedNameOf } from './keys/names.ts';
@@ -83,6 +83,9 @@ export class DefinitionTables {
   /** Entries taken over from programs over the same std, and offered to them (std/std-reuse.ts). */
   readonly #std: StdReuse;
 
+  /** How the finished entries are classed to fold: by their code, or each apart. */
+  readonly #classesOf: ClassesOf;
+
   /** Whether the Definition runs tests, whose functions' slots may be rebound (§18). */
   readonly rebindable: boolean;
 
@@ -96,15 +99,18 @@ export class DefinitionTables {
       rebindable,
       identities,
       kept,
+      fold,
       order = firstPending,
     }: {
       readonly rebindable: boolean;
       readonly identities: EntryIdentities;
       readonly kept: KeptEntries;
+      readonly fold: boolean;
       readonly order?: PendingOrder;
     },
   ) {
     this.#checker = checker;
+    this.#classesOf = fold ? foldClasses : classesApart;
     this.declared = declaredTypesOf(checker);
     this.rebindable = rebindable;
     this.#identities = identities;
@@ -121,6 +127,7 @@ export class DefinitionTables {
       { requests, variantsRead: (any, count) => this.#functions.variantsRead(any, count) },
     );
     this.#functions = new FunctionTable({
+      checker,
       identities,
       keys: this.#keys,
       types: this.types,
@@ -177,7 +184,7 @@ export class DefinitionTables {
     const { declaration } = instance;
     const module = this.#checker.moduleOf(declaration);
     return {
-      name: instanceName(this.#checker, instance),
+      name: instanceNameParts(this.#checker, instance).join(''),
       module: this.moduleIndex(module),
       span: spanIn(programModule(this.#checker.program, module).tree, declaration.name.span),
       annotations: this.#functionAnnotations(module, declaration),
@@ -186,13 +193,9 @@ export class DefinitionTables {
 
   /** The header of a nested function's entry: named after its owner, where its node is. */
   nestedHeader(nested: NestedInstance): EntryHeader {
-    const module = ownerModule(this.#checker, nested.owner);
-    const { tree } = programModule(this.#checker.program, module);
-    const at = nestedSpanOf(this.#checker.program, module, nested.node);
-    const span = spanIn(tree, at);
-    const { line, column } = lineMapOf(tree.source).positionAt(span.start);
+    const { module, span } = nestedPlace(this.#checker, nested);
     return {
-      name: nestedName(this.#checker, nested, `${line + 1}:${column + 1}`),
+      name: nestedNameParts(this.#checker, nested).join(''),
       module: this.moduleIndex(module),
       span,
       annotations:
@@ -299,7 +302,7 @@ export class DefinitionTables {
    * took what it keeps, then numbered by key.
    */
   finish(purpose: Purpose): Definition {
-    const { functions, keys } = this.#functions.finished();
+    const { functions, keys, nameParts } = this.#functions.finished();
     this.#std.offer({ functionKeys: keys, modules: this.#modules, constants: this.#constants });
     const shared = folded(
       {
@@ -310,7 +313,8 @@ export class DefinitionTables {
         starts: this.#starts,
         purpose,
       },
-      keys,
+      { keys, nameParts },
+      this.#classesOf,
     );
     return orderedByKeys(shared.definition, { functions: shared.keys, types: this.types.keys });
   }

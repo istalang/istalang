@@ -78,7 +78,7 @@ export class StdReuse {
 
   /** The index of the entry `key` names, taken over from `kept` in place of being lowered. */
   #adopted(key: string, kept: LoweredFunction): FunctionId {
-    return this.#seams.functions.adopt(key, kept.body, () =>
+    return this.#seams.functions.adopt(key, kept.family, () =>
       this.#kept.adoptedFunction(kept, this.#keyNumbering),
     );
   }

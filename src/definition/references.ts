@@ -2,7 +2,8 @@
  * A Definition's references into its own tables, functions, types, constants, modules and
  * dictionaries, found by walking its schema, where each kind has a schema of its own
  * (table-ids.ts), never by knowing its shapes: an instruction or a table field that comes to refer
- * to an entry is walked as it is declared.
+ * to an entry is walked as it is declared. An instance reference is an object holding
+ * `instanceReference`'s fields (tables/dictionaries.ts), so it is found the same way.
  *
  * - **Compiled once per schema** and kept: a part whose schema holds no reference is passed on as it
  *   is, never visited. A recursive schema is taken to hold one.
@@ -15,17 +16,26 @@
 import type { z } from 'zod';
 import { branchChooser, discriminatorOf, unionBranches } from './formats/avro/branches.ts';
 import { constantId, dictionaryId, functionId, moduleId, typeId } from './table-ids.ts';
+import { type InstanceReference, instanceReference } from './tables/dictionaries.ts';
 
 /** A zod schema of any kind, as the walk reads it. */
 type ZodSchema = z.core.$ZodType;
 
-/** The new number of each kind of reference, by its old one; a kind left out keeps its numbers. */
-export interface Renumbering {
-  readonly function?: (id: number) => number;
-  readonly type?: (id: number) => number;
-  readonly constant?: (id: number) => number;
-  readonly module?: (id: number) => number;
-  readonly dictionary?: (id: number) => number;
+/** A kind of table a Definition refers into. */
+export type ReferenceKind = 'function' | 'type' | 'constant' | 'module' | 'dictionary';
+
+/**
+ * The new number of each kind of reference, by its old one; a kind left out keeps its numbers. An
+ * instance reference is renamed by `instance`, once its own references are renumbered.
+ */
+export type Renumbering = { readonly [Kind in ReferenceKind]?: (id: number) => number } & {
+  readonly instance?: (reference: InstanceReference) => InstanceReference;
+};
+
+/** A reference into one of a Definition's tables. */
+export interface TableReference {
+  readonly kind: ReferenceKind;
+  readonly id: number;
 }
 
 /** `value`, of `schema`, with each reference it holds renumbered by `renumbering`. */
@@ -34,12 +44,29 @@ export function renumbered<T>(schema: ZodSchema, value: T, renumbering: Renumber
   return walk === undefined ? value : (walk.visit(value, renumbering) as T);
 }
 
+/** The references `value`, of `schema`, holds, in the order the walk meets them. */
+export function referencesIn(schema: ZodSchema, value: unknown): readonly TableReference[] {
+  const references: TableReference[] = [];
+  const noting = (kind: ReferenceKind) => (id: number) => {
+    references.push({ kind, id });
+    return id;
+  };
+  renumbered(schema, value, {
+    function: noting('function'),
+    type: noting('type'),
+    constant: noting('constant'),
+    module: noting('module'),
+    dictionary: noting('dictionary'),
+  });
+  return references;
+}
+
 /** How a part's value is walked, its references renumbered. */
 interface Walk {
   visit: (value: unknown, renumbering: Renumbering) => unknown;
 }
 
-const referenceKinds = new Map<ZodSchema, keyof Renumbering>([
+const referenceKinds = new Map<ZodSchema, ReferenceKind>([
   [functionId, 'function'],
   [typeId, 'type'],
   [constantId, 'constant'],
@@ -95,21 +122,36 @@ function objectWalk(shape: Readonly<Record<string, ZodSchema>>): Walk | undefine
   if (fields.length === 0) {
     return undefined;
   }
-  return {
-    visit: (value, renumbering) => {
-      const object = value as Readonly<Record<string, unknown>>;
-      let copy: Record<string, unknown> | undefined;
-      for (const { name, walk } of fields) {
-        const before = object[name];
-        const after = before === undefined ? before : walk.visit(before, renumbering);
-        if (after !== before) {
-          copy ??= { ...object };
-          copy[name] = after;
-        }
+  const visit = (value: unknown, renumbering: Renumbering) => {
+    const object = value as Readonly<Record<string, unknown>>;
+    let copy: Record<string, unknown> | undefined;
+    for (const { name, walk } of fields) {
+      const before = object[name];
+      const after = before === undefined ? before : walk.visit(before, renumbering);
+      if (after !== before) {
+        copy ??= { ...object };
+        copy[name] = after;
       }
-      return copy ?? object;
-    },
+    }
+    return copy ?? object;
   };
+  return shape.dictionary === instanceReference.shape.dictionary
+    ? { visit: (value, renumbering) => instanceNamed(visit(value, renumbering), renumbering) }
+    : { visit };
+}
+
+/** `object`, holding an instance reference's fields, naming the instance `renumbering` renames it. */
+function instanceNamed(object: unknown, { instance }: Renumbering): unknown {
+  if (instance === undefined) {
+    return object;
+  }
+  const { function: entry, dictionary, ...rest } = object as InstanceReference;
+  const named = instance(
+    dictionary === undefined ? { function: entry } : { function: entry, dictionary },
+  );
+  return named.function === entry && named.dictionary === dictionary
+    ? object
+    : { ...rest, ...named };
 }
 
 function arrayWalk(element: Walk | undefined): Walk | undefined {

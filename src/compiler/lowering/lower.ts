@@ -36,11 +36,13 @@ import { DefinitionTables } from './tables/tables.ts';
 
 /**
  * What a caller may choose of a lowering: the std lowering to take entries over from, the
- * process's by default; and the order entries are lowered in, which a Definition never shows.
+ * process's by default; the order entries are lowered in, which a Definition never shows; and
+ * whether instances fold (tables/folding/), which only a test comparing the two builds turns off.
  */
 interface LoweringOptions {
   readonly std?: StdLowering;
   readonly order?: PendingOrder;
+  readonly fold?: boolean;
 }
 
 /**
@@ -50,13 +52,14 @@ interface LoweringOptions {
 function tablesOf(
   checker: Checker,
   rebindable: boolean,
-  { std = stdLoweringOf(checker.program), order }: LoweringOptions,
+  { std = stdLoweringOf(checker.program), order, fold = true }: LoweringOptions,
 ): DefinitionTables {
   const kept = std.of({ rebindable });
   return new DefinitionTables(checker, {
     rebindable,
     identities: entryKinds,
     kept,
+    fold,
     ...(order === undefined ? {} : { order }),
   });
 }
