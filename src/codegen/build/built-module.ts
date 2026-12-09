@@ -2,8 +2,8 @@
  * The module `ista build` writes: the runtime library's `program` over the tables its run reads, as
  * definition/tables/run-tables.ts embeds them, and the program's code as a function of the module,
  * which the run instantiates (runtime/run/compiled/instantiation.ts). Both are code, not text:
- * parsed with the module, so a start decodes nothing, and a page whose policy forbids evaluating
- * text runs it.
+ * parsed with the module, so a start runs no decoder of its own, and a page whose policy forbids
+ * evaluating text runs it.
  *
  * - A debug build keeps the code's debug information (../program-debug.ts), which traces read.
  * - A release build (§17.3) keeps none, and is minified (swc): its traces are empty (§12). Its

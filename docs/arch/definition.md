@@ -168,7 +168,7 @@ code's debug information.
 A built module (`ista build`) embeds them as a literal of its code (`embeddedOf`), in the envelope
 of format `istalang-run-tables` (v2) with the hash of their canonical JSON text in that format,
 which is the program's version. As code, they reach a browser compressed as the rest of the module
-does (binary as base64 text compresses far worse) and are parsed with it: a start decodes nothing,
+does (binary as base64 text compresses far worse) and are parsed with it: a start runs no decoder of its own (B264: the engine parsing a literal is slower than `JSON.parse`),
 and `embeddedTables` checks their format and version alone. A host
 deploying a Definition runs the same projection (`keyedTablesOf`), keyed by the Definition's hash.
 A release build (`--release`, spec §17.3) embeds the same tables as the debug build and leaves the
