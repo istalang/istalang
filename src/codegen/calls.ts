@@ -72,12 +72,11 @@ function entryCall(
   const index = callee.function;
   const entry = functions[index];
   const closure = instanceClosure(callee.dictionary);
+  const withClosure = [passed, closure].filter((part) => part !== '').join(', ');
   if (entry === undefined || entry.kind === 'extern') {
-    return callee.dictionary === undefined
-      ? `x${index}(${passed})`
-      : `x${index}(${passed}${passed === '' ? '' : ', '}${closure})`;
+    return `x${index}(${callee.dictionary === undefined ? passed : withClosure})`;
   }
   return startsExecution(entry)
     ? `start(${index}, [${passed}], ${closure})`
-    : `f${index}(${passed}${passed === '' ? '' : ', '}${closure})`;
+    : `f${index}(${withClosure})`;
 }

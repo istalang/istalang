@@ -15,12 +15,15 @@ export interface ExternSignature {
   readonly result: TypeReference;
 }
 
+/** An extern entry's signature as it names it, a type its instances differ in read from a slot. */
+export type SharedSignature = Pick<ExternFunction, 'parameters' | 'result'>;
+
 /**
- * The signature of `entry`, as its native is bound with it for the instance whose dictionary holds
- * `items`; none for an entry no instances share.
+ * The signature `signature` names, as its native is bound with it for the instance whose dictionary
+ * holds `items`; none for an entry no instances share.
  */
 export function externSignatureOf(
-  { parameters, result }: ExternFunction,
+  { parameters, result }: SharedSignature,
   items: readonly DictionaryItem[] = [],
 ): ExternSignature {
   const typeOf = (type: SignatureType): TypeReference => {

@@ -47,3 +47,14 @@ it('the supplier form reaches no more entries of a declaration than folding leav
   expect(over).toEqual([]);
   expect(reached.length).toBeLessThanOrEqual(codeCeiling);
 });
+
+it('the supplier form reaches one entry for each extern: a generic extern folds whatever its types (§ P4)', {
+  timeout: slowTestTimeout,
+}, () => {
+  const definition = supplierDemo();
+  const keys = [...reachedFromStarts(definition, [supplierForm]).functions].flatMap((index) => {
+    const entry = definition.functions[index];
+    return entry?.kind === 'extern' ? [entry.key] : [];
+  });
+  expect(keys.filter((key, at) => keys.indexOf(key) !== at)).toEqual([]);
+});
