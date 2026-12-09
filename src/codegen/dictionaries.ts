@@ -1,17 +1,58 @@
 /**
  * A shared entry's dictionary as compiled code reads it (definition/tables/dictionaries.ts): the
- * run makes every dictionary's items and every instance's closure once (`D`, `I`; emit.ts,
- * runtime/run/compiled/dictionaries.ts), and an entry reading a slot takes its own dictionary's
- * items from the closure it runs as, `d`, as it enters.
+ * program makes every instance's closure and every dictionary's items once as it is instantiated
+ * (`I`, `D`), so the run reads no table of them, and an entry reading a slot takes its own
+ * dictionary's items from the closure it runs as, `d`, as it enters.
+ *
+ * - Instances' closures are the run's (`instance`, runtime/run/compiled/instances.ts), so a closure
+ *   a table names, a type's `dispose` or a start's encoder, is the one code holds.
+ * - Dictionaries refer to each other in cycles, so every instance's closure is made before any
+ *   item names one.
  */
 
 import { operandsOf } from '../definition/instructions/instruction.ts';
 import type {
+  Dictionary,
+  DictionaryItem,
   DictionaryOperand,
   InstanceOperand,
   SlotRead,
 } from '../definition/tables/dictionaries.ts';
 import type { CodeFunction } from '../definition/tables/functions.ts';
+import type { Value } from '../definition/values/values.ts';
+import { constantExpression, literal } from './literal.ts';
+
+/** The lines making `dictionaries`' instances, `I`, then their items, `D`, by dictionary and slot. */
+export function dictionaryTableLines(
+  dictionaries: readonly Dictionary[],
+  constants: readonly Value[],
+): readonly string[] {
+  const instances = dictionaries.map((each, at) => `instance(${each.function}, ${at})`);
+  const items = dictionaries.map(
+    ({ items: each }) => `[${each.map((item) => itemExpression(item, constants)).join(', ')}]`,
+  );
+  return [`const I = [${instances.join(', ')}];`, `const D = [${items.join(', ')}];`];
+}
+
+/** `item` as code reads it from `d`: an index, a switch's order, a value, an instance's closure. */
+function itemExpression(item: DictionaryItem, constants: readonly Value[]): string {
+  switch (item.kind) {
+    case 'type':
+      return String(item.type);
+    case 'variant':
+      return String(item.variant);
+    case 'targets':
+      return literal(item.targets);
+    case 'constant':
+      return constantExpression(constants, item.constant);
+    case 'instance':
+      return item.dictionary === undefined ? `instance(${item.function})` : `I[${item.dictionary}]`;
+    default: {
+      const unhandled: never = item;
+      return unhandled;
+    }
+  }
+}
 
 /** The item slot `read` of the running entry's dictionary holds. */
 export function slotRead({ slot }: SlotRead): string {
@@ -19,7 +60,7 @@ export function slotRead({ slot }: SlotRead): string {
 }
 
 /** The line taking the running entry's dictionary, where some instruction of it reads a slot. */
-export function dictionaryLines(entry: CodeFunction): readonly string[] {
+export function dictionaryPrologue(entry: CodeFunction): readonly string[] {
   const reads = entry.instructions.some((each) => operandsOf(each).slots.length > 0);
   return reads ? ['  const d = D[cl.dictionary];'] : [];
 }

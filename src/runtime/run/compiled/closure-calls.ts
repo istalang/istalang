@@ -6,36 +6,39 @@
  * out). One helper per count, as each spares the array only by taking its arguments as its own.
  */
 
-import { directCallArities, runsOnFrames } from '../../../codegen/calling-convention.ts';
-import type { Definition } from '../../../definition/tables/index.ts';
+import {
+  directCallArities,
+  plainArityOf,
+  runsOnFrames,
+} from '../../../codegen/calling-convention.ts';
+import type { FunctionDefinition } from '../../../definition/tables/functions.ts';
 import type { Value } from '../../../definition/values/values.ts';
-import { memo } from '../../../foundation/structures/memo/index.ts';
+import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Run } from '../run.ts';
 
 type Plain = (...given: unknown[]) => unknown;
 
-const directArities = new WeakMap<Definition, Int16Array>();
-
 /**
- * For each entry of `definition`, the number of parameters it takes where it is a plain function,
- * which a call passing exactly that many runs at once; else -1.
+ * For each of `functions`, the number of parameters it takes where it is a plain function, its
+ * compiled entry's own (`entries`), which a call passing exactly that many runs at once; else -1.
  */
-export function directAritiesOf(definition: Definition): Int16Array {
-  return memo(directArities, definition, () =>
-    Int16Array.from(definition.functions, (entry) =>
-      entry.kind === 'code' && !runsOnFrames(entry) ? entry.parameters.length : -1,
-    ),
+export function directAritiesOf(
+  functions: readonly FunctionDefinition[],
+  entries: readonly ((...parameters: never[]) => unknown)[],
+): Int16Array {
+  return Int16Array.from(functions, (entry, index) =>
+    entry.kind === 'code' && !runsOnFrames(entry)
+      ? plainArityOf(entries[index] ?? unreachable(`No entry ${String(index)}.`))
+      : -1,
   );
 }
 
 export class ClosureCalls {
-  readonly #run: Pick<Run, 'entries' | 'callValue'>;
-  readonly #arities: Int16Array;
+  readonly #run: Pick<Run, 'entries' | 'directArities' | 'callValue'>;
 
-  /** Over `run`'s entries of `definition`, which it reads as it calls, once the run has them. */
-  constructor(run: Pick<Run, 'entries' | 'callValue'>, definition: Definition) {
+  /** Over `run`'s entries and their arities, which it reads as it calls, once the run has them. */
+  constructor(run: Pick<Run, 'entries' | 'directArities' | 'callValue'>) {
     this.#run = run;
-    this.#arities = directAritiesOf(definition);
   }
 
   readonly callValue0 = (callee: Value): unknown => {
@@ -62,6 +65,8 @@ export class ClosureCalls {
   /** The entry of `callee`, a function value, where it is a plain function taking `count`. */
   #directOf(callee: Value, count: number): Plain | undefined {
     const index = (callee as { readonly function: number }).function;
-    return this.#arities[index] === count ? (this.#run.entries[index] as Plain) : undefined;
+    return this.#run.directArities[index] === count
+      ? (this.#run.entries[index] as Plain)
+      : undefined;
   }
 }
