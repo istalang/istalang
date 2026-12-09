@@ -57,8 +57,14 @@ import type { KeptEntries } from './std/kept-entries.ts';
 import { StdReuse } from './std/std-reuse.ts';
 import { TypeTable } from './type-table/index.ts';
 
-/** What every function-table entry starts with: its name, and where it is declared. */
-export type EntryHeader = Pick<FunctionDefinition, 'name' | 'module' | 'span' | 'annotations'>;
+/**
+ * What every function-table entry starts with: its name, and where it is declared, which lowering
+ * always writes (a release build drops them later, codegen/build/release.ts).
+ */
+export interface EntryHeader extends Pick<FunctionDefinition, 'module' | 'annotations'> {
+  readonly name: string;
+  readonly span: NonNullable<FunctionDefinition['span']>;
+}
 
 export class DefinitionTables {
   readonly #checker: Checker;

@@ -11,8 +11,9 @@
 
 import fc from 'fast-check';
 import { expect } from 'vitest';
-import { type EmittedProgram, emitProgram } from '../../../src/codegen/emit.ts';
 import type { Definition } from '../../../src/definition/tables/index.ts';
+import { compiledInProcess } from '../../../src/runtime/run/compiled/in-process.ts';
+import type { CompiledProgram } from '../../../src/runtime/run/compiled/instantiation.ts';
 import { observeCompiled } from '../../golden/pipeline/index.ts';
 import type { ProgramSubject } from '../../golden/subjects.ts';
 import { type Check, compiledOf, observedOf } from '../swept.ts';
@@ -20,12 +21,12 @@ import { type Check, compiledOf, observedOf } from '../swept.ts';
 async function readBacksAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
   let readBacks = 0;
   /** A second build of `definition`, its functions emitted in an order of its own. */
-  const shuffledBuild = (built: Definition): EmittedProgram => {
+  const shuffledBuild = (built: Definition): CompiledProgram => {
     readBacks += 1;
     const indexes = [...built.functions.keys()];
     const shuffled = fc.shuffledSubarray(indexes, { minLength: indexes.length });
     const [order] = fc.sample(shuffled, { seed: readBacks, numRuns: 1 });
-    return emitProgram(built, order);
+    return compiledInProcess(built, order);
   };
   const { definition } = compiledOf(subject);
   const crashing = await observeCompiled(

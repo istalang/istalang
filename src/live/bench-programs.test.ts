@@ -5,6 +5,7 @@
 
 import { expect, it } from 'vitest';
 import { slowTestTimeout } from '../../test/timeouts.ts';
+import { builtModule, releaseModule } from '../codegen/build/built-module.ts';
 import { reachedFromStarts } from '../definition/reached.test-kit.ts';
 import {
   deliveryOf,
@@ -17,31 +18,49 @@ import {
 import { builtProgram } from './built-program.test-kit.ts';
 
 it('the Int loop finishes with what the loop by hand gives', async () => {
-  const built = await builtProgram(intLoop.compiled);
+  const built = await builtProgram(builtModule(intLoop.compiled.definition));
   expect(await built.start(intLoop.start)).toMatchObject({
     kind: 'finished',
     text: String(mixByHand(BigInt(intLoop.iterations))),
   });
 });
 
-it('the supplier form shows its view again after a change', {
+/** The supplier demo built for the form alone, named as a person names it. */
+const formAlone = () => supplierDemo(['supplierForm']);
+
+it('the supplier form shows the same view after a change, built for release alone', {
   timeout: slowTestTimeout,
 }, async () => {
-  const change = await startedForm(await builtProgram(supplierDemo()));
-  await expect(change('Bolt')).resolves.toBeUndefined();
+  const debug = await startedForm(await builtProgram(builtModule(supplierDemo())));
+  const release = await startedForm(await builtProgram(releaseModule(formAlone())));
+  const view = await debug('Bolt');
+  expect(view).toBeDefined();
+  expect(await release('Bolt')).toEqual(view);
+});
+
+it('the supplier form built alone has its start alone and only what it reaches', {
+  timeout: slowTestTimeout,
+}, () => {
+  const alone = formAlone();
+  expect(alone.starts.map(({ key }) => key)).toEqual([supplierForm]);
+  expect(reachedFromStarts(alone, [supplierForm]).functions.size).toBe(alone.functions.length);
 });
 
 it('the supplier form delivers some of the entries every start together reaches', {
   timeout: slowTestTimeout,
 }, async () => {
-  const encoded = supplierDemo();
-  const { functions, starts } = encoded.definition;
+  const definition = supplierDemo();
+  const { functions, starts } = definition;
   const everyStart = reachedFromStarts(
-    encoded.definition,
+    definition,
     starts.map(({ key }) => key),
   ).functions;
-  const { entries, generics } = await deliveryOf(encoded, supplierForm);
+  const { entries, generics, built, release } = await deliveryOf(supplierForm, {
+    definition,
+    alone: formAlone(),
+  });
   expect(everyStart.size).toBe(functions.length);
   expect(entries.reached).toBeLessThan(everyStart.size);
   expect(generics.reduce((sum, each) => sum + each.entries, 0)).toBeLessThan(entries.code);
+  expect(release.brotli).toBeLessThan(built.brotli);
 });

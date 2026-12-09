@@ -13,6 +13,7 @@
 
 import { stdout } from 'node:process';
 import { test as it } from 'vitest';
+import { builtModule } from '../codegen/build/built-module.ts';
 import {
   deliveryOf,
   deliveryReport,
@@ -27,10 +28,11 @@ const millisecondDigits = 3;
 
 // biome-ignore lint/suspicious/useExpect: bench-programs.test.ts holds what the program does.
 it('a change of the supplier form, compiled to JavaScript', async ({ bench }) => {
-  const encoded = supplierDemo();
-  const delivery = deliveryReport(await deliveryOf(encoded, supplierForm));
+  const definition = supplierDemo();
+  const alone = supplierDemo([supplierForm]);
+  const delivery = deliveryReport(await deliveryOf(supplierForm, { definition, alone }));
   stdout.write(`What the supplier form delivers:\n${delivery}\n`);
-  const change = await startedForm(await builtProgram(encoded));
+  const change = await startedForm(await builtProgram(builtModule(definition)));
   let changes = 0;
   const { latency } = await bench('compiled', async () => {
     changes += 1;

@@ -14,6 +14,7 @@ import type { Value } from '../../definition/values/values.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { stdNatives } from '../../stdlib/natives.ts';
 import { ManualClock } from '../clock.ts';
+import { compiledInProcess } from '../run/compiled/in-process.ts';
 import type { ContextCallEnd } from '../run/instances/instances.ts';
 import { Future } from '../run/objects/future.ts';
 import {
@@ -25,7 +26,6 @@ import {
 } from '../runtime.test-kit.ts';
 import { type InstanceStore, memoryStore } from '../store.ts';
 import { DurableWorld } from './durable-world.ts';
-import { worldProgram } from './programs.ts';
 import { runUntil } from './world-driving.ts';
 
 const header = [
@@ -177,32 +177,31 @@ describe('a context', () => {
   it('disposes what a call still waiting holds as its instance finishes, before its constants', async () => {
     // Program code calls contexts alone, by key (§17.1); the loop serving jobs calls into any instance
     // by its name, a spawned one's too, as the world is driven here.
-    const program = worldProgram(
-      compiledEncoded(
-        lines(
-          "import * as runtime from '/std/runtime'",
-          "import * as time from '/std/time'",
-          "import * as log from '/std/log'",
-          'shared struct Lease { name: String }',
-          'fn dispose(self: Lease): log.info("disposed " + self->name)',
-          'ista const lease = new Lease{name: "constant"}',
-          'ista async fn child() -> Int:',
-          '  const held = lease',
-          '  await time.delay(10ms)',
-          '  1',
-          'ista fn cleanup(): log.info("query cleaned up")',
-          'ista async fn slowQuery() -> Int:',
-          '  const onRelease = onExit cleanup()',
-          '  await time.delay(1s)',
-          '  2',
-          'ista async fn spawner():',
-          '  _ = spawn child()',
-          'live async fn main() -> Int:',
-          '  await runtime.run("o1") spawner()',
-          '  await runtime.run("o1") slowQuery()',
-        ),
+    const encoded = compiledEncoded(
+      lines(
+        "import * as runtime from '/std/runtime'",
+        "import * as time from '/std/time'",
+        "import * as log from '/std/log'",
+        'shared struct Lease { name: String }',
+        'fn dispose(self: Lease): log.info("disposed " + self->name)',
+        'ista const lease = new Lease{name: "constant"}',
+        'ista async fn child() -> Int:',
+        '  const held = lease',
+        '  await time.delay(10ms)',
+        '  1',
+        'ista fn cleanup(): log.info("query cleaned up")',
+        'ista async fn slowQuery() -> Int:',
+        '  const onRelease = onExit cleanup()',
+        '  await time.delay(1s)',
+        '  2',
+        'ista async fn spawner():',
+        '  _ = spawn child()',
+        'live async fn main() -> Int:',
+        '  await runtime.run("o1") spawner()',
+        '  await runtime.run("o1") slowQuery()',
       ),
     );
+    const program = { ...encoded, code: compiledInProcess(encoded.definition) };
     const logged: string[] = [];
     const world = new DurableWorld(
       {

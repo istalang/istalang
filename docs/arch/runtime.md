@@ -3,7 +3,7 @@ description: how the run executes compiled code — one Run per instance, the Wo
 owner: toolchain
 status: active
 applies_to: src/runtime, src/stdlib/prelude (async section)
-last_verified: 2026-11-17
+last_verified: 2026-12-09
 last_updated: 2026-12-09
 tags: [runtime, run, snapshot, durability, lifetimes, futures]
 ---
@@ -17,8 +17,8 @@ interpreter; a live run is a run that never commits.
 ## One run per instance
 
 - Every instance is a `Run` (`run/run.ts`) of its own: its objects, ready queue, timers, transients,
-  holders' counts, and the emitted program instantiated over it (`function(rt)`, compiled once per
-  program, `run/compiled/instantiation.ts`), so nothing one instance holds is ever another's. A run's `instance` names it and says whether it is durable
+  holders' counts, and the program's code instantiated over it (`function(rt)`, made once per
+  program, `run/compiled/instantiation.ts`: a built module's, or compiled in process), so nothing one instance holds is ever another's. A run's `instance` names it and says whether it is durable
   (ista) or the live run a host started.
 - Runs meet only through a `World` (`run/instances/world.ts`): a call into a context, a spawn, a wait on an
   instance's end, each given the future it settles. What crosses is a sendable value, deep-copied
@@ -224,7 +224,7 @@ makes its mocks of it (testing.ista): `mock` binds a replacement recording its c
 
 - `index.ts`: `createRuntime(binding)` gives
   `deploy(text)`, `wake`, `retry`, `terminate`, `inspect` and `programOf`. A Definition is read,
-  validated and emitted once per hash and written to the store once, as it was given.
+  validated and compiled in process once per hash and written to the store once, as it was given.
 - **Host turns** (`host-turns.ts`): the world's work runs synchronously to its end once begun, and a
   host's extern runs inside it. So every host call that runs code (a start, a wake, a retry, a
   termination) starts on a turn of its own: one an extern makes starts once the call it was made in

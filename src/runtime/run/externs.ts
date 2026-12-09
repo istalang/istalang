@@ -13,7 +13,7 @@
  *   extern as it loads, and calls few of them.
  */
 
-import type { ExternFunction } from '../../definition/tables/functions.ts';
+import { type ExternFunction, externNameOf } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { lifetimeOf } from '../../definition/tables/type-facts.ts';
 import type { TypeReference } from '../../definition/tables/types.ts';
@@ -124,7 +124,7 @@ function contextOf(
 ): FullNativeContext {
   return {
     ...capabilities,
-    name: entry.name,
+    name: externNameOf(entry),
     resultType: entry.result.kind === 'named' ? entry.result.type : undefined,
     signature: {
       parameters: entry.parameters.map((parameter) => parameter.type),

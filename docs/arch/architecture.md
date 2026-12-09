@@ -363,7 +363,7 @@ src/
     refusal.ts          the runtime refusing what a host asked of it, as opposed to failing
     clock.ts            the Clock seam, real time (`realTime`, for a process or a browser), and a manual clock
     host/               the host runtime (index.ts): createRuntime(seams) → deploy, then wake, retry, terminate and inspect;
-                        programs.ts (a Definition emitted once per hash; a start as a live run named by the host,
+                        programs.ts (a deployed Definition; a start as a live run named by the host,
                         finishing the moment its root returns); host-turns.ts (every host call on a turn of its own);
                         durable-world.ts (the one World: live runs and resident ista instances, segments ending at every
                         await, a crash at every await rerunning the segment, panics committing the instance as it stood
@@ -378,7 +378,7 @@ src/
       boundary/         values crossing to the host: host-natives.ts (host externs, against JSON, as natives, and the filling
                           of a host's futures), starts.ts (a start by key, its arguments from JSON),
                           extern-signatures.ts (one name, one type across deploys)
-    run/                one Run per instance (run.ts): the emitted program instantiated over it, its objects (objects/); externs.ts
+    run/                one Run per instance (run.ts): the program's code instantiated over it, its objects (objects/); externs.ts
                         and run-primitives.ts (each extern bound to its native, with its capabilities; the run's own
                         primitives, the `run` capability)
       holders/          lifetimes.ts (counts, shared marks, rounds newest first, natives' results adopted by type, restored
@@ -435,8 +435,8 @@ src/
                         codec/ reads and writes each schema type side by side, every check its types can't state in its decoder; the one
                         writer of schema source; root-manifest link edits over the tree; the constant checks a program reports problems
                         by; the 6000 block); manifests arrive as data the compiler read (program/constant-checks.ts)
-  codegen/              a Definition as one JavaScript ES module (docs/arch/codegen.md): emit.ts (the entry), calling-convention.ts (`runsOnFrames`: which entries are written over a frame record), entry.ts (one entry as one function), instructions.ts (one writer per instruction), primitives.ts (inline primitive operations), literal.ts
-  live/                 the `istalang/live` entry (program.ts): a built program's module default-exports `program(…)` over its Definition's text and code, which a host starts by key, on the std's natives; it reaches the run through `runtime/program.ts` and no Node built-in
+  codegen/              a Definition as JavaScript (docs/arch/codegen.md): emit.ts (the entry), build/ (the module `ista build` writes, debug or release, and what a release drops of a Definition), calling-convention.ts (`runsOnFrames`: which entries are written over a frame record), entry.ts (one entry as one function), instructions.ts (one writer per instruction), primitives.ts (inline primitive operations), literal.ts
+  live/                 the `istalang/live` entry (program.ts): a built program's module default-exports `program(…)` over its Definition's text and code, which a host starts by key, on the std's natives; it reaches the run through `runtime/program.ts`, no Node built-in and no emitter
   cli/                  main.ts executable, cli.ts root, command.ts (the command seam), compile-entry.ts (the program a command runs or
                         builds), directory-store.ts (the InstanceStore of --store), host-module.ts (the host externs of --host), report.ts
                         (diagnostics output), log-lines.ts (a log record as one line of JSON), commands/ (one module per subcommand;

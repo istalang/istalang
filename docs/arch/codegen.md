@@ -3,18 +3,21 @@ description: how a Definition becomes one JavaScript ES module — entry shapes 
 owner: toolchain
 status: active
 applies_to: src/codegen
-last_verified: 2026-11-16
+last_verified: 2026-12-09
 last_updated: 2026-12-09
 tags: [codegen, backend, frames, javascript]
 ---
 
 # Codegen
 
-`src/codegen/emit.ts` turns a Definition into the body of one ES module, `function(rt)`, which each
-run instantiates over itself (docs/arch/runtime.md), so the code is emitted once per Definition and
-shared by every run. The body is compiled to a function once per emitted program
-(`run/compiled/instantiation.ts`) and instantiated per run. Lowering made every decision (ir-first design, target shape); codegen writes
-what each instruction says and nothing else.
+`src/codegen/emit.ts` turns a Definition into the body of one function of the run, `function(rt)`,
+which each run instantiates over itself (docs/arch/runtime.md), so the code is made once per
+program and shared by every run (`run/compiled/instantiation.ts`). A built module writes the body as
+a function of the module (`build/built-module.ts`), so a browser parses it with the module and evaluates
+no text; a host in process makes it with `new Function` (`run/compiled/in-process.ts`). The runtime
+library a browser loads (`istalang/live`) reaches no emitter, only the calling convention. Lowering
+made every decision (ir-first design, target shape); codegen writes what each instruction says and
+nothing else.
 
 ## Entries
 
@@ -87,3 +90,10 @@ the instance frozen as it stood.
 
 `lines` maps each emitted line back to its instruction's span, and the run turns a JavaScript stack
 into the program's trace (`run/compiled/traces.ts`), so a panic names the program's frames, not the module's.
+
+## Release builds
+
+`ista build --release` (`build/built-module.ts`, `releaseModule`) emits from the release Definition
+(docs/arch/definition.md, Release builds), writes no `lines`, and minifies the whole module with swc
+(`@swc/core`, a runtime dependency of the CLI only: the runtime library never imports it). With no
+lines the run reads no stack for a trace, and every trace is empty (spec §12).

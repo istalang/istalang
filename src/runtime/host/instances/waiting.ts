@@ -8,7 +8,7 @@ import type { Label } from '../../../definition/operands.ts';
 import { parkAt } from '../../../definition/tables/functions.ts';
 import type { Definition } from '../../../definition/tables/index.ts';
 import type { WaitingPoint } from '../../instance-state.ts';
-import { locationOf } from '../../run/compiled/traces.ts';
+import { locationOf, type TracedFrame, tracedFrameOf } from '../../run/compiled/traces.ts';
 import type { Resident } from './resident.ts';
 
 /** Where a frame parked at the `park` labeled `at` waits; undefined before it first parks. */
@@ -19,19 +19,22 @@ export function parkedAt(
     parkedAt: at,
   }: { readonly function: number; readonly parkedAt: Label | undefined },
 ):
-  | { readonly function: string; readonly waypoint: string | undefined; readonly location: string }
+  | (WaitingPoint & {
+      /** The frame as a trace names it, where the build keeps names. */
+      readonly frame: TracedFrame | undefined;
+    })
   | undefined {
   const entry = definition.functions[index];
-  if (entry?.kind !== 'code') {
+  if (entry?.kind !== 'code' || at === undefined) {
     return undefined;
   }
-  const park = at === undefined ? undefined : parkAt(entry, at);
+  const park = parkAt(entry, at);
   return park === undefined
     ? undefined
     : {
-        function: entry.name,
         waypoint: park.waypoint,
-        location: locationOf(definition, entry.module, park.span.start),
+        location: locationOf(definition, entry.module, park.span?.start),
+        frame: tracedFrameOf(entry, at),
       };
 }
 

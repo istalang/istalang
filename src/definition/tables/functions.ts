@@ -32,10 +32,13 @@ import type { SlotRead } from './dictionaries.ts';
 import { typeReference } from './types.ts';
 
 const common = {
-  /** Qualified and instantiated, `/std/inbox.send<Verdict>`: for traces, waypoints and messages. */
-  name: z.string(),
+  /**
+   * Qualified and instantiated, `/std/inbox.send<Verdict>`: for traces, waypoints and messages;
+   * like `span`, dropped by a release build (../../codegen/build/release.ts).
+   */
+  name: z.string().optional(),
   module: moduleId,
-  span,
+  span: span.optional(),
   /** Annotation values in source order, such as `@Suite`. */
   annotations: z.array(value),
   /**
@@ -103,6 +106,14 @@ export type FunctionDefinition = z.output<typeof functionDefinition>;
 export type CodeFunction = Extract<FunctionDefinition, { kind: 'code' }>;
 
 export type ExternFunction = Extract<FunctionDefinition, { kind: 'extern' }>;
+
+/**
+ * What messages call an extern: its name, or its key, which a release build
+ * (../../codegen/build/release.ts) keeps alone.
+ */
+export function externNameOf(entry: ExternFunction): string {
+  return entry.name ?? entry.key;
+}
 
 /** The `park` at `label` in `entry`, where a frame stands parked; undefined where none stands. */
 export function parkAt(entry: CodeFunction, label: Label): InstructionOf<'park'> | undefined {

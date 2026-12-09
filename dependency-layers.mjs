@@ -117,7 +117,7 @@ export const layers = {
   // The one run executes the code codegen emits from a Definition.
   runtime: ['definition', 'foundation/text', 'codegen'],
   // The runtime library of a built program: the run, over the code built with it.
-  live: ['foundation/text', 'definition', 'runtime', 'stdlib', 'codegen'],
+  live: ['foundation/text', 'definition', 'runtime', 'stdlib'],
   codegen: ['definition', 'live', 'stdlib'],
 };
 

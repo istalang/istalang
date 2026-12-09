@@ -14,7 +14,7 @@ import { type Check, encodedOf } from '../swept.ts';
 
 function writtenAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
   const { directory, path, text, name } = subject;
-  const twin = compiledAt(directory, path, text, numberBackwards);
+  const twin = compiledAt(directory, path, text, { prepare: numberBackwards });
   if ('problem' in twin) {
     throw new Error(`${name} numbered backwards doesn't compile: ${twin.problem}`);
   }
