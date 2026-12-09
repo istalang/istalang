@@ -21,7 +21,7 @@ import { baseOf } from '../../../checker/types/type/literals.ts';
 import { boolType } from '../../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CodeContext, TypedValue } from '../../context.ts';
-import type { Branch, Label } from '../../functions/code-writer.ts';
+import type { Branch, Label } from '../../functions/written-code.ts';
 import { emitConstant } from '../../tables/constants.ts';
 import { equal } from '../operators.ts';
 import { branchOnVariants } from '../variant-values.ts';
