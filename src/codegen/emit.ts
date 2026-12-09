@@ -17,7 +17,12 @@
 
 import { externSignatureOf } from '../definition/tables/functions.ts';
 import type { Definition } from '../definition/tables/index.ts';
-import { closureCallHelper, directCallArities, runsOnFrames } from './calling-convention.ts';
+import {
+  closureCallHelper,
+  directCallArities,
+  plainArityOf,
+  runsOnFrames,
+} from './calling-convention.ts';
 import { dictionaryTableLines } from './dictionaries.ts';
 import { type EmittedEntry, emitEntry } from './entry.ts';
 import { constantLines, literal } from './literal.ts';
@@ -110,7 +115,8 @@ export function emitProgram(
   const entries = functions.map((entry, index) =>
     entry.kind === 'code' ? `f${index}` : `x${index}`,
   );
-  line(`return { site, entries: [${entries.join(', ')}] };`);
+  const arities = functions.map(plainArityOf);
+  line(`return { site, entries: [${entries.join(', ')}], arities: [${arities.join(', ')}] };`);
   return { body: body.join('\n'), debug: { lines, ...sourcesOf(definition) } };
 }
 

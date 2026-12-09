@@ -102,7 +102,7 @@ export function bindNatives(
           : given.map((value, at) =>
               references.includes(at) ? deref(value as unknown as Reference) : value,
             );
-      context ??= contextOf(run, externNameOf(run, index, key), signature, {
+      context ??= contextOf(run, run.traces.nameOf(index, key), signature, {
         binding,
         capabilities,
         passed: () => current,
@@ -116,11 +116,6 @@ export function bindNatives(
       }
     }) as Entry;
   };
-}
-
-/** What messages call extern `index`, keyed `key`: its name, or its key where the build keeps none. */
-function externNameOf(run: Run, index: number, key: string): string {
-  return run.traces.nameOf(index) ?? key;
 }
 
 /** The context the native named `name` runs in: its own call, and the run's capabilities. */

@@ -9,6 +9,7 @@
  *   part code steps into lands among its type's parts, and a struct or variant is built in a
  *   register of its entry's type (./parts.ts).
  * - The purpose's `main` names a start, and no two starts share a key: a host starts one by key.
+ *   Each start runs a code entry, whose parameters its arity is.
  * - Every code entry ends where no path runs off its end, and one `wrapping` a function value
  *   captures it, as a start follows it there (§18).
  * - The call rule (foundation/language/call-rule.ts) over the entries the purpose names, which the
@@ -126,12 +127,14 @@ function atInstruction(where: string, pc: number, { kind }: Instruction): string
 }
 
 /** Starts a host can't tell apart by key, and a `main` naming none. */
-function startIssues({ starts, purpose }: Definition): readonly string[] {
+function startIssues({ starts, purpose, functions }: Definition): readonly string[] {
   const keys = starts.map(({ key }) => key);
+  const runningNoCode = starts.filter((start) => functions[start.function]?.kind !== 'code');
   const repeated = keys.filter((key, at) => keys.indexOf(key) !== at);
   const main = purpose.kind === 'program' ? purpose.main : undefined;
   return [
     ...[...new Set(repeated)].map((key) => `start ${key}: another start has its key.`),
+    ...runningNoCode.map(({ key }) => `start ${key}: it runs no code entry.`),
     ...(main === undefined || keys.includes(main) ? [] : [`main: no start has key ${main}.`]),
   ];
 }

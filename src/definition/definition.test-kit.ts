@@ -12,11 +12,11 @@
 import type { CodeMode } from '../foundation/language/well-known/marks.ts';
 import { type EncodedDefinition, encodeDefinition, type KeyedDefinition } from './definition.ts';
 import type { Instruction } from './instructions/instruction.ts';
-import type { CodeFunction, FunctionDefinition } from './tables/functions.ts';
+import type { CodeFunction, ExternFunction, FunctionDefinition } from './tables/functions.ts';
 import type { Definition } from './tables/index.ts';
 
 /** Where hand-written code stands: nowhere in a source. */
-export const noSpan = { start: 0, end: 0 };
+const noSpan = { start: 0, end: 0 };
 
 /** A simple code entry `main.f`, of no parameter or capture, with `registers`, running `instructions`. */
 export function codeEntry(
@@ -37,6 +37,19 @@ export function codeEntry(
     spans: instructions.map(() => noSpan),
   };
 }
+
+/** An extern entry `main.e`, keyed `main.e()`, of no parameter, giving `Unit`. */
+export const externEntry: ExternFunction = {
+  kind: 'extern',
+  name: 'main.e',
+  module: 0,
+  span: noSpan,
+  annotations: [],
+  key: 'main.e()',
+  constant: false,
+  parameters: [],
+  result: { kind: 'primitive', name: 'Unit' },
+};
 
 /**
  * A program of one module, `main`, and of `functions`, keyed by their places, its one constant

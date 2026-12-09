@@ -150,6 +150,8 @@
       // The Definition IR lowering writes (architecture, Layers: definition/ is a contract).
       // The function table.
       "src/definition/tables/functions.ts",
+      // The run tables: what a run reads of a program, its readers across run/ and host/.
+      "src/definition/tables/run-tables.ts",
       // How a Definition's references renumber.
       "src/definition/references.ts",
       // Primitive operations.

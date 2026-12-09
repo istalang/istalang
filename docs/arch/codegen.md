@@ -23,14 +23,16 @@ The code holds every table only it reads, so the run reads the run tables alone
 (docs/arch/definition.md, Run tables): a constant is a literal where it is read, or `k<i>`, made and
 shared once before any entry (`literal.ts`); dictionaries are `D` and `I` (below); an extern's
 native is bound with its signature (`rt.native(i, signature)`); a `rebound` passes its register's
-type; and a plain entry's arity is the number of parameters its function declares, which the run reads
-off the instantiated entries (`directAritiesOf`).
+type; and the instantiated code states each plain entry's arity beside its entries (`arities`,
+`plainArityOf`), so the run reflects on no function.
 
 ## Entries
 
 - **Two predicates, two meanings.** Whether a call starts an execution is the Definition's
   `startsExecution` (`definition/tables/functions.ts`), which compiled code's call and `currentCall`
-  read, and the run tables keep as the entry's `frame`, which the run's call (`Run.call`) reads. Whether an entry is written over a frame record is the
+  read, and the run tables keep as the entry's `frame`, which the run's call (`Run.call`) reads.
+  How a plain entry is called, its arity, is the code's statement (`plainArityOf`), never the frame's
+  absence. Whether an entry is written over a frame record is the
   backend's `runsOnFrames` (`calling-convention.ts`), which only the entry's shape reads. Every
   entry that starts an execution runs on frames; today no other does.
 - **Simple entries** are plain functions, `fN(parameters..., cl)`, `cl` the closure they run as
@@ -107,6 +109,5 @@ names the program's frames, not the module's.
 A built module (`build/built-module.ts`) embeds the run tables and the code; a debug build's code
 carries its debug information as JSON. `ista build --release` (`releaseModule`) embeds the same tables,
 leaves the debug information out, and minifies the whole module with swc (`@swc/core`, a runtime
-dependency of the CLI only: the runtime library never imports it), every function keeping its
-declared parameters, which a plain entry's arity is. With no debug information the run reads no
+dependency of the CLI only: the runtime library never imports it). With no debug information the run reads no
 stack for a trace, and every trace is empty (spec §12).

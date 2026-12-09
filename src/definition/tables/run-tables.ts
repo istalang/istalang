@@ -7,8 +7,8 @@
  *
  * - **A frame is code the run steps through:** an entry that starts an execution keeps its
  *   registers and instructions, which the run makes its frame record from, parks and snapshots;
- *   a plain entry is its compiled function alone, its arity the function's own
- *   (runtime/run/compiled/closure-calls.ts `directAritiesOf`).
+ *   a plain entry is its compiled function alone, whose arity the code states
+ *   (codegen/calling-convention.ts `plainArityOf`).
  * - **A start states how many arguments it takes,** which a host is held to before anything runs.
  * - Derived from a Definition alone (`runTablesOf`), memoized by it, never stored beside it; its
  *   bytes, embedded in a built module, are the program's identity there, as a Definition's are in a
@@ -56,7 +56,7 @@ const runExtern = z.strictObject({ kind: z.literal('extern'), ...common, key: z.
 
 const runFunction = z.discriminatedUnion('kind', [runCode, runExtern]);
 
-export type RunFunction = z.output<typeof runFunction>;
+type RunFunction = z.output<typeof runFunction>;
 
 const runTables = z.strictObject({
   modules: z.array(sourceModule.pick({ id: true })),
@@ -68,6 +68,15 @@ const runTables = z.strictObject({
 
 /** What a run reads of a program. */
 export type RunTables = z.output<typeof runTables>;
+
+/** The frame of entry `index` of `program`, an async code entry's; undefined for any other. */
+export function frameOf(
+  program: Pick<RunTables, 'functions'>,
+  index: number,
+): RunFrame | undefined {
+  const entry = program.functions[index];
+  return entry?.kind === 'code' ? entry.frame : undefined;
+}
 
 /** Run tables and the hash their bytes are keyed by: the program's identity. */
 export interface KeyedTables {
@@ -106,18 +115,26 @@ function runFunctionOf(entry: FunctionDefinition): RunFunction {
     ...body,
     module: entry.module,
     ...(entry.wrapping === undefined ? {} : { wrapping: entry.wrapping }),
-    ...(startsExecution(entry) ? { frame: frameOf(entry) } : {}),
+    ...(startsExecution(entry) ? { frame: projectedFrame(entry) } : {}),
   };
 }
 
-function frameOf({ mode, parameters, captures, registers, instructions }: CodeFunction): RunFrame {
+function projectedFrame({
+  mode,
+  parameters,
+  captures,
+  registers,
+  instructions,
+}: CodeFunction): RunFrame {
   return mode === 'simple'
     ? unreachable('A plain entry has no frame.')
     : { mode, parameters, captures, registers, instructions };
 }
 
 function arityOf(entry: FunctionDefinition | undefined): number {
-  return entry?.kind === 'code' ? entry.parameters.length : 0;
+  return entry?.kind === 'code'
+    ? entry.parameters.length
+    : unreachable('A start runs no code entry, which validation refuses.');
 }
 
 const runTablesFormat = defineBinaryFormat('istalang-run-tables', 1, runTables);

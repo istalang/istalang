@@ -8,10 +8,14 @@
 import type { ProgramDebug } from '../../../codegen/program-debug.ts';
 import type { Run } from '../run.ts';
 
-/** What instantiates a program over a run: its entries, and the site its traces start at. */
+/**
+ * What instantiates a program over a run: its entries, each plain entry's arity (-1 for any other,
+ * codegen/calling-convention.ts `plainArityOf`), and the site its traces start at.
+ */
 export type Instantiator = (rt: Run) => {
   readonly site: Error;
   readonly entries: readonly ((...parameters: never[]) => unknown)[];
+  readonly arities: readonly number[];
 };
 
 /** A program's code: its instantiator, and its debug information, which a release build lacks. */
