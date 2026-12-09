@@ -4,12 +4,12 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { codeEntry, programOf } from '../definition.test-kit.ts';
-import type { Instruction } from '../instructions/instruction.ts';
-import type { DictionaryItem } from '../tables/dictionaries.ts';
-import type { TypeDefinition } from '../tables/types.ts';
-import { validationIssues } from './index.ts';
-import { partIssues } from './parts.ts';
+import { codeEntry, programOf } from '../../definition.test-kit.ts';
+import type { Instruction } from '../../instructions/instruction.ts';
+import type { DictionaryItem } from '../../tables/dictionaries.ts';
+import type { TypeDefinition } from '../../tables/types.ts';
+import { validationIssues } from '../index.ts';
+import { partIssues } from './index.ts';
 
 const int = { kind: 'primitive', name: 'Int' } as const;
 const common = { arguments: [], disposable: false, heap: true };

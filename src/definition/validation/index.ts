@@ -7,7 +7,7 @@
  *   purpose's. Every dictionary is of a code entry, holding an item of the kind each slot its code
  *   reads expects. Every
  *   part code steps into lands among its type's parts, and a struct or variant is built in a
- *   register of its entry's type (./parts.ts).
+ *   register of its entry's type (./parts/).
  * - The purpose's `main` names a start, and no two starts share a key: a host starts one by key.
  *   Each start runs a code entry, whose parameters its arity is.
  * - Every code entry ends where no path runs off its end, and one `wrapping` a function value
@@ -25,7 +25,8 @@ import type { CodeMode } from '../../foundation/language/well-known/marks.ts';
 import { endsBlock, type Instruction, operandsOf } from '../instructions/instruction.ts';
 import type { Definition, Purpose } from '../tables/index.ts';
 import { ownershipIssues } from './ownership.ts';
-import { type PartScope, partIssues } from './parts.ts';
+import { partIssues } from './parts/index.ts';
+import type { PartScope } from './parts/scope.ts';
 import { outsideIssue, referenceIssues } from './references.ts';
 
 /** Every way `definition` breaks the rules above, each a message naming where. */
