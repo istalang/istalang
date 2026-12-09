@@ -12,21 +12,23 @@ import { reachedFromStarts } from '../definition/reached.test-kit.ts';
 import { supplierDemo, supplierForm } from './bench-programs.test-kit.ts';
 
 /**
- * The most reached code entries each declaration has, as P2c leaves them (`npm run bench`): its
- * `T?` and literal unions taken as `String` fold whatever members `T` has.
+ * The most reached code entries each declaration has, as P2d leaves them (`npm run bench`): its
+ * `T?` and literal unions taken as `String` fold whatever members `T` has, and a field loop over a
+ * parameter runs at run time, so its instances fold whatever fields their struct has.
  */
 const ceilings = {
-  '/pkg/forms/views.build': 23,
+  '/pkg/forms/views.build': 22,
   '/pkg/forms/model.List.make': 7,
-  '/pkg/forms/model.read': 27,
-  '/pkg/forms/model.seen': 18,
+  '/pkg/forms/model.read': 24,
+  '/pkg/forms/model.Group.make': 9,
+  '/pkg/forms/model.seen': 11,
   '/pkg/forms/model.setJson': 6,
   '/std/prelude._cursor': 7,
   '/std/json.toJson': 10,
 } as const;
 
-/** The reached total of code entries P2c leaves. */
-const codeCeiling = 735;
+/** The reached total of code entries P2d leaves. */
+const codeCeiling = 709;
 
 it('the supplier form reaches no more entries of a declaration than folding leaves', {
   timeout: slowTestTimeout,

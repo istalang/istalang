@@ -28,7 +28,7 @@ import { type InstructionOf, instruction } from '../instructions/instruction.ts'
 import { type Label, offset, type Register } from '../operands.ts';
 import { type FunctionId, functionId, moduleId, type TypeId } from '../table-ids.ts';
 import { value } from '../values/on-disk.ts';
-import { dictionaryItem, type SlotRead } from './dictionaries.ts';
+import { dictionary, type SlotRead } from './dictionaries.ts';
 import { type TypeReference, typeReference } from './types.ts';
 
 /** [start, end) offsets into the function's module: the shape of text/Span. */
@@ -85,7 +85,7 @@ export const codeFunction = z.strictObject({
    * them to the front of each of its instances' dictionaries (definition.md, "Field loops"), so a
    * folded Definition's entries carry none.
    */
-  items: z.array(dictionaryItem).optional(),
+  items: dictionary.shape.items.optional(),
 });
 
 /**

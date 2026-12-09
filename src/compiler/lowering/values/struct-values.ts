@@ -6,10 +6,9 @@
  * one.
  */
 
-import type { Place } from '../../../definition/instructions/places.ts';
 import type { Register } from '../../../definition/operands.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import { inFieldOrder, laidOut } from '../../checker/types/type/fields/field-order.ts';
+import { laidOut } from '../../checker/types/type/fields/field-order.ts';
 import type {
   AnonymousStructType,
   NominalType,
@@ -39,36 +38,6 @@ export function structValue(
   const dst = context.code.allocate(context.tables.types.reference(type));
   context.code.emit({ kind: 'newCell', span, dst, value });
   return dst;
-}
-
-/**
- * Stores each of `named` into its field of the struct of `type` in `struct`, as a struct a field
- * loop run at run time made is given its other fields (flow/field-loops/comprehensions.ts).
- */
-export function storeFields(
-  context: CodeContext,
-  {
-    struct,
-    type,
-    named,
-  }: {
-    readonly struct: Register;
-    readonly type: NominalType | AnonymousStructType;
-    readonly named: ReadonlyMap<string, Register>;
-  },
-  span: AnchoredSpan,
-): void {
-  const { code } = context;
-  inFieldOrder(context.tables.declared.fieldsOf(type) ?? []).forEach((field, at) => {
-    const value = named.get(field.name);
-    if (value !== undefined) {
-      const place: Place = {
-        root: { kind: 'register', register: struct },
-        path: [{ kind: 'field', field: at }],
-      };
-      code.emit({ kind: 'store', span, place, value: code.take(value, span) });
-    }
-  });
 }
 
 /** Builds a struct of `type`, each of its fields taken by its name from `named`. */

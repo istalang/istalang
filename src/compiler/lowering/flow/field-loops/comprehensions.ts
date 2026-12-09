@@ -9,6 +9,7 @@
  * left as written.
  */
 
+import type { Place } from '../../../../definition/instructions/places.ts';
 import type { Register } from '../../../../definition/operands.ts';
 import type { TypeReference } from '../../../../definition/tables/types.ts';
 import type {
@@ -18,8 +19,9 @@ import type {
   ValueId,
 } from '../../../checker/surface/flow/flow-ir.ts';
 import { inFieldOrder } from '../../../checker/types/type/fields/field-order.ts';
-import type { Type } from '../../../checker/types/type/index.ts';
-import type { FunctionContext } from '../../context.ts';
+import type { AnonymousStructType, NominalType, Type } from '../../../checker/types/type/index.ts';
+import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
+import type { CodeContext, FunctionContext } from '../../context.ts';
 import type { FlowPosition } from '../reads/uses.ts';
 
 /** What a loop's passes give past it: nothing, a comprehension's parts, or what keeps it as written. */
@@ -133,4 +135,34 @@ export function passesGive(
         kind: 'comprehension',
         comprehension: { parts: values, part, fields, type: types.reference(struct) },
       };
+}
+
+/**
+ * Stores each of `named` into its field of the struct of `type` in `struct`, as a struct a field
+ * loop run at run time made is given its other fields (flow/field-loops/comprehensions.ts).
+ */
+export function storeFields(
+  context: CodeContext,
+  {
+    struct,
+    type,
+    named,
+  }: {
+    readonly struct: Register;
+    readonly type: NominalType | AnonymousStructType;
+    readonly named: ReadonlyMap<string, Register>;
+  },
+  span: AnchoredSpan,
+): void {
+  const { code } = context;
+  inFieldOrder(context.tables.declared.fieldsOf(type) ?? []).forEach((field, at) => {
+    const value = named.get(field.name);
+    if (value !== undefined) {
+      const place: Place = {
+        root: { kind: 'register', register: struct },
+        path: [{ kind: 'field', field: at }],
+      };
+      code.emit({ kind: 'store', span, place, value: code.take(value, span) });
+    }
+  });
 }

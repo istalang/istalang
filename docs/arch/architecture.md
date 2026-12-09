@@ -338,7 +338,8 @@ src/
       flow/                                                      a body's code written from its flow (writer.ts): one register per value, each operation's
                                                                  instructions (operations.ts), a part read (places/parts.ts), a place written or passed by `&`
                                                                  (places/), each exit and branch test (exits.ts), and the blocks' order with each field
-                                                                 loop's passes run once per field (layout.ts); the one place a body's `await`s and
+                                                                 loop's passes run once per field, a pass's blocks together (layout.ts); a field loop
+                                                                 whose passes are alike run at run time over its passes' items (field-loops/); the one place a body's `await`s and
                                                                  `select`s are lowered (waits/index.ts); which reads hold what they read (reads/held-reads.ts),
                                                                  how each value is used (reads/uses.ts), and how a
                                                                  root gives its value (flow-end.ts)

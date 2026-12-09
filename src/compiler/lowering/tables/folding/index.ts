@@ -33,7 +33,7 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { NameParts } from '../instances/instance-keys.ts';
 import type { ClassesOf, FoldClass } from './classes.ts';
 import { type InstanceOf, instancesOf } from './instances.ts';
-import { type Sharing, sharedOf } from './operands.ts';
+import { allAlike, type Sharing, sharedOf } from './operands.ts';
 
 /** A Definition as lowering finished it, before folding and numbering by key. */
 export type Unfolded = Omit<Definition, 'functionKeys' | 'dictionaries'>;
@@ -135,6 +135,7 @@ function classEntry(
     instanceOf,
     slot: (column) =>
       memo(slots, encodeJson(column), () => ({ slot: ownItems.length + items.push(column) - 1 })),
+    alike: allAlike,
   };
   const instructions = ownEntry.instructions.map((_, at) =>
     sharedOf(
