@@ -39,7 +39,7 @@ export function dictionaryTableLines(
 
 /**
  * `item` as code reads it from `d`: an index, a switch's order, a placement, a value, an instance's
- * closure; a field loop's, each pass's item by the pass.
+ * closure, a type an extern's signature reads; a field loop's, each pass's item by the pass.
  */
 function itemExpression(item: DictionaryItem, constants: readonly Value[]): string {
   switch (item.kind) {
@@ -60,7 +60,7 @@ function itemExpression(item: DictionaryItem, constants: readonly Value[]): stri
     case 'instance':
       return item.dictionary === undefined ? `instance(${item.function})` : `I[${item.dictionary}]`;
     case 'signatureType':
-      return literal(item);
+      return literal(item.type);
     default: {
       const unhandled: never = item;
       return unhandled;
