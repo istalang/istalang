@@ -22,7 +22,13 @@ import type { Checker } from '../checker/check.ts';
 import { stdModuleId } from '../program/module-ids.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import { entryKinds, loweredEntry } from './entry-kinds.ts';
-import { listStart, startableOf, startables } from './synthesized/boundary/starts.ts';
+import {
+  listStart,
+  namesStart,
+  type Startable,
+  startableOf,
+  startables,
+} from './synthesized/boundary/starts.ts';
 import type { PendingOrder } from './tables/function-table.ts';
 import { rootInstance } from './tables/instances/index.ts';
 import { type StdLowering, stdLoweringOf } from './tables/std/std-lowering.ts';
@@ -64,22 +70,55 @@ export function lower(
   main: FunctionDeclaration,
   options: LoweringOptions = {},
 ): Definition {
+  return lowerProgram(checker, main, undefined, options).definition;
+}
+
+/**
+ * The Definition of everything the startable functions `names` names reach (`namesStart`,
+ * `ista build --start`), `main` among them only if named; and those of `names` naming none.
+ */
+export function lowerStarts(
+  checker: Checker,
+  main: FunctionDeclaration,
+  names: readonly string[],
+  options: LoweringOptions = {},
+): { readonly definition: Definition; readonly unnamed: readonly string[] } {
+  return lowerProgram(checker, main, names, options);
+}
+
+/** A program's lowering, of every start or only those `names` names. */
+function lowerProgram(
+  checker: Checker,
+  main: FunctionDeclaration,
+  names: readonly string[] | undefined,
+  options: LoweringOptions,
+): { readonly definition: Definition; readonly unnamed: readonly string[] } {
   const tables = tablesOf(checker, false, options);
   const lowering = { checker, tables };
   const started = startableOf(lowering, main);
   if (started === undefined) {
     unreachable("'main' can't be started; the checker should have said why.");
   }
-  const mainKey = listStart(lowering, started);
-  for (const startable of startables(lowering)) {
+  const every = startables(lowering);
+  const named = (name: string) => (startable: Startable) => namesStart(checker, name, startable);
+  const chosen =
+    names === undefined
+      ? every
+      : every.filter((startable) => names.some((name) => named(name)(startable)));
+  const mainKey = chosen.some(({ key }) => key === started.key)
+    ? listStart(lowering, started)
+    : undefined;
+  for (const startable of chosen) {
     listStart(lowering, startable);
   }
   const jobServer = lowerReached(checker, tables);
-  return tables.finish({
+  const definition = tables.finish({
     kind: 'program',
-    main: mainKey,
+    ...(mainKey === undefined ? {} : { main: mainKey }),
     ...(jobServer === undefined ? {} : { jobServer }),
   });
+  const unnamed = (names ?? []).filter((name) => !every.some(named(name)));
+  return { definition, unnamed };
 }
 
 /** A `@Suite` function (§18), with the title its annotation gives. */

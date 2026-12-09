@@ -40,13 +40,14 @@ import { constantValue } from '../../tables/constants.ts';
 import type { StartTarget } from '../../tables/entries.ts';
 import { rootInstance } from '../../tables/instances/index.ts';
 import { keyOf } from '../../tables/keys/extern-keys.ts';
+import { declaredNameOf, qualifiedNameOf } from '../../tables/keys/names.ts';
 import { SynthesizedCode } from '../index.ts';
 import { outcomeCodecCall } from './codec-calls.ts';
 import { jsonOf } from './host-externs.ts';
 import { emitInbound, inboundOf } from './inbound.ts';
 
 /** A function a host may start: what it is, the key it goes by, and its signature. */
-interface Startable {
+export interface Startable {
   readonly target: StartTarget;
   readonly key: string;
   readonly parameters: readonly Type[];
@@ -222,4 +223,18 @@ function calledTarget(
 /** Where a start points: its function's or its constant's name. */
 function startSpanOf(target: StartTarget) {
   return target.kind === 'FunctionDeclaration' ? target.name.span : target.span;
+}
+
+/**
+ * Whether `name` names `startable`, as a person names one (`ista build --start`, §17.3): by its
+ * key, by its qualified name, or by its declared name alone, so a name without its parameters names
+ * every overload.
+ */
+export function namesStart(checker: LoweringChecker, name: string, startable: Startable): boolean {
+  const { target, key } = startable;
+  return (
+    name === key ||
+    name === qualifiedNameOf(checker, target) ||
+    name === declaredNameOf(checker, target).name
+  );
 }

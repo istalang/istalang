@@ -315,7 +315,7 @@ describe('what takes a call’s value, choosing inside its result', () => {
     const main = mainOf('takeArr(pair(1, 2))');
     const { functions } = compiledDefinition(stdProgramOf({ main }), 'main');
     expect(instantiationsOf('pair', main)).toEqual(['pair<Int?>']);
-    expect(functions.some((entry) => entry.name.includes(' as '))).toBe(false);
+    expect(functions.some((entry) => entry.name?.includes(' as ') === true)).toBe(false);
     expect(reportedErrors(mainOf('takeBox(makeBox(1))'))).toEqual([]);
   });
 

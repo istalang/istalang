@@ -18,7 +18,6 @@
  * - Instances it spawned that still wait when it ends are dropped with the world.
  */
 
-import type { EmittedProgram } from '../../codegen/emit.ts';
 import type { TypeId } from '../../definition/table-ids.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { externValue } from '../../definition/values/kinds.ts';
@@ -31,6 +30,7 @@ import { runUntil } from '../host/world-driving.ts';
 import type { Inspection, LogRecord } from '../instance-state.ts';
 import type { Natives } from '../natives/index.ts';
 import type { TestWatch } from '../natives/instance-capabilities.ts';
+import type { CompiledProgram } from '../run/compiled/instantiation.ts';
 import type { TestingWorld } from '../run/instances/world.ts';
 import { Future } from '../run/objects/future.ts';
 import type { Run } from '../run/run.ts';
@@ -56,7 +56,7 @@ export interface WorldCall {
 /** What a test's world is given: the program, its natives, the clock, the seed and the deadline. */
 export interface TestSeams {
   readonly definition: Definition;
-  readonly program: EmittedProgram;
+  readonly program: CompiledProgram;
   readonly natives: Natives;
   /** The program's version, its Definition's content hash (§17.1). */
   readonly version: string;
@@ -80,7 +80,7 @@ export async function runInWorld(seams: TestSeams, call: WorldCall): Promise<End
     const told = name === testInstance ? message : `Instance ${name} panicked: ${message}`;
     ended ??= { kind: 'failed', message: told, trace, logs };
   };
-  const tested = { definition, hash: version, emitted: program };
+  const tested = { definition, hash: version, code: program };
   const world = new DurableWorld(
     {
       natives,

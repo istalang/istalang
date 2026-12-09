@@ -1,10 +1,14 @@
 /**
- * What a browser bundle of the runtime library (`istalang/live`, program.ts) needs of Node: bundled
- * by the build's bundler for the browser, every import of a Node built-in it can't resolve to a
- * browser file is one a host must shim. The list is exactly what avsc, the Definition's encoding
- * (definition/formats/avro/), requires and its own package doesn't map for a browser: `buffer`,
- * whose Buffers it reads and writes, and `util`, whose `inherits` builds its types. Anything more is
- * a new cost of shipping the runtime to a browser, which this test makes a decision.
+ * What a browser bundle of the runtime library (`istalang/live`, program.ts) holds, bundled by the
+ * build's bundler for the browser:
+ *
+ * - Of Node, every import of a built-in it can't resolve to a browser file is one a host must
+ *   shim. The list is exactly what avsc, the Definition's encoding (definition/formats/avro/),
+ *   requires and its own package doesn't map for a browser: `buffer`, whose Buffers it reads and
+ *   writes, and `util`, whose `inherits` builds its types. Anything more is a new cost of shipping
+ *   the runtime to a browser, which this test makes a decision.
+ * - Of codegen, only the calling convention, which the run shares with the code it calls: a built
+ *   program brings its code, so no emitter ships.
  */
 
 import { builtinModules } from 'node:module';
@@ -22,8 +26,16 @@ const nodeScheme = /^node:/u;
 /** The Node built-ins a browser bundle of `istalang/live` needs shimmed, and whose they are. */
 const shimmed = ['buffer', 'util'];
 
-/** Bundles `entry` for a browser; the Node built-ins its modules import and nothing resolves. */
-async function nodeBuiltinsReached(): Promise<readonly string[]> {
+/** What a browser bundle of `entry` reaches. */
+interface Bundled {
+  /** The Node built-ins its modules import and nothing resolves. */
+  readonly nodeBuiltins: readonly string[];
+  /** The files of the bundle's modules. */
+  readonly modules: readonly string[];
+}
+
+/** Bundles `entry` for a browser; what it reaches. */
+async function bundled(): Promise<Bundled> {
   const reached = new Set<string>();
   const bundle = await Rolldown.rolldown({
     input: entry,
@@ -49,11 +61,23 @@ async function nodeBuiltinsReached(): Promise<readonly string[]> {
     ],
   });
   // The bundler resolves imports as it generates the bundle.
-  await bundle.generate({ format: 'esm' });
+  const { output } = await bundle.generate({ format: 'esm' });
   await bundle.close();
-  return [...reached].toSorted(compareOrdered);
+  return {
+    nodeBuiltins: [...reached].toSorted(compareOrdered),
+    modules: output.flatMap((chunk) => (chunk.type === 'chunk' ? chunk.moduleIds : [])),
+  };
 }
 
-it('needs of Node exactly the built-ins avsc requires', { timeout: slowTestTimeout }, async () => {
-  expect(await nodeBuiltinsReached()).toEqual(shimmed);
+const codegen = fileURLToPath(new URL('../codegen/', import.meta.url));
+
+it('needs of Node exactly the built-ins avsc requires, and of codegen its calling convention', {
+  timeout: slowTestTimeout,
+}, async () => {
+  const { nodeBuiltins, modules } = await bundled();
+  expect(nodeBuiltins).toEqual(shimmed);
+  const ofCodegen = modules.flatMap((module) =>
+    module.startsWith(codegen) ? [module.slice(codegen.length)] : [],
+  );
+  expect(ofCodegen).toEqual(['calling-convention.ts']);
 });

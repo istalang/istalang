@@ -4,6 +4,7 @@
  * except a host type's `dispose`, which does nothing: a test has nothing of its host's to release.
  */
 
+import { externNameOf } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { disposeOf, isResourceType } from '../../definition/tables/type-facts.ts';
 import type { Native, Natives } from '../natives/index.ts';
@@ -23,7 +24,7 @@ export function unmockedExterns(definition: Definition, natives: Natives): Nativ
       if (entry.kind !== 'extern' || Object.hasOwn(natives, entry.key)) {
         return [];
       }
-      return [[entry.key, releasing.has(index) ? nothing : unmocked(entry.name)]];
+      return [[entry.key, releasing.has(index) ? nothing : unmocked(externNameOf(entry))]];
     }),
   );
 }

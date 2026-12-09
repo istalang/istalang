@@ -1,7 +1,8 @@
 /**
- * A Definition built as `ista build` builds it, inside the package, and loaded, for the benchmarks:
- * what they time is the build (`dist/`), which Node loads itself (vitest.config.ts), the module
- * importing the runtime library as `istalang/live` from inside the package.
+ * A module `ista build` writes (codegen/build/built-module.ts), written inside the package and
+ * loaded, for the benchmarks: what they time is the build (`dist/`), which Node loads itself
+ * (vitest.config.ts), the module importing the runtime library as `istalang/live` from inside the
+ * package.
  */
 
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -9,13 +10,10 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterAll } from 'vitest';
 import { distRoot } from '../../test/built-modules.test-kit.ts';
-import { builtModule } from '../codegen/emit.ts';
-import type { EncodedDefinition } from '../definition/definition.ts';
 import type { LiveProgram } from './program.ts';
 
-/** `encoded` built into a folder under `dist/`, removed after the file's tests, and loaded. */
-export async function builtProgram(encoded: EncodedDefinition): Promise<LiveProgram> {
-  const text = builtModule(encoded);
+/** The module `text` written into a folder under `dist/`, removed after the file's tests, and loaded. */
+export async function builtProgram(text: string): Promise<LiveProgram> {
   const folder = mkdtempSync(fileURLToPath(new URL('bench-', distRoot)));
   afterAll(() => {
     rmSync(folder, { recursive: true, force: true });

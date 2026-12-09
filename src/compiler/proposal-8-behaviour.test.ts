@@ -25,7 +25,7 @@ const typeArguments = /<.*$/u;
 function modesOf({ definition }: KeyedDefinition, name: string): readonly string[] {
   return definition.functions
     .flatMap((entry) =>
-      entry.kind === 'code' && entry.name.replace(typeArguments, '') === name ? [entry.mode] : [],
+      entry.kind === 'code' && entry.name?.replace(typeArguments, '') === name ? [entry.mode] : [],
     )
     .filter((mode, index, all) => all.indexOf(mode) === index)
     .toSorted();

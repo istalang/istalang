@@ -50,7 +50,7 @@ function sharedEntries(definition: Definition): Map<string, number> {
 
 /** The names of `definition`'s entries starting with `prefix`. */
 function entriesNamed(definition: Definition, prefix: string): string[] {
-  return definition.functions.flatMap(({ name }) => (name.startsWith(prefix) ? [name] : []));
+  return definition.functions.flatMap(({ name }) => (name?.startsWith(prefix) ? [name] : []));
 }
 
 describe('folding instances', () => {

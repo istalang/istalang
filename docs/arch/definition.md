@@ -1,9 +1,9 @@
 ---
-description: the Definition (compiled program, IR v4, persisted as avsc bytes v10) — tables, typed registers, the instruction families, lifetimes as instructions, starts, and how spec constructs lower; read before changing lowering, codegen, the verifier, or anything persisted
+description: the Definition (compiled program, IR v4, persisted as avsc bytes v12) — tables, typed registers, the instruction families, lifetimes as instructions, starts, and how spec constructs lower; read before changing lowering, codegen, the verifier, or anything persisted
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-11-23
+last_verified: 2026-12-09
 last_updated: 2026-12-09
 tags: [definition, ir, lowering, avro]
 ---
@@ -26,7 +26,7 @@ carries one carries an `EncodedDefinition` (value, bytes, hash) or the text a bu
 (hash and base64 bytes), both made and read by `definition.ts` alone, so a change of encoding stays
 there. The host checks the envelope before admitting an in-memory deployment and when loading a
 stored Definition. Every other version is refused before execution or changes to instance state.
-Version 11 adds the `dictionaries` table, slot operands, instance references (`{function, dictionary?}`) for a type's `dispose` and encoder and a start's `encode`, and a closure's `dictionary`. Version 10 combines conditional field arguments from v8 with the truncating integer division and remainder operations from v9. Version 7 encoded floored arithmetic at those opcode positions. Definitions from each earlier version require its matching runtime.
+Version 12 makes what only traces, waypoints' locations and messages read optional, so a release build (below, Release builds) leaves it out. Version 11 adds the `dictionaries` table, slot operands, instance references (`{function, dictionary?}`) for a type's `dispose` and encoder and a start's `encode`, and a closure's `dictionary`. Version 10 combines conditional field arguments from v8 with the truncating integer division and remainder operations from v9. Version 7 encoded floored arithmetic at those opcode positions. Definitions from each earlier version require its matching runtime.
 An instance stays pinned to its original hash and needs a compatible runtime to resume.
 
 The toolchain's own output is trusted: encoded once, never read back or validated again.
@@ -134,6 +134,18 @@ Every function-table entry has a **key**, spelled the same in every program hold
 Because a key names an entry in every program, an entry only the std decides is lowered once per process (`lowering/tables/std/std-lowering.ts`): one lowered from a std module, a conversion's included, whose key spells only the std's declarations and types (`namesOnlyStd`, `spellsOnlyStd`), so never one reading an `any` type's variants, which its program's conversions make. Once a program is lowered, such entries are kept, per std (its modules' ids and texts' digests) and per build (a test build lowers otherwise, and so does one whose test modules mock std functions, never shared across types: the build is keyed by their keys), every reference spelled as a key, and only as a set closed under what each asked of the tables: a program can't lower an entry from a key alone. A later program reaching a kept key takes the entry over in place of lowering it, asking for the set its lowering asked for (`tables/requests.ts`), so its tables hold the same and its Definition is byte for byte the one it gets with nothing kept, and its checker never checks the body. `lower` takes a `StdLowering` of the caller's in place of the process's.
 
 A function entry's `name` is for traces to read; names may repeat. It is the declaration's name qualified by its module's canonical name (`/std/time.delay`, `/std/prelude.Slot.create`). An instance of a generic function spells its type arguments by their table keys (Types and locations): `/pkg/main.show<#/pkg/main.Money<>>`, `/pkg/main.first<|<Int,None>>`; a shared entry spells `_` where its members' names differ (`/std/prelude.onAwait<_, #/std/prelude.Live<>>`), so one name may stand for several instances. A mark parameter is a written type argument, so each mark's instance has a name of its own (`/pkg/main.retry<#/std/prelude.Live<>, Int>`). A function's defaults are computed in its own entry's prologue, so no entry of its own names them. A struct's or variant's fields are the parameters of a function of their own, whose entry, computing the defaults a literal or call leaves out and building the value, is named after the struct, or the variant with its enum (`/pkg/main.Retry`, `/pkg/main.Shape.Circle`); an extern's entry computing its defaults is named as the extern. A lambda or local function (spec §6.4) is an entry per instance of the top-level function holding it, named after that instance and its own name, or where a lambda stands: `/pkg/main.makeCounter.next`, `/pkg/main.run.lambda@12:9`; one in a default is named after the function the default is of. A conversion of parts, its pair's `converting` or `wrapping` entry, is named by both types' table keys and stands in the prelude as a whole, its code's spans too, since it is one entry wherever its pair is met and no site met it first.
+
+## Release builds
+
+A release build (`ista build --release`, spec §17.3) drops what only traces, waypoints' locations
+and messages read: function names and spans, instructions' spans, modules' line starts, and
+`functionKeys`, which no run reads (`codegen/build/release.ts`). Each is absent, never emptied, so a reader tells
+"not kept" from "empty": a trace has no frame to name (spec §12: empty), a location names its
+module alone, and an extern's messages name it by its key (`externNameOf`). Lowering always writes
+them; the release build drops them from the Definition it lowered, so both builds run the same
+tables. `ista build --start` narrows lowering's roots instead (`lowerStarts`): only the
+starts named (`namesStart`, matching a startable's key, qualified or declared name) are listed, so lowering reaches only what they
+reach.
 
 ## Types and locations
 

@@ -1,6 +1,7 @@
 /**
  * The program a command runs or builds (§17.1, proposal 18): the one rooted at the entry module,
- * compiled once it checks clean, which needs a `live async fn main()` there, and encoded. An entry is
+ * compiled once it checks clean, which needs a `live async fn main()` there, of every start or
+ * only those named (`ista build --start`). An entry is
  * named as a program of the package the toolchain runs in (its manifest's `programs`, `main` by
  * default), or as a file's path, `.ista` implied, whose package is the nearest manifest above it.
  * Diagnostics, warnings included, go to the error stream as `check` renders them; what stopped it is
@@ -10,7 +11,7 @@
 import { dirname, relative, resolve } from 'node:path';
 import { compileProgram, diagnose } from '../compiler/compile.ts';
 import { moduleIdOf } from '../compiler/program/module-ids.ts';
-import { type EncodedDefinition, encodeDefinition } from '../definition/definition.ts';
+import type { Definition } from '../definition/tables/index.ts';
 import { packageRoot } from '../foundation/language/names/path-segments.ts';
 import { isProgramName } from '../packages/manifest.ts';
 import { fileOfModule } from '../project/file-loader.ts';
@@ -38,13 +39,14 @@ interface Stopped {
 }
 
 /**
- * The encoded Definition of the program `entry` names (the default program when it names none), or
- * the exit code for why there is none.
+ * The Definition of the program `entry` names (the default program when it names none), of only
+ * the starts `starts` names when given, or the exit code for why there is none.
  */
 export function compiledEntry(
   environment: CliEnvironment,
   entry: string | undefined,
-): { readonly encoded: EncodedDefinition } | Stopped {
+  starts?: readonly string[],
+): { readonly definition: Definition } | Stopped {
   const located = entryFileOf(environment, entry);
   if ('exit' in located) {
     return located;
@@ -58,15 +60,22 @@ export function compiledEntry(
     return { exit: exitCodes.couldNotRun };
   }
   reportDiagnostics(diagnose(program), environment.writeError);
-  const compilation = compileProgram(program, root);
+  const compilation = compileProgram(program, root, starts);
   switch (compilation.kind) {
     case 'failed':
       return { exit: exitCodes.problems };
     case 'noMain':
       environment.writeError(`ista: ${located.path} declares no 'live async fn main()'.\n`);
       return { exit: exitCodes.problems };
+    case 'unstartable':
+      for (const name of compilation.names) {
+        environment.writeError(
+          `ista: ${located.path} has no function a host may start named '${name}'.\n`,
+        );
+      }
+      return { exit: exitCodes.problems };
     case 'compiled':
-      return { encoded: encodeDefinition(compilation.definition) };
+      return { definition: compilation.definition };
     default: {
       const unhandled: never = compilation;
       return unhandled;

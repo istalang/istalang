@@ -1,5 +1,5 @@
 /**
- * Deployed programs (§17.1): a Definition emitted and stored once per hash, and starting what a host
+ * Deployed programs (§17.1): a Definition compiled and stored once per hash, and starting what a host
  * may start of it by key, with its arguments as JSON.
  *
  * - A start runs on a turn of its own, as every host call does (host-turns.ts).
@@ -14,8 +14,6 @@
  *   (runtime/natives/run-capabilities.ts `HostFilling`).
  */
 
-import { emitProgram } from '../../codegen/emit.ts';
-import type { KeyedDefinition } from '../../definition/definition.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { jsonText, jsonTypeOf } from '../../definition/values/json-values.ts';
 import type { Value } from '../../definition/values/values.ts';
@@ -41,11 +39,6 @@ export interface DeployedProgram {
   readonly start: (name: string, request?: StartRequest) => Promise<Advanced>;
   /** A finished instance's outcome as JSON text. */
   readonly outcomeText: (finished: Finished) => string;
-}
-
-/** The program a world runs of `keyed`: its code emitted. */
-export function worldProgram({ definition, hash }: KeyedDefinition): WorldProgram {
-  return { definition, hash, emitted: emitProgram(definition) };
 }
 
 /** `program`, deployed to `world`: what a host starts and reads of it. */

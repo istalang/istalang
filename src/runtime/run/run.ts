@@ -16,7 +16,6 @@
  * - **Natives** are bound per extern when the program loads (externs.ts).
  */
 
-import type { EmittedProgram } from '../../codegen/emit.ts';
 import { startsExecution } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { disposeOf } from '../../definition/tables/type-facts.ts';
@@ -27,7 +26,7 @@ import type { HostFilling } from '../natives/run-capabilities.ts';
 import { drawOf } from '../random-draws.ts';
 import { ClosureCalls, directAritiesOf } from './compiled/closure-calls.ts';
 import { Dictionaries } from './compiled/dictionaries.ts';
-import { instantiatorOf } from './compiled/instantiation.ts';
+import type { CompiledProgram } from './compiled/instantiation.ts';
 import { Places } from './compiled/places.ts';
 import { calledPrimitives, unreachableHere } from './compiled/primitives.ts';
 import { Traces } from './compiled/traces.ts';
@@ -112,7 +111,7 @@ export class Run {
   readonly #guard: PanicGuard;
   #objects = 0;
 
-  constructor(definition: Definition, program: EmittedProgram, seams: RunSeams) {
+  constructor(definition: Definition, program: CompiledProgram, seams: RunSeams) {
     this.definition = definition;
     this.constants = definition.constants;
     this.instance = seams.instance;
@@ -150,7 +149,7 @@ export class Run {
     this.#natives = bindNatives(this, seams);
     this.closureCalls = new ClosureCalls(this, definition);
     this.#directArities = directAritiesOf(definition);
-    const { site, entries } = instantiatorOf(program)(this);
+    const { site, entries } = program.instantiate(this);
     this.entries = entries;
     this.traces = new Traces(definition, program.lines, site);
     this.#guard = new PanicGuard(this.instance, this.traces, () => this.lifetimes.passesPanics);
