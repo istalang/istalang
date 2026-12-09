@@ -10,13 +10,14 @@
  * - **Carried by a closure** (`ClosureOf.dictionary`), in the slot the calling convention already
  *   passes, so a call of an instance stays a direct call of its shared entry.
  * - **An item is what one slot reads**, of the kind the instruction reading it expects: a type a
- *   value is built as, a variant built, a switch's target per variant, a constant, or an instance
- *   a call or closure names.
+ *   value is built as, a variant built, a switch's target per variant, where a value goes in a
+ *   union, a constant, or an instance a call or closure names.
  */
 
 import { z } from 'zod';
 import { variantIndex } from '../operands.ts';
 import { constantId, dictionaryId, functionId, indexSchema, typeId } from '../table-ids.ts';
+import { placement } from './placement.ts';
 
 /**
  * An instance: an entry, and the dictionary its closure carries where the entry is shared; what a
@@ -37,6 +38,8 @@ const item = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('variant'), variant: variantIndex }),
   /** For each variant of a `switch`'s value's enum, its position in the switch's targets. */
   z.strictObject({ kind: z.literal('targets'), targets: z.array(indexSchema()) }),
+  /** Where an `intoUnion` puts its value. */
+  z.strictObject({ kind: z.literal('placement'), placement }),
   z.strictObject({ kind: z.literal('constant'), constant: constantId }),
   /** The instance a call or a closure names. */
   z.strictObject({ kind: z.literal('instance'), ...instanceReference.shape }),

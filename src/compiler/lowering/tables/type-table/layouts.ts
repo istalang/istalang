@@ -185,7 +185,10 @@ function outcomeEncoder(
   return codec === undefined ? undefined : { function: context.seams.callIndex(codec) };
 }
 
-/** A union's enum: a variant per member, its value in the one field, a one-value member none. */
+/**
+ * A union's enum: a variant per member, its value in the one field, a one-value member none, a
+ * literal's stating its value.
+ */
 function unionLayoutOf(context: LayoutContext, type: UnionType): TypeDefinition {
   const { checker } = context;
   const variants = context.unionMembers(type).map((member) => ({
@@ -193,6 +196,7 @@ function unionLayoutOf(context: LayoutContext, type: UnionType): TypeDefinition 
     fields: isLiteralOrNone(member)
       ? []
       : [{ name: memberValueField, type: context.reference(member), annotations: [] }],
+    ...(member.kind === 'literal' ? { literal: member.value } : {}),
   }));
   // The `json` role is the type `json.Json` is, by key, whatever alias wrote it.
   const json = checker.wellKnownEntity(enumRoles.json);

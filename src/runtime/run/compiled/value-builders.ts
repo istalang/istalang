@@ -1,24 +1,38 @@
 /**
  * What compiled code builds values with beyond a literal: a spread's items and a map spread's
  * entries, each held again by the value they are copied into; an array or a `Map` being built,
- * appended to in place where nothing else holds it (holders/lifetimes.ts `owned`); and a new cell
+ * appended to in place where nothing else holds it (holders/lifetimes.ts `owned`); a value put into
+ * a union where its placement says, which a shared entry reads from its dictionary, and a literal
+ * union's value as its literal, read off its type; and a new cell
  * (§7.3, §6.4), held by the register it lands in when its value is counted.
  */
 
+import type { Placement } from '../../../definition/tables/placement.ts';
+import type { TypeDefinition } from '../../../definition/tables/types.ts';
 import type { RuntimeValues } from '../../../definition/values/equality.ts';
 import type { CompositeValue, Value } from '../../../definition/values/values.ts';
+import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Lifetimes } from '../holders/lifetimes.ts';
 import { Cell } from '../objects/cell.ts';
+
+type VariantValue = Extract<CompositeValue, { kind: 'variant' }>;
 
 export class ValueBuilders {
   readonly #lifetimes: Lifetimes;
   readonly #values: RuntimeValues;
   readonly #newId: () => number;
+  readonly #types: readonly TypeDefinition[];
 
-  constructor(lifetimes: Lifetimes, values: RuntimeValues, newId: () => number) {
+  constructor(
+    lifetimes: Lifetimes,
+    values: RuntimeValues,
+    types: readonly TypeDefinition[],
+    newId: () => number,
+  ) {
     this.#lifetimes = lifetimes;
     this.#values = values;
     this.#newId = newId;
+    this.#types = types;
   }
 
   /** The items of the array `value`, each held again when `counted`, as a spread copies them. */
@@ -50,6 +64,67 @@ export class ValueBuilders {
       this.#lifetimes.letGo(replaced[0], replaced[1]);
     }
     return own as Value;
+  };
+
+  /**
+   * `value`, moved in, as a value of the union entry `type` where `placement` puts it
+   * (definition/instructions/data.ts `intoUnion`), held by the register it lands in when `counted`.
+   * A union's value goes in as a new variant, holding its fields again or its literal, so the old
+   * one is let go of.
+   */
+  readonly intoUnion = (
+    value: Value,
+    placement: Placement,
+    type: number | undefined,
+    counted: boolean,
+  ): Value => {
+    const built = (variant: number, fields: readonly Value[]): Value => {
+      const made: VariantValue = {
+        kind: 'variant',
+        type: type ?? unreachable('A variant is built of a named type.'),
+        variant,
+        fields: [...fields],
+      };
+      if (counted) {
+        this.#lifetimes.hold(made);
+      }
+      return made;
+    };
+    switch (placement.kind) {
+      case 'itself':
+        return value;
+      case 'member':
+        return built(placement.variant, [value]);
+      case 'members': {
+        const { variant, fields } = value as VariantValue;
+        const into = placement.variants[variant] ?? unreachable('A member ruled out goes nowhere.');
+        if (typeof into === 'number') {
+          this.#keptAgain(fields, counted);
+        }
+        const made =
+          typeof into === 'number'
+            ? built(into, fields)
+            : built(into.literalIn, [this.literalOf(value)]);
+        if (counted) {
+          this.#lifetimes.letGo(value);
+        }
+        return made;
+      }
+      default: {
+        const unhandled: never = placement;
+        return unhandled;
+      }
+    }
+  };
+
+  /** The literal `value`, a literal union's, stands for: its variant's (definition/tables/types.ts). */
+  readonly literalOf = (value: Value): Value => {
+    const { type, variant } = value as VariantValue;
+    const entry = this.#types[type];
+    const literal = entry?.kind === 'enum' ? entry.variants[variant]?.literal : undefined;
+    return (
+      literal ?? unreachable(`Variant ${String(variant)} of type ${String(type)} is no literal.`)
+    );
   };
 
   /**

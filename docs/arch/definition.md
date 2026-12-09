@@ -1,5 +1,5 @@
 ---
-description: the Definition (compiled program, IR v4, persisted as avsc bytes v14) — tables, typed registers, the instruction families, lifetimes as instructions, starts, and how spec constructs lower; read before changing lowering, codegen, the verifier, or anything persisted
+description: the Definition (compiled program, IR v4, persisted as avsc bytes v15) — tables, typed registers, the instruction families, lifetimes as instructions, starts, and how spec constructs lower; read before changing lowering, codegen, the verifier, or anything persisted
 owner: tech-lead
 status: active
 applies_to: istalang
@@ -47,7 +47,7 @@ The toolchain's own output is trusted: encoded once, never read back or validate
 
 ## Dictionaries
 
-`dictionaries` lists one dictionary per instance folded into a shared entry: the entry (`function`) and an item per slot, of the kind the instruction reading it expects (`type`, `variant`, `targets`, `constant`, `instance`). A closure of a shared entry carries its instance's dictionary (`ClosureOf.dictionary`), in the slot the calling convention already gives a closure; a call's callee and a closure's `instance` name an instance alike: an entry, with its dictionary fixed, a slot's `instance` item's, or the running entry's own; or, where the instances of the running entry name different entries, a slot's `instance` item. A `variantField`'s variant states its source register's type, so a shared entry's is its own member's, as its registers' types are. A table naming an instance (a type's `dispose`, an outcome's encoder, a start's `encode`) names it as `{function, dictionary?}`. Closure `==` ignores the dictionary: `body` already tells instances apart, and a dictionary is a function of its instance. Values built in a shared entry carry the type id their dictionary gives, so `==`, printing, encoding, disposal and snapshots see what a concrete instance would. Validation checks every slot read against its item's kind.
+`dictionaries` lists one dictionary per instance folded into a shared entry: the entry (`function`) and an item per slot, of the kind the instruction reading it expects (`type`, `variant`, `targets`, `placement`, `constant`, `instance`). A `switch`'s shared targets are its instances' distinct ones, an `order` slot mapping each variant onto them, so unions of different member counts share one switch. A closure of a shared entry carries its instance's dictionary (`ClosureOf.dictionary`), in the slot the calling convention already gives a closure; a call's callee and a closure's `instance` name an instance alike: an entry, with its dictionary fixed, a slot's `instance` item's, or the running entry's own; or, where the instances of the running entry name different entries, a slot's `instance` item. A `variantField`'s variant states its source register's type, so a shared entry's is its own member's, as its registers' types are. A table naming an instance (a type's `dispose`, an outcome's encoder, a start's `encode`) names it as `{function, dictionary?}`. Closure `==` ignores the dictionary: `body` already tells instances apart, and a dictionary is a function of its instance. Values built in a shared entry carry the type id their dictionary gives, so `==`, printing, encoding, disposal and snapshots see what a concrete instance would. Validation checks every slot read against its item's kind.
 
 ## Validation
 
@@ -59,7 +59,9 @@ refused at load, never midway through an instance. It refuses:
 - a part code steps into that its type lacks: a field, a variant, a tuple's element, a `struct` or
   `variant` built of the wrong number of fields or in a register whose type is no struct or enum
   (the instruction builds the entry its `dst` register's type names), a `switch` whose targets miss a variant with no
-  `otherwise` or pass the last (`parts.ts`);
+  `otherwise` or pass the last, an `intoUnion` placing into a variant its union lacks, of other fields than its member's, or, inline, not
+  one per variant of its source union, a `literalOf`
+  reading a union of no literals (`parts/`);
 - two starts of one key, or a `main` naming no start;
 - a handle in a constant or an annotation, which only a running instance holds;
 - an entry a purpose names that its caller may not call (a test's runner and suites ista code
@@ -186,7 +188,7 @@ Instruction names are in `code`. A call is always to a function-table entry; for
 | Anonymous struct type: `struct { … }`, an indented field block (§5.2) | a nameless `struct` type entry, one per anonymous struct: every place writing equal fields shares it, its fields in name order |
 | Recursive types (§5.2) | type references by index, so a type can name itself through the table |
 | `enum` declaration, `Result`, `Error` (§5.3, §12) | an `enum` type entry per instantiation, with, for `json.Json`, its `role`; `Error` is a `struct` entry |
-| Union `A \| B`, `T?`, literal types (§4.2) | an `enum` type entry per union, named by its table key, one variant per member, ordered and named by the member's table key, so no two variants share a name and the runtime finds a member's variant by it: a member with values holds the field `value`, a literal or `None` member nothing (lowering/values/members/); a lone literal type is its base's value |
+| Union `A \| B`, `T?`, literal types (§4.2) | an `enum` type entry per union, named by its table key, one variant per member, ordered and named by the member's table key, so no two variants share a name and the runtime finds a member's variant by it: a member with values holds the field `value`, a literal or `None` member nothing, a literal's variant stating its `literal` (lowering/values/members/); a lone literal type is its base's value, a union of literals read as its base by `literalOf` |
 | `extern struct`, `extern shared/sendable/live struct` (§17.2, §19.1) | an `extern` type entry per instantiation, with its declared `dispose` entry (§16) and, for `Array`, `Map`, `_Cell`, `WeakRef`, `Instance` and `_Call`, its `role`; which handle it is stays the checker's, since the runtime reads only its `dispose` and role |
 | `shared struct X` (§5.4) | a `shared` type entry per instantiation: `value`, the anonymous struct entry of its fields behind the handle, and its declared `dispose` entry |
 | Traits and shapes, `T: A & B`, `Sendable`, `Disposable` as conditions (§8.5, §8.6) | nothing at runtime: the checker resolves every constrained call per instantiation |
@@ -204,7 +206,7 @@ Instruction names are in `code`. A call is always to a function-table entry; for
 | Updated copy `T{...r, f: v}` (§5.2) | the spread value once, `structField` for each field not given, then `struct` |
 | Struct without fields, written bare (§5.2) | `struct` with no fields; a constant when it is one |
 | Enum variant (§5.3) | `variant`; a constant variant (§5.1) carries the concrete enum type, the tag selected by its declared name and its field values in declaration order. `Expired()` is the fieldless value; a call of a variant's constructor binds its arguments as any call does, defaults and a rest included, then builds `variant` of the parameters in place, with no `call`; one leaving fields out calls the constructor's own entry instead, which computes them in its prologue and builds the same, as it does for what is handed an entry to call later |
-| A value put into a union, `T` into `T?` among them (§4.2) | `variant` of the member it goes into; a union put into a wider one, a `switch` building the wider one's variant per member |
+| A value put into a union, `T` into `T?` among them (§4.2) | `intoUnion`, its placement saying where: as it stands (the instantiation made it the union already), as a member's variant, or a union's variant by variant, a literal as its base's; so the code is alike whatever an instantiation's union holds. A member converted on its way in goes through a `switch` building the wider one's variant per member |
 | A one-element tuple and its element converted into each other (§4.5) | `tuple` of the one value; a `tupleItem` read of element 0 |
 | `fn`, `async fn`, methods, static functions (§6.1, §6.2) | function-table entries; a method's `self` is its first parameter |
 | Overloads (§6.3) | distinct entries; calls name one |

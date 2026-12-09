@@ -140,6 +140,11 @@ function builtType(scope: EntryScope, built: Building): string {
   return typeof type === 'number' ? String(type) : slotRead(type);
 }
 
+/** A new variant `variant` of the enum entry `type`, holding `fields`. */
+function variantOf(type: string, variant: string, fields: readonly Register[]): string {
+  return `{ kind: 'variant', type: ${type}, variant: ${variant}, fields: [${fields.map(register).join(', ')}] }`;
+}
+
 const emitters: Handlers<EntryScope, Instruction, [], string> = {
   constant: (scope, i) =>
     assigned(
@@ -166,9 +171,37 @@ const emitters: Handlers<EntryScope, Instruction, [], string> = {
   variant: (scope, i) =>
     assigned(
       i.dst,
-      `{ kind: 'variant', type: ${builtType(scope, i)}, variant: ${typeof i.variant === 'number' ? i.variant : slotRead(i.variant)}, fields: [${i.fields.map(register).join(', ')}] }`,
+      variantOf(
+        builtType(scope, i),
+        typeof i.variant === 'number' ? String(i.variant) : slotRead(i.variant),
+        i.fields,
+      ),
       made(scope, i.dst) + movedOut(scope, i),
     ),
+  intoUnion: (scope, i) => {
+    const { placement } = i;
+    switch (placement.kind) {
+      case 'itself':
+        return assigned(i.dst, register(i.src), movedOut(scope, i));
+      case 'member':
+        return assigned(
+          i.dst,
+          variantOf(builtType(scope, i), String(placement.variant), [i.src]),
+          made(scope, i.dst) + movedOut(scope, i),
+        );
+      default: {
+        // A union's variants, or a slot's placement, which only the run tells apart.
+        const placed = placement.kind === 'slot' ? slotRead(placement) : literal(placement);
+        const counted = lifetime(scope, i.dst) === 'counted';
+        return assigned(
+          i.dst,
+          `intoUnion(${register(i.src)}, ${placed}, ${builtType(scope, i)}, ${counted})`,
+          movedOut(scope, i),
+        );
+      }
+    }
+  },
+  literalOf: (_, i) => `${register(i.dst)} = literalOf(${register(i.src)});`,
   array: (scope, i) => {
     const counted = lifetime(scope, i.dst) === 'counted';
     const items = i.elements.map((element) =>

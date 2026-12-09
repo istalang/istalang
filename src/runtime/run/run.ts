@@ -124,7 +124,7 @@ export class Run {
     this.lifetimes = new Lifetimes(disposerOf(this.#disposal()), tables.types, this.values);
     this.instances = new Instances(this.lifetimes.share);
     this.places = new Places(this.lifetimes);
-    this.builders = new ValueBuilders(this.lifetimes, this.values, () => this.newId());
+    this.builders = new ValueBuilders(this.lifetimes, this.values, tables.types, this.newId);
     this.#settler = new Settler(
       (callback, value) => this.callValue(callback, [value]),
       this.lifetimes,
@@ -179,10 +179,10 @@ export class Run {
     this.values.mapOf(entries);
 
   /** A new object's identity: newer objects have greater ones. */
-  newId(): number {
+  readonly newId = (): number => {
     this.#objects += 1;
     return this.#objects;
-  }
+  };
 
   /** The instance's value of the context constant `name`, once made (§7.1). */
   readonly contextConstant = (name: string): Value | undefined =>

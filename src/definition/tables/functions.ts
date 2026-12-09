@@ -157,8 +157,11 @@ export function bodyOf(
   return functions[index]?.body ?? index;
 }
 
-/** An instruction building a struct, a variant or a cell in `dst`, its type read from `type` if shared. */
-export type Building = InstructionOf<'struct' | 'variant' | 'newCell'>;
+/**
+ * An instruction building a struct, a variant (`intoUnion` one too) or a cell in `dst`, its type
+ * read from `type` if shared.
+ */
+export type Building = InstructionOf<'struct' | 'variant' | 'intoUnion' | 'newCell'>;
 
 /**
  * The named type `building` builds a value of: the slot it reads in a shared entry, else its
