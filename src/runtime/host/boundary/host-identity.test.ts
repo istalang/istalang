@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
+import { keyedTablesOf } from '../../../definition/tables/run-tables.ts';
 import { stdNatives } from '../../../stdlib/natives.ts';
 import { ManualClock } from '../../clock.ts';
 import { startLive } from '../../program.ts';
@@ -239,7 +240,7 @@ describe('a value given to a host again', () => {
       seed: testSeed,
     };
     const { end } = await startLive(
-      program,
+      keyedTablesOf(program),
       binding,
       {},
       { code: compiledInProcess(program.definition) },

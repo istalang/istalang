@@ -16,8 +16,8 @@
  * - **Natives** are bound per extern when the program loads (externs.ts).
  */
 
-import { type ExternSignature, startsExecution } from '../../definition/tables/functions.ts';
-import type { Definition } from '../../definition/tables/index.ts';
+import type { ExternSignature } from '../../definition/tables/functions.ts';
+import type { RunTables } from '../../definition/tables/run-tables.ts';
 import { disposeOf } from '../../definition/tables/type-facts.ts';
 import { type RuntimeValues, valueSemanticsOf } from '../../definition/values/equality.ts';
 import type { Value } from '../../definition/values/values.ts';
@@ -66,7 +66,7 @@ interface PersistedRun {
 }
 
 export class Run {
-  readonly definition: Definition;
+  readonly tables: RunTables;
   /** The closures instances run as, which compiled code and the tables' instance references name. */
   readonly instances: Instances;
   /** The instance this run is: every execution of it is the instance's. */
@@ -114,14 +114,14 @@ export class Run {
   readonly #guard: PanicGuard;
   #objects = 0;
 
-  constructor(definition: Definition, program: CompiledProgram, seams: RunSeams) {
-    this.definition = definition;
+  constructor(tables: RunTables, program: CompiledProgram, seams: RunSeams) {
+    this.tables = tables;
     this.instance = seams.instance;
     this.world = seams.world;
     this.seed = seams.seed;
     this.slots = new Slots(this);
-    this.values = valueSemanticsOf(definition.functions);
-    this.lifetimes = new Lifetimes(disposerOf(this.#disposal()), definition.types, this.values);
+    this.values = valueSemanticsOf(tables.functions);
+    this.lifetimes = new Lifetimes(disposerOf(this.#disposal()), tables.types, this.values);
     this.instances = new Instances(this.lifetimes.share);
     this.places = new Places(this.lifetimes);
     this.builders = new ValueBuilders(this.lifetimes, this.values, () => this.newId());
@@ -135,7 +135,7 @@ export class Run {
       (future, value) => this.settle(future, value),
     );
     this.executions = new Executions({
-      definition,
+      tables,
       instance: this.instance,
       lifetimes: this.lifetimes,
       queue: this.queue,
@@ -149,8 +149,8 @@ export class Run {
     this.closureCalls = new ClosureCalls(this);
     const { site, entries } = program.instantiate(this);
     this.entries = entries;
-    this.directArities = directAritiesOf(definition.functions, entries);
-    this.traces = new Traces(definition, program.lines, site);
+    this.directArities = directAritiesOf(tables.functions, entries);
+    this.traces = new Traces({ tables, debug: program.debug }, site);
     this.#guard = new PanicGuard(this.instance, this.traces, () => this.lifetimes.passesPanics);
   }
 
@@ -160,7 +160,7 @@ export class Run {
       weakReferences: this.weakReferences,
       resources: this.resources,
       disposeOf: (type) => {
-        const dispose = disposeOf(this.definition.types, type);
+        const dispose = disposeOf(this.tables.types, type);
         return dispose === undefined ? undefined : this.instances.of(dispose);
       },
       passesPanics: () => this.lifetimes.passesPanics,
@@ -206,8 +206,8 @@ export class Run {
     if (arity === passed.length) {
       return run(...passed, closure);
     }
-    const entry = this.definition.functions[index];
-    if (entry?.kind === 'code' && startsExecution(entry)) {
+    const entry = this.tables.functions[index];
+    if (entry?.kind === 'code' && entry.frame !== undefined) {
       return this.executions.start(index, passed, closure);
     }
     if (entry?.kind !== 'code') {

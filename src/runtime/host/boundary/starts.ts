@@ -11,7 +11,7 @@
  *   deep, as the start ends.
  */
 
-import type { Definition } from '../../../definition/tables/index.ts';
+import type { RunTables } from '../../../definition/tables/run-tables.ts';
 import {
   JsonError,
   jsonOfPlain,
@@ -21,33 +21,31 @@ import {
 import type { Value } from '../../../definition/values/values.ts';
 import { Refusal } from '../../refusal.ts';
 
-type Startable = Pick<Definition, 'functions' | 'starts' | 'purpose'>;
+type Startable = Pick<RunTables, 'starts' | 'purpose'>;
 
-type Start = Definition['starts'][number];
+type Start = RunTables['starts'][number];
 
 /** The start of the function `key` names, or `main`'s; refused when `count` doesn't fit. */
 export function startOf(program: Startable, key: string | undefined, count: number): Start {
   const named = key ?? (program.purpose.kind === 'program' ? program.purpose.main : undefined);
   const start = program.starts.find((each) => each.key === named);
-  const code = start === undefined ? undefined : program.functions[start.function];
   const what = key === undefined ? "'main'" : `'${key}'`;
-  if (start === undefined || code === undefined) {
+  if (start === undefined) {
     throw new Refusal('notStartable', `The program has no ${what} a host can start.`);
   }
-  const takes = code.parameters.length;
-  if (takes !== count) {
-    throw new Refusal('notStartable', `${what} takes ${takes} arguments, not ${count}.`);
+  if (start.arity !== count) {
+    throw new Refusal('notStartable', `${what} takes ${start.arity} arguments, not ${count}.`);
   }
   return start;
 }
 
 /** A host's JSON as a `Json` value; refused when it holds what JSON can't. */
-export function jsonIn(program: Pick<Definition, 'types'>, json: unknown): Value {
+export function jsonIn(program: Pick<RunTables, 'types'>, json: unknown): Value {
   return refusingUnfit('unfitJson', () => jsonOfPlain(json, jsonTypeOf(program.types)));
 }
 
 /** Refuses `outcome`, a start's encoded `Json`, when JSON can't hold it. */
-export function checkJsonOut(program: Pick<Definition, 'types'>, outcome: Value): void {
+export function checkJsonOut(program: Pick<RunTables, 'types'>, outcome: Value): void {
   refusingUnfit('noJsonForm', () => plainOfJson(outcome, jsonTypeOf(program.types)));
 }
 

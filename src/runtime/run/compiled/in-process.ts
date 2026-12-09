@@ -14,6 +14,6 @@ export function compiledInProcess(
   definition: Definition,
   order?: readonly number[],
 ): CompiledProgram {
-  const { body, lines } = emitProgram(definition, order);
-  return { instantiate: new Function('rt', body) as Instantiator, lines };
+  const { body, debug } = emitProgram(definition, order);
+  return { instantiate: new Function('rt', body) as Instantiator, debug };
 }

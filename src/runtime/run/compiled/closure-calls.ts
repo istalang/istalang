@@ -1,17 +1,13 @@
 /**
  * The calls compiled code makes through a function value of a few arguments, most of a program's
  * closure calls (codegen/calling-convention.ts `directCallArities`): the value's entry runs at once
- * where it is a plain function (`runsOnFrames`) taking exactly that many, with no array of
+ * where it is a plain function (no frame) taking exactly that many, with no array of
  * arguments, else as `Run.callValue` calls it (an async entry's start, an extern, defaults left
  * out). One helper per count, as each spares the array only by taking its arguments as its own.
  */
 
-import {
-  directCallArities,
-  plainArityOf,
-  runsOnFrames,
-} from '../../../codegen/calling-convention.ts';
-import type { FunctionDefinition } from '../../../definition/tables/functions.ts';
+import { directCallArities } from '../../../codegen/calling-convention.ts';
+import type { RunFunction } from '../../../definition/tables/run-tables.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Run } from '../run.ts';
@@ -21,14 +17,16 @@ type Plain = (...given: unknown[]) => unknown;
 /**
  * For each of `functions`, the number of parameters it takes where it is a plain function, its
  * compiled entry's own (`entries`), which a call passing exactly that many runs at once; else -1.
+ * A plain entry declares its parameters, then its closure (`f<i>(...parameters, closure)`,
+ * codegen/calling-convention.ts), so no table states its arity.
  */
 export function directAritiesOf(
-  functions: readonly FunctionDefinition[],
+  functions: readonly RunFunction[],
   entries: readonly ((...parameters: never[]) => unknown)[],
 ): Int16Array {
   return Int16Array.from(functions, (entry, index) =>
-    entry.kind === 'code' && !runsOnFrames(entry)
-      ? plainArityOf(entries[index] ?? unreachable(`No entry ${String(index)}.`))
+    entry.kind === 'code' && entry.frame === undefined
+      ? (entries[index] ?? unreachable(`No entry ${String(index)}.`)).length - 1
       : -1,
   );
 }

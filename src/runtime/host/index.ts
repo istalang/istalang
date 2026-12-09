@@ -21,6 +21,7 @@ import {
   readDefinition,
   requireDefinitionEnvelope,
 } from '../../definition/definition.ts';
+import { runTablesOf } from '../../definition/tables/run-tables.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { Refusal } from '../refusal.ts';
 import { compiledInProcess } from '../run/compiled/in-process.ts';
@@ -49,7 +50,7 @@ export function createRuntime(binding: HostBinding): Runtime {
   const deploy = (encoded: EncodedDefinition): DeployedProgram => {
     requireDefinitionEnvelope(encoded.bytes);
     const program = byHash.get(encoded.hash) ?? worldProgram(encoded);
-    recordExternSignatures(binding.store, program.definition);
+    recordExternSignatures(binding.store, encoded.definition);
     memo(byHash, encoded.hash, () => {
       binding.store.writeDefinition(encoded.hash, encoded.bytes);
       return program;
@@ -61,5 +62,5 @@ export function createRuntime(binding: HostBinding): Runtime {
 
 /** The program a world runs of `keyed`, compiled in process. */
 function worldProgram({ definition, hash }: KeyedDefinition): WorldProgram {
-  return { definition, hash, code: compiledInProcess(definition) };
+  return { tables: runTablesOf(definition), hash, code: compiledInProcess(definition) };
 }

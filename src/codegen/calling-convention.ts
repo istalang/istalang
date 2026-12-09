@@ -14,14 +14,6 @@ export function runsOnFrames(entry: CodeFunction): boolean {
 }
 
 /**
- * How many parameters a plain entry's function takes, its closure aside: the function's own count,
- * as `f<i>(...parameters, closure)` declares them, so no table states it.
- */
-export function plainArityOf(entry: (...parameters: never[]) => unknown): number {
-  return entry.length - 1;
-}
-
-/**
  * The most arguments a call through a function value passes as they are, through the run's
  * `callValue<n>` for its count (runtime/run/compiled/closure-calls.ts); more go in an array
  * (`callValue`).

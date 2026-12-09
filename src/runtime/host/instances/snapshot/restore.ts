@@ -12,13 +12,8 @@
  */
 
 import type { InstanceReference } from '../../../../definition/tables/dictionaries.ts';
-import {
-  type CodeFunction,
-  parkAt,
-  startsExecution,
-  transientRegistersOf,
-} from '../../../../definition/tables/functions.ts';
-import type { Definition } from '../../../../definition/tables/index.ts';
+import { parkAt, transientRegistersOf } from '../../../../definition/tables/functions.ts';
+import type { RunFrame } from '../../../../definition/tables/run-tables.ts';
 import { lifetimeOf } from '../../../../definition/tables/type-facts.ts';
 import { closureOf } from '../../../../definition/values/kinds.ts';
 import { replacingParts } from '../../../../definition/values/replacing.ts';
@@ -247,7 +242,7 @@ function filledExecution(
 ): void {
   const { object, restored } = reading;
   const execution = object(persisted.id) as Execution;
-  const entry = fittingEntry(run.definition, persisted);
+  const entry = fittingFrame(run, persisted);
   execution.frame = {
     function: persisted.function,
     parkedAt: persisted.parkedAt,
@@ -266,7 +261,7 @@ function filledExecution(
     if (
       slot !== undefined &&
       !slot.borrowed &&
-      lifetimeOf(run.definition.types, slot.type) === 'counted'
+      lifetimeOf(run.tables.types, slot.type) === 'counted'
     ) {
       holds(register as Value | undefined);
     }
@@ -282,29 +277,30 @@ function filledExecution(
 }
 
 /**
- * The entry `persisted`'s frame runs; refused, before anything resumes, unless the frame fits it:
- * an async code entry, standing where one of its `park`s resumes, with each of its registers.
+ * The frame `persisted` runs; refused, before anything resumes, unless it fits it: an async code
+ * entry's, standing where one of its `park`s resumes, with each of its registers.
  */
-function fittingEntry(
-  definition: Definition,
+function fittingFrame(
+  run: Run,
   persisted: Extract<PersistedObject, { readonly kind: 'execution' }>,
-): CodeFunction {
+): RunFrame {
   const { id, parkedAt, registers } = persisted;
-  const entry = definition.functions[persisted.function];
+  const frame = run.executions.frameOf(persisted.function);
+  const named = run.traces.nameOf(persisted.function) ?? `function ${persisted.function}`;
   const refused = (why: string) =>
     new Refusal('snapshotMismatch', `The snapshot's execution ${id} ${why}.`);
-  if (entry?.kind !== 'code' || !startsExecution(entry)) {
+  if (frame === undefined) {
     throw refused(`runs ${persisted.function}, no async code entry`);
   }
-  if (parkAt(entry, parkedAt) === undefined) {
-    throw refused(`stands at ${parkedAt}, where no call of ${entry.name} waits`);
+  if (parkAt(frame, parkedAt) === undefined) {
+    throw refused(`stands at ${parkedAt}, where no call of ${named} waits`);
   }
-  if (registers.length !== entry.registers.length) {
+  if (registers.length !== frame.registers.length) {
     throw refused(
-      `has ${registers.length} registers, where ${entry.name} has ${entry.registers.length}`,
+      `has ${registers.length} registers, where ${named} has ${frame.registers.length}`,
     );
   }
-  return entry;
+  return frame;
 }
 
 /**
@@ -312,7 +308,7 @@ function fittingEntry(
  * which its transient registers hold (run/executions/transients.ts).
  */
 function transientsOf(
-  entry: CodeFunction,
+  entry: RunFrame,
   frame: Frame,
   persisted: Extract<PersistedObject, { readonly kind: 'execution' }>,
   object: (id: number) => RunObject,

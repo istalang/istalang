@@ -21,6 +21,7 @@ import { closureCallHelper, directCallArities, runsOnFrames } from './calling-co
 import { dictionaryTableLines } from './dictionaries.ts';
 import { type EmittedEntry, emitEntry } from './entry.ts';
 import { constantLines, literal } from './literal.ts';
+import { type LineFrame, lineFrameOf, type ProgramDebug, sourcesOf } from './program-debug.ts';
 
 /**
  * The helpers the body takes into locals, by the part of the run (runtime/run/run.ts) holding them;
@@ -57,13 +58,10 @@ const helpers = [
   ['rt.signals', ['parked: PARKED', 'stopped: STOPPED', 'stop: STOP', 'notRebound: NOT_REBOUND']],
 ] as const;
 
-/** For each line of a program's body, the entry and instruction it runs, or undefined. */
-export type ProgramLines = readonly (readonly [entry: number, instruction: number] | undefined)[];
-
-/** A program's code: the body of a function of the run, and the instruction each line runs. */
+/** A program's code: the body of a function of the run, and its debug information. */
 export interface EmittedProgram {
   readonly body: string;
-  readonly lines: ProgramLines;
+  readonly debug: ProgramDebug;
 }
 
 /**
@@ -76,10 +74,10 @@ export function emitProgram(
 ): EmittedProgram {
   const { functions } = definition;
   const body: string[] = [];
-  const lines: (readonly [number, number] | undefined)[] = [];
-  const line = (text: string, at?: readonly [number, number]) => {
+  const lines: (LineFrame | null)[] = [];
+  const line = (text: string, frame: LineFrame | null = null) => {
     body.push(text);
-    lines.push(at);
+    lines.push(frame);
   };
   line('"use strict";');
   line('const site = new Error();');
@@ -99,17 +97,21 @@ export function emitProgram(
     }
   }
   for (const index of order) {
+    const entry = functions[index];
     const emitted = emittedFunction(definition, index);
     emitted?.lines.forEach((text, at) => {
       const instruction = emitted.instructions[at] ?? -1;
-      line(text, instruction < 0 ? undefined : [index, instruction]);
+      line(
+        text,
+        entry?.kind === 'code' && instruction >= 0 ? lineFrameOf(entry, index, instruction) : null,
+      );
     });
   }
   const entries = functions.map((entry, index) =>
     entry.kind === 'code' ? `f${index}` : `x${index}`,
   );
   line(`return { site, entries: [${entries.join(', ')}] };`);
-  return { body: body.join('\n'), lines };
+  return { body: body.join('\n'), debug: { lines, ...sourcesOf(definition) } };
 }
 
 /** The JavaScript function of `definition`'s entry `index`; none for an extern. */

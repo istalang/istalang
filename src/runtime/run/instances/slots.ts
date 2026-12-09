@@ -131,7 +131,7 @@ export class Slots {
 
   /** The function a start of `closure` starts: its own, or, widened, the one it wraps. */
   #startedFunction(closure: Closure): number {
-    const entry = this.#run.definition.functions[closure.function];
+    const entry = this.#run.tables.functions[closure.function];
     if (entry?.kind !== 'code' || entry.wrapping !== true) {
       return closure.function;
     }
