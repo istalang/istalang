@@ -15,8 +15,8 @@ Ideas and measurements: `ideas.md`. Decisions: `design.md`. Evidence: `research-
 ## Process
 
 **Phases cut by the contracts they change.** P2b–P4 make more instances' code equal so they
-fold; each is re-scoped from P2a's measured leftovers before it starts. The `types` table, the constant pool and the
-references tables hold to functions are shared roots (`design.md` Contracts), each with one
+fold; each is re-scoped from P2a's measured leftovers before it starts. The `types` table, the dictionaries table and the
+instance references tables hold are shared roots (`design.md` Contracts), each with one
 owner phase, ordered before every reader. *Why:* by payoff the boundary and the release build
 look independent; by contract they read what the dictionary chain changes. An in-process host
 keeps JSON's shape (human, 2026-12-09), so the boundary changes only through P4's codec.
@@ -58,9 +58,9 @@ unshared instance's reasons are one query.
 ## P2a · Dictionaries and unions
 
 Behavioural. `design.md` Dictionaries: instances lowered concretely, then folded into shared
-entries with dictionaries (constants captured by each instantiation's closure); calls through a
-slot's closure; instance references as closure constants; transients keyed by the closure
-(snapshot format bump); stencils removed. Spec §8.1, `definition.md` Generics row, `codegen.md`.
+entries with dictionaries (a Definition table); calls pass the dictionary in the closure slot;
+instance references `{function, dictionary?}`; transients keyed by (function, dictionary,
+register) (snapshot format bump); stencils removed. Spec §8.1, `definition.md` Generics row, `codegen.md`.
 
 **Accept:** an instance folds whenever its lowered code differs only in slot operands of equal
 representation. A `Box<Foo>` built in a shared entry is `==`, prints, encodes and round-trips a
