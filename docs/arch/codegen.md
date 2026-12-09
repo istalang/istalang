@@ -39,7 +39,7 @@ type; and the instantiated code states each plain entry's arity beside its entri
   (`currentClosure`). A shared entry's prologue reads its dictionary's items, `const d =
   D[cl.dictionary]`, where it reads a slot (`dictionaries.ts`): `D` holds each dictionary's items as
   compiled code reads them, `I` each dictionary's instance closure, made from the dictionaries'
-  entries in one map (`[entry…].map(instance)`), which a direct call to a shared
+  entries in one map (`[entry…].map((entry, at) => instance(entry, at))`, dictionary `at` of `entry`), which a direct call to a shared
   entry passes as `cl` (`I[n]` fixed, `d[k]` from a slot, `cl` its own); a slot read by pass is
   `d[k][rN]`, its `passes` item an array by pass, `rN` the loop's counter. A call leaving parameters out passes them absent, and the prologue computes
   their defaults (`given`).

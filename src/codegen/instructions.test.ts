@@ -17,7 +17,7 @@ const scopeOf = (): EntryScope => ({
   types: [],
   constants: [],
   onFrames: false,
-  targets: new Set(),
+  jumps: new Set(),
 });
 
 class Unreachable extends Error {}
@@ -72,7 +72,7 @@ describe('a branch', () => {
   it('makes a case only of where it jumps', () => {
     const scope = scopeOf();
     wentTo(branch(1, 5), true, scope);
-    expect([...scope.targets]).toEqual([5]);
+    expect([...scope.jumps]).toEqual([5]);
   });
 
   it('goes either way through `pc` where neither is next', () => {

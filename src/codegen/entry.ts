@@ -17,7 +17,8 @@
  *   the run does only where it passes the panic over (`unwound`, a termination's disposal).
  */
 
-import { endsBlock } from '../definition/instructions/instruction.ts';
+import { endsBlock, operandsOf } from '../definition/instructions/instruction.ts';
+import { unreachable } from '../foundation/structures/unreachable.ts';
 import { dictionaryPrologue } from './dictionaries.ts';
 import {
   countedRegisters,
@@ -37,9 +38,9 @@ export interface EmittedEntry {
 }
 
 /** The function of the entry `scope` describes. */
-export function emitEntry(scope: Omit<EntryScope, 'targets'>): EmittedEntry {
+export function emitEntry(scope: Omit<EntryScope, 'jumps'>): EmittedEntry {
   const { entry, onFrames } = scope;
-  const full: EntryScope = { ...scope, targets: new Set() };
+  const full: EntryScope = { ...scope, jumps: new Set() };
   const emitted = entry.instructions.map((instruction, pc) => ({
     text: emitInstruction(full, instruction, pc),
     resume:
@@ -47,7 +48,8 @@ export function emitEntry(scope: Omit<EntryScope, 'targets'>): EmittedEntry {
         ? { at: parkResumeOf(entry, pc), text: resumed(full, instruction, pc) }
         : undefined,
   }));
-  const jumps = full.targets.size > 0 || onFrames;
+  requireCases(full);
+  const jumps = full.jumps.size > 0 || onFrames;
   const lines: string[] = [];
   const instructions: number[] = [];
   const line = (text: string, at = -1) => {
@@ -71,7 +73,7 @@ export function emitEntry(scope: Omit<EntryScope, 'targets'>): EmittedEntry {
     line('  case 0:');
   }
   emitted.forEach(({ text, resume }, pc) => {
-    if (jumps && pc > 0 && full.targets.has(pc)) {
+    if (jumps && pc > 0 && full.jumps.has(pc)) {
       line(`  case ${pc}:`);
     }
     line(`    ${text}`, pc);
@@ -97,7 +99,7 @@ export function emitEntry(scope: Omit<EntryScope, 'targets'>): EmittedEntry {
  * to its slot may replace its call, whether the call is a start, taken as it enters, before its
  * prologue may call the function again.
  */
-function openingLines({ entry, index, onFrames }: Omit<EntryScope, 'targets'>): string[] {
+function openingLines({ entry, index, onFrames }: Omit<EntryScope, 'jumps'>): string[] {
   const registers = entry.registers.map((_, each) => register(each));
   const parameters = entry.parameters.length;
   const lines: string[] = [];
@@ -125,4 +127,19 @@ function openingLines({ entry, index, onFrames }: Omit<EntryScope, 'targets'>): 
     );
   }
   return lines;
+}
+
+/**
+ * Refuses an emitted entry where an instruction's label (`operandsOf`) is no case and not the next
+ * instruction, which it falls into: control would loop in its `switch` forever, finding no case.
+ */
+function requireCases({ entry, jumps }: EntryScope): void {
+  entry.instructions.forEach((instruction, at) => {
+    const missing = operandsOf(instruction).labels.filter(
+      (label) => label !== at + 1 && !jumps.has(label),
+    );
+    if (missing.length > 0) {
+      unreachable(`Instruction ${at} goes to ${missing.join(', ')}, which no case is.`);
+    }
+  });
 }
