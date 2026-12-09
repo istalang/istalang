@@ -20,7 +20,7 @@
 import { z } from 'zod';
 import { primitiveNames } from '../../foundation/language/primitives.ts';
 import { typeId } from '../table-ids.ts';
-import { value } from '../values/on-disk.ts';
+import { literalValue, value } from '../values/on-disk.ts';
 import { instanceReference } from './dictionaries.ts';
 
 const primitive = z.strictObject({ kind: z.literal('primitive'), name: z.enum(primitiveNames) });
@@ -99,7 +99,14 @@ export type EnumRole = z.output<typeof enumRole>;
 const enumeration = z.strictObject({
   kind: z.literal('enum'),
   ...common,
-  variants: z.array(z.strictObject({ name: z.string(), fields: z.array(field) })),
+  variants: z.array(
+    z.strictObject({
+      name: z.string(),
+      fields: z.array(field),
+      /** A union's literal member's one value, which its variant holds nothing of (§4.3). */
+      literal: literalValue.optional(),
+    }),
+  ),
   role: enumRole.optional(),
 });
 

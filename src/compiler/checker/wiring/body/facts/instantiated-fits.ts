@@ -16,6 +16,7 @@ import type { FitStep } from '../../../surface/body/checked-fit.ts';
 import { numericType } from '../../../surface/declared/literal-forms.ts';
 import { isExact } from '../../../types/fitting/fit/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
+import { unfolded } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 
 /**
@@ -38,7 +39,21 @@ export function instantiatedFits(
   const member = fit.into?.member;
   const reached = member === undefined ? found : concrete(member);
   const steps = member === undefined ? [] : [stepInto(found, reached, fitOf)];
-  return [...steps, stepInto(reached, expected, fitOf)].filter((step) => !isExact(step.fit));
+  const into = stepInto(reached, expected, fitOf);
+  const kept = fit.into === undefined ? into : intoUnionAlways(into);
+  return [...steps, kept].filter((step) => !isExact(step.fit));
+}
+
+/**
+ * `step`, a value the generic body put into a union: still put into it where the instantiation
+ * made the value that union already (`T` into `T?` at `T = Int?`), so every instance's code puts
+ * it there alike, its own instance's placement telling where (lowering/values/members/).
+ */
+function intoUnionAlways(step: FitStep): FitStep {
+  const union = unfolded(step.to);
+  return isExact(step.fit) && union.kind === 'union'
+    ? { ...step, fit: { conversion: { kind: 'none' }, into: { union } } }
+    : step;
 }
 
 /** The step of a value of `from` into `to`, which the generic body's check makes sure exists. */

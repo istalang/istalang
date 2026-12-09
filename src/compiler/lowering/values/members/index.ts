@@ -5,8 +5,11 @@
  * a type sits in another, and reading or building it there, is holdings.ts', testing which member a
  * value holds tests.ts', and converting into and out of a union this module's.
  *
- * - Into a union, a value of a member becomes that member's variant; a union becomes the wider
- *   one variant by variant, a literal member going into its base where the base is the member.
+ * - Into a union, a value goes in through one `intoUnion`, its placement saying where: as it
+ *   stands, as a member's variant, or a union's variant by variant, a literal member as its base's
+ *   variant. So the code is alike whatever members an instantiation's union has, which folding
+ *   needs; only the placement, a dictionary slot where instances differ, does not. A member a
+ *   placement can't say, converted on its way in, goes variant by variant through a switch.
  * - Out of a union, where a test has made sure which members it can be: the one member's value, or
  *   the union of those members, variant by variant. A member with one value, a literal or `none`,
  *   holds nothing, so its value is that one value, written as a constant.
@@ -14,7 +17,7 @@
  *   is `String`, or a union holding `String`. A value of the base taken as a union of those
  *   literals is compared with each, a test having made sure it is one.
  * - A literal type on its own is its base's value, so taking it as its base changes nothing; a
- *   union of literals is a tag, whose literal is written variant by variant.
+ *   union of literals is read as its base through `literalOf`, its variants stating their literals.
  * - Into a narrower union, an `any` member goes into the `any` member of the target holding some of
  *   its values, which a test made sure it is (`any(A) | C` taken as `any(A & B) | C`).
  * - An instantiation may let an `any` member take a member whole (§4.2, §8.1): `T |
@@ -24,6 +27,7 @@
  */
 
 import type { Register } from '../../../../definition/operands.ts';
+import type { MemberPlacement, Placement } from '../../../../definition/tables/placement.ts';
 import type { Value } from '../../../../definition/values/values.ts';
 import { distinctItems } from '../../../../foundation/structures/equality.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -37,7 +41,7 @@ import type { CodeContext, TypedValue } from '../../context.ts';
 import { emitConstant } from '../../tables/constants.ts';
 import { eachVariant } from '../variant-values.ts';
 import { readHeld } from './held-steps.ts';
-import { anyConverted, heldAt, heldIn, holdingOf, memberValue } from './holdings.ts';
+import { anyConverted, heldAt, heldIn, holdingOf, memberValue, placedIn } from './holdings.ts';
 import { branchOnHeld } from './tests.ts';
 
 /** The value of `holder` that is the one value of `member`, a literal or `None`. */
@@ -64,6 +68,9 @@ export function intoUnion(
 ): Register {
   const { register } = value;
   const type = unfolded(value.type);
+  if (union.kind === 'union' && sameNormalForm(type, union)) {
+    return placedIn(context, { value: register, placement: { kind: 'itself' } }, union, span);
+  }
   if (sameNormalForm(type, union)) {
     return register;
   }
@@ -71,7 +78,7 @@ export function intoUnion(
     return heldIn(context, { member: type, inside: () => register }, union, span);
   }
   return union.kind === 'union'
-    ? remapped(context, { register, type }, union, span)
+    ? asUnion(context, { register, type }, union, { src: register, span })
     : eachMember(context, { register, type }, { result: union, span }, (member) =>
         intoUnion(context, member, union, span),
       );
@@ -100,7 +107,7 @@ export function outOfUnion(
       return outOfAny(context, { register, type }, to, span);
     }
     return type.kind === 'union'
-      ? remapped(context, { register, type }, to, span)
+      ? asUnion(context, { register, type }, to, { src: context.code.copy(register, span), span })
       : literalIn(context, value, to, span);
   }
   if (isLiteralOrNone(to)) {
@@ -148,22 +155,6 @@ function outOfAny(
   return result;
 }
 
-/**
- * A value of a literal type, or of a union of literals, as their base (§4.3): itself for a literal,
- * since it is its base's value already, and the tag's literal for a union.
- */
-export function asBase(context: CodeContext, value: TypedValue, span: AnchoredSpan): Register {
-  const type = unfolded(value.type);
-  if (type.kind !== 'union') {
-    return value.register;
-  }
-  const base = baseOf(type.members[0] ?? unreachable('A union has members.'));
-  return eachVariant(context, { register: value.register, type }, span, {
-    result: base,
-    each: (member) => emitConstant(context, oneValueOf(member), member, span),
-  });
-}
-
 /** The one value of `member`, which has one: a literal's, or `none`, which is `null`. */
 function oneValueOf(member: Type): Value {
   if (member.kind === 'literal') {
@@ -175,6 +166,50 @@ function oneValueOf(member: Type): Value {
 /** The value a literal type's one value is at run time: its base's (§4.3). */
 export function literalValue(type: LiteralType): Value {
   return type.value;
+}
+
+/**
+ * `value` as a value of `to`, which holds each member it may be alike: `src`, taken, put into `to`
+ * member by member (`placedIn`); where a member goes in converted, switched on (`remapped`).
+ */
+function asUnion(
+  context: CodeContext,
+  value: TypedValue<UnionType>,
+  to: UnionType,
+  { src, span }: { readonly src: Register; readonly span: AnchoredSpan },
+): Register {
+  const placement = membersIn(context, value.type, to);
+  return placement === undefined
+    ? remapped(context, value, to, span)
+    : placedIn(context, { value: src, placement }, to, span);
+}
+
+/**
+ * Where each member of `from` goes in `to`: the variant of the same member, a literal's base's
+ * holding the literal, or none for one a test ruled out; undefined where some member goes in
+ * converted otherwise, as `remapped` converts it.
+ */
+function membersIn(context: CodeContext, from: UnionType, to: UnionType): Placement | undefined {
+  const { types } = context.tables;
+  const variants: MemberPlacement[] = [];
+  for (const member of types.unionMembers(from)) {
+    const holding = holdingOf(context, to, member);
+    if (holding?.kind === 'variant' && sameNormalForm(holding.variant, member)) {
+      variants.push(types.unionVariant(to, member));
+    } else if (holding?.kind === 'variant' && member.kind === 'literal') {
+      variants.push({ literalIn: types.unionVariant(to, holding.variant) });
+    } else if (holding === undefined && !convertedInto(context, member, to)) {
+      variants.push(null);
+    } else {
+      return undefined;
+    }
+  }
+  return { kind: 'members', variants };
+}
+
+/** Whether `to`, holding no value of `member`, takes it converted: narrowed, or as a literal. */
+function convertedInto(context: CodeContext, member: Type, to: UnionType): boolean {
+  return narrowedInto(context, member, to) !== undefined || literalsOf(to, member).length > 0;
 }
 
 /**
@@ -210,16 +245,10 @@ function remapped(
         return literalIn(context, { register: inside(), type: member }, to, span);
       }
       const into = { value: inside(), from: member, to: narrowed };
-      return memberValue(
-        context,
-        { union: to, member: narrowed, fields: [anyConverted(context, into, span)] },
-        span,
-      );
+      const held = anyConverted(context, into, span);
+      return memberValue(context, { union: to, member: narrowed, held }, span);
     },
-    runs: (member) =>
-      holds(member) ||
-      narrowedInto(context, member, to) !== undefined ||
-      literalsOf(to, member).length > 0,
+    runs: (member) => holds(member) || convertedInto(context, member, to),
   });
 }
 
@@ -270,7 +299,7 @@ function literalIn(
       code.branch(code.equal(value.register, constant, span), equals, next, span);
       code.place(equals);
     }
-    const built = memberValue(context, { union: to, member: literal, fields: [] }, span);
+    const built = memberValue(context, { union: to, member: literal }, span);
     code.emit({ kind: 'move', span, dst: result, src: code.take(built, span) });
     code.jump(end, span);
     code.place(next);

@@ -56,7 +56,7 @@ describe('folding instances', () => {
       'fn first<A, B>(value: A | B) -> Bool: value is A',
       'fn picker<A, B>() -> fn(A | B) -> Bool: first<A, B>',
     );
-    const body = '[picker<Foo, Bar>()(Foo{a: 1}), picker<Foo, Bar | Baz>()(Baz{c: 1})]';
+    const body = '[picker<Foo, Foo>()(Foo{a: 1}), picker<Foo, Bar | Baz>()(Baz{c: 1})]';
     expect(await mainGives('Array<Bool>', body, declarations)).toEqual([true, false]);
     const definition = definitionOf('Array<Bool>', body, declarations);
     expect(entriesNamed(definition, '/pkg/main.first').length).toBe(2);

@@ -169,6 +169,18 @@ const emitters: Handlers<EntryScope, Instruction, [], string> = {
       `{ kind: 'variant', type: ${builtType(scope, i)}, variant: ${typeof i.variant === 'number' ? i.variant : slotRead(i.variant)}, fields: [${i.fields.map(register).join(', ')}] }`,
       made(scope, i.dst) + movedOut(scope, i),
     ),
+  intoUnion: (scope, i) => {
+    const placement = i.placement.kind === 'slot' ? slotRead(i.placement) : literal(i.placement);
+    const type = builtTypeOf(scope.entry, i);
+    const typed = typeof type === 'object' ? slotRead(type) : String(type);
+    const counted = lifetime(scope, i.dst) === 'counted';
+    return assigned(
+      i.dst,
+      `intoUnion(${register(i.src)}, ${placement}, ${typed}, ${counted})`,
+      movedOut(scope, i),
+    );
+  },
+  literalOf: (_, i) => `${register(i.dst)} = literalOf(${register(i.src)});`,
   array: (scope, i) => {
     const counted = lifetime(scope, i.dst) === 'counted';
     const items = i.elements.map((element) =>

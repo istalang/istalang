@@ -75,6 +75,8 @@ const effects: Handlers<CodeFunction, Instruction, [], Partial<Omit<Effect, 'mov
   tuple: (_, i) => ({ owned: [i.dst] }),
   struct: (_, i) => ({ owned: [i.dst] }),
   variant: (_, i) => ({ owned: [i.dst] }),
+  intoUnion: (_, i) => ({ owned: [i.dst] }),
+  literalOf: (_, i) => ({ owned: [i.dst] }),
   array: (_, i) => ({ owned: [i.dst] }),
   map: (_, i) => ({ owned: [i.dst] }),
   append: (_, i) => ({ owned: [i.dst] }),

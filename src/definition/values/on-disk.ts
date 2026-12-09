@@ -123,6 +123,9 @@ const handle = z.strictObject({
   object: objectId,
 });
 
+/** The one value of a literal type (§4.3): a `Bool`, `String`, `Int` or `Float`, never `none`. */
+export const literalValue = z.union([z.boolean(), z.string(), integer, float]);
+
 /**
  * Written out as a type because a recursive schema's inferred type would be spelled out again at
  * every use, which makes declarations too large to emit; the annotation keeps the schema checked

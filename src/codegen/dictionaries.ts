@@ -34,7 +34,10 @@ export function dictionaryTableLines(
   return [`const I = [${instances.join(', ')}];`, `const D = [${items.join(', ')}];`];
 }
 
-/** `item` as code reads it from `d`: an index, a switch's order, a value, an instance's closure. */
+/**
+ * `item` as code reads it from `d`: an index, a switch's order, a placement, a value, an instance's
+ * closure.
+ */
 function itemExpression(item: DictionaryItem, constants: readonly Value[]): string {
   switch (item.kind) {
     case 'type':
@@ -43,6 +46,8 @@ function itemExpression(item: DictionaryItem, constants: readonly Value[]): stri
       return String(item.variant);
     case 'targets':
       return literal(item.targets);
+    case 'placement':
+      return literal(item.placement);
     case 'constant':
       return constantExpression(constants, item.constant);
     case 'instance':

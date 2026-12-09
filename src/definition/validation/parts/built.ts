@@ -7,6 +7,7 @@ import type { InstructionOf } from '../../instructions/instruction.ts';
 import type { Register } from '../../operands.ts';
 import type { SlotRead } from '../../tables/dictionaries.ts';
 import { type Building, builtTypeOf } from '../../tables/functions.ts';
+import type { Placement } from '../../tables/placement.ts';
 import { representationOf, sameRepresentation } from '../../tables/type-facts.ts';
 import type { TypeDefinition, TypeReference } from '../../tables/types.ts';
 import { counted, type PartScope, partAt, type Reached, type SlotReader } from './scope.ts';
@@ -127,4 +128,60 @@ export function builtVariant(
     fields.length,
     `${entry.name}.${name}`,
   );
+}
+
+/**
+ * A value put into a union in one instance: nothing built where it goes in as it stands; else a
+ * variant of an enum, the one field of a member's, or each a union's variant becomes among them.
+ */
+export function builtIntoUnion(
+  scope: PartScope,
+  i: InstructionOf<'intoUnion'>,
+  slots: SlotReader,
+): Reached | undefined {
+  const placement = placementOf(i.placement, slots);
+  if (placement === undefined || placement.kind === 'itself') {
+    return undefined;
+  }
+  const built = builtEntry(scope, builtType(scope, i, slots), {
+    dst: i.dst,
+    kind: 'enum',
+    what: 'a union',
+  });
+  if (built === undefined || 'issue' in built) {
+    return built;
+  }
+  const { entry } = built;
+  if (placement.kind === 'member') {
+    const declared = partAt('variant', placement.variant, entry.variants, entry.name);
+    return 'issue' in declared
+      ? declared
+      : counted(
+          'its 1 fields',
+          1,
+          declared.part.fields.length,
+          `${entry.name}.${declared.part.name}`,
+        );
+  }
+  for (const variant of placement.variants) {
+    const into = typeof variant === 'object' ? variant?.literalIn : variant;
+    const declared =
+      into === undefined ? undefined : partAt('variant', into, entry.variants, entry.name);
+    if (declared !== undefined && 'issue' in declared) {
+      return declared;
+    }
+  }
+  return undefined;
+}
+
+/** The placement `placement` names in one instance; undefined where its slot's item is missing. */
+function placementOf(
+  placement: InstructionOf<'intoUnion'>['placement'],
+  slots: SlotReader,
+): Placement | undefined {
+  if (placement.kind !== 'slot') {
+    return placement;
+  }
+  const item = slots(placement);
+  return item?.kind === 'placement' ? item.placement : undefined;
 }
