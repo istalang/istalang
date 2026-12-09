@@ -22,7 +22,8 @@
  */
 
 import type { TypeId } from '../../definition/table-ids.ts';
-import type { TypeDefinition, TypeReference } from '../../definition/tables/types.ts';
+import type { ExternSignature } from '../../definition/tables/functions.ts';
+import type { TypeDefinition } from '../../definition/tables/types.ts';
 import type { RuntimeValues } from '../../definition/values/equality.ts';
 import type { Value } from '../../definition/values/values.ts';
 import type { WithContexts, WithInstances, WithTesting } from './instance-capabilities.ts';
@@ -49,10 +50,7 @@ export interface NativeContext {
    * The extern's signature as its instance has it: what each parameter and its result are, so a
    * native of a generic extern knows which instance it runs for (`/std/json._written<T>`).
    */
-  readonly signature: {
-    readonly parameters: readonly TypeReference[];
-    readonly result: TypeReference;
-  };
+  readonly signature: ExternSignature;
   /** The Definition's types, which the extern's types index, for building values of them. */
   readonly types: readonly TypeDefinition[];
   /** `==` and map keys over the program's values (§19.3, §10.2), its maps' tables kept. */

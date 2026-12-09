@@ -29,7 +29,7 @@ import { type Label, type Register, span } from '../operands.ts';
 import { type FunctionId, functionId, moduleId, type TypeId } from '../table-ids.ts';
 import { value } from '../values/on-disk.ts';
 import type { SlotRead } from './dictionaries.ts';
-import { typeReference } from './types.ts';
+import { type TypeReference, typeReference } from './types.ts';
 
 const common = {
   /**
@@ -106,6 +106,17 @@ export type FunctionDefinition = z.output<typeof functionDefinition>;
 export type CodeFunction = Extract<FunctionDefinition, { kind: 'code' }>;
 
 export type ExternFunction = Extract<FunctionDefinition, { kind: 'extern' }>;
+
+/** An extern's signature as its instance has it: what each parameter is, and its result. */
+export interface ExternSignature {
+  readonly parameters: readonly TypeReference[];
+  readonly result: TypeReference;
+}
+
+/** The signature of `entry`, as its native is bound with it. */
+export function externSignatureOf({ parameters, result }: ExternFunction): ExternSignature {
+  return { parameters: parameters.map(({ type }) => type), result };
+}
 
 /**
  * What messages call an extern: its name, or its key, which a release build

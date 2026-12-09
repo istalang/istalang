@@ -1,7 +1,7 @@
 /**
- * JavaScript source for the data an instruction carries inline: a primitive constant, a place's
- * path, a switch's targets, a name (docs/arch/codegen.md). A composite constant is never spelled:
- * code reads it from the run's constants (`K`, emit.ts), built once from the Definition.
+ * JavaScript source for the data code carries: a constant, a place's path, a switch's targets, a
+ * name, a type (docs/arch/codegen.md). A composite constant is spelled once, as a local the program
+ * makes as it is instantiated (`constantLines`), so the run reads no table of them.
  *
  * - Values as they are in memory (definition/values/values.ts): an `Int` a bigint literal, a
  *   `Float` a number, NaN, the infinities and -0 included, which JSON can't spell.
@@ -9,6 +9,31 @@
  *   line and paragraph separators escaped too: JavaScript counts them as line breaks, which would
  *   move every line after and so the instruction each line names (entry.ts).
  */
+
+import type { Value } from '../definition/values/values.ts';
+
+/**
+ * The expression of constant `index` of `constants`: a primitive inline, anything else its local,
+ * `k<index>`.
+ */
+export function constantExpression(constants: readonly Value[], index: number): string {
+  const value = constants[index];
+  return isComposite(value) ? `k${index}` : literal(value);
+}
+
+/**
+ * The lines making each composite constant of `constants` a local, once per run, marked shared: a
+ * constant is every instance's, so code never changes one in place.
+ */
+export function constantLines(constants: readonly Value[]): readonly string[] {
+  return constants.flatMap((value, index) =>
+    isComposite(value) ? [`const k${index} = ${literal(value)}; share(k${index});`] : [],
+  );
+}
+
+function isComposite(value: Value | undefined): boolean {
+  return value !== null && typeof value === 'object';
+}
 
 /** `data`, built of JSON, bigints and numbers, as a JavaScript expression. */
 export function literal(data: unknown): string {

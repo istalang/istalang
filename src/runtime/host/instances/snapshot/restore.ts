@@ -376,7 +376,7 @@ function finished(
     const encoded =
       encoder === undefined
         ? {}
-        : { encoded: run.callValue(run.dictionaries.closureOf(encoder), [outcome]) as Value };
+        : { encoded: run.callValue(run.instances.of(encoder), [outcome]) as Value };
     run.finish([holder]);
     return { kind: 'finished', outcome, ...encoded };
   } catch (error) {

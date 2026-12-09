@@ -1,22 +1,26 @@
 /**
  * A Definition as JavaScript (docs/arch/codegen.md): every code entry a function, run by the run
- * (src/runtime) over its tables.
+ * (src/runtime) over its tables, holding what the run would otherwise read of them.
  *
  * - **One text, two wrappers.** `emitProgram` gives the body of a function of the run, `rt`,
  *   returning the program's entries; a host in process makes it with `new Function`
  *   (runtime/run/compiled/in-process.ts), and `ista build` writes it as a function of its module
  *   (build/built-module.ts). Nothing else differs.
  * - The body takes the run's helpers into locals once, and binds each extern to its native,
- *   `x<i>`, through the run, which knows the natives table and the host's externs.
- * - Constants that are primitives are written inline; any other is the run's shared table's,
- *   `K[i]`, built once and never changed in place. Dictionaries' items and instances' closures are
- *   the run's too, `D` and `I` (dictionaries.ts).
+ *   `x<i>`, through the run, which knows the natives table and the host's externs, with the
+ *   extern's signature, so the run reads none from a table.
+ * - Constants that are primitives are written inline; any other is a local, `k<i>`, made once per
+ *   run and never changed in place (literal.ts). Dictionaries' instances and items are locals too,
+ *   `I` and `D` (dictionaries.ts).
  * - Emitting is one pass over the IR, cheap beside checking and lowering, so nothing is cached.
  */
 
+import { externSignatureOf } from '../definition/tables/functions.ts';
 import type { Definition } from '../definition/tables/index.ts';
 import { closureCallHelper, directCallArities, runsOnFrames } from './calling-convention.ts';
+import { dictionaryTableLines } from './dictionaries.ts';
 import { type EmittedEntry, emitEntry } from './entry.ts';
+import { constantLines, literal } from './literal.ts';
 
 /**
  * The helpers the body takes into locals, by the part of the run (runtime/run/run.ts) holding them;
@@ -47,7 +51,7 @@ const helpers = [
   ],
   ['rt.places', ['load', 'storeRegister', 'storeCell', 'storeReference', 'reference']],
   ['rt.transients', ['sharedTransient', 'shareTransient', 'unshareTransient']],
-  ['rt.dictionaries', ['items: D', 'instances: I']],
+  ['rt.instances', ['closureOf: instance']],
   ['rt.executions', ['current: currentExecution']],
   ['rt.slots', ['rebound', 'startsHere']],
   ['rt.signals', ['parked: PARKED', 'stopped: STOPPED', 'stop: STOP', 'notRebound: NOT_REBOUND']],
@@ -82,10 +86,16 @@ export function emitProgram(
   for (const [owner, names] of helpers) {
     line(`const { ${names.join(', ')} } = ${owner};`);
   }
-  line('const K = rt.constants;');
+  for (const text of constantLines(definition.constants)) {
+    line(text);
+  }
+  for (const text of dictionaryTableLines(definition.dictionaries, definition.constants)) {
+    line(text);
+  }
   for (const index of order) {
-    if (functions[index]?.kind === 'extern') {
-      line(`const x${index} = rt.native(${index});`);
+    const entry = functions[index];
+    if (entry?.kind === 'extern') {
+      line(`const x${index} = rt.native(${index}, ${literal(externSignatureOf(entry))});`);
     }
   }
   for (const index of order) {
