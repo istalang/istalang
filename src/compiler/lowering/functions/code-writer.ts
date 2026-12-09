@@ -11,15 +11,19 @@
  *   Letting go of an empty register does nothing, so the epilogues list every owning register.
  * - An instruction is written at the span of the syntax it stands for, and finishing turns every
  *   span into its module's text positions, the one place lowering does.
- * - A jump to a label not yet placed is patched when the label is placed, so code is written in one
- *   pass; finishing refuses a label jumped to and never placed, a bug in lowering.
+ * - **A jump names its label** until finishing, which turns each into the position it is placed at,
+ *   so code written already can still be moved (`spliced`); finishing refuses a label jumped to and
+ *   never placed, a bug in lowering.
  */
 
-import type { Instruction } from '../../../definition/instructions/instruction.ts';
+import {
+  type Instruction,
+  instruction as instructionSchema,
+} from '../../../definition/instructions/instruction.ts';
 import type { Register } from '../../../definition/operands.ts';
+import { renumbered } from '../../../definition/references.ts';
 import type { RegisterEntry } from '../../../definition/tables/functions.ts';
 import type { TypeReference } from '../../../definition/tables/types.ts';
-import { addToGroup } from '../../../foundation/structures/groups.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 import { type AnchoredSpan, type SegmentBases, spanIn } from '../../syntax/tree/positions.ts';
@@ -44,6 +48,9 @@ export type WrittenInstruction = Instruction extends infer Each
 
 type Jumping = Extract<WrittenInstruction, { target: number }>;
 
+/** What the code is written as: instructions, and the labels placed between them. */
+type Written = WrittenInstruction | { readonly placed: Label };
+
 const intType: TypeReference = { kind: 'primitive', name: 'Int' };
 
 export const boolType: TypeReference = { kind: 'primitive', name: 'Bool' };
@@ -56,10 +63,8 @@ interface WrittenCode {
 }
 
 export class CodeWriter {
-  readonly #instructions: WrittenInstruction[] = [];
+  readonly #code: Written[] = [];
   readonly #registers: RegisterEntry[] = [];
-  readonly #placed = new Map<number, number>();
-  readonly #patches = new Map<number, ((position: number) => void)[]>();
   #labels = 0;
   readonly #pinned = new Set<Register>();
   readonly #taken = new Set<Register>();
@@ -111,7 +116,7 @@ export class CodeWriter {
   }
 
   emit(instruction: WrittenInstruction): void {
-    this.#instructions.push(instruction);
+    this.#code.push(instruction);
   }
 
   /** A fresh register owning another holder of `src`'s value. */
@@ -211,12 +216,7 @@ export class CodeWriter {
 
   /** Places `label` at the next instruction. */
   place(label: Label): void {
-    const position = this.#instructions.length;
-    this.#placed.set(label.id, position);
-    for (const patch of this.#patches.get(label.id) ?? []) {
-      patch(position);
-    }
-    this.#patches.delete(label.id);
+    this.#code.push({ placed: label });
   }
 
   jump(target: Label, span: AnchoredSpan): void {
@@ -224,20 +224,7 @@ export class CodeWriter {
   }
 
   branch(condition: Register, whenTrue: Label, whenFalse: Label, span: AnchoredSpan): void {
-    const instruction: Extract<WrittenInstruction, { kind: 'branch' }> = {
-      kind: 'branch',
-      span,
-      condition,
-      whenTrue: 0,
-      whenFalse: 0,
-    };
-    this.emit(instruction);
-    this.#refer(whenTrue, (position) => {
-      instruction.whenTrue = position;
-    });
-    this.#refer(whenFalse, (position) => {
-      instruction.whenFalse = position;
-    });
+    this.emit({ kind: 'branch', span, condition, whenTrue: whenTrue.id, whenFalse: whenFalse.id });
   }
 
   /** Jumps to `target` when the call gave parameter `parameter`, skipping its default (§6.1). */
@@ -275,17 +262,7 @@ export class CodeWriter {
     const dst = this.allocate(given);
     const landing = this.newLabel();
     const body = this.newLabel();
-    const instruction: Extract<WrittenInstruction, { kind: 'rebound' }> = {
-      kind: 'rebound',
-      span,
-      dst,
-      arguments: [...passed],
-      landing: 0,
-    };
-    this.emit(instruction);
-    this.#refer(landing, (position) => {
-      instruction.landing = position;
-    });
+    this.emit({ kind: 'rebound', span, dst, arguments: [...passed], landing: landing.id });
     this.jump(body, span);
     this.place(landing);
     this.return(answered(dst), span);
@@ -306,23 +283,13 @@ export class CodeWriter {
       }
       return;
     }
-    const instruction: Extract<WrittenInstruction, { kind: 'switch' }> = {
+    this.emit({
       kind: 'switch',
       span,
       value,
-      targets: targets.map(() => 0),
-    };
-    this.emit(instruction);
-    for (const [index, target] of targets.entries()) {
-      this.#refer(target, (position) => {
-        instruction.targets[index] = position;
-      });
-    }
-    if (otherwise !== undefined) {
-      this.#refer(otherwise, (position) => {
-        instruction.otherwise = position;
-      });
-    }
+      targets: targets.map(({ id }) => id),
+      ...(otherwise === undefined ? {} : { otherwise: otherwise.id }),
+    });
   }
 
   /**
@@ -332,16 +299,12 @@ export class CodeWriter {
   park(waypoint: string | undefined, span: AnchoredSpan): Register {
     this.#parks = true;
     const dst = this.allocate(intType);
-    const instruction: Extract<WrittenInstruction, { kind: 'park' }> = {
+    this.emit({
       kind: 'park',
       span,
       dst,
-      stop: 0,
+      stop: this.#stopEpilogue.id,
       ...(waypoint === undefined ? {} : { waypoint }),
-    };
-    this.emit(instruction);
-    this.#refer(this.#stopEpilogue, (position) => {
-      instruction.stop = position;
     });
     return dst;
   }
@@ -377,32 +340,37 @@ export class CodeWriter {
       this.letGo(this.#result === undefined ? owning() : [...owning(), this.#result], span);
       this.emit({ kind: 'stopped', span });
     }
-    if (this.#patches.size > 0) {
-      const labels = [...this.#patches.keys()].join(', ');
-      unreachable(`Labels ${labels} are jumped to but never placed.`);
+    const positions = new Map<number, number>();
+    const written: WrittenInstruction[] = [];
+    for (const each of this.#code) {
+      if ('placed' in each) {
+        positions.set(each.placed.id, written.length);
+      } else {
+        written.push(each);
+      }
     }
+    const unplaced = new Set<number>();
+    const positionOf = (label: number) => {
+      const position = positions.get(label);
+      if (position === undefined) {
+        unplaced.add(label);
+      }
+      return position ?? label;
+    };
     // A written instruction is its Definition one with a span, which the rest leaves out; the type
     // system can't follow that through the union.
-    const instructions = this.#instructions.map(({ span: _, ...rest }) => rest as Instruction);
-    const spans = this.#instructions.map(({ span: written }) => spanIn(tree, written));
+    const instructions = written.map(({ span: _, ...rest }) =>
+      renumbered(instructionSchema, rest as Instruction, { label: positionOf }),
+    );
+    if (unplaced.size > 0) {
+      unreachable(`Labels ${[...unplaced].join(', ')} are jumped to but never placed.`);
+    }
+    const spans = written.map(({ span: at }) => spanIn(tree, at));
     return { registers: this.#registers, instructions, spans };
   }
 
-  /** Emits `instruction`, whose `target` becomes where `target` is placed. */
+  /** Emits `instruction`, its `target` the label `target`. */
   #emitJumping(instruction: Jumping, target: Label): void {
-    this.emit(instruction);
-    this.#refer(target, (position) => {
-      instruction.target = position;
-    });
-  }
-
-  /** Sets a label's position into an instruction now, or when the label is placed. */
-  #refer(label: Label, patch: (position: number) => void): void {
-    const position = this.#placed.get(label.id);
-    if (position === undefined) {
-      addToGroup(this.#patches, label.id, patch);
-    } else {
-      patch(position);
-    }
+    this.emit({ ...instruction, target: target.id });
   }
 }
