@@ -37,7 +37,7 @@ import { type PersistedReady, type Ready, ReadyQueue } from './executions/ready-
 import { Settler, type Settling } from './executions/settling.ts';
 import { type Timer, Timers } from './executions/timers.ts';
 import { Transients } from './executions/transients.ts';
-import { bindNatives, boundPerInstance, type ItemsOf, type RunSeams } from './externs.ts';
+import { bindNatives, boundPerInstance, type RunSeams, type SignatureTypeOf } from './externs.ts';
 import { type DisposalSeams, disposerOf } from './holders/disposal.ts';
 import { Lifetimes } from './holders/lifetimes.ts';
 import { Resources } from './holders/resources.ts';
@@ -230,8 +230,8 @@ export class Run {
   }
 
   /** The native bound to extern `index`, shared by instances: per instance (externs.ts). */
-  sharedNative(index: number, signature: SharedSignature, itemsOf: ItemsOf): Entry {
-    return boundPerInstance((completed) => this.#natives(index, completed), signature, itemsOf);
+  sharedNative(index: number, signature: SharedSignature, typeOf: SignatureTypeOf): Entry {
+    return boundPerInstance((completed) => this.#natives(index, completed), signature, typeOf);
   }
 
   /** The instance's next random draw (§19.2 `random`): a segment run again draws the same ones (§14). */

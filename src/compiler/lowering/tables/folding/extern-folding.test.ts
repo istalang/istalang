@@ -6,7 +6,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { externSignatureOf } from '../../../../definition/tables/extern-signature.ts';
+import {
+  externSignatureOf,
+  signatureTypeIn,
+} from '../../../../definition/tables/extern-signature.ts';
 import type { Definition } from '../../../../definition/tables/index.ts';
 import { testModule } from '../../../../runtime/testing/testing.test-kit.ts';
 import { mainGives } from '../../../../stdlib/prelude/prelude.test-kit.ts';
@@ -65,7 +68,7 @@ describe('a generic extern', () => {
       ({ function: of }) => definition.functions[of] === entry,
     );
     const signatures = shared.map(({ items }) =>
-      JSON.stringify(externSignatureOf(entry, items).parameters.at(1)),
+      JSON.stringify(externSignatureOf(entry, signatureTypeIn(items)).parameters.at(1)),
     );
     // One dictionary per instance, each naming its own element type, Foo and Bar alike in
     // representation and apart in identity.
