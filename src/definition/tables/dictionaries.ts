@@ -65,14 +65,14 @@ const dictionaryOperand = z.discriminatedUnion('kind', [
 export type DictionaryOperand = z.output<typeof dictionaryOperand>;
 
 /** An entry an instruction names, with the dictionary of its instance where it is shared. */
-export const entryOperand = z.strictObject({
+const entryOperand = z.strictObject({
   kind: z.literal('function'),
   function: functionId,
   dictionary: dictionaryOperand.optional(),
 });
 
 /** The instance an `instance` item of the running entry's dictionary names. */
-export const slotOperand = z.strictObject({ kind: z.literal('slot'), slot });
+const slotOperand = z.strictObject({ kind: z.literal('slot'), slot });
 
 /**
  * The instance a call or a closure names: an entry, or a slot's where the instances of the running
