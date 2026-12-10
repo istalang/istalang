@@ -5,14 +5,15 @@
 
 import type { InstructionOf } from '../../instructions/instruction.ts';
 import type { Register } from '../../operands.ts';
-import type { SlotRead } from '../../tables/dictionaries.ts';
+import { isSlot } from '../../tables/dictionaries.ts';
 import { type Building, builtTypeOf } from '../../tables/functions.ts';
-import type { MemberPlacement, Placement } from '../../tables/placement.ts';
+import type { MemberPlacement } from '../../tables/placement.ts';
 import { representationOf, sameRepresentation } from '../../tables/type-facts.ts';
 import type { TypeDefinition, TypeReference } from '../../tables/types.ts';
 import {
   counted,
   entryOf,
+  inInstance,
   type PartScope,
   partAt,
   type Reached,
@@ -33,7 +34,7 @@ export function builtType(
 ): Reached | undefined {
   const held = scope.entry.registers[building.dst]?.type;
   const built = builtTypeOf(scope.entry, building);
-  if (held === undefined || built === undefined || typeof built === 'number') {
+  if (held === undefined || built === undefined || !isSlot(built)) {
     return held === undefined ? undefined : { type: held };
   }
   const item = slots(built);
@@ -49,15 +50,6 @@ export function builtType(
     : {
         issue: `it builds ${scope.types[item.type]?.name ?? ''} in register ${String(building.dst)}, held unlike its type.`,
       };
-}
-
-/** The variant `variant` names in one instance; undefined where its slot's item is missing. */
-function variantOf(variant: number | SlotRead, slots: SlotReader): number | undefined {
-  if (typeof variant === 'number') {
-    return variant;
-  }
-  const item = slots(variant);
-  return item?.kind === 'variant' ? item.variant : undefined;
 }
 
 /**
@@ -140,7 +132,9 @@ export function builtVariant(
   if (built === undefined || 'issue' in built) {
     return built;
   }
-  const variant = variantOf(i.variant, slots);
+  const variant = inInstance(i.variant, slots, (item) =>
+    item.kind === 'variant' ? item.variant : undefined,
+  );
   if (variant === undefined) {
     return undefined;
   }
@@ -167,7 +161,9 @@ export function builtIntoUnion(
   i: InstructionOf<'intoUnion'>,
   slots: SlotReader,
 ): Reached | undefined {
-  const placement = placementOf(i.placement, slots);
+  const placement = inInstance(i.placement, slots, (item) =>
+    item.kind === 'placement' ? item.placement : undefined,
+  );
   if (placement === undefined || placement.kind === 'itself') {
     return undefined;
   }
@@ -205,8 +201,7 @@ function membersPlaced(
   { entry, variants }: { readonly entry: EnumEntry; readonly variants: readonly MemberPlacement[] },
 ): Reached | undefined {
   const held = scope.entry.registers[i.src]?.type;
-  const source =
-    i.placement.kind === 'slot' || held === undefined ? undefined : entryOf(scope, held);
+  const source = isSlot(i.placement) || held === undefined ? undefined : entryOf(scope, held);
   if (source?.kind === 'enum' && source.variants.length !== variants.length) {
     return {
       issue: `its ${String(variants.length)} placements aren't ${source.name}'s ${String(source.variants.length)} variants.`,
@@ -251,16 +246,4 @@ function memberPlaced(
         declared.part.fields.length,
         what,
       );
-}
-
-/** The placement `placement` names in one instance; undefined where its slot's item is missing. */
-function placementOf(
-  placement: InstructionOf<'intoUnion'>['placement'],
-  slots: SlotReader,
-): Placement | undefined {
-  if (placement.kind !== 'slot') {
-    return placement;
-  }
-  const item = slots(placement);
-  return item?.kind === 'placement' ? item.placement : undefined;
 }

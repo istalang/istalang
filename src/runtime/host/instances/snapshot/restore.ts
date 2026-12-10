@@ -12,7 +12,10 @@
  */
 
 import { parkAt, transientRegistersOf } from '../../../../definition/tables/functions.ts';
-import type { InstanceReference } from '../../../../definition/tables/instance-reference.ts';
+import {
+  type InstanceReference,
+  instanceRunning,
+} from '../../../../definition/tables/instance-reference.ts';
 import { frameOf, type RunFrame } from '../../../../definition/tables/run-tables.ts';
 import { lifetimeOf } from '../../../../definition/tables/type-facts.ts';
 import { closureOf } from '../../../../definition/values/kinds.ts';
@@ -318,11 +321,11 @@ function transientsOf(
     cell: object(cell) as Cell,
   }));
   const scope = new TransientScope(kept);
-  const { dictionary } = closureOf(frame.closure) ?? {};
+  const instance = instanceRunning(frame.function, closureOf(frame.closure)?.dictionary);
   for (const register of transientRegistersOf(entry)) {
     const cell = frame.registers[register];
     if (cell instanceof Cell) {
-      scope.share({ function: frame.function, dictionary, register }, cell);
+      scope.share({ instance, register }, cell);
     }
   }
   return scope;
@@ -370,9 +373,7 @@ function finished(
 ): InstanceEnd {
   try {
     const encoded =
-      encoder === undefined
-        ? {}
-        : { encoded: run.callValue(run.instances.of(encoder), [outcome]) as Value };
+      encoder === undefined ? {} : { encoded: run.callInstance(encoder, [outcome]) as Value };
     run.finish([holder]);
     return { kind: 'finished', outcome, ...encoded };
   } catch (error) {

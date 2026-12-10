@@ -163,7 +163,10 @@ function arityOf(entry: FunctionDefinition | undefined): number {
     : unreachable('A start runs no code entry, which validation refuses.');
 }
 
-const runTablesFormat = defineFormat('istalang-run-tables', 2, runTables);
+/** The run tables' format version, bumped with every change to their shape. */
+const runTablesVersion = 3;
+
+const runTablesFormat = defineFormat('istalang-run-tables', runTablesVersion, runTables);
 
 /** Run tables as a built module embeds them: in their format's envelope, with their hash. */
 export interface EmbeddedTables extends KeyedTables {

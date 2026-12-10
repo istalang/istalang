@@ -17,7 +17,7 @@
 
 import { z } from 'zod';
 import { fieldIndex, label, register, variantIndex } from '../operands.ts';
-import { slotRead } from '../tables/dictionaries.ts';
+import { orSlot, slotRead } from '../tables/dictionaries.ts';
 import { defineInstruction } from './define-instruction.ts';
 
 const root = z.discriminatedUnion('kind', [
@@ -28,7 +28,7 @@ const root = z.discriminatedUnion('kind', [
 
 const step = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('tuple'), index: fieldIndex }),
-  z.strictObject({ kind: z.literal('field'), field: z.union([fieldIndex, slotRead]) }),
+  z.strictObject({ kind: z.literal('field'), field: orSlot(fieldIndex) }),
   z.strictObject({ kind: z.literal('variant'), variant: variantIndex, field: fieldIndex }),
 ]);
 

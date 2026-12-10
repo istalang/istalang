@@ -68,8 +68,8 @@ async function started(
   const logs: LogRecord[] = [];
   const run = world.liveRun(program, name, (record) => logs.push(record), request);
   try {
-    const given = run.call(
-      start.function,
+    const given = run.callInstance(
+      { kind: 'entry', function: start.function },
       passed.map((each) => jsonIn(tables, each)),
     );
     const outcome = await settled(world, given);
@@ -78,7 +78,7 @@ async function started(
     }
     // A host's misuse in the step its root returned in panics it all the same.
     run.arrivals.raiseMisuse();
-    const encoded = run.callValue(run.instances.of(start.encode), [outcome]) as Value;
+    const encoded = run.callInstance(start.encode, [outcome]) as Value;
     run.finish([given as Value]);
     world.endLive(run);
     // The instances it reached go on as far as they can without waiting, as a host runs any other.

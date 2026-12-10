@@ -16,6 +16,7 @@ const scopeOf = (): EntryScope => ({
   functions: [],
   types: [],
   constants: [],
+  dictionaries: [],
   onFrames: false,
   jumps: new Set(),
 });

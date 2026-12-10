@@ -11,8 +11,7 @@ import { z } from 'zod';
 import { avroForms } from '../formats/avro/forms.ts';
 import { exactIntegers } from '../formats/codec.ts';
 import { variantIndex } from '../operands.ts';
-import { objectId, typeId } from '../table-ids.ts';
-import { instanceReference } from '../tables/instance-reference.ts';
+import { dictionaryId, functionId, objectId, typeId } from '../table-ids.ts';
 import { type SpecialFloat, specialFloats, type Value, type ValueOnDisk } from './values.ts';
 
 /** A language `Int`: any JSON integer on disk, a bigint in memory. */
@@ -89,15 +88,17 @@ const map = z.strictObject({
 
 /**
  * A function value: its code, plus the captured values the closure carries (spec §6.4), and the
- * dictionary of its instance where its entry is shared (../tables/dictionaries.ts).
+ * dictionary of its instance where its entry is shared (../tables/dictionaries.ts): the entry it
+ * runs is kept beside the dictionary, which names it too, so a call needs no table to find it
+ * (../references.ts renames both as one).
  */
-const closure = z.strictObject({
+export const closure = z.strictObject({
   kind: z.literal('closure'),
-  function: instanceReference.shape.function,
+  function: functionId,
   get captures() {
     return z.array(value);
   },
-  dictionary: instanceReference.shape.dictionary,
+  dictionary: dictionaryId.optional(),
 });
 
 /**

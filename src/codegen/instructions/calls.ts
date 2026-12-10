@@ -9,27 +9,29 @@ import { type FunctionDefinition, startsExecution } from '../../definition/table
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { closureCallHelper, directCallArities } from '../calling-convention.ts';
 import { register } from '../literal.ts';
-import { instanceClosure, slotRead } from './dictionary-reads.ts';
+import { type InstanceRead, type InstanceScope, instanceRead } from './dictionary-reads.ts';
 
 type Call = InstructionOf<'call'>;
 
+/** What emitting a call reads: the entries, and the instances the running entry names. */
+export interface CallScope extends InstanceScope {
+  readonly functions: readonly FunctionDefinition[];
+}
+
 /** `call`'s line: its `dst` given what its callee returns. */
-export function callLine(functions: readonly FunctionDefinition[], call: Call): string {
+export function callLine(scope: CallScope, call: Call): string {
   const passed = argumentsOf(call);
   const { callee } = call;
   const count = call.arguments.length;
-  switch (callee.kind) {
-    case 'function':
-      return `${register(call.dst)} = ${entryCall(functions, callee, passed)};`;
-    case 'value':
-      return `${register(call.dst)} = ${closureCall(register(callee.register), count, passed)};`;
-    case 'slot':
-      return `${register(call.dst)} = ${closureCall(slotRead(callee), count, passed)};`;
-    default: {
-      const unhandled: never = callee;
-      return unhandled;
-    }
+  if (callee.kind === 'value') {
+    return `${register(call.dst)} = ${closureCall(register(callee.register), count, passed)};`;
   }
+  const instance = instanceRead(scope, callee);
+  const called =
+    instance.entry === undefined
+      ? closureCall(instance.closure, count, passed)
+      : entryCall(scope.functions, { ...instance, entry: instance.entry }, passed);
+  return `${register(call.dst)} = ${called};`;
 }
 
 /** The arguments of a call, an omitted one `undefined`. */
@@ -63,18 +65,16 @@ function closureCall(callee: string, count: number, passed: string): string {
     : `callValue(${callee}, [${passed}])`;
 }
 
-/** The expression calling the entry `callee` names with `passed`: as its kind is called. */
+/** The expression calling the instance `callee`, of a known entry, with `passed`: as its kind is called. */
 function entryCall(
   functions: readonly FunctionDefinition[],
-  callee: Extract<Call['callee'], { readonly kind: 'function' }>,
+  { entry: index, closure, dictionary }: InstanceRead & { readonly entry: number },
   passed: string,
 ): string {
-  const index = callee.function;
   const entry = functions[index];
-  const closure = instanceClosure(callee.dictionary);
   const withClosure = [passed, closure].filter((part) => part !== '').join(', ');
   if (entry === undefined || entry.kind === 'extern') {
-    return `x${index}(${callee.dictionary === undefined ? passed : withClosure})`;
+    return `x${index}(${dictionary === undefined ? passed : withClosure})`;
   }
   return startsExecution(entry)
     ? `start(${index}, [${passed}], ${closure})`

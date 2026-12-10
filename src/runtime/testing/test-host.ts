@@ -4,6 +4,7 @@
  * except a host type's `dispose`, which does nothing: a test has nothing of its host's to release.
  */
 
+import { instanceEntry } from '../../definition/tables/dictionaries.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { disposeOf, isResourceType } from '../../definition/tables/type-facts.ts';
 import type { Native, Natives } from '../natives/index.ts';
@@ -13,9 +14,10 @@ import { Panic } from '../natives/panic.ts';
 export function unmockedExterns(definition: Definition, natives: Natives): Natives {
   const { types } = definition;
   const releasing = new Set(
-    types.flatMap((_, type) =>
-      isResourceType(types, type) ? [disposeOf(types, type)?.function] : [],
-    ),
+    types.flatMap((_, type) => {
+      const dispose = isResourceType(types, type) ? disposeOf(types, type) : undefined;
+      return dispose === undefined ? [] : [instanceEntry(definition.dictionaries, dispose)];
+    }),
   );
   const nothing: Native = () => null;
   return Object.fromEntries(

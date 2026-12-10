@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
 import { encodeDefinition, readDefinition } from './definition.ts';
 import { FormatError } from './formats/format.ts';
+import { tables } from './tables/index.ts';
 
 const {
   definition: compiled,
@@ -58,5 +59,14 @@ describe('a Definition persisted', () => {
       starts: compiled.starts.map((start) => ({ ...start, function: -1 })),
     });
     expect(() => readDefinition(outside.bytes)).toThrow(negativeIndex);
+  });
+
+  it('holds no instance naming an entry and a dictionary at once, which could disagree', () => {
+    const both = { function: 0, dictionary: 0 };
+    for (const named of [both, { kind: 'entry', ...both }, { kind: 'instance', ...both }]) {
+      expect(
+        tables.shape.starts.safeParse([{ key: 'f()', function: 0, encode: named }]).success,
+      ).toBe(false);
+    }
   });
 });

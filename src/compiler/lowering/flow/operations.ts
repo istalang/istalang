@@ -176,7 +176,7 @@ function made(
         kind: 'closure',
         span,
         dst,
-        instance: { kind: 'function', function: callee },
+        instance: { kind: 'entry', function: callee },
         captures: [],
       });
       return dst;
@@ -208,7 +208,7 @@ function closureMade(
     kind: 'closure',
     span,
     dst,
-    instance: { kind: 'function', function: function_ },
+    instance: { kind: 'entry', function: function_ },
     captures: taken,
   });
   return dst;

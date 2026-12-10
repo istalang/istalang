@@ -61,12 +61,18 @@ describe("validation of the tables' references", () => {
     ],
     [
       "a shared struct's dispose outside its table",
-      withType({ kind: 'shared', name: 'H', ...common, value: 0, dispose: { function: 9 } }),
+      withType({
+        kind: 'shared',
+        name: 'H',
+        ...common,
+        value: 0,
+        dispose: { kind: 'entry', function: 9 },
+      }),
       'type 0 (H) dispose: function 9 is outside',
     ],
     [
       "an extern type's encoder outside its table",
-      withType({ kind: 'extern', name: 'X', ...common, encoder: { function: 9 } }),
+      withType({ kind: 'extern', name: 'X', ...common, encoder: { kind: 'entry', function: 9 } }),
       'type 0 (X) encoder: function 9 is outside',
     ],
     [

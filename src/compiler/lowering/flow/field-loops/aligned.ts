@@ -25,7 +25,8 @@ import type { TypeDefinition } from '../../../../definition/tables/types.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Label, Written } from '../../functions/written-code.ts';
 import { shapeOf } from '../../tables/folding/classes.ts';
-import { type MemberScope, type Sharing, sharedOf } from '../../tables/folding/operands.ts';
+import { sharedOf } from '../../tables/folding/operands.ts';
+import type { MemberScope, Sharing } from '../../tables/folding/sharing.ts';
 
 /** One pass as written: its code, and the registers allocated while it was. */
 export interface WrittenPass {

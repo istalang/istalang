@@ -74,7 +74,7 @@ const helpers = [
   ],
   ['rt.places', ['load', 'storeRegister', 'storeCell', 'storeReference', 'reference']],
   ['rt.transients', ['sharedTransient', 'shareTransient', 'unshareTransient']],
-  ['rt.instances', ['closureOf: instance']],
+  ['rt.instances', ['ofEntry: instance', 'ofDictionaries: instances']],
   ['rt.executions', ['current: currentExecution']],
   ['rt.slots', ['rebound', 'startsHere']],
   ['rt.signals', ['parked: PARKED', 'stopped: STOPPED', 'stop: STOP', 'notRebound: NOT_REBOUND']],
@@ -139,10 +139,18 @@ export function emitProgram(
 
 /** The JavaScript function of `definition`'s entry `index`; none for an extern. */
 export function emittedFunction(definition: Definition, index: number): EmittedEntry | undefined {
-  const { functions, types, constants } = definition;
+  const { functions, types, constants, dictionaries } = definition;
   const entry = functions[index];
   return entry?.kind === 'code'
-    ? emitEntry({ index, entry, functions, types, constants, onFrames: runsOnFrames(entry) })
+    ? emitEntry({
+        index,
+        entry,
+        functions,
+        types,
+        constants,
+        dictionaries,
+        onFrames: runsOnFrames(entry),
+      })
     : undefined;
 }
 

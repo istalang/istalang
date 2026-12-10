@@ -33,7 +33,7 @@ describe('the ownership verifier', () => {
       {
         kind: 'call',
         dst: 3,
-        callee: { kind: 'function', function: 0 },
+        callee: { kind: 'entry', function: 0 },
         arguments: [{ kind: 'value', register: 1 }],
       },
       { kind: 'return', value: 2, releasing: [1, 3] },
@@ -51,7 +51,7 @@ describe('the ownership verifier', () => {
       {
         kind: 'call',
         dst: 3,
-        callee: { kind: 'function', function: 0 },
+        callee: { kind: 'entry', function: 0 },
         arguments: [{ kind: 'value', register: 1 }],
       },
       { kind: 'constant', dst: 2, constant: 1 },
