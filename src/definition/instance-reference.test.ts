@@ -5,10 +5,11 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { codeEntry, programOf } from './definition.test-kit.ts';
 import { encodeDefinition } from './definition.ts';
 import { instruction } from './instructions/instruction.ts';
-import { dictionary, isSlot } from './tables/dictionaries.ts';
+import { dictionary, isSlot, orSlot } from './tables/dictionaries.ts';
 import { tables } from './tables/index.ts';
 import { typeDefinition } from './tables/types.ts';
 import { validationIssues } from './validation/index.ts';
@@ -122,6 +123,10 @@ describe('an operand instances may differ in', () => {
   it.each(operands)('%s reads a slot as one tagged read, never an untagged one', (_, build) => {
     expect(instruction.safeParse(build(slot)).success).toBe(true);
     expect(instruction.safeParse(build(untagged)).success).toBe(false);
+  });
+
+  it('refuses, as its schema is made, an operand whose fixed form is tagged as a slot read', () => {
+    expect(() => orSlot(z.strictObject({ kind: z.literal('slot') }))).toThrow(TypeError);
   });
 
   it('is told a slot read from a fixed form by one test', () => {
