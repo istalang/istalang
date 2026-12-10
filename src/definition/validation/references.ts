@@ -10,7 +10,7 @@
  */
 
 import { pushAll } from '../../foundation/structures/stack.ts';
-import type { Dictionary, DictionaryItem } from '../tables/dictionaries.ts';
+import { type Dictionary, type DictionaryItem, isSlot } from '../tables/dictionaries.ts';
 import type { FunctionDefinition, SignatureType } from '../tables/functions.ts';
 import type { Definition } from '../tables/index.ts';
 import type { InstanceReference } from '../tables/instance-reference.ts';
@@ -113,7 +113,7 @@ function itemHoldings(item: DictionaryItem, at: string): readonly Holding[] {
     case 'constant':
       return [indexAt(at, 'constant', item.constant)];
     case 'instance':
-      return instanceAt(at, item);
+      return instanceAt(at, item.instance);
     case 'signatureType':
       return [typeAt(at, item.type)];
     case 'passes':
@@ -192,7 +192,7 @@ function functionHoldings(entry: FunctionDefinition, where: string): readonly Ho
 
 /** A type an extern's signature names, where it names one rather than reading its dictionary. */
 function signatureTypeAt(where: string, type: SignatureType): readonly Holding[] {
-  return type.kind === 'slot' ? [] : [typeAt(where, type)];
+  return isSlot(type) ? [] : [typeAt(where, type)];
 }
 
 function typeAt(where: string, type: TypeReference): Holding {
@@ -211,16 +211,20 @@ function functionAt(where: string, index: number | undefined): readonly Holding[
   return index === undefined ? [] : [indexAt(where, 'function', index)];
 }
 
-/** The entry and the dictionary an instance reference names. */
+/** The entry or the dictionary an instance reference names. */
 function instanceAt(where: string, instance: InstanceReference | undefined): readonly Holding[] {
-  if (instance === undefined) {
-    return [];
+  switch (instance?.kind) {
+    case undefined:
+      return [];
+    case 'entry':
+      return [indexAt(where, 'function', instance.function)];
+    case 'instance':
+      return [indexAt(`${where} dictionary`, 'dictionary', instance.dictionary)];
+    default: {
+      const unhandled: never = instance;
+      return unhandled;
+    }
   }
-  const { function: entry, dictionary } = instance;
-  return [
-    indexAt(where, 'function', entry),
-    ...(dictionary === undefined ? [] : [indexAt(`${where} dictionary`, 'dictionary', dictionary)]),
-  ];
 }
 
 /** What `value` holds at any depth that breaks the rules above, through `outside` for its indices. */

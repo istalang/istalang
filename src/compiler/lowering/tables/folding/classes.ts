@@ -31,7 +31,8 @@ import type { TypeDefinition } from '../../../../definition/tables/types.ts';
 import { compareOrdered } from '../../../../foundation/language/values/order.ts';
 import { addToGroup } from '../../../../foundation/structures/groups.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { blankedOf, type MemberScope } from './operands.ts';
+import { blankedOf } from './operands.ts';
+import type { MemberScope } from './sharing.ts';
 import type { UnfoldedFunction } from './unfolded.ts';
 
 /** What finding classes reads of the tables lowering finished. */

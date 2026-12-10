@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/runtime, src/stdlib/prelude (async section)
 last_verified: 2026-12-09
-last_updated: 2026-12-09
+last_updated: 2026-12-10
 tags: [runtime, run, snapshot, durability, lifetimes, futures]
 ---
 
@@ -206,8 +206,8 @@ makes its mocks of it (testing.ista): `mock` binds a replacement recording its c
   outlive and which keep no frame; weak references; resources; mocks); values as trees with run
   objects as handles; frames as data (function, the
   label of the `park` it stands at, registers, where a register may hold a `&` reference), each
-  execution with the transients' cells it kept where it started, each by function, dictionary and
-  register (its frame's own shares are its transient registers); live executions, timers, watches of other instances' ends, the ready queue,
+  execution with the transients' cells it kept where it started, each by instance (an entry or a
+  dictionary) and register (its frame's own shares are its transient registers); live executions, timers, watches of other instances' ends, the ready queue,
   the running invocations (the spawned one `root`), context constants, the serial, the seed and
   draws, spawned count, the outcome's encoder (a closure), options and status (a finished one with its outcome
   and, where encoded, its JSON).

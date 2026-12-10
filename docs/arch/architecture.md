@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-12-05
-last_updated: 2026-12-09
+last_updated: 2026-12-10
 tags: [architecture, compiler, runtime, tooling]
 ---
 
@@ -438,7 +438,7 @@ src/
                         codec/ reads and writes each schema type side by side, every check its types can't state in its decoder; the one
                         writer of schema source; root-manifest link edits over the tree; the constant checks a program reports problems
                         by; the 6000 block); manifests arrive as data the compiler read (program/constant-checks.ts)
-  codegen/              a Definition as JavaScript (docs/arch/codegen.md): emit.ts (the entry), build/ (the module `ista build` writes, debug or release), program-debug.ts (what only traces read, kept with the code), calling-convention.ts (`runsOnFrames`: which entries are written over a frame record), entry.ts (one entry as one function), instructions/index.ts (one writer per instruction), primitives.ts (inline primitive operations), literal.ts
+  codegen/              a Definition as JavaScript (docs/arch/codegen.md): emit.ts (the entry), build/ (the module `ista build` writes, debug or release), program-debug.ts (what only traces read, kept with the code), calling-convention.ts (`runsOnFrames`: which entries are written over a frame record), entry.ts (one entry as one function), dictionaries.ts (the dictionaries' instances and items, `I` and `D`), instructions/ (index.ts one writer per instruction; calls.ts, control.ts, dictionary-reads.ts, holders.ts, primitives.ts the parts lines share), literal.ts
   live/                 the `istalang/live` entry (program.ts): a built program's module default-exports `program(…)` over its run tables and code, values of the module, which a host starts by key, on the std's natives; it reaches the run through `runtime/program.ts`, no Node built-in and no emitter
   cli/                  main.ts executable, cli.ts root, command.ts (the command seam), compile-entry.ts (the program a command runs or
                         builds), directory-store.ts (the InstanceStore of --store), host-module.ts (the host externs of --host), report.ts
@@ -465,7 +465,8 @@ packages                                the package system's pure core (§13.2);
 project                                 a project on disk: its sources and the loaders reading them
 compiler/compile ─▶ lowering ─▶ checker ─▶ binder ─▶ program ─▶ parser ─▶ scanner ─▶ syntax
 compiler/compile ─▶ alias-rewrites ─▶ checker · program
-codegen ─▶ live ─▶ runtime seams · stdlib    compiled JavaScript: live reaches natives, clock, refusals and host/boundary, and the run, the only runtime
+codegen ─▶ definition                  a Definition as JavaScript; the run imports codegen, never the reverse
+live ─▶ runtime seams · stdlib          a built program's runtime: live reaches natives, clock, refusals and host/boundary, and the run, the only runtime
 runtime ─▶ definition ◀─ lowering       runtime never imports compiler/
 stdlib ─▶ program (loader seam) · runtime native seam · definition values (==, map keys: definition/values/equality.ts)
 foundation/text · diagnostics           vocabularies every phase uses; definition/ and the runtime may use text/ for positions

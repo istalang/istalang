@@ -7,20 +7,14 @@
 import type { Label } from '../../../definition/operands.ts';
 import { parkAt } from '../../../definition/tables/functions.ts';
 import { frameOf } from '../../../definition/tables/run-tables.ts';
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { WaitingPoint } from '../../instance-state.ts';
 import {
-  locationOf,
-  type Traced,
+  instructionLocation,
   type TracedFrame,
   tracedFrameOf,
+  tracedOf,
 } from '../../run/compiled/traces.ts';
 import type { Resident, WorldProgram } from './resident.ts';
-
-/** What tracing reads of `program`: its tables and its code's debug information. */
-export function tracedOf({ tables, code }: WorldProgram): Traced {
-  return { tables, debug: code.debug };
-}
 
 /** Where a frame parked at the `park` labeled `at` waits; undefined before it first parks. */
 export function parkedAt(
@@ -62,12 +56,4 @@ export function waitingAt(resident: Resident): readonly WaitingPoint[] {
     const at = execution?.parked === true ? parkedAt(resident.program, execution) : undefined;
     return at === undefined ? [] : [{ waypoint: at.waypoint, location: at.location }];
   });
-}
-
-/** Where instruction `pc` of function `index` stands, as `locationOf` says it. */
-function instructionLocation(program: Traced, index: number, pc: number): string {
-  const entry = program.tables.functions[index];
-  const module =
-    entry?.kind === 'code' ? entry.module : unreachable(`Entry ${String(index)} is no code entry.`);
-  return locationOf(program, module, program.debug?.functions[index]?.offsets[pc]);
 }

@@ -4,17 +4,21 @@
  *
  * - **One closure per instance, per run,** made the first time code or a table asks for it and
  *   marked shared, as compiled code's constants are: code holds it, never counting or changing it.
- * - Compiled code makes its dictionaries' instances and items itself as it is instantiated
- *   (codegen/emit.ts), through `closureOf`, so a closure a table names is the one code holds.
+ * - Compiled code makes its dictionaries' instances itself as it is instantiated (codegen/emit.ts,
+ *   `ofDictionaries`), so a closure a table names is the one code holds; a dictionary names its
+ *   entry there, and nowhere else.
  */
 
+import type { FunctionId } from '../../../definition/table-ids.ts';
 import type { InstanceReference } from '../../../definition/tables/instance-reference.ts';
 import { closureValue } from '../../../definition/values/builders.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
+import { unreachable } from '../../../foundation/structures/unreachable.ts';
 
 export class Instances {
-  readonly #closures = new Map<string, Value>();
+  readonly #entries = new Map<FunctionId, Value>();
+  #dictionaries: readonly Value[] = [];
   readonly #share: (value: Value) => void;
 
   /** Closures marked by `share` as they are made. */
@@ -22,16 +26,28 @@ export class Instances {
     this.#share = share;
   }
 
-  /** The closure the instance of entry `entry`, of `dictionary` where it is shared, runs as. */
-  readonly closureOf = (entry: number, dictionary?: number): Value =>
-    memo(this.#closures, `${entry}/${dictionary ?? ''}`, () => {
-      const closure = closureValue(entry, [], dictionary);
-      this.#share(closure);
-      return closure;
-    });
+  /** The closure entry `entry`, which no instances share, runs as. */
+  readonly ofEntry = (entry: FunctionId): Value =>
+    memo(this.#entries, entry, () => this.#shared(closureValue(entry, [])));
+
+  /** The closures of the dictionaries' instances, by dictionary, each of the entry `entries` gives. */
+  readonly ofDictionaries = (entries: readonly FunctionId[]): readonly Value[] => {
+    this.#dictionaries = entries.map((entry, dictionary) =>
+      this.#shared(closureValue(entry, [], dictionary)),
+    );
+    return this.#dictionaries;
+  };
 
   /** The closure `instance` runs as. */
-  of({ function: entry, dictionary }: InstanceReference): Value {
-    return this.closureOf(entry, dictionary);
+  of(instance: InstanceReference): Value {
+    return instance.kind === 'entry'
+      ? this.ofEntry(instance.function)
+      : (this.#dictionaries[instance.dictionary] ??
+          unreachable(`No dictionary ${String(instance.dictionary)} instantiated.`));
+  }
+
+  #shared(closure: Value): Value {
+    this.#share(closure);
+    return closure;
   }
 }

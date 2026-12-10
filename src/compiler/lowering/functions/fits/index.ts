@@ -217,7 +217,7 @@ function closureOf(
     kind: 'closure',
     span,
     dst,
-    instance: { kind: 'function', function: entry },
+    instance: { kind: 'entry', function: entry },
     captures: taken,
   });
   return dst;

@@ -233,7 +233,7 @@ describe("validation of code's parts", () => {
     const sharedStruct: Instruction = {
       kind: 'struct',
       dst: 0,
-      type: { slot: 0 },
+      type: { kind: 'slot', slot: 0 },
       fields: [3, 3],
     };
 
@@ -256,19 +256,19 @@ describe("validation of code's parts", () => {
       ],
       [
         'a cell whose slot names a type held unlike its register',
-        { kind: 'newCell', dst: 0, value: 3, type: { slot: 0 } },
+        { kind: 'newCell', dst: 0, value: 3, type: { kind: 'slot', slot: 0 } },
         [[typed(4)]],
         'it builds Flag in register 0, held unlike its type.',
       ],
       [
         'a variant whose slot is past its enum',
-        { kind: 'variant', dst: 1, variant: { slot: 0 }, fields: [] },
+        { kind: 'variant', dst: 1, variant: { kind: 'slot', slot: 0 }, fields: [] },
         [[{ kind: 'variant', variant: 5 }]],
         "variant 5 is outside the E's 2.",
       ],
       [
         'a switch whose order lands outside its targets',
-        { kind: 'switch', value: 1, targets: [0, 0], order: { slot: 0 } },
+        { kind: 'switch', value: 1, targets: [0, 0], order: { kind: 'slot', slot: 0 } },
         [[{ kind: 'targets', targets: [1, 2] }]],
         'its order [1,2] lands outside its 2 targets.',
       ],
