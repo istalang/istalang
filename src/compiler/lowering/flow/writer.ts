@@ -42,8 +42,7 @@ import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { FunctionContext, TypedValue } from '../context.ts';
 import type { Label } from '../functions/written-code.ts';
 import { exitWriters } from './exits.ts';
-import type { ComprehensionScope } from './field-loops/comprehensions.ts';
-import { FieldLoops, type FirstPassKept } from './field-loops/index.ts';
+import { FieldLoops } from './field-loops/index.ts';
 import { type FlowEnd, givenInline } from './flow-end.ts';
 import { type FlowLayout, layoutOf } from './layout.ts';
 import { operationWriters } from './operations.ts';
@@ -54,6 +53,7 @@ import {
   declaringWrites,
   knownVariableRegister,
   type PassScope,
+  type ScopedVariable,
   variableRegister,
   variableType,
   writeCell,
@@ -118,8 +118,13 @@ export class FlowWriter {
     this.loops = new FieldLoops(this.#layout, {
       context: () => this.context,
       instantiated: this.#context.substitution().size > 0,
-      comprehensionScope: () => this.#comprehensionScope(),
-      keepFirstPass: (kept) => this.#keepFirstPass(kept),
+      comprehensionScope: {
+        flow,
+        contextOf: (block) => this.#contextOf(block),
+        values: this.#registers,
+        reads: this.#uses.reads,
+        registerOf: (value) => this.registerOf(value),
+      },
     });
   }
 
@@ -224,33 +229,28 @@ export class FlowWriter {
     if (known !== undefined) {
       return known;
     }
-    const flowValue = this.valueOf(value);
-    if (flowValue.kind !== 'variable') {
-      return unreachable(`Value ${value} is read before anything gave it.`);
-    }
-    const type = this.typeOf(value);
-    const register = variableRegister(this.context, {
-      value: flowValue,
-      type,
-      scope: this.#passScope(flowValue),
-    });
+    const variable =
+      this.#variableAt(value) ?? unreachable(`Value ${value} is read before anything gave it.`);
+    const register = variableRegister(this.context, variable);
     this.context.code.pin(register);
     return register;
   }
 
   /** `value`'s register where it has one already, as `registerOf` finds it. */
   #knownRegister(value: ValueId): Register | undefined {
-    const flowValue = this.valueOf(value);
+    const variable = this.#variableAt(value);
     return (
       this.#registers.get(value) ??
-      (flowValue.kind === 'variable'
-        ? knownVariableRegister(this.context, {
-            value: flowValue,
-            type: this.typeOf(value),
-            scope: this.#passScope(flowValue),
-          })
-        : undefined)
+      (variable === undefined ? undefined : knownVariableRegister(this.context, variable))
     );
+  }
+
+  /** The variable `value` is a read of, at its type and pass scope where written; else undefined. */
+  #variableAt(value: ValueId): ScopedVariable | undefined {
+    const flowValue = this.valueOf(value);
+    return flowValue.kind === 'variable'
+      ? { value: flowValue, type: this.typeOf(value), scope: this.#passScope(flowValue) }
+      : undefined;
   }
 
   #passScope(variable: FlowValue): PassScope {
@@ -343,10 +343,7 @@ export class FlowWriter {
   /** The registers `values` end: each one's register and its extras. */
   registersEnding(values: readonly ValueId[]): readonly Register[] {
     const registers = values.flatMap((value) => {
-      if (this.#aliases.has(value)) {
-        return [];
-      }
-      const known = this.#knownRegister(value);
+      const known = this.#aliases.has(value) ? undefined : this.#knownRegister(value);
       return known === undefined
         ? []
         : [known, ...(this.#extras.get(this.#extrasKey(value)) ?? [])];
@@ -370,53 +367,12 @@ export class FlowWriter {
     const started = this.#started.get(target);
     if (started !== undefined) {
       const { code, variables } = this.context;
-      const turns = code.registersSince(started);
-      code.letGo(
-        turns.filter((register) => !variables.isVariable(register)),
-        span,
-      );
+      const turns = code.registersSince(started).filter((each) => !variables.isVariable(each));
+      code.letGo(turns, span);
     }
     const ended = this.loops.goneToTop(this.#block, block, this.#next, span);
     if (!ended && target !== this.#next) {
       this.context.code.jump(this.labelOf(target), span);
-    }
-  }
-
-  #comprehensionScope(): ComprehensionScope {
-    return {
-      flow: this.flow,
-      contextOf: (block) => this.#contextOf(block),
-      values: this.#registers,
-      reads: this.#uses.reads,
-      registerOf: (value) => this.registerOf(value),
-    };
-  }
-
-  /**
-   * Keeps a loop's first pass alone (`LoopHost.keepFirstPass`): the one place what was written for
-   * the passes it drops is rolled back, so state kept by register or by block joins it here.
-   */
-  #keepFirstPass({ position, registers, asFirst }: FirstPassKept): void {
-    this.context.code.truncate(position, registers);
-    this.context.variables.forget(registers);
-    const kept = (register: Register) => asFirst.get(register) ?? register;
-    for (const [value, register] of this.#registers) {
-      if (kept(register) < registers) {
-        this.#registers.set(value, kept(register));
-      } else {
-        this.#registers.delete(value);
-      }
-    }
-    for (const [key, extras] of this.#extras) {
-      this.#extras.set(
-        key,
-        extras.map(kept).filter((register) => register < registers),
-      );
-    }
-    for (const [block, started] of this.#started) {
-      if (started >= registers) {
-        this.#started.delete(block);
-      }
     }
   }
 

@@ -11,9 +11,10 @@
  *   Letting go of an empty register does nothing, so the epilogues list every owning register.
  * - An instruction is written at the span of the syntax it stands for, and finishing turns every
  *   span into its module's text positions, the one place lowering does.
- * - **A jump names its label** until finishing, which turns each into the position it is placed at,
- *   so code written already can still be rewritten (`truncate`), as a field loop run at run time is
- *   (flow/field-loops/); finishing places them (written-code.ts).
+ * - **A jump names its label** until finishing, which turns each into the position it is placed at
+ *   (written-code.ts).
+ * - **Code is only appended to;** what a field loop run at run time drops of it (`drop`), finishing
+ *   leaves out (written-code.ts `DroppedCode`).
  * - **Its own items** are what its field loops run at run time read by pass (`ownSlot`), one slot
  *   per distinct column.
  */
@@ -29,6 +30,8 @@ import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 import { type AnchoredSpan, type SegmentBases, spanIn } from '../../syntax/tree/positions.ts';
 import {
+  type CodeRange,
+  DroppedCode,
   type Jumping,
   type Label,
   placedCode,
@@ -57,6 +60,7 @@ export class CodeWriter {
   readonly #transients = new Set<Register>();
   readonly #items: DictionaryItem[] = [];
   readonly #slots = new Map<string, number>();
+  readonly #dropped = new DroppedCode();
   #result: Register | undefined;
   readonly #resultType: TypeReference;
   readonly #epilogue: Label;
@@ -100,9 +104,9 @@ export class CodeWriter {
     return this.#code.length;
   }
 
-  /** The code written since there was `position` of it. */
-  writtenSince(position: number): readonly Written[] {
-    return this.#code.slice(position);
+  /** The code written in `range`, less what was dropped of it. */
+  writtenIn(range: CodeRange): readonly Written[] {
+    return this.#dropped.kept(this.#code, range);
   }
 
   /** Each register allocated so far, by number. */
@@ -116,19 +120,11 @@ export class CodeWriter {
   }
 
   /**
-   * Drops the code written since `position` and the registers allocated since there were
-   * `registers`, which nothing kept refers to.
+   * Drops the code written in `range` and `registers`, which nothing written after refers to but to
+   * let go of them, a let-go of nothing (written-code.ts).
    */
-  truncate(position: number, registers: number): void {
-    this.#code.length = position;
-    this.#registers.length = registers;
-    for (const held of [this.#pinned, this.#taken, this.#transients]) {
-      for (const register of held) {
-        if (register >= registers) {
-          held.delete(register);
-        }
-      }
-    }
+  drop(range: CodeRange, registers: readonly Register[]): void {
+    this.#dropped.add(range, registers);
   }
 
   /** The slot of the entry's own items holding `item`: one slot per distinct item. */
@@ -136,9 +132,11 @@ export class CodeWriter {
     return memo(this.#slots, encodeJson(item), () => this.#items.push(item) - 1);
   }
 
-  /** The registers allocated since there were `first`, in order. */
-  registersSince(first: number): readonly Register[] {
-    return Array.from({ length: this.#registers.length - first }, (_, at) => first + at);
+  /** The registers allocated since there were `first`, until there were `until`, none dropped. */
+  registersSince(first: number, until = this.#registers.length): readonly Register[] {
+    return Array.from({ length: until - first }, (_, at) => first + at).filter(
+      (register) => !this.#dropped.has(register),
+    );
   }
 
   typeOf(register: Register): TypeReference {
@@ -196,10 +194,15 @@ export class CodeWriter {
     }
   }
 
-  /** Of `registers`, once each, those a let-go lets go of: none borrowed or a transient's. */
+  /** Of `registers`, once each, those a let-go lets go of: none borrowed, dropped or a transient's. */
   #owningOf(registers: readonly Register[]): Register[] {
     return [...new Set(registers)].filter(
-      (register) => !(this.isBorrowed(register) || this.#transients.has(register)),
+      (register) =>
+        !(
+          this.isBorrowed(register) ||
+          this.#dropped.has(register) ||
+          this.#transients.has(register)
+        ),
     );
   }
 
@@ -374,10 +377,11 @@ export class CodeWriter {
       this.letGo(this.#result === undefined ? owning() : [...owning(), this.#result], span);
       this.emit({ kind: 'stopped', span });
     }
-    const { written, instructions } = placedCode(this.#code);
+    const { left, renumbered } = this.#dropped.registersLeft(this.#registers);
+    const { written, instructions } = placedCode(this.#dropped.kept(this.#code), renumbered);
     const spans = written.map(({ span: at }) => spanIn(tree, at));
     return {
-      registers: this.#registers,
+      registers: left,
       instructions,
       spans,
       items: this.#items.length === 0 ? undefined : this.#items,

@@ -5,10 +5,11 @@
  * - **A family** is the entries one source function was lowered to, which share a body
  *   (`bodyOf`); only its members are compared.
  * - **Every entry is in one class,** of one where it folds with no other.
- * - **A shape** is an entry with its name and `body` left out, each register by its
- *   representation and whether it borrows, each instruction with its foldable operands blanked,
- *   and its own items by their count, each member's going to its dictionary: a fold never changes
- *   how a value is held.
+ * - **A shape** (`shapeOf`) is code alike up to representation: each register by its
+ *   representation and whether it borrows, each instruction with its foldable operands blanked, so
+ *   a fold never changes how a value is held. A field loop's passes are alike by it too
+ *   (flow/field-loops/aligned.ts). An entry's class reads it beside the rest of the entry, its name
+ *   and `body` left out, and its own items by their count, each member's going to its dictionary.
  * - **Compared as canonical text** (`encodeJson`), keys in order, so how lowering spelled an
  *   instruction never splits a class. An integer and a float print alike, which only annotations
  *   hold as values, the same in every instance of a declaration.
@@ -22,6 +23,7 @@
  */
 
 import { encodeJson } from '../../../../definition/formats/codec.ts';
+import type { Instruction } from '../../../../definition/instructions/instruction.ts';
 import type { FunctionId } from '../../../../definition/table-ids.ts';
 import { bodyOf, type ExternFunction } from '../../../../definition/tables/functions.ts';
 import { representationOf } from '../../../../definition/tables/type-facts.ts';
@@ -30,7 +32,7 @@ import { compareOrdered } from '../../../../foundation/language/values/order.ts'
 import { addToGroup } from '../../../../foundation/structures/groups.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { blankedOf, type MemberScope } from './operands.ts';
-import type { UnfoldedCode, UnfoldedFunction } from './unfolded.ts';
+import type { UnfoldedFunction } from './unfolded.ts';
 
 /** What finding classes reads of the tables lowering finished. */
 interface FoldTables {
@@ -78,7 +80,9 @@ function classOf(tables: FoldTables, entry: UnfoldedFunction, index: FunctionId)
   if (tables.unshared.has(index) || entry.instructions.some(({ kind }) => kind === 'rebound')) {
     return `${index}`;
   }
-  return `${family}:${shapeOf({ entry, types: tables.types })}`;
+  const { name: _, body: __, registers: ___, instructions, items, ...rest } = entry;
+  const scope = { entry, types: tables.types };
+  return `${family}:${encodeJson([rest, items?.length ?? 0])}${shapeOf(scope, instructions)}`;
 }
 
 function externShapeOf(entry: ExternFunction): string {
@@ -86,12 +90,11 @@ function externShapeOf(entry: ExternFunction): string {
   return encodeJson([rest, parameters.length]);
 }
 
-function shapeOf(scope: MemberScope & { readonly entry: UnfoldedCode }): string {
-  const { name: _, body: __, registers, instructions, items, ...rest } = scope.entry;
+/** `instructions`, run over `scope`'s registers, as code alike up to representation reads them. */
+export function shapeOf(scope: MemberScope, instructions: readonly Instruction[]): string {
+  const { entry, types } = scope;
   return encodeJson([
-    rest,
-    items?.length ?? 0,
-    registers.map(({ type, borrowed }) => [representationOf(scope.types, type), borrowed]),
+    entry.registers.map(({ type, borrowed }) => [representationOf(types, type), borrowed]),
     instructions.map((each) => blankedOf(each, scope)),
   ]);
 }
