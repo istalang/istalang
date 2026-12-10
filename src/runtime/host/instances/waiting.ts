@@ -10,11 +10,16 @@ import { frameOf } from '../../../definition/tables/run-tables.ts';
 import type { WaitingPoint } from '../../instance-state.ts';
 import {
   instructionLocation,
+  type Traced,
   type TracedFrame,
   tracedFrameOf,
-  tracedOf,
 } from '../../run/compiled/traces.ts';
 import type { Resident, WorldProgram } from './resident.ts';
+
+/** What tracing reads of `program`: its tables and its code's debug information. */
+export function tracedOf({ tables, code }: WorldProgram): Traced {
+  return { tables, debug: code.debug };
+}
 
 /** Where a frame parked at the `park` labeled `at` waits; undefined before it first parks. */
 export function parkedAt(

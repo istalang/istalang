@@ -21,6 +21,7 @@
 
 import { z } from 'zod';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
+import { unionBranches } from '../formats/avro/branches.ts';
 import { fieldIndex, register, variantIndex } from '../operands.ts';
 import { constantId, type FunctionId, functionId, indexSchema, typeId } from '../table-ids.ts';
 import { type InstanceReference, instanceReference } from './instance-reference.ts';
@@ -75,8 +76,15 @@ export const slotRead = z.strictObject({
 
 export type SlotRead = z.output<typeof slotRead>;
 
-/** An operand instances may differ in: `fixed`'s value, or a slot read where they do. */
+/**
+ * An operand instances may differ in: `fixed`'s value, or a slot read where they do. A fixed form
+ * tagged `slot` too would be read as a slot (`isSlot`), so it is refused here, as the schema is made.
+ */
 export function orSlot<Fixed extends z.ZodType>(fixed: Fixed) {
+  const branches = unionBranches(fixed, () => undefined, undefined);
+  if (branches.some(({ tags }) => tags.get('kind') === 'slot')) {
+    throw new TypeError("A fixed operand can't be tagged `slot`, which a slot read is.");
+  }
   return z.union([fixed, slotRead]);
 }
 

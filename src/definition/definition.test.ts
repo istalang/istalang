@@ -4,9 +4,11 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
 import { encodeDefinition, readDefinition } from './definition.ts';
 import { FormatError } from './formats/format.ts';
+import { orSlot } from './tables/dictionaries.ts';
 import { tables } from './tables/index.ts';
 
 const {
@@ -68,5 +70,9 @@ describe('a Definition persisted', () => {
         tables.shape.starts.safeParse([{ key: 'f()', function: 0, encode: named }]).success,
       ).toBe(false);
     }
+  });
+
+  it('refuses, as its schema is made, an operand whose fixed form is tagged as a slot read', () => {
+    expect(() => orSlot(z.strictObject({ kind: z.literal('slot') }))).toThrow(TypeError);
   });
 });
