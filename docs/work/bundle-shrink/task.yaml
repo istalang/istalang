@@ -36,3 +36,11 @@ phases:
     title: Lean emission
     needs: [p5]
     worktree: own
+  - id: p8a
+    title: One instance key, one slot shape
+    needs: [p7]
+    worktree: own
+  - id: p8b
+    title: Re-rolling as a pure step
+    needs: [p7]
+    worktree: own

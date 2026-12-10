@@ -22,7 +22,7 @@ by payoff the boundary and the release build look independent; by contract they 
 the dictionary chain changes. An in-process host keeps JSON's shape (human, 2026-12-09), so
 the boundary changes only through P4's codec.
 
-- **Order:** {P0 ∥ P1} → P2a → P2b → {P2c ∥ P2d ∥ P6b} → P4 → P5 → P7; P6a beside them from P0.
+- **Order:** {P0 ∥ P1} → P2a → P2b → {P2c ∥ P2d ∥ P6b} → P4 → P5 → P7 → {P8a ∥ P8b}; P6a beside them from P0.
   P2b first: it reshapes `folding/`, which every later slot kind extends. P2c, P2d and P6b
   touch disjoint lowering, runtime and codegen code; each adds slot kinds only through
   `folding/operands.ts` `foldables` and `DictionaryItem` (owner P2b; additions merge
@@ -139,6 +139,31 @@ flow (P70) and FormBuilder's generator (P71) are filed.
 **Accept:** release module of `supplierForm` ≤ 545 KB raw and ≤ 58 KB brotli (P5: 678 KB /
 68.3 KB); change p50 within the 1.5× gate; every codegen, runtime and example suite passes
 unchanged.
+
+## P8a · One instance key, one slot shape
+
+Structural, from the merge review (2026-12-10, human go). An instance reference is
+`{kind:'entry', function} | {kind:'instance', dictionary}`, the runtime's one key and call
+argument (one key function, one `callInstance`), its schema shared by snapshot and
+transients. Every slot-able operand is one tagged `orSlot(schema)` with one reader. A parked
+instruction's location has one rule (traces.ts). `dependency-layers.mjs` codegen allows only
+what it imports. `folding/operands.ts` and `codegen/instructions/index.ts` within 400 lines.
+`Run.call`'s arity invariant stated. Stale banners; architecture.md and definition.md
+(version history to v18). Definition and snapshot formats bump once.
+
+**Accept:** a Definition whose reference names a function and a dictionary of another fails
+validation (no longer representable); one reader per slot operand; all suites unchanged.
+
+## P8b · Re-rolling as a pure step
+
+Structural, from the merge review. Run-time field loops re-roll their passes as a pure step
+over the written code, as folding runs, so the writer keeps no rollback (`#keepFirstPass`
+goes). "Alike up to representation" is one shape function in `folding/` for instances and
+passes; `sharedExtern` builds through `Sharing`; `VariableRegisters` owns its key.
+`flow/writer.ts` within 400 lines.
+
+**Accept:** no rollback of writer state; one shape function; supplier ceilings and the
+fold-on/off sweep pass unchanged; release module bytes unchanged or lower.
 
 ## P6a · Release builds
 
