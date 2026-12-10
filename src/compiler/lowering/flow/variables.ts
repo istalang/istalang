@@ -37,14 +37,26 @@ import type { CodeWriter } from '../functions/code-writer.ts';
  */
 export type PassScope = string;
 
+/** Where a variable of one name lives: at its type, made anew in its pass scope ('' for none). */
+export interface VariableAt {
+  readonly type: Type;
+  readonly scope?: PassScope;
+}
+
 /** The register each variable of one entry lives in, by its declaring name, type and pass scope. */
 export class VariableRegisters {
   readonly #registers = new Map<Identifier, Map<string, Register>>();
   readonly #variables = new Set<Register>();
+  readonly #typeKey: (type: Type) => string;
 
-  declare(declaring: Identifier, key: string, register: Register): void {
+  /** The variables of an entry, telling types apart by `typeKey`. */
+  constructor(typeKey: (type: Type) => string) {
+    this.#typeKey = typeKey;
+  }
+
+  declare(declaring: Identifier, at: VariableAt, register: Register): void {
     const byKey = this.#registers.get(declaring) ?? new Map<string, Register>();
-    this.#registers.set(declaring, byKey.set(key, register));
+    this.#registers.set(declaring, byKey.set(this.#keyOf(at), register));
     this.#variables.add(register);
   }
 
@@ -53,24 +65,12 @@ export class VariableRegisters {
     return this.#variables.has(register);
   }
 
-  registerOf(declaring: Identifier, key: string): Register | undefined {
-    return this.#registers.get(declaring)?.get(key);
+  registerOf(declaring: Identifier, at: VariableAt): Register | undefined {
+    return this.#registers.get(declaring)?.get(this.#keyOf(at));
   }
 
-  /** Forgets the variables in registers from `cut`, which the entry dropped. */
-  forget(cut: Register): void {
-    for (const byKey of this.#registers.values()) {
-      for (const [key, register] of byKey) {
-        if (register >= cut) {
-          byKey.delete(key);
-        }
-      }
-    }
-    for (const register of this.#variables) {
-      if (register >= cut) {
-        this.#variables.delete(register);
-      }
-    }
+  #keyOf({ type, scope = '' }: VariableAt): string {
+    return `${this.#typeKey(type)}${scope}`;
   }
 }
 
@@ -94,10 +94,8 @@ export function concreteType(context: FunctionContext, type: Type): Type {
 }
 
 /** A variable's value in a flow, of `type`, made anew in `scope`. */
-interface ScopedVariable {
+export interface ScopedVariable extends VariableAt {
   readonly value: Extract<FlowValue, { readonly kind: 'variable' }>;
-  readonly type: Type;
-  readonly scope: PassScope;
 }
 
 /** The register the variable `value` of `type` lives in, in `scope`, allocated on its first use. */
@@ -110,7 +108,7 @@ export function variableRegister(context: FunctionContext, variable: ScopedVaria
   const { checker, tables, code, variables } = context;
   const stored = value.inCell ? checker.cellOf(type) : type;
   const register = code.allocate(tables.types.reference(stored));
-  variables.declare(value.entity.name, variableKey(context, variable), register);
+  variables.declare(value.entity.name, variable, register);
   return register;
 }
 
@@ -119,11 +117,7 @@ export function knownVariableRegister(
   context: FunctionContext,
   variable: ScopedVariable,
 ): Register | undefined {
-  return context.variables.registerOf(variable.value.entity.name, variableKey(context, variable));
-}
-
-function variableKey(context: FunctionContext, { type, scope }: ScopedVariable): string {
-  return `${context.checker.typeKeys.typeKey(type)}${scope}`;
+  return context.variables.registerOf(variable.value.entity.name, variable);
 }
 
 /**

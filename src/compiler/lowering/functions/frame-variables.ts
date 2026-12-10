@@ -89,7 +89,7 @@ export function declareFrame(
     const captured = variableType(context, entity.name, type) ?? unreachable('A capture is typed.');
     const stored = context.body.inCell(entity.name) ? context.checker.cellOf(captured) : captured;
     const register = code.borrow(tables.types.reference(stored));
-    context.variables.declare(entity.name, typeKey(context, captured), register);
+    context.variables.declare(entity.name, { type: captured }, register);
   }
   const values = enterParameters(context, slots, arguments_);
   const { self } = context.frame;
@@ -193,11 +193,7 @@ function declareVariable(
   const { name } = parameter.node;
   if (name !== undefined) {
     context.code.pin(register);
-    context.variables.declare(
-      name,
-      typeKey(context, concreteType(context, parameter.type)),
-      register,
-    );
+    context.variables.declare(name, { type: concreteType(context, parameter.type) }, register);
   }
 }
 
@@ -209,10 +205,6 @@ function declareFilled(
   fill: (dst: Register) => WrittenInstruction,
 ): void {
   const register = context.code.borrow(context.tables.types.reference(type));
-  context.variables.declare(name, typeKey(context, type), register);
+  context.variables.declare(name, { type }, register);
   context.code.emit(fill(register));
-}
-
-function typeKey(context: FunctionContext, type: Type): string {
-  return context.checker.typeKeys.typeKey(type);
 }

@@ -10,6 +10,9 @@
  * - **The loop run at run time** is the first pass's code: a counter counts the passes, starting at
  *   0 where the loop is gone into, and going on from where the first pass ends lets go of what that
  *   pass's registers own, then counts and goes back while passes are left.
+ * - **Re-rolling is a pure step** over the code written: whether the passes are alike is read off
+ *   it, the loop is written after them, and the passes it stands for are dropped with the later
+ *   ones' registers (functions/written-code.ts), so nothing the flow's writer kept is rolled back.
  * - **Left as written:** a loop whose passes aren't alike, or whose code isn't one piece per pass,
  *   or a value of whose passes something past the loop reads.
  */
@@ -42,20 +45,7 @@ export interface LoopHost {
    */
   readonly instantiated: boolean;
   /** What finding the comprehension a loop builds reads. */
-  readonly comprehensionScope: () => ComprehensionScope;
-  /**
-   * Drops the code written since `position` and the registers allocated since there were
-   * `registers`, the passes a loop run at run time keeps its first of, each value in a register of
-   * `asFirst` given the register it maps to.
-   */
-  readonly keepFirstPass: (rewind: FirstPassKept) => void;
-}
-
-/** What a loop run at run time keeps of its passes' code (`LoopHost.keepFirstPass`). */
-export interface FirstPassKept {
-  readonly position: number;
-  readonly registers: Register;
-  readonly asFirst: ReadonlyMap<Register, Register>;
+  readonly comprehensionScope: ComprehensionScope;
 }
 
 /** Where a pass's code and registers begin and end. */
@@ -181,19 +171,13 @@ export class FieldLoops {
     return memo(this.#ends, chain, () => this.#host.context().code.newLabel());
   }
 
-  /** Rewrites the loop whose top is `top`, its passes `written`, run at run time where it can be. */
+  /** Writes the loop whose top is `top`, its passes `written`, run at run time where it can be. */
   #runAtRunTime(top: BlockId, written: readonly PassRecord[]): void {
     const context = this.#host.context();
     const { code, tables } = context;
     const passes = contiguous(written, code);
     const [first] = written;
-    const cut = passes?.[0]?.registers.to;
-    if (
-      !this.#host.instantiated ||
-      passes === undefined ||
-      first === undefined ||
-      cut === undefined
-    ) {
+    if (!this.#host.instantiated || passes === undefined || first === undefined) {
       return;
     }
     const scope = { registers: code.registers, types: tables.types.entries, shared: code.result };
@@ -205,11 +189,11 @@ export class FieldLoops {
     const inLoop = (block: BlockId) =>
       this.#layout.passesOf(block).some((visit) => visit.top === top);
     const { owns } = aligned;
-    const gives = passesGive(this.#host.comprehensionScope(), { owns, asFirst, inLoop });
+    const gives = passesGive(this.#host.comprehensionScope, { owns, asFirst, inLoop });
     if (gives.kind === 'more') {
       return;
     }
-    this.#host.keepFirstPass({ position: first.start, registers: cut, asFirst });
+    code.drop({ from: first.start, to: code.position }, owns.slice(1).flat());
     const comprehension = gives.kind === 'comprehension' ? gives.comprehension : undefined;
     const struct = writeRunTimeLoop(context, aligned, comprehension);
     for (const part of struct === undefined ? [] : (comprehension?.parts ?? [])) {
@@ -237,8 +221,8 @@ function contiguous(
       (next === undefined || (next.start === end.position && next.registers === end.registers));
     return joined
       ? {
-          code: code.writtenSince(record.start).slice(0, end.position - record.start),
-          registers: { from: record.registers, to: end.registers },
+          code: code.writtenIn({ from: record.start, to: end.position }),
+          registers: code.registersSince(record.registers, end.registers),
         }
       : undefined;
   });

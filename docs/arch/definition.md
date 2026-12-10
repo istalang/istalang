@@ -53,17 +53,21 @@ The toolchain's own output is trusted: encoded once, never read back or validate
 
 A field loop (spec §11.2) is lowered pass by pass, one per field, each pass's code one piece with
 registers and labels of its own (`lowering/flow/layout.ts`, `variables.ts`). In an instance of a
-generic declaration, a loop whose passes read as the first's are alike up to what a slot can hold
-(`lowering/flow/field-loops/`) runs at run time instead: its first pass's code once per field,
+generic declaration, a loop whose passes read as the first's are alike up to representation, as
+instances that fold are (`lowering/tables/folding/classes.ts` `shapeOf`; `lowering/flow/field-loops/`),
+runs at run time instead: its first pass's code once per field,
 a counter register counting the passes, every operand a slot could hold read from a `passes` item
 at the counter (`{slot, pass}`), so instances of one representation share one entry whatever fields
 their struct has. Every such operand is read by pass, alike in every pass or not, so a struct of one
 field and one of many lower the same code. A comprehension a loop builds is a `blankStruct` its
 passes store their parts into, each at the field a `field` item names. Lowering keeps these items
 beside the entry it writes (`lowering/tables/folding/unfolded.ts`), and folding puts them first in
-each of its instances' dictionaries, so no Definition holds them. A loop stays unrolled where its passes differ otherwise (a register
-held differently, a `park`, `rebound` or transient, a reference into another pass), and in an
-entry run with no closure (a start, a suite), which has no dictionary.
+each of its instances' dictionaries, so no Definition holds them. Re-rolling is a pure step over
+the code written: the loop is written after its passes, and finishing the entry leaves the passes
+out, with the later ones' registers (`lowering/functions/written-code.ts` `DroppedCode`). A loop
+stays unrolled where its passes differ otherwise (a register held differently, a `park`, `rebound`
+or transient, a reference into another pass), and in an entry run with no closure (a start, a
+suite), which has no dictionary.
 
 ## Validation
 
