@@ -30,7 +30,7 @@ import { Instances } from './compiled/instances.ts';
 import type { CompiledProgram } from './compiled/instantiation.ts';
 import { Places } from './compiled/places.ts';
 import { calledPrimitives, unreachableHere } from './compiled/primitives.ts';
-import { Traces, tracedOf } from './compiled/traces.ts';
+import { Traces } from './compiled/traces.ts';
 import { ValueBuilders } from './compiled/value-builders.ts';
 import { Executions, PARKED, STOP, STOPPED } from './executions/executions.ts';
 import { PanicGuard } from './executions/panic-guard.ts';
@@ -151,7 +151,7 @@ export class Run {
     const { site, entries, arities } = program.instantiate(this);
     this.entries = entries;
     this.directArities = arities;
-    this.traces = new Traces(tracedOf({ tables, code: program }), site);
+    this.traces = new Traces({ tables, debug: program.debug }, site);
     this.#guard = new PanicGuard(this.instance, this.traces, () => this.lifetimes.passesPanics);
   }
 

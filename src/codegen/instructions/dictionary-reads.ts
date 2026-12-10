@@ -26,31 +26,40 @@ export interface InstanceScope {
   readonly dictionaries: readonly Dictionary[];
 }
 
-/**
- * The instance an operand names, as code reads it: the entry it runs where code knows it, its
- * closure, and its dictionary where its entry is shared.
- */
-export interface InstanceRead {
-  readonly entry: number | undefined;
+/** The closure of a shared entry's instance, as code reads it, and the dictionary it carries. */
+interface Carried {
   readonly closure: string;
-  readonly dictionary: string | undefined;
+  readonly dictionary: string;
 }
+
+/**
+ * The instance an operand names, as code reads it: an entry code knows, with the closure it is
+ * called with where the entry is shared; or only a closure, whose entry the run reads.
+ */
+export type InstanceRead =
+  | { readonly kind: 'entry'; readonly entry: number; readonly carried: Carried | undefined }
+  | { readonly kind: 'closure'; readonly carried: Carried };
 
 export function instanceRead(scope: InstanceScope, operand: InstanceOperand): InstanceRead {
   switch (operand.kind) {
     case 'entry':
-      return { entry: operand.function, closure: 'undefined', dictionary: undefined };
+      return { kind: 'entry', entry: operand.function, carried: undefined };
     case 'instance': {
       const dictionary = String(operand.dictionary);
       const entry = instanceEntry(scope.dictionaries, operand);
-      return { entry, closure: `I[${dictionary}]`, dictionary };
+      return { kind: 'entry', entry, carried: { closure: `I[${dictionary}]`, dictionary } };
     }
     case 'own':
-      return { entry: scope.index, closure: 'cl', dictionary: 'cl.dictionary' };
+      return {
+        kind: 'entry',
+        entry: scope.index,
+        carried: { closure: 'cl', dictionary: 'cl.dictionary' },
+      };
     case 'slot': {
       const closure = slotRead(operand);
+      const carried = { closure, dictionary: `${closure}.dictionary` };
       const entry = slotEntryOf(scope.dictionaries, scope.index, operand.slot);
-      return { entry, closure, dictionary: `${closure}.dictionary` };
+      return entry === undefined ? { kind: 'closure', carried } : { kind: 'entry', entry, carried };
     }
     default: {
       const unhandled: never = operand;
@@ -65,9 +74,10 @@ export function closureLiteral(
   operand: InstanceOperand,
   captures: string,
 ): string {
-  const { entry, closure, dictionary } = instanceRead(scope, operand);
-  const carried = dictionary === undefined ? '' : `, ${dictionary}`;
-  return `closure(${entry ?? `${closure}.function`}, [${captures}]${carried})`;
+  const read = instanceRead(scope, operand);
+  const entry = read.kind === 'entry' ? String(read.entry) : `${read.carried.closure}.function`;
+  const dictionary = read.carried === undefined ? '' : `, ${read.carried.dictionary}`;
+  return `closure(${entry}, [${captures}]${dictionary})`;
 }
 
 /** `operand` as code reads it: its fixed form as `fixed` spells it, or its slot's item. */

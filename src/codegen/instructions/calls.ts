@@ -28,9 +28,9 @@ export function callLine(scope: CallScope, call: Call): string {
   }
   const instance = instanceRead(scope, callee);
   const called =
-    instance.entry === undefined
-      ? closureCall(instance.closure, count, passed)
-      : entryCall(scope.functions, { ...instance, entry: instance.entry }, passed);
+    instance.kind === 'closure'
+      ? closureCall(instance.carried.closure, count, passed)
+      : entryCall(scope.functions, instance, passed);
   return `${register(call.dst)} = ${called};`;
 }
 
@@ -68,15 +68,13 @@ function closureCall(callee: string, count: number, passed: string): string {
 /** The expression calling the instance `callee`, of a known entry, with `passed`: as its kind is called. */
 function entryCall(
   functions: readonly FunctionDefinition[],
-  { entry: index, closure, dictionary }: InstanceRead & { readonly entry: number },
+  { entry: index, carried }: Extract<InstanceRead, { readonly kind: 'entry' }>,
   passed: string,
 ): string {
   const entry = functions[index];
-  const withClosure = [passed, closure].filter((part) => part !== '').join(', ');
-  if (entry === undefined || entry.kind === 'extern') {
-    return `x${index}(${dictionary === undefined ? passed : withClosure})`;
+  const given = [passed, carried?.closure ?? ''].filter((part) => part !== '').join(', ');
+  if (entry !== undefined && entry.kind === 'code' && startsExecution(entry)) {
+    return `start(${index}, [${passed}], ${carried?.closure ?? 'undefined'})`;
   }
-  return startsExecution(entry)
-    ? `start(${index}, [${passed}], ${closure})`
-    : `f${index}(${withClosure})`;
+  return `${entry?.kind === 'code' ? 'f' : 'x'}${index}(${given})`;
 }

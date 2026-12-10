@@ -34,7 +34,6 @@ import type { RunTables } from '../../../definition/tables/run-tables.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { positionIn } from '../../../foundation/text/line-map.ts';
 import { exhaustsStack, panicOf, wholeStack } from '../../natives/panic.ts';
-import type { CompiledProgram } from './instantiation.ts';
 
 /** A stack frame's location: where it is, then its line and column. */
 const frameLocation = /(?<where>[^\s(@]+):(?<line>\d+):\d+\)?\s*$/u;
@@ -116,14 +115,6 @@ export class Traces {
     const frame = tracedFrameOf(this.#program, index, pc);
     return frame === undefined ? undefined : { frame, calling: calling === 1 };
   }
-}
-
-/** What tracing reads of a compiled `program`: its tables and its code's debug information. */
-export function tracedOf(program: {
-  readonly tables: Traced['tables'];
-  readonly code: Pick<CompiledProgram, 'debug'>;
-}): Traced {
-  return { tables: program.tables, debug: program.code.debug };
 }
 
 /**
