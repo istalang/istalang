@@ -67,7 +67,7 @@ export function referenceIssues(definition: Definition): readonly string[] {
       case 'type':
         return typesIn(held.type).map((index) => outside({ table: 'type', index }));
       case 'value':
-        return valueIssues(held.value, outside);
+        return valueIssues(held.value, { outside, dictionaries: definition.dictionaries });
       default: {
         const unhandled: never = held;
         return unhandled;
@@ -227,39 +227,52 @@ function instanceAt(where: string, instance: InstanceReference | undefined): rea
   }
 }
 
-/** What `value` holds at any depth that breaks the rules above, through `outside` for its indices. */
-function valueIssues(
-  value: Value,
-  outside: (index: Index) => string | undefined,
-): readonly (string | undefined)[] {
+/** What checking a value reads: `outside` for its indices, and the dictionaries its closures carry. */
+interface ValueScope {
+  readonly outside: (index: Index) => string | undefined;
+  readonly dictionaries: readonly Dictionary[];
+}
+
+/** What `value` holds at any depth that breaks the rules above. */
+function valueIssues(value: Value, scope: ValueScope): readonly (string | undefined)[] {
   const issues: (string | undefined)[] = [];
   const pending: Value[] = [value];
   for (let part = pending.pop(); part !== undefined; part = pending.pop()) {
     if (isComposite(part)) {
-      issues.push(...ownIssues(part, outside));
+      issues.push(...ownIssues(part, scope));
       pushAll(pending, childValues(part));
     }
   }
   return issues;
 }
 
-/** What `part` itself holds that breaks the rules above, its parts apart. */
+/**
+ * What `part` itself holds that breaks the rules above, its parts apart: a closure's entry, which
+ * it keeps beside its dictionary to be called directly (definition.md, "Dictionaries"), is the
+ * dictionary's own.
+ */
 function ownIssues(
   part: CompositeValue,
-  outside: (index: Index) => string | undefined,
+  { outside, dictionaries }: ValueScope,
 ): readonly (string | undefined)[] {
   switch (part.kind) {
     case 'struct':
     case 'variant':
     case 'extern':
       return [outside({ table: 'type', index: part.type })];
-    case 'closure':
+    case 'closure': {
+      const { function: entry, dictionary } = part;
+      if (dictionary === undefined) {
+        return [outside({ table: 'function', index: entry })];
+      }
+      const runs = dictionaries[dictionary]?.function;
       return [
-        outside({ table: 'function', index: part.function }),
-        ...(part.dictionary === undefined
-          ? []
-          : [outside({ table: 'dictionary', index: part.dictionary })]),
+        outside({ table: 'dictionary', index: dictionary }),
+        runs === undefined || runs === entry
+          ? undefined
+          : `runs function ${String(entry)}, carrying dictionary ${String(dictionary)} of function ${String(runs)}.`,
       ];
+    }
     case 'handle':
       return [`holds a handle, to object ${String(part.object)}.`];
     default:

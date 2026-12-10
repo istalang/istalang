@@ -113,6 +113,15 @@ describe("validation of the tables' references", () => {
       withConstant({ kind: 'tuple', elements: [{ kind: 'struct', type: 9, fields: [] }] }),
       'constant 0: type 9 is outside',
     ],
+    [
+      "a constant's closure running another entry than its dictionary's",
+      {
+        ...withConstant({ kind: 'closure', function: 1, captures: [], dictionary: 0 }),
+        functions: [entry, entry],
+        dictionaries: [{ function: 0, items: [] }],
+      },
+      'constant 0: runs function 1, carrying dictionary 0 of function 0.',
+    ],
     ['a handle in a constant', withConstant(handle), 'constant 0: holds a handle'],
     [
       'a handle in an annotation',

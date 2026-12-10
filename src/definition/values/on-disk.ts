@@ -88,9 +88,9 @@ const map = z.strictObject({
 
 /**
  * A function value: its code, plus the captured values the closure carries (spec §6.4), and the
- * dictionary of its instance where its entry is shared (../tables/dictionaries.ts): the entry it
- * runs is kept beside the dictionary, which names it too, so a call needs no table to find it
- * (../references.ts renames both as one).
+ * dictionary of its instance where its entry is shared (../tables/dictionaries.ts): the closure is a
+ * call's layout, so the entry it runs is kept beside the dictionary, which names it too, and a call
+ * needs no table to find it; validation holds the two to agree, and ../references.ts renames both.
  */
 export const closure = z.strictObject({
   kind: z.literal('closure'),
