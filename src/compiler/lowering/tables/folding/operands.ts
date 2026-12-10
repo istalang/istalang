@@ -318,15 +318,15 @@ function cellDispose(
   building: Building,
 ): InstanceReference | undefined {
   const type = builtTypeOf(entry, building);
-  return typeof type === 'number' ? disposeOf(types, type) : undefined;
+  return type === undefined || isSlot(type) ? undefined : disposeOf(types, type);
 }
 
 /** The named type a member, lowered and never read from a slot, builds a value of. */
 function builtTypeIn({ entry }: MemberScope, building: Building): number {
   const type = builtTypeOf(entry, building);
-  return typeof type === 'number'
-    ? type
-    : unreachable(`Register ${String(building.dst)} builds no named type.`);
+  return type === undefined || isSlot(type)
+    ? unreachable(`Register ${String(building.dst)} builds no named type.`)
+    : type;
 }
 
 /** The instance `operand`, as lowering wrote it, names: an entry's, never yet a slot's. */

@@ -12,7 +12,12 @@ import { type Handlers, handlerOf } from '../../foundation/structures/kind-table
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Label, Register } from '../operands.ts';
 import type { ConstantId, DictionaryId, FunctionId } from '../table-ids.ts';
-import { type DictionaryItem, type InstanceOperand, isSlot } from '../tables/dictionaries.ts';
+import {
+  type DictionaryItem,
+  type InstanceOperand,
+  isSlot,
+  type SlotRead,
+} from '../tables/dictionaries.ts';
 import { callInstructions } from './calls.ts';
 import { controlInstructions } from './control.ts';
 import { dataInstructions } from './data.ts';
@@ -65,7 +70,7 @@ export interface SlotUse {
 }
 
 /** What `operand`, read where an item of `kind` is expected, reads of the dictionary. */
-function slotUse(operand: unknown, kind: SlotUse['kind']): SlotUse[] {
+function slotUse<Fixed>(operand: Fixed | SlotRead | undefined, kind: SlotUse['kind']): SlotUse[] {
   return isSlot(operand) ? [{ slot: operand.slot, kind, pass: operand.pass }] : [];
 }
 
