@@ -20,8 +20,8 @@
 import { endsBlock, operandsOf } from '../definition/instructions/instruction.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
 import { dictionaryPrologue } from './dictionaries.ts';
+import { countedRegisters } from './instructions/holders.ts';
 import {
-  countedRegisters,
   type EntryScope,
   emitInstruction,
   parkResumeOf,

@@ -61,12 +61,18 @@ describe("validation of the tables' references", () => {
     ],
     [
       "a shared struct's dispose outside its table",
-      withType({ kind: 'shared', name: 'H', ...common, value: 0, dispose: { function: 9 } }),
+      withType({
+        kind: 'shared',
+        name: 'H',
+        ...common,
+        value: 0,
+        dispose: { kind: 'entry', function: 9 },
+      }),
       'type 0 (H) dispose: function 9 is outside',
     ],
     [
       "an extern type's encoder outside its table",
-      withType({ kind: 'extern', name: 'X', ...common, encoder: { function: 9 } }),
+      withType({ kind: 'extern', name: 'X', ...common, encoder: { kind: 'entry', function: 9 } }),
       'type 0 (X) encoder: function 9 is outside',
     ],
     [
@@ -106,6 +112,15 @@ describe("validation of the tables' references", () => {
       "a constant's nested struct of a type outside its table",
       withConstant({ kind: 'tuple', elements: [{ kind: 'struct', type: 9, fields: [] }] }),
       'constant 0: type 9 is outside',
+    ],
+    [
+      "a constant's closure running another entry than its dictionary's",
+      {
+        ...withConstant({ kind: 'closure', function: 1, captures: [], dictionary: 0 }),
+        functions: [entry, entry],
+        dictionaries: [{ function: 0, items: [] }],
+      },
+      'constant 0: runs function 1, carrying dictionary 0 of function 0.',
     ],
     ['a handle in a constant', withConstant(handle), 'constant 0: holds a handle'],
     [

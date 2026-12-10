@@ -64,7 +64,7 @@ export function emitCall(
     span: call.span,
     dst,
     callee:
-      typeof call.callee === 'number' ? { kind: 'function', function: call.callee } : call.callee,
+      typeof call.callee === 'number' ? { kind: 'entry', function: call.callee } : call.callee,
     arguments: call.arguments.map((each) =>
       typeof each === 'number' ? { kind: 'value', register: each } : each,
     ),

@@ -9,6 +9,8 @@
  *   value can't hold, and every reference a dictionary makes is walked as the schema declares it.
  * - **Carried by a closure** (`ClosureOf.dictionary`), in the slot the calling convention already
  *   passes, so a call of an instance stays a direct call of its shared entry.
+ * - **An operand instances differ in** is its fixed form or a tagged slot read (`orSlot`), told
+ *   apart by `isSlot` alone.
  * - **An item is what one slot reads**, of the kind the instruction reading it expects: a type a
  *   value is built as, a variant built, a switch's target per variant, where a value goes in a
  *   union, a constant, a field read or written, or an instance a call or closure names.
@@ -18,9 +20,11 @@
  */
 
 import { z } from 'zod';
+import { unreachable } from '../../foundation/structures/unreachable.ts';
+import { unionBranches } from '../formats/avro/branches.ts';
 import { fieldIndex, register, variantIndex } from '../operands.ts';
-import { constantId, dictionaryId, functionId, indexSchema, typeId } from '../table-ids.ts';
-import { instanceReference } from './instance-reference.ts';
+import { constantId, type FunctionId, functionId, indexSchema, typeId } from '../table-ids.ts';
+import { type InstanceReference, instanceReference } from './instance-reference.ts';
 import { placement } from './placement.ts';
 import { typeReference } from './types.ts';
 
@@ -38,7 +42,7 @@ const passItem = [
   /** The field a `structField` reads, or a place's step steps into. */
   z.strictObject({ kind: z.literal('field'), field: fieldIndex }),
   /** The instance a call or a closure names. */
-  z.strictObject({ kind: z.literal('instance'), ...instanceReference.shape }),
+  z.strictObject({ kind: z.literal('instance'), instance: instanceReference }),
 ] as const;
 
 /**
@@ -61,41 +65,50 @@ const slot = indexSchema();
 
 /**
  * An operand an instruction reads from the running entry's dictionary, where instances differ; of
- * a `passes` item, the item of the pass the register `pass` counts, where passes differ.
+ * a `passes` item, the item of the pass the register `pass` counts. Tagged, so every operand that
+ * may read a slot tells it apart one way, whatever its fixed form (`orSlot`).
  */
-export const slotRead = z.strictObject({ slot, pass: register.optional() });
-
-const { shape: slotted } = slotRead;
+export const slotRead = z.strictObject({
+  kind: z.literal('slot'),
+  slot,
+  pass: register.optional(),
+});
 
 export type SlotRead = z.output<typeof slotRead>;
 
 /**
- * The dictionary a closure of a shared entry carries: a fixed one, the one an `instance` item of
- * the running entry's dictionary names, or the running entry's own.
+ * An operand instances may differ in: `fixed`'s value, or a slot read where they do. A fixed form
+ * tagged `slot` too would be read as a slot (`isSlot`), so it is refused here, as the schema is made.
  */
-const dictionaryOperand = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('fixed'), dictionary: dictionaryId }),
-  z.strictObject({ kind: z.literal('slot'), ...slotted }),
-  z.strictObject({ kind: z.literal('own') }),
-]);
+export function orSlot<Fixed extends z.ZodType>(fixed: Fixed) {
+  const branches = unionBranches(fixed, () => undefined, undefined);
+  if (branches.some(({ tags }) => tags.get('kind') === 'slot')) {
+    throw new TypeError("A fixed operand can't be tagged `slot`, which a slot read is.");
+  }
+  return z.union([fixed, slotRead]);
+}
 
-export type DictionaryOperand = z.output<typeof dictionaryOperand>;
-
-/** An entry an instruction names, with the dictionary of its instance where it is shared. */
-const entryOperand = z.strictObject({
-  kind: z.literal('function'),
-  function: functionId,
-  dictionary: dictionaryOperand.optional(),
-});
-
-/** The instance an `instance` item of the running entry's dictionary names. */
-const slotOperand = z.strictObject({ kind: z.literal('slot'), ...slotted });
+/** Whether `operand` reads a slot: the one test of every operand `orSlot` declares. */
+export function isSlot<Fixed>(operand: Fixed | SlotRead): operand is SlotRead {
+  return (
+    typeof operand === 'object' &&
+    operand !== null &&
+    'kind' in operand &&
+    (operand as { readonly kind: unknown }).kind === 'slot'
+  );
+}
 
 /**
- * The instance a call or a closure names: an entry, or a slot's where the instances of the running
- * entry name different entries.
+ * The instance a call or a closure names: one the tables could name, the running one (`own`, a
+ * shared entry calling itself as each of its instances), or a slot's where the instances of the
+ * running entry name different ones.
  */
-export const instanceOperand = z.discriminatedUnion('kind', [entryOperand, slotOperand]);
+export const instanceOperand = orSlot(
+  z.discriminatedUnion('kind', [
+    ...instanceReference.options,
+    z.strictObject({ kind: z.literal('own') }),
+  ]),
+);
 
 export type InstanceOperand = z.output<typeof instanceOperand>;
 
@@ -103,3 +116,17 @@ export type InstanceOperand = z.output<typeof instanceOperand>;
 export const dictionary = z.strictObject({ function: functionId, items: z.array(dictionaryItem) });
 
 export type Dictionary = z.output<typeof dictionary>;
+
+/** The entry `instance` runs: its own, or the one its dictionary is of. */
+export function instanceEntry(
+  dictionaries: readonly Dictionary[],
+  instance: InstanceReference,
+): FunctionId {
+  if (instance.kind === 'entry') {
+    return instance.function;
+  }
+  const { function: entry } =
+    dictionaries[instance.dictionary] ??
+    unreachable(`No dictionary ${String(instance.dictionary)}.`);
+  return entry;
+}

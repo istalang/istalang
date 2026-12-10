@@ -11,13 +11,14 @@
  */
 
 import type { Register } from '../../../../definition/operands.ts';
+import type { SlotRead } from '../../../../definition/tables/dictionaries.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { intType } from '../../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { FunctionContext } from '../../context.ts';
 import { boolType } from '../../functions/code-writer.ts';
 import type { Label, Written } from '../../functions/written-code.ts';
-import type { PassItem } from '../../tables/folding/operands.ts';
+import type { PassItem } from '../../tables/folding/sharing.ts';
 import { type AlignedPasses, sharedPasses } from './aligned.ts';
 import type { Comprehension } from './comprehensions.ts';
 
@@ -36,7 +37,8 @@ export function writeRunTimeLoop(
   const entries = leadingLabels(body);
   code.append(entries);
   const counter = context.constant(0n, intType, span);
-  const byPass = (items: readonly PassItem[]) => ({
+  const byPass = (items: readonly PassItem[]): SlotRead => ({
+    kind: 'slot',
     slot: code.ownSlot({ kind: 'passes', items: [...items] }),
     pass: counter,
   });
@@ -50,7 +52,7 @@ export function writeRunTimeLoop(
   const { left, past } = passesLeft(context, { counter, count }, span);
   const shared = sharedPasses(aligned, {
     members: aligned.members.map((member) => ({ ...member, index: undefined })),
-    instanceOf: (entry) => ({ function: entry }),
+    instanceOf: (entry) => ({ kind: 'entry', function: entry }),
     slot: byPass,
     alike: () => false,
   });

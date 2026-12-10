@@ -25,10 +25,7 @@ export function dictionaryTableLines(
   const items = dictionaries.map(
     ({ items: each }) => `[${each.map((item) => itemExpression(item, constants)).join(', ')}]`,
   );
-  return [
-    `const I = ${literal(entries)}.map((entry, at) => instance(entry, at));`,
-    `const D = [${items.join(', ')}];`,
-  ];
+  return [`const I = instances(${literal(entries)});`, `const D = [${items.join(', ')}];`];
 }
 
 /**
@@ -52,7 +49,9 @@ function itemExpression(item: DictionaryItem, constants: readonly Value[]): stri
     case 'constant':
       return constantExpression(constants, item.constant);
     case 'instance':
-      return item.dictionary === undefined ? `instance(${item.function})` : `I[${item.dictionary}]`;
+      return item.instance.kind === 'entry'
+        ? `instance(${item.instance.function})`
+        : `I[${item.instance.dictionary}]`;
     case 'signatureType':
       return literal(item.type);
     default: {

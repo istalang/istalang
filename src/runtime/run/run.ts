@@ -17,6 +17,7 @@
  */
 
 import type { ExternSignature, SharedSignature } from '../../definition/tables/extern-signature.ts';
+import type { InstanceReference } from '../../definition/tables/instance-reference.ts';
 import { frameOf, type RunTables } from '../../definition/tables/run-tables.ts';
 import { disposeOf } from '../../definition/tables/type-facts.ts';
 import { type RuntimeValues, valueSemanticsOf } from '../../definition/values/equality.ts';
@@ -193,30 +194,29 @@ export class Run {
     this.instance.contextConstants.made(name, value);
   };
 
+  /** Calls `instance` with `passed`: a table's instance is called as its closure is. */
+  callInstance(instance: InstanceReference, passed: readonly Value[]): unknown {
+    return this.callValue(this.instances.of(instance), passed);
+  }
+
   /** Calls the function value `callee` with `passed`, as its entry is called. */
   readonly callValue = (callee: Value, passed: readonly Value[]): unknown => {
-    const closure = callee as { readonly function: number };
-    return this.call(closure.function, passed, callee);
-  };
-
-  /** Calls entry `index` with `passed`, `closure` the function value it runs as. */
-  call(index: number, passed: readonly Value[], closure?: Value): unknown {
+    const index = (callee as { readonly function: number }).function;
     const run = this.entries[index] as (...given: unknown[]) => unknown;
     const arity = this.directArities[index] ?? -1;
     if (arity === passed.length) {
-      return run(...passed, closure);
+      return run(...passed, callee);
     }
     if (frameOf(this.tables, index) !== undefined) {
-      return this.executions.start(index, passed, closure);
+      return this.executions.start(index, passed, callee);
     }
-    const entry = this.tables.functions[index];
-    if (entry?.kind !== 'code') {
+    if (this.tables.functions[index]?.kind !== 'code') {
       return run(...passed);
     }
-    // A call leaving parameters out passes them absent, which the prologue computes (§6.1).
-    const leftOut = Array.from({ length: arity - passed.length });
-    return run(...passed, ...leftOut, closure);
-  }
+    // Invariant: a code entry off frames has a plain arity, never -1 (codegen/calling-convention.ts
+    // `plainArityOf`). Parameters a call leaves out are passed absent; its prologue computes them.
+    return run(...passed, ...Array.from({ length: arity - passed.length }), callee);
+  };
 
   /** Starts async entry `index`, as compiled code's call of it does. */
   readonly start = (index: number, passed: readonly Value[], closure: Value | undefined): Future =>

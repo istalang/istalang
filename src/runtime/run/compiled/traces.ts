@@ -31,6 +31,7 @@
 
 import type { ProgramDebug } from '../../../codegen/program-debug.ts';
 import type { RunTables } from '../../../definition/tables/run-tables.ts';
+import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { positionIn } from '../../../foundation/text/line-map.ts';
 import { exhaustsStack, panicOf, wholeStack } from '../../natives/panic.ts';
 
@@ -120,21 +121,36 @@ export class Traces {
  * Function `index` standing at instruction `pc`, as a trace names it; none where the build keeps
  * no names.
  */
-export function tracedFrameOf(
+export function tracedFrameOf(program: Traced, index: number, pc: number): TracedFrame | undefined {
+  const source = program.debug?.functions[index];
+  const at = instructionAt(program, index, pc);
+  return source === undefined || at?.offset === undefined
+    ? undefined
+    : { name: source.name, ...at, offset: at.offset, inPrologue: pc < source.bodyStart };
+}
+
+/** Where instruction `pc` of code entry `index` stands, as `locationOf` says it. */
+export function instructionLocation(program: Traced, index: number, pc: number): string {
+  const at =
+    instructionAt(program, index, pc) ?? unreachable(`Entry ${String(index)} is no code entry.`);
+  return locationOf(program, at.module, at.offset);
+}
+
+/**
+ * The module of code entry `index` and the offset of its instruction `pc`, its function's own where
+ * the instruction has none; none where the build keeps no offsets, or `index` is no code entry.
+ */
+function instructionAt(
   { tables, debug }: Traced,
   index: number,
   pc: number,
-): TracedFrame | undefined {
-  const source = debug?.functions[index];
+): { readonly module: number; readonly offset: number | undefined } | undefined {
   const entry = tables.functions[index];
-  return source === undefined || entry?.kind !== 'code'
-    ? undefined
-    : {
-        name: source.name,
-        module: entry.module,
-        offset: source.offsets[pc] ?? source.offset,
-        inPrologue: pc < source.bodyStart,
-      };
+  if (entry?.kind !== 'code') {
+    return undefined;
+  }
+  const source = debug?.functions[index];
+  return { module: entry.module, offset: source && (source.offsets[pc] ?? source.offset) };
 }
 
 /** A program frame on the JS stack, and whether it stands at a `call`. */
@@ -182,11 +198,7 @@ function callerTraceText(program: Traced, frames: readonly TracedFrame[]): strin
  * `module:line:column` of an offset in a module's source; the module alone where the build keeps
  * no line starts.
  */
-export function locationOf(
-  { tables, debug }: Traced,
-  module: number,
-  offset: number | undefined,
-): string {
+function locationOf({ tables, debug }: Traced, module: number, offset: number | undefined): string {
   const id = tables.modules[module]?.id ?? '?';
   const lineStarts = debug?.lineStarts[module];
   if (offset === undefined || lineStarts === undefined) {

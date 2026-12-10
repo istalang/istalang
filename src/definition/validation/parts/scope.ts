@@ -3,7 +3,7 @@
  * dictionary's slots, and a part looked up among its type's.
  */
 
-import type { DictionaryItem, SlotRead } from '../../tables/dictionaries.ts';
+import { type DictionaryItem, isSlot, type SlotRead } from '../../tables/dictionaries.ts';
 import type { CodeFunction } from '../../tables/functions.ts';
 import type { TypeDefinition, TypeReference } from '../../tables/types.ts';
 import { outsideIssue } from '../references.ts';
@@ -24,6 +24,22 @@ export type Reached = { readonly type: TypeReference } | { readonly issue: strin
  * entry isn't shared, or the item is missing or of another kind, which index.ts reports.
  */
 export type SlotReader = (read: SlotRead) => DictionaryItem | undefined;
+
+/**
+ * `operand` in one instance: its fixed form, or what `item` takes of its slot's item; undefined
+ * where that item is missing or of another kind.
+ */
+export function inInstance<Fixed>(
+  operand: Fixed | SlotRead,
+  slots: SlotReader,
+  item: (read: DictionaryItem) => Fixed | undefined,
+): Fixed | undefined {
+  if (!isSlot(operand)) {
+    return operand;
+  }
+  const read = slots(operand);
+  return read === undefined ? undefined : item(read);
+}
 
 /** `type` with its alias unfolded. */
 export function unfolded(scope: PartScope, type: TypeReference): TypeReference {

@@ -5,7 +5,7 @@
  */
 
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import type { DictionaryItem } from './dictionaries.ts';
+import { type DictionaryItem, isSlot } from './dictionaries.ts';
 import type { ExternFunction, SignatureType } from './functions.ts';
 import type { TypeReference } from './types.ts';
 
@@ -29,8 +29,7 @@ export function externSignatureOf(
   { parameters, result }: SharedSignature,
   typeAt: SignatureTypeAt = (slot) => unreachable(`An unshared extern reads slot ${slot}.`),
 ): ExternSignature {
-  const typeOf = (type: SignatureType): TypeReference =>
-    type.kind === 'slot' ? typeAt(type.slot) : type;
+  const typeOf = (type: SignatureType): TypeReference => (isSlot(type) ? typeAt(type.slot) : type);
   return { parameters: parameters.map(({ type }) => typeOf(type)), result: typeOf(result) };
 }
 
@@ -46,5 +45,5 @@ export function signatureTypeIn(items: readonly DictionaryItem[]): SignatureType
 
 /** Whether `entry` is shared by instances, its signature reading their dictionaries. */
 export function readsDictionary({ parameters, result }: ExternFunction): boolean {
-  return [...parameters.map(({ type }) => type), result].some(({ kind }) => kind === 'slot');
+  return [...parameters.map(({ type }) => type), result].some(isSlot);
 }

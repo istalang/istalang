@@ -30,7 +30,7 @@ import {
   operandsOf,
   type SlotUse,
 } from '../instructions/instruction.ts';
-import type { DictionaryItem } from '../tables/dictionaries.ts';
+import { type DictionaryItem, isSlot } from '../tables/dictionaries.ts';
 import type { Definition, Purpose } from '../tables/index.ts';
 import { ownershipIssues } from './ownership.ts';
 import { partIssues } from './parts/index.ts';
@@ -125,7 +125,7 @@ function dictionaryIssues({ dictionaries, functions }: Definition): readonly str
     }
     if (entry.kind === 'extern') {
       return [...entry.parameters.map(({ type }) => type), entry.result].flatMap((type) =>
-        type.kind !== 'slot' || items[type.slot]?.kind === 'signatureType'
+        !isSlot(type) || items[type.slot]?.kind === 'signatureType'
           ? []
           : [`${where}: ${entry.name} reads slot ${String(type.slot)} as a type, which it lacks.`],
       );

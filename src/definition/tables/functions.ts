@@ -30,7 +30,7 @@ import { type InstructionOf, instruction } from '../instructions/instruction.ts'
 import { type Label, offset, type Register } from '../operands.ts';
 import { type FunctionId, functionId, moduleId, type TypeId } from '../table-ids.ts';
 import { value } from '../values/on-disk.ts';
-import { type SlotRead, slotRead } from './dictionaries.ts';
+import { orSlot, type SlotRead } from './dictionaries.ts';
 import { typeReference } from './types.ts';
 
 /** [start, end) offsets into the function's module: the shape of text/Span. */
@@ -94,10 +94,7 @@ export const codeFunction = z.strictObject({
  * share, the type of the instance called, which its dictionary holds at `slot` (a `signatureType`
  * item) where they differ.
  */
-const signatureType = z.discriminatedUnion('kind', [
-  ...typeReference.options,
-  z.strictObject({ kind: z.literal('slot'), ...slotRead.shape }),
-]);
+const signatureType = orSlot(typeReference);
 
 export type SignatureType = z.output<typeof signatureType>;
 
