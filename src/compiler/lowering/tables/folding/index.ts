@@ -16,6 +16,8 @@
  *   parts lowering spelled them in (`NameParts`).
  * - **An extern's instances** share its entry with a slot for each type of its signature they differ
  *   in (`sharedExtern`), its dictionary holding the types.
+ * - **One slot per distinct column** of a class (`classSlots`), whatever reads it: an operand of its
+ *   code or a type of its extern's signature.
  * - **An entry's own items** (what its field loops run at run time read by pass) lead each member's
  *   dictionary, its class's slots after them; such an entry has a dictionary even alone in its class.
  * - **A dictionary only where it is read:** a class whose entry reads no slot, carries no items and
@@ -191,15 +193,8 @@ function classEntry(
     const entry = functions[index];
     return entry?.kind === 'code' ? { entry, types, index } : unreachable('Only code folds.');
   });
-  const items: (readonly DictionaryItem[])[] = [];
-  const slots = new Map<string, SlotRead>();
-  const sharing: Sharing = {
-    members: scopes,
-    instanceOf,
-    slot: (column) =>
-      memo(slots, encodeJson(column), () => ({ slot: ownItems.length + items.push(column) - 1 })),
-    alike: allAlike,
-  };
+  const { items, slot } = classSlots(ownItems.length);
+  const sharing: Sharing = { members: scopes, instanceOf, slot, alike: allAlike };
   const instructions = ownEntry.instructions.map((_, at) =>
     sharedOf(
       scopes.map(({ entry }) => entry.instructions[at] ?? unreachable('Members are alike.')),
@@ -229,24 +224,16 @@ function sharedExtern(
   if (externs.length === 1) {
     return { entry: own, items: [] };
   }
-  const items: (readonly DictionaryItem[])[] = [];
+  const { items, slot } = classSlots(0);
   const shared = (typeAt: (entry: ExternFunction) => SignatureType): SignatureType => {
-    const types = externs.map(({ entry }) => typeAt(entry));
-    const [first] = types;
-    if (first === undefined || first.kind === 'slot') {
-      return unreachable('An unfolded extern names its types.');
-    }
-    const spelled = encodeJson(first);
-    if (types.every((type) => encodeJson(type) === spelled)) {
-      return first;
-    }
-    const column = types.map(
-      (type): DictionaryItem =>
-        type.kind === 'slot'
-          ? unreachable('An unfolded extern names its types.')
-          : { kind: 'signatureType', type },
-    );
-    return { kind: 'slot', slot: items.push(column) - 1 };
+    const types = externs.map(({ entry }) => {
+      const type = typeAt(entry);
+      return type.kind === 'slot' ? unreachable('An unfolded extern names its types.') : type;
+    });
+    const [first = unreachable('A class has members.')] = types;
+    return allAlike(types)
+      ? first
+      : { kind: 'slot', ...slot(types.map((type) => ({ kind: 'signatureType', type }))) };
   };
   const parameters = own.parameters.map((_, at) => ({
     type: shared((entry) => entry.parameters[at]?.type ?? unreachable('Members take alike.')),
@@ -254,6 +241,23 @@ function sharedExtern(
   const result = shared((entry) => entry.result);
   const name = sharedName(externs, numbering.nameParts);
   return { entry: { ...own, name, parameters, result }, items };
+}
+
+/**
+ * A class's slots, after its entry's `owned` items: one per distinct column of items, by member,
+ * however many operands read it.
+ */
+function classSlots(owned: number): {
+  readonly items: readonly (readonly DictionaryItem[])[];
+  readonly slot: (column: readonly DictionaryItem[]) => SlotRead;
+} {
+  const items: (readonly DictionaryItem[])[] = [];
+  const slots = new Map<string, SlotRead>();
+  return {
+    items,
+    slot: (column) =>
+      memo(slots, encodeJson(column), () => ({ slot: owned + items.push(column) - 1 })),
+  };
 }
 
 /** The name of the entry `members` share: their name parts joined, `_` for each they differ in. */
