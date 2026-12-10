@@ -16,7 +16,7 @@
 import { z } from 'zod';
 import { fieldIndex, register, variantIndex } from '../operands.ts';
 import { constantId } from '../table-ids.ts';
-import { instanceOperand, slotRead } from '../tables/dictionaries.ts';
+import { instanceOperand, orSlot, slotRead } from '../tables/dictionaries.ts';
 import { placement } from '../tables/placement.ts';
 import { defineInstruction } from './define-instruction.ts';
 import { primitiveOp } from './primitive-ops.ts';
@@ -24,7 +24,7 @@ import { primitiveOp } from './primitive-ops.ts';
 /** A constant of the Definition's table, or of the running entry's dictionary, owned by `dst`. */
 const constant = defineInstruction('constant', {
   dst: register,
-  constant: z.union([constantId, slotRead]),
+  constant: orSlot(constantId),
 });
 
 /** Hands `src`'s value on to `dst`, emptying `src`. */
@@ -55,24 +55,21 @@ const blankStruct = defineInstruction('blankStruct', { dst: register, type: slot
 /** Variant `variant` of the enum entry `dst`'s type names, or `type` reads, as `struct`'s. */
 const variant = defineInstruction('variant', {
   dst: register,
-  variant: z.union([variantIndex, slotRead]),
+  variant: orSlot(variantIndex),
   fields: z.array(register),
   type: slotRead.optional(),
 });
 
 /**
  * `src`, moved in, as a value of the union `dst`'s type names, or `type` reads, as `struct`'s:
- * where `placement` says (tables/placement.ts), or a slot's where instances differ (a slot read
- * tagged `slot`, which a union of objects needs to be told apart on disk). One instruction for every way a value goes into a
- * union, so code doing it reads alike whatever an instantiation made of either type (§8.1).
+ * where `placement` says (tables/placement.ts), or a slot's where instances differ. One instruction
+ * for every way a value goes into a union, so code doing it reads alike whatever an instantiation
+ * made of either type (§8.1).
  */
 const intoUnion = defineInstruction('intoUnion', {
   dst: register,
   src: register,
-  placement: z.discriminatedUnion('kind', [
-    ...placement.options,
-    z.strictObject({ kind: z.literal('slot'), ...slotRead.shape }),
-  ]),
+  placement: orSlot(placement),
   type: slotRead.optional(),
 });
 
@@ -136,7 +133,7 @@ const tupleItem = defineInstruction('tupleItem', {
 const structField = defineInstruction('structField', {
   dst: register,
   src: register,
-  field: z.union([fieldIndex, slotRead]),
+  field: orSlot(fieldIndex),
 });
 
 /** A field of `src`, which holds variant `variant` of its enum. */

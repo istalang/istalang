@@ -182,7 +182,9 @@ function outcomeEncoder(
 ): InstanceReference | undefined {
   const [outcome] = instance.arguments;
   const codec = outcome === undefined ? undefined : outcomeCodecCall(context.checker, outcome);
-  return codec === undefined ? undefined : { function: context.seams.callIndex(codec) };
+  return codec === undefined
+    ? undefined
+    : { kind: 'entry', function: context.seams.callIndex(codec) };
 }
 
 /**
@@ -223,7 +225,7 @@ function disposeOf(context: LayoutContext, type: NominalType): InstanceReference
     return undefined;
   }
   const call = closeFunctionCall(disposal.call, undefined, context.checker);
-  return { function: context.seams.functionIndex(call) };
+  return { kind: 'entry', function: context.seams.functionIndex(call) };
 }
 
 function fieldsOf(context: LayoutContext, fields: readonly FieldMember[]) {

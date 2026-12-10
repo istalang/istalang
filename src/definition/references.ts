@@ -3,8 +3,9 @@
  * dictionaries, and an instruction's into its code entry, registers and labels, found by walking
  * its schema, where each kind has a schema of its own (table-ids.ts, operands.ts), never by
  * knowing its shapes: an instruction or a table field that comes to refer
- * to an entry is walked as it is declared. An instance reference is an object holding
- * `instanceReference`'s fields (tables/instance-reference.ts), so it is found the same way.
+ * to an entry is walked as it is declared. An instance reference (tables/instance-reference.ts)
+ * and a closure value (values/on-disk.ts) are found by their schemas, so renaming an instance
+ * renames both.
  *
  * - **Compiled once per schema** and kept: a part whose schema holds no reference is passed on as it
  *   is, never visited. A recursive schema is taken to hold one.
@@ -19,6 +20,8 @@ import { branchChooser, discriminatorOf, unionBranches } from './formats/avro/br
 import { label, register } from './operands.ts';
 import { constantId, dictionaryId, functionId, moduleId, typeId } from './table-ids.ts';
 import { type InstanceReference, instanceReference } from './tables/instance-reference.ts';
+import { closure } from './values/on-disk.ts';
+import type { ClosureOf } from './values/values.ts';
 
 /** A zod schema of any kind, as the walk reads it. */
 type ZodSchema = z.core.$ZodType;
@@ -29,14 +32,21 @@ export type ReferenceKind = 'function' | 'type' | 'constant' | 'module' | 'dicti
 /** A kind of reference an instruction makes into its own code entry: a register, or a label. */
 type CodeReferenceKind = 'register' | 'label';
 
+/** What a closure value runs: its entry, and its instance's dictionary where the entry is shared. */
+export type ClosureTarget = Pick<ClosureOf<unknown>, 'function' | 'dictionary'>;
+
 /**
  * The new number of each kind of reference, by its old one; a kind left out keeps its numbers. An
- * instance reference is renamed by `instance`, once its own references are renumbered.
+ * instance is renamed by `instance`, once its own references are renumbered: a table's reference,
+ * and what a closure value runs, which carries the entry beside the dictionary.
  */
 export type Renumbering = {
   readonly [Kind in ReferenceKind | CodeReferenceKind]?: (id: number) => number;
 } & {
-  readonly instance?: (reference: InstanceReference) => InstanceReference;
+  readonly instance?: {
+    readonly reference: (reference: InstanceReference) => InstanceReference;
+    readonly closure: (target: ClosureTarget) => ClosureTarget;
+  };
 };
 
 /** A reference into one of a Definition's tables. */
@@ -106,6 +116,14 @@ function compile(schema: ZodSchema): Walk | undefined {
     return { visit: (value, renumbering) => renumbering[kind]?.(value as number) ?? value };
   }
   const { def } = (schema as z.core.$ZodTypes)._zod;
+  if (schema === instanceReference) {
+    return renamedWalk(unionWalk(schema), (value, { reference }) =>
+      reference(value as InstanceReference),
+    );
+  }
+  if (schema === closure) {
+    return renamedWalk(objectWalk(closure.shape), closureNamed);
+  }
   switch (def.type) {
     case 'object':
       return objectWalk(def.shape);
@@ -114,8 +132,9 @@ function compile(schema: ZodSchema): Walk | undefined {
     case 'tuple':
       return tupleWalk(def.items.map(walkOf));
     case 'union':
-    case 'optional':
       return unionWalk(schema);
+    case 'optional':
+      return optionalWalk(walkOf(def.innerType));
     case 'pipe':
       return walkOf(def.out);
     default:
@@ -144,23 +163,45 @@ function objectWalk(shape: Readonly<Record<string, ZodSchema>>): Walk | undefine
     }
     return copy ?? object;
   };
-  return shape.dictionary === instanceReference.shape.dictionary
-    ? { visit: (value, renumbering) => instanceNamed(visit(value, renumbering), renumbering) }
-    : { visit };
+  return { visit };
 }
 
-/** `object`, holding an instance reference's fields, naming the instance `renumbering` renames it. */
-function instanceNamed(object: unknown, { instance }: Renumbering): unknown {
-  if (instance === undefined) {
-    return object;
+/** `walk`, then, where an instance is renamed, `named`'s renaming of what it gave. */
+function renamedWalk(
+  walk: Walk | undefined,
+  named: (value: unknown, instance: NonNullable<Renumbering['instance']>) => unknown,
+): Walk {
+  return {
+    visit: (value, renumbering) => {
+      const walked = walk?.visit(value, renumbering) ?? value;
+      return renumbering.instance === undefined ? walked : named(walked, renumbering.instance);
+    },
+  };
+}
+
+/** `value`, a closure, running what `closure` renames what it runs to. */
+function closureNamed(value: unknown, { closure: named }: NonNullable<Renumbering['instance']>) {
+  const before = value as ClosureOf<unknown>;
+  const after = named({ function: before.function, dictionary: before.dictionary });
+  if (after.function === before.function && after.dictionary === before.dictionary) {
+    return before;
   }
-  const { function: entry, dictionary, ...rest } = object as InstanceReference;
-  const named = instance(
-    dictionary === undefined ? { function: entry } : { function: entry, dictionary },
+  const { dictionary: _, ...rest } = before;
+  return {
+    ...rest,
+    function: after.function,
+    ...(after.dictionary === undefined ? {} : { dictionary: after.dictionary }),
+  };
+}
+
+/** An optional's walk: what it holds walked as its own schema, so a reference keeps its identity. */
+function optionalWalk(inner: Walk | undefined): Walk | undefined {
+  return (
+    inner && {
+      visit: (value, renumbering) =>
+        value === undefined ? value : inner.visit(value, renumbering),
+    }
   );
-  return named.function === entry && named.dictionary === dictionary
-    ? object
-    : { ...rest, ...named };
 }
 
 function arrayWalk(element: Walk | undefined): Walk | undefined {

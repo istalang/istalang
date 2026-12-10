@@ -5,16 +5,12 @@
  */
 
 import type { Register } from '../../../definition/operands.ts';
-import type { DictionaryId, FunctionId } from '../../../definition/table-ids.ts';
+import type { InstanceReference } from '../../../definition/tables/instance-reference.ts';
 import type { Cell } from './cell.ts';
 
-/**
- * A transient: the register of an instance of a function holding its cell, the instance its entry
- * and, where the entry is shared, its dictionary, so each instance has its own (§7.1).
- */
+/** A transient: the register of an instance holding its cell, so each instance has its own (§7.1). */
 export interface Transient {
-  readonly function: FunctionId;
-  readonly dictionary?: DictionaryId | undefined;
+  readonly instance: InstanceReference;
   readonly register: Register;
 }
 
@@ -85,8 +81,9 @@ export class TransientScope {
   }
 }
 
-function keyOf({ function: function_, dictionary, register }: Transient): string {
-  return `${function_}:${dictionary ?? ''}:${register}`;
+function keyOf({ instance, register }: Transient): string {
+  const id = instance.kind === 'entry' ? `f${instance.function}` : `d${instance.dictionary}`;
+  return `${id}:${register}`;
 }
 
 function isCounted(cell: Cell): boolean {

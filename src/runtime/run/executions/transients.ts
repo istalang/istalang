@@ -17,8 +17,9 @@
 
 import type { Register } from '../../../definition/operands.ts';
 import type { DictionaryId, FunctionId } from '../../../definition/table-ids.ts';
+import { instanceRunning } from '../../../definition/tables/instance-reference.ts';
 import type { Cell } from '../objects/cell.ts';
-import { TransientScope } from '../objects/transient-scope.ts';
+import { type Transient, TransientScope } from '../objects/transient-scope.ts';
 import type { Run } from '../run.ts';
 
 /** The run's transients, as compiled code shares them (codegen/instructions/index.ts). */
@@ -42,7 +43,7 @@ export class Transients {
     register: Register,
   ): Cell | undefined => {
     const scope = this.#scope();
-    const transient = { function: function_, dictionary, register };
+    const transient = transientOf(function_, dictionary, register);
     const cell = scope.visible(transient);
     if (cell !== undefined) {
       this.#hold(cell);
@@ -58,7 +59,7 @@ export class Transients {
     register: Register,
     cell: Cell,
   ): void => {
-    this.#scope().share({ function: function_, dictionary, register }, cell);
+    this.#scope().share(transientOf(function_, dictionary, register), cell);
   };
 
   /** Takes back this call's share of `cell` as it returns, letting go of it. */
@@ -68,7 +69,7 @@ export class Transients {
     register: Register,
     cell: Cell | undefined,
   ): void => {
-    const transient = { function: function_, dictionary, register };
+    const transient = transientOf(function_, dictionary, register);
     if (cell !== undefined && this.#scope().unshare(transient, cell) && cell.counted) {
       this.#run.lifetimes.letGo(cell);
     }
@@ -92,4 +93,13 @@ export class Transients {
       this.#run.lifetimes.hold(cell);
     }
   }
+}
+
+/** The transient in `register` of the instance code runs as: its entry, of `dictionary` if shared. */
+function transientOf(
+  entry: FunctionId,
+  dictionary: DictionaryId | undefined,
+  register: Register,
+): Transient {
+  return { instance: instanceRunning(entry, dictionary), register };
 }

@@ -10,7 +10,7 @@
  */
 
 import { pushAll } from '../../foundation/structures/stack.ts';
-import type { Dictionary, DictionaryItem } from '../tables/dictionaries.ts';
+import { type Dictionary, type DictionaryItem, isSlot } from '../tables/dictionaries.ts';
 import type { FunctionDefinition, SignatureType } from '../tables/functions.ts';
 import type { Definition } from '../tables/index.ts';
 import type { InstanceReference } from '../tables/instance-reference.ts';
@@ -67,7 +67,7 @@ export function referenceIssues(definition: Definition): readonly string[] {
       case 'type':
         return typesIn(held.type).map((index) => outside({ table: 'type', index }));
       case 'value':
-        return valueIssues(held.value, outside);
+        return valueIssues(held.value, { outside, dictionaries: definition.dictionaries });
       default: {
         const unhandled: never = held;
         return unhandled;
@@ -113,7 +113,7 @@ function itemHoldings(item: DictionaryItem, at: string): readonly Holding[] {
     case 'constant':
       return [indexAt(at, 'constant', item.constant)];
     case 'instance':
-      return instanceAt(at, item);
+      return instanceAt(at, item.instance);
     case 'signatureType':
       return [typeAt(at, item.type)];
     case 'passes':
@@ -192,7 +192,7 @@ function functionHoldings(entry: FunctionDefinition, where: string): readonly Ho
 
 /** A type an extern's signature names, where it names one rather than reading its dictionary. */
 function signatureTypeAt(where: string, type: SignatureType): readonly Holding[] {
-  return type.kind === 'slot' ? [] : [typeAt(where, type)];
+  return isSlot(type) ? [] : [typeAt(where, type)];
 }
 
 function typeAt(where: string, type: TypeReference): Holding {
@@ -211,51 +211,68 @@ function functionAt(where: string, index: number | undefined): readonly Holding[
   return index === undefined ? [] : [indexAt(where, 'function', index)];
 }
 
-/** The entry and the dictionary an instance reference names. */
+/** The entry or the dictionary an instance reference names. */
 function instanceAt(where: string, instance: InstanceReference | undefined): readonly Holding[] {
-  if (instance === undefined) {
-    return [];
+  switch (instance?.kind) {
+    case undefined:
+      return [];
+    case 'entry':
+      return [indexAt(where, 'function', instance.function)];
+    case 'instance':
+      return [indexAt(`${where} dictionary`, 'dictionary', instance.dictionary)];
+    default: {
+      const unhandled: never = instance;
+      return unhandled;
+    }
   }
-  const { function: entry, dictionary } = instance;
-  return [
-    indexAt(where, 'function', entry),
-    ...(dictionary === undefined ? [] : [indexAt(`${where} dictionary`, 'dictionary', dictionary)]),
-  ];
 }
 
-/** What `value` holds at any depth that breaks the rules above, through `outside` for its indices. */
-function valueIssues(
-  value: Value,
-  outside: (index: Index) => string | undefined,
-): readonly (string | undefined)[] {
+/** What checking a value reads: `outside` for its indices, and the dictionaries its closures carry. */
+interface ValueScope {
+  readonly outside: (index: Index) => string | undefined;
+  readonly dictionaries: readonly Dictionary[];
+}
+
+/** What `value` holds at any depth that breaks the rules above. */
+function valueIssues(value: Value, scope: ValueScope): readonly (string | undefined)[] {
   const issues: (string | undefined)[] = [];
   const pending: Value[] = [value];
   for (let part = pending.pop(); part !== undefined; part = pending.pop()) {
     if (isComposite(part)) {
-      issues.push(...ownIssues(part, outside));
+      issues.push(...ownIssues(part, scope));
       pushAll(pending, childValues(part));
     }
   }
   return issues;
 }
 
-/** What `part` itself holds that breaks the rules above, its parts apart. */
+/**
+ * What `part` itself holds that breaks the rules above, its parts apart: a closure's entry, which
+ * it keeps beside its dictionary to be called directly (definition.md, "Dictionaries"), is the
+ * dictionary's own.
+ */
 function ownIssues(
   part: CompositeValue,
-  outside: (index: Index) => string | undefined,
+  { outside, dictionaries }: ValueScope,
 ): readonly (string | undefined)[] {
   switch (part.kind) {
     case 'struct':
     case 'variant':
     case 'extern':
       return [outside({ table: 'type', index: part.type })];
-    case 'closure':
+    case 'closure': {
+      const { function: entry, dictionary } = part;
+      if (dictionary === undefined) {
+        return [outside({ table: 'function', index: entry })];
+      }
+      const runs = dictionaries[dictionary]?.function;
       return [
-        outside({ table: 'function', index: part.function }),
-        ...(part.dictionary === undefined
-          ? []
-          : [outside({ table: 'dictionary', index: part.dictionary })]),
+        outside({ table: 'dictionary', index: dictionary }),
+        runs === undefined || runs === entry
+          ? undefined
+          : `runs function ${String(entry)}, carrying dictionary ${String(dictionary)} of function ${String(runs)}.`,
       ];
+    }
     case 'handle':
       return [`holds a handle, to object ${String(part.object)}.`];
     default:

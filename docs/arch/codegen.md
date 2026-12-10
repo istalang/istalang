@@ -38,9 +38,11 @@ type; and the instantiated code states each plain entry's arity beside its entri
 - **Simple entries** are plain functions, `fN(parameters..., cl)`, `cl` the closure they run as
   (`currentClosure`). A shared entry's prologue reads its dictionary's items, `const d =
   D[cl.dictionary]`, where it reads a slot (`dictionaries.ts`): `D` holds each dictionary's items as
-  compiled code reads them, `I` each dictionary's instance closure, made from the dictionaries'
-  entries in one map (`[entry…].map((entry, at) => instance(entry, at))`, dictionary `at` of `entry`), which a direct call to a shared
-  entry passes as `cl` (`I[n]` fixed, `d[k]` from a slot, `cl` its own); a slot read by pass is
+  compiled code reads them, `I` each dictionary's instance closure, which the run makes from the
+  dictionaries' entries (`instances([entry…])`, dictionary `at` of `entry`), so a table naming one
+  finds the closure code holds; a direct call to a shared entry passes it as `cl` (`I[n]` fixed,
+  `d[k]` from a slot whose items all run one entry, `cl` its own), the entry derived from the
+  dictionary, never stored beside it; a slot read by pass is
   `d[k][rN]`, its `passes` item an array by pass, `rN` the loop's counter. A call leaving parameters out passes them absent, and the prologue computes
   their defaults (`given`).
 - **Async entries** are resumable functions over a frame record, `fN(frame)`: registers come back

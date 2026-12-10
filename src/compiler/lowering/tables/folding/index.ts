@@ -26,12 +26,13 @@
  */
 
 import { encodeJson } from '../../../../definition/formats/codec.ts';
-import { referencesIn, renumbered } from '../../../../definition/references.ts';
+import { type ClosureTarget, referencesIn, renumbered } from '../../../../definition/references.ts';
 import type { FunctionId } from '../../../../definition/table-ids.ts';
-import type {
-  Dictionary,
-  DictionaryItem,
-  SlotRead,
+import {
+  type Dictionary,
+  type DictionaryItem,
+  isSlot,
+  type SlotRead,
 } from '../../../../definition/tables/dictionaries.ts';
 import {
   type ExternFunction,
@@ -40,12 +41,14 @@ import {
   transientRegistersOf,
 } from '../../../../definition/tables/functions.ts';
 import { type Definition, rebindsFunctions, tables } from '../../../../definition/tables/index.ts';
+import { instanceRunning } from '../../../../definition/tables/instance-reference.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { NameParts } from '../instances/instance-keys.ts';
 import type { ClassesOf, FoldClass } from './classes.ts';
 import { type InstanceOf, instancesOf } from './instances.ts';
-import { allAlike, type Sharing, sharedOf } from './operands.ts';
+import { sharedOf } from './operands.ts';
+import { allAlike, type Sharing } from './sharing.ts';
 import { type Unfolded, type UnfoldedFunction, unfoldedTables } from './unfolded.ts';
 
 /** How lowering numbered the entries: each one's key, and each family member's name in parts. */
@@ -111,10 +114,20 @@ function foldedBy(
   const sharedBy = new Map(
     classes.flatMap(([own, ...others]) => others.map((member) => [member, own])),
   );
-  const instanceOf: InstanceOf = (entry) =>
+  const closureOf = (entry: FunctionId): ClosureTarget =>
     instances.get(entry) ?? { function: sharedBy.get(entry) ?? entry };
+  const instanceOf: InstanceOf = (entry) => {
+    const { function: running, dictionary } = closureOf(entry);
+    return instanceRunning(running, dictionary);
+  };
   const named = renumbered(unfoldedTables, unfolded, {
-    instance: ({ function: entry }) => instanceOf(entry),
+    instance: {
+      reference: (reference) =>
+        reference.kind === 'entry'
+          ? instanceOf(reference.function)
+          : unreachable('An unfolded program names entries alone.'),
+      closure: ({ function: entry }) => closureOf(entry),
+    },
   });
   const dictionaries: Dictionary[] = [];
   const shared = new Map<FoldClass, ClassEntry>();
@@ -228,12 +241,10 @@ function sharedExtern(
   const shared = (typeAt: (entry: ExternFunction) => SignatureType): SignatureType => {
     const types = externs.map(({ entry }) => {
       const type = typeAt(entry);
-      return type.kind === 'slot' ? unreachable('An unfolded extern names its types.') : type;
+      return isSlot(type) ? unreachable('An unfolded extern names its types.') : type;
     });
     const [first = unreachable('A class has members.')] = types;
-    return allAlike(types)
-      ? first
-      : { kind: 'slot', ...slot(types.map((type) => ({ kind: 'signatureType', type }))) };
+    return allAlike(types) ? first : slot(types.map((type) => ({ kind: 'signatureType', type })));
   };
   const parameters = own.parameters.map((_, at) => ({
     type: shared((entry) => entry.parameters[at]?.type ?? unreachable('Members take alike.')),
@@ -256,7 +267,10 @@ function classSlots(owned: number): {
   return {
     items,
     slot: (column) =>
-      memo(slots, encodeJson(column), () => ({ slot: owned + items.push(column) - 1 })),
+      memo(slots, encodeJson(column), () => ({
+        kind: 'slot',
+        slot: owned + items.push(column) - 1,
+      })),
   };
 }
 

@@ -17,14 +17,10 @@
  *   `goesThrough` as its line is written.
  */
 
-import {
-  type Instruction,
-  type InstructionOf,
-  operandsOf,
-} from '../../definition/instructions/instruction.ts';
+import type { Instruction, InstructionOf } from '../../definition/instructions/instruction.ts';
 import type { Place } from '../../definition/instructions/places.ts';
 import type { Register } from '../../definition/operands.ts';
-import type { SlotRead } from '../../definition/tables/dictionaries.ts';
+import { type Dictionary, isSlot } from '../../definition/tables/dictionaries.ts';
 import {
   type Building,
   builtTypeOf,
@@ -33,24 +29,24 @@ import {
   startsExecution,
   transientRegistersOf,
 } from '../../definition/tables/functions.ts';
-import { disposeOf, lifetimeOf } from '../../definition/tables/type-facts.ts';
-import type { TypeDefinition } from '../../definition/tables/types.ts';
+import { disposeOf } from '../../definition/tables/type-facts.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { constantExpression, literal, register } from '../literal.ts';
 import { callLine } from './calls.ts';
 import { goesThrough, goTo, when } from './control.ts';
-import { closureLiteral, slotRead } from './dictionary-reads.ts';
+import { closureLiteral, operandRead, slotRead } from './dictionary-reads.ts';
+import { emptied, type HolderScope, held, lifetime, made, movedOut } from './holders.ts';
 import { primitiveExpressions } from './primitives.ts';
 
 /** What emitting one entry's instructions reads. */
-export interface EntryScope {
+export interface EntryScope extends HolderScope {
   readonly index: number;
   readonly entry: CodeFunction;
   readonly functions: readonly FunctionDefinition[];
-  readonly types: readonly TypeDefinition[];
   readonly constants: readonly Value[];
+  readonly dictionaries: readonly Dictionary[];
   /** Whether the entry runs on its frame record, saving its registers where it parks. */
   readonly onFrames: boolean;
   /**
@@ -58,59 +54,6 @@ export interface EntryScope {
    * (`goesThrough`), its one effect, from which the entry places its cases (../entry.ts).
    */
   readonly jumps: Set<number>;
-}
-
-/**
- * The registers of `scope`'s entry holding counted values, which it lets go of as a panic passed
- * over unwinds through it: a register let go of or moved out is emptied, so what one holds then
- * is what it holds.
- */
-export function countedRegisters(scope: Pick<EntryScope, 'entry' | 'types'>): readonly string[] {
-  return scope.entry.registers.flatMap((_, index) =>
-    lifetime(scope, index) === 'counted' ? [register(index)] : [],
-  );
-}
-
-function lifetime(scope: Pick<EntryScope, 'entry' | 'types'>, index: Register) {
-  const entry = scope.entry.registers[index];
-  return entry === undefined || entry.borrowed ? 'plain' : lifetimeOf(scope.types, entry.type);
-}
-
-/** What keeping another holder of the value in `index` takes, as a statement. */
-function held(scope: EntryScope, index: Register): string {
-  switch (lifetime(scope, index)) {
-    case 'counted':
-      return ` hold(${register(index)});`;
-    case 'inPlace':
-      return ` share(${register(index)});`;
-    default:
-      return '';
-  }
-}
-
-/** What a new value in `index` takes: its register holds it, when its holders are counted. */
-function made(scope: EntryScope, index: Register): string {
-  return lifetime(scope, index) === 'counted' ? ` hold(${register(index)});` : '';
-}
-
-/**
- * Empties each of `registers` holding a counted value, as it is let go of or moved out, so a panic
- * unwinding lets go of none twice (`countedRegisters`); any other holds nothing to let go of.
- */
-function emptied(scope: EntryScope, registers: readonly Register[]): string {
-  return registers
-    .filter((each) => lifetime(scope, each) === 'counted')
-    .map((each) => ` ${register(each)} = undefined;`)
-    .join('');
-}
-
-/** Empties each register `instruction` moves out of (`operandsOf`) but writes again. */
-function movedOut(scope: EntryScope, instruction: Instruction): string {
-  const { moved, written } = operandsOf(instruction);
-  return emptied(
-    scope,
-    moved.filter((each) => !written.includes(each)),
-  );
 }
 
 /** `dst = expression`, then what its holding takes. */
@@ -121,14 +64,11 @@ function assigned(dst: Register, expression: string, keep: string): string {
 /** A place's path as the runtime walks it: each step's property and position. */
 function pathOf(place: Place): string {
   const steps = place.path.map((step) =>
-    step.kind === 'tuple' ? `['elements', ${step.index}]` : `['fields', ${fieldOf(step.field)}]`,
+    step.kind === 'tuple'
+      ? `['elements', ${step.index}]`
+      : `['fields', ${operandRead(step.field, String)}]`,
   );
   return `[${steps.join(', ')}]`;
-}
-
-/** A field's position, or the slot's it is read from where instances or passes differ in it. */
-function fieldOf(field: number | SlotRead): string {
-  return typeof field === 'number' ? String(field) : slotRead(field);
 }
 
 /** The helper writing a place, by its root's kind (runtime/run/compiled/places.ts). */
@@ -152,7 +92,7 @@ function builtType(scope: EntryScope, built: Building): string {
   if (type === undefined) {
     return unreachable(`Register ${String(built.dst)} names no entry.`);
   }
-  return typeof type === 'number' ? String(type) : slotRead(type);
+  return operandRead(type, String);
 }
 
 /** The registers `values` as an array's elements. */
@@ -170,9 +110,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
   constant: (scope, i) =>
     assigned(
       i.dst,
-      typeof i.constant === 'number'
-        ? constantExpression(scope.constants, i.constant)
-        : slotRead(i.constant),
+      operandRead(i.constant, (constant) => constantExpression(scope.constants, constant)),
       '',
     ),
   move: (scope, i) => assigned(i.dst, register(i.src), movedOut(scope, i)),
@@ -195,11 +133,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
   variant: (scope, i) =>
     assigned(
       i.dst,
-      variantOf(
-        builtType(scope, i),
-        typeof i.variant === 'number' ? String(i.variant) : slotRead(i.variant),
-        i.fields,
-      ),
+      variantOf(builtType(scope, i), operandRead(i.variant, String), i.fields),
       made(scope, i.dst) + movedOut(scope, i),
     ),
   intoUnion: (scope, i) => {
@@ -215,7 +149,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
         );
       default: {
         // A union's variants, or a slot's placement, which only the run tells apart.
-        const placed = placement.kind === 'slot' ? slotRead(placement) : literal(placement);
+        const placed = operandRead(placement, literal);
         const counted = lifetime(scope, i.dst) === 'counted';
         return assigned(
           i.dst,
@@ -258,12 +192,13 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
   closure: (scope, i) =>
     assigned(
       i.dst,
-      closureLiteral(i.instance, i.captures.map(register).join(', ')),
+      closureLiteral(scope, i.instance, i.captures.map(register).join(', ')),
       made(scope, i.dst) + movedOut(scope, i),
     ),
   currentClosure: (_, i) => `${register(i.dst)} = cl;`,
   tupleItem: (_, i) => `${register(i.dst)} = ${register(i.src)}.elements[${i.index}];`,
-  structField: (_, i) => `${register(i.dst)} = ${register(i.src)}.fields[${fieldOf(i.field)}];`,
+  structField: (_, i) =>
+    `${register(i.dst)} = ${register(i.src)}.fields[${operandRead(i.field, String)}];`,
   variantField: (_, i) => `${register(i.dst)} = ${register(i.src)}.fields[${i.field}];`,
   equal: (_, i) => `${register(i.dst)} = equal(${register(i.left)}, ${register(i.right)});`,
   not: (_, i) => `${register(i.dst)} = !${register(i.src)};`,
@@ -341,7 +276,7 @@ const emitters: Handlers<EntryScope, Instruction, [at: number], string> = {
     return `if (frame.stopping) { ${stopping} } ${returned}`;
   },
   unreachable: () => 'throw unreachableHere();',
-  call: (scope, i) => callLine(scope.functions, i),
+  call: (scope, i) => callLine(scope, i),
   currentCall: (scope, i) =>
     `${register(i.dst)} = ${startsExecution(scope.entry) ? 'frame.execution' : 'currentExecution()'};`,
   given: (scope, i, at) =>
@@ -383,7 +318,7 @@ function disposing(scope: EntryScope, i: InstructionOf<'newCell'>): string {
   if (type === undefined) {
     return '';
   }
-  if (typeof type !== 'number') {
+  if (isSlot(type)) {
     return `, ${slotRead(type)}`;
   }
   return disposeOf(scope.types, type) === undefined ? '' : `, ${String(type)}`;

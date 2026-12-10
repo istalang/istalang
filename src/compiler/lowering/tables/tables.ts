@@ -286,7 +286,7 @@ export class DefinitionTables {
    */
   startIndex(target: StartTarget, key: string, encoder: ClosedCall): FunctionId {
     const index = this.index({ kind: 'start', target });
-    const encode = { function: this.callIndex(encoder) };
+    const encode = { kind: 'entry', function: this.callIndex(encoder) } as const;
     if (!this.#starts.some((start) => start.function === index)) {
       this.#starts.push({ key, function: index, encode });
     }

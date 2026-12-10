@@ -114,10 +114,7 @@ describe('folding instances', () => {
       code('/pkg/main.describe<_, _>').some((i) => i.kind === 'switch' && i.order !== undefined),
     ).toBe(true);
     expect(
-      code('/pkg/main.depth<_>').some(
-        (i) =>
-          i.kind === 'call' && i.callee.kind === 'function' && i.callee.dictionary?.kind === 'own',
-      ),
+      code('/pkg/main.depth<_>').some((i) => i.kind === 'call' && i.callee.kind === 'own'),
     ).toBe(true);
   });
 

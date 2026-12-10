@@ -20,15 +20,8 @@ import { label, register } from '../operands.ts';
 import { instanceOperand } from '../tables/dictionaries.ts';
 import { defineInstruction } from './define-instruction.ts';
 
-/**
- * An entry, given the dictionary of the instance called where it is shared; a function value; or
- * the instance an `instance` item of the running entry's dictionary names, where its instances
- * call different entries.
- */
-const callee = z.discriminatedUnion('kind', [
-  ...instanceOperand.options,
-  z.strictObject({ kind: z.literal('value'), register }),
-]);
+/** An instance (../tables/dictionaries.ts `instanceOperand`), or a function value. */
+const callee = z.union([instanceOperand, z.strictObject({ kind: z.literal('value'), register })]);
 
 export type Callee = z.output<typeof callee>;
 
