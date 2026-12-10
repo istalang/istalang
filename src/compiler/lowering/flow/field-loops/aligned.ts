@@ -1,19 +1,19 @@
 /**
  * Whether a field loop's passes, as written one after another (§11.2), are one code run per pass:
- * each pass's code, its own registers and labels read as the first pass's, alike but for what a
- * dictionary can hold (tables/folding/operands.ts), as instances of a class are.
+ * each pass's code, its own registers and labels read as the first pass's, alike up to
+ * representation as instances of a class are (tables/folding/classes.ts `shapeOf`), each label
+ * placed at the same spot.
  *
  * - **A pass's own** registers are those allocated while it was written, but the entry's result,
  *   which a `return` allocates where it first stands; its own labels are those placed in its code.
  *   The n-th of each pass's stands for the first pass's n-th.
- * - **Never alike:** a pass referring to another pass's own register or label, a register held unlike
- *   the first pass's, or code a run-time loop can't run: a `park` or `rebound`, whose landing a
- *   snapshot or a test names, and a transient, whose cell is its call's.
+ * - **Never alike:** a pass referring to another pass's own register or label, or code a run-time
+ *   loop can't run: a `park` or `rebound`, whose landing a snapshot or a test names, and a
+ *   transient, whose cell is its call's.
  * - **A loop nested** in the passes, run at run time already, reads the same items by pass in each,
  *   its counter being each pass's own; where its items differ by pass the passes aren't alike.
  */
 
-import { encodeJson } from '../../../../definition/formats/codec.ts';
 import {
   type Instruction,
   instruction as instructionSchema,
@@ -21,21 +21,16 @@ import {
 import type { Register } from '../../../../definition/operands.ts';
 import { renumbered } from '../../../../definition/references.ts';
 import type { RegisterEntry } from '../../../../definition/tables/functions.ts';
-import { representationOf } from '../../../../definition/tables/type-facts.ts';
 import type { TypeDefinition } from '../../../../definition/tables/types.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Label, Written } from '../../functions/written-code.ts';
-import {
-  blankedOf,
-  type MemberScope,
-  type Sharing,
-  sharedOf,
-} from '../../tables/folding/operands.ts';
+import { shapeOf } from '../../tables/folding/classes.ts';
+import { type MemberScope, type Sharing, sharedOf } from '../../tables/folding/operands.ts';
 
 /** One pass as written: its code, and the registers allocated while it was. */
 export interface WrittenPass {
   readonly code: readonly Written[];
-  readonly registers: { readonly from: Register; readonly to: Register };
+  readonly registers: readonly Register[];
 }
 
 /** What comparing passes reads besides them. */
@@ -68,7 +63,7 @@ export function alignedPasses(
   const [firstPlaced = []] = placed;
   if (
     passes.some((pass) => pass.code.length !== first.code.length) ||
-    others.some((each) => each.length !== own.length || !heldAlike(scope, own, each)) ||
+    others.some((each) => each.length !== own.length) ||
     placed.some((each) => each.length !== firstPlaced.length)
   ) {
     return undefined;
@@ -109,28 +104,12 @@ export function sharedPasses({ passes }: AlignedPasses, sharing: Sharing): Writt
 
 /** The registers `pass` owns, in order. */
 function ownRegisters({ registers }: WrittenPass, { shared }: PassScope): readonly Register[] {
-  return Array.from(
-    { length: registers.to - registers.from },
-    (_, at) => registers.from + at,
-  ).filter((register) => register !== shared);
+  return registers.filter((register) => register !== shared);
 }
 
 /** The labels placed in `pass`'s code, in order. */
 function placedLabels(pass: WrittenPass): readonly number[] {
   return pass.code.flatMap((each) => ('placed' in each ? [each.placed.id] : []));
-}
-
-/** Whether each of `others` is held as the same of `own` is: by representation and borrowing. */
-function heldAlike(
-  { registers, types }: PassScope,
-  own: readonly Register[],
-  others: readonly Register[],
-): boolean {
-  const held = (register: Register) => {
-    const entry = registers[register] ?? unreachable(`No register ${String(register)}.`);
-    return encodeJson([representationOf(types, entry.type), entry.borrowed]);
-  };
-  return own.every((register, at) => held(register) === held(others[at] ?? register));
 }
 
 /**
@@ -184,30 +163,28 @@ function readAsFirst(
 }
 
 /**
- * Whether `passes`, read as the first, are alike: each instruction one a run-time loop runs, the
- * same with its foldable operands blanked, each label placed at the same spot.
+ * Whether `passes`, read as the first, are alike: each label placed at the same spot, each
+ * instruction one a run-time loop runs, and their code of one shape (`shapeOf`), each read as its
+ * member.
  */
 function alike(passes: readonly (readonly Written[])[], members: readonly MemberScope[]): boolean {
   const [first = []] = passes;
-  return first.every((each, at) => {
-    if ('placed' in each) {
-      return passes.every((pass) => {
-        const other = pass[at];
-        return other !== undefined && 'placed' in other && other.placed.id === each.placed.id;
-      });
-    }
-    if (refused.has(instructionOf(each).kind)) {
-      return false;
-    }
-    const shapes = passes.map((pass, index) => {
-      const other = pass[at];
-      const member = members[index] ?? unreachable('A member per pass.');
-      return other === undefined || 'placed' in other
-        ? undefined
-        : encodeJson(blankedOf(instructionOf(other), member));
-    });
-    return shapes.every((shape) => shape !== undefined && shape === shapes[0]);
-  });
+  const placedAt = (each: Written | undefined) =>
+    each !== undefined && 'placed' in each ? each.placed.id : undefined;
+  if (!first.every((each, at) => passes.every((pass) => placedAt(pass[at]) === placedAt(each)))) {
+    return false;
+  }
+  const code = passes.map((pass) =>
+    pass.flatMap((each) => ('placed' in each ? [] : [instructionOf(each)])),
+  );
+  const [firstCode = []] = code;
+  if (firstCode.some(({ kind }) => refused.has(kind))) {
+    return false;
+  }
+  const shapes = code.map((each, at) =>
+    shapeOf(members[at] ?? unreachable('A member per pass.'), each),
+  );
+  return shapes.every((shape) => shape === shapes[0]);
 }
 
 /** What a pass's code, read as the first's, reads of registers: each of the first's own as its. */

@@ -160,7 +160,7 @@ class FunctionLowering implements EntryContext {
       module: ownerModule(checker, owner),
       frame,
       code: new CodeWriter(tables.types.reference(frame.result)),
-      variables: new VariableRegisters(),
+      variables: new VariableRegisters((type) => checker.typeKeys.typeKey(type)),
     };
     return new FunctionLowering(entry, { owner, body });
   }
