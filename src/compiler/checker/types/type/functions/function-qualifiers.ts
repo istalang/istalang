@@ -3,7 +3,7 @@
  * sets the slot's declared bound holds, `Fn`'s defaults where nothing writes them (`isFnDefault`),
  * and its text and key print the head's words for them (`modifiersOf`).
  *
- * A `Send` is the set of what confines the function's values to their instance, within the
+ * A `Send` is the set of what tethers the function's values to their instance, within the
  * prelude's `Captures = Tethered | Disposing`: `Never` for `sendable`, `Tethered` for `inert`,
  * `Captures` for plain. Like kinds (code-kinds.ts), they are built from the prelude's declarations
  * (`sendType`), and recognized by their names, so the printer, which has no program, reads them
@@ -66,7 +66,9 @@ export function sendabilityOf(send: Type): Sendability | undefined {
   }
   const members = membersOf(send);
   return members.length === captureClasses.length &&
-    captureClasses.every((each) => members.some((member) => hasPreludeName(member, wellKnown[each])))
+    captureClasses.every((each) =>
+      members.some((member) => hasPreludeName(member, wellKnown[each])),
+    )
     ? 'plain'
     : undefined;
 }

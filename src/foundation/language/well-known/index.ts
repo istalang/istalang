@@ -58,7 +58,7 @@ export const wellKnown = {
   /** The two kinds of code and data (proposal 23, Rule 1), `Persistence`'s members. */
   live: { role: 'prelude', name: 'Live' },
   ista: { role: 'prelude', name: 'Ista' },
-  /** What confines a function's values (proposal 23, Rule 5): `Captures` and its members. */
+  /** What tethers a function's values (proposal 23, Rule 5): `Captures` and its members. */
   captures: { role: 'prelude', name: 'Captures' },
   tethered: { role: 'prelude', name: 'Tethered' },
   disposing: { role: 'prelude', name: 'Disposing' },

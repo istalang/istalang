@@ -541,7 +541,7 @@ extern K fn _awaiting<K in Persistence>(call: _Call, holding: Fn<(), Unit, K>)
 extern fn _waitEnded(call: _Call)
 extern fn _stayRunning(call: _Call)
 
-# What confines a function's values to their instance (§6.4), the set of its captures' classes:
+# What tethers a function's values to their instance (§6.4), the set of its captures' classes:
 # `Tethered` for what never leaves the instance that made it, `Disposing` for what may reach a
 # disposable. A sendable function's `Send` is `Never`, an inert one's `Tethered`, a plain one's
 # `Captures`.
@@ -556,7 +556,7 @@ extern struct Fn<
   takes Args
   gives Result
   gives Kind: Persistence = Never
-  # what confines its values, a type within `Captures`
+  # what tethers its values, a type within `Captures`
   gives Send: Captures = Captures
 >
 
