@@ -1,5 +1,5 @@
 ---
-description: proposal 24 of docs/proposals, not taken (transients stay; proposal 25 treats them as values no analysis can track) — context parameters, a `using(...)` clause on functions and function types filled from the caller's scope and provided by the prelude's `using(v) { ... }`, replacing `transient let` (proposal 13); resolution, lambdas, lowering and what it removes; read before designing values passed implicitly down a call tree, or touching transients
+description: proposal 24 of docs/proposals, not taken (proposal 25 limits transients to Copyable types instead) — context parameters, a `using(...)` clause on functions and function types filled from the caller's scope and provided by the prelude's `using(v) { ... }`, replacing `transient let` (proposal 13); resolution, lambdas, lowering and what it removes; read before designing values passed implicitly down a call tree, or touching transients
 owner: tech-lead
 status: archived
 applies_to: istalang
@@ -10,10 +10,9 @@ tags: [proposal, language, functions, transient, context]
 
 # Proposal: context parameters
 
-**Not taken.** The human chose to keep `transient`: it passes through code that doesn't know it,
-and is otherwise at least as powerful. Proposal 25 (visible copies) keeps copy-on-write, so a
-transient needs no restriction there: reads of one kept past code that may write it need `clone`.
-Kept for the comparison.
+**Not taken.** The human chose to keep `transient`, limited to `Copyable` types (proposal 25,
+rule 10): a transient passes through code that doesn't know it, and is otherwise at least as
+powerful. Kept for the comparison.
 
 **Motivation.**
 - `transient let` (§7.1, proposal 13) exists for one need: a value a call shares with every call
