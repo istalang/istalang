@@ -154,17 +154,24 @@ sees it. Each path keeps the counts exact, with its check:
   parameters and handle paths the function opens (rule 1), and the shared state it may write and
   may reach, per instantiated handle type and field path (rule 7). It rejects each second holder a
   copy event meets, unless it came from `clone`, and each lend another access may meet (rule 6).
-- **Within a package, facts are inferred from bodies. Across a package boundary (§13.2), they come
-  from the signature,** conservatively: a result may hold every argument whose type can reach the
-  result's; every `&` parameter of a type reaching an unbounded node is opened; releases are those
-  its parameters' types may reach; the function may write and reach any shared state, and keep any
-  argument in it, unless it is written `confined` or `isolated` (rule 7). Keeping an argument
-  beyond the call is a write of shared state, so a confined function keeps nothing but what its
-  result holds, and what its `&` and `let` parameters of a type that can hold it may hold
-  (`collect(&acc, xs)` keeps `xs` in `acc`): `validate(xs); xs.push(x)` needs no `clone` when `validate` is confined. So editing
-  a body never changes what another package compiles. The std ships with the toolchain, so its
-  summaries are trusted as inferred, and golden tests pin its exported summaries, so a change to
-  one shows in review.
+- **Within a package, facts are inferred from bodies. Across a package boundary (§13.2), a
+  function's summary is the most conservative `Summary` its signature allows, narrowed only by its
+  written words** (rule 7). One definition, so the default can't drift from what summaries hold:
+  - its result may hold every argument whose type can reach the result's, and an async call's
+    future holds every by-value argument until it settles (`const done = upload(clone(rows));
+    rows.push(r)`);
+  - every `&` parameter of a type reaching an unbounded node is opened, and `&` parameters whose
+    types may overlap may alias, so their lends conflict at a call passing one place to both
+    (`swapFirst(&orders, &orders)`), and by-value arguments may be read from them;
+  - releases are those its parameters' types may reach;
+  - it may write and reach any shared state, and keep any argument there. `confined` narrows that:
+    keeping beyond the call is a write of shared state, so a confined function keeps an argument
+    only in its result and its `&` parameters of a type that can hold it (`collect(&acc, xs)` keeps
+    `xs` in `acc`), and `validate(xs); xs.push(x)` needs no `clone`. `isolated` narrows reach too.
+
+  So editing a body never changes what another package compiles. The std ships with the toolchain,
+  so its summaries are trusted as inferred, and golden tests pin its exported summaries, so a
+  change to one shows in review.
 - **The trust boundary.** Holds trust nothing. Lends trust the checked summaries and the std's
   named claims (rule 9). If either is wrong in production, a copy goes unmarked, or code reaching a
   lent place sees its current, partly changed value.
