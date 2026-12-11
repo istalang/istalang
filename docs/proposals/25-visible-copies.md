@@ -160,7 +160,8 @@ sees it. Each path keeps the counts exact, with its check:
   its parameters' types may reach; the function may write and reach any shared state, and keep any
   argument in it, unless it is written `confined` or `isolated` (rule 7). Keeping an argument
   beyond the call is a write of shared state, so a confined function keeps nothing but what its
-  result holds: `validate(xs); xs.push(x)` needs no `clone` when `validate` is confined. So editing
+  result holds, and what its `&` and `let` parameters of a type that can hold it may hold
+  (`collect(&acc, xs)` keeps `xs` in `acc`): `validate(xs); xs.push(x)` needs no `clone` when `validate` is confined. So editing
   a body never changes what another package compiles. The std ships with the toolchain, so its
   summaries are trusted as inferred, and golden tests pin its exported summaries, so a change to
   one shows in review.
@@ -221,7 +222,8 @@ arguments and the closures it is given may not reach depends on the lend's **roo
 
 - **A lend rooted at a `&` parameter** records a requirement on that parameter in the summary, as
   the lifetimes summaries already record theirs: what the callee it lends to may reach, which
-  closures it is given, and which other `&` parameters' lends it overlaps. Each caller checks the
+  closures it is given, which other `&` parameters' lends it overlaps, and which `&` parameters
+  its by-value arguments are read from (`a[0].absorb(b)`). Each caller checks the
   requirement against its own root, up to a flow-only local, a cell, a transient or a handle.
   So `self.lines[i].applyDiscount()`, reading `cfg->`, is fine inside a `&self` method called on a
   local, and an error when that method is called on `cfg->order`. Across a package boundary, a
@@ -241,16 +243,13 @@ What a lend does at run time, stated directly:
 
 - **Releases through a lent place wait.** A counted value released through a lent place, by a
   write through it (`op_setIndex` replacing a `Conn`) or moved out of it (`replace`, `take`) and
-  released during the lend, is disposed when the outermost lend containing that place ends, unless
-  that same lend stored it. The frame that made the outermost lend holds the deferred ones, so
-  unwinding releases them too.
-  - A value stored through a lent place is tagged with that lend, and released at once if the same
-    lend replaces it, so a poll loop replacing a `Conn` inside one lend keeps one open, not all.
-    A value an outer lend stored and an inner one releases waits for the outermost lend: late,
-    never early.
-  - Every `dispose`, deferred or not, counts with its type's reach as an effect: an immediate one
-    of the callee, a deferred one of the function where its lend ends. So the lend checks see
-    them, and the natives' `isolated` claims (rule 9) hold apart from those disposes.
+  released during the lend, is disposed when the outermost lend containing that place ends. The
+  frame that made that lend holds them, so unwinding releases them too. No such `dispose` reaches a
+  lent place, so the natives' `isolated` claims (rule 9) hold.
+  - A deferred `dispose` counts, with its type's reach, as an effect of the function where the
+    lend ends, so the lends around that one see it.
+  - Cost: a loop replacing disposables inside one lend keeps them until it ends; write the loop
+    over a local and store it once. The prototype measures how often it happens.
   - Every other release, a callee's own local, an unrelated nested lend's, runs as today.
 - **The lend's end checks its slot.** It panics when the slot no longer holds the node the lend last
   stored there: its key removed, or its index shortened or shifted by a `splice`. A reassignment
@@ -399,7 +398,7 @@ compile time.
   reading the container mid-call, which saw the old value, no longer compiles. A user `Indexable`
   container's elements keep copy-in, and no `&` place goes to an async function, as today.
 - A `dispose` of a value released through a lent place runs when the outermost lend containing it
-  ends, unless that lend stored it; every other release runs as now.
+  ends; every other release runs as now.
 - A flow-only variable passed to a `let` parameter, or spawned, without `clone` can't be used until
   assigned again.
 - A call into another package is judged by the callee's signature and written promises; an
@@ -448,7 +447,7 @@ compile time.
 - **Runtime and codegen:** a count slot on `inPlace` nodes, replacing today's `WeakMap` counts of
   disposable composites too; `owned` counts instead of sharing the children of a copy for good;
   codegen's `holders.ts` emits let-go and unwinding for `inPlace` registers; a per-lend list of
-  deferred releases, held by its frame, and a lend tag on values stored through a lend; the slot check at each lend's end; in test builds, holds
+  deferred releases, held by its frame; the slot check at each lend's end; in test builds, holds
   carry their cause and lent places a flag. Measure the counting's cost on the sweeps.
 - **Migration:** `clone` insertions across the std's `.ista` sources, the examples and the test
   corpus; code reading a container mid-call rewritten; `@UnboundedSize`, `confined` and `isolated`
@@ -462,7 +461,7 @@ compile time.
   `Copyable`.
 - `&` lends an array's, a map's or a handle's place in place, exclusive for the call, checked
   statically by the lent place's root; not Swift's runtime check, nor §7.3's copy-in. The lend's
-  meaning is stated directly: a release through a lent place of a value that lend didn't store waits for the outermost lend's
+  meaning is stated directly: every release through a lent place waits for the outermost lend's
   end. §7.3's async ban stays.
 - Runtime holds trust no claim or inferred fact; lends trust checked summaries and the std's
   named claims; test builds assert both.
