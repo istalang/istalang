@@ -31,7 +31,7 @@ const parts = fc
     mark: fc.constantFrom('Never', 'Live', 'Ista'),
     send: fc.constantFrom(
       { set: 'Never', word: 'sendable' },
-      { set: 'Confined', word: 'inert' },
+      { set: 'Tethered', word: 'inert' },
       { set: 'Captures', word: '' },
     ),
     isAsync: fc.boolean(),

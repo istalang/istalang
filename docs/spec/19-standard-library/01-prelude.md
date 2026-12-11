@@ -22,9 +22,9 @@ extern struct Ista
 type Persistence = Live | Ista              # a mark is a type within it (§9.1)
 extern shared struct Future<T, K in Persistence> { type Mode = K }   # waited on in its kind
 extern shared struct Resolver<T, K in Persistence>   # one wait's one-shot resolver (§15.2)
-extern struct Confined                      # what confines a function's values (§6.4)
+extern struct Tethered                      # what confines a function's values (§6.4)
 extern struct Disposing
-type Captures = Confined | Disposing        # a Send is a type within it (§6.4)
+type Captures = Tethered | Disposing        # a Send is a type within it (§6.4)
 extern struct Fn<
   takes Args
   gives Result

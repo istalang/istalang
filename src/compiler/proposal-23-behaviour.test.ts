@@ -205,7 +205,7 @@ describe('try/catch over a simple work (B241)', () => {
 describe('a Send is the set of what confines a function (Rule 5)', () => {
   const takers = [
     'fn takeSendable(f: Fn<(), Int, Never, Never>) -> Int: f()',
-    'fn takeInert(f: Fn<(), Int, Never, Confined>) -> Int: f()',
+    'fn takeInert(f: Fn<(), Int, Never, Tethered>) -> Int: f()',
     'fn takePlain(f: fn() -> Int) -> Int: f()',
     'fn takeDisposing(f: Fn<(), Int, Never, Disposing>) -> Int: f()',
     'fn keepInert(x: any(Inert)): ()',
@@ -228,17 +228,17 @@ describe('a Send is the set of what confines a function (Rule 5)', () => {
 
   it('keeps a Send naming Disposing alone a type, neither sendable nor inert', () => {
     const kept = (send: string) => `fn f(g: Fn<(), Int, Never, ${send}>): keepInert(g)`;
-    expect(codesOf(...takers, kept('Confined'))).toEqual([]);
+    expect(codesOf(...takers, kept('Tethered'))).toEqual([]);
     expect(codesOf(...takers, kept('Disposing'))).toEqual([typeMismatch.code]);
   });
 
-  it('gives a wrapper of a function of S beside an inert capture S | Confined, never S', () => {
+  it('gives a wrapper of a function of S beside an inert capture S | Tethered, never S', () => {
     const wrapper = (send: string) => [
       'shared struct Model { count: Int = 0 }',
       `fn wrap<S: Captures>(f: Fn<(), Int, Never, S>, m: Model) -> Fn<(), Int, Never, ${send}>:`,
       '  fn() -> Int: f() + m->count',
     ];
-    expect(codesOf(...wrapper('S | Confined'))).toEqual([]);
+    expect(codesOf(...wrapper('S | Tethered'))).toEqual([]);
     expect(codesOf(...wrapper('S'))).not.toEqual([]);
   });
 
@@ -265,7 +265,7 @@ describe('sendability sets through generics, traits and closures (Rule 5)', () =
     'fn isInert<T: Inert>(x: T) -> Int: 1',
     'fn wrapAll<S: Captures>(f: Fn<(), Int, Never, S>, n: Int) -> Fn<(), Int, Never, S>:',
     '  fn() -> Int: f() + n',
-    'fn wrapOver<S: Captures>(f: Fn<(), Int, Never, S>, m: Model) -> Fn<(), Int, Never, S | Confined>:',
+    'fn wrapOver<S: Captures>(f: Fn<(), Int, Never, S>, m: Model) -> Fn<(), Int, Never, S | Tethered>:',
     '  fn() -> Int: f() + m->count',
   ];
   const sends: Readonly<Record<string, string>> = {

@@ -97,7 +97,7 @@ describe("a closure's sendability, inferred from its captures", () => {
         ['fn bump(n: Int) -> Int: f(n) + m->count'],
         '<S: Captures>(f: Fn<(Int,), Int, Never, S>, m: Model)',
       ),
-    ).toBe('Fn<(Int,), Int, Never, S | Confined>');
+    ).toBe('Fn<(Int,), Int, Never, S | Tethered>');
   });
 });
 

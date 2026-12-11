@@ -29,7 +29,7 @@ export type Sendability = (typeof sendabilities)[number];
 
 /**
  * What confines a function's values (proposal 23, Rule 5), the members of the prelude's `Captures`,
- * as `persistences` are `Persistence`'s: `confined` never leaves its instance, `disposing` may reach
+ * as `persistences` are `Persistence`'s: `tethered` never leaves its instance, `disposing` may reach
  * a disposable.
  */
-export const confinements = ['confined', 'disposing'] as const;
+export const captureClasses = ['tethered', 'disposing'] as const;

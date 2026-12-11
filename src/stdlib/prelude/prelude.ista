@@ -542,12 +542,12 @@ extern fn _waitEnded(call: _Call)
 extern fn _stayRunning(call: _Call)
 
 # What confines a function's values to their instance (§6.4), the set of its captures' classes:
-# `Confined` for what never leaves the instance that made it, `Disposing` for what may reach a
-# disposable. A sendable function's `Send` is `Never`, an inert one's `Confined`, a plain one's
+# `Tethered` for what never leaves the instance that made it, `Disposing` for what may reach a
+# disposable. A sendable function's `Send` is `Never`, an inert one's `Tethered`, a plain one's
 # `Captures`.
-extern struct Confined
+extern struct Tethered
 extern struct Disposing
-type Captures = Confined | Disposing
+type Captures = Tethered | Disposing
 
 # The one function type (§6.4): `Args` is the tuple of its parameters, `(A,)` for one, a pack, or
 # items written `&T` for parameters taken by reference. Every other spelling is its sugar:

@@ -60,7 +60,7 @@ export const wellKnown = {
   ista: { role: 'prelude', name: 'Ista' },
   /** What confines a function's values (proposal 23, Rule 5): `Captures` and its members. */
   captures: { role: 'prelude', name: 'Captures' },
-  confined: { role: 'prelude', name: 'Confined' },
+  tethered: { role: 'prelude', name: 'Tethered' },
   disposing: { role: 'prelude', name: 'Disposing' },
   /** The one function type, every function type's spelling its sugar (§6.4). */
   fn: { role: 'prelude', name: 'Fn' },
