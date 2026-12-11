@@ -46,7 +46,7 @@ export const boundaryTemplates = {
     code: 5909,
     message: () => 'An annotation field needs a value a top-level const can compute (§5.1).',
   },
-  unconfinedDisposable: {
+  untetheredDisposable: {
     code: 5910,
     message: (type: string) =>
       `A 'dispose' can't make ${type} disposable: a disposable value has an identity of its own, which never leaves its instance, so declare it 'extern shared struct' or 'extern live struct' (§17.2, §16).`,

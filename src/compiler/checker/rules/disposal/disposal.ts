@@ -42,7 +42,7 @@ import { kindOfFunction } from '../../types/marks/function-kinds.ts';
 import { isMarkVariable, isOneKind } from '../../types/marks/marks.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import { mentionsAnyOf } from '../../types/parts/type-parts.ts';
-import { isConfined } from '../../types/properties/handles.ts';
+import { isTethered } from '../../types/properties/handles.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { isSimpleKind, simpleKind } from '../../types/type/functions/code-kinds.ts';
 import type { NominalType, OpenKey, Type } from '../../types/type/index.ts';
@@ -130,7 +130,7 @@ function isOwnedHandle(checker: CheckerContext, type: NominalType): boolean {
   const { declaration } = type.entity;
   const runtimeImplements =
     declaration.kind === 'ExternStructDeclaration' && !isHostType(checker, type);
-  return isConfined(declaration) && !runtimeImplements;
+  return isTethered(declaration) && !runtimeImplements;
 }
 
 function isStdType(checker: CheckerContext, type: NominalType): boolean {
@@ -214,7 +214,7 @@ export function checkDisposeDeclaration(
   if (self.type.kind !== 'nominal' || !isOwnedHandle(checker, self.type)) {
     // A host type a program may not make disposable is one whose identity would leave its instance.
     const misfit = isHostType(checker, self.type)
-      ? checkerDiagnostics.unconfinedDisposable
+      ? checkerDiagnostics.untetheredDisposable
       : checkerDiagnostics.disposeType;
     checker.report(module, misfit(at, typeText(self.type)));
     return;
