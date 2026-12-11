@@ -150,11 +150,11 @@ sees it. Each path keeps the counts exact, with its check:
 - **The trust boundary.** Holds trust nothing. Lends trust the checked summaries and the std's
   named claims (rule 9). If either is wrong in production, a copy goes unmarked, or code reaching a
   lent place sees its current, partly changed value; a change to the container's structure during
-  the lend (its key removed, its array shortened) makes the lend's end panic, as `op_index` panics
-  on a missing key today.
+  the lend makes the lend's end panic (rule 6), as `op_index` panics on a missing key today.
 - **Test builds assert the guarantee:** each hold records its cause, `owned()` fails when it copies
-  an unbounded node whose extra holder isn't tagged `clone`, and reaching a lent place panics
-  (rule 6). These catch a wrong summary or claim.
+  an unbounded node whose extra holder isn't tagged `clone`, reaching a lent place panics, and
+  each lend also runs §7.3's copy-in and write-back beside it and compares the results at its end,
+  so the invariant of rule 6 is executable. These catch a wrong summary or claim.
 
 A variable is **flow-only** when nothing but its function's flow reaches it: not a closure's cell,
 not a place lent by `&`. A capture by `spawn` at the last use is a move, not a cell. Let-go at last
@@ -200,11 +200,14 @@ summaries:
 - **Two lends conflict** when their paths may overlap: through one variable, or through the same
   instantiated handle type, with overlapping field paths. `swap(&a[0], &a[1])` is an error, and
   `a.swapAt(0, 1)` is the std's answer; `f(&p.a, &p.b)` over a local's disjoint fields stays legal.
-- **Releases wait for the outermost lend.** Every release of a counted value made during a lend,
-  by a native (`op_setIndex` replacing a `Conn`) or by user code, runs its `dispose` when the
-  outermost lend in progress ends: the moment §7.3's write-back happens today. So no `dispose`
-  reaches a lent place, meaning is unchanged, and the natives' `isolated` claims (rule 9) stay
-  true.
+- **Releases through a lent place wait.** A counted value the lent place held when the lend began,
+  released by a write through it (`op_setIndex` replacing a `Conn`), is disposed when the outermost
+  lend containing that place ends. That is exactly what §7.3's copy-in kept alive until its
+  write-back, so no such `dispose` reaches the lent place, and the natives' `isolated` claims
+  (rule 9) stay true. Every other release, a callee's own local, an unrelated nested lend's, runs
+  when it does today, and counts in the callee's reach like any other effect.
+- **The lend's end checks its slot.** It panics when the slot no longer holds the lent node: its key
+  removed, or its index shortened or shifted by a `splice`.
 - A call through a function value or `any(Trait)` whose type doesn't say `isolated` (rule 7) may
   reach anything, so lending to it a place behind a handle is an error.
 
@@ -259,21 +262,24 @@ Both are:
   A call through a function value or `any(Trait)` whose type says neither word may write and reach
   anything.
 - **In `Fn`, one bundle of effects.** What a function value carries beside its arguments and
-  result becomes one parameter: `Fn<takes Args, gives Result, gives E: Effects = Plain>`.
+  result becomes one parameter: `Fn<takes Args, gives Result, gives E: Effects = DefaultEffects>`.
   - `Effects` is a std trait whose associated types (§8.2) are the fields: `type Kind: Persistence`,
     `type Send: Captures`, `type Writes: SharedState`, `type Reads: SharedState`. A bound
     `E: Effects` admits every bundle, `live` and `sendable` ones included.
-  - The std's `EffectsOf<gives K, gives S, gives W, gives R>` meets it, covariant in each field, and
-    `Plain` is `EffectsOf<Never, Captures, SharedState, SharedState>`: what a plain `fn` carries.
-    `Kind` and `Send` move into it from proposal 23's `Fn`.
+  - The std's `EffectsOf<gives K, gives S, gives W, gives R>` meets it, covariant in each field,
+    and is its only witness: `Effects` is sealed, so `E` is always
+    `EffectsOf<E.Kind, E.Send, E.Writes, E.Reads>`. `DefaultEffects` is
+    `EffectsOf<Never, Captures, SharedState, SharedState>`, what an unmarked `fn` carries. `Kind`
+    and `Send` move into it from proposal 23's `Fn`.
   - `Writes` and `Reads` are sets of shared state: instantiated shared struct types, plus the std
     markers `Transients` and `Cells`; `SharedState` stands for all of them.
   - Every head word fixes fields: `live`, `sendable` and `inert` as today, `confined fn` for
     `Writes = Never`, `isolated fn` for both `Never`. Head words combine: `confined sendable fn()`.
   - A wrapper that forwards threads one `E`: `logged<...A, R, E: Effects>(f: Fn<A, R, E>) ->
-    Fn<A, R, E>`. One that changes a field reads the others from `E`:
-    `Fn<A, R, EffectsOf<E.Kind, E.Send | Tethered, E.Writes, E.Reads>>`. The next such fact adds an
-    associated type, not a parameter to every wrapper.
+    Fn<A, R, E>`. One that changes a field uses the std's one-field aliases, `WithKind<E, K>`,
+    `WithSend<E, S>`, `WithWrites<E, W>` and `WithReads<E, R>`:
+    `Fn<A, R, WithSend<E, E.Send | Tethered>>`. The next such fact adds an associated type and an
+    alias, not a parameter to every wrapper.
   - `mock` threads its target's `E`, so a replacement that breaks what callers rely on is a
     compile error in the test.
   - Two overloads differing only in `confined` or `isolated` clash, as marks do (§6.3).
@@ -309,7 +315,7 @@ No body can check an extern, so its claims are trusted, as `@Keeps` is (§5.5):
 - **What a native's result holds and what it keeps** come from its summary
   (`declaration-summaries.ts`); without a claim, it may hold and keep every argument.
 
-The natives' `isolated` claims hold because releases during a lend wait for its end (rule 6). Test builds
+The natives' `isolated` claims hold because releases through a lent place wait for its end (rule 6). Test builds
 check every claim they run into (rule 4).
 
 ## Why
@@ -349,8 +355,8 @@ compile time.
   that may reach the lent place some other way, and two lends that may overlap, are errors. Code
   reading the container mid-call, which saw the old value, no longer compiles. A user `Indexable`
   container's elements keep copy-in, and no `&` place goes to an async function, as today.
-- A `dispose` of a value released during a lend runs when the outermost lend ends, when §7.3's
-  write-back happens today.
+- A `dispose` of a value released by a write through a lent place runs when the outermost lend
+  containing it ends, when §7.3's write-back happens today; every other release runs as now.
 - A flow-only variable passed to a `let` parameter, or spawned, without `clone` can't be used until
   assigned again.
 - A trait requirement or function type written `confined` or `isolated` rejects witnesses and
@@ -363,8 +369,8 @@ compile time.
 ## Spec changes
 
 - §7.2: copy events, holders, `clone`, holders outliving the flow. §7.3: `&` lends an array's,
-  a map's or a handle's place; exclusivity at the call, per field path; releases wait for the
-  outermost lend; user `Indexable` copy-in and the async ban stay. §7.4: `spawn` moves a flow-only `let`.
+  a map's or a handle's place; exclusivity at the call, per field path; releases through a lent
+  place wait for the outermost lend; the lend's end checks its slot; user `Indexable` copy-in and the async ban stay. §7.4: `spawn` moves a flow-only `let`.
 - §2.2 and the cheat sheet: `confined`, `isolated` and `let` as modifiers. §6.1: `let`
   parameters. §6.3: modes and the two words don't tell overloads apart. §6.4: a `let` parameter is
   captured as a cell; `Fn`'s `let T` items; `Fn<Args, Result, E: Effects>`, with `Kind`, `Send`,
@@ -374,7 +380,7 @@ compile time.
   words beside the marks.
 - §16: holders of `inPlace` values are counted and let go at last use; a move isn't a release. §18:
   test builds assert the guarantee and lends; `mock` threads its target's `E`. §5.5: `@UnboundedSize` among the std-only
-  annotations. §17.2: externs declaring the two words. §19: `clone`, `replace`, `take`, `swapAt`;
+  annotations. §17.2: externs declaring the two words. §19: `clone`, `replace`, `take`, `swapAt`, `Effects`, `EffectsOf`, `DefaultEffects` and the `With…` aliases;
   the std natives' claims.
 
 ## Implementation notes
@@ -395,7 +401,7 @@ compile time.
   read it instead of naming them.
 - **Runtime and codegen:** a count slot on `inPlace` nodes; `owned` counts instead of sharing the
   children of a copy for good; codegen's `holders.ts` emits let-go and unwinding for `inPlace`
-  registers; releases during a lend wait for the outermost lend's end; in test builds, holds carry their cause and lent places a flag. Measure the counting's
+  registers; releases through a lent place wait for the outermost lend containing it; test builds run copy-in and write-back beside each lend; in test builds, holds carry their cause and lent places a flag. Measure the counting's
   cost on the sweeps.
 - **Migration:** `clone` insertions across the std's `.ista` sources, the examples and the test
   corpus; code reading a container mid-call rewritten; `@UnboundedSize`, `confined` and `isolated`
