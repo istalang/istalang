@@ -1,5 +1,5 @@
 ---
-description: proposal 25 of docs/proposals — visible copies over copy-on-write: the runtime counts holders of copy-on-write values and lets go of them at last use, `clone` is an O(1) share, and the lifetimes analysis rejects every second holder of a value that a write then opens an unbounded (`Array`, `Map`) node through, unless a written `clone` made it; `&` lends the place itself, with exclusivity checked statically from what callees may reach; `confined` (writes no shared state) and `isolated` (reaches none) are inferred per handle type and written where no body is seen; owned `let` parameters; read before changing value semantics, `clone`, `&`, parameters, side effects, or how the checker reports copies
+description: proposal 25 of docs/proposals — visible copies over copy-on-write: the runtime counts holders of copy-on-write values and lets go of them at last use, `clone` is an O(1) share, and the lifetimes analysis rejects every second holder of a value that a write then opens an unbounded (`Array`, `Map`) node through, unless a written `clone` made it; `&` lends an array's, a map's or a handle's place itself, with exclusivity checked statically from what callees may reach, per field path; `confined` (writes no shared state) and `isolated` (reaches none) are inferred and written where no body is seen; `Fn` carries one `Effects` bundle; owned `let` parameters; read before changing value semantics, `clone`, `&`, parameters, side effects, or how the checker reports copies
 owner: tech-lead
 status: active
 applies_to: istalang
@@ -15,11 +15,12 @@ tags: [proposal, language, values, copy-on-write, clone, effects, exclusivity]
   `docs/arch/definition.md` Places), so a reader can't tell which line pays for a copy.
 - Making copies explicit through static ownership, as Rust and Hylo do, takes a rule for every
   feature that can alias a value: closures, handles, async calls, `&`, transients. This proposal
-  keeps the goal and leaves soundness to the runtime. **Copy-on-write stays the runtime, and the
-  checker only makes its unbounded copies visible.**
+  keeps the goal without lifetimes. **Copy-on-write stays the runtime; the checker makes its
+  unbounded copies visible, and `&` lends a place in place, with exclusivity checked per call.**
 
 **The guarantee: every copy of an `Array` or `Map` made at a write traces back to a `clone`
-written in the source,** unless a trusted claim of the std is wrong (rule 9). `clone` costs O(1)
+written in the source, and nothing reaches a place while it is lent by `&`,** unless the analysis
+or a trusted claim of the std is wrong (rule 4). `clone` costs O(1)
 (a share); the copy happens at the first such write after it, if one comes. Outside the guarantee:
 - a write copying bounded nodes, a struct's fields, one node per level of its path: a recursive
   `&` descent over a user tree copies one node per level;
@@ -57,6 +58,9 @@ state->cart.addLine(l)            # the same
 
 fn addAndLog(self: &Order, l: Line): { self.lines.push(l); log(state->cart.lines.length()) }
 state->cart.addAndLog(l)          # error: addAndLog reads state->cart while it is lent
+
+fn addItem(self: &Order, id: Id): self.lines.push(Line{price: state->prices[id]})
+state->cart.addItem(id)           # fine: addItem reads state->prices, a field the lend doesn't cover
 ```
 
 ## Rules
@@ -95,8 +99,9 @@ in progress, a call's result, a future, a place lent by `&` to an execution stil
 handle's state, a transient. Every demand is made at the code where the second holder appears.
 
 **A holder that outlives the flow** (a handle's state, a transient, what a call keeps, a future)
-has no end the flow can see. A value given to one while another such holder keeps it needs `clone`
-unconditionally: `b->items = clone(a->items)`. Such a `clone` is never warned as unneeded.
+has no end the flow can see. A value reaching an unbounded node, given to one while another such
+holder keeps it, needs `clone` unconditionally: `b->items = clone(a->items)`. Such a `clone` is
+never warned as unneeded; the prototype counts them, as the noise floor.
 
 ### 3. The runtime: counts, and let-go at last use
 
@@ -142,9 +147,13 @@ sees it. Each path keeps the counts exact, with its check:
 - **Agreement.** Every hold lowering places is a holder the checker models. A debug lowering pass
   asks the checker's analysis about each hold it places and fails on one it doesn't model: a
   static check over every path.
+- **The trust boundary.** Holds trust nothing. Lends trust the checked summaries and the std's
+  named claims (rule 9). If either is wrong in production, a copy goes unmarked, or code reaching a
+  lent place sees its current, partly changed value: the place is one, so no write is lost and
+  nothing crashes.
 - **Test builds assert the guarantee:** each hold records its cause, `owned()` fails when it copies
   an unbounded node whose extra holder isn't tagged `clone`, and reaching a lent place panics
-  (rule 6). These catch a wrong claim, and a mock that breaks its target's facts.
+  (rule 6). These catch a wrong summary or claim.
 
 A variable is **flow-only** when nothing but its function's flow reaches it: not a closure's cell,
 not a place lent by `&`. A capture by `spawn` at the last use is a move, not a cell. Let-go at last
@@ -170,8 +179,9 @@ until it is assigned again. Any other variable, a part (`o.items`) or a read thr
 
 ### 6. `&` lends the place
 
-§7.3 changes: `&` to an element or a handle's value **lends the place itself**. The callee changes
-it in place; there is no copy-in, no write-back, and no second holder. In exchange:
+§7.3 changes: `&` to an element of an `@UnboundedSize` container, or to a handle's value,
+**lends the place itself**. The callee changes it in place; there is no copy-in, no write-back,
+and no second holder. In exchange:
 
 > While a place is lent, nothing else may reach it.
 
@@ -180,22 +190,32 @@ The checker enforces it at the call, from summaries:
 - **Arguments are evaluated first,** then the place is lent, so `groups["a"].push(groups["a"].length())`
   reads before the lend.
 - **The callee may not reach the place** through anything but the `&`: not through the handle or
-  container it lives in (`state->cart`, reached as any `State`'s state), not through another
-  argument, not through a closure argument that captures the container. Reaching is per
-  instantiated handle type, reads included (rule 7). `state->cart.addAndLog(l)` is an error,
-  naming the read.
-- **Two `&` into one container** conflict: `swap(&a[0], &a[1])` is an error; `a.swapAt(0, 1)` is
-  the std's answer.
-- **A callee that awaits** may not be lent a place other executions reach (a handle's state, a
-  transient): every `await` lets them run. The error offers `take(&h->items)`, `replace(&…, with)`
-  or `clone`. A local's place stays lendable: no other execution reaches it.
+  container it lives in, not through another argument, not through a closure argument that
+  captures the container. Reaching is per instantiated handle type and field path, reads included
+  (rule 7): `state->cart.addAndLog(l)` is an error naming the read of `state->cart`, while
+  `state->cart.addItem(id)`, reading `state->prices`, is fine.
+- **Two lends conflict** when their paths may overlap: through one variable, or through the same
+  instantiated handle type, with overlapping field paths. `swap(&a[0], &a[1])` is an error, and
+  `a.swapAt(0, 1)` is the std's answer; `f(&p.a, &p.b)` over a local's disjoint fields stays legal.
+- **Releases wait for the lend.** A native that lets go of a counted value during a lend, such as
+  `op_setIndex` replacing a `Conn`, runs its `dispose` when the lend ends, so no `dispose` reaches
+  the lent place, and the natives' `isolated` claims (rule 9) stay true. A user callee's releases
+  are in its summary, as its other effects are.
 - A call through a function value or `any(Trait)` whose type doesn't say `isolated` (rule 7) may
   reach anything, so lending to it a place behind a handle is an error.
 
-What disappears: §7.3's copy-in and write-back, its ban on two `&` places through handles, and the
-copies they caused. `take` and `replace` stay in the std for the async case and for moving a value
-out on purpose: `replace(&x, with)` is Rust's `mem::replace`, and `take(&x)` is
-`replace(&x, T.default())`.
+What stays from §7.3:
+
+- **No lends to async functions.** Passing an element or a handle's value by `&` to an async
+  function stays a compile error: the call returns its future before the callee ends. The fix is
+  `take(&h->items)` or `replace(&…, with)`, which move the value out, or `clone`.
+- **A user `Indexable` container** has no place to lend: its elements are `op_index` and
+  `op_setIndex` calls. `&` to one of its elements keeps §7.3's copy-in and write-back, whose
+  copy-in is a second holder like any other (rule 2).
+
+What disappears: the copy-in and write-back of arrays', maps' and handles' places, §7.3's ban on
+two `&` places through handles, and the copies they caused. `replace(&x, with)` is Rust's
+`mem::replace`, and `take(&x)` is `replace(&x, T.default())`.
 
 ### 7. `confined` and `isolated`
 
@@ -210,10 +230,11 @@ Two summary facts, one about writes and one about reach:
 
 Both are:
 
-- **Inferred, per instantiated handle type.** Each summary records which shared struct types,
-  instantiated (`Shared<Array<Int>>`, not `Shared`), it may write and may read; whether it touches
-  transients and captured cells; and which function parameters and witnesses it acts through. A
-  type parameter (`Shared<T>`) counts as every instantiation unless the call fixes it.
+- **Inferred, per instantiated handle type and field path.** Each summary records which shared
+  struct types, instantiated (`Shared<Array<Int>>`, not `Shared`), and which of their field paths
+  it may write and may read; whether it touches transients and captured cells; and which function
+  parameters and witnesses it acts through. A type parameter (`Shared<T>`) counts as every
+  instantiation unless the call fixes it.
   - A read through `->` of a `T` kept past a call needs `clone` only when the call may write a
     `T`: `audit(state->orders)` needs none when `audit` writes only `auditLog`.
   - A place behind a `T` may be lent only to a callee that doesn't reach a `T` (rule 6).
@@ -221,25 +242,34 @@ Both are:
   checker rejects a body that breaks the word, so an edit can't change what callers rely on. A
   caller in another module relying on an unpinned fact gets a warning naming the function to pin.
 - **Written where no body is seen,** as promises at the boundary:
-  - a trait requirement, which every witness must meet. §8.4's read requirements are confined:
-    `Indexable`'s `op_index`, `Comparable`'s, `Stringable`'s `toString`, and the arithmetic
-    operators'; `IndexAssignable`'s `op_setIndex` isn't, so a handle-backed container stays
-    possible;
+  - a trait requirement, which every witness must meet. §8.4's comparison and indexing
+    requirements (`Comparable`'s, `Indexable`'s `op_index`) are `isolated`, so
+    `state->items.sort()` lends over `any(Comparable)` too; `Stringable`'s `toString` and the
+    arithmetic operators' are `confined`; `IndexAssignable`'s `op_setIndex` is neither, so a
+    handle-backed container stays possible;
   - a function type whose values are stored and called later (`onChange: confined fn()`), or
     called while a place is lent (`update(self: &Model, f: isolated fn(&Item))`);
   - an extern (rule 9).
 
   A call through a function value or `any(Trait)` whose type says neither word may write and reach
   anything.
-- **In `Fn`:** two more parameters, covariant like `Kind` and `Send` (proposal 23):
-  `gives Writes = SharedState` and `gives Reads = SharedState`, the sets of shared state the
-  function may write and read. Their members are instantiated shared struct types, plus the std
-  markers `Transients` and `Cells`; `SharedState`, a std marker, stands for all of them.
-  `confined fn` is sugar for `Writes = Never`, `isolated fn` for both `Never`. Higher-order wrappers
-  thread them as they thread `M` and `S`, or wrapping erases them. Two overloads differing only in
-  these words clash, as marks do (§6.3).
-- **A wrong claim** costs a hidden copy, or an access to a lent place, which test builds panic on
-  (rule 4).
+- **In `Fn`, one bundle of effects.** What a function value carries beside its arguments and
+  result becomes one parameter: `Fn<takes Args, gives Result, gives E: Effects = Effects>`, where
+  the std's `Effects<gives Kind: Persistence = Never, gives Send: Captures = Captures,
+  gives Writes: SharedState = SharedState, gives Reads: SharedState = SharedState>` is covariant in
+  each field. `Kind` and `Send` move into it from proposal 23's `Fn`. `Writes` and `Reads` are sets
+  of shared state: instantiated shared struct types, plus the std markers `Transients` and `Cells`;
+  `SharedState` stands for all of them.
+  - Every head word fixes fields of `E`: `live`, `sendable` and `inert` as today, `confined fn` for
+    `Writes = Never`, `isolated fn` for both `Never`. Head words combine: `confined sendable fn()`.
+  - A wrapper that forwards threads one `E`: `logged<...A, R, E: Effects>(f: Fn<A, R, E>) ->
+    Fn<A, R, E>`. One that changes a field binds the fields it needs:
+    `Fn<A, R, Effects<M, S | Tethered, W, D>>`. The next such fact adds a field, not a parameter
+    to every wrapper.
+  - `mock` threads its target's `E`, so a replacement that breaks what callers rely on is a
+    compile error in the test.
+  - Two overloads differing only in `confined` or `isolated` clash, as marks do (§6.3).
+- **A wrong claim** costs a hidden copy, or an access to a lent place (rule 4).
 
 ### 8. Owned parameters: `let`
 
@@ -271,7 +301,8 @@ No body can check an extern, so its claims are trusted, as `@Keeps` is (§5.5):
 - **What a native's result holds and what it keeps** come from its summary
   (`declaration-summaries.ts`); without a claim, it may hold and keep every argument.
 
-Test builds check every claim they run into (rule 4).
+The natives' `isolated` claims hold because a lend defers their releases (rule 6). Test builds
+check every claim they run into (rule 4).
 
 ## Why
 
@@ -283,7 +314,10 @@ Test builds check every claim they run into (rule 4).
 - **Promises where no body is seen:** `confined` and `isolated` are inferred everywhere else, and
   written only at boundaries: traits, stored and lent-to callbacks, externs, and pinned APIs.
 - **Precision is the point:** `clone` marks where a copy happens, so the analysis demands it only
-  at a real copy event, per instantiated handle type, and warns on one that isn't needed.
+  at a real copy event, per instantiated handle type and field path, and warns on one that isn't
+  needed.
+- **One bundle of effects:** `Fn` carries `Kind`, `Send`, `Writes` and `Reads` as one `Effects`,
+  so wrappers and `mock` thread one parameter, and a future effect adds a field.
 
 ## Compared with static ownership
 
@@ -293,8 +327,8 @@ compile time.
 | | Static ownership | Visible copies |
 |---|---|---|
 | Runtime | no copy-on-write | copy-on-write, counted, let-go at last use |
-| Hidden copies | none | bounded nodes only, unless a std claim is wrong |
-| Exclusivity | lifetimes on every reference | per call, from summaries of what the callee reaches |
+| Hidden copies | none | bounded nodes only, unless a summary or std claim is wrong |
+| Exclusivity | lifetimes on every reference | per call, from summaries of what the callee reaches, per field path |
 | New syntax | `let` parameters, `escaping`, `Fn` modes | `let` parameters, `confined` and `isolated` at boundaries |
 | Async, closures, transients | rules each | unchanged semantics; the checker demands `clone` |
 | A redundant `clone` | a deep copy | a count, and a warning |
@@ -303,64 +337,77 @@ compile time.
 
 - A second holder of a value that a write opens an `Array` or `Map` node through, not made by
   `clone`, is a compile error that says where `clone` goes; the language server inserts it.
-- `&` to an element or a handle's value changes it in place. A callee that may reach the lent place
-  some other way, two `&` into one container, and a lend of shared state to a callee that awaits
-  are errors. Code reading the container mid-call, which saw the old value, no longer compiles.
+- `&` to an element of an array or a map, or to a handle's value, changes it in place. A callee
+  that may reach the lent place some other way, and two lends that may overlap, are errors. Code
+  reading the container mid-call, which saw the old value, no longer compiles. A user `Indexable`
+  container's elements keep copy-in, and no `&` place goes to an async function, as today.
+- A native's `dispose` of a value it replaces during a lend runs when the lend ends.
 - A flow-only variable passed to a `let` parameter, or spawned, without `clone` can't be used until
   assigned again.
 - A trait requirement or function type written `confined` or `isolated` rejects witnesses and
-  values that break it.
+  values that break it, and a `mock` replacement must keep its target's effects.
+- Function types carry `Kind` and `Send` inside `Effects`; a wrapper written with `M` and `S`
+  threads one `E` instead.
 - A value written in place stops being copied once its other holders let go, including a dead
   variable's.
 
 ## Spec changes
 
-- §7.2: copy events, holders, `clone`, holders outliving the flow. §7.3: `&` lends the place;
-  exclusivity at the call; no copy-in or write-back. §7.4: `spawn` moves a flow-only `let`.
+- §7.2: copy events, holders, `clone`, holders outliving the flow. §7.3: `&` lends an array's,
+  a map's or a handle's place; exclusivity at the call, per field path; releases wait for the
+  lend; user `Indexable` copy-in and the async ban stay. §7.4: `spawn` moves a flow-only `let`.
 - §2.2 and the cheat sheet: `confined`, `isolated` and `let` as modifiers. §6.1: `let`
   parameters. §6.3: modes and the two words don't tell overloads apart. §6.4: a `let` parameter is
-  captured as a cell; `Fn`'s `let T` items, its `Writes` and `Reads` parameters, the two sugars,
-  wrappers threading them. §8.2: requirements written with them and their witnesses. §8.4: the
-  confined read requirements, each with its reason; the cursor holds its sequence. §9: the two
+  captured as a cell; `Fn`'s `let T` items; `Fn<Args, Result, E: Effects>`, with `Kind`, `Send`,
+  `Writes` and `Reads` as fields of the std's `Effects`, the head words fixing fields, wrappers
+  threading one `E` (proposal 23's `Fn` reshaped). §8.2: requirements written with them and their witnesses. §8.4: the
+  isolated and confined requirements, each with its reason; the cursor holds its sequence. §9: the two
   words beside the marks.
 - §16: holders of `inPlace` values are counted and let go at last use; a move isn't a release. §18:
-  test builds assert the guarantee and lends. §5.5: `@UnboundedSize` among the std-only
+  test builds assert the guarantee and lends; `mock` threads its target's `E`. §5.5: `@UnboundedSize` among the std-only
   annotations. §17.2: externs declaring the two words. §19: `clone`, `replace`, `take`, `swapAt`;
   the std natives' claims.
 
 ## Implementation notes
 
-- **Prototype first.** Extend the lifetimes analysis over the std and the corpus before any spec
+- **`Effects` first.** Bundling `Kind` and `Send` into `Effects` is a structural change to
+  proposal 23's `Fn`, made on its own before anything else here: `Fn`, the head words, fitting,
+  the wrappers in the std, `mock`.
+- **Prototype next.** Extend the lifetimes analysis over the std and the corpus before any spec
   change, and count the `clone`s it demands, the lends it rejects, and the copies `let` parameters
   save. Those counts are the proposal's real cost and benefit.
 - **Checker:** `checker/rules/lifetimes` widened to the `inPlace` class; `Summary` gains the opened
-  `&` parameters and the shared state written and read.
+  `&` parameters and the shared state written and read, per field path.
 - **Lowering:** `held-reads.ts` stays claim-free; flow-only `inPlace` variables let go at last use
-  (`code-writer.ts`'s pin and take); `&` to an element or handle value becomes a lend of the place;
+  (`code-writer.ts`'s pin and take); `&` to an array's, a map's or a handle's place becomes a lend, which needs element place steps
+  in the Definition and a format version bump;
   a debug pass checks that the checker models every hold.
 - **`@UnboundedSize`'s one home** is the annotation: lowering's role checks for arrays and maps
   read it instead of naming them.
 - **Runtime and codegen:** a count slot on `inPlace` nodes; `owned` counts instead of sharing the
   children of a copy for good; codegen's `holders.ts` emits let-go and unwinding for `inPlace`
-  registers; in test builds, holds carry their cause and lent places a flag. Measure the counting's
+  registers; a lend defers the releases its native makes; in test builds, holds carry their cause and lent places a flag. Measure the counting's
   cost on the sweeps.
 - **Migration:** `clone` insertions across the std's `.ista` sources, the examples and the test
   corpus; code reading a container mid-call rewritten; `@UnboundedSize`, `confined` and `isolated`
-  on the std's natives; `confined` on §8.4's read requirements; the new `Fn` parameters through the
-  std's higher-order wrappers.
+  on the std's natives; `isolated` and `confined` on §8.4's requirements.
 
 ## Decisions (the human's)
 
 - Copy-on-write stays the runtime; the checker makes its unbounded copies visible.
 - A copy event is a write opening an `@UnboundedSize` node through a shared path; no type-wide
   `Copyable`.
-- `&` lends the place in place, with exclusivity checked statically from summaries of what the
-  callee reaches; not Swift's runtime check, nor §7.3's copy-in.
-- Runtime holds trust no claim or inferred fact; test builds assert both.
+- `&` lends an array's, a map's or a handle's place in place, with exclusivity checked statically
+  from summaries of what the callee reaches, per field path; not Swift's runtime check, nor §7.3's
+  copy-in. §7.3's async ban stays.
+- Runtime holds trust no claim or inferred fact; lends trust checked summaries and the std's
+  named claims; test builds assert both.
 - `let` parameters own their argument, and the callee lets go of it; they are user syntax, and
   `@Keeps` feeds the summaries.
 - `confined` (writes no shared state) and `isolated` (reaches none) are inferred per instantiated
-  handle type, and written to pin a body and where no body is seen. The prelude's former `Confined`
+  handle type and field path, and written to pin a body and where no body is seen. The prelude's former `Confined`
   is now `Tethered`.
+- `Fn` carries one `Effects` bundle (`Kind`, `Send`, `Writes`, `Reads`) instead of a parameter per
+  effect.
 - Static ownership was rejected: its rules, one per aliasing feature, cost more than the hidden
   copies they remove.
