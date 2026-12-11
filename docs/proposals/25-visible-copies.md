@@ -410,6 +410,9 @@ compile time.
   assigned again.
 - A call into another package is judged by the callee's signature and written promises; an
   exported `&self` method that callers lend handle state to is written `isolated`.
+- Passing one variable by `&` twice to a function of another package (`mergeInto(&a, &a)`), which
+  §7.3 allows today, is an error: its signature can't show the two aren't lent from. Within a
+  package, it stays legal where the callee's summary shows no overlapping lends.
 - Function types carry `Kind` and `Send` inside `Effects`; a wrapper written with `M` and `S`
   threads one `E` instead.
 - A value written in place stops being copied once its other holders let go, including a dead
