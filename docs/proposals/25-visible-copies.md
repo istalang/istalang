@@ -62,7 +62,7 @@ fn addAndLog(self: &Order, l: Line): { self.lines.push(l); log(state->cart.lines
 state->cart.addAndLog(l)          # error: addAndLog reads state->cart while it is lent
 
 fn addItem(self: &Order, id: Id): self.lines.push(Line{price: state->prices[id]})
-state->cart.addItem(id)           # fine: addItem reads state->prices, which the lend doesn't cover
+state->cart.addItem(id)           # fine within its package: addItem reads only state->prices
 ```
 
 ## Rules
@@ -275,8 +275,10 @@ Two facts, one about writes and one about reach:
   - A place may be lent only as rule 6's table allows.
 - **Written, as promises:** `confined fn add(…)`, `isolated fn addLine(self: &Order, l: Line)`. The
   checker rejects a body that breaks the word. A written promise holds apart from calls to the
-  function's own function parameters, which the caller sees: `confined fn some<T>(self:
-  Array<T>, f: fn(T) -> Bool) -> Bool` is confined when its `f` is. They are what another package
+  function's own function parameters and to the witnesses of its type parameters, which the caller
+  fixes: `confined fn some<T>(self: Array<T>, f: fn(T) -> Bool) -> Bool` is confined when its `f`
+  is. Taken as a value, such a function's `Writes` and `Reads` join the promise with its function
+  parameters' and witnesses' at the instantiation. They are what another package
   sees (rule 4), and what code sees where no body is:
   - a trait requirement, which every witness must meet. §8.4's requirements carry neither word: a
     computed index or text (`examples/FormBuilder`'s `GroupScope` tracks reads through a transient)
