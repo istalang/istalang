@@ -200,16 +200,18 @@ summaries:
 - **Two lends conflict** when their paths may overlap: through one variable, or through the same
   instantiated handle type, with overlapping field paths. `swap(&a[0], &a[1])` is an error, and
   `a.swapAt(0, 1)` is the std's answer; `f(&p.a, &p.b)` over a local's disjoint fields stays legal.
-- **Releases through a lent place wait.** A counted value released by a write through the lent
-  place (`op_setIndex` replacing a `Conn`), or moved out of it (`replace`, `take`) and released
-  during the lend, is disposed when the outermost lend containing that place ends: the runtime marks
-  it at the write or the move. That is what §7.3's copy-in kept alive until its write-back, so no
-  such `dispose` reaches the lent place, and the natives' `isolated` claims (rule 9) stay true.
-  Every other release, a callee's own local, an unrelated nested lend's, runs when it does today,
-  and counts in the callee's reach like any other effect.
-  - The one difference from copy-in/out: a value both stored through the lent place and replaced
-    within one lend is disposed at the lend's end, where copy-in/out disposes it at once. Only its
-    `dispose`'s timing shows it.
+- **Releases through a lent place wait.** A counted value the lent place held before the lend,
+  released by a write through it (`op_setIndex` replacing a `Conn`), or moved out of it (`replace`,
+  `take`) and released during the lend, is disposed when the outermost lend containing that place
+  ends. That is what §7.3's copy-in kept alive until its write-back, so no such `dispose` reaches
+  the lent place, and the natives' `isolated` claims (rule 9) stay true.
+  - The runtime decides it without the start state: a value stored through a lent place is tagged
+    with its lend, and only untagged values released through it, or moved out of it, are deferred.
+    A value stored and replaced within one lend is disposed at once, as copy-in/out does.
+  - The outermost lend's end clears what it deferred: a value moved out that outlives the lend
+    (`other->conns = take(&self.conns)`) is disposed when its last holder lets go, as any other.
+  - Every other release, a callee's own local, an unrelated nested lend's, runs when it does today,
+    and counts in the callee's reach like any other effect.
 - **The lend's end checks its slot.** It panics when the slot no longer holds the node the lend last
   stored there: its key removed, or its index shortened or shifted by a `splice`. A reassignment
   through the `&` (`o = Order{}`) or a copy made by copy-on-write stores a new node, which the check
