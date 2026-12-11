@@ -156,8 +156,7 @@ No body can check an extern, so its claims are trusted, as `@Keeps` is (§5.5). 
 a hidden copy, never soundness, because natives write through the same uniqueness check.
 
 - **`readonly`** on an `extern fn`: the std's natives declare it, `length` and `has` among them.
-- **`let`** on a parameter an `extern fn` stores: `push`'s `x`, `put`'s `value`. Every parameter
-  `@Keeps` lists as kept must be `let`.
+- **`let`** on a parameter an `extern fn` stores: `push`'s `x`, `put`'s `value`.
 - **`@UnboundedSize`** on an extern value struct (rule 1): `Array`, `Map`, and a future `Set`.
 
 What a call may do is a property of the function, and what a value may cost a property of its
@@ -216,8 +215,6 @@ type, so no rule names a built-in container.
 
 1. **Should the inferred bit of rule 7 show** in the editor's hover, so a caller sees why it needs
    no `clone`?
-2. **Can `@Keeps` shrink** now that `let` says a parameter is kept? `@Keeps` also says *where*, which
-   the lifetimes analysis needs, so at most the `let` claims could be derived from it.
 
 ## Decisions (the human's)
 
@@ -227,4 +224,7 @@ type, so no rule names a built-in container.
 - `Copyable` means no `UnboundedSize`; extern value structs declare `@UnboundedSize`.
 - `let` parameters own their argument: a variable passed without `clone` is moved and can't be
   used afterwards.
+- `let` and `@Keeps` stay apart: `let` moves a value, so its caller can't use it again, and is user
+  syntax; `@Keeps` says where a std function's parameter ends up held, for the lifetimes analysis'
+  cycles, and restricts nothing.
 - Proposal 25 stays as the alternative.
