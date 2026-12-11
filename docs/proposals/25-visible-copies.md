@@ -462,7 +462,9 @@ compile time.
 - `&` lends an array's, a map's or a handle's place in place, exclusive for the call, checked
   statically by the lent place's root; not Swift's runtime check, nor §7.3's copy-in. The lend's
   meaning is stated directly: every release through a lent place waits for the outermost lend's
-  end. §7.3's async ban stays.
+  end, with no per-lend tags: a tag that disposes at once needs a flow-sensitive checker fact to
+  match it, or the lend checks turn unsound or reject `state->cart.swapConn()`; looping over a local
+  avoids the cost. §7.3's async ban stays.
 - Runtime holds trust no claim or inferred fact; lends trust checked summaries and the std's
   named claims; test builds assert both.
 - Facts are inferred within a package, the std's trusted; across packages they come from
