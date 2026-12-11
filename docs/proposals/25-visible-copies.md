@@ -444,7 +444,7 @@ compile time.
   proposal's real cost and benefit.
 - **Checker:** the held-read predicate moves to `checker/surface/flow/`; `checker/rules/lifetimes`
   widens to the `inPlace` class; `Summary` gains the opened places, the shared state written and
-  read, and requirements on `&` parameters' lends; package boundaries read signatures.
+  read, and requirements on `&` parameters' lends; package boundaries read signatures, through one function deriving the most conservative `Summary` of a signature from `Summary`'s own fields, not a hand-kept list.
 - **Lowering:** holds from the shared predicate, claim-free; flow-only `inPlace` variables let go at
   last use (`code-writer.ts`'s pin and take); `&` to an array's, a map's or a handle's place
   becomes a lend, which needs element place steps in the Definition and a format version bump;
