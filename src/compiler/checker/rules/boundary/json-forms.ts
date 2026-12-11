@@ -70,7 +70,7 @@ import {
 import { admitsNone } from '../../types/algebra/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { unaliased } from '../../types/parts/spellings.ts';
-import { isConfined } from '../../types/properties/handles.ts';
+import { isTethered } from '../../types/properties/handles.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { wellKnownTraitBound } from '../../types/traits/trait-bounds/index.ts';
 import { budgetReadingOf, mustHold } from '../../types/type/answers.ts';
@@ -260,7 +260,7 @@ export class JsonForms implements JsonCodecs {
     const { checker } = this.#seams;
     const isHost = isHostType(checker, type);
     const crosses =
-      !isConfined(type.entity.declaration) || checker.disposalOf(type).kind === 'function';
+      !isTethered(type.entity.declaration) || checker.disposalOf(type).kind === 'function';
     if (isHost && crosses) {
       return { kind: 'host', type };
     }

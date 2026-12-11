@@ -23,7 +23,7 @@ import { closedOf } from './closed-types.ts';
  * instance or a process, so they never leave it: never sendable, and the only host types a
  * `dispose` may make disposable (§17.2, §16).
  */
-export function isConfined(declaration: NominalDeclaration): boolean {
+export function isTethered(declaration: NominalDeclaration): boolean {
   const identity = identityOf(declaration);
   return identity === 'instance' || identity === 'process';
 }

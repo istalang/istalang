@@ -46,7 +46,7 @@ import {
   parameterType,
   type Type,
 } from '../type/index.ts';
-import { isConfined, staysInProcess } from './handles.ts';
+import { isTethered, staysInProcess } from './handles.ts';
 import { handledView, heldPartsOf, typesHeld } from './value-walk.ts';
 
 /**
@@ -218,7 +218,7 @@ function mayOwnKind(part: Type): part is NominalType {
     return false;
   }
   const { declaration } = part.entity;
-  return staysInProcess(declaration) || isConfined(declaration);
+  return staysInProcess(declaration) || isTethered(declaration);
 }
 
 /**

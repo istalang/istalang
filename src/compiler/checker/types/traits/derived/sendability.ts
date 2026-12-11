@@ -35,7 +35,7 @@ import { type Handlers, handlerOf } from '../../../../../foundation/structures/k
 import type { CheckerContext, Relevance, ValueSendability } from '../../../contexts/context.ts';
 import { meetOfAll, unionOf } from '../../algebra/index.ts';
 import { isWithin } from '../../conditions/implication.ts';
-import { isConfined } from '../../properties/handles.ts';
+import { isTethered } from '../../properties/handles.ts';
 import { foldValue, heldView } from '../../properties/value-walk.ts';
 import { isOpaque } from '../../type/computed-types.ts';
 import { sendableSend, sendType } from '../../type/functions/function-qualifiers.ts';
@@ -166,7 +166,7 @@ const ownSendabilities: Handlers<CheckerContext, Type, [], Type> = {
   any: unlessDisposable(constrainedSendability),
   match: constrainedSendability,
   nominal: unlessDisposable((checker, part) =>
-    isConfined(part.entity.declaration) ? sendType(checker.typeRules, 'inert') : sendableSend,
+    isTethered(part.entity.declaration) ? sendType(checker.typeRules, 'inert') : sendableSend,
   ),
   primitive: alwaysSendable,
   literal: alwaysSendable,
