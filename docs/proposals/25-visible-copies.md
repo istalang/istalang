@@ -156,19 +156,22 @@ sees it. Each path keeps the counts exact, with its check:
   copy event meets, unless it came from `clone`, and each lend another access may meet (rule 6).
 - **Within a package, facts are inferred from bodies. Across a package boundary (§13.2), they come
   from the signature,** conservatively: a result may hold every argument whose type can reach the
-  result's; a call may keep every argument; every `&` parameter of a type reaching an unbounded
-  node is opened; releases are those its parameters' types may reach; the function may write and
-  reach any shared state, unless it is written `confined` or `isolated` (rule 7). So editing a body
-  never changes what another package compiles. The std ships with the toolchain, so its summaries
-  are trusted as inferred.
+  result's; every `&` parameter of a type reaching an unbounded node is opened; releases are those
+  its parameters' types may reach; the function may write and reach any shared state, and keep any
+  argument in it, unless it is written `confined` or `isolated` (rule 7). Keeping an argument
+  beyond the call is a write of shared state, so a confined function keeps nothing but what its
+  result holds: `validate(xs); xs.push(x)` needs no `clone` when `validate` is confined. So editing
+  a body never changes what another package compiles. The std ships with the toolchain, so its
+  summaries are trusted as inferred, and golden tests pin its exported summaries, so a change to
+  one shows in review.
 - **The trust boundary.** Holds trust nothing. Lends trust the checked summaries and the std's
   named claims (rule 9). If either is wrong in production, a copy goes unmarked, or code reaching a
   lent place sees its current, partly changed value.
 - **Test builds assert the guarantee:** each hold records its cause, `owned()` fails when it copies
   an unbounded node whose extra holder isn't tagged `clone`, and reaching a lent place panics. The
   lent flag costs a check on every access, so it stays in test builds; the slot check (rule 6)
-  costs one comparison per lend, and stays in production, where a wrong write into a shifted slot
-  would corrupt a container silently.
+  costs one comparison per lend, and stays in production, where it turns a container a wrong
+  summary corrupted into a panic at the lend's end, instead of silent damage later.
 
 A variable is **flow-only** when nothing but its function's flow reaches it: not a closure's cell,
 not a place lent by `&`. A capture by `spawn` at the last use is a move, not a cell. Let-go at last
@@ -214,8 +217,18 @@ arguments and the closures it is given may not reach depends on the lend's **roo
 | A closure's cell | `Cells` | a callee reaching no cell, and given no closure capturing it |
 | A transient | `Transients` | a callee reaching no transient |
 | A handle's state | its instantiated type and field path | a callee not reaching that type and path |
-| A `&` parameter | any of the above | an `isolated` callee |
+| A `&` parameter | the caller's root | as that root allows, checked at each caller |
 
+- **A lend rooted at a `&` parameter** records a requirement on that parameter in the summary, as
+  the lifetimes summaries already record theirs: what the callee it lends to may reach, which
+  closures it is given, and which other `&` parameters' lends it overlaps. Each caller checks the
+  requirement against its own root, up to a flow-only local, a cell, a transient or a handle.
+  So `self.lines[i].applyDiscount()`, reading `cfg->`, is fine inside a `&self` method called on a
+  local, and an error when that method is called on `cfg->order`. Across a package boundary, a
+  `&` parameter with no written `isolated` on the function carries the strictest requirement.
+- **Aliased `&` parameters.** §7.3 lets one variable be passed by `&` twice, so two `&` parameters
+  may be one root. Lends through both that may overlap (`merge(&a[0], &b[0])`) record that pair as
+  a requirement; `both(&orders, &orders)` then fails at the call that aliases them.
 - A call through a function value or `any(Trait)` whose type doesn't say `isolated` (rule 7) may
   reach anything, so only a flow-only local's place may be lent to it.
 - `state->cart.addAndLog(l)` is an error naming the read of `state->cart`; `state->cart.addItem(id)`,
@@ -226,15 +239,18 @@ arguments and the closures it is given may not reach depends on the lend's **roo
 
 What a lend does at run time, stated directly:
 
-- **Releases through a lent place wait.** Every counted value released through a lent place, by a
+- **Releases through a lent place wait.** A counted value released through a lent place, by a
   write through it (`op_setIndex` replacing a `Conn`) or moved out of it (`replace`, `take`) and
-  released during the lend, is disposed when the outermost lend containing that place ends. The
-  frame that made that lend holds them, so unwinding releases them too. No such `dispose` reaches
-  a lent place, so the natives' `isolated` claims (rule 9) hold.
-  - A deferred `dispose` counts, with its type's reach, as an effect of the function where the
-    lend ends, so the lends around that one see it.
-  - Cost: a loop replacing disposables inside one lend keeps them until it ends; the prototype
-    measures how often.
+  released during the lend, is disposed when the outermost lend containing that place ends, unless
+  that same lend stored it. The frame that made the outermost lend holds the deferred ones, so
+  unwinding releases them too.
+  - A value stored through a lent place is tagged with that lend, and released at once if the same
+    lend replaces it, so a poll loop replacing a `Conn` inside one lend keeps one open, not all.
+    A value an outer lend stored and an inner one releases waits for the outermost lend: late,
+    never early.
+  - Every `dispose`, deferred or not, counts with its type's reach as an effect: an immediate one
+    of the callee, a deferred one of the function where its lend ends. So the lend checks see
+    them, and the natives' `isolated` claims (rule 9) hold apart from those disposes.
   - Every other release, a callee's own local, an unrelated nested lend's, runs as today.
 - **The lend's end checks its slot.** It panics when the slot no longer holds the node the lend last
   stored there: its key removed, or its index shortened or shifted by a `splice`. A reassignment
@@ -383,7 +399,7 @@ compile time.
   reading the container mid-call, which saw the old value, no longer compiles. A user `Indexable`
   container's elements keep copy-in, and no `&` place goes to an async function, as today.
 - A `dispose` of a value released through a lent place runs when the outermost lend containing it
-  ends; every other release runs as now.
+  ends, unless that lend stored it; every other release runs as now.
 - A flow-only variable passed to a `let` parameter, or spawned, without `clone` can't be used until
   assigned again.
 - A call into another package is judged by the callee's signature and written promises; an
@@ -421,8 +437,8 @@ compile time.
   among the causes; the deferred disposes; the copies `let` parameters save. Those counts are the
   proposal's real cost and benefit.
 - **Checker:** the held-read predicate moves to `checker/surface/flow/`; `checker/rules/lifetimes`
-  widens to the `inPlace` class; `Summary` gains the opened places and the shared state written and
-  read; package boundaries read signatures.
+  widens to the `inPlace` class; `Summary` gains the opened places, the shared state written and
+  read, and requirements on `&` parameters' lends; package boundaries read signatures.
 - **Lowering:** holds from the shared predicate, claim-free; flow-only `inPlace` variables let go at
   last use (`code-writer.ts`'s pin and take); `&` to an array's, a map's or a handle's place
   becomes a lend, which needs element place steps in the Definition and a format version bump;
@@ -432,7 +448,7 @@ compile time.
 - **Runtime and codegen:** a count slot on `inPlace` nodes, replacing today's `WeakMap` counts of
   disposable composites too; `owned` counts instead of sharing the children of a copy for good;
   codegen's `holders.ts` emits let-go and unwinding for `inPlace` registers; a per-lend list of
-  deferred releases, held by its frame; the slot check at each lend's end; in test builds, holds
+  deferred releases, held by its frame, and a lend tag on values stored through a lend; the slot check at each lend's end; in test builds, holds
   carry their cause and lent places a flag. Measure the counting's cost on the sweeps.
 - **Migration:** `clone` insertions across the std's `.ista` sources, the examples and the test
   corpus; code reading a container mid-call rewritten; `@UnboundedSize`, `confined` and `isolated`
@@ -446,7 +462,7 @@ compile time.
   `Copyable`.
 - `&` lends an array's, a map's or a handle's place in place, exclusive for the call, checked
   statically by the lent place's root; not Swift's runtime check, nor §7.3's copy-in. The lend's
-  meaning is stated directly: every release through a lent place waits for the outermost lend's
+  meaning is stated directly: a release through a lent place of a value that lend didn't store waits for the outermost lend's
   end. §7.3's async ban stays.
 - Runtime holds trust no claim or inferred fact; lends trust checked summaries and the std's
   named claims; test builds assert both.
