@@ -6,7 +6,7 @@
  * and every reader takes that answer, the lifetime rule's relevance included, so none classifies
  * parts again.
  *
- * - A level is a `Send`, the set of what confines a value to its instance (proposal 23, Rule 5;
+ * - A level is a `Send`, the set of what tethers a value to its instance (proposal 23, Rule 5;
  *   type/functions/function-qualifiers.ts), and a function of `Send` `S` may capture a value whose
  *   level is within `S`.
  * - A part's own level (`ownSendability`), apart from what it holds: a disposable's is `Captures`;

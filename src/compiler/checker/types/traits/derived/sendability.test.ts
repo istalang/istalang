@@ -83,7 +83,7 @@ describe("a closure's sendability, inferred from its captures", () => {
     expect(bumpType([...declared, `const bump = deferOf ${call}`])).toBe(expected);
   });
 
-  it('keeps a sendability variable through a wrapper, joined with what its other captures confine', () => {
+  it('keeps a sendability variable through a wrapper, joined with what its other captures tether', () => {
     const wrapper = (captures: string) =>
       lines(
         declarations,

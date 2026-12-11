@@ -28,7 +28,7 @@ export const sendabilities = ['sendable', 'inert', 'plain'] as const;
 export type Sendability = (typeof sendabilities)[number];
 
 /**
- * What confines a function's values (proposal 23, Rule 5), the members of the prelude's `Captures`,
+ * What tethers a function's values (proposal 23, Rule 5), the members of the prelude's `Captures`,
  * as `persistences` are `Persistence`'s: `tethered` never leaves its instance, `disposing` may reach
  * a disposable.
  */

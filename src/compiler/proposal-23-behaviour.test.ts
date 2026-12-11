@@ -202,7 +202,7 @@ describe('try/catch over a simple work (B241)', () => {
   });
 });
 
-describe('a Send is the set of what confines a function (Rule 5)', () => {
+describe('a Send is the set of what tethers a function (Rule 5)', () => {
   const takers = [
     'fn takeSendable(f: Fn<(), Int, Never, Never>) -> Int: f()',
     'fn takeInert(f: Fn<(), Int, Never, Tethered>) -> Int: f()',

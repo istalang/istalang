@@ -11,7 +11,7 @@
  *   a function taking any `Int?` serves where one taking an `Int` is called. A parameter taken by
  *   `&` is the same set, since the callee may write a value of its type back.
  * - Its mark and sendability are covariant (proposal 23, Rules 2 and 5): each is a set, of kinds or
- *   of what confines it, so a simple function, `Never`, serves where a live one is called, and a
+ *   of what tethers it, so a simple function, `Never`, serves where a live one is called, and a
  *   sendable one where a plain one is. `Fn`'s prelude declaration writes the same variances, which
  *   a test holds equal (form-variance.test.ts).
  * - A parameter's passing (a reference against a value) and the arity, a pack against fixed

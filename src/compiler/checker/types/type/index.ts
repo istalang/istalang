@@ -240,7 +240,7 @@ export interface FunctionType extends WrittenThrough {
    */
   readonly mark: Type;
   /**
-   * `Fn`'s `Send` (§6.4; proposal 23, Rule 5): a type within the prelude's `Captures`, what confines
+   * `Fn`'s `Send` (§6.4; proposal 23, Rule 5): a type within the prelude's `Captures`, what tethers
    * the function's values, `Never` for a sendable one. It is covariant, as the mark is.
    */
   readonly send: Type;
