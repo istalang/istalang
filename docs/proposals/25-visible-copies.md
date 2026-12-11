@@ -1,5 +1,5 @@
 ---
-description: proposal 25 of docs/proposals — visible copies over copy-on-write: the runtime counts holders of copy-on-write values and lets go of them at last use, `clone` is an O(1) share, and the lifetimes analysis rejects every second holder of a value that a write then opens an unbounded (`Array`, `Map`) node through, unless a written `clone` made it; `&` lends an array's, a map's or a handle's place itself, exclusive for the call, checked statically by the root it is lent from; `confined` (writes no shared state) and `isolated` (reaches none) are inferred within a module and written at boundaries; across modules, facts come from signatures; `Fn` carries one `Effects` bundle; owned `let` parameters; read before changing value semantics, `clone`, `&`, parameters, side effects, or how the checker reports copies
+description: proposal 25 of docs/proposals — visible copies over copy-on-write: the runtime counts holders of copy-on-write values and lets go of them at last use, `clone` is an O(1) share, and the lifetimes analysis rejects every second holder of a value that a write then opens an unbounded (`Array`, `Map`) node through, unless a written `clone` made it; `&` lends an array's, a map's or a handle's place itself, exclusive for the call, checked statically by the root it is lent from; `confined` (writes no shared state) and `isolated` (reaches none) are inferred within a package and written at boundaries; across packages, facts come from signatures; `Fn` carries one `Effects` bundle; owned `let` parameters; read before changing value semantics, `clone`, `&`, parameters, side effects, or how the checker reports copies
 owner: tech-lead
 status: active
 applies_to: istalang
@@ -39,6 +39,7 @@ xs.push(5)
 
 let zs = clone(xs)                # O(1): shares
 zs.push(6)                        # copies here, caused by the clone above
+print(xs)
 
 let p2 = p                        # p: Point3{x, y, z}
 p2.x = 1                          # fine: copies three fields, a bounded node
@@ -124,8 +125,13 @@ conservative, never warned as unneeded, and the prototype counts it separately.
   starting one leaves the frame a holder.
 - **Counted values** (those reaching a disposable) keep block-scoped release (§16), so for them
   the analysis' "live" lasts to the block's end, and its error names the disposable that causes it.
-- **Literals of `@UnboundedSize` types are built fresh** each time they run, so no pool value is
-  ever shared with code that writes it; only bounded literals stay in the constant pool.
+- **A literal reaching an unbounded node is built fresh** each time it runs (`[1, 2]`, and
+  `Bag{items: []}` too), so no pool value is ever shared with code that writes it; only literals
+  reaching no unbounded node stay in the constant pool.
+- **Holders kept for good are listed,** each with the claim that makes the checker see it: the
+  constant pool (above), and the runtime's memo of `json.encode`'s results (`WrittenJson`), which a
+  keep claim on `encode` declares. A new runtime-side holder of a language value must be added to
+  this list.
 
 The sticky mark could only fail safe; a count that is too low writes in place where another holder
 sees it. Each path keeps the counts exact, with its check:
@@ -148,11 +154,13 @@ sees it. Each path keeps the counts exact, with its check:
   parameters and handle paths the function opens (rule 1), and the shared state it may write and
   may reach, per instantiated handle type and field path (rule 7). It rejects each second holder a
   copy event meets, unless it came from `clone`, and each lend another access may meet (rule 6).
-- **Within a module, facts are inferred from bodies. Across a module boundary, they come from the
-  signature,** conservatively: a result may hold every argument whose type can reach the result's;
-  a call may keep every argument; every `&` parameter of a type reaching an unbounded node is
-  opened; the function may write and reach any shared state, unless it is written `confined` or
-  `isolated` (rule 7). So editing a body never changes what another module compiles.
+- **Within a package, facts are inferred from bodies. Across a package boundary (§13.2), they come
+  from the signature,** conservatively: a result may hold every argument whose type can reach the
+  result's; a call may keep every argument; every `&` parameter of a type reaching an unbounded
+  node is opened; releases are those its parameters' types may reach; the function may write and
+  reach any shared state, unless it is written `confined` or `isolated` (rule 7). So editing a body
+  never changes what another package compiles. The std ships with the toolchain, so its summaries
+  are trusted as inferred.
 - **The trust boundary.** Holds trust nothing. Lends trust the checked summaries and the std's
   named claims (rule 9). If either is wrong in production, a copy goes unmarked, or code reaching a
   lent place sees its current, partly changed value.
@@ -258,7 +266,7 @@ Two facts, one about writes and one about reach:
 - A function is **isolated** when it also *reads* no shared state: it reaches nothing but its
   arguments. Isolated implies confined.
 
-- **Inferred within a module, precisely.** Each summary records which instantiated shared struct
+- **Inferred within a package, precisely.** Each summary records which instantiated shared struct
   types (`Shared<Array<Int>>`, not `Shared`) and field paths it may open, write and read; whether it
   touches transients and cells; and which function parameters and witnesses it acts through. A
   type parameter (`Shared<T>`) counts as every instantiation unless the call fixes it.
@@ -266,8 +274,10 @@ Two facts, one about writes and one about reach:
     path: `audit(state->orders)` needs none when `audit` writes only `auditLog`.
   - A place may be lent only as rule 6's table allows.
 - **Written, as promises:** `confined fn add(…)`, `isolated fn addLine(self: &Order, l: Line)`. The
-  checker rejects a body that breaks the word. They are what another module sees (rule 4), and
-  what code sees where no body is:
+  checker rejects a body that breaks the word. A written promise holds apart from calls to the
+  function's own function parameters, which the caller sees: `confined fn some<T>(self:
+  Array<T>, f: fn(T) -> Bool) -> Bool` is confined when its `f` is. They are what another package
+  sees (rule 4), and what code sees where no body is:
   - a trait requirement, which every witness must meet. §8.4's requirements carry neither word: a
     computed index or text (`examples/FormBuilder`'s `GroupScope` tracks reads through a transient)
     is legitimate. A call on a concrete type follows its witness's summary; a call through
@@ -329,7 +339,8 @@ No body can check an extern, so its claims are trusted, as `@Keeps` is (§5.5):
   (`push`, `op_setIndex`, `delete`) are `isolated` apart from the `dispose`s of what they release,
   which rule 6 defers and the analysis adds per instantiation.
 - **What a native's result holds and what it keeps** come from its summary
-  (`declaration-summaries.ts`); without a claim, from its signature, as across modules (rule 4).
+  (`declaration-summaries.ts`); without a claim, from its signature, as across packages (rule 4).
+  `json.encode` declares that the runtime keeps its result (rule 3).
 
 Test builds check every claim they run into (rule 4).
 
@@ -340,8 +351,8 @@ Test builds check every claim they run into (rule 4).
   `escaping` or type-wide markers.
 - **Encapsulation is free:** `&` lends in place, so a method on an element costs what its inlined
   body costs, and its exclusivity is a compile-time error, not a crash.
-- **Local reasoning across modules:** another module sees signatures and written promises only, so
-  a body edit breaks nothing outside its module.
+- **Local reasoning across packages:** another package sees signatures and written promises only,
+  so a body edit breaks nothing outside its package.
 - **Conservative where it must be:** a `clone` the analysis can't prove needless still costs O(1),
   and the prototype counts each kind of conservative demand.
 - **One bundle of effects:** `Fn` carries `Kind`, `Send`, `Writes` and `Reads` as one `Effects`,
@@ -373,8 +384,8 @@ compile time.
   ends; every other release runs as now.
 - A flow-only variable passed to a `let` parameter, or spawned, without `clone` can't be used until
   assigned again.
-- A call into another module is judged by the callee's signature and written promises; an exported
-  `&self` method that callers lend handle state to is written `isolated`.
+- A call into another package is judged by the callee's signature and written promises; an
+  exported `&self` method that callers lend handle state to is written `isolated`.
 - Function types carry `Kind` and `Send` inside `Effects`; a wrapper written with `M` and `S`
   threads one `E` instead.
 - A value written in place stops being copied once its other holders let go, including a dead
@@ -390,7 +401,7 @@ compile time.
   §6.3: modes and the two words don't tell overloads apart. §6.4: a `let` parameter is captured as
   a cell; `Fn`'s `let T` items; `Fn<Args, Result, E: Effects>` (proposal 23's `Fn` reshaped). §8.2:
   requirements written with the two words. §8.4: its requirements stay free of them, with the
-  reason. §9: the two words beside the marks. §13: what another module sees of a function.
+  reason. §9: the two words beside the marks. §13.2: what another package sees of a function.
 - §16: holders of `inPlace` values are counted and let go at last use; a move isn't a release. §18:
   test builds assert the guarantee and lends; `mock` threads its target's `E`. §5.5:
   `@UnboundedSize` among the std-only annotations. §17.2: externs declaring the two words. §19:
@@ -404,12 +415,12 @@ compile time.
   the wrappers in the std, `mock`.
 - **Prototype next.** Extend the lifetimes analysis over the std, the corpus and `examples/` before
   any spec change, and count: the `clone`s it demands, split into precise and conservative ones
-  (holders outliving the flow, module boundaries); the lends it rejects, `onCancel` callbacks
+  (holders outliving the flow, package boundaries); the lends it rejects, `onCancel` callbacks
   among the causes; the deferred disposes; the copies `let` parameters save. Those counts are the
   proposal's real cost and benefit.
 - **Checker:** the held-read predicate moves to `checker/surface/flow/`; `checker/rules/lifetimes`
   widens to the `inPlace` class; `Summary` gains the opened places and the shared state written and
-  read; module boundaries read signatures.
+  read; package boundaries read signatures.
 - **Lowering:** holds from the shared predicate, claim-free; flow-only `inPlace` variables let go at
   last use (`code-writer.ts`'s pin and take); `&` to an array's, a map's or a handle's place
   becomes a lend, which needs element place steps in the Definition and a format version bump;
@@ -437,8 +448,9 @@ compile time.
   end. §7.3's async ban stays.
 - Runtime holds trust no claim or inferred fact; lends trust checked summaries and the std's
   named claims; test builds assert both.
-- Facts are inferred within a module; across modules they come from signatures and the written
-  `confined` and `isolated`.
+- Facts are inferred within a package, the std's trusted; across packages they come from
+  signatures and the written `confined` and `isolated`, which hold apart from calls to the
+  function's own function parameters.
 - `let` parameters own their argument, and the callee lets go of it; they are user syntax, and
   `@Keeps` feeds the summaries.
 - `confined` (writes no shared state) and `isolated` (reaches none) keep their names. The prelude's
