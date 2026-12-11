@@ -11,7 +11,7 @@
  *   level is within `S`.
  * - A part's own level (`ownSendability`), apart from what it holds: a disposable's is `Captures`;
  *   a function's is its `Send`; a handle's whose identity stays in its instance or process is
- *   `Confined` (§5.4, properties/handles.ts); a type known by its constraints is what they imply
+ *   `Tethered` (§5.4, properties/handles.ts); a type known by its constraints is what they imply
  *   (../trait-implication.ts); anything else's is `Never`.
  * - A type's level is the union of its held parts': a struct, enum, tuple or extern value's by its
  *   parts (an extern value's type arguments, since it crosses as JSON), a sendable handle's by its
@@ -19,7 +19,7 @@
  *   meet is a value of each side, so its level is the sides' meet, and its relevance the least
  *   either's (proposal 21, Rule 6); a difference's are its `of`'s.
  * - A closure's `Send` is the union of its captures' (`capturedSend`), a captured `let` as the cell
- *   it lives in: a wrapper of a function of `S` beside an inert capture is `S | Confined`.
+ *   it lives in: a wrapper of a function of `S` beside an inert capture is `S | Tethered`.
  * - **Relevance** (static lifetimes, docs/work/done/static-lifetimes/design.md §5.1) is whether a
  *   value may reach a disposable, the most any part it holds says: a part inert itself says no; one
  *   known only per instantiation, a type parameter or a computed type its constraints don't make

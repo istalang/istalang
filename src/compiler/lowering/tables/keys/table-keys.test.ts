@@ -83,7 +83,7 @@ const skeleton: fc.Arbitrary<Skeleton> = fc.letrec<{ type: Skeleton }>((tie) => 
 const sends = [
   ['Captures', ''],
   ['Never', 'sendable '],
-  ['Confined', 'inert '],
+  ['Tethered', 'inert '],
 ] as const;
 const marks = ['Never', 'Live', 'Ista'] as const;
 
