@@ -152,9 +152,9 @@ sees it. Each path keeps the counts exact, with its check:
   lent place sees its current, partly changed value; a change to the container's structure during
   the lend makes the lend's end panic (rule 6), as `op_index` panics on a missing key today.
 - **Test builds assert the guarantee:** each hold records its cause, `owned()` fails when it copies
-  an unbounded node whose extra holder isn't tagged `clone`, reaching a lent place panics, and
-  each lend also runs §7.3's copy-in and write-back beside it and compares the results at its end,
-  so the invariant of rule 6 is executable. These catch a wrong summary or claim.
+  an unbounded node whose extra holder isn't tagged `clone`, and reaching a lent place panics. With
+  the slot check at each lend's end (rule 6), these make the invariant of rule 6 executable, and
+  catch a wrong summary or claim.
 
 A variable is **flow-only** when nothing but its function's flow reaches it: not a closure's cell,
 not a place lent by `&`. A capture by `spawn` at the last use is a move, not a cell. Let-go at last
@@ -200,14 +200,20 @@ summaries:
 - **Two lends conflict** when their paths may overlap: through one variable, or through the same
   instantiated handle type, with overlapping field paths. `swap(&a[0], &a[1])` is an error, and
   `a.swapAt(0, 1)` is the std's answer; `f(&p.a, &p.b)` over a local's disjoint fields stays legal.
-- **Releases through a lent place wait.** A counted value the lent place held when the lend began,
-  released by a write through it (`op_setIndex` replacing a `Conn`), is disposed when the outermost
-  lend containing that place ends. That is exactly what §7.3's copy-in kept alive until its
-  write-back, so no such `dispose` reaches the lent place, and the natives' `isolated` claims
-  (rule 9) stay true. Every other release, a callee's own local, an unrelated nested lend's, runs
-  when it does today, and counts in the callee's reach like any other effect.
-- **The lend's end checks its slot.** It panics when the slot no longer holds the lent node: its key
-  removed, or its index shortened or shifted by a `splice`.
+- **Releases through a lent place wait.** A counted value released by a write through the lent
+  place (`op_setIndex` replacing a `Conn`), or moved out of it (`replace`, `take`) and released
+  during the lend, is disposed when the outermost lend containing that place ends: the runtime marks
+  it at the write or the move. That is what §7.3's copy-in kept alive until its write-back, so no
+  such `dispose` reaches the lent place, and the natives' `isolated` claims (rule 9) stay true.
+  Every other release, a callee's own local, an unrelated nested lend's, runs when it does today,
+  and counts in the callee's reach like any other effect.
+  - The one difference from copy-in/out: a value both stored through the lent place and replaced
+    within one lend is disposed at the lend's end, where copy-in/out disposes it at once. Only its
+    `dispose`'s timing shows it.
+- **The lend's end checks its slot.** It panics when the slot no longer holds the node the lend last
+  stored there: its key removed, or its index shortened or shifted by a `splice`. A reassignment
+  through the `&` (`o = Order{}`) or a copy made by copy-on-write stores a new node, which the check
+  follows.
 - A call through a function value or `any(Trait)` whose type doesn't say `isolated` (rule 7) may
   reach anything, so lending to it a place behind a handle is an error.
 
@@ -355,8 +361,9 @@ compile time.
   that may reach the lent place some other way, and two lends that may overlap, are errors. Code
   reading the container mid-call, which saw the old value, no longer compiles. A user `Indexable`
   container's elements keep copy-in, and no `&` place goes to an async function, as today.
-- A `dispose` of a value released by a write through a lent place runs when the outermost lend
-  containing it ends, when §7.3's write-back happens today; every other release runs as now.
+- A `dispose` of a value released by a write through a lent place, or moved out of it, runs when
+  the outermost lend containing it ends, when §7.3's write-back happens today; every other release
+  runs as now.
 - A flow-only variable passed to a `let` parameter, or spawned, without `clone` can't be used until
   assigned again.
 - A trait requirement or function type written `confined` or `isolated` rejects witnesses and
@@ -401,7 +408,7 @@ compile time.
   read it instead of naming them.
 - **Runtime and codegen:** a count slot on `inPlace` nodes; `owned` counts instead of sharing the
   children of a copy for good; codegen's `holders.ts` emits let-go and unwinding for `inPlace`
-  registers; releases through a lent place wait for the outermost lend containing it; test builds run copy-in and write-back beside each lend; in test builds, holds carry their cause and lent places a flag. Measure the counting's
+  registers; releases through a lent place wait for the outermost lend containing it; the lend's end checks its slot; in test builds, holds carry their cause and lent places a flag. Measure the counting's
   cost on the sweeps.
 - **Migration:** `clone` insertions across the std's `.ista` sources, the examples and the test
   corpus; code reading a container mid-call rewritten; `@UnboundedSize`, `confined` and `isolated`
