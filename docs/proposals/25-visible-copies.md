@@ -1,5 +1,5 @@
 ---
-description: proposal 26 of docs/proposals — visible copies over copy-on-write, the lighter alternative to proposal 25: the runtime keeps copy-on-write, `clone` is an O(1) share, and the checker demands a written `clone` wherever a value would gain a second holder while one may be written, so every copy traces back to a `clone`; `Copyable` is every type without `UnboundedSize`; owned `let` parameters move the demand to the caller; explicit `readonly` functions and an inferred "lets go at its first await" relax it; read before changing value semantics, `clone`, parameters, purity, or how the checker reports copies
+description: proposal 25 of docs/proposals — visible copies over copy-on-write: the runtime keeps copy-on-write, `clone` is an O(1) share, and the checker demands a written `clone` wherever a value would gain a second holder while one may be written, so every copy traces back to a `clone`; `Copyable` is every type without `UnboundedSize`; owned `let` parameters move the demand to the caller; explicit `readonly` functions and an inferred "lets go at its first await" relax it; read before changing value semantics, `clone`, parameters, purity, or how the checker reports copies
 owner: tech-lead
 status: active
 applies_to: istalang
@@ -13,9 +13,10 @@ tags: [proposal, language, values, copy-on-write, clone, purity]
 **Motivation.**
 - Today a write copies a value wherever something else still holds it (§7.2,
   `docs/arch/definition.md` Places), so a reader can't tell which line pays for a copy.
-- Proposal 25 makes copies explicit by making ownership static: twelve rules, one per feature that
-  can alias a value. This proposal keeps the goal and drops the static soundness. **Copy-on-write
-  stays the runtime, and the checker only makes its copies visible.**
+- Making copies explicit through static ownership, as Rust and Hylo do, takes a rule for every
+  feature that can alias a value: closures, handles, async calls, `&`, transients. This proposal
+  keeps the goal and leaves soundness to the runtime. **Copy-on-write stays the runtime, and the
+  checker only makes its copies visible.**
 
 **The guarantee: every copy the runtime makes of an unbounded value traces back to a `clone`
 written in the source.** `clone` costs O(1) (a share); the copy happens at the first write after
@@ -171,13 +172,16 @@ type, so no rule names a built-in container.
 - **Single-threading makes the runtime cheap:** counts and the uniqueness check before a write
   are plain integers, never atomics (§15).
 
-## Compared with proposal 25
+## Compared with static ownership
 
-| | 25: ownership | 26: visible copies |
+Static ownership, the rejected alternative, removes copy-on-write and proves every borrow sound at
+compile time.
+
+| | Static ownership | Visible copies |
 |---|---|---|
 | Runtime | no copy-on-write | copy-on-write, as today |
 | Hidden copies | none | none of unbounded values, unless a trusted claim is wrong |
-| Soundness from | twelve static rules | the runtime |
+| Soundness from | a static rule per aliasing feature: exclusivity, scoped calls, escaping closures, handle reads | the runtime |
 | New syntax | `let` parameters, `escaping`, `Fn` modes | `let` parameters, `readonly`, `@UnboundedSize` |
 | Async, closures, `&`, transients | rules each | unchanged; the checker only demands `clone` |
 | A redundant `clone` | a deep copy | a count |
@@ -204,17 +208,13 @@ type, so no rule names a built-in container.
 
 - Checker: holders and their liveness over the body data flow (`docs/reuse/types-and-fitting.md`),
   the demands of rule 4, moves into `let` parameters, `UnboundedSize` derivation, `readonly`
-  verification, and the inferred bit.
+  verification, and the inferred bit of rule 7. The editor's hover may show that bit where it
+  costs little; nothing is built for it alone.
 - Lowering and runtime: unchanged, except `clone`, a share, and `let` parameters, which take their
   argument as a move.
 - Migration: `clone` insertions across the std's `.ista` sources, the examples and the test corpus;
   `readonly`, `let` and `@UnboundedSize` on the std's natives; `readonly` on higher-order functions
   through `W`.
-
-## Open questions
-
-1. **Should the inferred bit of rule 7 show** in the editor's hover, so a caller sees why it needs
-   no `clone`?
 
 ## Decisions (the human's)
 
@@ -227,4 +227,5 @@ type, so no rule names a built-in container.
 - `let` and `@Keeps` stay apart: `let` moves a value, so its caller can't use it again, and is user
   syntax; `@Keeps` says where a std function's parameter ends up held, for the lifetimes analysis'
   cycles, and restricts nothing.
-- Proposal 25 stays as the alternative.
+- Static ownership was rejected: its rules, one per aliasing feature, cost more than the hidden
+  copies they remove.
