@@ -14,6 +14,10 @@
  *   value has its own relations, independent of how long the frame lives. Leaks, unseen code and
  *   calls of supplied functions describe which inputs that code can reach. Heap observations can
  *   order a callback even without a write.
+ * - **One shape at both grains** (type-facts/reach.ts): `requirements`, `always`, `conversions` and
+ *   a producer are the `handles` grain's, `opens`, `writes` and `invocations` the `nodes` grain's,
+ *   each empty at the other. One fields table keeps one form, one equality and one composition for
+ *   every summary, which two shapes would each need their own of.
  * - A native's `@Keeps` supplies writes and requirements. Its handle result holds its arguments.
  *   A value result can take their parts and what argument handles hold, including what any
  *   watching handle can give (§6.3–4). Its future settles with what an argument directly holds
@@ -32,26 +36,18 @@ import {
   cycleKey,
   type Effect,
   effectKey,
+  type GivenValue,
+  type Invocation,
   mappedCycle,
+  nodeItemKey,
+  type Opening,
   type Requirement,
-  type ResultRelation,
   relationKey,
   requirementKey,
   type TypedCycle,
+  unrelatedValue,
+  type Write,
 } from './summary-items.ts';
-
-/**
- * A value a call gives, its result or what a future it gives settles with: how it relates to each
- * of the call's inputs, what any watching handle may give among them, and whether its parts may
- * reach each other (a tuple of a handle and what it holds).
- */
-export interface GivenValue {
-  readonly relations: readonly ResultRelation[];
-  readonly reachesItself: boolean;
-}
-
-/** A value related to no input: a call's fresh, or one that gives nothing a disposable. */
-export const unrelatedValue: GivenValue = { relations: [], reachesItself: false };
 
 export interface Summary {
   readonly effects: readonly Effect[];
@@ -79,6 +75,12 @@ export interface Summary {
    * instantiating it checks them, or lifts them to its own callers (dispatch.ts).
    */
   readonly conversions: readonly Conversion[];
+  /** The unbounded nodes it may make writable, at the `nodes` grain (proposal 25B, rule 1). */
+  readonly opens: readonly Opening[];
+  /** The handles whose state it may write, at the `nodes` grain. */
+  readonly writes: readonly Write[];
+  /** Its calls of its function parameters, at the `nodes` grain, which callers substitute. */
+  readonly invocations: readonly Invocation[];
 }
 
 /** How a summary is re-expressed: each input it names by `input` (none where it gives none), each type by `type`. */
@@ -172,6 +174,59 @@ const valueField: SummaryField<GivenValue> = {
   }),
 };
 
+/** A field of openings or writes: each its input and a type. */
+const nodeItemsField = <Item extends Opening | Write>() =>
+  listField<Item>(nodeItemKey, (item, mapping) => {
+    const input = mapping.input(item.input);
+    return input === undefined ? [] : [{ ...item, input, type: mapping.type(item.type) }];
+  });
+
+/**
+ * The invocations of function parameters, one per parameter: a call of it may give any of the
+ * arguments its calls give.
+ */
+const invocationsField: SummaryField<readonly Invocation[]> = {
+  empty: [],
+  canonical: (invocations) =>
+    joinedInvocations(invocations).map(({ parameter, arguments: given }) => ({
+      parameter,
+      arguments: given.map(valueField.canonical),
+    })),
+  same: sameItems<Invocation>(
+    (first, second) =>
+      first.parameter === second.parameter &&
+      sameItems(sameValue)(first.arguments, second.arguments),
+  ),
+  joined: (lists) => lists.flat(),
+  mapped: (invocations, mapping) =>
+    invocations.flatMap(({ parameter, arguments: given }) => {
+      const input = mapping.input({ kind: 'parameter', index: parameter });
+      return input?.kind === 'parameter'
+        ? [
+            {
+              parameter: input.index,
+              arguments: given.map((each) => valueField.mapped(each, mapping)),
+            },
+          ]
+        : [];
+    }),
+};
+
+/** `invocations`, one per parameter, in its order, each argument what any of them gives there. */
+function joinedInvocations(invocations: readonly Invocation[]): readonly Invocation[] {
+  const byParameter = new Map<number, GivenValue[]>();
+  for (const { parameter, arguments: given } of invocations) {
+    const known = byParameter.get(parameter) ?? [];
+    given.forEach((value, index) => {
+      known[index] = valueField.joined([known[index] ?? unrelatedValue, value]);
+    });
+    byParameter.set(parameter, known);
+  }
+  return [...byParameter]
+    .sort(([first], [second]) => first - second)
+    .map(([parameter, given]) => ({ parameter, arguments: given }));
+}
+
 /**
  * Every field of a summary, the one place each is listed: empty, canonical, alike, joined and
  * mapped summaries derive from it. Cheap comparisons come first, as `sameSummary` asks in order.
@@ -201,6 +256,9 @@ const summaryFields: { readonly [Field in keyof Summary]: SummaryField<Summary[F
     const into = mapping.type(to);
     return into.kind === 'any' ? [{ to: into, member: mapping.type(member) }] : [];
   }),
+  opens: nodeItemsField<Opening>(),
+  writes: nodeItemsField<Write>(),
+  invocations: invocationsField,
 };
 
 const fieldNames = Object.keys(summaryFields) as readonly (keyof Summary)[];

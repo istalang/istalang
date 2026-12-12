@@ -1,0 +1,205 @@
+import { describe, expect, it } from 'vitest';
+import { copiesOf, stdCopiesOf } from './copies.test-kit.ts';
+
+// The `nodes` grain's summaries (proposal 25B, rule 5): what holds what, over every value that may
+// hold a node, with what a function opens and writes, and how its callbacks are substituted.
+
+describe("the std's summaries, as the proposal's worked example states them", () => {
+  it.each([
+    ['map', 'Array', ['calls f with #0 reachedBy self', 'result reaches f()']],
+    ['filter', 'Array', ['calls keep with #0 reachedBy self', 'result shares self']],
+    ['find', 'Array', ['calls test with #0 reachedBy self', 'result reachedBy self']],
+    [
+      'reduce',
+      'Array',
+      [
+        'calls f with #0 aliases f()',
+        'calls f with #0 aliases initial',
+        'calls f with #1 reachedBy self',
+        'result aliases f()',
+        'result aliases initial',
+      ],
+    ],
+    ['sort', 'Array', ['reassigns self']],
+    ['create', 'Inbox', []],
+    ['push', 'Array', ['keeps item in self', 'opens self Array<T>', 'reassigns self']],
+    [
+      'op_setIndex',
+      'Map',
+      ['keeps key in self', 'keeps value in self', 'opens self Map<K, V>', 'reassigns self'],
+    ],
+  ] as const)('pins %s on %s', (name, receiver, lines) => {
+    expect(stdCopiesOf(name, receiver)).toEqual(lines);
+  });
+
+  it('pins send, keeping its message in its inbox and writing through it alone', () => {
+    expect(stdCopiesOf('send', 'Inbox')).toEqual([
+      'keeps message in self',
+      'writes self Future<Unit, Ista>',
+      'writes self Inbox<T>',
+      'writes self Slot<T>',
+      'writes self/behind Future<Unit, Ista>',
+      'writes self/behind Slot<T>',
+      'writes self/behind.queued Future<Unit, Ista>',
+      'writes self/behind.queued/item Future<Unit, Ista>',
+      'writes self/behind.slot Slot<T>',
+    ]);
+  });
+});
+
+describe('a callback, substituted at each call', () => {
+  const orders = `
+struct Line { n: Int }
+struct Order { lines: Array<Line>, total: Int }
+fn linesOf(o: Order) -> Array<Line>: o.lines
+`;
+
+  it("relates a result the lambda reads out of an element to the array's elements", () => {
+    const main = `${orders}fn lines(orders: Array<Order>) -> Array<Array<Line>>: orders.map(fn(o): o.lines)`;
+    expect(copiesOf(main, 'lines')).toEqual(['result shares orders']);
+  });
+
+  it('gives a fresh result where the lambda gives one', () => {
+    const main = `${orders}fn totals(orders: Array<Order>) -> Array<Int>: orders.map(fn(o): o.total)`;
+    expect(copiesOf(main, 'totals')).toEqual([]);
+  });
+
+  it('substitutes a function named as a value as a lambda', () => {
+    const main = `${orders}fn lines(orders: Array<Order>) -> Array<Array<Line>>: orders.map(linesOf)`;
+    expect(copiesOf(main, 'lines')).toEqual(['result shares orders']);
+  });
+
+  it('lets a callback change a place the callee reads after it, as the caller code may', () => {
+    // The shape of cyclic-programs' `staleRef`: the callback may reassign the place given by `&`.
+    const main = `fn grab(f: fn() -> Int, place: &Array<Int>, other: Array<Int>) -> Array<Int>:
+  _ = f()
+  place`;
+    expect(copiesOf(main, 'grab')).toContain('result aliases other');
+  });
+
+  it('names a callback it was given as its own invocation, for its own callers', () => {
+    const main = `${orders}fn each(orders: Array<Order>, f: fn(Order) -> Array<Line>) -> Array<Array<Line>>: orders.map(f)`;
+    expect(copiesOf(main, 'each')).toEqual([
+      'calls f with #0 reachedBy orders',
+      'result reaches f()',
+    ]);
+  });
+});
+
+describe('a value moved out of what held it', () => {
+  it("is given moved by a slot's take and an inbox's receive", () => {
+    expect(stdCopiesOf('take', 'Slot')).toContain('gives movedFrom self');
+    expect(stdCopiesOf('receive', 'Inbox')).toContain('gives movedFrom self');
+  });
+
+  it('is not what an inbox gives as its pending messages, which it queues again', () => {
+    expect(stdCopiesOf('pending', 'Inbox').filter((line) => line.includes('movedFrom'))).toEqual(
+      [],
+    );
+  });
+
+  const box = `
+struct Order { lines: Array<Int> }
+shared struct Box { items: Array<Order> = [] }
+`;
+
+  it('moves where a handle field holding it is replaced, with no wait between', () => {
+    const main = `${box}fn takeFirst(b: Box) -> Order:
+  const first = b->items[0]
+  b->items = []
+  first`;
+    expect(copiesOf(main, 'takeFirst')).toEqual(['result movedFrom b', 'writes b Box']);
+  });
+
+  it('stays held where the field is replaced by what still holds it, or after a wait', () => {
+    const main = `${box}fn kept(b: Box) -> Order:
+  const first = b->items[0]
+  b->items = [first]
+  first
+ista async fn later(b: Box, other: Future<Unit, Ista>) -> Order:
+  const first = b->items[0]
+  await other
+  b->items = []
+  first`;
+    expect(copiesOf(main, 'kept')).toEqual(['result reachedBy b', 'writes b Box']);
+    expect(copiesOf(main, 'later')).toContain('gives reachedBy b');
+  });
+
+  it('stays moved through the functions returning it', () => {
+    const main = `${box}fn last(xs: &Array<Order>) -> Order?: xs.pop()`;
+    expect(copiesOf(main, 'last')).toEqual([
+      'opens xs Array<Order>',
+      'reassigns xs',
+      'result movedFrom xs',
+    ]);
+  });
+});
+
+describe('what a function opens and writes', () => {
+  const types = `
+struct Owner { name: String }
+shared struct Account { owner: Owner }
+struct Order { account: Account, lines: Array<Int> }
+`;
+
+  it('opens a mut parameter it changes, and writes no handle for it', () => {
+    const main = `${types}fn grown(mut xs: Array<Int>) -> Array<Int>: { xs.push(1); xs }`;
+    expect(copiesOf(main, 'grown')).toEqual(['opens xs Array<Int>', 'result aliases xs']);
+  });
+
+  it("writes a handle's state reached from a parameter, opening nothing", () => {
+    const main = `${types}fn rename(o: Order): o.account->owner = Owner{name: "x"}`;
+    expect(copiesOf(main, 'rename')).toEqual(['writes o Account', 'writes o.account Account']);
+  });
+
+  it('gives a fresh node where a native declares an unbounded result', () => {
+    const main = `${types}fn tail(orders: Array<Order>) -> Array<Order>: orders.slice(1)`;
+    expect(copiesOf(main, 'tail')).toEqual(['result shares orders']);
+  });
+
+  it("writes what a getter's result reaches through the argument it was read from", () => {
+    const main = `${types}fn accountOf(o: Order) -> Account: o.account
+fn clear(o: Order): accountOf(o)->owner = Owner{name: ""}`;
+    expect(copiesOf(main, 'clear').filter((line) => line.startsWith('writes'))).toContain(
+      'writes o Account',
+    );
+  });
+
+  it('opens, keeps and writes nothing of what it gives a host extern, whose result is fresh', () => {
+    const main = `extern fn store(rows: Array<Array<Int>>) -> Array<Array<Int>>
+fn stored(rows: Array<Array<Int>>) -> Array<Array<Int>>: store(rows)`;
+    expect(copiesOf(main, 'stored')).toEqual([]);
+  });
+});
+
+describe('what a function keeps of its parameters, whatever part of them it reads', () => {
+  const archive = `shared struct Archive { all: Array<Array<Int>> = [], one: Array<Int> = [] }
+struct Holder { rows: Array<Int> }
+`;
+
+  it('keeps a whole parameter in a handle it is stored into (the baseline)', () => {
+    const main = `${archive}fn store(rows: Array<Array<Int>>, into: Archive): into->all = rows`;
+    expect(copiesOf(main, 'store')).toContain('keeps rows in into');
+  });
+
+  it.each([
+    ['pushed', 'into->all.push(rows[0])'],
+    ['assigned', 'into->one = rows[0]'],
+    ['stored in a literal', 'into->all = [rows[0]]'],
+    ['pushed from a loop', 'for row in rows: into->all.push(row)'],
+  ])('keeps the parameter an element of it is %s into a handle', (_how, statement) => {
+    // A part of `rows` is kept, below its own node: `inside`.
+    const main = `${archive}fn store(rows: Array<Array<Int>>, into: Archive): ${statement}`;
+    expect(copiesOf(main, 'store')).toContain('keeps rows in into inside');
+  });
+
+  it('keeps the parameter a field of it is pushed into a handle (the baseline)', () => {
+    const main = `${archive}fn store(h: Holder, into: Archive): into->one = h.rows`;
+    expect(copiesOf(main, 'store')).toContain('keeps h in into');
+  });
+
+  it("keeps a value pushed into a `&` parameter's place, in that parameter", () => {
+    const main = 'fn add(xs: &Array<Array<Int>>, row: Array<Int>): xs.push(row)';
+    expect(copiesOf(main, 'add')).toContain('keeps row in xs');
+  });
+});
