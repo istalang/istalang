@@ -14,7 +14,10 @@ enum Orientation { Horizontal, Vertical }
 enum Gap { Sm, Md, Lg }
 
 # What a field holds, as its form JSON types it: how a frontend encodes what is typed into it (a
-# text input alone can't tell "10115" from 10115).
+# text input alone can't tell "10115" from 10115). The generator sets it from the field's JSON type.
+# Rejected: deriving it from the field's value type (a trait giving each primitive its kind), as
+# Date, DateTime and FileId are aliases of String (model.ista), so the type can't tell a date or a
+# file id from text.
 enum ValueKind:
   Text
   Number

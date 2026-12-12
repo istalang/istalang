@@ -38,8 +38,8 @@ The scripts run the toolchain from the root's `dist`. Build it (`npm run build` 
 
 - `npm run generate` regenerates every `*.gen.ista`.
 - `npm run check` and `npm test` run `ista check` and `ista test`.
-- `npm run build:forms` builds each sample form, from its demo, to `build/<form>.live.js` with its
-  browser function as the one start; `npm run dev` and `npm run build` build them first, then
+- `npm run build:forms` builds each sample form, from its demo, to `build/<form>.live.js` with the
+  demo's `served` as the one start (the form's browser function with the demo's params and user); `npm run dev` and `npm run build` build them first, then
   serve or bundle the app (Vite).
 - `npm run typecheck` checks the renderer and the app.
 

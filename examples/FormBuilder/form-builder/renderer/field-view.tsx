@@ -15,6 +15,7 @@
 import { type ReactNode, useState } from 'react';
 import { type ByType, byType } from './dispatch.ts';
 import { ErrorList } from './error-list.tsx';
+import { texts } from './texts.ts';
 import type { FieldNode, FieldWidget, Send } from './tree.ts';
 import { inputTypeOf, jsonOf, textOf } from './value-text.ts';
 
@@ -76,7 +77,7 @@ const controls = {
     </div>
   ),
   Segmented: (_, { node, send }) => (
-    <div className="fb-segmented" role="group" aria-label={node.label}>
+    <fieldset className="fb-segmented" aria-label={node.label}>
       {node.options.map((option) => (
         <button
           key={option.value}
@@ -88,10 +89,10 @@ const controls = {
           {option.label}
         </button>
       ))}
-    </div>
+    </fieldset>
   ),
-  Checkbox: (_, props) => <CheckControl {...props} role={undefined} />,
-  Toggle: (_, props) => <CheckControl {...props} role="switch" />,
+  Checkbox: (_, props) => <CheckControl {...props} asSwitch={false} />,
+  Toggle: (_, props) => <CheckControl {...props} asSwitch={true} />,
   Upload: (_, { node, send }) => (
     <span className="fb-upload">
       <input
@@ -162,8 +163,8 @@ function SelectControl({
       disabled={node.readOnly}
       onChange={(event) => send({ _type: 'Set', key: node.key, value: event.target.value })}
     >
-      <option value="" disabled>
-        {placeholder ?? '—'}
+      <option value="" disabled={true}>
+        {placeholder ?? texts.unanswered}
       </option>
       {node.options.map((option) => (
         <option key={option.value} value={option.value}>
@@ -221,20 +222,28 @@ function AutocompleteControl({
 function CheckControl({
   node,
   send,
-  role,
-}: ControlProps & { readonly role: 'switch' | undefined }): ReactNode {
-  return (
+  asSwitch,
+}: ControlProps & { readonly asSwitch: boolean }): ReactNode {
+  const input = {
+    id: node.key,
+    type: 'checkbox',
+    checked: textOf(node.kind, node.value) === 'true',
+    disabled: node.readOnly,
+    onChange: (event: { readonly target: { readonly checked: boolean } }) => {
+      const value = jsonOf(node.kind, String(event.target.checked));
+      if (value !== undefined) {
+        send({ _type: 'Set', key: node.key, value });
+      }
+    },
+  };
+  return asSwitch ? (
     <label className="fb-check">
-      <input
-        id={node.key}
-        type="checkbox"
-        role={role}
-        checked={node.value === 'true'}
-        disabled={node.readOnly}
-        onChange={(event) =>
-          send({ _type: 'Set', key: node.key, value: String(event.target.checked) })
-        }
-      />
+      <input {...input} role="switch" aria-checked={input.checked} />
+      {node.label}
+    </label>
+  ) : (
+    <label className="fb-check">
+      <input {...input} />
       {node.label}
     </label>
   );

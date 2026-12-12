@@ -1,17 +1,20 @@
 /**
  * The tree a served form shows (`forms/tree.ista`), as its host receives it: each enum value a JSON
- * object tagged by `_type`, each optional `null`. The Istalang module is the authority; these types
+ * object tagged by `_type`, each optional `null`, an Int a `bigint` and a Float a `number`. The
+ * Istalang module is the authority; these types
  * restate it at the language boundary, where TypeScript can't import it.
  */
 
 /** An enum value as the host sees it. */
-type Tagged<T extends string, Fields = {}> = { readonly _type: T } & {
+type Tagged<T extends string, Fields extends object = Record<never, never>> = {
+  readonly _type: T;
+} & {
   readonly [K in keyof Fields]: Fields[K];
 };
 
 export type LabelStyle = Tagged<'Top'> | Tagged<'Start'> | Tagged<'Hidden'>;
-export type Orientation = Tagged<'Horizontal'> | Tagged<'Vertical'>;
-export type Gap = Tagged<'Sm'> | Tagged<'Md'> | Tagged<'Lg'>;
+type Orientation = Tagged<'Horizontal'> | Tagged<'Vertical'>;
+type Gap = Tagged<'Sm'> | Tagged<'Md'> | Tagged<'Lg'>;
 
 export type ValueKind =
   | Tagged<'Text'>
@@ -24,7 +27,7 @@ export type ValueKind =
 
 export type FieldWidget =
   | Tagged<'Input', { placeholder: string | null }>
-  | Tagged<'Textarea', { rows: bigint | number | null }>
+  | Tagged<'Textarea', { rows: bigint | null }>
   | Tagged<'Select', { placeholder: string | null }>
   | Tagged<'Autocomplete', { placeholder: string | null }>
   | Tagged<'Radio', { orientation: Orientation | null }>
@@ -66,12 +69,12 @@ export type LayoutWidget =
   | Tagged<'Divider'>;
 
 export type ParentUi =
-  | Tagged<'Section', { span: bigint | number | null }>
+  | Tagged<'Section', { span: bigint | null }>
   | Tagged<'Hstack', { grow: number | null }>
-  | Tagged<'Tablerow', { width: bigint | number | null }>;
+  | Tagged<'Tablerow', { width: bigint | null }>;
 
 /** A choice: its value JSON-encoded, as `Set` sends it. */
-export interface Option {
+interface Option {
   readonly value: string;
   readonly label: string;
 }
@@ -125,7 +128,7 @@ export type VariantNode = Tagged<'Variant'> &
   };
 
 /** A dynamic ref: the host runs the form it names. */
-export type MountNode = Tagged<'Mount'> &
+type MountNode = Tagged<'Mount'> &
   Shown & {
     readonly label: string | null;
     readonly form: unknown;
@@ -143,3 +146,23 @@ export type FormEvent =
 
 /** Sends an event to the form. */
 export type Send = (event: FormEvent) => void;
+
+/**
+ * Whether `node`, or any node it shows, shows errors: its layout's children, its repeat's rows'
+ * nodes and its variant's active case, as `shown` in `forms/tree.ista` walks them.
+ */
+export function showsErrors(node: FormNode): boolean {
+  if (node.errors.length > 0) {
+    return true;
+  }
+  switch (node._type) {
+    case 'Layout':
+      return node.children.some(showsErrors);
+    case 'Repeat':
+      return node.rows.some((row) => showsErrors(row.node));
+    case 'Variant':
+      return node.body !== null && showsErrors(node.body);
+    default:
+      return false;
+  }
+}

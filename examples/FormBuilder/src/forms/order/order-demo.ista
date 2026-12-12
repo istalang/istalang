@@ -1,6 +1,7 @@
 # The order form run as its hosts run it: the browser's driver serves the frontend's events until a
 # valid submit, a first one while the form is invalid changing nothing; then the backend validates
 # values received as JSON: the one served, an empty one, and one holding a hidden case's values.
+# `served` is the form as a browser serves it, with the demo's params and user: the app's start.
 #
 #   ista run --host order-demo.host.mjs order-demo.ista
 
@@ -9,17 +10,22 @@ import User from '../../../form-builder/forms/form'
 import Group from '../../../form-builder/forms/model'
 import orderForm, OrderModel, OrderParams, validateOrder from './order.gen'
 
+const params = OrderParams{region: "eu"}
+
+const user = User:
+  id: "u1"
+  name: "Ann"
+  lang: "en"
+  role: "buyer"
+  today: "2026-11-15"
+
+# The form served until a valid submit, its whole value as JSON.
+live async fn served() -> String:
+  json.stringify(await orderForm(params, user))
+
 live async fn main() -> String:
-  const params = OrderParams{region: "eu"}
-  const user = User:
-    id: "u1"
-    name: "Ann"
-    lang: "en"
-    role: "buyer"
-    today: "2026-11-15"
-  const served = await orderForm(params, user)
   json.stringify([
-    validated(params, user, json.stringify(served))
+    validated(params, user, await served())
     validated(
       params
       user
