@@ -139,15 +139,19 @@ source, so every other write copies a bounded number of nodes, recursive types i
   counts. So `(xs, xs)` and pushing `o` twice into a returned `batch` need `(xs, clone(xs))` and
   `batch.push(clone(o))`. Two holders of one value inside the flow's own composites count as two:
   opening it through one while the other lives is a copy event. A value leaving a flow shares nodes
-  only through `clone`, which lets the receiving flow trust "one holder"; `let (l, r) =
+  only through `clone` or a relation its summary names, which lets the receiving flow trust "one
+  holder"; `let (l, r) =
   xs.partition(p)` stays free.
 - **State the flow reads but doesn't own** (a handle's state, a constant, a transient, a pinned
   result, a captured value or a captured `let`'s cell) kept, or passed to a callee that may keep it,
   is a second holder leaving, so the flow writes the `clone`. Through the result it is a relation
   instead, to the input part it was read from (`c->items` for `fn items(c: Cart) -> Array<Item>:
-  c->items`): the caller that opens the result, or holds it across code that may write that part,
+  c->items`): the caller that opens the result, or holds it across code that may open that part,
   writes the `clone`, so it sits in the flow whose write pays, and a caller that only reads pays
-  nothing. A result of unseen code (rule 5) may hold any state, so opening it asks for `clone`.
+  nothing. A function value is checked where it leaves a flow (rule 5), while its body is still
+  seen: it may return input state only through its parameters, so a lambda returning state it reads
+  writes the `clone` inside it. A result of unseen code is then trusted as far as its parameters go:
+  `let rows = src.load(); rows.push(r)` asks for nothing.
 - **Futures** end where the flow awaits one to its value or releases its last holder of it (`drop`,
   block end), unless it escapes. A `select` ends only the futures its own cases made: a named future
   losing a `select` lives on (§15.4), and its frame still holds its arguments. A read through `->` or
@@ -177,13 +181,14 @@ Stage 1, and the base of the rest.
   block's end. Such a variable passed to a `mut` parameter at its last use still holds the value, so
   that call copies. **Handing over at the last use** is a move even for such a type when the receiver
   is released no earlier: a `let` or `const` in the same or an enclosing block, a reassignment of the
-  same variable, or the function's result. Disposal timing doesn't change, and `let b = a;
+  same variable, or the function's result. The receiver takes over the source's place in the block's
+  release order (§16), so neither timing nor order changes, and `let b = a;
   b.rows.push(r)` stays legal after `Batch` gains a `done: Future<Unit>` field. A plain parameter is
   borrowed: the call in progress is the holder, and the
   parameter is never at a let-go of its own, so passing it on to a `mut` parameter always needs
   `clone`.
-- **One predicate for "may reach a disposable"** (`lifetimeOf`'s `reachesDisposable`, through
-  handles, unlike *contains*): the checker's answer, an `inert fn` included, is
+- **One predicate for "may reach a disposable"**: some handle type in *reaches*(T) is disposable, or
+  `T` may hold a plain closure (`lifetimeOf`'s `reachesDisposable`); the checker's answer, an `inert fn` included, is
   carried into the Definition as a function type's `Send`, and `lifetimeOf` reads it.
 - **Lazy counts.** A value carries a count only once it is shared: the first second holder installs
   it, a let-go decrements it, and at one it is dropped. A never-shared value pays one check per let-go
@@ -266,18 +271,23 @@ summaries/summary.ts`), not a second model. It is stated over **inputs**, not ju
 parameters, captures and captured `let`s' cells, the closure itself, globals (context constants,
 transients), what a handle watching values may give, the results of invoking a function input, and
 the parts of any of these, read inside a value or through a handle. 25B widens its relevance from
-values reaching a disposable to every heap value, and adds two items: **opens**, the input parts
-whose unbounded nodes the function may make writable, and **takes**, a result moved out of an input.
-A summary only grows, a least fixpoint of "may" items; *takes* is the one item that removes a
-relation, and only natives claim it, or the flow derives it where a removing native was the last
-holder, so `const m = await inbox.receive(); m.lines.push(l)` asks for no `clone`.
+values reaching a disposable to every heap value, and adds one item, **opens**: the input parts
+whose unbounded nodes the function may make writable. A summary is a least fixpoint of "may"
+items, and one consequence of the flow analysis refines it: **a relation ends where its holder lets
+go.** A result or *gives* relation to an input part ends when the flow writes (reassigns or removes)
+that part's holder with no wait in between; the value then *moves*: the input stops holding it, and
+it keeps every other relation it had, the flow's own holders included. So the std's `take`, which
+reads `self->contents[0]`, reassigns `self->contents` and settles its future with the value, gives a
+value no longer held by the slot, and `const m = await inbox.receive(); m.lines.push(l)` asks for no
+`clone`, while `s.push(o); let y = s.pop() ?? Order{}; y.lines.push(l); print(o)` still does, since
+`o` holds it. Natives, which have no body, claim the same with `@Takes`.
 
 **Four relations, named once,** by type, and cited by name everywhere:
 
 | Relation | Means |
 |---|---|
 | *contains*(T, U) | a value of `T` can hold a value of `U` by value: through fields, elements and variants, not through a handle |
-| *may share*(T, U) | values of `T` and `U` may share a node: some unbounded-node type is *contained* by both (symmetric, so a wrapper and a sibling count) |
+| *may share*(T, U) | values of `T` and `U` may share a node: some unbounded-node type is *contained* by both, comparing types after the conversions that keep a node's layout (§8.1: literal types to their base, a function's sendability erased) (symmetric, so a wrapper and a sibling count) |
 | *reaches*(T) | the handle types a value of `T` can reach, through handle state too: `type-facts/type-reach.ts`, at its declaration grain |
 | *may alias*(H, K) | two handles may be one: `type-reach.ts`'s grain refined by unifying type arguments, type parameters counting as wildcards |
 
@@ -293,7 +303,6 @@ A type parameter or `any(Trait)`, at any depth, *contains*, *may share* with and
 | reassigns, effects on parts read through a handle | handle state written, named by the input part it is reached from, with its type | a missed write opens a node a caller holds a read of |
 | calls, access, unseen | which function inputs it calls, and what code it can't see may reach | unseen code is assumed to do everything its access allows |
 | conversions | witnesses of an `any` its instantiation names, checked at each call or lifted to its callers | an unchecked witness is unseen code |
-| *takes* (new) | the result holds what an input let go of: removed from its state, so the caller is its only holder (`inbox.receive()`, `pop`, `take`, a `delete` returning the value) | a take the summary claims wrongly leaves a holder the caller doesn't see |
 
 - **Inferred, bottom-up, over the whole program** (packages are compiled together), recursion as the
   least fixpoint starting from the summary that does nothing (`emptySummary`), since every item is
@@ -333,7 +342,8 @@ A type parameter or `any(Trait)`, at any depth, *contains*, *may share* with and
     a `clone` holder, so a recorded or faked call never makes a later write of the argument an
     unmarked copy;
   - **a function value leaving a flow** (stored, returned, captured by an outliving closure) is
-    judged by its declared type's words, so `fn listen(bus: Bus, esc f: fn(esc Array<Int>))` must
+    checked there, with its body still seen: it returns input state only through its parameters,
+    and is judged afterwards by its declared type's words, so `fn listen(bus: Bus, esc f: fn(esc Array<Int>))` must
     write the inner `esc`, and a keeping lambda doesn't fit a plain `fn(T)` there;
   - **packs** (§8.1): a pack standing for a function's arguments carries their words, as `Args`
     does; one stored as values (`Array<A>` in a recorder) keeps its items, so it stores clones.
@@ -365,7 +375,8 @@ A type parameter or `any(Trait)`, at any depth, *contains*, *may share* with and
 ### 6. Code that may write a place
 
 Derived once, from the flow analysis and the summaries; rules 2, 4 and 7 cite it. Rule 2 asks
-whether it may *open* the place, rules 4 and 7 whether it may *write* it (rule 1):
+whether it may *open* the place, as does rule 4's caller cost, and rule 7 whether it may *write*
+it (rule 1):
 
 - a call that may write the place: one taking it through a `mut` or `&` parameter; one whose
   summary writes an input part, through an argument or ambient, whose handle *may alias* the place's
@@ -429,7 +440,8 @@ passed by `&` (**lent**):
 ### 8. Externs and natives
 
 No body can check a std native, so its claims are trusted, as `@Keeps` is (§5.5): `@UnboundedSize`
-on an extern value struct; `mut` and `esc` on its parameters; `confined`; `@Keeps`. Host externs
+on an extern value struct; `mut` and `esc` on its parameters; `confined`; `@Keeps`; `@Takes`. Host
+externs
 (§17) take none: their summary is fixed (rule 5). One more claim is trusted with no annotation: a
 native whose declared result type is `@UnboundedSize` returns a fresh top node (rule 5). Test builds'
 token assertion covers natives' results too, so a native returning a cached array is caught. The `&` natives of an `@UnboundedSize` struct (`push`, `op_setIndex`,
@@ -505,13 +517,14 @@ const items = cart->items; rows.map(fn r: r.total); log(items)   # fine: the lam
 - A disposable-reaching variable passed to a `mut` parameter copies, since it holds the value to its
   block's end.
 - Adding a field that may reach a disposable (a future, a plain `fn`) to a struct moves its variables
-  from last-use to block-end release, so `let b = a; b.push(r)` may start asking for `clone`; the
-  error names the field, and offers `inert fn` for a function field.
+  from last-use to block-end release; a hand-over at the last use stays a move (rule 3), and only a
+  value kept alive to the block's end alongside a second holder asks for `clone`, the error naming
+  the field and offering `inert fn` for a function field.
 - `orders[id].ship(outbox)` on a root other code reaches (`state->orders[id]`) is an error when `ship`
   writes an ambient input that may alias it; the error offers `let o = clone(state->orders[id]); o.ship(outbox);
   state->orders[id] = o`.
 - `&` to an element or a handle's value changes it in place; overlapping `&` in one call, by path or
-  through handles that may alias, and an argument reaching the lent root are errors. `&` to a user
+  through handles that may alias, and an argument whose summary writes through a handle that may alias the lent root's are errors. `&` to a user
   container's element, and assignments opening an unbounded node through one, are errors.
 
 ## Spec changes
@@ -528,7 +541,8 @@ const items = cart->items; rows.map(fn r: r.total); log(items)   # fine: the lam
 - §14: a snapshot keeps the sharing of counted nodes. §16: every heap value counted; release by
   type; pinned holders; the cycle rule only for disposables. §18: test builds assert the guarantee.
   §18: `mock`'s fit check and recorded clones. §8.1: a pack of a function's arguments carries their
-  words. §5.5: `@UnboundedSize`. §17: host externs' fixed summary; std natives claiming `confined`,
+  words. §5.5: `@UnboundedSize`, `@Takes`; §16: a relation ends where its holder lets go, so a removed
+  value moves. §17: host externs' fixed summary; std natives claiming `confined`,
   `mut` and `esc`.
   §19: `clone`, stated up front as an O(1) share.
 
@@ -543,7 +557,7 @@ const items = cart->items; rows.map(fn r: r.total); log(items)   # fine: the lam
   `snapshot/format.ts` drops today (a format version bump).
 - **Stage 2:** the held-read predicate beside `flow-ir.ts`, the one flow analysis both lowering and
   the checker run; `checker/rules/lifetimes` widened to every heap value, computing the summaries of
-  rule 5 bottom-up over the whole program, `Summary` gaining *opens*, *takes* and typed writes, with
+  rule 5 bottom-up over the whole program, `Summary` gaining *opens*, typed writes and moves at let-go, with
   the four relations as one module (*reaches* being `type-reach.ts`); element place steps in the
   Definition (a format version bump); lends that open their path and hold its containers; the slot
   checks.
@@ -669,5 +683,6 @@ Kept so that later reviews don't reopen them.
   that couldn't see the body.
 - **"Only called" inferred from the body: replaced** by a syntactic rule on plain function
   parameters.
-- **Summaries that only grow: one exception,** *takes*, so a received or popped value isn't still
-  shared with the state it left.
+- ***takes* as a claimed item with "the caller is its only holder": replaced** by a consequence of
+  the flow: a relation ends where its holder lets go, and a removed value moves, keeping its other
+  relations. The shortcut erased holders the runtime still counted, and missed the `.ista` `take`.
