@@ -6,6 +6,9 @@
  *   straight to React, with no message channel between.
  * - `nextEvent` awaits the next event the frontend sends. Events sent before the run awaits one
  *   queue in order, so a burst of input is never dropped.
+ * - A serving form is `waiting` while the run awaits an event with none queued: every event sent
+ *   has been applied and shown. It is the one signal that an edit is done, since an edit may show
+ *   several trees or none.
  * - The run ends at a valid submit, with the form's whole value, or by panicking: either way the
  *   state says so and the queue stops being read.
  * - The two extern keys are spelled here alone (`formExternKeys`), for a demo's host too. They name
@@ -21,7 +24,7 @@ import type { FormEvent, FormNode } from './tree.ts';
 /** What a served form shows: the tree, until its run ends. */
 export type FormState =
   | { readonly kind: 'starting' }
-  | { readonly kind: 'serving'; readonly tree: FormNode }
+  | { readonly kind: 'serving'; readonly tree: FormNode; readonly waiting: boolean }
   | { readonly kind: 'submitted'; readonly value: unknown }
   | { readonly kind: 'failed'; readonly message: string };
 
@@ -84,13 +87,17 @@ export function serveForm(program: LiveProgram, start: FormStart): FormSession {
       listener();
     }
   };
-  const events = eventQueue();
+  const events = eventQueue((waiting) => {
+    if (state.kind === 'serving') {
+      update({ ...state, waiting });
+    }
+  });
   const keys = formExternKeys(start.library);
   const externs = externsOf({
     ...start.sources,
     [keys.nextEvent]: events.next,
     [keys.show]: (tree: FormNode) => {
-      update({ kind: 'serving', tree });
+      update({ kind: 'serving', tree, waiting: false });
       return null;
     },
   });
@@ -118,8 +125,11 @@ function ended(end: LiveEnded): FormState {
     : { kind: 'failed', message: 'The form stopped before it was submitted' };
 }
 
-/** Events in the order sent, each taken by one `next`. */
-function eventQueue() {
+/**
+ * Events in the order sent, each taken by one `next`; `waitingChanged` hears when a `next` starts
+ * and stops waiting for one.
+ */
+function eventQueue(waitingChanged: (waiting: boolean) => void) {
   const sent: FormEvent[] = [];
   let waiting: ((event: FormEvent) => void) | undefined;
   return {
@@ -129,16 +139,19 @@ function eventQueue() {
       } else {
         const take = waiting;
         waiting = undefined;
+        waitingChanged(false);
         take(event);
       }
     },
     next: (): Promise<FormEvent> => {
       const first = sent.shift();
-      return first === undefined
-        ? new Promise((resolve) => {
-            waiting = resolve;
-          })
-        : Promise.resolve(first);
+      if (first !== undefined) {
+        return Promise.resolve(first);
+      }
+      return new Promise((resolve) => {
+        waiting = resolve;
+        waitingChanged(true);
+      });
     },
   };
 }
