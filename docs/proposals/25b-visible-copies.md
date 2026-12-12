@@ -117,8 +117,9 @@ source, so every other write copies a bounded number of nodes, recursive types i
 
 ### 2. The holder invariant
 
-> A write opens a node with two or more holders only where all but one of them came from `clone`.
-> At most one holder of a value leaves a flow without `clone`.
+> A write opens a node with two or more holders only where all but one of them come from a written
+> cause: a `clone`, or a held read across a wait (below). At most one holder of a value leaves a flow
+> without `clone`.
 
 - **Holders**, the one definition (the model, point 1), as a table; every rule cites it. A place
   passed by `&` is the same storage, not a second holder. Two holders count against each other only
@@ -127,22 +128,23 @@ source, so every other write copies a bounded number of nodes, recursive types i
   | Holder | Ends | Other code reaches it |
   |---|---|---|
   | a variable | at its let-go (rule 3), and not before the last closure capturing it ends | no, unless captured |
-  | a captured `let`'s cell | when the last closure capturing it ends | yes |
+  | a captured `let`'s cell | when the last closure capturing it ends; a cell the enclosing function created is that function's own local, so a lambda storing into it stores a part of that local, as a `for` body would | yes, to code holding a closure over it |
   | a part of a local composite | when its composite ends | as its root |
-  | a `&` parameter's place | flow-local between waits and calls that may write it (rule 6); at a wait, a call that may write it, or the exit, it is the caller's | at those points |
+  | a `&` parameter's place | flow-local between waits and calls that may write it other than through that `&` parameter itself (rule 6); at those points and at the exit, it is the caller's | at those points |
   | a call in progress, a plain parameter | when the call ends | no |
   | the result | handed to the caller, which tracks it through the summary (rule 5) | as the caller's |
   | a future or async frame | where the flow awaits it to its value or releases its last holder of it, unless it escapes; a `select` ends only the futures its own cases made, so a named future losing one lives on (§15.4) | yes, while running |
   | the sequence a `for` or comprehension iterates | when the loop ends (`for (k, v) in m: m.delete(k)` asks for `clone(m)`) | as its source |
   | a read through `->`, of a transient or of a capture | at its last use | yes |
-
-- **A read through `->` held across a wait, or iterated by a `for` whose body waits, is a cause of
-  its own:** the `->` is written in the source, so a copy another execution makes while it is held
-  traces back to it, and the language server marks it as it marks a `clone`. A flow that only reads
-  writes no `clone` for it: `for o in state->orders: await ship(o)` and `const items = h->items;
-  await x; log(items)` ask for nothing. It covers only waits: opening such a read, or holding it
-  across a call in this flow that may write it, still asks for `clone`.
   | a handle's state, a transient, a context constant, a global, an `esc` argument kept there | at no point the flow can see (**kept**) | yes |
+
+- **A held read of a holder other code reaches** (the table's last column: through `->`, of a
+  transient, of a capture or a cell), held across a wait or iterated by a `for` whose body waits, **is
+  a cause of its own:** it is written in the source, so a copy another execution makes while it is
+  held traces back to it, and the language server marks it as it marks a `clone`. A flow that only
+  reads writes no `clone` for it: `for o in state->orders: await ship(o)` and `const items =
+  h->items; await x; log(items)` ask for nothing. It covers only waits: opening such a read, or
+  holding it across a call in this flow that may write it, still asks for `clone`.
 
 - **At most one holder leaves:** the holders that leave the function, kept or in the result, are
   counted on the state at each wait and at the exit, not at each store, so an in-place `swapAt` or
@@ -226,7 +228,7 @@ Stage 1, and the base of the rest.
   stays O(1) across a commit.
 - **Test builds** give each hold a token, released by its let-go, and record its cause, passed to
   each child a node copy shares: `owned()` fails when it copies an unbounded node with more than one
-  live holder not made by `clone`.
+  live holder not from a written cause, a `clone` or a held read across a wait.
 
 ### 4. Parameter words: written, because signatures must show them
 
@@ -247,8 +249,9 @@ A parameter says two independent things about the argument's own value: whether 
 - **`mut`** lets the callee change its own holder of the value: a copy event at the caller when the
   caller still holds the value, none when it passes its let-go (`sorted(zs)` sorts in place). §6.1's
   "a by-value parameter can't be changed or passed by `&`" holds for plain parameters only.
-- **`esc`** means reachable after the call by anything but the result: stored in a handle's state, a
-  transient, a context constant's handle state or a `&` parameter's place, or captured by a closure that outlives the call.
+- **`esc`** means reachable after the call by anything but the result: kept, by rule 2's holder
+  table (a handle's state, a transient, a context constant's state, a `&` parameter's place after
+  the call, a closure that outlives it); a cell its caller created is the caller's local, not kept.
   Returning a parameter or a part of it is not keeping it. A plain parameter kept is an error whose
   fix writes `esc x`, or `clone(x)`.
 - **For value types** (structs, tuples, enums, arrays, maps, type parameters, and unions with a
@@ -302,7 +305,11 @@ reassignment to a value not holding it, or a removal (`s->contents = [...s->cont
 every element, so nothing moves); the value then *moves*. A move is a relation kind of its own,
 *moved from P*, never a deletion: relative to `P` after the call the result counts as fresh, while in
 the caller it still shares with every holder the caller took of `P` before the call, so every item
-stays a "may" and the fixpoint stays monotone. `const ps = inbox.pending(); const m = await
+stays a "may" and the fixpoint stays monotone. Composed into a caller's summary, it stays *moved
+from P*, never plain fresh, so a recursive `drain` over `popAll` keeps the link. Where the analysis
+can't see a path that hands a value out, it is a std claim: `Slot.read` and `Slot.take` settle
+waiting futures through `_servedOnce`, reached by a `WeakRef`, so their *gives* relations are claimed,
+as `@Keeps` is. `const ps = inbox.pending(); const m = await
 inbox.receive(); m.lines.push(l); print(ps)` asks for `clone`, since `ps` took the message before. So the std's `take`, which
 reads `self->contents[0]`, reassigns `self->contents` and settles its future with the value, gives a
 value no longer held by the slot, and `const m = await inbox.receive(); m.lines.push(l)` asks for no
@@ -388,8 +395,10 @@ A type parameter or `any(Trait)`, at any depth, *contains*, *may share* with and
   `holder()`, `onExit`) and writes it writes no ambient input; a handle related to a parameter counts
   as reached from that argument, so a getter (`o.cart().clear()`) writes through `o`; any other
   handle is a global input, so `clearCart(current())` writes one.
-- **A lambda writing a cell its enclosing function created** writes that cell, an input of the
-  lambda and the enclosing function's own local at once; a function writing the transient its own
+- **A lambda writing or storing into a cell its enclosing function created** does so to that
+  function's own local: the enclosing flow treats it as its own store, through the lambda's effect
+  substituted at the call, so `xs.forEach(fn(x): byId[x.id] = x)` into a local `byId` asks for no
+  more than `for x in xs: byId[x.id] = x` does; the lambda keeps nothing beyond its call by it; a function writing the transient its own
   outermost call made (a memo, §7.1) writes a global only for its own recursion.
 - **Natives** take the result relations `nativeSummary` derives (a handle result holds its
   arguments; a factory with no arguments is fresh), with one refinement: a native whose *declared*
@@ -442,8 +451,8 @@ passed by `&` (**lent**):
   included, a handle that *may alias* one holding the lent root (`store->cart.checkout(store)` is an
   error; such back-reference lends are rejected by design; `n->edges.push(m)` and a comparator-driven
   `n->edges.sort()` write through no such argument, so recursive handle graphs mutate as today); and
-  where the root is reachable by other code (handle state, a cell, a transient, a `&` parameter's
-  place), the callee writes no ambient input that *may alias* it. A root reachable by this flow alone (an uncaptured
+  where the root is one other code reaches, by rule 2's holder table, the callee writes no ambient
+  input that *may alias* it. A root reachable by this flow alone (an uncaptured
   local not passed by `&` to a running async call) needs only the overlap check, so
   `orders[id].ship(outbox)` lends even when `ship` logs to a context constant.
 - **A lend rooted at a `&` parameter, or into a function parameter,** is checked at each caller,
@@ -517,7 +526,7 @@ const lease = acquireLock(a); await record(lease); debit(a)   # fine: lease held
 let p = ORIGIN; p.x = 1                                # fine: pinned, the constant stays
 n->edges.sort()                                        # fine: sort writes through self only
 fn fold<T, A>(xs: Array<T>, mut acc: A, f: fn(A, T)) -> A: { const first = acc; f(acc, xs[0]); first }   # fine: fn(A, T) neither keeps nor opens acc
-fn each(c: Cart, f: fn(Array<Item>)): f(c->items)      # fine: f can't keep it
+fn each(c: Cart, f: fn(Array<Item>)): f(c->items)      # error: f is unseen code and may write c's state while holding it; write f(clone(c->items))
 xs.forEach(fn(x): archive->all.push(x))                # error: the lambda keeps its plain x; write clone(x)
 swapAt(&xs, 0, 1)                                      # fine: holders counted at exit, not per store
 const items = cart->items; rows.map(fn r: r.total); log(items)   # fine: the lambda writes nothing
@@ -530,8 +539,8 @@ const items = cart->items; rows.map(fn r: r.total); log(items)   # fine: the lam
 - **Two written words, one summary.** What a signature must show is written; everything else is the
   lifetimes analysis' existing `Summary`, over inputs and four named relations, with one
   substitution rule and one rule for code whose body isn't seen.
-- **One invariant.** A node's extra holders come from `clone`, and one holder at most leaves a flow
-  without it.
+- **One invariant.** A node's extra holders come from a written cause, a `clone` or a held read
+  across a wait, and one holder at most leaves a flow without `clone`.
 - **One machinery.** Every heap value is counted by the disposables' machinery; only values actually
   shared pay for it.
 - **Little to write:** `clone` where a second holder is made, `mut` and `esc` where a parameter's
@@ -540,7 +549,7 @@ const items = cart->items; rows.map(fn r: r.total); log(items)   # fine: the lam
 ## What changes in behaviour
 
 - A second holder of a value that a write opens an `Array` or `Map` node through, or that leaves a
-  flow beside another, not made by `clone`, is an error on its line.
+  flow beside another, not from a `clone` or a held read across a wait, is an error on its line.
 - A value written in place stops being copied once its other holders let go.
 - A parameter's own value is read-only by default: a function changing it says `mut`, and one
   keeping it says `esc`, for every value type.
