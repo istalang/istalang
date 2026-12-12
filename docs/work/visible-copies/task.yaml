@@ -1,0 +1,33 @@
+phases:
+  - id: p1a
+    title: Analysis groundwork
+    worktree: own
+  - id: p1b
+    title: Parameter words and clone
+    worktree: own
+  - id: p1c
+    title: Counted runtime
+    worktree: own
+  - id: p2a
+    title: Last-use release
+    needs: [p1a, p1b, p1c]
+    worktree: own
+  - id: p2b
+    title: Widened summaries
+    needs: [p1a, p1b]
+    worktree: own
+  - id: p2c
+    title: Quick fixes
+    needs: [p1b]
+    worktree: own
+  - id: p3a
+    title: Places at run time
+    needs: [p2a]
+    worktree: own
+  - id: p3b
+    title: Places in checker and lowering
+    needs: [p2a, p2b]
+    worktree: own
+  - id: p4
+    title: Copy demands and migration
+    needs: [p3a, p3b, p2c]
