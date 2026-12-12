@@ -113,7 +113,7 @@ source, so every other write copies a bounded number of nodes, recursive types i
   - **the result:** handed to the caller, which tracks it through the result facts (rule 5);
   - **kept:** a store into a handle's state, a transient or a constant, an `esc` argument, a capture
     by a closure that outlives the call; it ends at no point the flow can see. An `esc` argument of a
-    call that touches handle state only through its `&` parameters (rule 7's fact, so it can keep
+    confined call that touches handle state only through its `&` parameters (rule 7's fact, so it can keep
     the argument nowhere else) becomes a part of those places' roots instead: flow-local when the root is, so `seen.push(o)` into a local `seen` is a
     part of `seen`, like `[o]`.
 - **At most one holder leaves:** every holder that leaves the function, kept or in the result,
