@@ -340,13 +340,31 @@ describe("validation of an element's place", () => {
 
   it.each<[string, Instruction, string]>([
     [
+      "a map's element by an Int",
+      {
+        kind: 'load',
+        dst: 2,
+        place: { root: { kind: 'register', register: 1 }, path: [element(2)] },
+      },
+      'it steps into an element of Map<String, Int> by register 2, which holds no key of it.',
+    ],
+    [
+      'a reference into an element',
+      {
+        kind: 'reference',
+        dst: 2,
+        place: { root: { kind: 'cell', register: 4 }, path: [element(2)] },
+      },
+      'it refers into an element, which only a lend may.',
+    ],
+    [
       "an array's element by a String",
       {
         kind: 'load',
         dst: 2,
         place: { root: { kind: 'register', register: 0 }, path: [element(3)] },
       },
-      "it steps into an array's element by register 3, which holds no Int.",
+      'it steps into an element of Array<Int> by register 3, which holds no key of it.',
     ],
     [
       'an element of an Int',

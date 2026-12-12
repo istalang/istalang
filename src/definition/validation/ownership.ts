@@ -29,17 +29,13 @@
 import { compareOrdered } from '../../foundation/language/values/order.ts';
 import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
-import {
-  borrowSourceOf,
-  type Instruction,
-  operandsOf,
-  successorsOf,
-} from '../instructions/instruction.ts';
+import { type Instruction, operandsOf } from '../instructions/instruction.ts';
 import type { Register } from '../operands.ts';
 import type { CodeFunction } from '../tables/functions.ts';
 import { ownsParameters, transientRegistersOf } from '../tables/functions.ts';
 import { reachesDisposable } from '../tables/type-facts.ts';
 import type { RunType } from '../tables/types.ts';
+import { borrowSources, forwardAnalysis, ownersOf, owningIn } from './forward.ts';
 
 /**
  * What a path may leave a register as: empty (never written, or let go of), owning, moved out of,
@@ -171,16 +167,12 @@ function analyzed(
   code: CodeFunction,
   types: readonly RunType[],
 ): {
-  readonly states: readonly (State[] | undefined)[];
+  readonly states: readonly (readonly State[] | undefined)[];
   readonly issues: readonly string[];
 } {
-  const transients = new Set<Register>(transientRegistersOf(code));
-  const borrowed = new Set<Register>(
-    code.registers.flatMap((entry, register) => (entry.borrowed ? [register] : [])),
-  );
   const registers: Registers = {
-    transients,
-    tracked: (register) => !(transients.has(register) || borrowed.has(register)),
+    transients: new Set<Register>(transientRegistersOf(code)),
+    tracked: owningIn(code),
     sources: borrowSources(code),
     disposable: (register) => {
       const entry = code.registers[register];
@@ -188,48 +180,17 @@ function analyzed(
     },
   };
   const owned = new Set(ownsParameters(code).flatMap((owns, at) => (owns ? [at] : [])));
-  const states: (State[] | undefined)[] = code.instructions.map(() => undefined);
-  states[0] = code.registers.map((_, register) => (owned.has(register) ? owning : empty));
-  // An instruction is judged on its last visit, at the state the analysis settles on for it.
-  const issuesAt = new Map<number, readonly string[]>();
-  const pending = [0];
-  while (pending.length > 0) {
-    const pc = pending.pop() ?? 0;
-    const before = states[pc];
-    const subject = code.instructions[pc];
-    if (before !== undefined && subject !== undefined) {
-      const { after, found, taken } = judged(code, subject, before, registers);
-      issuesAt.set(
-        pc,
-        found.map((message) => `at ${String(pc)} (${subject.kind}): ${message}`),
-      );
-      pending.push(
-        ...successorsOf(subject, pc).filter((next) =>
-          reachedAnew(states, next, next === taken?.to ? taken.after : after),
-        ),
-      );
-    }
-  }
-  const issues = [...issuesAt.entries()]
-    .toSorted(([first], [second]) => first - second)
-    .flatMap(([, found]) => found);
-  return { states, issues };
-}
-
-/** Joins `after` into what `next` starts with; whether that changed it, so it is judged again. */
-function reachedAnew(
-  states: (State[] | undefined)[],
-  next: number,
-  after: readonly State[],
-): boolean {
-  const known = states[next];
-  const merged =
-    known === undefined ? [...after] : known.map((state, r) => joined(state, after[r] ?? empty));
-  if (known !== undefined && merged.every((state, r) => state === known[r])) {
-    return false;
-  }
-  states[next] = merged;
-  return true;
+  return forwardAnalysis<readonly State[]>(
+    code,
+    code.registers.map((_, register) => (owned.has(register) ? owning : empty)),
+    {
+      judge: (subject, before) => judged(code, subject, before, registers),
+      join: (known, arriving) => {
+        const merged = known.map((state, r) => joined(state, arriving[r] ?? empty));
+        return { state: merged.every((state, r) => state === known[r]) ? known : merged };
+      },
+    },
+  );
 }
 
 /**
@@ -241,43 +202,6 @@ interface Registers {
   readonly tracked: (register: Register) => boolean;
   readonly sources: ReadonlyMap<Register, readonly Register[]>;
   readonly disposable: (register: Register) => boolean;
-}
-
-/**
- * What each borrowed register of `code` borrows from, as the instructions writing it say: a part's
- * value, a place's root. A parameter, a capture and what the run lends (the closure, the call, a
- * transient's cell) borrow from the caller, which holds them throughout.
- */
-export function borrowSources(code: CodeFunction): ReadonlyMap<Register, readonly Register[]> {
-  const sources = new Map<Register, Register[]>();
-  for (const instruction of code.instructions) {
-    const source = borrowSourceOf(instruction);
-    if (source !== undefined && code.registers[source.dst]?.borrowed === true) {
-      memo(sources, source.dst, () => []).push(source.from);
-    }
-  }
-  return sources;
-}
-
-/**
- * The owning registers `register` borrows from, at any depth of borrows of borrows, each once;
- * none for an owning one.
- */
-function ownersOf(register: Register, registers: Registers): readonly Register[] {
-  const owners = new Set<Register>();
-  const seen = new Set<Register>();
-  const pending = [...(registers.sources.get(register) ?? [])];
-  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
-    if (!seen.has(next)) {
-      seen.add(next);
-      if (registers.tracked(next)) {
-        owners.add(next);
-      } else {
-        pending.push(...(registers.sources.get(next) ?? []));
-      }
-    }
-  }
-  return [...owners];
 }
 
 /** The states after `subject` runs from `before`, and every rule it breaks there. */
@@ -340,7 +264,7 @@ function borrowedReadOf(
   after: readonly State[],
   registers: Registers,
 ): string[] {
-  return ownersOf(register, registers).flatMap((owner) =>
+  return ownersOf(register, registers.sources, registers.tracked).flatMap((owner) =>
     after[owner]?.has('moved') === true || after[owner]?.has('ended') === true
       ? [
           `reads register ${String(register)}, borrowed from register ${String(owner)}, which no longer holds it on some path.`,

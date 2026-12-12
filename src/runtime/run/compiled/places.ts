@@ -9,17 +9,19 @@
  *   running lends' holds above its slot (holders/lifetimes/lends.ts).
  * - A reference is a cell and a path into its value, so a place rooted at a register has none to
  *   refer into: lowering gives a `&` of a local its own cell.
- * - **A lend** (proposal 25B, rule 7) is a reference to an element: it opens its path, holds every
- *   container on it, and checks them at every access through it and at its end, where it lets go
- *   of them. A reference made from a lent one checks the same lend.
+ * - **A lend** (proposal 25B, rule 7) is a reference to an element: it finds its element first,
+ *   then opens its path and holds the containers on it below the lend it was made from; every
+ *   access through it, and its end, panic where a missed write broke it (holders/lifetimes/
+ *   lends.ts). A reference made from a lent one checks the same lend.
+ * - **Writing through a reference** has one home here (`storeReference`, `opened`, which natives
+ *   change through): the lend checked, and the running lends' holds above its place not counted.
  */
 
 import type { RuntimeValues } from '../../../definition/values/equality.ts';
-import type { Value } from '../../../definition/values/values.ts';
+import type { CompositeValue, Value } from '../../../definition/values/values.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Lifetimes } from '../holders/lifetimes/index.ts';
 import type { Cell } from '../objects/cell.ts';
-import { Lend } from '../objects/lend.ts';
 import { Reference, type Step } from '../objects/reference.ts';
 import { partAt } from '../objects/steps.ts';
 
@@ -42,7 +44,7 @@ export class Places {
    */
   readonly checked = (reference: Reference): void => {
     if (reference.lend !== undefined) {
-      this.#lifetimes.lends.check(reference.lend, reference.cell.value, reference.path);
+      this.#lifetimes.lends.check(reference.lend);
     }
   };
 
@@ -103,6 +105,19 @@ export class Places {
     });
   };
 
+  /**
+   * The value at `reference`'s place made its writer's to change, as a native taking it by `&`
+   * changes it: every value on the way opened from its cell down (`Lifetimes.opened`), the running
+   * lends' holds above its place not counted.
+   */
+  readonly opened = (reference: Reference): CompositeValue => {
+    this.checked(reference);
+    const { cell, path } = reference;
+    const { root, node } = this.#lifetimes.opened(cell.value, path, path.length);
+    cell.value = root;
+    return node;
+  };
+
   /** A reference to the place at `path` of a cell or of another reference's place. */
   readonly reference = (kind: PlaceRoot, root: Value, path: readonly Step[]): Reference => {
     const { cell, path: base, lend } = this.#base(kind, root);
@@ -115,29 +130,20 @@ export class Places {
    * held until `endLend`.
    */
   readonly lend = (kind: PlaceRoot, root: Value, path: readonly Step[]): Reference => {
-    const { cell, path: base } = this.#base(kind, root);
+    const { cell, path: base, lend: outer } = this.#base(kind, root);
     const whole = [...base, ...path];
-    const last = whole.at(-1);
-    if (last === undefined) {
-      return unreachable('A lend reaches no element.');
-    }
-    const held = [...this.#lifetimes.openedAlong(cell.value, whole.slice(0, -1), base.length)];
-    cell.value = held[0] ?? null;
-    partAt(held.at(-1) ?? null, last, this.#values);
-    for (const container of held) {
-      this.#lifetimes.hold(container);
-    }
-    const lend = new Lend(held);
-    this.#lifetimes.lends.begin(lend);
-    return new Reference(cell, whole, lend);
+    this.#valueAt(cell.value, whole);
+    // The checker approved the lend, so its opening, like a write through it, counts no running
+    // lend's hold on its containers: a sibling lend of the same call shares them.
+    const containers = this.#lifetimes.openedAlong(cell.value, whole.slice(0, -1), whole.length);
+    cell.value = containers[0] ?? null;
+    const held = containers.slice(outer?.reach ?? 0);
+    return new Reference(cell, whole, this.#lifetimes.lends.begin(held, outer));
   };
 
   /** Ends the lend of `reference`, panicking where its place changed under it, and lets go of its holds. */
   readonly endLend = (reference: Reference): void => {
-    const lend = reference.lend ?? unreachable('A lend ends a reference never lent.');
-    this.#lifetimes.lends.check(lend, reference.cell.value, reference.path);
-    this.#lifetimes.lends.end(lend);
-    this.#lifetimes.letGo(...lend.held);
+    this.#lifetimes.lends.end(reference.lend ?? unreachable('A lend ends a reference never lent.'));
   };
 
   /** What a place rooted at `root`, a cell or a reference, starts from: a cell, a path into it and the lend it checks. */

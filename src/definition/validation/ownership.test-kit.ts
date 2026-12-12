@@ -25,7 +25,8 @@ import type { CodeFunction } from '../tables/functions.ts';
 import type { Definition } from '../tables/index.ts';
 import { reachesDisposable } from '../tables/type-facts.ts';
 import type { RunType } from '../tables/types.ts';
-import { borrowSources, ownershipIssues, owningBefore } from './ownership.ts';
+import { borrowSources } from './forward.ts';
+import { ownershipIssues, owningBefore } from './ownership.ts';
 
 /** How a mutant breaks the code it was made of. */
 type Breakage =
