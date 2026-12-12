@@ -38,7 +38,7 @@ import { directCall } from './calls/direct-call.ts';
 import { dispatchedCall } from './calls/dispatched.ts';
 import { giveValue } from './calls/given.ts';
 import { suppliesInvocation } from './calls/invocation.ts';
-import { invokedParameter } from './calls/invocations.ts';
+import { invokedParameter, invokedWitness, witnessCalled } from './calls/invocations.ts';
 import { captureClosure, writeCell } from './captures.ts';
 import { type At, closureBindings, nodesGiven, parameterBindings } from './state/bindings.ts';
 import { type FlowState, materialize, readByKind } from './state/flow-state.ts';
@@ -132,6 +132,13 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
     const { into, call, role, arguments: args, site } = operation;
     const { analysis } = at;
     if (call.kind === 'requirement') {
+      const witness = analysis.context.policy.substitutesCallbacks
+        ? witnessCalled(call)
+        : undefined;
+      if (witness !== undefined) {
+        invokedWitness(at, operation, { call, witness });
+        return;
+      }
       const witnesses = analysis.context.witnessesOf(call);
       if (witnesses === undefined) {
         // Code this body can't see; the witnesses a call gives are checked by types

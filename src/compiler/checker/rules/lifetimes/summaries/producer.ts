@@ -8,18 +8,18 @@
  */
 
 import type { SignatureParameter } from '../../../check.ts';
-import { type InvocationResult, sameInput } from '../input.ts';
+import { type ParameterInvocation, sameInput } from '../input.ts';
 import { type Summary, sameSummary } from './summary.ts';
 
 export interface CallSummary extends Summary {
-  readonly producer?: { readonly result: InvocationResult; readonly summary: Summary };
+  readonly producer?: { readonly result: ParameterInvocation; readonly summary: Summary };
 }
 
 /** Tries the nullary parameters this body actually calls, using the original body and ordinary transfers. */
 export function withProducer(
   summary: Summary,
   parameters: readonly SignatureParameter[],
-  analyze: (input: InvocationResult) => {
+  analyze: (input: ParameterInvocation) => {
     readonly summary: Summary;
     readonly suppliedInvocation?: boolean;
     readonly violations: readonly unknown[];
@@ -28,13 +28,13 @@ export function withProducer(
   if (!summary.requirements.some(({ kind }) => kind === 'share')) {
     return summary;
   }
-  const inputs = summary.calls.flatMap((input): readonly InvocationResult[] => {
+  const inputs = summary.calls.flatMap((input): readonly ParameterInvocation[] => {
     const type = input.kind === 'parameter' ? parameters[input.index]?.type : undefined;
     return input.kind === 'parameter' &&
       type?.kind === 'function' &&
       type.parameters.length === 0 &&
       type.pack === undefined
-      ? [{ kind: 'invocation', parameter: input.index, type: type.result }]
+      ? [{ kind: 'invocation', of: { kind: 'parameter', index: input.index }, type: type.result }]
       : [];
   });
   for (const result of inputs) {

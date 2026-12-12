@@ -2,7 +2,7 @@
  * What a call opens and writes at the `nodes` grain (proposal 25B, rule 5), as its summary says:
  * what the callee opens or writes of its inputs, opened or written in what the call bound them to
  * (../callers/inputs.ts). A place given by `&` that lies behind a handle is that handle's state, so
- * opening it writes the handle.
+ * opening or reassigning it writes the handle.
  */
 
 import type { Type } from '../../../../types/type/index.ts';
@@ -30,6 +30,12 @@ export function openedAndWritten(
         owner === undefined ? nodes : [...nodes, owner.variable],
         substitute(opening.type),
       );
+    }
+  }
+  for (const input of summary.reassigns) {
+    const { owner } = bound(input);
+    if (owner?.kind === 'heap') {
+      at.analysis.context.policy.heapPlaceReassigned(at, owner.holder);
     }
   }
   for (const write of summary.writes) {

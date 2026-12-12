@@ -544,8 +544,9 @@
       // The cursor's regions, one shape per kind side by side: a new kind is one more constructor here.
       "src/compiler/parser/cursor/regions.ts=11",
       // Closing a call inside an instance, as lowering runs it: the witness each requirement
-      // resolves to, a union member's through its dispatch among them.
-      "src/compiler/checker/surface/calls/witness-closing.ts=11",
+      // resolves to, as an instance gives it (which the lifetimes analysis substitutes at a generic
+      // call too), a union member's through its dispatch among them.
+      "src/compiler/checker/surface/calls/witness-closing.ts=12",
       // The Type union, its variants and their constructors: normalized at construction, in one place;
       // a type parameter read as itself and as what a variable stands for are two questions, two readers.
       "src/compiler/checker/types/type/index.ts=47",
