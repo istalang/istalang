@@ -62,6 +62,9 @@ Stage 1's runtime half (K5). Structural first: `holders/` becomes a folder, one 
 composite kind, and the runtime `Step` becomes a kind union. Then:
 - one counted class, with lazy counts and pinned holders;
 - the native-result contract, fixing `pop`'s double hold;
+- literals that reach an `Array` or `Map` node are built fresh;
+- in test builds, a sample of in-place `owned()` calls is audited against a walk of the node's
+  referrers;
 - release that walks children, so counts stay exact (Q1);
 - snapshots keep the sharing of counted nodes (snapshot format bump);
 - the copy-on-every-write test mode.
@@ -110,8 +113,7 @@ reassigned, and P1b's misplaced or repeated words.
 ## P3a · Places at run time
 Stage 2's runtime half (K6): element steps, `lend`/`endLend`, slot lookup with the missing-key
 panic, lends holding their containers, one write path from the root (holds move to copies), and the
-end check. Primitive elements need no end check, since every write goes from the root. Definition
-format bump.
+end check, which compares a primitive element by value (Q4). Definition format bump.
 - Property: a write through a lend equals an in-place write, and a write the checker missed copies
   or panics at the end check, never losing data silently.
 - A missing key panics with today's text.
