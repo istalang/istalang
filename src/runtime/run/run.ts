@@ -2,7 +2,7 @@
  * The one run (ir-first design, decision 2): one instance's program, its objects and the loop
  * driving its executions, with what compiled code calls (codegen/emit.ts `helpers`).
  *
- * - **Parts.** The run composes what it owns: holders (holders/lifetimes.ts), places
+ * - **Parts.** The run composes what it owns: holders (holders/lifetimes/index.ts), places
  *   (compiled/places.ts), value builders, transients, async calls (executions/executions.ts), the
  *   ready queue, timers, arrivals from outside, calls into the instance (instances/invocations.ts),
  *   watches on other instances' ends, weak references, host values (holders/resources.ts) and
@@ -40,7 +40,7 @@ import { type Timer, Timers } from './executions/timers.ts';
 import { Transients } from './executions/transients.ts';
 import { bindNatives, boundPerInstance, type RunSeams, type SignatureTypeOf } from './externs.ts';
 import { type DisposalSeams, disposerOf } from './holders/disposal.ts';
-import { Lifetimes } from './holders/lifetimes.ts';
+import { Lifetimes } from './holders/lifetimes/index.ts';
 import { Resources } from './holders/resources.ts';
 import { WeakReferences } from './holders/weak-references.ts';
 import { type Arrival, Arrivals } from './instances/arrivals.ts';

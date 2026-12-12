@@ -107,7 +107,7 @@ Everything above them is Istalang in the prelude:
 follow (closures held in a resolver; a slot's queue read back through weak references): callers read
 it as a native, with exactly the summary its extern predecessor had (spec §5.5).
 
-## Holders and disposal (`run/holders/lifetimes.ts`)
+## Holders and disposal (`run/holders/lifetimes/index.ts`)
 
 - Lowering places every hold and let-go; the run only counts and acts. **Counted** values (their
   type reaches a disposable) are counted per holder, on the object for a run object and in a

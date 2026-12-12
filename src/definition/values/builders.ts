@@ -1,6 +1,6 @@
 /**
- * Building one kind of value: a tuple, a struct, a variant, an array, a closure, a handle, an extern
- * value.
+ * Building one kind of value: a tuple, a struct, a variant, an array, a map, a closure, a handle, an
+ * extern value.
  *
  * - **The one home of each composite's layout** as code builds it: TypeScript and compiled code
  *   alike (codegen/instructions/index.ts calls these through the run), so a layout changes here
@@ -65,6 +65,14 @@ const ArrayOfValues = plainConstructor(function (this: Composite<'array'>, eleme
   this.elements = elements;
 });
 
+const MapOfValues = plainConstructor(function (
+  this: { kind: 'map'; entries: (readonly [Value, Value])[] },
+  entries: (readonly [Value, Value])[],
+) {
+  this.kind = 'map';
+  this.entries = entries;
+});
+
 const Closure = plainConstructor(function (
   this: ClosureOf<Value>,
   entry: number,
@@ -105,6 +113,14 @@ export function variantValue(type: number, variant: number, fields: Value[]): Co
 /** An array of `elements`. */
 export function arrayValue(elements: Value[]): Composite<'array'> {
   return new ArrayOfValues(elements);
+}
+
+/**
+ * A map of `entries`, in their order, taken as they are: its builder sets them through the value
+ * semantics (equality.ts), which keep its keys distinct.
+ */
+export function mapValue(entries: (readonly [Value, Value])[]): Composite<'map'> {
+  return new MapOfValues(entries);
 }
 
 /**

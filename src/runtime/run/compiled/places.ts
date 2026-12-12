@@ -4,17 +4,17 @@
  * helper of that kind and nothing branches on it here.
  *
  * - Writing one changes each value along the path in place where it is unique, else in a copy that
- *   takes its place (holders/lifetimes.ts `withPart`): a register's root is the new value given
- *   back, a cell's is changed inside the cell.
+ *   takes its place (holders/lifetimes/index.ts `withPart`): a register's root is the new value
+ *   given back, a cell's is changed inside the cell.
  * - A reference is a cell and a path into its value, so a place rooted at a register has none to
  *   refer into: lowering gives a `&` of a local its own cell.
  */
 
 import type { Value } from '../../../definition/values/values.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { Lifetimes } from '../holders/lifetimes.ts';
+import type { Lifetimes } from '../holders/lifetimes/index.ts';
 import type { Cell } from '../objects/cell.ts';
-import { Reference, type Step } from '../objects/reference.ts';
+import { partsAlong, Reference, type Step } from '../objects/reference.ts';
 
 /** What a place is rooted at. */
 type PlaceRoot = 'register' | 'cell' | 'reference';
@@ -91,8 +91,8 @@ function referenceTo(kind: PlaceRoot, root: Value, path: readonly Step[]): Refer
 
 function valueAt(root: Value, path: readonly Step[]): Value {
   let value = root;
-  for (const [part, position] of path) {
-    value = ((value as unknown as Record<string, Value[]>)[part] ?? [])[position] ?? null;
+  for (const step of path) {
+    value = partsAlong(value, step)[step.index] ?? null;
   }
   return value;
 }

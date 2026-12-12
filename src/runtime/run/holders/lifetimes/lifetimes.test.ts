@@ -4,13 +4,13 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { valueSemanticsOf } from '../../../definition/values/equality.ts';
-import { Instance } from '../instances/instances.ts';
-import { Cell } from '../objects/cell.ts';
-import { Execution } from '../objects/execution.ts';
-import type { RunObject } from '../objects/run-object.ts';
-import { WeakReference } from '../objects/weak-reference.ts';
-import { Lifetimes } from './lifetimes.ts';
+import { valueSemanticsOf } from '../../../../definition/values/equality.ts';
+import { Instance } from '../../instances/instances.ts';
+import { Cell } from '../../objects/cell.ts';
+import { Execution } from '../../objects/execution.ts';
+import type { RunObject } from '../../objects/run-object.ts';
+import { WeakReference } from '../../objects/weak-reference.ts';
+import { Lifetimes } from './index.ts';
 
 /** `object` held, let go of and held again, under lifetimes disposing nothing of its own. */
 function heldAgain(object: RunObject): RunObject {

@@ -1,11 +1,11 @@
 /**
  * What compiled code builds values with: a composite, by its one layout
- * (definition/values/builders.ts); a spread's items and a map spread's entries, each held again by the
- * value they are copied into; an array or a `Map` being built, appended to in place where nothing
- * else holds it (holders/lifetimes.ts `owned`); a value put into a union where its placement says,
- * which a shared entry reads from its dictionary, and a literal union's value as its literal, read
- * off its type; and a new cell (§7.3, §6.4), held by the register it lands in when its value is
- * counted.
+ * (definition/values/builders.ts); a spread's items and a map spread's entries, each held again by
+ * the value they are copied into; an array or a `Map` being built, appended to in place where
+ * nothing else holds it (holders/lifetimes/index.ts `owned`); a value put into a union where its
+ * placement says, which a shared entry reads from its dictionary, and a literal union's value as
+ * its literal, read off its type; and a new cell (§7.3, §6.4), held by the register it lands in
+ * when its value is counted.
  */
 
 import type { Placement } from '../../../definition/tables/placement.ts';
@@ -20,7 +20,7 @@ import {
 import type { RuntimeValues } from '../../../definition/values/equality.ts';
 import type { CompositeValue, Value } from '../../../definition/values/values.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { Lifetimes } from '../holders/lifetimes.ts';
+import type { Lifetimes } from '../holders/lifetimes/index.ts';
 import { Cell } from '../objects/cell.ts';
 
 type VariantValue = Extract<CompositeValue, { kind: 'variant' }>;

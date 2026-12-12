@@ -92,7 +92,7 @@ encoders from building anew:
   union variant wrapping it, which every conversion into `Json` makes anew, keeps the frozen
   object it gave and its nesting height, so the nesting limit refuses exactly what a full walk
   would.
-- **In-place writes stay sound** (`runtime/run/holders/lifetimes.ts`): the stage-1 store is a holder,
+- **In-place writes stay sound** (`runtime/run/holders/lifetimes/index.ts`): the stage-1 store is a holder,
   sharing each `Json` it keeps for good, so no part of one is changed in place; and every node an
   in-place write changes (`Lifetimes.owned`) forgets both caches' entries with its other derived
   data. A value's ancestors are on the written path, since a node held once has one

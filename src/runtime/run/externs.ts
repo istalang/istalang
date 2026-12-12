@@ -5,7 +5,7 @@
  *
  * - A native takes its arguments as values; one the extern takes by `&` is a reference, whose
  *   changes it makes through its context (`changes`): in place where the value is unique, else in
- *   a copy that takes its place (holders/lifetimes.ts).
+ *   a copy that takes its place (holders/lifetimes/index.ts).
  * - What a native gives lands in the call's register, which owns it, so a counted result is held:
  *   a native gives back a part of its argument as readily as a value it made.
  * - The context is built once per extern, as it is first called: what the call is and the

@@ -18,7 +18,7 @@ import { frameOf, type RunTables } from '../../../definition/tables/run-tables.t
 import type { Value } from '../../../definition/values/values.ts';
 import { mayCall } from '../../../foundation/language/call-rule.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { Lifetimes } from '../holders/lifetimes.ts';
+import type { Lifetimes } from '../holders/lifetimes/index.ts';
 import type { Instance } from '../instances/instances.ts';
 import { Execution, type Frame } from '../objects/execution.ts';
 import type { Future } from '../objects/future.ts';
